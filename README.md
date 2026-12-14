@@ -241,9 +241,9 @@ The addon developer guide is in the app under **Help → Build addons**.
 
 </details>
 
-## 🤝 Contributing
+## 💬 Feedback
 
-Bug reports, ideas and addons are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) or open an [issue](https://github.com/AL-Sayed1/polykit/issues/new/choose).
+Found a bug or have an idea? Open an [issue](https://github.com/AL-Sayed1/polykit/issues/new/choose).
 
 ## 📄 License
 
