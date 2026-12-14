@@ -32,6 +32,7 @@ const onTopLevel = (platform) => (platform === 'darwin' ? 'pop-up-menu' : 'scree
  * another of our windows (the colour picker, the panel) has been over it: only the release arrives, so Kip can
  * neither be clicked nor dragged. Electron's setFocusable() also deactivates the window there. So on Windows he is
  * focusable for life and setFocusable() is never called; showInactive() keeps him from taking focus by himself.
+ * macOS: `type: 'panel'` alone still activates the app on a click; macPanel.js is what stops that.
  */
 const isAction = (id) => typeof id === 'string' && ACTIONS.includes(id);
 const stripDashes = (text) => String(text == null ? '' : text).replace(/\s*[\u2013\u2014]\s*/g, ', ');
@@ -87,6 +88,7 @@ function createKipPet({
   log,
   pickColor,
   panel = null, // kipPanel.js, or anything with open(mode) and close()
+  macPanel = null, // macPanel.js: keeps a click on him from activating PolyKit
   onPoppedChange = null,
   platform = process.platform,
   env = process.env,
@@ -448,13 +450,15 @@ function createKipPet({
       focusable: platform === 'win32',
       ...(platform === 'win32' ? { type: 'toolbar' } : {}), // focusable, yet never listed in Alt+Tab
       // macOS: a panel takes clicks and keys without activating PolyKit, so a full-screen app stays where it is.
-      ...(platform === 'darwin' ? { type: 'panel', acceptFirstMouse: true, hiddenInMissionControl: true } : {}),
+      // Never hiddenInMissionControl, which makes the window "transient", which fades out on every Space switch.
+      ...(platform === 'darwin' ? { type: 'panel', acceptFirstMouse: true } : {}),
       enableLargerThanScreen: true,
       title: 'Kip',
       webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
     });
     win.setAlwaysOnTop(true, onTopLevel(platform));
     if (platform === 'darwin') win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+    macPanel?.adopt(win, { stationary: true });
     ignoring = null;
     applyInteractivity(false);
     if (env.POLYKIT_E2E !== '1') {

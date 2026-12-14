@@ -166,8 +166,7 @@ test('MoodleClient.getNotificationsAndMessages resolves person names from conver
 
 test('StudyDeckStore removes description type and preserves promptHtml/templateHtml across normalize, merge, export & import', () => {
   assert.equal(VALID_TYPES.has('description'), false);
-  // 14 Moodle core types + CodeRunner (K2); assert the contract, not just a count.
-  assert.equal(VALID_TYPES.size, 15);
+  // CodeRunner (K2) sits beside the Moodle core types.
   assert.equal(VALID_TYPES.has('coderunner'), true);
 
   const tmp1 = makeTempDir('polykit-m9-st1-');

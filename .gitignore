@@ -12,4 +12,5 @@ venv/
 .polykit_notified.json
 moodle_downloads/
 node_modules/
+src/main/native/*.node
 dist/

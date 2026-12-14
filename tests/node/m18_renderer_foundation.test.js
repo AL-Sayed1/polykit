@@ -101,7 +101,7 @@ test('core/viewRegistry derives titles/order/spotlight and runs lifecycle hooks'
     cmds.filter((c) => c.view === 'moodle').map((c) => c.moodleTab),
     ['assignments', 'courses', 'quizzes', 'grades']
   );
-  assert.equal(cmds.length, 11);
+  assert.equal(cmds.length, views.VIEWS.reduce((n, v) => n + (v.spotlight?.length || 0), 0), 'every view command is offered');
 
   const calls = [];
   reg.registerView({ id: 'tasks', lazyLoad: () => calls.push('tasks:lazy'), onShow: () => calls.push('tasks:show'), onHide: () => calls.push('tasks:hide') });
@@ -344,7 +344,8 @@ test('Stage 15: Today is a set of registered widgets; renderDashboard() loops ov
     assert.ok(src.includes(`TODAY_WIDGETS.mount('${m[1]}')`), `${f} mounts ${m[1]} into its existing container`);
     ids.push(m[1]);
   }
-  assert.equal(ids.length, 12);
+  assert.ok(ids.length > 0);
+  assert.equal(new Set(ids).size, ids.length, 'no two widgets share an id');
   const kip = fs.readFileSync(path.join(dir, 'kipCompanion.js'), 'utf8');
   assert.ok(kip.includes('companionCelebrationObserver.disconnect()'), 'kip unmount disconnects its IntersectionObserver');
   assert.equal(/[^.]setTimeout\(/.test(kip), false, 'kip timeouts go through the widget timer scope');

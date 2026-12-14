@@ -21,15 +21,17 @@ test('every Settings card sits in its section, in order', () => {
     'Storage &amp; Data': ['settings-offline-card', 'btn-set-clear-all'],
   };
   const parts = view.split('<section class="pk-set-section"').slice(1);
-  assert.deepEqual(parts.map((p) => p.match(/data-title="([^"]+)"/)[1]), Object.keys(expected));
-  Object.values(expected).forEach((ids, i) => {
-    for (const id of ids) assert.ok(parts[i].includes(`id="${id}"`), `${id} is in section ${i + 1}`);
-  });
+  const titles = parts.map((p) => p.match(/data-title="([^"]+)"/)[1]);
+  // New sections and cards may be added anywhere; the known ones keep their section and their order.
+  assert.deepEqual(titles.filter((t) => t in expected), Object.keys(expected));
+  for (const [title, ids] of Object.entries(expected)) {
+    for (const id of ids) assert.ok(parts[titles.indexOf(title)].includes(`id="${id}"`), `${id} is in ${title}`);
+  }
 });
 
 function run(platform) {
   const element = () => {
-    const el = { children: [], hidden: false, dataset: {}, setAttribute() {}, addEventListener() {} };
+    const el = { value: '', children: [], hidden: false, dataset: {}, setAttribute() {}, addEventListener() {} };
     el.classList = { toggle: (_, on) => { el.hidden = on; } };
     el.prepend = (child) => el.children.unshift(child);
     el.appendChild = (child) => el.children.push(child);
@@ -45,7 +47,9 @@ function run(platform) {
 test('each section gets a heading and a jump button', () => {
   const { page, sections } = run('win32');
   assert.deepEqual(sections.map((s) => s.children[0].textContent), ['Accounts', 'General']);
-  assert.deepEqual(page.children[0].children.map((b) => b.textContent), ['Accounts', 'General']);
+  const bar = page.children[0].children;
+  assert.deepEqual(bar.filter((el) => el.type === 'button').map((b) => b.textContent), ['Accounts', 'General']);
+  assert.ok(bar.some((el) => el.id === 'settings-search-input'));
 });
 
 test('the menu bar row is offered on macOS only', () => {

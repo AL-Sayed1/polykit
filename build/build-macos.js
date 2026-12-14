@@ -9,6 +9,10 @@ if (process.platform !== 'darwin') {
 }
 
 const root = path.resolve(__dirname, '..');
+const native = spawnSync(process.execPath, [path.join(root, 'scripts', 'build-mac-native.js')], { cwd: root, stdio: 'inherit' });
+if (native.status !== 0) {
+  process.exit(native.status || 1);
+}
 const electronBuilderCli = path.join(root, 'node_modules', 'electron-builder', 'cli.js');
 const args = [electronBuilderCli, '--mac', ...process.argv.slice(2)];
 const result = spawnSync(process.execPath, args, { cwd: root, stdio: 'inherit' });

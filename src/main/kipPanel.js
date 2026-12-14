@@ -78,6 +78,7 @@ function createKipPanel({
   installNavigationGuards,
   shell,
   log,
+  macPanel = null, // macPanel.js
   platform = process.platform,
 } = {}) {
   let win = null;
@@ -184,6 +185,7 @@ function createKipPanel({
     });
     win.setAlwaysOnTop(true, 'screen-saver');
     if (platform === 'darwin') win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+    macPanel?.adopt(win, { stationary: true });
     installNavigationGuards?.(win, { appIndexUrl: pageUrl(), shell, log });
     win.webContents.setWebRTCIPHandlingPolicy?.('disable_non_proxied_udp');
     win.removeMenu?.();

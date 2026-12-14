@@ -35,15 +35,14 @@ function windowFor(body, size) {
   };
 }
 
-/** Where his body's top-left may be. macOS will not move a window above the work area, so the ceiling is lower there. */
-function boundsFor(workArea, size, platform) {
+/** Where his body's top-left may be: anywhere in the work area (the empty part of his window may hang off it). */
+function boundsFor(workArea, size) {
   const b = bodySize(size);
-  const top = platform === 'darwin' ? workArea.y + Math.round(BODY.y * scaleOf(size)) : workArea.y;
   const maxY = workArea.y + workArea.height - b.height;
   return {
     minX: workArea.x,
     maxX: workArea.x + Math.max(0, workArea.width - b.width),
-    minY: Math.min(top, maxY),
+    minY: Math.min(workArea.y, maxY),
     maxY,
   };
 }

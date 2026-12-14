@@ -10,7 +10,7 @@ const HEX = /^#[0-9A-F]{6}$/;
 const LINUX_CAPTURE = 'Your desktop would not let me read the screen. On Wayland, allow screen sharing when asked, or sign in to an X11 session, then try again.';
 const MAC_PERMISSION = 'Allow PolyKit in System Settings > Privacy & Security > Screen Recording, then try again.';
 
-function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, rootDir, preloadPath, installNavigationGuards, shell, log, platform = process.platform }) {
+function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, rootDir, preloadPath, installNavigationGuards, shell, log, macPanel = null, platform = process.platform }) {
   let win = null;
   let image = null;
   let settle = null;
@@ -73,6 +73,7 @@ function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, 
       win.setAlwaysOnTop(true, 'screen-saver');
       // macOS: open it over the full-screen app being picked from, not on PolyKit's own Space.
       if (platform === 'darwin') win.setVisibleOnAllWorkspaces?.(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+      macPanel?.adopt(win);
       installNavigationGuards?.(win, { appIndexUrl: pageUrl(), shell, log });
       win.webContents.on('did-finish-load', () => {
         if (!alive()) return;

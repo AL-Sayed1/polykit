@@ -386,7 +386,7 @@ test('OfflineVault supports custom folder, structured Course/Section/File layout
     const customDir2 = path.join(tmp, 'MovedVault2');
     vault.setCustomDir(customDir2, { migrate: true });
     store.saveConfig({ offline_vault: { custom_dir: customDir2 } });
-    const mcpSrv = await startHttpServer({ port: 0, dataDir: tmp });
+    const mcpSrv = await startHttpServer({ port: 0, deps: { dataDir: tmp } });
     try {
       const resp = await fetch(`http://127.0.0.1:${mcpSrv.port}/health`);
       const health = await resp.json();

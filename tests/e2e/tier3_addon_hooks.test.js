@@ -50,10 +50,12 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.openKeys = window.PolyKitShortcutState.binding('addon.hooks-demo.open');
         out.clashKeys = window.PolyKitShortcutState.binding('addon.hooks-demo.clash');
         out.ideKeys = window.PolyKitShortcutState.binding('view.ide');
-        press('P', 'KeyP', { ctrlKey: true, altKey: true, shiftKey: true });
+        // The addon asks for Mod, which is Command on macOS and Control elsewhere.
+        const mod = window.polykit.platform === 'darwin' ? { metaKey: true } : { ctrlKey: true };
+        press('P', 'KeyP', { ...mod, altKey: true, shiftKey: true });
         await sleep(100);
         out.pings = demo.pings;
-        press('Y', 'KeyY', { ctrlKey: true, shiftKey: true });
+        press('Y', 'KeyY', { ...mod, shiftKey: true });
         await sleep(300);
         out.viewAfterShortcut = demo.api.state.view;
 

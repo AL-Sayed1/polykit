@@ -1231,7 +1231,20 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
           rewriteMap: suite.rewriteMap,
           script: `(() => {
             document.querySelector('[data-view="settings"]')?.click();
+            const search = document.getElementById('settings-search-input');
+            const type = (value) => {
+              search.value = value;
+              search.dispatchEvent(new Event('input'));
+              const view = document.getElementById('view-settings');
+              return {
+                rows: [...view.querySelectorAll('.settings-row, .card')].filter((el) => el.offsetParent).map((el) => el.innerText.split('\\n')[0]),
+                hits: view.querySelectorAll('.pk-set-hit').length,
+                empty: view.querySelector('.pk-set-empty:not(.hidden)')?.textContent || '',
+              };
+            };
+            const found = { zoom: type('interface ZOOM'), synonym: type('dark mode'), field: type('security token'), none: type('zzqqxx'), cleared: type('') };
             return {
+              found,
               text: document.body.innerText,
               inputs: document.querySelectorAll('#view-settings input, [data-panel="settings"] input').length,
               ids: ['set-moodle-url', 'btn-set-moodle-save', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart'].filter((id) => document.getElementById(id)),
@@ -1239,6 +1252,13 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
           })()`,
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
+        const { found } = smoke.report.customResult;
+        assert.ok(found.zoom.rows.includes('Interface Zoom') && !found.zoom.rows.includes('Appearance Theme'), String(found.zoom.rows));
+        assert.ok(found.synonym.rows.includes('Appearance Theme'), String(found.synonym.rows));
+        assert.ok(found.field.hits > 0, 'the matching control inside a card is marked');
+        assert.match(found.none.empty, /No settings match/);
+        assert.equal(found.none.rows.length, 0);
+        assert.ok(found.cleared.rows.length > 8 && !found.cleared.empty && !found.cleared.hits);
         assert.match(smoke.report.customResult.text, /Settings/i);
         assert.deepEqual(smoke.report.customResult.ids, ['set-moodle-url', 'btn-set-moodle-save', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart']);
         assert.ok(smoke.report.customResult.inputs >= 2);

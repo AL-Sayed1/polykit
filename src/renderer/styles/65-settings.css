@@ -14,6 +14,24 @@
   color: var(--accent);
   background: var(--accent-soft);
 }
+.pk-settings .pk-set-search {
+  flex: 1 0 100%;
+  max-width: 360px;
+  margin-bottom: 4px;
+}
+/* Searching: the jump buttons would point at hidden sections. The id outweighs each row's own display. */
+.pk-settings .pk-set-jump.is-searching .btn { display: none; }
+#view-settings .pk-set-miss { display: none; }
+.pk-settings .pk-set-hit {
+  border-radius: 8px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pk-settings .pk-set-empty {
+  margin: 12px 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
 .pk-settings {
   min-width: 0;
   max-width: 100%;

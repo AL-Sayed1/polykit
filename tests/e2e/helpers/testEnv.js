@@ -1,5 +1,6 @@
 'use strict';
 
+require('../../shared/isolate'); // before anything reads a home or data folder
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');

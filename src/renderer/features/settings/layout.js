@@ -1,7 +1,54 @@
 // PolyKit renderer feature: Settings page layout. Each `.pk-set-section` in index.html gets its heading from
-// data-title and a button in the jump bar; rows that only mean something on macOS are hidden elsewhere.
+// data-title and a button in the jump bar; rows that only mean something on macOS are hidden elsewhere. The search
+// box in that bar narrows the page to the rows and cards that match.
 (function attachPolyKitFeatureSettingsLayout(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
+  // What a search matches: the words on screen plus placeholders, tooltips and `data-keywords` synonyms.
+  const HINTS = ['placeholder', 'title', 'aria-label', 'data-tip', 'data-keywords'];
+  // The single settings inside a card, marked so the match is easy to spot.
+  const FIELDS = '.notif-cat-tile, .pk-summary-row, div:has(> .field-label), label, button';
+
+  function haystack(el) {
+    const words = [el.textContent || ''];
+    for (const node of [el, ...el.querySelectorAll(HINTS.map((a) => `[${a}]`).join(','))]) {
+      for (const attr of HINTS) words.push(node.getAttribute(attr) || '');
+    }
+    return words.join(' ').toLowerCase();
+  }
+
+  /** Shows what matches every word of `query` and returns how many rows and cards that is (null: not searching). */
+  function filterSettings(view, query) {
+    const words = String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
+    const matches = (text) => words.every((word) => text.includes(word));
+    for (const el of view.querySelectorAll('.pk-set-miss')) el.classList.remove('pk-set-miss');
+    for (const el of view.querySelectorAll('.pk-set-hit')) el.classList.remove('pk-set-hit');
+    if (!words.length) return null;
+    let count = 0;
+    for (const section of view.querySelectorAll('.pk-set-section')) {
+      const whole = matches(String(section.dataset.title || '').toLowerCase());
+      let shown = 0;
+      // Rows and cards, but not those nested in another one (a card is kept or hidden as a unit).
+      const units = [...section.querySelectorAll('.settings-row, .card')].filter((el) => !el.parentElement.closest('.settings-row, .card'));
+      for (const unit of units) {
+        if (unit.classList.contains('hidden')) continue;
+        if (!whole && !matches(`${String(section.dataset.title || '').toLowerCase()} ${haystack(unit)}`)) {
+          unit.classList.add('pk-set-miss');
+          continue;
+        }
+        shown += 1;
+        if (!whole && unit.classList.contains('card')) {
+          for (const field of unit.querySelectorAll(FIELDS)) if (matches(haystack(field))) field.classList.add('pk-set-hit');
+        }
+      }
+      for (const group of section.querySelectorAll('.settings-group, .settings-grid')) {
+        if (!units.some((u) => group.contains(u) && !u.classList.contains('pk-set-miss'))) group.classList.add('pk-set-miss');
+      }
+      if (!shown) section.classList.add('pk-set-miss');
+      count += shown;
+    }
+    return count;
+  }
+
   const factory = pkRegistry.define('settingsLayout', function createSettingsLayout(appCtx) {
     const { polykit, $ } = appCtx;
     const view = $('view-settings');
@@ -14,6 +61,34 @@
     const nav = doc.createElement('nav');
     nav.className = 'pk-set-jump';
     nav.setAttribute('aria-label', 'Settings sections');
+    const search = doc.createElement('input');
+    search.type = 'search';
+    search.id = 'settings-search-input';
+    search.className = 'input pk-set-search';
+    search.placeholder = 'Search settings';
+    search.setAttribute('aria-label', 'Search settings');
+    search.autocomplete = 'off';
+    search.spellcheck = false;
+    const empty = doc.createElement('p');
+    empty.className = 'pk-set-empty hidden';
+    empty.setAttribute('role', 'status');
+    nav.appendChild(search);
+    const runSearch = () => {
+      const count = filterSettings(view, search.value);
+      nav.classList?.toggle('is-searching', count !== null);
+      empty.classList?.toggle('hidden', count !== 0);
+      empty.textContent = count === 0 ? `No settings match “${search.value.trim()}”.` : '';
+      const top = $('workspace-scroll');
+      if (count !== null && top) top.scrollTop = 0;
+    };
+    search.addEventListener('input', runSearch);
+    search.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !search.value) return;
+      e.preventDefault();
+      e.stopPropagation();
+      search.value = '';
+      runSearch();
+    });
     const sections = [...view.querySelectorAll('.pk-set-section')];
     const shortcutsCard = doc.getElementById?.('settings-shortcuts-card');
     const jumpEntries = [];
@@ -115,9 +190,10 @@
     }
 
     view.prepend(nav);
+    nav.after?.(empty);
     return {};
   });
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { name: 'settingsLayout', factory };
+    module.exports = { name: 'settingsLayout', factory, filterSettings };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -451,8 +451,8 @@ function cmdDoctor() {
   } else ok(true, 'Installed addons', 'none yet');
   for (const l of lib('dev').list()) ok(l.exists, `Linked ${l.id}`, l.exists ? l.dir : `${l.dir} is gone: run dev --stop ${l.id}`);
   try {
-    let candidate = null;
-    if (process.platform === 'darwin') candidate = '/Applications/PolyKit.app/Contents/Resources/app.asar';
+    let candidate = process.env.POLYKIT_APP_ASAR || null;
+    if (candidate) { /* told where to look */ } else if (process.platform === 'darwin') candidate = '/Applications/PolyKit.app/Contents/Resources/app.asar';
     else if (process.platform === 'win32') candidate = path.join(process.env.LOCALAPPDATA || '', 'Programs', 'PolyKit', 'resources', 'app.asar');
     if (candidate) ok(fs.existsSync(candidate), 'PolyKit app', fs.existsSync(candidate) ? candidate : 'not found in the usual place (fine if it lives elsewhere)');
   } catch { /* optional */ }

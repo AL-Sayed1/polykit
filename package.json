@@ -35,11 +35,12 @@
     "polykit-mcp": "src/mcp/mcpServer.js"
   },
   "scripts": {
+    "prestart": "node scripts/build-mac-native.js --optional",
     "start": "electron .",
     "mcp": "node src/mcp/mcpServer.js",
     "mcp:http": "node src/mcp/mcpServer.js --http",
-    "test": "node --test --test-reporter=./tests/node/quietReporter.js tests/node/*.test.js",
-    "test:verbose": "node --test tests/node/*.test.js",
+    "test": "node --require ./tests/shared/isolate.js --test --test-reporter=./tests/node/quietReporter.js tests/node/*.test.js",
+    "test:verbose": "node --require ./tests/shared/isolate.js --test tests/node/*.test.js",
     "build:win": "node build/build-win-installer.js",
     "build:mac": "node build/build-macos.js",
     "build:mac:intel": "node build/build-macos.js --x64",
@@ -57,7 +58,8 @@
       "src/mcp/**/*",
       "src/services/**/*",
       "src/shared/**/*",
-      "node_modules/**/*"
+      "node_modules/**/*",
+      "src/main/native/**/*"
     ],
     "files": [
       "src/**/*",
@@ -66,6 +68,7 @@
       "package.json",
       "!**/*.py",
       "!**/*.pyc",
+      "!src/main/native/**/*.m",
       "!static/**",
       "!tests/**",
       "!images/**"

@@ -77,6 +77,7 @@ const { createNotify } = require('./ipc/notebook/common');
 const { createKipPet } = require('./kipPet');
 const { createKipPanel } = require('./kipPanel');
 const { createColorPicker } = require('./colorPicker');
+const { createMacPanel } = require('./macPanel');
 const { createUpdateManager } = require('./updates');
 
 registerAppSchemes(protocol);
@@ -240,7 +241,9 @@ function focusMainWindow() {
 }
 
 // Desktop Kip (B6): his own always-on-top window; the main renderer stays the source of truth.
+const macPanel = createMacPanel({ log });
 const colorPicker = createColorPicker({
+  macPanel,
   BrowserWindow,
   screen,
   desktopCapturer,
@@ -254,6 +257,7 @@ const colorPicker = createColorPicker({
 });
 // Desktop Kip's panel (Spotlight, quick task and note, Pomodoro setup, capture) beside him on the desktop.
 const kipPanel = createKipPanel({
+  macPanel,
   BrowserWindow,
   screen,
   getMainWindow,
@@ -273,6 +277,7 @@ const kipPanel = createKipPanel({
   log,
 });
 const kipPet = createKipPet({
+  macPanel,
   panel: kipPanel,
   pickColor: () => colorPicker.start(),
   onPoppedChange: () => {

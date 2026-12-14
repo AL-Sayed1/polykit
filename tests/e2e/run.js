@@ -1,5 +1,6 @@
 'use strict';
 
+require('../shared/isolate');
 const fs = require('node:fs');
 const { EXPECTED_MCP_TOOL_COUNT, EXPECTED_MCP_TOOL_NAMES } = require('../shared/contracts');
 const path = require('node:path');
@@ -162,7 +163,7 @@ async function runSelfCheck({ verbose = false } = {}) {
     );
 
     // Moodle endpoints + upload + pluginfile + .ics + WS + faults
-    r = await globalThis.fetch('https://moodle.example.edu/moodle/login/token.php', {
+    let r = await globalThis.fetch('https://moodle.example.edu/moodle/login/token.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ username: STUDENT.id, password: 'wrong', service: 'moodle_mobile_app' }),
@@ -252,7 +253,7 @@ async function runSelfCheck({ verbose = false } = {}) {
     try {
       const api = mockHarness.loadPreload();
       assert.equal(api.platform, 'darwin');
-      assert.ok(api.moodle && api.scheduler && api.notifier && api.window);
+      assert.ok(api.moodle && api.schedule && api.notifier && api.window);
     } finally {
       mockHarness.restore();
     }

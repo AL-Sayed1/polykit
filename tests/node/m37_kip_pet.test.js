@@ -108,7 +108,7 @@ test('his body, not the window, meets the screen edges on any display', () => {
   assert.deepEqual(Geo.clampBody({ x: -900, y: 5000 }, b), { x: 0, y: FLOOR });
   const left = Geo.boundsFor({ x: -1920, y: 0, width: 1920, height: 1080 }, 'normal', 'win32');
   assert.equal(Geo.clampBody({ x: -2500, y: 20 }, left).x, -1920);
-  assert.ok(Geo.boundsFor(WA, 'normal', 'darwin').minY > 0, 'macOS keeps the window below the menu bar');
+  assert.deepEqual(Geo.boundsFor(WA, 'large', 'darwin'), Geo.boundsFor(WA, 'large', 'win32'), 'on macOS he reaches the top of the screen too');
   const win = Geo.windowFor({ x: 0, y: FLOOR }, 'normal');
   assert.ok(win.x < 0 && win.y + win.height > WA.height, 'the transparent margin may hang off screen');
 });

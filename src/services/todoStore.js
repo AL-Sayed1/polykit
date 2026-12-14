@@ -64,9 +64,10 @@ function sanitizeFeedUrl(url) {
 function createTodoStore(opts = {}) {
   const configStore = opts.configStore;
   const resolvePath = () => {
-    const dir = configStore && typeof configStore.getUserDataDir === 'function'
-      ? configStore.getUserDataDir()
-      : getUserDataDir();
+    const dir = opts.dataDir
+      || (configStore && typeof configStore.getUserDataDir === 'function'
+        ? configStore.getUserDataDir()
+        : getUserDataDir());
     return path.join(dir, 'todos.json');
   };
 

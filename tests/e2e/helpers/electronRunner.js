@@ -354,6 +354,8 @@ if (isElectronRunnerEntrypoint) {
   const { app, BrowserWindow } = require('electron');
 
   app.commandLine.appendSwitch('disable-gpu');
+  // macOS: never touch the real keychain. A case that moves HOME would otherwise block on a system dialog.
+  app.commandLine.appendSwitch('use-mock-keychain');
   if (process.env.POLYKIT_ELECTRON_USER_DATA) {
     app.setPath('userData', process.env.POLYKIT_ELECTRON_USER_DATA);
   }

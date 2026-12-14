@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { app, BrowserWindow } = require('electron');
+app.commandLine.appendSwitch('use-mock-keychain'); // never the real keychain
 const { createNotePdf, createDeckPdf } = require('../../../src/main/notePdf');
 
 const [input, output] = process.argv.slice(-2);
