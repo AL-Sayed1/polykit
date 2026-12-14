@@ -672,6 +672,8 @@ if (isElectronRunnerEntrypoint) {
     });
   }
 
+  // A file passed on the command line, as Explorer, Finder or a file manager does on double-click.
+  if (process.env.POLYKIT_E2E_OPEN_ARGS) process.argv.push(...JSON.parse(process.env.POLYKIT_E2E_OPEN_ARGS));
   require(path.join(ROOT_DIR, 'src', 'main', 'main.js'));
 }
 

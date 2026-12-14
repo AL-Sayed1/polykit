@@ -26,7 +26,7 @@
     }
 
     const exportItems = (...ids) => [
-      { label: ids.length > 1 ? 'JSON files…' : 'JSON file…', run: () => exportDecks(ids, 'json') },
+      { label: ids.length > 1 ? 'Deck files…' : 'Deck file…', run: () => exportDecks(ids, 'json') },
       { label: ids.length > 1 ? 'PDF documents…' : 'PDF document…', run: () => exportDecks(ids, 'pdf') },
     ];
 

@@ -79,7 +79,7 @@
               "steps",
               [
                 "Open Settings and go to **Addons**.",
-                "Press {ui:Install Addon File…} and pick the `.pkaddon` file.",
+                "Press {ui:Install Addon File…} and pick the `.pkaddon` file, or double-click the file on your computer and confirm.",
                 "PolyKit checks the file and lists the addon as **Restart to install**.",
                 "Press {ui:Restart PolyKit Now}, or restart PolyKit yourself later. The addon is installed as PolyKit starts."
               ]

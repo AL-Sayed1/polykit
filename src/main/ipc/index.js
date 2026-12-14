@@ -34,6 +34,7 @@ const notebook_materials = require('./notebook/materials');
 const notebook_export = require('./notebook/export');
 const updates = require('./updates');
 const addonSkill = require('./addonSkill');
+const openFiles = require('./openFiles');
 
 function createIpcRegistry(ipcMain, { onHandlerError } = {}) {
   const channels = [];
@@ -92,6 +93,7 @@ function registerAllIpc(ctx) {
   schedule.register(scoped);
   ctx.addonHost?.registerIpc(registry);
   addonSkill.register(scoped);
+  openFiles.register(scoped);
   study.register(scoped);
   studyExport.register(scoped);
   studyTrash.register(scoped);

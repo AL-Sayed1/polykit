@@ -1,6 +1,9 @@
 'use strict';
 
-// PDF and .polynote export, and .polynote import. The user picks every path in a system dialog.
+const { getOpenFiles } = require('../../openFiles');
+
+// PDF and .polynote export, and .polynote import. The user picks every path in a system dialog, or opens
+// a .polynote from the file manager.
 const fs = require('fs');
 const path = require('path');
 const polynote = require('../../../services/notes/polynote');
@@ -105,14 +108,21 @@ function register(ctx) {
     return { ...summary, ...(await save(title, 'polynote', 'PolyNotebooks bundle', buffer)) };
   }));
 
-  ipcMain.handle('notebook:importBundle', answer(async ({ parentId }) => {
+  // `openId`: a bundle opened from the file manager (src/main/openFiles.js) instead of the Import dialog.
+  ipcMain.handle('notebook:importBundle', answer(async ({ parentId, openId }) => {
     const parent = check.optionalId(parentId, 'parentId');
-    const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
-      title: 'Import a PolyNotebooks bundle',
-      properties: ['openFile'],
-      filters: [{ name: 'PolyNotebooks bundle', extensions: ['polynote'] }],
-    });
-    if (canceled || !filePaths?.length) return { canceled: true };
+    let filePaths = [];
+    if (openId) {
+      filePaths = [getOpenFiles().take(openId, 'notebook')];
+    } else {
+      const picked = await dialog.showOpenDialog(getMainWindow(), {
+        title: 'Import a PolyNotebooks bundle',
+        properties: ['openFile'],
+        filters: [{ name: 'PolyKit Notebook', extensions: ['polynote'] }],
+      });
+      if (picked.canceled || !picked.filePaths?.length) return { canceled: true };
+      filePaths = picked.filePaths;
+    }
     const stat = fs.statSync(filePaths[0]);
     if (!stat.isFile() || stat.size > MAX_FILE_BYTES) throw new Error('This bundle is too large.');
     const result = polynote.importBundle({

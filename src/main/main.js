@@ -38,6 +38,17 @@ if (!gotSingleInstanceLock) {
   return;
 }
 
+// PolyKit files opened from Explorer, Finder or a file manager (see openFiles.js). macOS can send them
+// before the app is ready, so this listens from the start; Windows and Linux name them on the command line.
+const openFiles = require('./openFiles').getOpenFiles();
+if (app && typeof app.on === 'function') {
+  app.on('open-file', (event, file) => {
+    event?.preventDefault?.();
+    openFiles.add(file);
+  });
+}
+openFiles.addAll(require('./openFiles').filesFromArgv(process.argv));
+
 const { DeadlineNotifier } = require('../services/notifier');
 const { createTopbarManager } = require('./topbar');
 const { createGlobalShortcutManager } = require('./globalShortcuts');
@@ -581,6 +592,22 @@ if (app && typeof app.whenReady === 'function') {
       }
     }
     registerIpc();
+    openFiles.connect({
+      send: (entry) => withMainContents((contents) => contents.send('files:opened', entry)),
+      focus: () => {
+        if (getMainWindow() && !getMainWindow().isDestroyed?.()) focusMainWindow();
+      },
+    });
+    if (process.platform === 'linux' && app.isPackaged) {
+      // AppImage and tar.gz installs don't tell the file manager about PolyKit files, so do it here.
+      require('./linuxFileTypes')
+        .registerLinuxFileTypes({
+          exec: process.env.APPIMAGE || process.execPath,
+          version: app.getVersion(),
+          stampFile: path.join(app.getPath('userData'), 'file-types.json'),
+        })
+        .catch((err) => log.warn('files', 'linux file types', err));
+    }
     handleWidgetProtocol({ protocol, widgetStore: ctx.dashboardWidgetStore, rootDir: ROOT_DIR });
     handleAssetProtocol({ protocol, confinement: createFileConfinement({ app, offlineVault, downloadManager, notebookStore: ctx.notebookStore }) });
     addonHost.handleProtocol(protocol);
@@ -647,7 +674,9 @@ if (app && typeof app.whenReady === 'function') {
 }
 
 if (app && typeof app.on === 'function') {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv, workingDirectory) => {
+    // A double-clicked file while PolyKit is running arrives in the second copy's command line.
+    openFiles.addAll(require('./openFiles').filesFromArgv(argv || [], workingDirectory));
     if (app && typeof app.isReady === 'function' && !app.isReady()) return;
     const cfg = store.loadConfig();
     if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {

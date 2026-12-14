@@ -1,5 +1,7 @@
 'use strict';
 
+const { getOpenFiles } = require('../openFiles');
+
 const fs = require('fs');
 const path = require('path');
 const { cleanupDeckReferences } = require('./studyTrash');
@@ -163,9 +165,9 @@ function register(ctx) {
         .replace(/[<>:"/\\|?*]+/g, '_')
         .slice(0, 60);
       const { canceled, filePath } = await dialog.showSaveDialog(getMainWindow(), {
-        title: 'Export Study Deck (.polydeck.json)',
-        defaultPath: path.join(store.getDefaultDownloadsDir(), `${safeName}.polydeck.json`),
-        filters: [{ name: 'PolyKit Study Deck', extensions: ['polydeck.json', 'json'] }],
+        title: 'Export Study Deck',
+        defaultPath: path.join(store.getDefaultDownloadsDir(), `${safeName}.polydeck`),
+        filters: [{ name: 'PolyKit Deck', extensions: ['polydeck'] }],
       });
       if (canceled || !filePath) return { success: false, canceled: true };
       fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf8');
@@ -175,15 +177,22 @@ function register(ctx) {
     }
   });
 
-  ipcMain.handle('study:importDeck', async () => {
+  // `openId`: a deck opened from the file manager (src/main/openFiles.js) instead of the Import dialog.
+  ipcMain.handle('study:importDeck', async (_, payload) => {
     try {
-      const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
-        title: 'Import Study Deck (.polydeck.json)',
-        properties: ['openFile'],
-        filters: [{ name: 'PolyKit Study Deck', extensions: ['json'] }],
-      });
-      if (canceled || !filePaths?.length) return { success: false, canceled: true };
-      const raw = JSON.parse(fs.readFileSync(filePaths[0], 'utf8'));
+      let file = '';
+      if (payload?.openId) {
+        file = getOpenFiles().take(payload.openId, 'deck');
+      } else {
+        const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
+          title: 'Import Study Deck',
+          properties: ['openFile'],
+          filters: [{ name: 'PolyKit Deck', extensions: ['polydeck', 'json'] }],
+        });
+        if (canceled || !filePaths?.length) return { success: false, canceled: true };
+        file = filePaths[0];
+      }
+      const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
       const deck = studyDeckStore.importDeck(raw);
       return { success: true, deck };
     } catch (err) {

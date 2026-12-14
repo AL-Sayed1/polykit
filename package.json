@@ -78,7 +78,77 @@
       "category": "public.app-category.education",
       "darkModeSupport": true,
       "extendInfo": {
-        "NSUserNotificationAlertStyle": "alert"
+        "NSUserNotificationAlertStyle": "alert",
+        "UTExportedTypeDeclarations": [
+          {
+            "UTTypeIdentifier": "app.polykit.addon",
+            "UTTypeDescription": "PolyKit Addon",
+            "UTTypeConformsTo": [
+              "public.data",
+              "public.content"
+            ],
+            "UTTypeIconFile": "pkaddon.icns",
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "pkaddon"
+              ],
+              "public.mime-type": [
+                "application/x-polykit-addon"
+              ]
+            }
+          },
+          {
+            "UTTypeIdentifier": "app.polykit.deck",
+            "UTTypeDescription": "PolyKit Deck",
+            "UTTypeConformsTo": [
+              "public.data",
+              "public.content"
+            ],
+            "UTTypeIconFile": "polydeck.icns",
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "polydeck"
+              ],
+              "public.mime-type": [
+                "application/x-polykit-deck"
+              ]
+            }
+          },
+          {
+            "UTTypeIdentifier": "app.polykit.notebook",
+            "UTTypeDescription": "PolyKit Notebook",
+            "UTTypeConformsTo": [
+              "public.data",
+              "public.content"
+            ],
+            "UTTypeIconFile": "polynote.icns",
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "polynote"
+              ],
+              "public.mime-type": [
+                "application/x-polykit-notebook"
+              ]
+            }
+          },
+          {
+            "UTTypeIdentifier": "app.polykit.widget",
+            "UTTypeDescription": "PolyKit Widget",
+            "UTTypeConformsTo": [
+              "public.data",
+              "public.content"
+            ],
+            "UTTypeIconFile": "pkwidget.icns",
+            "UTTypeTagSpecification": {
+              "public.filename-extension": [
+                "pkwidget"
+              ],
+              "public.mime-type": [
+                "application/x-polykit-widget"
+              ]
+            }
+          }
+        ]
       },
       "target": [
         "dmg",
@@ -132,7 +202,41 @@
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false
-    }
+    },
+    "fileAssociations": [
+      {
+        "ext": "pkaddon",
+        "name": "PolyKit.Addon",
+        "description": "PolyKit Addon",
+        "mimeType": "application/x-polykit-addon",
+        "role": "Editor",
+        "icon": "assets/filetypes/pkaddon"
+      },
+      {
+        "ext": "polydeck",
+        "name": "PolyKit.Deck",
+        "description": "PolyKit Deck",
+        "mimeType": "application/x-polykit-deck",
+        "role": "Editor",
+        "icon": "assets/filetypes/polydeck"
+      },
+      {
+        "ext": "polynote",
+        "name": "PolyKit.Notebook",
+        "description": "PolyKit Notebook",
+        "mimeType": "application/x-polykit-notebook",
+        "role": "Editor",
+        "icon": "assets/filetypes/polynote"
+      },
+      {
+        "ext": "pkwidget",
+        "name": "PolyKit.Widget",
+        "description": "PolyKit Widget",
+        "mimeType": "application/x-polykit-widget",
+        "role": "Editor",
+        "icon": "assets/filetypes/pkwidget"
+      }
+    ]
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",

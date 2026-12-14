@@ -2630,7 +2630,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.deepEqual(r.pageMenu, ['Copy ID', 'Copy AI Prompt', 'Rename', 'Move to Notebook…', 'Select', 'Export', 'PDF document…', '.polynote bundle…', 'Move to Trash']);
       assert.equal(r.outside, true);
       assert.equal(r.prompt, true);
-      assert.deepEqual(r.deckActions, ['Copy ID', 'Copy AI Prompt', 'Link Exam…', 'Rename', 'Select', 'Export', 'JSON file…', 'PDF document…', 'Move to Trash']);
+      assert.deepEqual(r.deckActions, ['Copy ID', 'Copy AI Prompt', 'Link Exam…', 'Rename', 'Select', 'Export', 'Deck file…', 'PDF document…', 'Move to Trash']);
       assert.equal(r.copiedDeck, true);
       assert.equal(r.renamed, 'Renamed deck');
       assert.deepEqual([r.trashedCount, r.afterTrash], [1, 0]);

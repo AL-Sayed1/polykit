@@ -1,5 +1,7 @@
 'use strict';
 
+const { getOpenFiles } = require('../openFiles');
+
 // Today dashboard: layout, AI widgets (and their proxied fetches), sticky notes and approved web origins.
 const { validateFrameUrl } = require('../../shared/frameUrl');
 const fs = require('fs');
@@ -138,16 +140,27 @@ function register(ctx) {
     return openShared(text);
   }));
 
-  ipcMain.handle('dashboard:openWidgetFile', async () => {
-    const answer = await dialog.showOpenDialog(getMainWindow(), {
-      title: 'Add a shared widget',
-      buttonLabel: 'Add',
-      properties: ['openFile'],
-      filters: [{ name: 'PolyKit widget', extensions: [widgetShare.EXTENSION] }],
-    });
-    if (answer?.canceled || !answer?.filePaths?.[0]) return { success: false, cancelled: true };
+  // `openId`: a widget opened from the file manager (src/main/openFiles.js) instead of the dialog.
+  ipcMain.handle('dashboard:openWidgetFile', async (_, payload) => {
+    let picked = '';
+    if (payload?.openId) {
+      try {
+        picked = getOpenFiles().take(payload.openId, 'widget');
+      } catch (err) {
+        return { success: false, message: err.message };
+      }
+    } else {
+      const answer = await dialog.showOpenDialog(getMainWindow(), {
+        title: 'Add a shared widget',
+        buttonLabel: 'Add',
+        properties: ['openFile'],
+        filters: [{ name: 'PolyKit Widget', extensions: [widgetShare.EXTENSION] }],
+      });
+      if (answer?.canceled || !answer?.filePaths?.[0]) return { success: false, cancelled: true };
+      picked = answer.filePaths[0];
+    }
     return run(() => {
-      const file = answer.filePaths[0];
+      const file = picked;
       if (fs.statSync(file).size > widgetShare.MAX_FILE_BYTES) throw new Error('The file is too large to be a PolyKit widget.');
       return openShared(fs.readFileSync(file, 'utf8'));
     });

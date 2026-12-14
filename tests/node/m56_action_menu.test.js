@@ -29,10 +29,10 @@ test('a deck offers Copy ID, Copy AI Prompt, Link Exam…, Rename, Select, Expor
   });
   const list = items({ dataset: { rowDeck: 'deck_1' } });
   assert.deepEqual(list.map((i) => (i.divider ? '-' : i.label)), ['Copy ID', 'Copy AI Prompt', 'Link Exam…', 'Rename', 'Select', 'Export', '-', 'Move to Trash']);
-  assert.deepEqual(list[5].items.map((i) => i.label), ['JSON file…', 'PDF document…']);
+  assert.deepEqual(list[5].items.map((i) => i.label), ['Deck file…', 'PDF document…']);
   const bulk = selectionItems();
   assert.deepEqual(bulk.map((i) => (i.divider ? '-' : i.label)), ['Study 2 selected', 'Merge…', 'Export', 'Clear selection', '-', 'Move to Trash']);
-  assert.deepEqual(bulk[2].items.map((i) => i.label), ['JSON files…', 'PDF documents…']);
+  assert.deepEqual(bulk[2].items.map((i) => i.label), ['Deck files…', 'PDF documents…']);
   const remove = list.at(-1);
   assert.equal(remove.danger, true);
   remove.run();

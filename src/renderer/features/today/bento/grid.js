@@ -375,7 +375,8 @@
     }
   }
 
-  const openSharedFile = async () => addShared(await polykit?.dashboard?.openWidgetFile?.());
+  // `openId`: a .pkwidget opened from the file manager; without it a file dialog asks for one.
+  const openSharedFile = async (openId) => addShared(await polykit?.dashboard?.openWidgetFile?.(openId ? { openId } : undefined));
 
   const isWidgetFile = (file) => /\.pkwidget$/i.test(file?.name || '');
   const draggingFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');

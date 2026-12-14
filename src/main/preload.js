@@ -213,7 +213,7 @@ contextBridge.exposeInMainWorld('polykit', {
     bulkCards: (payload) => ipcRenderer.invoke('study:bulkCards', payload),
     exportDeck: (deckId) => ipcRenderer.invoke('study:exportDeck', deckId),
     exportDeckPdf: (deckId) => ipcRenderer.invoke('study:exportDeckPdf', deckId),
-    importDeck: () => ipcRenderer.invoke('study:importDeck'),
+    importDeck: (payload) => ipcRenderer.invoke('study:importDeck', payload),
     quizSources: (courseId, force = false) => ipcRenderer.invoke('study:quizSources', courseId, force),
     importQuizAttempts: (payload) => ipcRenderer.invoke('study:importQuizAttempts', payload),
     pickImage: () => ipcRenderer.invoke('study:pickImage'),
@@ -283,6 +283,12 @@ contextBridge.exposeInMainWorld('polykit', {
   files: {
     openLocal: (filePath) => ipcRenderer.invoke('files:openLocal', filePath),
     revealLocal: (filePath) => ipcRenderer.invoke('files:revealLocal', filePath),
+    // PolyKit files opened from Explorer, Finder or a file manager (src/main/openFiles.js).
+    pending: () => ipcRenderer.invoke('files:pending'),
+    dismiss: (id) => ipcRenderer.invoke('files:dismiss', id),
+    describeAddon: (id) => ipcRenderer.invoke('files:describeAddon', id),
+    installAddon: (id) => ipcRenderer.invoke('files:installAddon', id),
+    onOpened: (cb) => subscribe('files:opened', cb),
   },
 
   // Kip's state (companion.json)
@@ -310,7 +316,7 @@ contextBridge.exposeInMainWorld('polykit', {
     checkEmbed: (url) => ipcRenderer.invoke('dashboard:checkEmbed', url),
     exportWidget: (payload) => ipcRenderer.invoke('dashboard:exportWidget', payload),
     importWidget: (text) => ipcRenderer.invoke('dashboard:importWidget', text),
-    openWidgetFile: () => ipcRenderer.invoke('dashboard:openWidgetFile'),
+    openWidgetFile: (payload) => ipcRenderer.invoke('dashboard:openWidgetFile', payload),
     onChanged: (cb) => subscribe('dashboard:changed', cb),
     onFrameRefused: (cb) => subscribe('dashboard:frameRefused', cb),
   },

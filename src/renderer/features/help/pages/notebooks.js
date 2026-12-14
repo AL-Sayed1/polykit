@@ -270,7 +270,7 @@
         ['steps', [
           'Choose {ui:Export ▾}, then {ui:This page (.polynote)} or {ui:Whole notebook (.polynote)}.',
           'Pick where to save it.',
-          'On the other computer, choose {ui:Import} and pick the file. It lands in the notebook on screen.',
+          'On the other computer, choose {ui:Import} and pick the file, and it lands in the notebook on screen. Double-clicking the file works too, and adds it at the top of your notes.',
         ]],
         ['facts', [['Pages', 'Up to 500'], ['Each file', 'Up to 50 MB'], ['Whole bundle', 'Up to 200 MB'], ['Review history', 'Never included']]],
         ['tip', 'Import never overwrites anything. It always makes new notes, and a name that is taken gets " (2)". The cards come in as new cards, without anyone\'s review history.', 'Safe to import'],

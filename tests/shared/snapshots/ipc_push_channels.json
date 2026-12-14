@@ -3,6 +3,7 @@
   "colorPicker:image",
   "dashboard:changed",
   "dashboard:frameRefused",
+  "files:opened",
   "kipPanel:init",
   "kipPet:changed",
   "kipPet:doAction",
