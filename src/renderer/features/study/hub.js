@@ -846,7 +846,7 @@
   $('btn-study-open-settings')?.addEventListener('click', () => {
     switchView('settings');
     requestAnimationFrame(() => {
-      $('settings-study-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      globalThis.PolyKitSettingsLayout?.reveal('settings-study-card');
     });
   });
 

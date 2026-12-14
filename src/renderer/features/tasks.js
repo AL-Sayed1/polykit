@@ -76,63 +76,18 @@
     }
   }
 
+  // Several tasks at once (features/tasks/select.js). Every delete goes through it, so it always asks first.
+  function redrawTasks() {
+    updateTasksBadge();
+    renderDashboardTodos();
+    renderDeskCompanionCard();
+    if (state.view === 'tasks') renderTasksView();
+    if (state.view === 'calendar') appCtx.features.calendar?.renderCalendarView?.();
+  }
+  const selection = pkRoot.PolyKitTaskSelect?.create({ appApi, onChanged: redrawTasks });
+
   async function deleteTodoItem(id) {
-    const existing = (state.todos || []).find((t) => t.id === id);
-    if (existing && (existing.isExam || (Array.isArray(existing.linkedDeckIds) && existing.linkedDeckIds.length))) {
-      const sure = await pkRoot.PolyKitSheet.confirm({
-        title: `Delete exam task “${existing.title}”?`,
-        text: existing.linkedDeckIds?.length
-          ? `This exam task is linked to ${existing.linkedDeckIds.length} Study Hub deck${existing.linkedDeckIds.length === 1 ? '' : 's'} for exam-date FSRS pacing.`
-          : 'This exam task will be permanently deleted.',
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!sure) return;
-    }
-    const snapshot = existing ? { ...existing, linkedDeckIds: [...(existing.linkedDeckIds || [])] } : null;
-    const res = await polykit.tasks.delete(id);
-    if (res?.success) {
-      state.todos = res.todos || [];
-      updateTasksBadge();
-      renderDashboardTodos();
-      renderDeskCompanionCard();
-      if (state.view === 'tasks') renderTasksView();
-      if (state.view === 'calendar') appCtx.features.calendar?.renderCalendarView?.();
-      if (snapshot && !(snapshot.isExam || snapshot.linkedDeckIds.length)) {
-        toast(`Deleted “${snapshot.title}”`, {
-          actionLabel: 'Undo',
-          onAction: async () => {
-            const restored = await polykit.tasks.create({
-              title: snapshot.title,
-              notes: snapshot.notes || '',
-              dueDate: snapshot.dueDate || '',
-              dueTime: snapshot.dueTime || '',
-              courseCode: snapshot.courseCode || '',
-              priority: snapshot.priority || 'normal',
-              assignmentId: snapshot.assignmentId || null,
-              isExam: Boolean(snapshot.isExam),
-              linkedDeckIds: snapshot.linkedDeckIds || [],
-            });
-            if (restored?.success) {
-              if (snapshot.completed && restored.todo?.id) {
-                const doneRes = await polykit.tasks.update(restored.todo.id, { completed: true });
-                if (doneRes?.success) state.todos = doneRes.todos || state.todos;
-              } else {
-                state.todos = restored.todos || state.todos;
-              }
-              updateTasksBadge();
-              renderDashboardTodos();
-              renderDeskCompanionCard();
-              if (state.view === 'tasks') renderTasksView();
-              if (state.view === 'calendar') appCtx.features.calendar?.renderCalendarView?.();
-              toast('Task restored');
-            }
-          },
-        });
-      } else {
-        toast('Task deleted');
-      }
-    }
+    await selection?.remove([id]);
   }
 
   async function sendTodoToOutlook(id, modeOverride = null) {
@@ -416,6 +371,7 @@
           ? 'No completed tasks yet.'
           : 'No active tasks yet. Add one above!';
       box.innerHTML = `<div style="padding: 28px; text-align: center; color: var(--text-tertiary);">${emptyMsg}</div>`;
+      selection?.sync([]);
     } else {
       box.innerHTML = filtered
         .map((t) => {
@@ -482,7 +438,7 @@
                 .join('')
             : '';
           return `
-            <div class="task-row ${t.completed ? 'completed' : ''}">
+            <div class="task-row ${t.completed ? 'completed' : ''}" data-task-id="${esc(t.id)}">
               <div class="row-flex" style="align-items: flex-start; gap: 10px; min-width: 0; flex: 1;">
                 <input type="checkbox" class="task-check" data-t-toggle="${esc(t.id)}" ${t.completed ? 'checked' : ''} />
                 <div style="min-width: 0; flex: 1;">
@@ -510,6 +466,7 @@
           `;
         })
         .join('');
+      selection?.sync(filtered);
 
       box.querySelectorAll('[data-t-addon]').forEach((btn) => {
         btn.addEventListener('click', () => runAddonTaskAction(btn));

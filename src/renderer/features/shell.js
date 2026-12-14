@@ -267,6 +267,7 @@
     }
     const prevView = state.view;
     state.view = view;
+    globalThis.PolyKitSettingsMaintenance?.remember(view);
     $('toolbar-title').textContent = viewTitle(view) || 'PolyKit';
 
     document.querySelectorAll('.nav-btn[data-nav]').forEach((b) => {

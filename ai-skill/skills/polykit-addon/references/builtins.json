@@ -141,7 +141,8 @@
     "general",
     "notifications",
     "study",
-    "data"
+    "data",
+    "about"
   ],
   "moodleTabs": [
     "courses",
@@ -305,6 +306,10 @@
     "--kip-card-pill-border",
     "--kip-card-pill-fg",
     "--kip-card-shadow",
+    "--kip-card-speech-tone-accent",
+    "--kip-card-speech-tone-ok",
+    "--kip-card-speech-tone-urgent",
+    "--kip-card-speech-tone-warning",
     "--kip-card-study-bg",
     "--kip-card-study-border",
     "--kip-card-subtle",
@@ -349,6 +354,7 @@
     "--shadow-sheet",
     "--shadow-sm",
     "--sidebar-width",
+    "--speech-tone",
     "--spring",
     "--text-primary",
     "--text-secondary",

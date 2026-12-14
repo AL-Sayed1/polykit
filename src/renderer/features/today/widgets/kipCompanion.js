@@ -402,6 +402,7 @@
       allTasksDone: (state.todos || []).length > 0 && activeTasksCount === 0,
       gpa: gpaVal,
       pomodoro: pomoCtx,
+      lineSeed: Math.floor(nowMs / 900000), // a fresh set of lines every 15 minutes
     };
 
     semesterCtx.moodSlot = moodSlot;
@@ -557,8 +558,18 @@
         }
       }
     }
-    if ($('dash-companion-speech')) {
-      $('dash-companion-speech').textContent = String(activeSpeech || '').replace(/[\u2014\u2013]/g, ', ');
+    const bubble = $('dash-companion-speech');
+    if (bubble) {
+      bubble.dataset.tone = String(moodTone || '').replace('pill-', '') || 'accent';
+      const textEl = $('dash-companion-speech-text') || bubble;
+      const line = String(activeSpeech || '').replace(/[\u2014\u2013]/g, ', ');
+      // The card re-renders every second; only a new line replays the entrance.
+      if (textEl.textContent !== line) {
+        textEl.textContent = line;
+        bubble.classList.remove('is-new');
+        void bubble.offsetWidth;
+        bubble.classList.add('is-new');
+      }
     }
     const kipArcadeBtn = $('btn-kip-play-break-game');
     if (kipArcadeBtn) {
@@ -567,13 +578,6 @@
     }
     if ($('dash-companion-level-pill')) {
       $('dash-companion-level-pill').textContent = `Lv. ${prog.level} · ${prog.rankTitle}`;
-    }
-    if ($('dash-companion-vibe-pill') && Comp) {
-      $('dash-companion-vibe-pill').textContent = Comp.VIBE_LABELS[state.companionUi.vibe] || 'Study Mode';
-    }
-    if ($('dash-companion-mood-pill')) {
-      $('dash-companion-mood-pill').textContent = moodLabel;
-      $('dash-companion-mood-pill').className = `pill mono companion-glass-pill ${moodTone}`;
     }
     if ($('dash-companion-rank')) {
       $('dash-companion-rank').textContent = `${prog.totalXp} XP total`;

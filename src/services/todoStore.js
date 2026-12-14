@@ -285,6 +285,44 @@ function createTodoStore(opts = {}) {
     return { todos: state.todos };
   }
 
+  // Several at once, in one write. What was there before comes back, so a whole batch can be undone.
+  function deleteTodos(ids) {
+    const gone = new Set(ids);
+    const state = load();
+    const previous = state.todos.map((todo, index) => ({ todo, index })).filter((e) => gone.has(e.todo.id));
+    if (previous.length) {
+      state.todos = state.todos.filter((t) => !gone.has(t.id));
+      save(state);
+    }
+    return { previous, todos: state.todos };
+  }
+
+  function completeTodos(ids) {
+    const wanted = new Set(ids);
+    const state = load();
+    const now = new Date().toISOString();
+    const previous = [];
+    state.todos = state.todos.map((todo, index) => {
+      if (!wanted.has(todo.id) || todo.completed) return todo;
+      previous.push({ todo, index });
+      return { ...todo, completed: true, updatedAt: now };
+    });
+    if (previous.length) save(state);
+    return { previous, todos: state.todos };
+  }
+
+  /** Puts tasks back exactly as they were: same ids, dates and place in the list. */
+  function restoreTodos(previous) {
+    const state = load();
+    for (const { todo, index } of [...previous].sort((a, b) => a.index - b.index)) {
+      const at = state.todos.findIndex((t) => t.id === todo.id);
+      if (at >= 0) state.todos[at] = todo;
+      else state.todos.splice(Math.min(index, state.todos.length), 0, todo);
+    }
+    save(state);
+    return { todos: state.todos };
+  }
+
   function pruneLinkedDeckIds(deckIds = [], remapToId = null) {
     const idSet = new Set((Array.isArray(deckIds) ? deckIds : []).map((x) => String(x || '').trim()).filter(Boolean));
     if (!idSet.size) return { updated: 0 };
@@ -442,6 +480,9 @@ function createTodoStore(opts = {}) {
     createTodo,
     updateTodo,
     deleteTodo,
+    deleteTodos,
+    completeTodos,
+    restoreTodos,
     pruneLinkedDeckIds,
     markOutlookSynced,
     setOutlookSettings,

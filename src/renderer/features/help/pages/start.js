@@ -18,7 +18,7 @@
           id: 'everything',
           title: 'Everything in PolyKit',
           blocks: [
-            ['p', 'Every feature has its own page. Pick one below, or search for anything with the box at the top left.'],
+            ['p', 'Every feature has its own page. Pick one below, or search for anything with the docs search.'],
             ['map'],
           ],
         },
@@ -114,7 +114,7 @@
           title: 'Sign out or switch accounts',
           blocks: [
             ['table', ['Button', 'Where', 'What it removes'], [
-              ['{ui:Clear Moodle}', 'Moodle card in Accounts', 'Your Moodle token and the Moodle data PolyKit kept.'],
+              ['{ui:Sign Out}', 'Moodle card in Accounts', 'Your Moodle token and the Moodle data PolyKit kept.'],
               ['{ui:Clear All}', 'Class Timetable card in Calendar', 'The timetable you typed in or an addon saved.'],
               ['{ui:Clear All Credentials}', 'Storage & Data', 'Every sign-in, addon sign-ins included, and the token your AI assistant uses to reach PolyKit.'],
             ]],

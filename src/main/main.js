@@ -59,8 +59,13 @@ const { installNavigationGuards, installRendererDiagnostics } = require('./windo
 const { pathToFileURL } = require('url');
 const { APP_ID } = require('../services/osIntegration');
 const { createMainContext } = require('./context');
+const { applyPendingImport } = require('../services/backupService');
+const { getUserDataDir } = require('../services/configStore');
 const { createCampusData } = require('./campusData');
 const { createAddonHost } = require('./addonHost');
+const { ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden } = require('./startup');
+// "Restart with addons off": set before anything reads it, so addons stay off everywhere in this run.
+if (process.argv.includes(ADDONS_OFF_FLAG)) process.env.POLYKIT_ADDONS = 'off';
 const { createEmbeddedMcp, buildMcpRemoteJson, buildUnifiedAgentPrompt, getIdeConfigPaths } = require('./mcpEmbedded');
 const { createNotifications } = require('./notifications');
 const { createTray, shouldMinimizeToTrayOnClose, quitKeepsRunning, quitToMenuBar } = require('./tray');
@@ -83,6 +88,14 @@ const { createUpdateManager } = require('./updates');
 registerAppSchemes(protocol);
 
 // Service singletons and the main-window reference live in context.js; lifecycle helpers live in sibling modules.
+// An import confirmed before the restart is put in place before any store opens the data.
+if (gotSingleInstanceLock) {
+  try {
+    applyPendingImport({ dataDir: getUserDataDir() });
+  } catch (err) {
+    console.error('[backup] import could not be applied:', err?.message || err);
+  }
+}
 const ctx = createMainContext({ app });
 const {
   ROOT_DIR,
@@ -139,14 +152,15 @@ const addonHost = createAddonHost({
     : showNativeNotification?.(title, body)),
   getMainWindow,
   onMenuChanged: () => topbarManager?.refreshMenu?.(),
-  relaunch: () => {
-    isQuitting = true;
-    app.relaunch();
-    app.quit();
-  },
+  relaunch: () => restartApp(),
   log,
 });
 addonHost.applyPending();
+function restartApp({ addonsOff = false } = {}) {
+  isQuitting = true;
+  app.relaunch({ args: relaunchArgs(process.argv, { addonsOff }) });
+  app.quit();
+}
 let stopAddonDevWatch = () => {};
 addonHost.loadAll();
 
@@ -357,6 +371,12 @@ function handleTopbarAction(action, payload) {
     withMainContents((wc) => wc.send('topbar:pomodoro'));
     return;
   }
+  if (action === 'checkUpdates') {
+    focusMainWindow();
+    withMainContents((wc) => wc.send('topbar:navigate', 'settings'));
+    updates.check({ manual: true });
+    return;
+  }
   if (action === 'openExternalLink') {
     if (typeof payload === 'string' && /^https:\/\//i.test(payload)) shell.openExternal(payload);
   }
@@ -375,6 +395,8 @@ const { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray } = createTray
   },
   isKipOut: () => kipPet.getState().popped,
   isGlobalShortcutsPaused: () => Boolean(shortcutService?.state?.().globalPaused),
+  getBindings: () => shortcutService?.bindings?.(),
+  getAddonMenuItems: () => addonHost.menuItems(),
 });
 
 const shortcutService = createShortcutService({
@@ -408,7 +430,7 @@ function ensureTopbarManager() {
   return topbarManager;
 }
 
-function createWindow() {
+function createWindow({ hidden = false } = {}) {
   const isMac = process.platform === 'darwin';
   const cfg = store.loadConfig();
   const theme = applyNativeTheme(cfg.theme);
@@ -419,6 +441,7 @@ function createWindow() {
     minWidth: 780,
     minHeight: 620,
     title: 'PolyKit',
+    ...(hidden ? { show: false } : {}),
     ...(process.platform === 'linux' ? { icon: path.join(ROOT_DIR, 'assets', 'icon.png') } : {}),
     backgroundColor: isMac
       ? '#00000000'
@@ -564,6 +587,7 @@ function registerIpc() {
     widgetFetcher: ctx.widgetFetcher,
     checkEmbed: createEmbedChecker({ fetch: (url, options) => net.fetch(url, options) }),
     syncEmbeddedMcpServer,
+    restartApp,
     todoStore,
     log,
     onHandlerError: (channel, err) => log.error('ipc', channel, err),
@@ -657,7 +681,9 @@ if (app && typeof app.whenReady === 'function') {
     if (initCfg.notifier?.enabled !== false && process.env.POLYKIT_SMOKE_MODE !== '1') {
       notifier.start();
     }
-    createWindow();
+    const hidden = shouldStartHidden({ config: initCfg, loginItem: process.platform === 'darwin' ? app.getLoginItemSettings?.() : null });
+    if (hidden) ensureWindowsTray(); // somewhere to open PolyKit from
+    createWindow({ hidden });
     kipPet.restore();
     // Logging out, restarting and shutting down must never be held up.
     powerMonitor?.on?.('shutdown', () => {

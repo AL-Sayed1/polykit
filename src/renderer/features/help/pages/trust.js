@@ -101,11 +101,11 @@
           title: 'Clear your sign-ins',
           blocks: [
             ['steps', [
-              'Open Settings. {ui:Clear Moodle} is on the Moodle card in **Accounts**, and an addon\'s sign-in has its own clear button in its settings.',
+              'Open Settings. {ui:Sign Out} is on the Moodle card in **Accounts**, and an addon\'s sign-in has its own clear button in its settings.',
               'To remove everything at once, choose {ui:Clear All Credentials} in **Storage & Data**.',
               'Confirm when PolyKit asks. Your notes, tasks and Study Hub decks are kept.',
             ]],
-            ['p', 'Clearing Moodle removes the Moodle data PolyKit kept. {ui:Clear All Credentials} also replaces the AI bridge token, so copy the config into your assistant again afterwards.'],
+            ['p', 'Signing out of Moodle removes the Moodle data PolyKit kept. {ui:Clear All Credentials} also replaces the AI bridge token, so copy the config into your assistant again afterwards.'],
             ['open', 'settings', 'Open Settings'],
           ],
         },

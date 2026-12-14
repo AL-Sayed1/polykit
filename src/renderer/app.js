@@ -1159,11 +1159,15 @@
     window.PolyKitSettingsTimetable?.attach(appCtx);
     window.PolyKitSettingsAddons?.attach(appCtx);
     window.PolyKitSettingsUpdates?.attach(appCtx);
+    window.PolyKitSettingsStudy?.attach(appCtx);
+    window.PolyKitSettingsMaintenance?.attach(appCtx);
+    window.PolyKitSettingsBackup?.attach(appCtx);
     window.PolyKitOpenFiles?.attach(appCtx);
     // Addons load before the Today grid so their widgets, views and login methods are in place.
     if (window.PolyKitAddons) await window.PolyKitAddons.load(appCtx).catch(() => null);
     await FEAT.todayBento.init();
     updateGreeting();
+    await window.PolyKitSettingsMaintenance?.openStartPage();
     // Files opened from the file manager wait until Today and every import are ready.
     window.PolyKitOpenFiles?.start().catch(() => {});
     if (polykit?.vault?.status) {

@@ -413,8 +413,9 @@
             ['launch', [['task: ', 'Search your tasks'], ['is:overdue ', 'What is past due']]],
         ] },
         { id: 'rows', title: 'Work with a task', blocks: [
-            ['p', 'Tick the checkbox to finish a task. {ui:Edit} changes it in place, {ui:.ics ↗} sends it to your calendar, {ui:Brief} opens a Moodle assignment, and {ui:✕} deletes it.'],
-            ['tip', 'Deleted the wrong one? Press {ui:Undo} on the message that pops up. Exam tasks and tasks with linked decks ask you to confirm instead, and cannot be brought back.', 'Changed your mind?'],
+            ['p', 'Tick the checkbox to finish a task. {ui:Edit} changes it in place, {ui:.ics ↗} sends it to your calendar, {ui:Brief} opens a Moodle assignment, and {ui:✕} deletes it. PolyKit always asks first.'],
+            ['p', 'To handle several at once, {os:Ctrl|Command}-click tasks, Shift-click for a range, or press {ui:Select} and click each one. {ui:Select All} takes every task on screen. Then choose {ui:Complete} or {ui:Delete}; ✕ or Escape stops selecting. Only tasks you can see are ever selected, so to clear finished ones, open {ui:Completed}, then {ui:Select}, {ui:Select All} and {ui:Delete}.'],
+            ['tip', 'Deleted or completed the wrong ones? Press {ui:Undo} on the message that pops up, and they come back as they were.', 'Changed your mind?'],
         ] },
         { id: 'export', title: 'Send tasks to your calendar', blocks: [
             ['p', '{ui:.ics ↗} on a task follows the {ui:Task Export Target} you chose in Settings, under Calendar:'],

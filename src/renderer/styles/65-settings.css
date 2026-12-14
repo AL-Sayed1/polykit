@@ -1,26 +1,102 @@
 /* Settings page sections and jump bar (features/settings/layout.js). */
-.pk-settings .pk-set-jump {
+/* A section list beside one section at a time; on a narrow page (small window or high zoom) the list gives way to a
+   dropdown. The container query keeps that right at any zoom without measuring anything. */
+.pk-settings {
+  container: pk-settings / inline-size;
+  min-width: 0;
+  max-width: 100%;
+}
+.pk-settings .pk-set-shell {
+  display: grid;
+  grid-template-columns: 208px minmax(0, 760px);
+  gap: 24px;
+  align-items: start;
+}
+.pk-settings .pk-set-side {
   position: sticky;
-  top: calc(var(--workspace-pad-top, 24px) * -1); /* match .workspace top padding at every breakpoint */
+  top: 0;
   z-index: var(--z-sticky);
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 8px 0;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
   background: var(--bg-canvas);
-  border-bottom: 1px solid var(--border-hairline);
 }
-.pk-settings .pk-set-jump .btn.is-active {
-  color: var(--accent);
-  background: var(--accent-soft);
+.pk-settings .pk-set-searchbox {
+  position: relative;
+  min-width: 0;
 }
 .pk-settings .pk-set-search {
-  flex: 1 0 100%;
-  max-width: 360px;
-  margin-bottom: 4px;
+  padding-right: 2rem;
 }
-/* Searching: the jump buttons would point at hidden sections. The id outweighs each row's own display. */
-.pk-settings .pk-set-jump.is-searching .btn { display: none; }
+.pk-settings .pk-set-search::-webkit-search-cancel-button {
+  display: none;
+}
+.pk-settings .pk-set-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bg-segment);
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pk-settings .pk-set-clear.hidden {
+  display: none;
+}
+.pk-settings .pk-set-picker {
+  display: none;
+  width: 100%;
+}
+.pk-settings .pk-set-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pk-settings .pk-set-tab {
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 500 13px var(--font-sans);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pk-settings .pk-set-tab:hover {
+  background: var(--bg-segment);
+  color: var(--text-primary);
+}
+.pk-settings .pk-set-tab.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+.pk-settings .pk-set-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+.pk-settings:not(.is-searching) .pk-set-section:not(.is-current) {
+  display: none;
+}
+@container pk-settings (max-width: 640px) {
+  .pk-settings .pk-set-shell { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .pk-settings .pk-set-side { position: static; }
+  .pk-settings .pk-set-nav { display: none; }
+  .pk-settings .pk-set-picker { display: block; }
+}
+/* The id outweighs each row's own display. */
 #view-settings .pk-set-miss { display: none; }
 .pk-settings .pk-set-hit {
   border-radius: 8px;
@@ -28,13 +104,75 @@
   outline-offset: 2px;
 }
 .pk-settings .pk-set-empty {
-  margin: 12px 0;
+  margin: 0;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
-.pk-settings {
+.pk-settings .pk-set-empty.hidden {
+  display: none;
+}
+.pk-settings .pk-set-sub {
+  margin: 6px 0 -2px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.pk-settings .pk-set-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+}
+.pk-settings .pk-set-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+.pk-settings .pk-set-more {
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+}
+.pk-settings .pk-set-more > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+.pk-settings .pk-set-more > summary:hover {
+  color: var(--text-primary);
+}
+.pk-settings .pk-set-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 12px;
   min-width: 0;
+}
+.pk-settings.is-searching .pk-set-section > .pk-set-foot {
+  display: none;
+}
+.pk-settings .pk-set-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+/* One alert per line. */
+.pk-settings .notif-cat-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* Controls drop under their description rather than squeezing it. */
+.pk-settings .settings-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pk-settings .settings-row > select {
+  width: auto;
+  min-width: min(100%, 14rem);
   max-width: 100%;
+}
+.pk-settings .settings-row > div:first-child {
+  flex: 1 1 16rem;
 }
 .pk-settings .pk-set-section {
   display: flex;
@@ -45,24 +183,23 @@
 .pk-settings .pk-set-section,
 .pk-settings .pk-set-section .card,
 #settings-shortcuts-card {
-  scroll-margin-top: 56px;
+  scroll-margin-top: 12px;
   min-width: 0;
 }
 .pk-settings .settings-row {
   min-width: 0;
 }
 .pk-settings .settings-row > div {
+  max-width: 100%;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .pk-settings .pk-set-heading {
   margin: 0;
-  color: var(--text-tertiary);
-  font-family: var(--font-mono);
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
 }
 /* The switch label stays on one line; the description is what wraps. */
 .pk-settings .settings-row > label {
@@ -149,4 +286,20 @@
 .pk-hint-wrap.is-left .toolbar-hover-card {
   left: 0;
   right: auto;
+}
+
+/* Export and import sheets */
+.pk-backup-body,
+.pk-backup-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.pk-backup-fields.hidden,
+.pk-backup-error:empty {
+  display: none;
+}
+.pk-backup-error {
+  color: var(--red-fg);
 }

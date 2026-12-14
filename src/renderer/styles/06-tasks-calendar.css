@@ -66,6 +66,32 @@
   border-color: var(--border-strong);
   background: var(--bg-elevated);
 }
+.task-row.is-selected,
+.task-row.is-selected:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  opacity: 1;
+}
+.is-selecting .task-row {
+  cursor: pointer;
+  user-select: none;
+}
+.pk-task-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pk-task-bar.hidden,
+.section-heading.hidden {
+  display: none;
+}
+.pk-task-count {
+  margin-right: auto;
+  font-size: 13px;
+  font-weight: 700;
+}
 .task-row.completed {
   opacity: 0.62;
 }

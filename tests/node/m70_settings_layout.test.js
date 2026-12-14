@@ -1,6 +1,6 @@
 'use strict';
 
-// Settings page: grouped sections, the jump bar built from them, and rows that are macOS only.
+// Settings page: grouped sections, the side list built from them (one shows at a time), and rows that are macOS only.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { readSourceGroup } = require('../shared/sourceTree');
@@ -12,13 +12,14 @@ const view = html.slice(html.indexOf('<section id="view-settings"'), html.indexO
 test('every Settings card sits in its section, in order', () => {
   const expected = {
     Accounts: ['btn-set-moodle-save'],
-    Addons: ['set-addons-card', 'set-addon-file', 'set-addons-list'],
-    Calendar: ['set-timetable-card', 'set-ics-subscriptions-list'],
-    Appearance: ['settings-theme-cards', 'settings-zoom-controls'],
     General: ['set-autostart-enabled', 'settings-win-bg-row', 'settings-topbar-row', 'settings-arcade-fs-row', 'settings-shortcuts-card'],
+    Appearance: ['settings-theme-cards', 'settings-zoom-controls'],
     Notifications: ['settings-notifications-card'],
     Study: ['settings-study-card', 'settings-coderunner-root'],
-    'Storage &amp; Data': ['settings-offline-card', 'btn-set-clear-all'],
+    Calendar: ['set-timetable-card', 'set-ics-subscriptions-list'],
+    Addons: ['set-addons-card', 'set-addon-file', 'set-addons-list'],
+    'Storage &amp; Data': ['settings-offline-card', 'btn-set-export', 'btn-set-import', 'btn-set-clear-all'],
+    About: ['set-about-version', 'btn-set-show-data', 'btn-set-restart', 'btn-set-restart-safe'],
   };
   const parts = view.split('<section class="pk-set-section"').slice(1);
   const titles = parts.map((p) => p.match(/data-title="([^"]+)"/)[1]);
@@ -30,28 +31,58 @@ test('every Settings card sits in its section, in order', () => {
 });
 
 function run(platform) {
-  const element = () => {
-    const el = { value: '', children: [], hidden: false, dataset: {}, setAttribute() {}, addEventListener() {} };
-    el.classList = { toggle: (_, on) => { el.hidden = on; } };
+  const element = (tag) => {
+    const classes = new Set();
+    const listeners = {};
+    const el = { tag, value: '', children: [], dataset: {}, listeners, setAttribute() {} };
+    el.classList = {
+      add: (name) => classes.add(name),
+      remove: (name) => classes.delete(name),
+      toggle: (name, on) => { if (on) classes.add(name); else classes.delete(name); },
+      contains: (name) => classes.has(name),
+    };
+    el.addEventListener = (type, fn) => { listeners[type] = fn; };
     el.prepend = (child) => el.children.unshift(child);
     el.appendChild = (child) => el.children.push(child);
+    el.querySelectorAll = () => [];
     return el;
   };
-  const sections = ['Accounts', 'General'].map((title) => Object.assign(element(), { dataset: { title } }));
-  const page = Object.assign(element(), { ownerDocument: { createElement: element }, querySelectorAll: () => sections });
-  const topbar = element();
-  factory({ polykit: { platform }, $: (id) => (id === 'view-settings' ? page : topbar) });
-  return { page, sections, topbar };
+  const sections = ['Accounts', 'General'].map((title) => Object.assign(element('section'), { dataset: { title } }));
+  const page = Object.assign(element('div'), { ownerDocument: { createElement: element }, querySelectorAll: (q) => (q === '.pk-set-section' ? sections : []) });
+  const topbar = element('div');
+  factory({ polykit: { platform }, $: (id) => (id === 'view-settings' ? page : id === 'settings-topbar-row' ? topbar : null) });
+  const shell = page.children.at(-1);
+  const [side] = shell.children;
+  const [searchBox, picker, nav] = side.children;
+  const [search, clear] = searchBox.children;
+  return { sections, topbar, picker, nav, search, clear };
 }
 
-test('each section gets a heading and a jump button', () => {
-  const { page, sections } = run('win32');
+test('each section gets a heading, a list entry and a dropdown option, and one shows at a time', () => {
+  const { sections, nav, picker, search } = run('win32');
   assert.deepEqual(sections.map((s) => s.children[0].textContent), ['Accounts', 'General']);
-  const bar = page.children[0].children;
-  assert.deepEqual(bar.filter((el) => el.type === 'button').map((b) => b.textContent), ['Accounts', 'General']);
-  assert.ok(bar.some((el) => el.id === 'settings-search-input'));
+  assert.deepEqual(nav.children.map((b) => b.textContent), ['Accounts', 'General']);
+  assert.deepEqual(picker.children.map((o) => o.textContent), ['Accounts', 'General']);
+  assert.equal(search.id, 'settings-search-input');
+  const shown = () => sections.map((s) => s.classList.contains('is-current'));
+  assert.deepEqual(shown(), [true, false]);
+  nav.children[1].listeners.click();
+  assert.deepEqual(shown(), [false, true]);
+  picker.value = '0';
+  picker.listeners.change();
+  assert.deepEqual(shown(), [true, false]);
+});
+
+test('the clear button empties the search', () => {
+  const { search, clear } = run('win32');
+  search.value = 'zoom';
+  search.listeners.input();
+  assert.equal(clear.classList.contains('hidden'), false);
+  clear.listeners.click();
+  assert.equal(search.value, '');
+  assert.equal(clear.classList.contains('hidden'), true);
 });
 
 test('the menu bar row is offered on macOS only', () => {
-  assert.deepEqual(['darwin', 'win32', 'linux'].map((p) => run(p).topbar.hidden), [false, true, true]);
+  assert.deepEqual(['darwin', 'win32', 'linux'].map((p) => run(p).topbar.classList.contains('hidden')), [false, true, true]);
 });

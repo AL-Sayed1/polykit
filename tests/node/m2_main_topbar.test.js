@@ -48,9 +48,9 @@ test('topbar.js formats titles, builds menus, and guards non-darwin platforms', 
       'openApp',
       'nav:dashboard',
       'nav:campus-view',
-      'nav:settings',
       'refresh',
       'link:https://campus.example.edu',
+      'nav:settings',
       'quit',
     ]);
 

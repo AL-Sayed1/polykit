@@ -1,0 +1,24 @@
+'use strict';
+
+// How PolyKit was started, and what a restart should pass on.
+const AT_LOGIN_FLAG = '--at-login';
+const ADDONS_OFF_FLAG = '--addons-off';
+
+/** Command line for a restart: a restart is never a login start, and safe mode lasts only when asked for again. */
+function relaunchArgs(argv = process.argv, { addonsOff = false } = {}) {
+  const args = argv.slice(1).filter((a) => a !== AT_LOGIN_FLAG && a !== ADDONS_OFF_FLAG);
+  return addonsOff ? [...args, ADDONS_OFF_FLAG] : args;
+}
+
+/**
+ * Whether to start without showing the window: only for a login start, with the user's switch on and somewhere to
+ * reopen PolyKit from. Never under the test harness.
+ */
+function shouldStartHidden({ config, argv = process.argv, loginItem = null, env = process.env, platform = process.platform } = {}) {
+  if (env.POLYKIT_E2E === '1') return false;
+  if (platform !== 'win32' && platform !== 'darwin') return false;
+  if (!config?.start_hidden || !config.autostart || config.close_to_tray === false) return false;
+  return argv.includes(AT_LOGIN_FLAG) || Boolean(platform === 'darwin' && loginItem?.wasOpenedAtLogin);
+}
+
+module.exports = { AT_LOGIN_FLAG, ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden };

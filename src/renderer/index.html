@@ -358,13 +358,14 @@
                   <div class="kip-celebration-layer" id="kip-celebration-layer" aria-hidden="true"></div>
                   <div class="companion-top-pills">
                     <span class="pill pill-accent mono companion-glass-pill" id="dash-companion-level-pill">Lv. 1 · Hatchling</span>
-                    <span class="pill pill-neutral mono companion-glass-pill" id="dash-companion-vibe-pill">Study Mode</span>
-                    <span class="pill pill-neutral mono companion-glass-pill" id="dash-companion-mood-pill">Warm Studio</span>
                   </div>
                   <div class="companion-scene-stage" id="dash-companion-avatar">
                     <div class="companion-svg-wrap" id="dash-companion-svg-wrap"></div>
                   </div>
-                  <div class="companion-speech-bubble" id="dash-companion-speech" role="button" tabindex="0" title="Click to hear another note">Systems warm and ready on today's desk.</div>
+                  <div class="companion-speech-bubble" id="dash-companion-speech" role="button" tabindex="0" data-tone="accent" title="Click to hear another note">
+                    <span class="companion-speech-head" aria-hidden="true"><span class="companion-speech-led"></span><span class="companion-speech-name mono">KIP</span></span>
+                    <span class="companion-speech-text" id="dash-companion-speech-text" aria-live="polite">Systems warm and ready on today's desk.</span>
+                  </div>
                   <button type="button" class="btn btn-primary btn-xs companion-break-game-btn hidden" id="btn-kip-play-break-game">Play Break Game</button>
                   <div class="companion-xp-wrap">
                     <div class="companion-xp-row">
@@ -477,7 +478,7 @@
               <div class="card ix-16">
                 <div class="section-heading ix-7">
                   <span>Your Tasks</span>
-                  <span class="pill pill-neutral mono" id="tasks-count-pill">0 active</span>
+                  <span class="row-flex"><span class="pill pill-neutral mono" id="tasks-count-pill">0 active</span><button type="button" class="btn btn-ghost btn-xs hidden" id="btn-tasks-select" data-title-tpl="Select several tasks ({KBD:Mod+A} selects all)">Select</button></span>
                 </div>
 
                 <!-- Real-Time Search & Multi-Filter Controls -->
@@ -796,71 +797,368 @@
         <!-- =============================================================== -->
         <section id="view-settings" class="view hidden pk-settings">
           <section class="pk-set-section" id="set-sec-accounts" data-title="Accounts">
-          <div class="settings-grid">
-            <div class="card ix-16">
-              <div class="section-heading ix-7">
-                <span>Moodle Account</span>
-                <span class="pill pill-neutral" id="set-moodle-badge">Disconnected</span>
-              </div>
-              <div>
-                <span class="field-label">Moodle URL</span>
-                <input type="url" id="set-moodle-url" class="input" placeholder="https://moodle.youruniversity.edu" />
-              </div>
-              <div class="ix-92">
-                <div>
-                  <span class="field-label">Username</span>
-                  <input type="text" id="set-moodle-user" class="input" placeholder="Username or student ID" />
-                </div>
-                <div>
-                  <span class="field-label">Password</span>
-                  <input type="password" id="set-moodle-pass" class="input" placeholder="••••••••" />
-                </div>
-              </div>
-              <div>
-                <span class="field-label">Or Security Token</span>
-                <input type="password" id="set-moodle-token" class="input mono" placeholder="Moodle Mobile Token" />
-              </div>
-              <div class="wrap-flex">
-                <button class="btn btn-primary btn-sm" id="btn-set-moodle-save">Connect &amp; Save Moodle</button>
-                <button class="btn btn-danger btn-sm" id="btn-set-moodle-clear">Clear Moodle</button>
-              </div>
-              <div id="set-moodle-meta" class="ix-8"></div>
+          <div class="card ix-16" id="set-moodle-card">
+            <div class="section-heading ix-7">
+              <span>Moodle Account</span>
+              <span class="pill pill-neutral" id="set-moodle-badge">Disconnected</span>
             </div>
+            <div class="pk-summary-row">
+              <div class="pk-summary-text"><span class="pk-summary-main" id="set-moodle-meta">Not connected.</span></div>
+              <button type="button" class="btn btn-danger btn-sm hidden" id="btn-set-moodle-clear">Sign Out</button>
+            </div>
+            <details class="pk-set-more" id="set-moodle-signin" open>
+              <summary>Sign in or change account</summary>
+              <div class="pk-set-more-body">
+                <div>
+                  <span class="field-label">Moodle URL</span>
+                  <input type="url" id="set-moodle-url" class="input" placeholder="https://moodle.youruniversity.edu" />
+                </div>
+                <div class="pk-set-pair">
+                  <div>
+                    <span class="field-label">Username</span>
+                    <input type="text" id="set-moodle-user" class="input" placeholder="Username or student ID" />
+                  </div>
+                  <div>
+                    <span class="field-label">Password</span>
+                    <input type="password" id="set-moodle-pass" class="input" placeholder="••••••••" />
+                  </div>
+                </div>
+                <details class="pk-set-more">
+                  <summary>Use a security token instead</summary>
+                  <div class="pk-set-more-body">
+                    <div>
+                      <span class="field-label">Or Security Token</span>
+                      <input type="password" id="set-moodle-token" class="input mono" placeholder="Moodle Mobile Token" />
+                    </div>
+                  </div>
+                </details>
+                <div class="wrap-flex">
+                  <button type="button" class="btn btn-primary btn-sm" id="btn-set-moodle-save">Connect &amp; Save Moodle</button>
+                </div>
+              </div>
+            </details>
           </div>
           </section>
-          <section class="pk-set-section" id="set-sec-addons" data-title="Addons">
-          <div class="card ix-16" id="set-addons-card">
-            <div class="section-heading ix-7">
-              <span>Addons</span>
-              <span class="pill pill-neutral" id="set-addons-badge">None installed</span>
-            </div>
-            <div class="ix-4">
-              Add pages, cards, sign-ins and more with a <code class="mono">.pkaddon</code> file. Only install addons from people you trust: an addon runs with the same access as PolyKit.
-            </div>
-            <div class="wrap-flex">
-              <label class="btn btn-primary btn-sm" for="set-addon-file">Install Addon File…</label>
-              <input type="file" id="set-addon-file" accept=".pkaddon" class="hidden" />
-              <button type="button" class="btn btn-sm hidden" id="btn-set-addons-restart">Restart PolyKit Now</button>
-              <span class="pk-hint-wrap is-left" id="set-addons-build-wrap">
-                <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-build" data-jump="help" data-help-page="addon-guide" aria-describedby="set-addons-build-hint">Build Your Own</button>
-                <span class="toolbar-hover-card" id="set-addons-build-hint" role="tooltip">
-                  <span class="toolbar-hover-head"><span class="toolbar-hover-title">No coding needed</span></span>
-                  <span class="toolbar-hover-desc">Can't code? Neither can Kip. Describe the addon you want, and your AI builds it for you.</span>
-                  <span class="toolbar-hover-meta">Opens the guide</span>
-                </span>
-              </span>
-            </div>
-            <div class="pk-summary-row hidden" id="set-addons-summary">
-              <div class="pk-summary-text">
-                <span class="pk-summary-main" id="set-addons-summary-main"></span>
-                <span class="pk-summary-sub" id="set-addons-summary-sub"></span>
+          <section class="pk-set-section" id="set-sec-general" data-title="General">
+          <h3 class="pk-set-sub">App</h3>
+          <div class="settings-group">
+            <div class="settings-row" id="settings-updates-row">
+              <div>
+                <div class="ix-85">Updates</div>
+                <div class="ix-4" id="settings-updates-desc">PolyKit looks for new versions on its GitHub releases page.</div>
+                <div class="ix-4 pk-update-notes" id="settings-updates-notes" hidden></div>
               </div>
-              <button type="button" class="btn btn-sm" id="btn-set-addons-manage" aria-haspopup="dialog">Manage Addons…</button>
+              <div class="wrap-flex">
+                <label class="row-flex ix-109" title="Look for a new version at start-up and every 6 hours"><input type="checkbox" class="toggle-switch" id="set-auto-update" checked /><span>Check Automatically</span></label>
+                <button type="button" class="btn btn-sm" id="btn-check-updates">Check for Updates</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-update-action" hidden>Restart to Update</button>
+              </div>
             </div>
-            <div class="hidden" id="set-addons-popup-parts"><div id="set-addons-list" class="pk-addons-list"></div></div>
-            <div id="set-addons-meta" class="ix-8"></div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="startup boot login autostart">Start PolyKit Automatically</div>
+                <div class="ix-4" id="settings-autostart-desc">Launch PolyKit when you log in.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-autostart-enabled" checked />
+                <span id="set-autostart-label">On</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-start-hidden-row">
+              <div>
+                <div class="ix-85" data-keywords="startup boot login hidden minimized background">Start Hidden at Login</div>
+                <div class="ix-4">When PolyKit starts by itself, keep the window closed until you open it.</div>
+              </div>
+              <label class="row-flex ix-109"><input type="checkbox" class="toggle-switch" id="set-start-hidden" /><span>Hidden</span></label>
+            </div>
+            <div class="settings-row" id="settings-start-view-row">
+              <div>
+                <div class="ix-85" data-keywords="startup home default page">Open PolyKit To</div>
+                <div class="ix-4">The page you see when PolyKit starts.</div>
+              </div>
+              <select class="select ix-109" id="set-start-view" aria-label="Open PolyKit to"></select>
+            </div>
+            <div class="settings-row" id="settings-win-bg-row">
+              <div>
+                <div class="ix-85" data-keywords="close quit tray minimize">Keep Running in Background</div>
+                <div class="ix-4" id="settings-bg-desc">Closing the window keeps timers, MCP and notifications working.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-close-to-tray" checked />
+                <span id="set-close-to-tray-label">On</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-topbar-row">
+              <div>
+                <div class="ix-85">Menu Bar Item</div>
+                <div class="ix-4">Show PolyKit and your next class or deadline in the macOS menu bar.</div>
+              </div>
+              <div class="wrap-flex">
+                <label class="row-flex ix-108"><input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-topbar-enabled" checked /> Enabled</label>
+                <label class="row-flex ix-108"><input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-topbar-next" checked /> Next Event</label>
+              </div>
+            </div>
           </div>
-          <div id="addon-settings-slot" class="ix-16"></div>
+          <h3 class="pk-set-sub">Extras</h3>
+          <div class="settings-group">
+            <div class="settings-row" id="settings-arcade-fs-row">
+              <div>
+                <div class="ix-85">Launch Break Arcade in Full Screen</div>
+                <div class="ix-4">Kip's Pomodoro mini-games open full screen.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-arcade-fullscreen" checked />
+                <span id="set-arcade-fullscreen-label">Full Screen</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-pdf-credit-row">
+              <div>
+                <div class="ix-85">Credit PolyKit in PDFs</div>
+                <div class="ix-4">Exported notes and decks end with a small "Made with PolyKit" line.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-pdf-credit" checked />
+                <span id="set-pdf-credit-label">On</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-shortcuts-card"></div>
+          </div>
+          <div class="pk-set-foot"><button type="button" class="btn btn-sm" data-reset="general">Restore Defaults</button></div>
+          </section>
+          <section class="pk-set-section" id="set-sec-appearance" data-title="Appearance">
+          <div class="settings-group">
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="dark mode light mode colour color">Appearance Theme</div>
+                <div class="ix-4">Light, dark, or match your system.</div>
+              </div>
+              <div class="theme-preview-pair" id="settings-theme-cards">
+                <button type="button" class="theme-swatch-card theme-swatch-light" data-theme-val="light">
+                  <div class="theme-swatch-bars">
+                    <span class="theme-swatch-dot ix-102"></span>
+                    <span class="theme-swatch-dot ix-103"></span>
+                    <span class="theme-swatch-dot ix-104"></span>
+                  </div>
+                  <span class="ix-105">Light · Paper</span>
+                </button>
+                <button type="button" class="theme-swatch-card theme-swatch-dark" data-theme-val="dark">
+                  <div class="theme-swatch-bars">
+                    <span class="theme-swatch-dot ix-23"></span>
+                    <span class="theme-swatch-dot ix-22"></span>
+                    <span class="theme-swatch-dot ix-24"></span>
+                  </div>
+                  <span class="ix-105">Dark · Obsidian</span>
+                </button>
+                <button type="button" class="theme-swatch-card theme-swatch-system active" data-theme-val="system">
+                  <div class="theme-swatch-split" aria-hidden="true">
+                    <span class="theme-swatch-split-half is-light">
+                      <span class="theme-swatch-dot ix-102"></span>
+                      <span class="theme-swatch-dot ix-103"></span>
+                    </span>
+                    <span class="theme-swatch-split-half is-dark">
+                      <span class="theme-swatch-dot ix-23"></span>
+                      <span class="theme-swatch-dot ix-22"></span>
+                    </span>
+                  </div>
+                  <span class="ix-105">System · Auto</span>
+                </button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="font text size bigger smaller scale">Interface Zoom</div>
+                <div class="ix-4" id="settings-zoom-desc">Scale the whole workspace from 70% to 150%.</div>
+              </div>
+              <div class="wrap-flex ix-106" id="settings-zoom-controls">
+                <button type="button" class="btn btn-sm" id="btn-set-zoom-out" title="Zoom out (Ctrl+-)" data-title-tpl="Zoom out ({KBD:Mod+-})" aria-label="Zoom out">−</button>
+                <span class="pill pill-neutral mono ix-107" id="set-zoom-pct">100%</span>
+                <button type="button" class="btn btn-sm" id="btn-set-zoom-in" title="Zoom in (Ctrl++)" data-title-tpl="Zoom in ({KBD:Mod++})" aria-label="Zoom in">+</button>
+                <button type="button" class="btn btn-sm" id="btn-set-zoom-reset" title="Reset zoom to 100% (Ctrl+0)" data-title-tpl="Reset zoom to 100% ({KBD:Mod+0})">Reset</button>
+              </div>
+            </div>
+          </div>
+          <div class="pk-set-foot"><button type="button" class="btn btn-sm" data-reset="appearance">Restore Defaults</button></div>
+          </section>
+          <section class="pk-set-section" id="set-sec-notifications" data-title="Notifications">
+          <div class="card ix-16" id="settings-notifications-card">
+            <div class="ix-111">
+              <div>
+                <div class="section-heading ix-112"><span>Desktop Notifications</span></div>
+                <div class="ix-4">Alerts for classes, tasks and Moodle deadlines.</div>
+              </div>
+              <div class="wrap-flex ix-116">
+                <label class="row-flex ix-117">
+                  <input type="checkbox" class="toggle-switch" id="set-notif-enabled" checked />
+                  <span>Enabled</span>
+                </label>
+                <button type="button" class="btn btn-sm" id="btn-set-notif-test">Send Test Alert</button>
+              </div>
+            </div>
+            <div class="notif-cat-grid">
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-tasks" checked />
+                <div>
+                  <div class="ix-118">Tasks &amp; Exam Dates</div>
+                  <div class="ix-96">Alerts before your personal tasks and linked exams</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-classes" checked />
+                <div>
+                  <div class="ix-118">Upcoming Classes</div>
+                  <div class="ix-96">Room &amp; start reminders before each scheduled class</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-assignments" />
+                <div>
+                  <div class="ix-118">Moodle Assignment Deadlines</div>
+                  <div class="ix-96">Reminders for unsubmitted Moodle assignments</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-quizzes" />
+                <div>
+                  <div class="ix-118">Moodle Quizzes Closing Soon</div>
+                  <div class="ix-96">Alerts before open Moodle quizzes close</div>
+                </div>
+              </label>
+            </div>
+            <details class="pk-set-more">
+              <summary>Timing</summary>
+              <div class="pk-set-more-body">
+                <div class="pk-set-fields">
+                  <div>
+                    <span class="field-label">Class Reminder Lead Time</span>
+                    <select id="set-notif-class-lead" class="select">
+                      <option value="5">5 minutes before</option>
+                      <option value="10">10 minutes before</option>
+                      <option value="15" selected>15 minutes before</option>
+                      <option value="30">30 minutes before</option>
+                      <option value="45">45 minutes before</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="field-label">Task Reminder Window (hours)</span>
+                    <input type="number" id="set-notif-task-lead" class="input mono" min="1" max="168" value="24" />
+                  </div>
+                  <div>
+                    <span class="field-label">Moodle Check Interval (min)</span>
+                    <input type="number" id="set-notif-interval" class="input mono" min="15" max="720" value="45" />
+                  </div>
+                  <div>
+                    <span class="field-label">Deadline Windows (hours)</span>
+                    <input type="text" id="set-notif-thresholds" class="input mono" value="48, 24, 6, 2" placeholder="48, 24, 6, 2" />
+                  </div>
+                </div>
+              </div>
+            </details>
+          </div>
+          <div class="pk-set-foot"><button type="button" class="btn btn-sm" data-reset="notifications">Restore Defaults</button></div>
+          </section>
+          <section class="pk-set-section" id="set-sec-study" data-title="Study">
+          <div class="card ix-16" id="settings-study-card">
+            <div class="section-heading ix-7">
+              <span>Study &amp; Spaced Repetition</span>
+              <span class="pill pill-accent mono" id="set-fsrs-badge">Target 90% Memory</span>
+            </div>
+            <div class="pk-set-fields">
+              <div>
+                <span class="field-label field-label-with-tip">New Cards Per Day <span class="info-tip" tabindex="0" aria-label="New Cards Per Day help" data-tip="Maximum unseen cards introduced each day in Due Today mode (0–500). You can still practice all cards anytime.">?</span></span>
+                <input type="number" id="set-study-new-limit" class="input mono" min="0" max="500" step="1" value="20" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Daily Review Goal <span class="info-tip" tabindex="0" aria-label="Daily Review Goal help" data-tip="Maximum total scheduled reviews shown per day in Due Today mode (1–2000).">?</span></span>
+                <input type="number" id="set-study-rev-limit" class="input mono" min="1" max="2000" step="1" value="200" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Target Memory Rate (%) <span class="info-tip" tabindex="0" aria-label="Target Memory Rate help" data-tip="How likely you want to remember each card when it comes due (70–99%). Higher means more frequent reviews; 90% is ideal for most courses.">?</span></span>
+                <input type="number" id="set-fsrs-retention" class="input mono" min="70" max="99" step="1" value="90" />
+              </div>
+            </div>
+            <details class="pk-set-more">
+              <summary>Defaults for new sessions and imports</summary>
+              <div class="pk-set-more-body">
+                <div class="pk-set-fields">
+                  <div>
+                    <span class="field-label field-label-with-tip">Default Study Scope <span class="info-tip" tabindex="0" aria-label="Default Scope help" data-tip="Which decks load automatically when you open Study Hub: all subjects combined, one course, or a custom deck selection.">?</span></span>
+                    <select id="set-study-default-scope" class="select">
+                      <option value="all">All Subjects (Daily Review)</option>
+                      <option value="course">One Course Only</option>
+                      <option value="decks">Selected Decks</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="field-label field-label-with-tip">Default Course <span class="info-tip" tabindex="0" aria-label="Default Course help" data-tip="Course code (such as IT7001) used when Default Study Scope is set to One Course Only.">?</span></span>
+                    <input type="text" id="set-study-default-course" class="input mono" list="task-course-suggestions" placeholder="e.g. IT7001" maxlength="16" />
+                  </div>
+                  <div>
+                    <span class="field-label field-label-with-tip">Default Mode <span class="info-tip" tabindex="0" aria-label="Default Mode help" data-tip="Practice gives instant feedback and review rating buttons; Exam Mode simulates a timed test until you submit.">?</span></span>
+                    <select id="set-study-default-mode" class="select">
+                      <option value="practice">Practice (Instant Feedback)</option>
+                      <option value="exam">Exam Mode (Timed Test)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="field-label field-label-with-tip">Default Queue <span class="info-tip" tabindex="0" aria-label="Default Queue help" data-tip="Due Today shows only cards scheduled for today (plus your daily new card limit); All Cards opens every card in the deck.">?</span></span>
+                    <select id="set-study-default-queue" class="select">
+                      <option value="due">Due Today (Recommended)</option>
+                      <option value="all">All Cards</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling Moodle quiz questions: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
+                    <select id="set-study-quiz-target" class="select">
+                      <option value="existing_or_new">Match Existing or Create New</option>
+                      <option value="existing">Always Prefer Existing Deck</option>
+                      <option value="new">Always Create New Deck</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="set-study-default-decks-wrap" class="hidden">
+                  <span class="field-label">Default Custom Multi-Deck Selection</span>
+                  <div id="set-study-default-decks-list" class="settings-default-decks-list"></div>
+                </div>
+                <label class="row-flex ix-108">
+                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-study-quiz-dedupe" checked />
+                  <span>Auto-remove duplicate quiz questions</span>
+                  <span class="info-tip" tabindex="0" aria-label="Deduplicate help" data-tip="Skips identical questions when importing multiple Moodle quiz attempts and fills in missing answers once graded.">?</span>
+                </label>
+              </div>
+            </details>
+            <details class="pk-set-more">
+              <summary>Advanced scheduling</summary>
+              <div class="pk-set-more-body">
+                <div class="pk-set-fields">
+                  <div>
+                    <span class="field-label field-label-with-tip">Longest Wait Between Reviews <span class="info-tip" tabindex="0" aria-label="Max interval help" data-tip="The maximum number of days a card can be pushed into the future (1–36500 days). Lower this before finals if you want tighter caps.">?</span></span>
+                    <input type="number" id="set-fsrs-max-interval" class="input mono" min="1" max="36500" step="1" value="36500" />
+                  </div>
+                </div>
+                <label class="row-flex ix-108">
+                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-fsrs-fuzz" checked />
+                  <span>Slightly vary review dates</span>
+                  <span class="info-tip" tabindex="0" aria-label="Vary review dates help" data-tip="Adds small random variation to review dates so cards studied together don't all pile up on the exact same future day.">?</span>
+                </label>
+                <label class="row-flex ix-108">
+                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-fsrs-shortterm" checked />
+                  <span>Same-day retry steps</span>
+                  <span class="info-tip" tabindex="0" aria-label="Same-day steps help" data-tip="Shows missed or newly learned cards again a few minutes later during the same session before scheduling them days out.">?</span>
+                </label>
+                <span class="field-label">Scheduling weights (optional)</span>
+                <div class="ix-124">
+                  <input type="text" id="set-fsrs-weights" class="input mono" placeholder="Leave blank for recommended default weights..." />
+                  <div id="set-fsrs-weights-hint" class="ix-125">
+                    Blank = built-in default curve (21 numbers) · Custom = 17, 19, or 21 comma-separated numbers
+                  </div>
+                </div>
+              </div>
+            </details>
+            <div class="pk-set-foot">
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-set-fsrs-reset" data-reset="study">Restore Defaults</button>
+            </div>
+          </div>
+          <div id="settings-coderunner-root" class="card pk-cr-settings"></div>
           </section>
           <section class="pk-set-section" id="set-sec-calendar" data-title="Calendar">
           <div class="card ix-16 pk-tt-card" id="set-timetable-card">
@@ -904,14 +1202,12 @@
               </label>
             </div>
           </div>
-          <div class="card ix-16">
+          <div class="card ix-16" id="set-feeds-card">
             <div class="section-heading ix-7">
-              <span>Calendar Sync &amp; Export (Google, Outlook &amp; Apple)</span>
+              <span>Calendar Sync &amp; Export</span>
               <span class="pill pill-neutral" id="set-outlook-feed-badge">No feed</span>
             </div>
-            <div class="ix-4">
-              No app registration or OAuth needed. Add your Google Calendar <em>Secret address in iCal format</em> or an Outlook <code class="mono">.ics</code> link as a subscription, and choose where exported tasks open.
-            </div>
+            <div class="ix-4" data-keywords="google outlook apple ics ical subscription">Subscribe to a Google or Outlook <code class="mono">.ics</code> link, and choose where exported tasks open.</div>
             <div class="pk-summary-row" id="set-feeds-summary">
               <div class="pk-summary-text">
                 <span class="pk-summary-main" id="set-feeds-summary-main">No calendar feeds yet</span>
@@ -928,332 +1224,66 @@
                 <div class="pk-manage-group-head"><span class="field-label">Imported .ics files</span></div>
                 <div id="set-imported-ics-list" class="pk-feed-list"></div>
               </div>
+              <div class="row-flex ix-94" id="set-feeds-sync-row">
+                <div class="row-flex">
+                  <span class="field-label ix-7">Auto-sync</span>
+                  <select id="set-outlook-feed-interval" class="select ix-95">
+                    <option value="15">Every 15 min</option>
+                    <option value="30" selected>Every 30 min</option>
+                    <option value="60">Every 60 min</option>
+                    <option value="180">Every 3 hours</option>
+                    <option value="0">Manual only</option>
+                  </select>
+                </div>
+                <button type="button" class="btn btn-sm" id="btn-refresh-outlook-feed">Refresh Feeds</button>
+              </div>
+              <div id="set-outlook-feed-meta" class="ix-96"></div>
               <button type="button" class="btn btn-sm" id="btn-set-feeds-add" data-jump="calendar">Add a Feed in Calendar</button>
               <button type="button" class="btn btn-sm" id="btn-import-ics-file">Import .ics File</button>
             </div>
-            <div class="row-flex ix-94">
-              <div class="row-flex">
-                <span class="field-label ix-7">Auto-sync</span>
-                <select id="set-outlook-feed-interval" class="select ix-95">
-                  <option value="15">Every 15 min</option>
-                  <option value="30" selected>Every 30 min</option>
-                  <option value="60">Every 60 min</option>
-                  <option value="180">Every 3 hours</option>
-                  <option value="0">Manual only</option>
-                </select>
-              </div>
-              <button type="button" class="btn btn-sm" id="btn-refresh-outlook-feed">Refresh Feeds</button>
-            </div>
-            <div id="set-outlook-feed-meta" class="ix-96"></div>
             <div class="ix-100">
-              <div class="row-flex ix-101">
-                <span class="field-label ix-7">Task Export Target</span>
-              </div>
+              <span class="field-label ix-7">Export tasks to</span>
               <div class="segmented" id="set-outlook-mode-switch">
-                <button type="button" data-omode="desktop" class="active">Outlook Desktop (.ics)</button>
-                <button type="button" data-omode="web">Outlook Web (O365)</button>
-                <button type="button" data-omode="google">Google Calendar Web</button>
+                <button type="button" data-omode="desktop" class="active">Outlook Desktop</button>
+                <button type="button" data-omode="web">Outlook Web</button>
+                <button type="button" data-omode="google">Google Calendar</button>
               </div>
             </div>
           </div>
           </section>
-          <section class="pk-set-section" id="set-sec-appearance" data-title="Appearance">
-          <div class="settings-group">
-            <div class="settings-row">
-              <div>
-                <div class="ix-85" data-keywords="dark mode light mode colour color">Appearance Theme</div>
-                <div class="ix-4">Choose Light (Warm Paper), Dark (Warm Obsidian), or System (matches OS appearance).</div>
-              </div>
-              <div class="theme-preview-pair" id="settings-theme-cards">
-                <button type="button" class="theme-swatch-card theme-swatch-light" data-theme-val="light">
-                  <div class="theme-swatch-bars">
-                    <span class="theme-swatch-dot ix-102"></span>
-                    <span class="theme-swatch-dot ix-103"></span>
-                    <span class="theme-swatch-dot ix-104"></span>
-                  </div>
-                  <span class="ix-105">Light · Paper</span>
-                </button>
-                <button type="button" class="theme-swatch-card theme-swatch-dark" data-theme-val="dark">
-                  <div class="theme-swatch-bars">
-                    <span class="theme-swatch-dot ix-23"></span>
-                    <span class="theme-swatch-dot ix-22"></span>
-                    <span class="theme-swatch-dot ix-24"></span>
-                  </div>
-                  <span class="ix-105">Dark · Obsidian</span>
-                </button>
-                <button type="button" class="theme-swatch-card theme-swatch-system active" data-theme-val="system">
-                  <div class="theme-swatch-split" aria-hidden="true">
-                    <span class="theme-swatch-split-half is-light">
-                      <span class="theme-swatch-dot ix-102"></span>
-                      <span class="theme-swatch-dot ix-103"></span>
-                    </span>
-                    <span class="theme-swatch-split-half is-dark">
-                      <span class="theme-swatch-dot ix-23"></span>
-                      <span class="theme-swatch-dot ix-22"></span>
-                    </span>
-                  </div>
-                  <span class="ix-105">System · Auto</span>
-                </button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div>
-                <div class="ix-85" data-keywords="font text size bigger smaller scale">Interface Zoom</div>
-                <div id="settings-zoom-desc" class="ix-4">Scale the entire PolyKit workspace (70%–150%), or use <code class="mono">Ctrl +</code> / <code class="mono">Ctrl -</code> and <code class="mono">Ctrl 0</code> to reset.</div>
-              </div>
-              <div class="wrap-flex ix-106" id="settings-zoom-controls">
-                <button type="button" class="btn btn-sm" id="btn-set-zoom-out" title="Zoom out (Ctrl+-)" data-title-tpl="Zoom out ({KBD:Mod+-})" aria-label="Zoom out">−</button>
-                <span class="pill pill-neutral mono ix-107" id="set-zoom-pct">100%</span>
-                <button type="button" class="btn btn-sm" id="btn-set-zoom-in" title="Zoom in (Ctrl++)" data-title-tpl="Zoom in ({KBD:Mod++})" aria-label="Zoom in">+</button>
-                <button type="button" class="btn btn-sm" id="btn-set-zoom-reset" title="Reset zoom to 100% (Ctrl+0)" data-title-tpl="Reset zoom to 100% ({KBD:Mod+0})">Reset</button>
-              </div>
-            </div>
-          </div>
-          </section>
-          <section class="pk-set-section" id="set-sec-general" data-title="General">
-          <div class="settings-group">
-            <div class="settings-row" id="settings-updates-row">
-              <div>
-                <div class="ix-85">Updates</div>
-                <div class="ix-4" id="settings-updates-desc">PolyKit looks for new versions on its GitHub releases page.</div>
-                <div class="ix-4 pk-update-notes" id="settings-updates-notes" hidden></div>
-              </div>
-              <div class="wrap-flex">
-                <label class="row-flex ix-109" title="Look for a new version at start-up and every 6 hours"><input type="checkbox" class="toggle-switch" id="set-auto-update" checked /><span>Check Automatically</span></label>
-                <button type="button" class="btn btn-sm" id="btn-check-updates">Check for Updates</button>
-                <button type="button" class="btn btn-sm btn-primary" id="btn-update-action" hidden>Restart to Update</button>
-              </div>
-            </div>
-            <div class="settings-row">
-              <div>
-                <div class="ix-85" data-keywords="startup boot login autostart">Start PolyKit Automatically</div>
-                <div class="ix-4" id="settings-autostart-desc">Launch PolyKit automatically when you log in to Windows.</div>
-              </div>
-              <label class="row-flex ix-109">
-                <input type="checkbox" class="toggle-switch" id="set-autostart-enabled" checked />
-                <span id="set-autostart-label">On</span>
-              </label>
-            </div>
-            <div class="settings-row" id="settings-win-bg-row">
-              <div>
-                <div class="ix-85" data-keywords="close quit tray minimize">Keep Running in Background</div>
-                <div id="settings-bg-desc" class="ix-4">Keep PolyKit running in the Windows system tray when closing the window so timers, MCP, and notifications continue working.</div>
-              </div>
-              <label class="row-flex ix-109">
-                <input type="checkbox" class="toggle-switch" id="set-close-to-tray" checked />
-                <span id="set-close-to-tray-label">On</span>
-              </label>
-            </div>
-            <div class="settings-row" id="settings-topbar-row">
-              <div>
-                <div class="ix-85">Menu Bar Item</div>
-                <div class="ix-4">Show PolyKit icon and next class / deadline countdown in the macOS menu bar.</div>
-              </div>
-              <div class="wrap-flex">
-                <label class="row-flex ix-108"><input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-topbar-enabled" checked /> Enabled</label>
-                <label class="row-flex ix-108"><input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-topbar-next" checked /> Next Event</label>
-                <button class="btn btn-sm" id="btn-set-topbar-save">Save</button>
-              </div>
-            </div>
-            <div class="settings-row" id="settings-arcade-fs-row">
-              <div>
-                <div class="ix-85">Launch Break Arcade in Full Screen</div>
-                <div class="ix-4">Start Kip's Pomodoro mini-games in full screen by default. Turn off to open games in a window instead.</div>
-              </div>
-              <label class="row-flex ix-109">
-                <input type="checkbox" class="toggle-switch" id="set-arcade-fullscreen" checked />
-                <span id="set-arcade-fullscreen-label">Full Screen</span>
-              </label>
-            </div>
-            <div class="settings-row" id="settings-pdf-credit-row">
-              <div>
-                <div class="ix-85">Credit PolyKit in PDFs</div>
-                <div class="ix-4">Notes and decks you export as PDF end with a small "Made with PolyKit" line, so classmates you share them with can find the app.</div>
-              </div>
-              <label class="row-flex ix-109">
-                <input type="checkbox" class="toggle-switch" id="set-pdf-credit" checked />
-                <span id="set-pdf-credit-label">On</span>
-              </label>
-            </div>
-            <div class="settings-row" id="settings-shortcuts-card"></div>
-          </div>
-          </section>
-          <section class="pk-set-section" id="set-sec-notifications" data-title="Notifications">
-          <div class="card ix-16" id="settings-notifications-card">
-            <div class="ix-111">
-              <div>
-                <div class="section-heading ix-112"><span>Desktop Push Notifications</span></div>
-                <div class="ix-4">Choose which native OS alerts PolyKit sends automatically for classes, tasks, and Moodle deadlines.</div>
-              </div>
-              <div class="wrap-flex ix-116">
-                <label class="row-flex ix-117">
-                  <input type="checkbox" class="toggle-switch" id="set-notif-enabled" checked />
-                  <span>Enabled</span>
-                </label>
-                <button type="button" class="btn btn-sm" id="btn-set-notif-test">Send Test Alert</button>
-              </div>
-            </div>
-            <div class="notif-cat-grid">
-              <label class="notif-cat-tile">
-                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-tasks" checked />
-                <div>
-                  <div class="ix-118">Tasks &amp; Exam Dates</div>
-                  <div class="ix-96">Alerts before your personal tasks and linked exams</div>
-                </div>
-              </label>
-              <label class="notif-cat-tile">
-                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-classes" checked />
-                <div>
-                  <div class="ix-118">Upcoming Classes</div>
-                  <div class="ix-96">Room &amp; start reminders before each scheduled class</div>
-                </div>
-              </label>
-              <label class="notif-cat-tile">
-                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-assignments" />
-                <div>
-                  <div class="ix-118">Moodle Assignment Deadlines</div>
-                  <div class="ix-96">Reminders for unsubmitted Moodle assignments</div>
-                </div>
-              </label>
-              <label class="notif-cat-tile">
-                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-quizzes" />
-                <div>
-                  <div class="ix-118">Moodle Quizzes Closing Soon</div>
-                  <div class="ix-96">Alerts before open Moodle quizzes close</div>
-                </div>
-              </label>
-            </div>
-            <div class="ix-119">
-              <div>
-                <span class="field-label">Class Reminder Lead Time</span>
-                <select id="set-notif-class-lead" class="select">
-                  <option value="5">5 minutes before</option>
-                  <option value="10">10 minutes before</option>
-                  <option value="15" selected>15 minutes before</option>
-                  <option value="30">30 minutes before</option>
-                  <option value="45">45 minutes before</option>
-                </select>
-              </div>
-              <div>
-                <span class="field-label">Task Reminder Window (hours)</span>
-                <input type="number" id="set-notif-task-lead" class="input mono" min="1" max="168" value="24" />
-              </div>
-              <div>
-                <span class="field-label">Moodle Check Interval (min)</span>
-                <input type="number" id="set-notif-interval" class="input mono" min="15" max="720" value="45" />
-              </div>
-              <div>
-                <span class="field-label">Deadline Windows (hours)</span>
-                <input type="text" id="set-notif-thresholds" class="input mono" value="48, 24, 6, 2" placeholder="48, 24, 6, 2" />
-              </div>
-            </div>
-            <div class="ix-120">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-set-notif-save">Save Notification Settings</button>
-            </div>
-          </div>
-          </section>
-          <section class="pk-set-section" id="set-sec-study" data-title="Study">
-          <div class="card ix-16" id="settings-study-card">
+          <section class="pk-set-section" id="set-sec-addons" data-title="Addons">
+          <div class="card ix-16" id="set-addons-card">
             <div class="section-heading ix-7">
-              <span>Study &amp; Spaced Repetition</span>
-              <span class="pill pill-accent mono" id="set-fsrs-badge">Target 90% Memory</span>
+              <span>Addons</span>
+              <span class="pill pill-neutral" id="set-addons-badge">None installed</span>
             </div>
             <div class="ix-4">
-              Fine-tune how PolyKit schedules your flashcard &amp; quiz reviews, daily study goals, default decks, and Moodle quiz imports.
+              Add pages, cards, sign-ins and more with a <code class="mono">.pkaddon</code> file. Only install addons from people you trust: an addon runs with the same access as PolyKit.
             </div>
-            <div class="ix-121">
-              <div>
-                <span class="field-label field-label-with-tip">Target Memory Rate (%) <span class="info-tip" tabindex="0" aria-label="Target Memory Rate help" data-tip="How likely you want to remember each card when it comes due (70–99%). Higher means more frequent reviews; 90% is ideal for most courses.">?</span></span>
-                <input type="number" id="set-fsrs-retention" class="input mono" min="70" max="99" step="1" value="90" />
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">New Cards Per Day <span class="info-tip" tabindex="0" aria-label="New Cards Per Day help" data-tip="Maximum unseen cards introduced each day in Due Today mode (0–500). You can still practice all cards anytime.">?</span></span>
-                <input type="number" id="set-study-new-limit" class="input mono" min="0" max="500" step="1" value="20" />
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Daily Review Goal <span class="info-tip" tabindex="0" aria-label="Daily Review Goal help" data-tip="Maximum total scheduled reviews shown per day in Due Today mode (1–2000).">?</span></span>
-                <input type="number" id="set-study-rev-limit" class="input mono" min="1" max="2000" step="1" value="200" />
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Longest Wait Between Reviews <span class="info-tip" tabindex="0" aria-label="Max interval help" data-tip="The maximum number of days a card can be pushed into the future (1–36500 days). Lower this before finals if you want tighter caps.">?</span></span>
-                <input type="number" id="set-fsrs-max-interval" class="input mono" min="1" max="36500" step="1" value="36500" />
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Default Study Scope <span class="info-tip" tabindex="0" aria-label="Default Scope help" data-tip="Which decks load automatically when you open Study Hub: all subjects combined, one course, or a custom deck selection.">?</span></span>
-                <select id="set-study-default-scope" class="select">
-                  <option value="all">All Subjects (Daily Review)</option>
-                  <option value="course">One Course Only</option>
-                  <option value="decks">Selected Decks</option>
-                </select>
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Default Course <span class="info-tip" tabindex="0" aria-label="Default Course help" data-tip="Course code (such as IT7001) used when Default Study Scope is set to One Course Only.">?</span></span>
-                <input type="text" id="set-study-default-course" class="input mono" list="task-course-suggestions" placeholder="e.g. IT7001" maxlength="16" />
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Default Mode <span class="info-tip" tabindex="0" aria-label="Default Mode help" data-tip="Practice gives instant feedback and review rating buttons; Exam Mode simulates a timed test until you submit.">?</span></span>
-                <select id="set-study-default-mode" class="select">
-                  <option value="practice">Practice (Instant Feedback)</option>
-                  <option value="exam">Exam Mode (Timed Test)</option>
-                </select>
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Default Queue <span class="info-tip" tabindex="0" aria-label="Default Queue help" data-tip="Due Today shows only cards scheduled for today (plus your daily new card limit); All Cards opens every card in the deck.">?</span></span>
-                <select id="set-study-default-queue" class="select">
-                  <option value="due">Due Today (Recommended)</option>
-                  <option value="all">All Cards</option>
-                </select>
-              </div>
-              <div>
-                <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling Moodle quiz questions: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
-                <select id="set-study-quiz-target" class="select">
-                  <option value="existing_or_new">Match Existing or Create New</option>
-                  <option value="existing">Always Prefer Existing Deck</option>
-                  <option value="new">Always Create New Deck</option>
-                </select>
-              </div>
+            <div class="wrap-flex">
+              <label class="btn btn-primary btn-sm" for="set-addon-file">Install Addon File…</label>
+              <input type="file" id="set-addon-file" accept=".pkaddon" class="hidden" />
+              <button type="button" class="btn btn-sm hidden" id="btn-set-addons-restart">Restart PolyKit Now</button>
+              <span class="pk-hint-wrap is-left" id="set-addons-build-wrap">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-build" data-jump="help" data-help-page="addon-guide" aria-describedby="set-addons-build-hint">Build Your Own</button>
+                <span class="toolbar-hover-card" id="set-addons-build-hint" role="tooltip">
+                  <span class="toolbar-hover-head"><span class="toolbar-hover-title">No coding needed</span></span>
+                  <span class="toolbar-hover-desc">Can't code? Neither can Kip. Describe the addon you want, and your AI builds it for you.</span>
+                  <span class="toolbar-hover-meta">Opens the guide</span>
+                </span>
+              </span>
             </div>
-            <div id="set-study-default-decks-wrap" class="hidden">
-              <span class="field-label">Default Custom Multi-Deck Selection</span>
-              <div id="set-study-default-decks-list" class="settings-default-decks-list"></div>
+            <div class="pk-summary-row hidden" id="set-addons-summary">
+              <div class="pk-summary-text">
+                <span class="pk-summary-main" id="set-addons-summary-main"></span>
+                <span class="pk-summary-sub" id="set-addons-summary-sub"></span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-addons-manage" aria-haspopup="dialog">Manage Addons…</button>
             </div>
-            <div class="wrap-flex ix-122">
-              <div class="wrap-flex ix-123">
-                <label class="row-flex ix-108">
-                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-fsrs-fuzz" checked />
-                  <span>Slightly vary review dates</span>
-                  <span class="info-tip" tabindex="0" aria-label="Vary review dates help" data-tip="Adds small random variation to review dates so cards studied together don't all pile up on the exact same future day.">?</span>
-                </label>
-                <label class="row-flex ix-108">
-                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-fsrs-shortterm" checked />
-                  <span>Same-day retry steps</span>
-                  <span class="info-tip" tabindex="0" aria-label="Same-day steps help" data-tip="Shows missed or newly learned cards again a few minutes later during the same session before scheduling them days out.">?</span>
-                </label>
-                <label class="row-flex ix-108">
-                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-study-quiz-dedupe" checked />
-                  <span>Auto-remove duplicate quiz questions</span>
-                  <span class="info-tip" tabindex="0" aria-label="Deduplicate help" data-tip="Skips identical questions when importing multiple Moodle quiz attempts and fills in missing answers once graded.">?</span>
-                </label>
-              </div>
-              <div class="wrap-flex">
-                <button type="button" class="btn btn-sm" id="btn-set-fsrs-reset">Reset Defaults</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-set-study-save">Save Study Settings</button>
-              </div>
-            </div>
-            <details class="study-advanced-details">
-              <summary class="study-advanced-summary">
-                <span>Advanced Scheduling Weights (Optional)</span>
-                <span class="info-tip" tabindex="0" aria-label="Advanced weights help" data-tip="Custom memory curve weights (17, 19, or 21 comma-separated numbers). Leave blank to use the built-in FSRS defaults.">?</span>
-              </summary>
-              <div class="ix-124">
-                <input type="text" id="set-fsrs-weights" class="input mono" placeholder="Leave blank for recommended default weights..." />
-                <div id="set-fsrs-weights-hint" class="ix-125">
-                  Blank = built-in default curve (21 numbers) · Custom = 17, 19, or 21 comma-separated numbers
-                </div>
-              </div>
-            </details>
-            <div id="settings-coderunner-root" class="card pk-cr-settings"></div>
+            <div class="hidden" id="set-addons-popup-parts"><div id="set-addons-list" class="pk-addons-list"></div></div>
+            <div id="set-addons-meta" class="ix-8"></div>
           </div>
+          <div id="addon-settings-slot" class="ix-16"></div>
           </section>
           <section class="pk-set-section" id="set-sec-data" data-title="Storage &amp; Data">
           <div class="card ix-16" id="settings-offline-card">
@@ -1295,6 +1325,57 @@
               <button class="btn btn-danger btn-sm" id="btn-set-clear-all">Clear All Credentials</button>
             </div>
           </div>
+          <div class="settings-group">
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="backup transfer move computer save">Export Data</div>
+                <div class="ix-4">Everything in one file: settings, tasks, decks, notebooks, Today and addons.</div>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-export">Export…</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="backup restore transfer move computer">Import Data</div>
+                <div class="ix-4">Replaces what is here with a backup. PolyKit restarts to finish.</div>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-import">Import…</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="reset restore defaults">Reset All Settings</div>
+                <div class="ix-4">Puts every option back. Your sign-ins, tasks, decks and notebooks stay.</div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" data-reset="all">Reset All Settings</button>
+            </div>
+          </div>
+          </section>
+
+          <section class="pk-set-section" id="set-sec-about" data-title="About">
+          <div class="settings-group">
+            <div class="settings-row">
+              <div>
+                <div class="ix-85">PolyKit</div>
+                <div class="ix-4">Version <span class="mono" id="set-about-version"></span></div>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="folder files data location">Data Folder</div>
+                <div class="ix-4">Where PolyKit keeps your tasks, decks, notebooks and settings.</div>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-show-data">Show Folder</button>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85" data-keywords="relaunch safe mode troubleshoot addons">Restart</div>
+                <div class="ix-4">Restart with addons off if one of them is causing trouble.</div>
+              </div>
+              <div class="wrap-flex">
+                <button type="button" class="btn btn-sm" id="btn-set-restart">Restart PolyKit</button>
+                <button type="button" class="btn btn-sm" id="btn-set-restart-safe">Restart with Addons Off</button>
+              </div>
+            </div>
+          </div>
           </section>
         </section>
 
@@ -1308,13 +1389,24 @@
                 <img src="../../assets/icon.png" alt="" class="pk-docs-brand-logo" />
                 <div><strong>PolyKit Docs</strong><span>Every feature, explained</span></div>
               </div>
+              <div class="pk-docs-bar">
+                <button type="button" class="pk-docs-menu-btn" id="btn-help-menu" aria-expanded="false" aria-controls="help-docs-panel">
+                  <span id="help-menu-label">Docs</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <button type="button" class="pk-docs-search-btn" id="btn-help-search" aria-label="Search the docs" title="Search the docs" aria-expanded="false">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+                </button>
+              </div>
               <div class="pk-docs-search">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
                 <input type="search" id="help-search-input" class="pk-docs-search-input" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
                 <button type="button" class="pk-docs-search-clear hidden" id="btn-help-search-clear" aria-label="Clear search">&times;</button>
               </div>
-              <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages"></nav>
-              <div class="pk-docs-results hidden" id="help-search-results" role="list"></div>
+              <div class="pk-docs-panel" id="help-docs-panel">
+                <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages"></nav>
+                <div class="pk-docs-results hidden" id="help-search-results" role="list"></div>
+              </div>
             </aside>
             <article class="pk-docs-article" id="help-doc-article"></article>
             <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"></aside>
@@ -2537,13 +2629,13 @@
   <script src="./features/help.js"></script>
   <script src="./features/mcp/workspace.js"></script>
   <script src="./features/ide.js"></script>
-  <script src="./features/tasks.js"></script>
+  <script src="./features/tasks/select.js"></script><script src="./features/tasks.js"></script>
   <script src="./features/calendar.js"></script>
   <script src="./features/pomodoro.js"></script>
   <script src="./features/arcadeGlue.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
-  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script><script src="./features/openFiles.js"></script>
+  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
   <script src="./features/shell.js"></script>
   <script src="./features/dataLoaders.js"></script>
   <script src="./features/moodle/layout.js"></script>

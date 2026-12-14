@@ -3,6 +3,7 @@
 // Background keep-alive on close (Windows tray; macOS hides the window, Dock reopens it). Moved verbatim from main.js (R3); Electron objects are injected.
 const fs = require('fs');
 const path = require('path');
+const { createTopbarActions, buildTopbarMenuTemplate } = require('./topbar');
 
 function shouldMinimizeToTrayOnClose(cfg, platform = process.platform) {
   return (platform === 'win32' || platform === 'darwin') && cfg?.close_to_tray !== false;
@@ -40,35 +41,23 @@ function createTray({
   markQuitting,
   isKipOut = () => false,
   isGlobalShortcutsPaused = () => false,
+  getBindings,
+  getAddonMenuItems,
 }) {
   let windowsTray = null;
+  const actions = createTopbarActions({
+    app,
+    onAction: (action, payload) => (action === 'quit' ? markQuitting() : handleTopbarAction(action, payload)),
+    getBindings,
+    isKipOut,
+    isGlobalShortcutsPaused,
+    getAddonMenuItems,
+  });
 
+  // The same menu as the macOS menu bar item (topbar.js); only macOS is sent the next class and counts.
   function buildWindowsTrayMenu() {
     if (!Menu || typeof Menu.buildFromTemplate !== 'function') return null;
-    return Menu.buildFromTemplate([
-      { label: 'Open PolyKit', click: () => focusMainWindow() },
-      { type: 'separator' },
-      { label: 'Today / Schedule', click: () => handleTopbarAction('navigate', 'dashboard') },
-      { label: 'Pomodoro Timer', click: () => handleTopbarAction('openPomodoro') },
-      { label: 'Settings', click: () => handleTopbarAction('navigate', 'settings') },
-      { label: isKipOut() ? 'Dock Kip' : 'Pop out Kip', click: () => handleTopbarAction('toggleKip') },
-      { type: 'separator' },
-      {
-        label: 'Pause Global Shortcuts',
-        type: 'checkbox',
-        checked: Boolean(isGlobalShortcutsPaused()),
-        click: () => handleTopbarAction('toggleGlobalShortcutsPaused'),
-      },
-      { label: 'Refresh Portals', click: () => handleTopbarAction('refreshPortals') },
-      { type: 'separator' },
-      {
-        label: 'Quit PolyKit',
-        click: () => {
-          markQuitting();
-          if (app && typeof app.quit === 'function') app.quit();
-        },
-      },
-    ]);
+    return Menu.buildFromTemplate(buildTopbarMenuTemplate(null, actions));
   }
 
   function refreshWindowsTray() {

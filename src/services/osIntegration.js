@@ -88,7 +88,7 @@ function resolveAutostartTarget({
   if (platform === 'win32') {
     return {
       path: execPath,
-      args: isPackaged ? [] : [rootDir],
+      args: isPackaged ? ['--at-login'] : [rootDir, '--at-login'],
     };
   }
   if (platform === 'linux') {
@@ -104,12 +104,12 @@ function resolveAutostartTarget({
     if (bundlePath) {
       return {
         bundlePath,
-        programArguments: ['/usr/bin/open', '-a', bundlePath],
+        programArguments: ['/usr/bin/open', '-a', bundlePath, '--args', '--at-login'],
       };
     }
     return {
       bundlePath: '',
-      programArguments: [execPath, rootDir],
+      programArguments: [execPath, rootDir, '--at-login'],
     };
   }
   return {
@@ -571,6 +571,7 @@ module.exports = {
   getLaunchAgentPath,
   getLinuxAutostartPath,
   buildLinuxDesktopEntry,
+  resolveAutostartTarget,
   applyAutostart,
   getAutostartState,
   sendDesktopNotification,

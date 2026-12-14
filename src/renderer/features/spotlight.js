@@ -272,7 +272,13 @@
       return;
     }
     if (state.view === 'help' && $('help-search-input')) {
+      // Narrow windows keep the field behind its button.
+      if (!$('help-search-input').offsetParent) $('btn-help-search')?.click();
       $('help-search-input').focus();
+      return;
+    }
+    if (state.view === 'settings' && $('settings-search-input')) {
+      $('settings-search-input').focus();
       return;
     }
     if (
@@ -1018,7 +1024,7 @@
             switchView('settings');
             setTimeout(() => {
               const card = $('settings-shortcuts-card');
-              card?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+              pkRoot.PolyKitSettingsLayout?.reveal(card);
               card?.querySelector?.('[data-sc-open]')?.click?.();
             }, 60);
           },

@@ -36,7 +36,7 @@ function featureFiles() {
 // Not feature factories: the Today widget registry and per-type Study Hub question plugins (Stage R4 seam).
 const NON_FEATURE_MODULES = new Set([
   'help/icons.js', 'help/pages/start.js', 'help/pages/day.js', 'help/pages/study.js', 'help/pages/notebooks.js', 'help/pages/coursework.js',
-  'help/pages/power.js', 'help/pages/trust.js', 'help/pages/addons.js', 'help/pages/addonHooks.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/updates.js', 'openFiles.js', 'help/showcase/stage.js', 'help/showcase/kip.js', 'help/showcase/day.js', 'help/showcase/study.js', 'help/showcase/notebooks.js', 'help/showcase/coursework.js', 'help/showcase/power.js', 'help/showcase/extra.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'moodle/offlineButton.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
+  'help/pages/power.js', 'help/pages/trust.js', 'help/pages/addons.js', 'help/pages/addonHooks.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/showcase/stage.js', 'help/showcase/kip.js', 'help/showcase/day.js', 'help/showcase/study.js', 'help/showcase/notebooks.js', 'help/showcase/coursework.js', 'help/showcase/power.js', 'help/showcase/extra.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'moodle/offlineButton.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
   'today/bento/sheet.js', 'today/bento/persistence.js', 'today/bento/editMode.js', 'today/bento/drag.js', 'today/bento/dock.js',
   'today/widgets/stickyNote.js', 'today/widgets/calendarFull.js', 'today/widgets/starred.js',
   'today/widgets/courseLinks.js', 'today/widgets/iframe.js',
@@ -81,8 +81,8 @@ test('shared/views.js is the single ordered view list and topbar.js View menu ca
   for (const v of views.VIEWS) {
     assert.equal(accelByView[v.id], v.accelerator, `topbar accelerator for "${v.id}" must match src/shared/views.js`);
   }
-  // Zoom items share the menu; only the ones that change view are checked here.
-  const viewMenu = tpl.find((m) => m.label === 'View').submenu.filter((i) => i.click && !/Zoom|Actual Size/.test(i.label));
+  // Zoom, sidebar and theme items share the menu; only the ones that change view are checked here.
+  const viewMenu = tpl.find((m) => m.label === 'View').submenu.filter((i) => i.click && !/Zoom|Actual Size|Sidebar|Theme/.test(i.label));
   for (const item of viewMenu) {
     const v = views.VIEWS.find((x) => x.accelerator === item.accelerator);
     assert.ok(v, `View menu item ${item.label} has no matching shared view`);

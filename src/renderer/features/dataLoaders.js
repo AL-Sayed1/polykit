@@ -105,8 +105,9 @@
   });
 
   $('btn-sidebar-moodle-action').addEventListener('click', async () => {
-    if (state.moodleAuth) switchView('settings');
-    else openLoginSheet();
+    if (!state.moodleAuth) return openLoginSheet();
+    switchView('settings');
+    pkRoot.PolyKitSettingsLayout?.reveal('set-moodle-card');
   });
 
   $('login-form').addEventListener('submit', async (e) => {
@@ -578,18 +579,28 @@
     return bestToday || bestSoon;
   }
 
-  function pushTopbarSummary() {
+  let lastTopbarSummary = '';
+  // Tasks ticked off and cards reviewed reach the menu bar's counts without each of those places having to say so.
+  APP_TIMERS.setInterval(() => pushTopbarSummary({ ifChanged: true }), 30000);
+
+  function pushTopbarSummary({ ifChanged = false } = {}) {
     if (!polykit?.topbar?.updateSummary) return;
     const nextClass = findNextUniversityClass();
     const nextUp = state.dashboard?.next_up;
     const nextDeadline = nextUp
       ? { title: nextUp.name, hoursLeft: nextUp.hours_left }
       : null;
-    polykit.topbar.updateSummary({
+    const summary = {
       nextClass,
       nextDeadline,
+      openTasks: (state.todos || []).filter((t) => !t.completed).length,
+      dueCards: Number(state.studyHubStats?.dueCount || 0),
       show_next_event: state.settings?.topbar?.show_next_event !== false,
-    });
+    };
+    const signature = JSON.stringify(summary);
+    if (ifChanged && signature === lastTopbarSummary) return;
+    lastTopbarSummary = signature;
+    polykit.topbar.updateSummary(summary);
   }
 
   // Live Countdown Tick for Spotlight Hero

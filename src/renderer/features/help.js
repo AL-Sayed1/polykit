@@ -326,14 +326,49 @@
       : '';
   }
 
+  // Narrow windows show the page list as a menu with one section open at a time.
+  let openGroup = null;
+
+  function showGroup(title) {
+    openGroup = title;
+    $('help-doc-nav')?.querySelectorAll('.pk-docs-navgroup').forEach((g) => {
+      const on = g.dataset.group === title;
+      g.classList.toggle('is-open', on);
+      g.querySelector('.pk-docs-navgroup-toggle')?.setAttribute('aria-expanded', String(on));
+    });
+  }
+
   function renderNav() {
     const nav = $('help-doc-nav');
     if (!nav) return;
-    nav.innerHTML = Docs.nav().map((g) => `
-      <div class="pk-docs-navgroup">
+    const groups = Docs.nav();
+    nav.innerHTML = groups.map((g) => `
+      <div class="pk-docs-navgroup" data-group="${esc(g.title)}">
         <div class="pk-docs-navgroup-title">${esc(g.title)}</div>
-        ${g.pages.map((p) => `<a href="#" class="pk-docs-navlink${p.id === current ? ' is-active' : ''}${p.draft ? ' is-draft' : ''}" data-doc="${esc(p.id)}"${p.id === current ? ' aria-current="page"' : ''}>${icon(p.icon, 15)}<span>${esc(p.title)}</span></a>`).join('')}
+        <button type="button" class="pk-docs-navgroup-toggle" data-group-toggle="${esc(g.title)}">${esc(g.title)}</button>
+        <div class="pk-docs-navgroup-pages">${g.pages.map((p) => `<a href="#" class="pk-docs-navlink${p.id === current ? ' is-active' : ''}${p.draft ? ' is-draft' : ''}" data-doc="${esc(p.id)}"${p.id === current ? ' aria-current="page"' : ''}>${icon(p.icon, 15)}<span>${esc(p.title)}</span></a>`).join('')}</div>
       </div>`).join('');
+    const group = groups.find((g) => g.pages.some((p) => p.id === current));
+    showGroup(group?.title || null);
+    const label = $('help-menu-label');
+    if (label) label.textContent = [group?.title, Docs.get(current)?.title].filter(Boolean).join(' › ');
+  }
+
+  const rail = () => $('view-help')?.querySelector('.pk-docs-rail');
+
+  function setMenu(on) {
+    rail()?.classList.toggle('is-open', on);
+    $('btn-help-menu')?.setAttribute('aria-expanded', String(on));
+  }
+
+  function setSearch(on) {
+    rail()?.classList.toggle('is-searching', on);
+    $('btn-help-search')?.setAttribute('aria-expanded', String(on));
+  }
+
+  function closeMenus() {
+    setMenu(false);
+    setSearch(false);
   }
 
   function unmountDemos() {
@@ -453,6 +488,8 @@
     if (!t) return;
     if (t.view) openFeature(t.view, t.section || null);
     if (t.sheet) SHEETS[t.sheet]?.();
+    // Settings shows one section at a time, so the control's section has to be up before it can be found.
+    if (t.view === 'settings') pkRoot.PolyKitSettingsLayout?.reveal(document.querySelector(t.selector));
     const since = Date.now();
     const look = () => {
       const el = [...document.querySelectorAll(t.selector)].find(shown);
@@ -577,6 +614,7 @@
     const list = $('help-search-results');
     const nav = $('help-doc-nav');
     $('btn-help-search-clear')?.classList.toggle('hidden', !q);
+    rail()?.classList.toggle('has-query', !!q);
     if (!list || !nav) return;
     if (!q) {
       list.classList.add('hidden');
@@ -610,6 +648,13 @@
       const fromSearch = link.classList.contains('pk-docs-result');
       open(link.dataset.doc || link.dataset.docLink, { section: link.dataset.docSection || null });
       if (fromSearch) clearSearch();
+      closeMenus();
+      return;
+    }
+    const groupBtn = e.target.closest('[data-group-toggle]');
+    if (groupBtn) {
+      const title = groupBtn.dataset.groupToggle;
+      showGroup(openGroup === title ? null : title);
       return;
     }
     const toc = e.target.closest('[data-toc]');
@@ -663,6 +708,33 @@
   $('btn-help-search-clear')?.addEventListener('click', () => {
     clearSearch();
     $('help-search-input')?.focus();
+  });
+
+  $('btn-help-menu')?.addEventListener('click', () => {
+    const on = !rail()?.classList.contains('is-open');
+    closeMenus();
+    clearSearch();
+    if (on) renderNav();
+    setMenu(on);
+  });
+  $('btn-help-search')?.addEventListener('click', () => {
+    const on = !rail()?.classList.contains('is-searching');
+    closeMenus();
+    setSearch(on);
+    if (on) $('help-search-input')?.focus();
+    else clearSearch();
+  });
+  document.addEventListener('click', (e) => {
+    // A redrawn button is no longer in the page, so it cannot count as a click outside.
+    if (e.target.isConnected && !e.target.closest?.('.pk-docs-rail')) closeMenus();
+  });
+  $('view-help').addEventListener('keydown', (e) => {
+    const bar = rail();
+    if (e.key !== 'Escape' || e.defaultPrevented || !bar?.matches('.is-open, .is-searching')) return;
+    e.preventDefault();
+    const back = bar.classList.contains('is-open') ? $('btn-help-menu') : $('btn-help-search');
+    closeMenus();
+    back?.focus();
   });
 
   // The pages quote the current keys: [data-shortcut] labels refresh in applyPlatformShortcutLabels, search reruns.

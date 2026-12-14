@@ -540,7 +540,7 @@
     $('btn-dash-refresh-timetable')?.addEventListener('click', async () => {
       if (!state.scheduleLinked) {
         appApi.switchView?.('settings');
-        doc.getElementById('set-timetable-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        globalThis.PolyKitSettingsLayout?.reveal('set-timetable-card');
         globalThis.PolyKitSettingsTimetable?.openClass?.(-1);
         return;
       }

@@ -169,7 +169,7 @@
     return noDashes(out);
   }
 
-  // Over 320 context-aware and interactive templates. Strictly ZERO em dashes or en dashes.
+  // Over 450 context-aware and interactive templates. Strictly ZERO em dashes or en dashes.
   const MESSAGE_BANK = {
     exam: [
       '{examTitle} is {examTag} away. Phosphor set to full exam focus.',
@@ -598,6 +598,210 @@
       'Back to Day 1 studio essentials: classic amber bezel and zero clutter.',
     ],
   };
+
+  // Kip's second batch of lines, added to the pools above; new pools start here.
+  const MORE_LINES = {
+    urgent: [
+      '{urgentTitle} is tapping on my screen. Let\'s answer it before it gets louder.',
+      'I dimmed the drama. {urgentTitle} brought its own.',
+      'Red alert, but make it cozy: {urgentTitle} needs you first.',
+      'My antenna is picking up panic from {urgentTitle}. Open it, even for five minutes.',
+      'Future you just sent a message. It says start {urgentTitle} now.',
+      '{urgentCount} deadline{urgentPlural} on the dial. One channel at a time.',
+      'Ugly first draft of {urgentTitle} beats a beautiful blank page.',
+      'I would do {urgentTitle} myself, but I am a television.',
+    ],
+    due: [
+      '{dueCards} card{duePlural} are pacing around in the lobby. Let them in.',
+      'Your memory called. It wants {dueCards} quick rep{duePlural}.',
+      '{dueCards} card{duePlural} due. I rehearsed them all and remember none.',
+      'Flip a card, any card. I promise no magic tricks, just {dueCards} of them.',
+      'The forgetting curve is sharpening its pencil. {dueCards} card{duePlural} can stop it.',
+      'Snack sized mission: {dueCards} card{duePlural}. You have had longer scroll sessions.',
+      'If each card were a popcorn kernel, we\'d have {dueCards} to pop.',
+    ],
+    exam: [
+      '{examTitle} in {examTag}. I have cancelled my reruns for this.',
+      'The {examCourse} season finale airs in {examTag}. Let\'s not miss your lines.',
+      'Plot twist: {examTitle} is closer than it looks. {examTag} to go.',
+      'I am wearing my serious face for {examCourse}. It is the same face. Still.',
+      '{examTag} until {examTitle}. Explain one topic to me like I am a toaster.',
+      'Past papers are spoilers for {examTitle}. Watch them all.',
+    ],
+    examTomorrow: [
+      '{examTitle} is basically tomorrow. Pack your bag now and thank yourself later.',
+      'You know more {examCourse} than the panic is letting you believe.',
+      'Final episode before {examTitle}: light review, real food, actual sleep.',
+      'I will keep watch tonight. You go recharge before {examTitle}.',
+      'No new topics now. Polish the ones you own and walk in calm.',
+    ],
+    classNext: [
+      'Coming up next on PolyKit TV: {classCourse}, {classCd}.',
+      '{classCourse} is {classCd}. Time to find your shoes.',
+      'Destination {classLoc}. Departure: very soon-ish, {classCd}.',
+      '{classCourse} is warming up. Bring water and your best listening face.',
+      'Do you have a pen? {classCourse} starts {classCd} and I cannot lend you one.',
+    ],
+    classInProgress: [
+      'Shh. {classCourse} is on air. I\'m on mute.',
+      'You\'re in {classCourse}. Write the part they say twice.',
+      'If you\'re reading this in {classCourse}, eyes front. I\'ll be here.',
+      'Live broadcast from {classLoc}. Catch the good quotes.',
+    ],
+    classDone: [
+      'Classes wrapped. Roll the credits and find a snack.',
+      'No more lectures today. Your brain may now loosen its tie.',
+      'School\'s off air. Five quiet minutes before the next thing?',
+      'You showed up today. That counts, and I counted it.',
+    ],
+    lateNight: [
+      'It is {hourLabel}. Even my pixels are yawning.',
+      'Late show edition. One more thing, then lights out, deal?',
+      'Nothing good gets typed after {hourLabel}. Some of it gets submitted though.',
+      'I switched to night voice. Whispering: go to bed.',
+      'Your pillow has filed a missing person report.',
+      'Owls think this is a bit much.',
+      'Sleep saves your work to memory. Very high tech. Try it.',
+    ],
+    morningEarly: [
+      'Good morning! I warmed up my tubes just for you.',
+      'Early bird detected. I am the early television.',
+      'Breakfast first, heroics second.',
+      'The day is unwritten. Let\'s start with a short line.',
+      'Stretch, sip, then one small win before the world wakes up.',
+    ],
+    afternoonSlump: [
+      'Afternoon static detected. Stand up and shake it off.',
+      'This is the sleepy hour. A short walk beats a long stare.',
+      'Water, window, then one tiny task. In that order.',
+      'Your focus went for a coffee. Go fetch it.',
+    ],
+    weekend: [
+      '{dayName} programming: low stakes, high snacks.',
+      'Weekend mode. I allow one productive thing and then nonsense.',
+      'No alarms, just vibes and maybe three flashcards.',
+      'It\'s {dayName}. Rest is on the syllabus.',
+      'A tidy hour now buys a guilt free evening.',
+    ],
+    pomodoroFocus: [
+      'Focus is on air. {pomoTime} left, no commercials.',
+      'I\'m guarding the door for {pomoTime}. Your phone can wait outside.',
+      'One thing, one timer, one very supportive TV.',
+      'Cycle {pomoCycle} rolling. You\'re doing the thing!',
+      'Don\'t look at me, look at the work. Flattering, though.',
+      '{pomoTime} of quiet magic. I\'ll hum softly.',
+    ],
+    pomodoroBreak: [
+      'Intermission! Go see something further away than this screen.',
+      'Break time. Unclench your jaw, I saw that.',
+      'Shoulders down, water up, eyes out the window.',
+      'You earned this pause. Do not spend it on email.',
+      'Stand up like a dramatic movie character.',
+    ],
+    pomodoroComplete: [
+      'And that\'s a wrap! Standing ovation from one very small audience.',
+      'Sprint complete. I\'d clap but I have no hands on this model.',
+      'You finished it. Frame this moment, or just stretch.',
+      'Timer done, legend status: pending one glass of water.',
+    ],
+    streakFire: [
+      '{streakDays} days running. This show got renewed.',
+      'Your streak is {streakDays} days old. It can almost walk.',
+      '{streakDays} days! I\'m telling the lamp.',
+      'Don\'t let the {streakDays} day streak see you looking tired. Keep it going.',
+    ],
+    inboxUnread: [
+      'You\'ve got mail. {unreadCount} unread, zero carrier pigeons.',
+      '{unreadCount} message{unreadPlural} waiting. One might say the deadline moved. Might.',
+      'Someone wants you. {unreadCount} of them, possibly the same person.',
+    ],
+    allTasksDone: [
+      'Empty list! I don\'t know what to do with my antenna.',
+      'All tasks done. Please act smug for at least ten seconds.',
+      'Zero left. This is the rarest broadcast I\'ve ever aired.',
+      'Clean sweep. Go touch some grass, then tell me about it.',
+    ],
+    chill: [
+      'Just me, the lamp and your excellent potential.',
+      'I practiced looking busy. How did I do?',
+      'Nothing urgent on any channel. Suspicious. Lovely.',
+      'Fun fact: I was built without a snooze button.',
+      'I like it when you drop by. The plant barely talks.',
+      'My warranty expired but my enthusiasm did not.',
+      'If you need me, I\'ll be buffering quietly.',
+      'Today\'s forecast: scattered notes with a chance of brilliance.',
+      'Small steps still move the plot forward.',
+      'I tried counting my scanlines. Lost my place at twelve.',
+      'You don\'t have to feel ready to start.',
+      'Somewhere a future you is very grateful. Give them a reason.',
+    ],
+    screen: [
+      'Boop received. Signal strength: affectionate.',
+      'That\'s my face you\'re poking.',
+      'Please don\'t adjust your set. I\'m like this.',
+      'Yes? I was in the middle of being adorable.',
+      'You tapped the glass. The fish left in 1987.',
+      'Changing channel... it\'s still me.',
+      'Fingerprint saved to my heart, not to any database.',
+    ],
+    screenStreak: [
+      'Okay, we\'re officially playing a game now.',
+      'Keep poking and I\'ll demand a contract.',
+      '{streak} pokes. Is this studying? It is not.',
+      'I\'m getting dizzy in standard definition.',
+    ],
+    mug: [
+      'This mug is emotionally load bearing.',
+      'Sip responsibly. I can\'t, I have a screen.',
+      'Karak level: heroic.',
+      'Refill check. A sip of water counts too.',
+    ],
+    lamp_on: [
+      'Lights up! The set looks expensive now.',
+      'Much better. I can see my good side.',
+    ],
+    lamp_off: [
+      'Cinema mode. Please hold your popcorn.',
+      'Dark desk, glowing me. Very mysterious.',
+    ],
+    window_rain: [
+      'Rain on the glass, and us inside with snacks. Ideal.',
+      'Perfect weather to stay in and finish one thing.',
+    ],
+    window_stars: [
+      'The stars stayed up with us. Nice of them.',
+      'Make a wish. Mine is for stronger reception.',
+    ],
+    window_sunset: [
+      'Golden hour. Even the to-do list looks pretty.',
+      'The sky is wrapping up its shift. Yours can soon.',
+    ],
+    monday: [
+      'Monday, again. I ran a diagnostic and it\'s not your fault.',
+      'New week, fresh tape. Record something good.',
+      'Monday pilot episode. Start small and keep the ratings up.',
+      'Pick three wins for the week. I\'ll hold them for you.',
+    ],
+    friday: [
+      'Friday! Close one loop before the weekend swallows it.',
+      'Almost weekend. Future you wants a clean desk on Sunday night.',
+      'Friday energy: high hopes, low battery. Still counts.',
+      'Wrap up one thing and leave the week like a pro.',
+    ],
+    tasksMomentum: [
+      '{completedToday} task{completedPlural} ticked off. The list is getting nervous.',
+      'Look at you, {completedToday} down. Next contestant, please.',
+      'Checkbox count: {completedToday}. That little click never gets old.',
+      'Momentum detected. Ride it before it notices.',
+    ],
+    reviewedGood: [
+      '{reviewedToday} cards reviewed and a clear queue. Magnificent.',
+      'Queue empty after {reviewedToday} reps. Your brain is glowing a bit.',
+      '{reviewedToday} cards! Go brag to someone with patience.',
+      'All reviews cleared. I\'d frame your {reviewedToday} if I had a wall.',
+    ],
+  };
+  for (const [key, lines] of Object.entries(MORE_LINES)) MESSAGE_BANK[key] = [...(MESSAGE_BANK[key] || []), ...lines];
 
   const CUSTOMIZE_DIALOGUES = {
     theme: {

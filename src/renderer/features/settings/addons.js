@@ -30,6 +30,8 @@
     if (a.pendingRemoval) return ['Removed on restart', 'pill-warning'];
     if (a.pendingUpdate) return ['Update on restart', 'pill-warning'];
     if (safeMode) return ['Off (safe mode)', 'pill-neutral'];
+    if (a.pendingToggle) return [a.enabled ? 'On after restart' : 'Off after restart', 'pill-warning'];
+    if (a.enabled === false) return ['Off', 'pill-neutral'];
     if (a.dev && a.status === 'active') return ['From folder', 'pill-submitted'];
     if (a.status === 'active') return ['On', 'pill-submitted'];
     if (a.status === 'incompatible') return [a.error || 'Needs a newer PolyKit', 'pill-critical'];
@@ -58,6 +60,17 @@
     for (const note of notes) info.appendChild(el('div', { class: 'pk-addon-note', text: note }));
 
     const actions = el('div', { class: 'pk-addon-actions' });
+    if (!a.pendingInstall && !a.pendingRemoval) {
+      const box = el('input', { type: 'checkbox', class: 'toggle-switch toggle-switch-sm', 'aria-label': `Use ${a.name || a.id}` });
+      box.checked = a.enabled !== false;
+      box.addEventListener('change', async () => {
+        const res = await api()?.setEnabled(a.id, box.checked);
+        if (!res?.success) toast(res?.message || 'Could not change the addon');
+        else toast(`${a.name || a.id} is ${box.checked ? 'on' : 'off'} after a restart`);
+        render();
+      });
+      actions.appendChild(box);
+    }
     if (a.dev) {
       // A linked folder: `pkaddon dev --stop` unlinks it, Remove would only touch the installed copy.
     } else if (a.pendingRemoval) {
@@ -107,7 +120,7 @@
     popup = pkRoot.PolyKitManageSheet?.create({
       id: 'addons-sheet',
       title: 'Addons',
-      sub: 'Removing an addon takes effect when PolyKit restarts. Its own options stay in the Settings section it added them to.',
+      sub: 'Switching an addon off keeps it and its data. Changes take effect when PolyKit restarts.',
       body: [$('set-addons-list')],
       filter: { placeholder: 'Search addons…', rows: '.pk-addon-row' },
     }) || null;
@@ -149,7 +162,7 @@
     const list = res?.addons || [];
     const safeMode = Boolean(res?.safeMode);
     host.replaceChildren(...list.map((a) => row(a, safeMode)));
-    const pending = list.some((a) => a.pendingInstall || a.pendingRemoval || a.pendingUpdate);
+    const pending = list.some((a) => a.pendingInstall || a.pendingRemoval || a.pendingUpdate || a.pendingToggle);
     $('btn-set-addons-restart')?.classList.toggle('hidden', !(pending || needsRestart));
     const active = list.filter((a) => a.status === 'active' && !a.pendingInstall).length;
     drawSummary(list, active, safeMode);

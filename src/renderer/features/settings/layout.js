@@ -1,6 +1,7 @@
-// PolyKit renderer feature: Settings page layout. Each `.pk-set-section` in index.html gets its heading from
-// data-title and a button in the jump bar; rows that only mean something on macOS are hidden elsewhere. The search
-// box in that bar narrows the page to the rows and cards that match.
+// PolyKit renderer feature: Settings page layout. One `.pk-set-section` of index.html shows at a time, picked from a
+// side list (a dropdown when the page is narrow); each gets its heading from data-title. The search box above the
+// list narrows every section to the rows and cards that match. Rows that only mean something on macOS are hidden
+// elsewhere.
 (function attachPolyKitFeatureSettingsLayout(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
   // What a search matches: the words on screen plus placeholders, tooltips and `data-keywords` synonyms.
@@ -22,6 +23,16 @@
     const matches = (text) => words.every((word) => text.includes(word));
     for (const el of view.querySelectorAll('.pk-set-miss')) el.classList.remove('pk-set-miss');
     for (const el of view.querySelectorAll('.pk-set-hit')) el.classList.remove('pk-set-hit');
+    for (const more of view.querySelectorAll('details.pk-set-more')) {
+      const found = words.length > 0 && matches(haystack(more));
+      if (found && !more.open) {
+        more.open = true;
+        more.dataset.pkOpened = '1';
+      } else if (!found && more.dataset.pkOpened) {
+        more.open = false;
+        delete more.dataset.pkOpened;
+      }
+    }
     if (!words.length) return null;
     let count = 0;
     for (const section of view.querySelectorAll('.pk-set-section')) {
@@ -40,8 +51,9 @@
           for (const field of unit.querySelectorAll(FIELDS)) if (matches(haystack(field))) field.classList.add('pk-set-hit');
         }
       }
-      for (const group of section.querySelectorAll('.settings-group, .settings-grid')) {
-        if (!units.some((u) => group.contains(u) && !u.classList.contains('pk-set-miss'))) group.classList.add('pk-set-miss');
+      for (const group of section.querySelectorAll('.settings-group, .settings-grid, .pk-set-more')) {
+        const inside = units.filter((u) => group.contains(u));
+        if (inside.length && inside.every((u) => u.classList.contains('pk-set-miss'))) group.classList.add('pk-set-miss');
       }
       if (!shown) section.classList.add('pk-set-miss');
       count += shown;
@@ -58,139 +70,131 @@
     $('settings-topbar-row')?.classList.toggle('hidden', polykit?.platform !== 'darwin');
 
     const doc = view.ownerDocument;
-    const nav = doc.createElement('nav');
-    nav.className = 'pk-set-jump';
-    nav.setAttribute('aria-label', 'Settings sections');
-    const search = doc.createElement('input');
+    const make = (tag, className) => {
+      const el = doc.createElement(tag);
+      if (className) el.className = className;
+      return el;
+    };
+    const search = make('input', 'input pk-set-search');
     search.type = 'search';
     search.id = 'settings-search-input';
-    search.className = 'input pk-set-search';
     search.placeholder = 'Search settings';
     search.setAttribute('aria-label', 'Search settings');
     search.autocomplete = 'off';
     search.spellcheck = false;
-    const empty = doc.createElement('p');
-    empty.className = 'pk-set-empty hidden';
+    const clear = make('button', 'pk-set-clear hidden');
+    clear.type = 'button';
+    clear.textContent = '×';
+    clear.setAttribute('aria-label', 'Clear search');
+    const searchBox = make('div', 'pk-set-searchbox');
+    searchBox.appendChild(search);
+    searchBox.appendChild(clear);
+
+    const picker = make('select', 'select pk-set-picker');
+    picker.id = 'settings-section-picker';
+    picker.setAttribute('aria-label', 'Settings section');
+    const nav = make('nav', 'pk-set-nav');
+    nav.setAttribute('aria-label', 'Settings sections');
+    const side = make('div', 'pk-set-side');
+    side.appendChild(searchBox);
+    side.appendChild(picker);
+    side.appendChild(nav);
+
+    const empty = make('p', 'pk-set-empty hidden');
     empty.setAttribute('role', 'status');
-    nav.appendChild(search);
+    const content = make('div', 'pk-set-content');
+    content.appendChild(empty);
+
+    const sections = [...view.querySelectorAll('.pk-set-section')];
+    const buttons = [];
+    let current = sections[0] || null;
+
+    const paint = () => {
+      const searching = Boolean(search.value.trim());
+      sections.forEach((section, i) => {
+        section.classList.toggle('is-current', section === current);
+        const active = !searching && section === current;
+        buttons[i]?.classList.toggle('is-active', active);
+        buttons[i]?.setAttribute('aria-current', active ? 'page' : 'false');
+      });
+      picker.value = String(sections.indexOf(current));
+    };
+
     const runSearch = () => {
       const count = filterSettings(view, search.value);
-      nav.classList?.toggle('is-searching', count !== null);
-      empty.classList?.toggle('hidden', count !== 0);
+      view.classList?.toggle('is-searching', count !== null);
+      clear.classList.toggle('hidden', !search.value);
+      empty.classList.toggle('hidden', count !== 0);
       empty.textContent = count === 0 ? `No settings match “${search.value.trim()}”.` : '';
       const top = $('workspace-scroll');
       if (count !== null && top) top.scrollTop = 0;
+      paint();
     };
+
+    /** Shows one section, leaving any search. A field still being typed in is left first, which saves it. */
+    const show = (section) => {
+      if (!section) return;
+      const active = doc.activeElement;
+      if (active && active !== search && active !== picker && view.contains?.(active)) active.blur?.();
+      current = section;
+      if (search.value) {
+        search.value = '';
+        runSearch();
+      } else paint();
+      const top = $('workspace-scroll');
+      if (top) top.scrollTop = 0;
+    };
+
+    /** Brings a control on this page into view: its section, any collapsed block around it, then the scroll. */
+    const reveal = (target) => {
+      const el = typeof target === 'string' ? $(target) : target;
+      if (!el) return;
+      show(sections.find((section) => section.contains?.(el)));
+      for (let more = el.closest?.('details'); more; more = more.parentElement?.closest('details')) more.open = true;
+      if (!sections.includes(el)) el.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' }); // a whole section is already at the top
+    };
+
     search.addEventListener('input', runSearch);
+    const clearSearch = () => {
+      search.value = '';
+      runSearch();
+    };
     search.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !search.value) return;
       e.preventDefault();
       e.stopPropagation();
-      search.value = '';
-      runSearch();
+      clearSearch();
     });
-    const sections = [...view.querySelectorAll('.pk-set-section')];
-    const shortcutsCard = doc.getElementById?.('settings-shortcuts-card');
-    const jumpEntries = [];
-    let lockedEntry = null;
+    clear.addEventListener('click', () => {
+      clearSearch();
+      search.focus?.();
+    });
+    picker.addEventListener('change', () => show(sections[Number(picker.value)]));
 
-    const setActive = (activeEntry) => {
-      for (const entry of jumpEntries) entry.button.classList?.toggle('is-active', entry === activeEntry);
-    };
-
-    const addJumpEntry = (target, label, block = 'start') => {
-      const jump = doc.createElement('button');
-      jump.type = 'button';
-      jump.className = 'btn btn-ghost btn-xs';
-      jump.textContent = label;
-      const entry = { target, button: jump };
-      jump.addEventListener('click', () => {
-        lockedEntry = entry;
-        setActive(entry);
-        target.scrollIntoView({ behavior: 'smooth', block });
-      });
-      nav.appendChild(jump);
-      jumpEntries.push(entry);
-      return entry;
-    };
-
-    let shortcutsAdded = false;
-    for (const section of sections) {
-      const heading = doc.createElement('h2');
-      heading.className = 'pk-set-heading';
+    sections.forEach((section, i) => {
+      const heading = make('h2', 'pk-set-heading');
       heading.textContent = section.dataset.title;
       section.prepend(heading);
 
-      addJumpEntry(section, section.dataset.title, 'start');
-      if (shortcutsCard && !shortcutsAdded && section.contains?.(shortcutsCard)) {
-        addJumpEntry(shortcutsCard, 'Shortcuts', 'center');
-        shortcutsAdded = true;
-      }
-    }
+      const button = make('button', 'pk-set-tab');
+      button.type = 'button';
+      button.textContent = section.dataset.title;
+      button.addEventListener('click', () => show(section));
+      nav.appendChild(button);
+      buttons.push(button);
+      const option = make('option');
+      option.value = String(i);
+      option.textContent = section.dataset.title;
+      picker.appendChild(option);
+      content.appendChild(section);
+    });
 
-    if (shortcutsCard) {
-      if (!shortcutsAdded) addJumpEntry(shortcutsCard, 'Shortcuts', 'center');
-
-      if (!doc.getElementById('settings-quick-launch-row') && shortcutsCard.parentElement) {
-        const row = doc.createElement('div');
-        row.className = 'settings-row';
-        row.id = 'settings-quick-launch-row';
-        row.innerHTML = `
-          <div>
-            <div class="ix-85">Desktop Kip &amp; Pomodoro</div>
-            <div class="ix-4">Pop Kip out onto your desktop or open Pomodoro focus controls directly from Settings.</div>
-          </div>
-          <div class="wrap-flex">
-            <button type="button" class="btn btn-sm" id="btn-set-toggle-kip">Pop Out / Dock Kip</button>
-            <button type="button" class="btn btn-sm" id="btn-set-open-pomo">Pomodoro Timer</button>
-          </div>`;
-        shortcutsCard.before(row);
-        row.querySelector('#btn-set-toggle-kip')?.addEventListener('click', () => polykit?.kipPet?.toggle?.());
-        row.querySelector('#btn-set-open-pomo')?.addEventListener('click', () => appCtx.api?.openPomodoroSheet?.());
-      }
-    }
-
-    const scroller = $('workspace-scroll');
-    if (jumpEntries.length && scroller?.addEventListener) {
-      setActive(jumpEntries[0]);
-      const unlock = () => { lockedEntry = null; };
-      scroller.addEventListener('wheel', unlock, { passive: true });
-      scroller.addEventListener('pointerdown', unlock, { passive: true });
-      scroller.addEventListener('touchstart', unlock, { passive: true });
-      doc.addEventListener?.('keydown', (e) => {
-        if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) unlock();
-      });
-
-      let ticking = false;
-      const syncScrollHighlight = () => {
-        ticking = false;
-        if (lockedEntry || view.classList?.contains('hidden')) return;
-        const atBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 6;
-        if (atBottom) {
-          setActive(jumpEntries[jumpEntries.length - 1]);
-          return;
-        }
-        const anchorY = scroller.getBoundingClientRect().top + 88;
-        let active = jumpEntries[0];
-        for (const entry of jumpEntries) {
-          const rect = entry.target?.getBoundingClientRect?.();
-          if (rect && rect.top <= anchorY) active = entry;
-        }
-        setActive(active);
-      };
-      scroller.addEventListener(
-        'scroll',
-        () => {
-          if (lockedEntry || ticking || view.classList?.contains('hidden')) return;
-          ticking = true;
-          (pkRoot.requestAnimationFrame || ((fn) => setTimeout(fn, 16)))(syncScrollHighlight);
-        },
-        { passive: true },
-      );
-    }
-
-    view.prepend(nav);
-    nav.after?.(empty);
+    const shell = make('div', 'pk-set-shell');
+    shell.appendChild(side);
+    shell.appendChild(content);
+    view.appendChild(shell);
+    paint();
+    pkRoot.PolyKitSettingsLayout = { reveal };
     return {};
   });
   if (typeof module !== 'undefined' && module.exports) {

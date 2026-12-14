@@ -162,6 +162,20 @@ function createAddonHost({
   }
 
   /** Runs before any window opens: unpacks staged addons and deletes the ones marked for removal. */
+  // Addons the user switched off: still installed, but nothing of theirs is loaded from the next start on.
+  const disabledFile = () => path.join(addonsDir, '.disabled.json');
+  const readDisabled = () => new Set(readDisabledIds(addonsDir));
+
+  function setEnabled(id, enabled) {
+    if (!entries.has(id)) return { success: false, message: 'That addon is not installed.' };
+    const off = readDisabled();
+    if (enabled) off.delete(id);
+    else off.add(id);
+    fs.mkdirSync(addonsDir, { recursive: true });
+    fs.writeFileSync(disabledFile(), JSON.stringify([...off].sort()));
+    return { success: true, addons: list() };
+  }
+
   function applyPending() {
     const results = [];
     try {
@@ -171,6 +185,8 @@ function createAddonHost({
         fs.rmSync(stagedFile(id), { force: true });
         results.push({ id, action: 'removed' });
       }
+      const off = readDisabled();
+      if (pending.remove.filter((id) => off.delete(id)).length) fs.writeFileSync(disabledFile(), JSON.stringify([...off].sort()));
       if (pending.remove.length) writePending({ remove: [] });
       if (fs.existsSync(stagedDir)) {
         for (const name of fs.readdirSync(stagedDir)) {
@@ -458,6 +474,7 @@ function createAddonHost({
 
   function loadAll() {
     entries.clear();
+    const switchedOff = readDisabled();
     if (!fs.existsSync(addonsDir)) return [];
     for (const name of fs.readdirSync(addonsDir).sort()) {
       if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
@@ -471,7 +488,7 @@ function createAddonHost({
         if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
           throw new Error(`Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
         }
-        entry.status = disabled ? 'off' : 'active';
+        entry.status = disabled || switchedOff.has(manifest.id) ? 'off' : 'active';
       } catch (err) {
         entry.error = err?.message || String(err);
         entry.manifest = entry.manifest || { id: name, name, version: '', description: '', renderer: { scripts: [], styles: [] } };
@@ -488,7 +505,7 @@ function createAddonHost({
         if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
           throw new Error(`Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
         }
-        entry.status = disabled ? 'off' : 'active';
+        entry.status = disabled || switchedOff.has(manifest.id) ? 'off' : 'active';
       } catch (err) {
         entry.error = err?.message || String(err);
         id = id || path.basename(dir).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^[^a-z]+/, '') || 'dev-addon';
@@ -547,8 +564,10 @@ function createAddonHost({
     const pending = readPending();
     const staged = fs.existsSync(stagedDir) ? fs.readdirSync(stagedDir).filter((n) => n.endsWith('.pkaddon')) : [];
     const out = [];
+    const off = readDisabled();
     for (const entry of entries.values()) {
       const m = entry.manifest;
+      const enabled = !off.has(m.id);
       out.push({
         id: m.id,
         name: m.name,
@@ -557,6 +576,8 @@ function createAddonHost({
         author: m.author || '',
         homepage: m.homepage || '',
         status: entry.status,
+        enabled,
+        pendingToggle: !disabled && entry.status !== 'error' && enabled !== (entry.status === 'active'),
         error: entry.error,
         notices: (entry.notices || []).slice(),
         provides: dataProviders ? dataProviders.list().filter((x) => x.addonId === m.id).map((x) => x.name) : [],
@@ -675,6 +696,7 @@ function createAddonHost({
     });
     ipcMain.handle('addons:remove', (_e, id) => markRemove(String(id || '')));
     ipcMain.handle('addons:cancelRemove', (_e, id) => cancelRemove(String(id || '')));
+    ipcMain.handle('addons:setEnabled', (_e, id, enabled) => setEnabled(String(id || ''), enabled === true));
     ipcMain.handle('addons:restart', () => {
       if (typeof relaunch === 'function') relaunch();
       return { success: true };
@@ -848,6 +870,7 @@ function createAddonHost({
     stage,
     markRemove,
     cancelRemove,
+    setEnabled,
     rendererAddons,
     invoke,
     registerIpc,
@@ -861,11 +884,21 @@ function createAddonHost({
 }
 
 /** Reads active addons' MCP modules straight from disk (used by the stand-alone MCP server). */
+function readDisabledIds(addonsDir) {
+  try {
+    const ids = JSON.parse(fs.readFileSync(path.join(addonsDir, '.disabled.json'), 'utf8'));
+    return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string' && ADDON_ID_RE.test(id)) : [];
+  } catch {
+    return [];
+  }
+}
+
 function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = process.env } = {}) {
   if (String(env.POLYKIT_ADDONS || '').toLowerCase() === 'off') return [];
   const dir = path.join(userDataDir, 'addons');
   const out = [];
   if (!fs.existsSync(dir)) return out;
+  const off = new Set(readDisabledIds(dir));
   for (const name of fs.readdirSync(dir).sort()) {
     if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
     try {
@@ -887,7 +920,7 @@ function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = proces
       // skip broken links
     }
   }
-  return out;
+  return out.filter((m) => !off.has(m.id));
 }
 
 module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, ADDON_SCHEME, ADDON_PRIVILEGE };

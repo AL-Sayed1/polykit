@@ -35,6 +35,10 @@ contextBridge.exposeInMainWorld('polykit', {
     getPaths: () => ipcRenderer.invoke('settings:getPaths'),
     getAutostart: () => ipcRenderer.invoke('settings:getAutostart'),
     setAutostart: (enabled) => ipcRenderer.invoke('settings:setAutostart', Boolean(enabled)),
+    reset: (scope) => ipcRenderer.invoke('settings:reset', String(scope || '')),
+    about: () => ipcRenderer.invoke('app:about'),
+    showDataFolder: () => ipcRenderer.invoke('app:showDataFolder'),
+    restart: ({ addonsOff = false } = {}) => ipcRenderer.invoke('app:restart', { addonsOff: Boolean(addonsOff) }),
   },
 
   // Update checks against PolyKit's GitHub releases (src/main/updates.js)
@@ -60,11 +64,19 @@ contextBridge.exposeInMainWorld('polykit', {
   },
 
   // Addons (see src/main/addonHost.js)
+  backup: {
+    export: ({ password = '' } = {}) => ipcRenderer.invoke('backup:export', { password: String(password) }),
+    pick: () => ipcRenderer.invoke('backup:pick'),
+    inspect: ({ password = '' } = {}) => ipcRenderer.invoke('backup:inspect', { password: String(password) }),
+    apply: () => ipcRenderer.invoke('backup:apply'),
+    discard: () => ipcRenderer.invoke('backup:discard'),
+  },
   addons: {
     list: () => ipcRenderer.invoke('addons:list'),
     install: (bytes) => ipcRenderer.invoke('addons:install', bytes),
     remove: (id) => ipcRenderer.invoke('addons:remove', id),
     cancelRemove: (id) => ipcRenderer.invoke('addons:cancelRemove', id),
+    setEnabled: (id, enabled) => ipcRenderer.invoke('addons:setEnabled', String(id), Boolean(enabled)),
     restart: () => ipcRenderer.invoke('addons:restart'),
     rendererList: (windowName = '') => ipcRenderer.invoke('addons:renderer', String(windowName || '')),
     invoke: (id, name, args = []) => ipcRenderer.invoke('addons:invoke', String(id), String(name), Array.isArray(args) ? args : []),
@@ -159,6 +171,9 @@ contextBridge.exposeInMainWorld('polykit', {
     create: (payload) => ipcRenderer.invoke('tasks:create', payload),
     update: (id, patch) => ipcRenderer.invoke('tasks:update', id, patch),
     delete: (id) => ipcRenderer.invoke('tasks:delete', id),
+    deleteMany: (ids) => ipcRenderer.invoke('tasks:deleteMany', ids),
+    completeMany: (ids) => ipcRenderer.invoke('tasks:completeMany', ids),
+    undoDelete: (token) => ipcRenderer.invoke('tasks:undoDelete', token),
     setOutlookSettings: (patch) => ipcRenderer.invoke('tasks:setOutlookSettings', patch),
     sendToOutlook: (payload) => ipcRenderer.invoke('tasks:sendToOutlook', payload),
     exportAllToOutlook: (payload) => ipcRenderer.invoke('tasks:exportAllToOutlook', payload),

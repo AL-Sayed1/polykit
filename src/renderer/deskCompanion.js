@@ -237,9 +237,13 @@
   function buildContextMessages(ctx = {}) {
     const vars = buildTemplateVars(ctx);
     const topics = [];
+    // `lineSeed` moves the window along each pool, so every line gets its turn; 0 starts at the top.
+    const seed = Math.max(0, Math.trunc(Number(ctx.lineSeed) || 0));
     const addPool = (key, max = 4) => {
       const list = MESSAGE_BANK[key] || [];
-      topics.push(list.slice(0, max).map((tpl) => fillTemplate(tpl, vars)));
+      const take = Math.min(max, list.length);
+      const start = take ? (seed * take) % list.length : 0;
+      topics.push(Array.from({ length: take }, (_, i) => fillTemplate(list[(start + i) % list.length], vars)));
     };
 
     const pomo = ctx.pomodoro || {};
@@ -298,6 +302,10 @@
     if (ctx.allTasksDone) {
       addPool('allTasksDone', 2);
     }
+    if (ctx.dayName === 'Monday') addPool('monday', 2);
+    if (ctx.dayName === 'Friday') addPool('friday', 2);
+    if (Number(ctx.completedTasks || 0) >= 1 && !ctx.allTasksDone) addPool('tasksMomentum', 2);
+    if (Number(ctx.reviewedToday || 0) >= 10 && !Number(ctx.dueCards || 0)) addPool('reviewedGood', 2);
     addPool('chill', topics.length ? 4 : 8);
     addPool('notes', 2);
 

@@ -71,6 +71,37 @@ function register(ctx) {
     }
   });
 
+  // Several tasks at once. What they looked like stays here for Undo, so the window never sends task data back.
+  const undoable = new Map();
+  let lastToken = 0;
+  const batch = (change) => (_, ids) => {
+    try {
+      if (!Array.isArray(ids) || !ids.length || ids.length > 5000 || !ids.every((id) => typeof id === 'string' && id.length <= 80)) {
+        return { success: false, message: 'No tasks to change.' };
+      }
+      const { previous, todos } = change(ids);
+      lastToken += 1;
+      undoable.set(lastToken, previous);
+      undoable.delete(lastToken - 5); // the last few are enough
+      return { success: true, count: previous.length, token: lastToken, todos };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  };
+  ipcMain.handle('tasks:deleteMany', batch((ids) => todoStore.deleteTodos(ids)));
+  ipcMain.handle('tasks:completeMany', batch((ids) => todoStore.completeTodos(ids)));
+  ipcMain.handle('tasks:undoDelete', (_, token) => {
+    const previous = undoable.get(token);
+    if (!previous) return { success: false, message: 'There is nothing left to undo.' };
+    try {
+      const res = todoStore.restoreTodos(previous);
+      undoable.delete(token);
+      return { success: true, ...res };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  });
+
   ipcMain.handle('tasks:setOutlookSettings', (_, patch = {}) => {
     try {
       const res = todoStore.setOutlookSettings(patch);

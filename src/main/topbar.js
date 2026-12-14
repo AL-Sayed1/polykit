@@ -1,5 +1,9 @@
 const fs = require('fs');
 const shortcuts = require('../shared/shortcuts');
+const { VIEWS } = require('../shared/views');
+const pkg = require('../../package.json');
+
+const REPO_URL = String(pkg.repository?.url || pkg.repository || '').replace(/^git\+/, '').replace(/\.git$/, '');
 
 const MAX_TOPBAR_TITLE_LEN = 60;
 
@@ -45,6 +49,16 @@ function formatNextDeadline(nextDeadline) {
   return title;
 }
 
+/** "3 tasks open · 12 cards due", or '' when the window has sent no counts or both are zero. */
+function formatStatusLine(summary) {
+  const count = (n) => (Number.isInteger(n) && n > 0 ? n : 0);
+  const tasks = count(summary?.openTasks);
+  const cards = count(summary?.dueCards);
+  return [tasks && `${tasks} task${tasks === 1 ? '' : 's'} open`, cards && `${cards} card${cards === 1 ? '' : 's'} due`]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function formatTopbarTitle(summary) {
   if (!summary || typeof summary !== 'object') return 'PolyKit';
   if (summary.show_next_event === false) return 'PolyKit';
@@ -83,11 +97,14 @@ function addonMenuItems(actions, where) {
   );
 }
 
+// The menu bar item's menu on macOS and the tray icon's menu on Windows.
 function buildTopbarMenuTemplate(summary = null, actions = {}) {
   const openApp = pickAction(actions, 'openApp', 'onOpenApp');
   const navigate = pickAction(actions, 'navigate', 'onNavigate');
   const refreshPortals = pickAction(actions, 'refreshPortals', 'onRefresh');
   const openPomodoro = pickAction(actions, 'openPomodoro', 'onPomodoro');
+  const run = pickAction(actions, 'runShortcut');
+  const checkUpdates = pickAction(actions, 'checkUpdates');
   const toggleKip = pickAction(actions, 'toggleKip', 'onToggleKip');
   const kipOut = Boolean(actions?.isKipOut?.());
   const openExternalLink = pickAction(actions, 'openExternalLink');
@@ -95,10 +112,18 @@ function buildTopbarMenuTemplate(summary = null, actions = {}) {
   const toggleGlobalShortcutsPaused = pickAction(actions, 'toggleGlobalShortcutsPaused');
   const globalShortcutsPaused = Boolean(actions?.isGlobalShortcutsPaused?.());
   const quit = pickAction(actions, 'quit', 'onQuit');
+  const bindings = actions?.bindings?.() || shortcuts.resolveBindings({}, process.platform);
+  // The keys are only shown: the menu registers none of them.
+  const item = (label, id, click) => {
+    const accelerator = shortcuts.toElectron(bindings[id], process.platform);
+    return accelerator ? { label, accelerator, registerAccelerator: false, click } : { label, click };
+  };
+  const shortcutItem = (label, id) => item(label, id, () => run(id));
 
   const tpl = [];
   const nextClassText = summary ? formatNextClass(summary.nextClass) : '';
   const nextDeadlineText = summary ? formatNextDeadline(summary.nextDeadline) : '';
+  const statusText = formatStatusLine(summary);
 
   if (nextClassText) {
     tpl.push({ label: truncateLabel(`Next Class: ${nextClassText}`, 72), enabled: false });
@@ -106,22 +131,34 @@ function buildTopbarMenuTemplate(summary = null, actions = {}) {
   if (nextDeadlineText) {
     tpl.push({ label: truncateLabel(`Due Next: ${nextDeadlineText}`, 72), enabled: false });
   }
+  if (statusText) {
+    tpl.push({ label: statusText, enabled: false });
+  }
   if (tpl.length) {
     tpl.push({ type: 'separator' });
   }
 
   tpl.push(
     { label: 'Open PolyKit', click: () => openApp() },
+    shortcutItem('Spotlight Search…', 'nav.spotlight'),
+    shortcutItem('New Task…', 'general.newTask'),
+    shortcutItem('Capture to Journal…', 'notebook.quickCapture'),
     { type: 'separator' },
-    { label: 'Today / Schedule', click: () => navigate('dashboard') },
+    item('Today / Schedule', 'view.dashboard', () => navigate('dashboard')),
     ...addonItems.filter((it) => it.view).map((it) => ({ label: it.label, click: () => navigate(it.view) })),
-    { label: 'Settings', click: () => navigate('settings') },
+    {
+      label: 'Go To',
+      submenu: VIEWS.filter((v) => v.id !== 'dashboard' && v.id !== 'settings').map((v) =>
+        item(v.title, `view.${v.id}`, () => navigate(v.id))
+      ),
+    },
+    { type: 'separator' },
+    item('Pomodoro Timer', 'study.pomodoro', () => openPomodoro()),
+    shortcutItem('Daily Review', 'study.dailyReview'),
+    item(kipOut ? 'Dock Kip Back' : 'Pop Out Kip', 'kip.toggle', () => toggleKip()),
     { type: 'separator' },
     { label: 'Refresh Portals', click: () => refreshPortals() },
-    { label: 'Pomodoro Timer', click: () => openPomodoro() },
-    { label: kipOut ? 'Dock Kip Back' : 'Pop Out Kip', click: () => toggleKip() },
     ...addonItems.filter((it) => it.url).map((it) => ({ label: it.label, click: () => openExternalLink(it.url) })),
-    { type: 'separator' },
     {
       label: 'Pause Global Shortcuts',
       type: 'checkbox',
@@ -129,7 +166,9 @@ function buildTopbarMenuTemplate(summary = null, actions = {}) {
       click: () => toggleGlobalShortcutsPaused(),
     },
     { type: 'separator' },
-    { label: 'Quit', click: () => quit() }
+    item('Settings…', 'view.settings', () => navigate('settings')),
+    { label: 'Check for Updates…', click: () => checkUpdates() },
+    { label: 'Quit PolyKit', click: () => quit() }
   );
 
   return tpl;
@@ -160,11 +199,14 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
   const openPomodoro = pickAction(actions, 'openPomodoro', 'onPomodoro');
   const run = pickAction(actions, 'runShortcut');
   const isMac = process.platform === 'darwin';
+  const checkUpdates = pickAction(actions, 'checkUpdates');
+  const openExternalLink = pickAction(actions, 'openExternalLink');
   const item = (label, id, click) => {
     const accelerator = shortcuts.toElectron(bindings[id], process.platform);
     return accelerator ? { label, accelerator, click } : { label, click };
   };
   const view = (label, id) => item(label, `view.${id}`, () => navigate(id));
+  const shortcutItem = (label, id) => item(label, id, () => run(id));
   const kipMenu = pickAction(actions, 'kipMenu', 'onKipMenu');
   const kipMenuItem = item('Kip Quick Actions', 'kip.menu', () => kipMenu());
   const tuckKip = pickAction(actions, 'tuckKip', 'onTuckKip');
@@ -174,6 +216,7 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
 
   const appSubmenu = [
     { role: 'about', label: 'About PolyKit' },
+    { label: 'Check for Updates…', click: () => checkUpdates() },
     { type: 'separator' },
     view('Settings…', 'settings'),
     { type: 'separator' },
@@ -199,9 +242,11 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
     {
       label: 'File',
       submenu: [
+        shortcutItem('New Task', 'general.newTask'),
+        shortcutItem('Capture to Journal', 'notebook.quickCapture'),
+        { type: 'separator' },
         item('Refresh Portals', 'general.refresh', () => refreshPortals()),
         item('Sync All Portals', 'general.sync', () => refreshPortals()),
-        item('Pomodoro Timer', 'study.pomodoro', () => openPomodoro()),
         { type: 'separator' },
         isMac ? { role: 'close' } : { role: 'quit' },
       ],
@@ -215,7 +260,12 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
         { role: 'cut' },
         { role: 'copy' },
         { role: 'paste' },
+        { role: 'pasteAndMatchStyle' },
+        { role: 'delete' },
         { role: 'selectAll' },
+        { type: 'separator' },
+        shortcutItem('Spotlight Search…', 'nav.spotlight'),
+        ...(isMac ? [{ label: 'Speech', submenu: [{ role: 'startSpeaking' }, { role: 'stopSpeaking' }] }] : []),
       ],
     },
     {
@@ -236,24 +286,88 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
         { type: 'separator' },
         view('Help & Guide', 'help'),
         { type: 'separator' },
-        { role: 'reload' },
-        { role: 'forceReload' },
-        { role: 'toggleDevTools' },
+        shortcutItem('Toggle Sidebar', 'nav.sidebar'),
+        shortcutItem('Light or Dark Theme', 'general.theme'),
         { type: 'separator' },
-        item('Actual Size', 'nav.zoomReset', () => run('nav.zoomReset')),
-        item('Zoom In', 'nav.zoomIn', () => run('nav.zoomIn')),
-        item('Zoom Out', 'nav.zoomOut', () => run('nav.zoomOut')),
+        shortcutItem('Actual Size', 'nav.zoomReset'),
+        shortcutItem('Zoom In', 'nav.zoomIn'),
+        shortcutItem('Zoom Out', 'nav.zoomOut'),
         { type: 'separator' },
         { role: 'togglefullscreen' },
+        { type: 'separator' },
+        { label: 'Developer', submenu: [{ role: 'reload' }, { role: 'forceReload' }, { role: 'toggleDevTools' }] },
       ],
     },
     {
+      label: 'Study',
+      submenu: [
+        shortcutItem('Daily Review', 'study.dailyReview'),
+        item('Pomodoro Timer', 'study.pomodoro', () => openPomodoro()),
+        shortcutItem('Study Full Screen', 'study.fullscreen'),
+        { type: 'separator' },
+        { label: 'Open Study Hub', click: () => navigate('study') },
+      ],
+    },
+    {
+      label: 'Kip',
+      submenu: [kipItem, kipMenuItem, tuckItem, { type: 'separator' }, { label: 'Show Kip on Today', click: () => navigate('dashboard') }],
+    },
+    {
       label: 'Window',
-      submenu: isMac
-        ? [{ role: 'minimize' }, { role: 'zoom' }, { type: 'separator' }, kipItem, kipMenuItem, tuckItem, { type: 'separator' }, { role: 'front' }]
-        : [{ role: 'minimize' }, { role: 'close' }, { type: 'separator' }, kipItem, kipMenuItem, tuckItem],
+      submenu: [
+        { role: 'minimize' },
+        isMac ? { role: 'zoom' } : { role: 'close' },
+        { type: 'separator' },
+        // No keys here: a text field keeps Mod+[ and Mod+] for itself, and a menu accelerator would take them.
+        { label: 'Show Previous Tab', click: () => run('nav.prevTab') },
+        { label: 'Show Next Tab', click: () => run('nav.nextTab') },
+        ...(isMac ? [{ type: 'separator' }, { role: 'front' }] : []),
+      ],
+    },
+    {
+      label: 'Help',
+      role: 'help',
+      submenu: [
+        { label: 'PolyKit Help', click: () => navigate('help') },
+        { label: 'Keyboard Shortcuts', click: () => navigate('settings') },
+        { type: 'separator' },
+        { label: 'Release Notes', click: () => openExternalLink(`${REPO_URL}/releases`) },
+        { label: 'Report an Issue', click: () => openExternalLink(`${REPO_URL}/issues`) },
+      ],
     },
   ];
+}
+
+// What a menu item can do, as calls to the main process's one handler.
+function createTopbarActions({
+  app,
+  onAction = () => {},
+  getBindings,
+  isKipOut = () => false,
+  isGlobalShortcutsPaused = () => false,
+  getAddonMenuItems = () => [],
+} = {}) {
+  return {
+    openApp: () => onAction('openApp'),
+    navigate: (view) => onAction('navigate', view),
+    refreshPortals: () => onAction('refreshPortals'),
+    openPomodoro: () => onAction('openPomodoro'),
+    toggleKip: () => onAction('toggleKip'),
+    isKipOut: () => Boolean(isKipOut()),
+    kipMenu: () => onAction('kipMenu'),
+    tuckKip: () => onAction('tuckKip'),
+    runShortcut: (id) => onAction('runShortcut', id),
+    checkUpdates: () => onAction('checkUpdates'),
+    bindings: () => getBindings?.(),
+    toggleGlobalShortcutsPaused: () => onAction('toggleGlobalShortcutsPaused'),
+    isGlobalShortcutsPaused: () => Boolean(isGlobalShortcutsPaused()),
+    openExternalLink: (url) => onAction('openExternalLink', url),
+    addonMenuItems: () => getAddonMenuItems(),
+    quit: () => {
+      onAction('quit');
+      app?.quit?.();
+    },
+  };
 }
 
 function loadTrayImage(nativeImage, iconPath) {
@@ -292,25 +406,14 @@ function createTopbarManager({
   let isEnabled = Boolean(enabled);
   let lastSummary = { show_next_event: true };
 
-  const actions = {
-    openApp: () => onAction('openApp'),
-    navigate: (view) => onAction('navigate', view),
-    refreshPortals: () => onAction('refreshPortals'),
-    openPomodoro: () => onAction('openPomodoro'),
-    toggleKip: () => onAction('toggleKip'),
-    isKipOut: () => Boolean(isKipOut()),
-    kipMenu: () => onAction('kipMenu'),
-    tuckKip: () => onAction('tuckKip'),
-    runShortcut: (id) => onAction('runShortcut', id),
-    toggleGlobalShortcutsPaused: () => onAction('toggleGlobalShortcutsPaused'),
-    isGlobalShortcutsPaused: () => Boolean(isGlobalShortcutsPaused()),
-    openExternalLink: (url) => onAction('openExternalLink', url),
-    addonMenuItems: () => getAddonMenuItems(),
-    quit: () => {
-      if (typeof onAction === 'function') onAction('quit');
-      if (app && typeof app.quit === 'function') app.quit();
-    },
-  };
+  const actions = createTopbarActions({
+    app,
+    onAction,
+    getBindings,
+    isKipOut,
+    isGlobalShortcutsPaused,
+    getAddonMenuItems,
+  });
 
   if (!isMac) {
     return {
@@ -416,5 +519,7 @@ module.exports = {
   formatTopbarTitle,
   buildTopbarMenuTemplate,
   buildApplicationMenuTemplate,
+  createTopbarActions,
   createTopbarManager,
+  formatStatusLine,
 };

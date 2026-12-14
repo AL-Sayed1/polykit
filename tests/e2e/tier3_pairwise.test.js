@@ -1598,11 +1598,36 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
               small: document.getElementById('dash-companion-svg-wrap').getBoundingClientRect().height < 150,
             });
           }
+          // His bubble wraps a long line at any size and zoom: nothing sticks out and nothing overlaps.
+          const bubble = document.getElementById('dash-companion-speech');
+          const text = document.getElementById('dash-companion-speech-text');
+          const bubbleFaults = [];
+          let bubblesSeen = 0;
+          for (const [w, h, zoom] of [[4, 4, 1], [4, 10, 1], [6, 10, 1], [12, 6, 1], [4, 10, 0.7], [4, 10, 1.5], [12, 6, 1.5]]) {
+            document.documentElement.style.zoom = zoom;
+            kipCell.style.gridColumn = '1 / span ' + w;
+            kipCell.style.setProperty('--pk-h', String(h));
+            text.textContent = 'You know more COURSE than the panic is letting you believe about ' + 'Extraordinarily'.repeat(4) + ' Assessments.';
+            await wait(300);
+            if (!bubble.offsetParent) continue;
+            bubblesSeen += 1;
+            const b = bubble.getBoundingClientRect();
+            const t = text.getBoundingClientRect();
+            const c = kipCard.getBoundingClientRect();
+            const head = bubble.querySelector('.companion-speech-head').getBoundingClientRect();
+            const overlap = head.width > 0 && head.right > t.left + 1 && head.left < t.right - 1 && head.bottom > t.top + 1 && head.top < t.bottom - 1;
+            if (bubble.scrollWidth > bubble.clientWidth + 1 || t.bottom > b.bottom + 1 || b.left < c.left - 1 || b.right > c.right + 1 || overlap) {
+              bubbleFaults.push(w + 'x' + h + '@' + zoom);
+            }
+          }
+          document.documentElement.style.zoom = '';
           kipCell.style.gridColumn = '7 / span 6';
           kipCell.style.setProperty('--pk-h', '4');
           await wait(300);
           return {
             kipSizes,
+            bubbleFaults,
+            bubblesSeen,
             before, after, running, conversations, deep, pips, presetsWhileRunning,
             thread: Boolean(chat.querySelector('.pk-chat-compose input')),
             study: cell('study-hub').querySelector('.pk-study-body').textContent.trim().length > 0,
@@ -1627,6 +1652,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.deepEqual(r.heights, { deadlines: 3 * 40 + 2 * 16, kip: 4 * 40 + 3 * 16, chat: 7 * 40 + 6 * 16 });
       assert.equal(r.deadlinesScrolls, true, 'content taller than the card scrolls inside it');
       assert.deepEqual(r.kipSizes.filter((k) => k.over || k.small), [], 'the Kip card neither clips nor shrinks him');
+      assert.ok(r.bubblesSeen > 0, 'the speech bubble was measured');
+      assert.deepEqual(r.bubbleFaults, [], 'the speech bubble stays inside the card at every size and zoom');
     } finally {
       await ctx.cleanup();
     }
@@ -3161,6 +3188,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           press(',', 'Comma');
           const inline = byId('settings-shortcuts-card').querySelector('[data-action]') !== null;
           // Escape closes the popup and hands focus back; leaving Settings mid-recording closes it too.
+          window.PolyKitSettingsLayout.reveal('settings-shortcuts-card');
           byId('btn-shortcuts-open').focus();
           byId('btn-shortcuts-open').click();
           press('Escape', 'Escape', { ctrlKey: false, metaKey: false });
@@ -3513,6 +3541,205 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.equal(r.weekFirstDay, 1, 'the week view starts on a Monday');
       assert.deepEqual(r.card, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
       assert.equal(r.afterAuto, '');
+    } finally {
+      await ctx.cleanup();
+    }
+  });
+
+  it('T3-PW-61: settings x tasks — sections switch and reflow, changes save themselves, and batch deletes ask first', async () => {
+    const ctx = await setupContext({});
+    // Newest first, as the app keeps them.
+    fs.writeFileSync(path.join(ctx.env.dataDir, 'todos.json'), JSON.stringify({
+      todos: ['keep me', 'batch one', 'batch two', 'batch three', 'batch four']
+        .map((title, i) => ({ id: `todo_${i}`, title, completed: false, priority: 'normal', linkedDeckIds: [] })),
+    }));
+    try {
+      const smoke = await runElectronSmoke({
+        dataDir: ctx.env.dataDir,
+        configPath: ctx.env.configPath,
+        electronUserData: ctx.env.electronUserData,
+        rewriteMap: ctx.suite.rewriteMap,
+        script: `(async () => {
+          const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+          const until = async (test) => { for (let i = 0; i < 60; i += 1) { if (await test()) return true; await wait(100); } return false; };
+          const byId = (id) => document.getElementById(id);
+          const seen = (el) => Boolean(el && el.offsetParent);
+          const sections = () => [...document.querySelectorAll('.pk-set-section')].filter(seen).map((el) => el.dataset.title);
+          const fits = () => { const box = byId('workspace-scroll'); return box.scrollWidth <= box.clientWidth + 2; };
+
+          document.querySelector('[data-view="settings"]').click();
+          await until(() => sections().length === 1);
+          const first = sections();
+          const wideList = seen(document.querySelector('.pk-set-nav')) && !seen(byId('settings-section-picker'));
+          const overflowing = [];
+          const names = [...document.querySelectorAll('.pk-set-tab')];
+          for (const zoom of [1, 1.5]) {
+            await window.polykit.window.setZoom(zoom);
+            await wait(150);
+            for (const tab of names) {
+              window.PolyKitSettingsLayout.reveal(document.querySelectorAll('.pk-set-section')[names.indexOf(tab)]);
+              if (!fits()) overflowing.push(tab.textContent + '@' + zoom);
+            }
+          }
+          const narrowPicker = seen(byId('settings-section-picker')) && !seen(document.querySelector('.pk-set-nav'));
+          await window.polykit.window.setZoom(1);
+
+          window.PolyKitSettingsLayout.reveal('set-study-new-limit');
+          const revealed = sections();
+          byId('set-study-new-limit').value = '7';
+          byId('set-study-new-limit').dispatchEvent(new Event('change', { bubbles: true }));
+          const saved = await until(async () => (await window.polykit.settings.get()).study.daily_new_limit === 7);
+          byId('set-study-new-limit').closest('.pk-set-section').querySelector('[data-reset="study"]').click();
+          await until(() => document.querySelector('.pk-sheet .pk-btn-danger'));
+          document.querySelector('.pk-sheet .pk-btn-danger').click();
+          const restored = await until(async () => (await window.polykit.settings.get()).study.daily_new_limit === 20);
+
+          document.querySelector('[data-view="tasks"]').click();
+          const search = byId('tasks-search-input');
+          search.value = 'batch';
+          search.dispatchEvent(new Event('input'));
+          const rows = () => [...document.querySelectorAll('#tasks-main-list [data-task-id]')];
+          await until(() => rows().length === 4);
+          const titles = async () => (await window.polykit.tasks.getState()).todos.map((t) => t.title + (t.completed ? '*' : ''));
+          const before = await titles();
+          const mac = window.polykit.platform === 'darwin';
+          const click = (el, extra) => el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...extra }));
+          const key = (name) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+          click(rows()[0].querySelector('.task-title'), mac ? { metaKey: true } : { ctrlKey: true });
+          click(rows()[2].querySelector('.task-title'), { shiftKey: true });
+          const barText = () => document.querySelector('.pk-task-count').textContent;
+          const range = barText();
+          key('Delete');
+          await until(() => document.querySelector('.pk-sheet'));
+          const asked = document.querySelector('.pk-sheet-title').textContent;
+          const safeDefault = document.activeElement.textContent;
+          key('Escape');
+          await until(() => !document.querySelector('.pk-sheet'));
+          const unchanged = JSON.stringify(await titles()) === JSON.stringify(before);
+          key('Delete');
+          await until(() => document.querySelector('.pk-sheet .pk-btn-danger'));
+          document.querySelector('.pk-sheet .pk-btn-danger').click();
+          await until(() => rows().length === 1);
+          const afterDelete = await titles();
+          document.querySelector('#toast .toast-action-btn').click();
+          await until(() => rows().length === 4);
+          const undone = JSON.stringify(await titles()) === JSON.stringify(before);
+
+          rows()[0].querySelector('[data-t-del]').click();
+          const singleAsked = await until(() => document.querySelector('.pk-sheet .pk-btn-danger'));
+          key('Escape');
+          await until(() => !document.querySelector('.pk-sheet'));
+
+          byId('btn-tasks-select').click();
+          [...document.querySelectorAll('.pk-task-bar button')].find((b) => b.textContent === 'Select All').click();
+          [...document.querySelectorAll('.pk-task-bar button')].find((b) => b.textContent === 'Complete').click();
+          await until(() => document.querySelector('.pk-sheet'));
+          const completeAsked = document.querySelector('.pk-sheet-title').textContent;
+          [...document.querySelectorAll('.pk-sheet button')].find((b) => b.textContent === 'Mark Done').click();
+          await until(() => rows().length === 0);
+          const afterComplete = await titles();
+          return { first, wideList, narrowPicker, overflowing, revealed, saved, restored, range, asked, safeDefault, unchanged,
+            afterDelete, undone, singleAsked, completeAsked, afterComplete };
+        })()`,
+      });
+      assert.ok(smoke.report.customResult, smoke.report.error || smoke.stderr);
+      assert.deepEqual(smoke.report.pageErrors, []);
+      const r = smoke.report.customResult;
+      assert.deepEqual(r.first, ['Accounts']);
+      assert.deepEqual([r.wideList, r.narrowPicker], [true, true], 'the side list becomes a dropdown when narrow');
+      assert.deepEqual(r.overflowing, [], 'no section scrolls sideways');
+      assert.deepEqual(r.revealed, ['Study']);
+      assert.deepEqual([r.saved, r.restored], [true, true]);
+      assert.equal(r.range, '3 selected');
+      assert.equal(r.asked, 'Delete 3 tasks?');
+      assert.equal(r.safeDefault, 'Cancel');
+      assert.equal(r.unchanged, true, 'cancelling deletes nothing');
+      assert.deepEqual(r.afterDelete, ['keep me', 'batch four']);
+      assert.equal(r.undone, true);
+      assert.equal(r.singleAsked, true);
+      assert.equal(r.completeAsked, 'Mark 4 tasks as done?');
+      assert.deepEqual(r.afterComplete, ['keep me', 'batch one*', 'batch two*', 'batch three*', 'batch four*']);
+    } finally {
+      await ctx.cleanup();
+    }
+  });
+
+  it('T3-PW-62: export x import — an encrypted backup made in the app restores a deleted task on the next launch', async () => {
+    const ctx = await setupContext({});
+    const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pk-backup-'));
+    const file = path.join(out, 'mine.pkbackup');
+    const launch = (script) => runElectronSmoke({
+      dataDir: ctx.env.dataDir,
+      configPath: ctx.env.configPath,
+      electronUserData: ctx.env.electronUserData,
+      rewriteMap: ctx.suite.rewriteMap,
+      extraEnv: { POLYKIT_E2E_DIALOG_PATH: file },
+      script,
+    });
+    try {
+      const first = await launch(`(async () => {
+        await window.polykit.tasks.create({ title: 'carried over' });
+        const exported = await window.polykit.backup.export({ password: 'synthetic password' });
+        const state = await window.polykit.tasks.getState();
+        await window.polykit.tasks.delete(state.todos[0].id);
+        const picked = await window.polykit.backup.pick();
+        const wrong = await window.polykit.backup.inspect({ password: 'not the password' });
+        const info = await window.polykit.backup.inspect({ password: 'synthetic password' });
+        return { exported, picked, wrong, info, left: (await window.polykit.tasks.getState()).todos.length };
+      })()`);
+      const r = first.report.customResult;
+      assert.equal(r.exported.success, true, JSON.stringify(r.exported));
+      assert.equal(r.picked.encrypted, true);
+      assert.equal(r.wrong.success, false);
+      assert.deepEqual([r.info.success, r.info.logins, r.info.tasks], [true, true, 1]);
+      assert.equal(r.left, 0, 'inspecting replaces nothing');
+      // What "Replace and Restart" does, without the relaunch.
+      require('../../src/services/backupService').confirmImport({ dataDir: ctx.env.dataDir });
+      const second = await launch(`(async () => (await window.polykit.tasks.getState()).todos.map((t) => t.title))()`);
+      assert.deepEqual(second.report.customResult, ['carried over']);
+      assert.ok(fs.readdirSync(ctx.env.dataDir).some((n) => n.startsWith('backup-before-import-')));
+    } finally {
+      fs.rmSync(out, { recursive: true, force: true });
+      await ctx.cleanup();
+    }
+  });
+
+  it('T3-PW-63: help x narrow window — the page list is a menu under a bar saying where you are', async () => {
+    const ctx = await setupContext({});
+    try {
+      const run = await runElectronSmoke({
+        dataDir: ctx.env.dataDir,
+        configPath: ctx.env.configPath,
+        electronUserData: ctx.env.electronUserData,
+        rewriteMap: ctx.suite.rewriteMap,
+        script: `(async () => {
+          const wait = () => new Promise((r) => setTimeout(r, 200));
+          await window.polykit.window.setZoom(1.8);
+          document.querySelector('[data-view="help"]').click(); await wait();
+          const shown = (sel) => !!document.querySelector(sel)?.offsetParent;
+          const $ = (id) => document.getElementById(id);
+          const closed = { bar: shown('#btn-help-menu'), list: shown('.pk-docs-navlink'), article: $('help-doc-article').getBoundingClientRect().top };
+          $('btn-help-menu').click(); await wait();
+          const open = { pages: [...document.querySelectorAll('.pk-docs-navlink')].filter((a) => a.offsetParent).length, all: document.querySelectorAll('.pk-docs-navlink').length };
+          [...document.querySelectorAll('.pk-docs-navgroup-toggle')][1].click(); await wait();
+          const link = [...document.querySelectorAll('.pk-docs-navlink')].find((a) => a.offsetParent);
+          link.click(); await wait();
+          const picked = { page: $('help-doc-article').dataset.page === link.dataset.doc, list: shown('.pk-docs-navlink'), label: $('help-menu-label').textContent };
+          $('btn-help-search').click();
+          $('help-search-input').value = 'kip'; $('help-search-input').dispatchEvent(new Event('input')); await wait();
+          const search = shown('.pk-docs-result');
+          $('help-search-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          $('help-search-input').dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait();
+          return { closed, open, picked, search, afterEscape: shown('#help-search-input') };
+        })()`,
+      });
+      const r = run.report.customResult;
+      assert.deepEqual([r.closed.bar, r.closed.list], [true, false]);
+      assert.ok(r.closed.article < 400, `the article starts near the top, not at ${r.closed.article}`);
+      assert.ok(r.open.pages > 0 && r.open.pages < r.open.all, 'only one section is open');
+      assert.deepEqual([r.picked.page, r.picked.list], [true, false]);
+      assert.match(r.picked.label, / › /);
+      assert.deepEqual([r.search, r.afterEscape], [true, false]);
     } finally {
       await ctx.cleanup();
     }

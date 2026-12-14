@@ -141,6 +141,10 @@ Prefix your own classes and ids with your addon id (`my-addon-list`), so they ne
 | `--kip-card-bubble-border` | `rgba(246, 232, 212, 0.16)` | `rgba(38, 30, 22, 0.14)` |
 | `--kip-card-bubble-tip-bg` | `rgba(16, 15, 14, 0.85)` | `#FFFDF9` |
 | `--kip-card-bubble-shadow` | `0 4px 12px rgba(0, 0, 0, 0.28)` | `0 2px 8px rgba(38, 30, 22, 0.08)` |
+| `--kip-card-speech-tone-accent` | `#FFC675` | `#874406` |
+| `--kip-card-speech-tone-ok` | `#8FD4A8` | `#1F6B45` |
+| `--kip-card-speech-tone-warning` | `#FFA24C` | `#9A4A00` |
+| `--kip-card-speech-tone-urgent` | `#FF7A6B` | `#A8261B` |
 | `--kip-card-panel-bg` | `rgba(10, 11, 12, 0.34)` | `rgba(239, 232, 221, 0.65)` |
 | `--kip-card-panel-border` | `rgba(255, 235, 210, 0.08)` | `rgba(38, 30, 22, 0.10)` |
 | `--kip-card-tile-bg` | `rgba(18, 17, 16, 0.62)` | `rgba(255, 253, 249, 0.88)` |

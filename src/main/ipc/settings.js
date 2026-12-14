@@ -4,8 +4,23 @@ const fs = require('fs');
 const os = require('os');
 const { applyAutostart, getAutostartState } = require('../../services/osIntegration');
 
+// What each "Restore defaults" button puts back. Sign-ins, addons, MCP access, folders and approved web widgets
+// are never part of a reset.
+const RESET_KEYS = {
+  general: ['autostart', 'close_to_tray', 'auto_update', 'arcade_fullscreen', 'pdf_credit', 'topbar', 'start_view', 'start_hidden'],
+  appearance: ['theme'],
+  notifications: ['notifier'],
+  study: ['study'],
+};
+RESET_KEYS.all = [...Object.values(RESET_KEYS).flat(), 'pomodoro', 'userShortcuts'];
+
+function resetPartial(scope, defaults) {
+  if (!Object.prototype.hasOwnProperty.call(RESET_KEYS, scope)) return null;
+  return Object.fromEntries(RESET_KEYS[scope].map((key) => [key, structuredClone(defaults[key])]));
+}
+
 function register(ctx) {
-  const { app, ipcMain, Tray, ROOT_DIR, store, offlineVault, moodleClient, addonHost, getMainWindow, syncEmbeddedMcpServer, applyNativeTheme, applyAutostartSetting, notifier, destroyWindowsTray, ensureWindowsTray, ensureTopbarManager, getSafeSettings, updates } = ctx;
+  const { app, ipcMain, Tray, ROOT_DIR, store, offlineVault, moodleClient, addonHost, getMainWindow, syncEmbeddedMcpServer, shortcutService, shell, restartApp, applyNativeTheme, applyAutostartSetting, notifier, destroyWindowsTray, ensureWindowsTray, ensureTopbarManager, getSafeSettings, updates } = ctx;
 
   // Settings & Paths
   ipcMain.handle('settings:get', () => getSafeSettings());
@@ -20,6 +35,12 @@ function register(ctx) {
       addons: _addons, // addon settings only change through the addon's own code
       ...partial
     } = incoming || {};
+    apply(partial);
+    return getSafeSettings();
+  });
+
+  // Saves and then tells whatever is already running about it.
+  function apply(partial) {
     const saved = store.saveConfig(partial || {});
 
     if (partial && partial.theme !== undefined) {
@@ -59,8 +80,27 @@ function register(ctx) {
         mgr.updateSummary({ show_next_event: Boolean(saved.topbar.show_next_event) });
       }
     }
+  }
 
+  ipcMain.handle('settings:reset', (_, scope) => {
+    const partial = resetPartial(String(scope || ''), store.getDefaultConfig());
+    if (!partial) return { success: false, message: 'Unknown reset.' };
+    const { userShortcuts, ...rest } = partial;
+    apply(rest);
+    if (userShortcuts) shortcutService?.reset?.({});
     return getSafeSettings();
+  });
+
+  ipcMain.handle('app:about', () => ({ success: true, version: app?.getVersion?.() || '' }));
+
+  ipcMain.handle('app:showDataFolder', async () => {
+    const error = await shell.openPath(store.getUserDataDir());
+    return error ? { success: false, message: error } : { success: true };
+  });
+
+  ipcMain.handle('app:restart', (_, options = {}) => {
+    restartApp?.({ addonsOff: options?.addonsOff === true });
+    return { success: true };
   });
 
   ipcMain.handle('settings:getAutostart', () => {
@@ -127,4 +167,4 @@ function register(ctx) {
   }));
 }
 
-module.exports = { register };
+module.exports = { register, resetPartial };

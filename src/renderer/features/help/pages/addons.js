@@ -134,13 +134,17 @@
                 ],
                 [
                   "**Off (safe mode)**",
-                  "PolyKit was started with addons switched off."
+                  "PolyKit was started with addons switched off. A normal restart turns them back on."
                 ]
               ]
             ],
             [
               "p",
-              "If an addon stops PolyKit from opening properly, start it once with addons switched off, then remove the addon in Settings. Set the environment variable `POLYKIT_ADDONS` to `off` before starting PolyKit, for example from a terminal:"
+              "Each addon has a switch: turning it off keeps it and its data, and nothing of it is loaded after a restart. If one is causing trouble, choose {ui:Restart with Addons Off} under **About** in Settings, then switch it off or remove it."
+            ],
+            [
+              "p",
+              "If PolyKit will not open far enough for that, set the environment variable `POLYKIT_ADDONS` to `off` before starting it, for example from a terminal:"
             ],
             [
               "code",

@@ -312,7 +312,6 @@ test('All redesigned Study Hub, Quiz Picker, and Friendly Settings DOM IDs exist
     'set-fsrs-shortterm',
     'set-study-quiz-dedupe',
     'btn-set-fsrs-reset',
-    'btn-set-study-save',
   ];
 
   for (const id of requiredIds) {

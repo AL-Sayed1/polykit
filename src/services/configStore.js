@@ -89,6 +89,9 @@ function getDefaultConfig() {
     arcade_fullscreen: true,
     auto_update: true,
     pdf_credit: true,
+    // Which page opens first ('' is Today, 'last' the one left open), and whether a login start stays out of sight.
+    start_view: '',
+    start_hidden: false,
     moodle: {
       base_url: DEFAULT_MOODLE_URL,
       token: '',
@@ -147,6 +150,11 @@ function getDefaultConfig() {
     pomodoro: { ...DEFAULT_POMODORO },
     userShortcuts: {},
   };
+}
+
+// A page id (built in or from an addon), 'last', or '' for Today.
+function normalizeStartView(raw) {
+  return typeof raw === 'string' && /^[a-zA-Z0-9:_-]{1,64}$/.test(raw) ? raw : '';
 }
 
 // Web origins the user allowed as Today widgets (only ever added through the native confirmation).
@@ -455,6 +463,8 @@ function normalizeRawConfig(raw = {}) {
     src.arcade_fullscreen !== undefined ? Boolean(src.arcade_fullscreen) : Boolean(def.arcade_fullscreen);
   const autoUpdate = src.auto_update !== undefined ? Boolean(src.auto_update) : Boolean(def.auto_update);
   const pdfCredit = src.pdf_credit !== undefined ? Boolean(src.pdf_credit) : Boolean(def.pdf_credit);
+  const startView = normalizeStartView(src.start_view);
+  const startHidden = Boolean(src.start_hidden);
   const study = normalizeStudyConfig(src.study, def.study);
   const offlineVault = normalizeOfflineVaultConfig(src.offline_vault, def.offline_vault);
   const pomodoro = normalizePomodoroConfig(src.pomodoro, def.pomodoro);
@@ -466,6 +476,8 @@ function normalizeRawConfig(raw = {}) {
     arcade_fullscreen: arcadeFullscreen,
     auto_update: autoUpdate,
     pdf_credit: pdfCredit,
+    start_view: startView,
+    start_hidden: startHidden,
     moodle: {
       base_url: moodleBaseUrl || def.moodle.base_url,
       token: moodleToken,
@@ -575,6 +587,8 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
         arcade_fullscreen: existingDisk.arcade_fullscreen !== false,
         auto_update: existingDisk.auto_update !== false,
         pdf_credit: existingDisk.pdf_credit !== false,
+        start_view: existingDisk.start_view,
+        start_hidden: existingDisk.start_hidden,
         moodle: { ...existingDisk.moodle },
         addons: normalizeAddonsConfig(existingDisk.addons),
         notifier: {
@@ -655,6 +669,9 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
       if (incoming.pdf_credit !== undefined) {
         next.pdf_credit = Boolean(incoming.pdf_credit);
       }
+
+      if (incoming.start_view !== undefined) next.start_view = normalizeStartView(incoming.start_view);
+      if (incoming.start_hidden !== undefined) next.start_hidden = Boolean(incoming.start_hidden);
 
       if (incoming.auto_update !== undefined) {
         next.auto_update = Boolean(incoming.auto_update);

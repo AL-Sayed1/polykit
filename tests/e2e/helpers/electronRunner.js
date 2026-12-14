@@ -431,6 +431,14 @@ if (isElectronRunnerEntrypoint) {
     const patchedElectron = new Proxy(origElectron, {
       get(target, prop, receiver) {
         if (prop === 'BrowserWindow') return OffscreenBrowserWindow;
+        // A case that goes through a file dialog names the file it "picks"; no dialog is ever shown.
+        if (prop === 'dialog' && process.env.POLYKIT_E2E_DIALOG_PATH) {
+          const filePath = process.env.POLYKIT_E2E_DIALOG_PATH;
+          return {
+            showSaveDialog: async () => ({ canceled: false, filePath }),
+            showOpenDialog: async () => ({ canceled: false, filePaths: [filePath] }),
+          };
+        }
         return Reflect.get(target, prop, receiver);
       },
     });
