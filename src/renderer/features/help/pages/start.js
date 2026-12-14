@@ -105,9 +105,8 @@
           title: 'Check that it worked',
           blocks: [
             ['p', 'The chips at the bottom of the sidebar show your connections at a glance: **Moodle Live** or **Moodle Offline**, plus a chip for each addon that signs in somewhere.'],
-            ['p', 'PolyKit refreshes Moodle by itself about once an hour while you are signed in. To refresh now, choose {ui:Sync All Portals} at the top right or press {kbd:general.sync}. It updates Moodle, your timetable, Tasks, your calendar feeds and any addon that syncs, in one go.'],
+            ['p', 'PolyKit refreshes Moodle by itself while you are signed in. To refresh now, choose {ui:Sync All Portals} at the top right or press {kbd:general.sync}. It updates Moodle, your timetable, Tasks, your calendar feeds and any addon that syncs, in one go.'],
             ['keys', [['general.sync', 'Refresh Moodle, your timetable and your feeds']]],
-            ['note', 'A manual sync can run once a minute. Press it again too soon and PolyKit tells you how many seconds are left.'],
           ],
         },
         {
@@ -189,11 +188,9 @@
           blocks: [
             ['steps', [
               'Collapse the sidebar with the button at its top or {kbd:nav.sidebar}. It shrinks to icons, and your connection status becomes two small dots.',
-              'Or drag the sidebar\'s right edge to any width from 190 to 340 pixels. Drag it far enough left and it collapses.',
-              'Double-click the edge to open a collapsed sidebar, or to put an open one back to its normal width.',
+              'Or drag the sidebar\'s right edge to make it wider or narrower.',
             ]],
-            ['p', 'PolyKit remembers the sidebar\'s width and whether it was collapsed.'],
-            ['p', 'To make everything bigger or smaller, zoom the whole app. It goes from 70% to 150% in steps of 10%, and the same control sits in Settings under **Appearance** as **Interface Zoom**.'],
+            ['p', 'To make everything bigger or smaller, zoom the whole app. The same control sits in Settings under **Appearance**.'],
             ['keys', [
               ['nav.zoomIn', 'Zoom in'],
               ['nav.zoomOut', 'Zoom out'],

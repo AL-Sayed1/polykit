@@ -23,7 +23,6 @@
           ['key:Alt+]', 'Next Moodle Hub tab'],
           ['key:Alt+[', 'Previous Moodle Hub tab'],
         ]],
-        ['note', 'The Alt keys only work while Moodle Hub is open and you are signed in. They cannot be changed.'],
       ] },
       { id: 'pick', title: 'Pick a course', blocks: [
         ['p', 'The list on the left holds your courses. Type in {ui:Filter courses or code...} to narrow it, and use the menu next to it to switch between {ui:Current Courses}, {ui:Starred Courses} and {ui:All Enrolled}. Older courses carry a **Past** tag.'],
@@ -97,21 +96,9 @@
       ] },
       { id: 'search', title: 'Search inside your files', blocks: [
         ['p', 'Open Spotlight with {kbd:nav.spotlight} and start with `files:`, then type what you are looking for. Every word has to appear in the file, and files whose names match come first.'],
-        ['p', 'Each result shows the file type, the course, where it is (such as **Slide 14** or **Sheet 2**), a snippet with your words highlighted, and how many matches it found. Pick one to preview it.'],
+        ['p', 'Each result shows the course, where it is (such as **Slide 14**) and a snippet with your words highlighted. Pick one to preview it.'],
         ['launch', [['files: ', 'Search inside your course files'], ['materials: ', 'Search file names on Moodle']]],
-        ['table', ['File', 'What gets searched'], [
-          ['PDF', 'The text of the whole document.'],
-          ['PowerPoint (.pptx)', 'Each slide, plus its speaker notes.'],
-          ['Excel (.xlsx)', 'Each sheet.'],
-          ['Word (.docx), HTML', 'The text of the document.'],
-          ['Text and code', '.txt, .md, .csv, .tsv, .json, .xml, .js, .ts, .py, .java, .c, .cpp and .sql files.'],
-        ]],
-        ['note', 'Older .ppt, .doc and .xls files are downloaded but cannot be searched inside. For a very large file, only the start of its text is searched.'],
-      ] },
-      { id: 'limits', title: 'What gets downloaded', blocks: [
-        ['facts', [['Files per course', 'Up to 120'], ['Largest file', '50 MB'], ['Auto-sync', 'About every 45 minutes'], ['At a time', '2 downloads']]],
-        ['p', 'While PolyKit is open and signed in to Moodle, it checks your offline courses a minute and a half after it starts, then about every 45 minutes. A course synced in the last 20 minutes is skipped, so Moodle is not asked twice. Web links are not downloaded, only files.'],
-        ['p', 'Downloads go one or two at a time with a short pause in between, to be gentle on the university\'s server.'],
+        ['p', 'Slides (speaker notes too), PDFs, Word and Excel files and plain text all get searched. Your kept courses also stay up to date by themselves while PolyKit is open.'],
       ] },
       { id: 'storage', title: 'Manage your storage', blocks: [
         ['p', 'In Settings, under **Storage & Data**, the **Offline Course Storage & Spotlight Index** card lists every course you keep, current and past, with its file count, size and last sync. Each row has {ui:Open}, {ui:Sync} and {ui:Delete Files}.'],
@@ -200,13 +187,7 @@
     sections: [
       { id: 'quizzes', title: 'Quizzes', blocks: [
         ['p', 'Press {ui:Quizzes} in Moodle Hub, or {key:Alt+3}. The left side lists your courses with how many quizzes are open, and the right side shows a card for each quiz. Switch between {ui:All Quizzes}, {ui:Open & Upcoming} and {ui:Closed}.'],
-        ['table', ['Pill', 'Means'], [
-          ['**Open Now**', 'You can take it on Moodle.'],
-          ['**Due in Nh**', 'Open, and it closes within 48 hours.'],
-          ['**Opens** and a date', 'Not open yet.'],
-          ['**Closed**', 'Past its close time.'],
-        ]],
-        ['p', 'Each card shows the time limit, when it opens and closes, how many attempts you get and the maximum grade. Press {ui:Attempts} to see each attempt with its state, date and score, and your best grade.'],
+        ['p', 'A pill on each card tells you whether it is open now, closing soon, opening later or closed. Each card also shows the time limit and how many attempts you get. Press {ui:Attempts} to see each attempt with its state, date and score, and your best grade.'],
         ['p', '{ui:+ Add to Tasks} makes a task due when the quiz closes, and {ui:Calendar} sends the close time to your calendar. You take the quiz itself on Moodle with {ui:Open in Moodle ↗}.'],
         ['launch', [['quiz: ', 'Find a quiz']]],
         ['tip', 'Turn on **Moodle Quizzes Closing Soon** in Settings, under Notifications, for a desktop alert before an open quiz closes. It is off until you turn it on.'],
@@ -227,7 +208,7 @@
         ['p', 'The same breakdown sits in each course under {ui:Course Grades}.'],
       ] },
       { id: 'announcements', title: 'Announcements', blocks: [
-        ['p', 'Press {ui:Announcements}, or {key:Alt+5}, for the latest posts from your current courses\' announcement forums, each marked with its course colour. It shows up to four recent posts per course, for up to 12 courses.'],
+        ['p', 'Press {ui:Announcements}, or {key:Alt+5}, for the latest posts from your current courses\' announcement forums, each marked with its course colour.'],
       ] },
       { id: 'inbox', title: 'Inbox', blocks: [
         ['p', 'Press {ui:Inbox}, or {key:Alt+6}. Switch between {ui:Messages} and {ui:Notifications} at the top.'],

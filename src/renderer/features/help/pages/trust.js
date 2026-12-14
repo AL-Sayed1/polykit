@@ -23,13 +23,6 @@
               ['Analytics', 'None'],
               ['Data folder', '{os:`%APPDATA%\\PolyKit`|`~/Library/Application Support/PolyKit`}'],
             ]],
-            ['table', ['What', 'Where, inside the data folder'], [
-              ['Settings and sign-ins', '`config.json`'],
-              ['PolyNotebooks', 'Plain Markdown files in `notes`'],
-              ['Offline course files', '`offline_vault`, unless you chose another folder in **Storage & Data**'],
-              ['Downloads', '`downloads`'],
-              ['What AI assistants changed', '`mcp_activity.json`'],
-            ]],
             ['p', 'PolyKit goes online to reach your Moodle with your sign-in, and to load what you point it at: calendar feeds you add, web pages you put on Today, and websites you approve for an AI widget. Spotlight searches the copies already on your computer. Addons you install can go online too; see [[addons]].'],
             ['tip', 'Settings shows the exact path under **Local Data & Saved Sign-ins**, at the bottom of **Storage & Data**.'],
           ],

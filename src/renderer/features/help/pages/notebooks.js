@@ -32,25 +32,19 @@
         ['cards', [
           ['search', 'Filter', 'Type in {ui:Filter notes...} to narrow the tree by page title, notebook name or course code.'],
           ['notebook', 'Notebook hubs', 'Click a notebook to see its pages, a {ui:New page} button, and recent journal lines that mention it.'],
-          ['stack', 'Sub-notebooks', 'Notebooks can hold notebooks, eight levels deep. Use {ui:+ New Sub-notebook} on a notebook\'s menu.'],
+          ['stack', 'Sub-notebooks', 'Notebooks can hold notebooks. Use {ui:+ New Sub-notebook} on a notebook\'s menu.'],
           ['arrowRight', 'Drag to move', 'Drag a row onto a notebook to put it inside, or between rows to reorder.'],
         ]],
         ['p', 'Hover a row for its **+** (new page, on notebooks) and **⋯** buttons, or right-click it. Pages offer {ui:Copy ID}, {ui:Copy AI Prompt}, {ui:Rename}, {ui:Move to Notebook…}, {ui:Export} and {ui:Move to Trash}. A page that is still unfiled shows {ui:File into notebook…} next to its title.'],
         ['note', 'When you rename a page, its old title is kept as an alias, so links written with the old name still find it.'],
       ] },
       { id: 'saving', title: 'Saving, and Focus Mode', blocks: [
-        ['p', 'You never need to save. PolyKit saves one second after you stop typing, and again when you switch notes, leave the tab or click away. {ui:Save} on the ribbon is there for peace of mind.'],
-        ['table', ['Next to the breadcrumb', 'What it means'], [
-          ['Editing…', 'You have typed since the last save.'],
-          ['Saved', 'The page is on disk.'],
-          ['Saved · flashcards not updated', 'Your text is safe, but its cards could not be updated this time.'],
-          ['Not saved', 'Something went wrong. Your text is still in the editor.'],
-        ]],
-        ['p', 'If the file changes somewhere else while you are editing, for example when an AI assistant writes to it, a banner offers {ui:Load the other version} or {ui:Keep mine}. Lines that were only added at the end, like a quick capture, are merged without asking.'],
+        ['p', 'You never need to save. PolyKit saves as you type, and a little **Saved** next to the breadcrumb tells you it is safe.'],
+        ['p', 'If the file changes somewhere else while you are editing, for example when an AI assistant writes to it, a banner offers {ui:Load the other version} or {ui:Keep mine}.'],
         ['p', '**Focus Mode** starts by itself after a moment of steady typing, or with {ui:Focus} on the ribbon. Both sidebars step aside and the extras around the page fade. Press Esc, move the pointer to the left edge of the window, or choose {ui:Focus} again to come back.'],
       ] },
       { id: 'trash', title: 'Trash, and working with several', blocks: [
-        ['p', '{ui:Move to Trash} moves a page or a notebook, with everything inside it, to Trash for 30 days. Its flashcards leave your review queue but keep their history. {ui:Restore} brings it all back, cards included. After 30 days it is deleted when PolyKit starts.'],
+        ['p', '{ui:Move to Trash} moves a page or a notebook, with everything inside it, to Trash for 30 days. {ui:Restore} brings it all back, flashcards and their progress included.'],
         ['warn', 'The **×** in Trash and {ui:Empty Trash} delete for good, along with the cards made from those pages. PolyKit always asks first.'],
         ['steps', [
           '{os:Ctrl-click|Command-click} rows to pick them one by one, or Shift-click to pick a run. {ui:Select} turns plain clicks into picks.',
@@ -59,12 +53,11 @@
         ]],
       ] },
       { id: 'files', title: 'Plain files you own', blocks: [
-        ['p', 'Every page is a Markdown file in the `notes` folder of PolyKit\'s data folder, laid out the same way as your tree, like `notes/IT6011 Networks/Week 3.md`. Journal days sit in `notes/journals`, and pictures and attached files in `notes/assets`, linked so other Markdown apps can show them too.'],
-        ['facts', [['Notes', 'Up to 5,000'], ['Nesting', '8 levels'], ['Page size', 'Up to 2 MB'], ['Trash', '30 days']]],
+        ['p', 'Every page is a plain Markdown file in PolyKit\'s data folder, laid out the same way as your tree. No lock-in: other Markdown apps can open them too.'],
         ['tip', 'Markdown files you copy into the notes folder yourself are picked up too, so you can bring notes over from another app.'],
       ] },
       { id: 'keys', title: 'Keys for the tree', blocks: [
-        ['p', 'With the tree focused, ↑ and ↓ move, → opens a notebook and ← closes it or goes to its parent. Enter or Space opens a page, F2 renames, and {os:Delete|Command+Backspace} moves to Trash. Shift+F10 opens the row menu.'],
+        ['p', 'With the tree focused, the arrow keys move around, Enter opens a page and F2 renames it.'],
         ['keys', [['view.study', 'Open Study Hub'], ['notebook.quickCapture', 'Add a line to today\'s journal']]],
         ['p', 'You can also open any page from [[spotlight|Spotlight]] by typing part of its title. It shows with a **Note** badge.'],
       ] },
@@ -115,26 +108,19 @@
       { id: 'blocks', title: 'Tables, callouts, maths and code', blocks: [
         ['cards', [
           ['grid', 'Tables', 'Add or remove rows and columns from the {ui:Table} group. Markdown cannot store column widths, merged cells or several paragraphs in one cell.'],
-          ['tip', 'Callouts', 'A quote that starts with `[!tip]`, `[!warning]` or another kind becomes a coloured box.'],
+          ['tip', 'Callouts', 'A quote that starts with `[!note]`, `[!tip]`, `[!warning]` or `[!danger]` becomes a coloured box.'],
           ['shapes', 'Maths', 'Write `$a^2+b^2$` inside a line, or a block between two `$$` lines. The formula shows when the caret leaves it.'],
           ['tools', 'Code', 'Code blocks and inline code are kept exactly as typed. They never make cards, links or tags.'],
-        ]],
-        ['table', ['Callout kind', 'Looks like'], [
-          ['`note`, `info`, `abstract`, `summary`, `quote`', 'Note'],
-          ['`tip`, `hint`, `success`, `example`', 'Tip'],
-          ['`important`, `question`', 'Important'],
-          ['`warning`, `caution`, `attention`', 'Warning'],
-          ['`danger`, `error`, `bug`, `failure`', 'Danger'],
         ]],
         ['note', 'Prices like "$5 and $10" stay plain text. Write `\\$` when you want a dollar sign that is never read as maths.'],
       ] },
       { id: 'pictures', title: 'Pictures and Arabic text', blocks: [
-        ['p', 'Paste or drop a PNG, JPEG, GIF or WebP picture straight into a page, up to 10 MB, or use {ui:Image} on the ribbon, which also takes SVG. Select a picture to size it: pick {ui:35%}, {ui:50%}, {ui:75%} or {ui:100%}, or drag its handle.'],
+        ['p', 'Paste or drop a picture straight into a page, or use {ui:Image} on the ribbon. Select a picture to size it, or drag its handle.'],
         ['p', 'Each paragraph picks its own direction from its text, so Arabic and English can share a page. {ui:Right to left} in {ui:Lists & Align} forces a block right to left, and PDF export keeps it.'],
       ] },
       { id: 'fold', title: 'Fold long notes', blocks: [
         ['p', 'Every top-level heading with something under it gets a small ▾ button. Click it, or press {key:Mod+.} in that section, to fold everything down to the next heading of the same level.'],
-        ['tip', 'Folding only changes what you see. The file stays the same, PDF export prints folded sections open, and PolyKit remembers your folds per note on this computer.'],
+        ['tip', 'Folding only changes what you see. The file stays the same, and PolyKit remembers your folds.'],
       ] },
     ],
     related: ['notebooks', 'notebook-cards', 'journal-links'],
@@ -166,7 +152,7 @@
       ] },
       { id: 'badges', title: 'New, then In deck', blocks: [
         ['p', 'A card line gets a small pill at its end. {ui:New} means it becomes a card when the page saves. {ui:In deck} means it is already in Study Hub; point at it to see which deck.'],
-        ['p', 'While you type, `::` shows as an arrow and cloze answers are highlighted. The line you are on is left alone until you move off it, so half-typed cards are never made. When cards are made or updated, a message says how many and in which deck.'],
+        ['p', 'While you type, `::` shows as an arrow and cloze answers are highlighted. The line you are on is left alone until you move off it, so half-typed cards are never made.'],
         ['note', 'PolyKit adds a short hidden tag to the end of each card line in the file. That is how it knows which card belongs to which line, even after you move it. You never see it in the editor.'],
       ] },
       { id: 'decks', title: 'Where the cards go', blocks: [
@@ -229,7 +215,7 @@
         ['p', 'Note tags and deck tags are one set. Click a tag chip to see every note and deck that uses it, or search `tag:` in Spotlight.'],
       ] },
       { id: 'embeds', title: 'Embed and send', blocks: [
-        ['p', 'A line holding only `![[Week 3]]`, or `/embed`, shows that whole page inside this one. Choose {ui:Edit} to change it in place; it saves to its own file. {ui:Open} takes you there. Embeds go three pages deep.'],
+        ['p', 'A line holding only `![[Week 3]]`, or `/embed`, shows that whole page inside this one. Choose {ui:Edit} to change it in place; it saves to its own file. {ui:Open} takes you there.'],
         ['p', 'To move a paragraph or list item to where it belongs, use the **⋯** button beside it, or type `/send`, and choose {ui:Send to Page…}. Pick a page or make a new one, then choose {ui:Move} or {ui:Copy} and {ui:Send}.'],
         ['note', '{ui:Leave a link behind} is on by default when you move, so you can still find the block from where it was. Any flashcards travel with their lines.'],
       ] },
@@ -249,20 +235,15 @@
       { id: 'attach', title: 'Keep the slides beside your notes', blocks: [
         ['p', 'Choose {ui:Attach} on the ribbon to link files to the open page or journal day. They show as chips under the title, so the lecture slides are one click away while you write.'],
         ['table', ['Choose', 'What happens'], [
-          ['{ui:From this computer…}', 'Pick up to 20 files at once: PDF, PPTX, DOCX, or a picture. A copy goes into your notes folder, so moving the original later breaks nothing.'],
+          ['{ui:From this computer…}', 'Pick slides, documents or pictures. A copy goes into your notes folder, so moving the original later breaks nothing.'],
           ['{ui:From a Moodle course…}', 'Pick a course, tick files in {ui:Link course files} and choose {ui:Link selected}. Only a link is kept until you open the file.'],
         ]],
-        ['p', 'Click a chip to open it. PDFs and pictures open in PolyKit\'s preview; other files open in their own app. **↗** opens a file in its own app and **✕** removes the link. A page holds up to 50 materials.'],
+        ['p', 'Click a chip to open it. PDFs and pictures open in PolyKit\'s preview; other files open in their own app. **↗** opens a file in its own app and **✕** removes the link.'],
         ['note', 'Moodle files need Moodle connected (see [[moodle-courses]]). The first time you open one it downloads, and after that it opens offline.'],
       ] },
       { id: 'pdf', title: 'Print a page to PDF', blocks: [
         ['p', 'Choose {ui:Export ▾} then {ui:PDF document} to save the open page or journal day as an A4 PDF. It is made on your computer, without going online.'],
-        ['list', [
-          'Kept: headings, lists, tables, callouts, maths, code, pictures at their size, Arabic text, and embedded pages two levels deep.',
-          'Questions print with their options and the answer; cloze answers are underlined.',
-          'Folded sections print open, and the hidden card tags are removed.',
-          'Left out: attached materials, and pictures that are not in your notes folder.',
-        ]],
+        ['p', 'Your maths, tables, pictures and Arabic text all come along, and cloze answers are underlined, so it doubles as a revision sheet.'],
         ['tip', 'The last line of the PDF says it was made with PolyKit, so classmates you share it with can find the app. Turn it off with {ui:Credit PolyKit in PDFs} in {ui:Settings → General}.'],
       ] },
       { id: 'polynote', title: 'Move notebooks with .polynote', blocks: [
@@ -272,12 +253,11 @@
           'Pick where to save it.',
           'On the other computer, choose {ui:Import} and pick the file, and it lands in the notebook on screen. Double-clicking the file works too, and adds it at the top of your notes.',
         ]],
-        ['facts', [['Pages', 'Up to 500'], ['Each file', 'Up to 50 MB'], ['Whole bundle', 'Up to 200 MB'], ['Review history', 'Never included']]],
         ['tip', 'Import never overwrites anything. It always makes new notes, and a name that is taken gets " (2)". The cards come in as new cards, without anyone\'s review history.', 'Safe to import'],
       ] },
       { id: 'ai', title: 'Hand a page to your AI assistant', blocks: [
         ['p', 'With [[ai-mcp|AI Integration]] set up, your assistant can read and write a page when you give it the page ID. {ui:Copy ID} on the ribbon copies it. {ui:Copy AI Prompt}, under the small arrow beside it, copies a ready prompt with the ID, the title, the notebook and the linked materials.'],
-        ['note', 'The assistant can make new notebooks and pages, but it can only open an existing page by its ID. It cannot list, search, move or delete your notes. If the page changed since it last read it, its save is refused and it has to read again.'],
+        ['note', 'The assistant can make new notebooks and pages, but it can only open an existing page by its ID. It cannot list, search, move or delete your notes.'],
       ] },
     ],
     related: ['notebooks', 'offline-vault', 'ai-mcp', 'moodle-courses'],

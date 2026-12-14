@@ -180,7 +180,6 @@
           ['**Port Error**', 'Something stopped the server. If another program has the port, choose {ui:Use Free Port}: PolyKit moves to a free one, and you copy the config again.'],
           ['**Last client request**', 'When an AI app last talked to PolyKit. It turns green when that was in the last 15 minutes.'],
         ]],
-        ['p', 'To choose a port yourself, open **Show Raw Config & Token**, type a number from 1024 to 65535 and press {ui:Save Port}. Any change of port means copying the config again.'],
       ] },
       { id: 'prompts', title: 'Ready-made prompts', blocks: [
         ['p', 'The **Quick Prompt Launcher** has prompts that already name the right tools. Press {ui:Copy} and paste it into your AI app.'],
@@ -194,8 +193,7 @@
       ] },
       { id: 'activity', title: 'See what it changed', blocks: [
         ['p', '**Live AI Activity** lists every note, deck or widget an AI app changed and every file it downloaded, newest first. Press {ui:Open →} on an entry to jump straight to that note, deck or widget.'],
-        ['facts', [['Entries kept', 'Last 20'], ['Reading logged', 'No'], ['Saved in', '`mcp_activity.json`']]],
-        ['p', 'Reading is not listed, only the time of the last request. The entries describe what changed, never the text the AI sent.'],
+        ['p', 'Only changes are listed, not what it read.'],
       ] },
       { id: 'control', title: 'Stay in control', blocks: [
         ['list', [
@@ -320,13 +318,10 @@
         ['warn', 'A widget that reads your deadlines, assignments, timetable, attendance, tasks or grades and also connects to a website could send that data there. PolyKit shows a separate box for this, and {ui:Approve} stays off until you tick it. If the widget\'s code changes later, you are asked again.', 'Personal data and websites'],
       ] },
       { id: 'limits', title: 'What it can and cannot do', blocks: [
-        ['facts', [['Widgets', 'Up to 50'], ['Size of one', '256 KB'], ['Websites', 'Up to 8 each'], ['Web requests', '30 a minute']]],
         ['list', [
-          'It runs in its own locked frame with no access to PolyKit, your files, cookies or storage, and no way to message other widgets.',
-          'It can only fetch from its approved websites, by plain https GET, with no cookies or passwords. Local network and IP addresses are refused.',
-          'Answers are cached for a minute, and an older copy is shown for up to a day if a site is down.',
-          'It cannot load outside scripts, styles or pictures. Everything is inside the widget.',
-          'If it stops answering for 5 seconds or floods PolyKit with messages, it is stopped and shows {ui:Reload widget}.',
+          'It runs in its own locked box, with no access to the rest of PolyKit or your files.',
+          'It can only reach the websites you approved, and never with your passwords.',
+          'If it misbehaves or freezes, PolyKit stops it and shows {ui:Reload widget}.',
         ]],
       ] },
       { id: 'change', title: 'Change or delete it', blocks: [
@@ -377,7 +372,7 @@
         ['p', '{ui:Clear Moodle} signs you out of Moodle. {ui:Clear All Credentials} under **Storage & Data** signs you out of everything, addons included, and keeps your notes, tasks and decks.'],
       ] },
       { id: 'look', title: 'Look and start-up', blocks: [
-        ['p', 'Pick {ui:Light · Paper}, {ui:Dark · Obsidian} or {ui:System · Auto}, which follows your computer and is the default. **Interface Zoom** scales all of PolyKit from 70% to 150% in 10% steps.'],
+        ['p', 'Pick {ui:Light · Paper}, {ui:Dark · Obsidian} or {ui:System · Auto}, which follows your computer and is the default. **Interface Zoom** makes all of PolyKit bigger or smaller.'],
         ['showme', 'settings-theme', 'Show me the theme choices'],
         ['table', ['Setting', 'What it does'], [
           ['**Start PolyKit Automatically**', 'Opens PolyKit when you log in. On by default.'],
@@ -390,25 +385,12 @@
       ] },
       { id: 'notifications', title: 'Notifications', blocks: [
         ['p', 'Switch alerts on and press {ui:Send Test Alert} to check they reach you. Then choose what you hear about:'],
-        ['table', ['Alert', 'Starts'], [
-          ['**Tasks & Exam Dates**', 'On'],
-          ['**Upcoming Classes**', 'On'],
-          ['**Attendance Warnings**', 'On, at 15% and at the 25% cap, when an addon reports attendance'],
-          ['**Moodle Assignment Deadlines**', 'Off'],
-          ['**Moodle Quizzes Closing Soon**', 'Off'],
-        ]],
-        ['p', 'Below them you set how many minutes before class you hear (5 to 45, default 15), the task reminder window (1 to 168 hours, default 24), how often Moodle is checked (15 to 720 minutes, default 45) and the deadline windows (default 48, 24, 6 and 2 hours).'],
-        ['note', 'Switches and the class time save as soon as you change them. The number boxes save only when you press {ui:Save Notification Settings}.'],
+        ['p', 'Tasks and exams, upcoming classes and attendance warnings are on from the start. Turn on **Moodle Assignment Deadlines** and **Moodle Quizzes Closing Soon** too if you want a nudge before Moodle work is due. You can also choose how early each alert comes.'],
+        ['note', 'After changing a time, press {ui:Save Notification Settings}.'],
       ] },
       { id: 'study', title: 'Study', blocks: [
         ['p', 'These tune how Study Hub schedules reviews. The defaults suit most courses, so change them only with a reason.'],
-        ['table', ['Setting', 'Range', 'Default'], [
-          ['**Target Memory Rate (%)**', '70 to 99', '90'],
-          ['**New Cards Per Day**', '0 to 500', '20'],
-          ['**Daily Review Goal**', '1 to 2000', '200'],
-          ['**Longest Wait Between Reviews**', '1 to 36500 days', '36500'],
-        ]],
-        ['p', 'You can also set which decks and mode Study Hub opens with and how Moodle quiz imports are filed. Press {ui:Save Study Settings} when done, or {ui:Reset Defaults} to start over. Your decks and review history are never touched. More in [[daily-review]].'],
+        ['p', 'Set how much you want to remember, how many new cards and reviews you get a day, and which decks and mode Study Hub opens with. Press {ui:Save Study Settings} when done, or {ui:Reset Defaults} to start over. Your decks and review history are never touched. More in [[daily-review]].'],
         ['tip', 'Lower **Longest Wait Between Reviews** before finals so nothing is pushed past your exam.'],
       ] },
       { id: 'storage', title: 'Storage and your data', blocks: [

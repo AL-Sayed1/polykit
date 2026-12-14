@@ -33,6 +33,14 @@
     return { x: x + el.offsetWidth * fx, y: y + el.offsetHeight * fy };
   }
 
+  /** pointIn for a control inside a sheet that is centred with translate(-50%, -50%): offsets ignore that shift, so
+   *  take half the sheet's size back off, or the pointer lands down and to the right of the sheet. */
+  function pointInSheet(el, sheet, root, fx, fy) {
+    const p = pointIn(el, root, fx, fy);
+    if (!p || !sheet.offsetWidth) return null;
+    return { x: p.x - sheet.offsetWidth / 2, y: p.y - sheet.offsetHeight / 2 };
+  }
+
   /** The pointer glides between `stops` ([start, point, ms]) and clicks at `clicks`; drawn from t alone. */
   function drawCursor(M, el, ring, t, stops, clicks, end) {
     let p = stops[0][1];
@@ -435,7 +443,7 @@
         opts: QS.map((q, i) => pointIn(qEls[i].querySelector(`[data-o="${q.pick}"]`), host, 0.16, 0.55)),
         next: pointIn(next, host, 0.55, 0.6),
         submit: pointIn(submitBtn, host, 0.55, 0.6),
-        ok: pointIn(okBtn, host, 0.55, 0.6),
+        ok: pointInSheet(okBtn, sheet, host, 0.55, 0.6),
         wrongBtn: pointIn(wrongBtn, host, 0.55, 0.6),
         score: pointIn(pct, host),
         lift: rv[0].offsetHeight,
@@ -642,15 +650,23 @@
     function layout() {
       if (spots) return spots;
       const pitch = (rows.a.offsetHeight || 54) + 6;
+      // The decks are clicked after Select has opened the bar, which pushes the list down, so measure with the bar
+      // open. Every row sits at the top of the list and is moved into place by a transform, so deck B is one pitch
+      // below deck A.
+      const was = [fold.style.height, fold.style.marginTop];
+      fold.style.height = `${multi.offsetHeight || 56}px`;
+      fold.style.marginTop = '0px';
+      const a = pointIn(items.a, app, 0.42, 0.55);
       spots = {
         pitch,
         select: pointIn(selectBtn, app) || { x: 270, y: 96 },
-        a: pointIn(items.a, app, 0.42, 0.55) || { x: 140, y: 190 },
-        b: pointIn(items.b, app, 0.42, 0.55) || { x: 140, y: 260 },
+        a: a || { x: 140, y: 250 },
+        b: a ? { x: a.x, y: a.y + pitch } : { x: 140, y: 320 },
         merge: pointIn(mergeBtn, app) || { x: 200, y: 140 },
-        confirm: pointIn(confirmBtn, app) || { x: 520, y: 400 },
-        rowA: pointIn(rows.a, app) || { x: 160, y: 190 },
+        confirm: pointInSheet(confirmBtn, sheet, app) || { x: 520, y: 400 },
       };
+      [fold.style.height, fold.style.marginTop] = was;
+      spots.rowA = pointIn(rows.a, app) || { x: 160, y: 190 }; // the sparkles come after the bar has closed again
       return spots;
     }
 
