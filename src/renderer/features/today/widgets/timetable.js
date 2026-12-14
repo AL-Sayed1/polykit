@@ -230,9 +230,9 @@
     const weeklyBox = $('dash-weekly-courses');
 
     if (!state.scheduleLinked) {
-      weeklyBox.innerHTML = `<div class="pk-tt-empty">Your class timetable will appear here. Add your classes in Settings → Class Timetable.</div>`;
+      weeklyBox.innerHTML = `<div class="pk-tt-empty">Your class timetable will appear here. Add your classes in Settings → Calendar → Class Timetable.</div>`;
     } else if (!sched || !(sched.courses || []).length) {
-      weeklyBox.innerHTML = `<div class="pk-tt-empty">No classes in your timetable yet. Add them in Settings → Class Timetable.</div>`;
+      weeklyBox.innerHTML = `<div class="pk-tt-empty">No classes in your timetable yet. Add them in Settings → Calendar → Class Timetable.</div>`;
     } else {
       weeklyBox.innerHTML = renderUniversityTimetable(sched, attMap);
     }
@@ -541,7 +541,7 @@
       if (!state.scheduleLinked) {
         appApi.switchView?.('settings');
         doc.getElementById('set-timetable-card')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-        toast('Add your classes in Settings → Class Timetable');
+        globalThis.PolyKitSettingsTimetable?.openClass?.(-1);
         return;
       }
       toast('Refreshing timetable...');

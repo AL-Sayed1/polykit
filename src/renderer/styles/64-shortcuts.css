@@ -293,3 +293,24 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* Settings → "Manage…" popups (features/settings/manage.js): long lists kept off the Settings page. */
+.pk-manage .pk-manage-sheet { display: flex; flex-direction: column; gap: 12px; width: min(640px, 92vw); max-height: 84vh; min-width: 0; }
+.pk-manage .pk-manage-sheet:focus { outline: none; }
+.pk-manage .pk-manage-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.pk-manage .pk-manage-intro { min-width: 0; }
+.pk-manage .pk-manage-title { margin: 0 0 2px; font-size: 17px; }
+.pk-manage .pk-manage-sub { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+.pk-manage .pk-manage-filter { width: 100%; }
+.pk-manage .pk-manage-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.pk-manage .pk-manage-none { color: var(--text-tertiary); font-size: 12.5px; padding: 6px 0; }
+.pk-manage .pk-manage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border-hairline); }
+.pk-manage .pk-manage-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pk-manage .pk-manage-group-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+
+/* The one-line summary a card shows in place of its list. */
+.pk-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-hairline); border-radius: 10px; }
+.pk-summary-row .pk-summary-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pk-summary-row .pk-summary-main { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.pk-summary-row .pk-summary-sub { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-summary-row .pk-summary-sub.is-warning { color: var(--amber-fg, var(--amber)); white-space: normal; }

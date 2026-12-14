@@ -33,7 +33,56 @@
   // =========================================================================
   // SETTINGS VIEW
   // =========================================================================
+  /** Where a calendar feed lives, without the private part of its address: "calendar.google.com". */
+  function feedHost(url) {
+    try {
+      return new URL(String(url || '').replace(/^webcals?:/i, 'https:')).host || 'calendar link';
+    } catch {
+      return 'calendar link';
+    }
+  }
+
+  // Calendar feeds and imported files live in a popup; the card keeps one summary line.
+  let feedsPopup = null;
+  function ensureFeedsPopup() {
+    if (feedsPopup || !pkRoot.PolyKitManageSheet) return feedsPopup;
+    feedsPopup = pkRoot.PolyKitManageSheet.create({
+      id: 'feeds-sheet',
+      title: 'Calendar Feeds',
+      sub: 'Feed addresses stay hidden here because a private calendar link works for anyone who has it. Use Copy Link when you need one.',
+      body: [$('set-feeds-subs-group'), $('set-feeds-files-group')],
+      actions: [$('btn-set-feeds-add'), $('btn-import-ics-file')],
+      filter: { placeholder: 'Search feeds and files…', rows: '.imported-ics-row' },
+    });
+    $('set-feeds-popup-parts')?.remove();
+    $('btn-set-feeds-manage')?.addEventListener('click', () => feedsPopup.open());
+    $('btn-set-feeds-add')?.addEventListener('click', () => feedsPopup.close());
+    return feedsPopup;
+  }
+
+  function renderFeedsSummary() {
+    const subs = state.icsSubscriptions || [];
+    const files = state.importedCalendars || [];
+    const main = $('set-feeds-summary-main');
+    const sub = $('set-feeds-summary-sub');
+    if (!main || !sub) return;
+    const on = subs.filter((x) => x.enabled !== false).length;
+    if (!subs.length && !files.length) {
+      main.textContent = 'No calendar feeds yet';
+      sub.textContent = 'Add a feed on the Calendar page, or import an .ics file.';
+      return;
+    }
+    main.textContent = [
+      subs.length && `${subs.length} feed${subs.length === 1 ? '' : 's'}${on < subs.length ? `, ${on} on` : ''}`,
+      files.length && `${files.length} imported file${files.length === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(' · ');
+    const names = [...subs, ...files].map((x) => x.name).filter(Boolean);
+    sub.textContent = names.slice(0, 4).join(', ') + (names.length > 4 ? ', …' : '');
+  }
+
   function renderSettingsCalendarIntegrations() {
+    ensureFeedsPopup();
+    renderFeedsSummary();
     const out = state.outlook || {};
     const active = (state.icsSubscriptions || []).filter((s) => s.enabled !== false).length;
     const feedBadge = $('set-outlook-feed-badge');
@@ -73,10 +122,11 @@
                 <span class="cal-layer-swatch" style="background:${esc(s.color || '#58B2BA')};"></span>
                 <div style="min-width:0;">
                   <div style="font-weight:600; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(s.name)}</div>
-                  <div class="mono" style="font-size:10.5px; color:var(--text-tertiary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(s.url)}</div>
+                  <div style="font-size:11px; color:var(--text-tertiary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(feedHost(s.url))} · ${s.enabled === false ? 'off' : 'on'}</div>
                 </div>
               </div>
               <div class="row-flex" style="gap:6px; flex-shrink:0;">
+                <button type="button" class="btn btn-ghost btn-xs" data-set-copy-sub="${esc(s.id)}" title="Copy this feed's full address">Copy Link</button>
                 <button type="button" class="btn btn-ghost btn-xs" data-set-toggle-sub="${esc(s.id)}">${s.enabled === false ? 'Enable' : 'Disable'}</button>
                 <button type="button" class="btn btn-ghost btn-xs" data-set-del-sub="${esc(s.id)}">Remove</button>
               </div>
@@ -84,6 +134,12 @@
           `
           )
           .join('');
+        subsBox.querySelectorAll('[data-set-copy-sub]').forEach((btn) => {
+          btn.onclick = () => {
+            const sub = subs.find((x) => x.id === btn.dataset.setCopySub);
+            if (sub?.url) appApi.copyText(sub.url, 'Feed link copied. Keep it private.');
+          };
+        });
         subsBox.querySelectorAll('[data-set-toggle-sub]').forEach((btn) => {
           btn.onclick = async () => {
             const sub = subs.find((x) => x.id === btn.dataset.setToggleSub);
@@ -300,7 +356,39 @@
       .join('');
   }
 
+  // Offline subjects live in a popup; the card keeps the folder, Sync All and one summary line.
+  let vaultPopup = null;
+  function ensureVaultPopup() {
+    if (vaultPopup || !pkRoot.PolyKitManageSheet || !$('settings-vault-courses-list')) return vaultPopup;
+    vaultPopup = pkRoot.PolyKitManageSheet.create({
+      id: 'vault-sheet',
+      title: 'Offline Subjects',
+      sub: 'Subjects kept on this computer for offline reading and Spotlight search.',
+      body: [$('settings-vault-courses-list')],
+      filter: { placeholder: 'Search subjects…', rows: '.vault-settings-course-row' },
+    });
+    $('set-vault-popup-parts')?.remove();
+    $('btn-set-vault-manage')?.addEventListener('click', () => vaultPopup.open());
+    return vaultPopup;
+  }
+
+  function renderVaultSummary(courseList, totalBytes) {
+    const main = $('set-vault-summary-main');
+    const sub = $('set-vault-summary-sub');
+    if (!main || !sub) return;
+    if (!courseList.length) {
+      main.textContent = 'No subjects kept offline yet';
+      sub.textContent = 'Turn on Keep Offline inside any Moodle course to save its slides and PDFs here.';
+      return;
+    }
+    const files = courseList.reduce((n, e) => n + (Number(e.fileCount) || 0), 0);
+    main.textContent = `${courseList.length} subject${courseList.length === 1 ? '' : 's'} · ${formatBytes(totalBytes || 0)}`;
+    const names = courseList.map((e) => e.courseShortname || `Course ${e.courseId}`);
+    sub.textContent = `${files} file${files === 1 ? '' : 's'} · ${names.slice(0, 5).join(', ')}${names.length > 5 ? ', …' : ''}`;
+  }
+
   async function renderSettingsOfflineVault() {
+    ensureVaultPopup();
     const listEl = $('settings-vault-courses-list');
     const summaryPill = $('set-vault-summary-pill');
     const dirLabel = $('set-vault-dir-label');
@@ -323,9 +411,10 @@
     if (resetBtn) {
       resetBtn.classList.toggle('hidden', !st.isCustomDir);
     }
+    renderVaultSummary(courseList, st.totalBytes);
 
     if (!courseList.length) {
-      listEl.innerHTML = `<div style="font-size: 12px; color: var(--text-tertiary);">No courses synced offline yet. Toggle <strong>Keep Offline</strong> inside any Moodle course to save and index its slides and PDFs.</div>`;
+      listEl.innerHTML = `<div style="font-size: 12px; color: var(--text-tertiary);">No subjects kept offline yet. Turn on <strong>Keep Offline</strong> inside any Moodle course to save its slides and PDFs.</div>`;
       return;
     }
 

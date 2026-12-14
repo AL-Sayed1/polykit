@@ -75,8 +75,7 @@
     "tasks",
     "today-board",
     "today-widgets",
-    "welcome",
-    "whats-new"
+    "welcome"
   ],
   "helpGroups": [
     "start",
@@ -357,6 +356,8 @@
     "--tile-gap",
     "--tile-sz",
     "--tone",
+    "--tt-bg",
+    "--tt-fg",
     "--wash",
     "--workspace-pad-top",
     "--z-arcade",

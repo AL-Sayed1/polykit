@@ -59,7 +59,9 @@ async function run() {
     console.log(`[shots] ${name}.png ${image.getSize().width}x${image.getSize().height}`);
   };
 
-  main.setContentSize(1440, 900);
+  // POLYKIT_SHOTS_SIZE=2048x1088 checks a layout at another window size; the README shots use 1440x900.
+  const [w, h] = (process.env.POLYKIT_SHOTS_SIZE || '1440x900').split('x').map(Number);
+  main.setContentSize(w || 1440, h || 900);
   main.center();
   await wait(2500);
   for (const shot of shots) {

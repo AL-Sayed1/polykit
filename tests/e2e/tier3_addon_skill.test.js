@@ -57,8 +57,9 @@ describe('Tier 3: building addons with AI', () => {
         out.buildButton = $('btn-set-addons-build')?.textContent.trim() || '';
         out.hint = $('set-addons-build-hint')?.innerText || '';
         out.aiCardInSettings = Boolean(sec?.querySelector('[data-ai-skill-card]'));
-        out.devRow = sec?.querySelector('[data-addon-id="dev-pal"]')?.innerText || '';
-        out.devRowRemove = Boolean(sec?.querySelector('[data-addon-id="dev-pal"] .btn-danger'));
+        // The addon list lives in the Manage Addons popup.
+        out.devRow = document.querySelector('#addons-sheet [data-addon-id="dev-pal"]')?.textContent || '';
+        out.devRowRemove = Boolean(document.querySelector('#addons-sheet [data-addon-id="dev-pal"] .btn-danger'));
         $('btn-set-addons-build')?.click();
         await sleep(800);
         out.guideOpen = document.querySelector('.view.active')?.id || '';

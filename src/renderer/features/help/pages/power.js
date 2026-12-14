@@ -355,7 +355,7 @@
         ['p', 'Settings is one long page. Open it with {kbd:view.settings} or the Settings button at the bottom of the sidebar, then use the bar along the top to jump to a part.'],
         ['table', ['Part', 'What is there'], [
           ['**Accounts**', 'Your Moodle sign-in and your class timetable.'],
-          ['**Calendar**', 'Calendar feeds, how often they sync, and where exported tasks open. More in [[calendar]].'],
+          ['**Calendar**', 'Your class timetable, weekend and first day of the week, then calendar feeds, how often they sync, and where exported tasks open. More in [[calendar]].'],
           ['**Appearance**', 'Theme and interface zoom.'],
           ['**General**', 'Start-up, background, the menu bar item, Break Arcade, Kip and Pomodoro.'],
           ['**Shortcuts**', 'Every key, and which ones work from other apps. More in [[keyboard-shortcuts]].'],
@@ -369,7 +369,6 @@
       { id: 'accounts', title: 'Accounts', blocks: [
         ['steps', [
           'Under **Moodle Account**, enter your university\'s **Moodle URL**, then your username and password, or paste a Moodle Mobile security token, and press {ui:Connect & Save Moodle}.',
-          'Under **Class Timetable**, add your classes and press {ui:Save Timetable}. Pick your weekend and the first day of your week there too.',
         ]],
         ['table', ['Sign-in', 'What PolyKit keeps'], [
           ['Moodle', 'Your Moodle URL and username, and not your password: it is used once to get a Moodle token, and the token is saved as plain text in `config.json`.'],

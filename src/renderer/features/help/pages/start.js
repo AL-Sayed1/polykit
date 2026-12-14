@@ -91,12 +91,12 @@
           title: 'Add your class timetable',
           blocks: [
             ['steps', [
-              'In Settings, find **Class Timetable** under Accounts.',
-              'Press {ui:+ Add Class} for each course. Give it a code and a title, then add its meetings: the days, start and end time, and the room.',
-              'Pick your **Weekend**, so the week grid shows the days you have classes on.',
-              'Press {ui:Save Timetable}.',
+              'In Settings, open **Calendar**. **Class Timetable** is the first card.',
+              'Press {ui:Set Up Timetable…}, then {ui:Add Your First Class}. Give it a code and a name, pick its days, its start and end time and the room, then press {ui:Save}. Use {ui:+ Another Time} for a class that meets at different times.',
+              'Add the rest with {ui:+ Add Class}. Each class is one line in the list; {ui:Edit} changes it and **✕** removes it. Press {ui:Done} when you are finished.',
+              'Pick your **Weekend** and the day your **Week starts on**, so the week grid shows the days you have classes on.',
             ]],
-            ['p', 'Your timetable shows on Today, in the Calendar and in Kip\'s reminders, and your class alerts use it too. Change it any time and save again.'],
+            ['p', 'Every change is saved straight away, and you can open the list again any time with {ui:Edit Timetable…}, or from {ui:Edit Timetable} in the {ui:•••} menu on Today. Your timetable shows on Today, in the Calendar and in Kip\'s reminders, and your class alerts use it too.'],
             ['tip', 'An addon for your campus can fill the timetable in for you from your student portal. The card then says where it came from.'],
           ],
         },
@@ -116,7 +116,7 @@
           blocks: [
             ['table', ['Button', 'Where', 'What it removes'], [
               ['{ui:Clear Moodle}', 'Moodle card in Accounts', 'Your Moodle token and the Moodle data PolyKit kept.'],
-              ['{ui:Clear}', 'Class Timetable card in Accounts', 'The timetable you typed in or an addon saved.'],
+              ['{ui:Clear All}', 'Class Timetable card in Calendar', 'The timetable you typed in or an addon saved.'],
               ['{ui:Clear All Credentials}', 'Storage & Data', 'Every sign-in, addon sign-ins included, and the token your AI assistant uses to reach PolyKit.'],
             ]],
             ['p', 'Each one asks before it does anything. Your notes, tasks and Study Hub decks are always kept. To use a different account, clear the old one and sign in again.'],
@@ -213,118 +213,6 @@
         },
       ],
       related: ['spotlight', 'keyboard-shortcuts', 'setup', 'settings'],
-    },
-    {
-      id: 'whats-new',
-      group: 'start',
-      title: 'What\'s new',
-      kicker: 'Recent releases',
-      icon: 'gift',
-      summary: 'The biggest changes in the latest versions of PolyKit, with links to the pages that explain them.',
-      keywords: ['release', 'changelog', 'version', 'update', 'new', '3.0.0', 'addons', '2.2.0', '2.1.2', '2.1.1', '2.1.0', 'notebooks', 'download'],
-      sections: [
-        {
-          id: 'v3-0-0',
-          title: 'Version 3.0.0',
-          blocks: [
-            ['p', '**PolyKit works with any Moodle site, and addons bring your campus features.**'],
-            ['cards', [
-              ['compass', 'Any Moodle site', 'Enter your school\'s Moodle address when you sign in. See [[setup]].'],
-              ['calendar', 'Your class timetable', 'Set up your classes once in **Settings**, and they show on Today, the calendar and Kip.'],
-              ['puzzle', 'Addons', 'Install a `.pkaddon` file in **Settings** and restart to add campus features, pages and sign-in methods. See [[addons]].'],
-              ['tools', 'Build your own', 'The developer guide at the end of Help covers the whole addon API. See [[addon-guide]].'],
-            ]],
-            ['list', [
-              'Campus-specific features, such as a student portal timetable, now come from addons instead of being built in.',
-              'Start PolyKit with `POLYKIT_ADDONS=off` to skip every addon once.',
-            ]],
-          ],
-        },
-        {
-          id: 'v2-2-0',
-          title: 'Version 2.2.0',
-          blocks: [
-            ['p', '**Help becomes PolyKit Docs, and PolyKit fits small windows better.**'],
-            ['cards', [
-              ['book', 'PolyKit Docs', 'One page for each feature, with search, an **On this page** outline, live demos drawn from the app and {ui:Show me} buttons.'],
-              ['search', 'A floating Spotlight', 'From another app, Spotlight floats near the top of your screen. New actions switch the theme, sync all portals and pop Kip out.'],
-              ['keyboard', 'Work from any app', 'Spotlight, Pomodoro, quick note and new task have a {ui:Work from any app} switch on their own row. See [[keyboard-shortcuts]].'],
-              ['stack', 'Deck Trash', 'Deleted decks wait in a **Trash** under the deck list for 30 days, with {ui:Restore}.'],
-            ]],
-            ['list', [
-              '{ui:Pause Global Shortcuts} in {os:the tray menu|the menu bar menu} gives every key back to other apps until you resume.',
-              'Kip\'s card on Today has a light look to match the light theme, and {ui:Edit layout} is now {ui:Customize}.',
-              'Deleting a task offers {ui:Undo}. Deleting an exam task or a question asks first.',
-              'In a narrow window, Search in the top bar shrinks to an icon, and the Settings jump bar shows which section you are in.',
-            ]],
-            ['p', 'More in [[spotlight]], [[decks]] and [[today-board]].'],
-          ],
-        },
-        {
-          id: 'v2-1-2',
-          title: 'Version 2.1.2',
-          blocks: [
-            ['p', '**A calmer Spotlight, and shorter messages from Kip.**'],
-            ['list', [
-              '[[spotlight|Spotlight]]\'s search bar stays in one place, and results no longer collapse while you type.',
-              'With nothing to show, Spotlight gives a single **No results** row. Signed in to Moodle, press Enter on it to search every file and material name.',
-              'Spotlight fades in and out and resizes smoothly. Reduce motion turns the animation off.',
-              'Kip\'s message cards now leave after 10 seconds at most.',
-              'On a Mac with {ui:Keep Running in Background} and the menu bar item on, quitting from the Dock leaves PolyKit in the menu bar. Only **Quit** in the menu bar menu stops it.',
-            ]],
-          ],
-        },
-        {
-          id: 'v2-1-1',
-          title: 'Version 2.1.1',
-          blocks: [
-            ['p', '**A Kip you can work from, and alarms you can hear.**'],
-            ['cards', [
-              ['kip', 'Work from desktop Kip', 'Search, Task and Note in his round menu open Spotlight over your desktop. Drop text, a link or a picture on him to save it as a task or a journal line.'],
-              ['keyboard', 'Change any shortcut', '{ui:Manage Shortcuts…} under **General** in Settings. Four of them can also work from any app.'],
-              ['gear', 'Tidier Settings', 'Settings is grouped into sections, with buttons at the top to jump between them.'],
-              ['timer', 'New alarm sounds', 'Six new tones, an **Alarm Volume** slider and a {ui:Preview} button in the Pomodoro window.'],
-            ]],
-            ['list', [
-              'Kip\'s **Timer** takes a custom number of minutes, and **Tuck away** is in his round menu.',
-              'Tucked away, Kip only comes out for a class about to start, an exam, or a timer ending.',
-              'Kip\'s three keys work from any app: pop him out or dock him, open his round menu, and tuck him away.',
-            ]],
-            ['keys', [['kip.toggle', 'Pop Kip out or dock him'], ['kip.menu', 'Open Kip\'s round menu']]],
-            ['p', 'More in [[kip]], [[keyboard-shortcuts]] and [[pomodoro]].'],
-          ],
-        },
-        {
-          id: 'v2-1-0',
-          title: 'Version 2.1.0',
-          blocks: [
-            ['p', '**Notes that quiz you back.** This release brought PolyNotebooks into Study Hub.'],
-            ['cards', [
-              ['notebook', 'PolyNotebooks', 'Notebooks, pages and a daily journal under **Study Hub**, saved as plain Markdown files on your computer. See [[notebooks]].'],
-              ['cards', 'Cards in your notes', 'Lines like `front :: back` or `{{answer}}` become flashcards that stay in step with the note. See [[notebook-cards]].'],
-              ['link', 'Links and embeds', '`[[page links]]`, linked references, `#tags` and embedded pages tie your notes together. See [[journal-links]].'],
-              ['export', 'PDF and .polynote', 'Print a page or a deck to PDF offline, or move notes to another computer as a `.polynote` file.'],
-            ]],
-            ['list', [
-              'Study Hub gained an **Overview** tab, and the practice tab became **Decks**.',
-              '{ui:Keep Offline} became a button beside each Moodle course title. See [[offline-vault]].',
-              '`+note` in Spotlight adds a line to today\'s journal, and course codes become tags.',
-              'AI Integration & MCP moved to 10 tools. Moodle is read-only to assistants, and they reach an existing note or deck only through its {ui:Copy ID}. See [[ai-mcp]].',
-            ]],
-            ['launch', [['+note ', 'Write in today\'s journal']]],
-            ['open', 'study', 'Open Study Hub', 'notes'],
-          ],
-        },
-        {
-          id: 'updating',
-          title: 'Getting the newest version',
-          blocks: [
-            ['p', 'PolyKit does not update itself. Download the installer for your system from the **Releases** page of PolyKit\'s GitHub project and run it over the version you have. Your notes, tasks, decks and settings are kept.'],
-            ['warn', 'On a Mac with the menu bar item on, quit PolyKit with **Quit** in its menu bar menu before you replace the app.'],
-          ],
-        },
-      ],
-      related: ['welcome', 'spotlight', 'kip', 'notebooks'],
     },
   ]);
 })(typeof window !== 'undefined' ? window : globalThis);

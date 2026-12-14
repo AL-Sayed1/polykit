@@ -95,7 +95,7 @@
     return orderedDays().filter((d) => !off.includes(d));
   }
 
-  // Weekend days (renderer only; stored per device). The user picks them in Settings → Class Timetable.
+  // Weekend days (renderer only; stored per device). The user picks them in Settings → Calendar → Class Timetable.
   // An addon may supply a campus default with setDefaultWeekend(); the user's own pick always wins.
   const WEEKEND_KEY = 'polykit_weekend_v1';
   const FALLBACK_WEEKEND = ['SAT', 'SUN'];
@@ -138,7 +138,7 @@
     return getWeekend().includes(DAY_CODES[date.getDay()]);
   }
 
-  // First day of the week (renderer only; stored per device), picked in Settings → Class Timetable.
+  // First day of the week (renderer only; stored per device), picked in Settings → Calendar → Class Timetable.
   // With no pick it follows an addon's campus default, then the region the computer is set to.
   const WEEK_START_KEY = 'polykit_week_start_v1';
   const WEEK_STARTS = Object.freeze(['SUN', 'MON', 'SAT']);

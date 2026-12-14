@@ -52,22 +52,71 @@
   white-space: nowrap;
 }
 
-/* Class Timetable editor */
-.pk-tt-editor { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
-.pk-tt-empty { color: var(--text-tertiary); font-size: 12.5px; }
-.pk-tt-course { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg-secondary, transparent); }
-.pk-tt-course > .btn { align-self: flex-start; }
-.pk-tt-course-head { display: grid; grid-template-columns: minmax(90px, 0.7fr) minmax(140px, 2fr) minmax(110px, 1.2fr) auto; gap: 6px; align-items: center; }
-.pk-tt-meeting { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.pk-tt-days { display: inline-flex; gap: 2px; }
-.pk-tt-day { min-width: 34px; }
-.pk-tt-day.is-on { background: var(--accent); color: var(--accent-contrast, #fff); border-color: transparent; }
-.pk-tt-time { width: 104px; }
-.pk-tt-room { flex: 1 1 110px; min-width: 90px; }
+/* Class Timetable (Settings → Calendar): one line per class, a dialog to add or edit one */
+.pk-tt-editor { margin: 12px 0 0; }
+.pk-tt-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-hairline); border-radius: 10px; overflow: hidden; }
+.pk-tt-row { display: grid; grid-template-columns: 76px minmax(140px, 1fr) minmax(0, 1.25fr) auto; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; min-height: 40px; }
+.pk-tt-row + .pk-tt-row { border-top: 1px solid var(--border-hairline); }
+.pk-tt-row:hover { background: var(--accent-soft); }
+.pk-tt-code { justify-self: start; font: 600 11px/1 var(--font-mono, ui-monospace, monospace); padding: 4px 7px; border-radius: 6px; white-space: nowrap; color: var(--tt-fg); background: var(--tt-bg); }
+.pk-tt-c0 { --tt-fg: var(--course-c0); --tt-bg: var(--course-c0-bg); }
+.pk-tt-c1 { --tt-fg: var(--course-c1); --tt-bg: var(--course-c1-bg); }
+.pk-tt-c2 { --tt-fg: var(--course-c2); --tt-bg: var(--course-c2-bg); }
+.pk-tt-c3 { --tt-fg: var(--course-c3); --tt-bg: var(--course-c3-bg); }
+.pk-tt-c4 { --tt-fg: var(--course-c4); --tt-bg: var(--course-c4-bg); }
+.pk-tt-c5 { --tt-fg: var(--course-c5); --tt-bg: var(--course-c5-bg); }
+.pk-tt-name { font-size: 13px; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-tt-when { font-size: 12px; line-height: 1.5; color: var(--text-secondary); white-space: pre-line; font-variant-numeric: tabular-nums; }
+.pk-tt-when.is-empty { color: var(--text-tertiary); font-style: italic; }
+.pk-tt-actions { display: inline-flex; gap: 2px; opacity: 0.35; transition: opacity 120ms ease; }
+.pk-tt-row:hover .pk-tt-actions, .pk-tt-actions:focus-within { opacity: 1; }
+.pk-tt-remove { color: var(--text-tertiary); }
+.pk-tt-remove:hover { color: var(--red-fg, var(--red)); }
+.pk-tt-empty-box { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 16px; border: 1px dashed var(--border-medium); border-radius: 10px; text-align: center; }
+.pk-tt-empty-title { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+.pk-tt-empty-text { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+.pk-tt-meta { margin-top: 8px; font-size: 12px; color: var(--text-tertiary); }
+.pk-tt-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.pk-tt-foot:not(:has(.btn:not(.hidden))) { display: none; }
+.pk-tt-clear { color: var(--text-tertiary); }
+.pk-tt-clear:hover { color: var(--red-fg, var(--red)); }
+.pk-tt-week { display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border-hairline); }
+.pk-tt-week-field { display: flex; flex-direction: column; gap: 5px; }
+.pk-tt-week-field .select { width: 100%; }
+@media (max-width: 720px) {
+  .pk-tt-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .pk-tt-when { grid-column: 2 / 3; grid-row: 2; }
+}
+
+/* The class list reads best a little wider than the other Manage popups. */
+#timetable-sheet .pk-manage-sheet { width: min(780px, 92vw); }
+
+.pk-tt-sheet { width: 520px; display: flex; flex-direction: column; gap: 12px; }
+.pk-tt-sheet-head { display: flex; justify-content: space-between; align-items: center; }
+.pk-tt-sheet-head h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; }
+.pk-tt-sheet label { display: flex; flex-direction: column; gap: 5px; }
+.pk-tt-sheet .field-label em { font-style: normal; text-transform: none; letter-spacing: 0; color: var(--text-tertiary); font-weight: 400; }
+.pk-tt-fields { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; }
+.pk-tt-when-label { margin-top: 4px; }
+.pk-tt-meetings { display: flex; flex-direction: column; gap: 8px; }
+.pk-tt-meeting { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border-hairline); border-radius: 10px; background: var(--bg-input); }
+.pk-tt-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.pk-tt-day { height: 30px; border: 1px solid var(--border-medium); border-radius: 8px; background: transparent; color: var(--text-secondary); font: 600 12px/1 inherit; cursor: pointer; transition: background 120ms ease, color 120ms ease, border-color 120ms ease; }
+.pk-tt-day:hover { border-color: var(--accent); color: var(--text-primary); }
+.pk-tt-day.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-on, #fff); }
+.pk-tt-day:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pk-tt-times { display: flex; align-items: center; gap: 6px; }
+.pk-tt-time { width: 112px; flex: none; }
+.pk-tt-room { flex: 1 1 auto; min-width: 0; }
 .pk-tt-dash { color: var(--text-tertiary); }
+.pk-tt-add-time { align-self: flex-start; }
+.pk-tt-error { font-size: 12.5px; color: var(--red-fg, var(--red)); }
+.pk-tt-sheet-foot { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+.pk-tt-spacer { flex: 1; }
+.pk-tt-delete { color: var(--red-fg, var(--red)); }
 
 /* Addons list */
-.pk-addon-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border); }
+.pk-addon-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-hairline); }
 .pk-addon-row:first-child { border-top: 0; }
 .pk-addon-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .pk-addon-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

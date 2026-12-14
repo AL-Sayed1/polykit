@@ -59,7 +59,7 @@
             ['steps', [
               'In {ui:Customize}, click {ui:Share} on the card. PolyKit saves it as a small {ui:.pkwidget} file in your Downloads folder.',
               'Send the file the way you send anything else, such as a group chat or email.',
-              'Your classmate drops the file on their Today page, or clicks the download arrow on the shelf in {ui:Customize} and picks it.',
+              'Your classmate double-clicks the file or drops it on their Today page. The download arrow on the shelf in {ui:Customize} opens one too.',
             ]],
             ['p', 'A Web page card opens in its settings so they can check the address before it goes on the page. A card made by AI arrives marked {ui:Shared widget} and runs nothing until they look at what it asks for and press {ui:Allow}.'],
             ['note', 'Only the card travels. Your timetable, tasks and anything else it shows on your page stay on your computer.'],
@@ -543,7 +543,7 @@
         ] },
         { id: 'views', title: 'Month, week and agenda', blocks: [
             ['table', ['View', 'Best for', 'Key'], [
-              ['{ui:Month}', 'The big picture. Weeks start on the day you pick under Settings → Class Timetable, and a busy day shows three items and how many more.', '{key:M}'],
+              ['{ui:Month}', 'The big picture. Weeks start on the day you pick under Settings → Calendar → Class Timetable, and a busy day shows three items and how many more.', '{key:M}'],
               ['{ui:Week}', 'Planning the next seven days. Empty days say **Free**.', '{key:W}'],
               ['{ui:Agenda}', 'A plain list of the next 30 days.', '{key:A}'],
             ]],

@@ -7,6 +7,7 @@
   let appCtx = null;
   let wired = false;
   let needsRestart = false;
+  let popup = null;
 
   const doc = () => pkRoot.document;
   const $ = (id) => doc()?.getElementById(id);
@@ -102,6 +103,42 @@
       await install(file);
     });
     $('btn-set-addons-restart')?.addEventListener('click', () => api()?.restart());
+    // The list of installed addons lives in a popup, so a long list never crowds Settings.
+    popup = pkRoot.PolyKitManageSheet?.create({
+      id: 'addons-sheet',
+      title: 'Addons',
+      sub: 'Removing an addon takes effect when PolyKit restarts. Its own options stay in the Settings section it added them to.',
+      body: [$('set-addons-list')],
+      filter: { placeholder: 'Search addons…', rows: '.pk-addon-row' },
+    }) || null;
+    if (popup) $('set-addons-popup-parts')?.remove();
+    $('btn-set-addons-manage')?.addEventListener('click', () => popup?.open());
+  }
+
+  /** The card's one line in place of the list: what is installed and what is on. */
+  function drawSummary(list, active, safeMode) {
+    const box = $('set-addons-summary');
+    if (!box) return;
+    box.classList.toggle('hidden', !list.length);
+    if (!list.length) return popup?.close();
+    const names = list.map((a) => a.name || a.id);
+    $('set-addons-summary-main').textContent = list.length === 1
+      ? `${names[0]} is ${safeMode ? 'off for now' : active ? 'on' : 'installed'}`
+      : `${list.length} addons, ${active} on`;
+    const sub = $('set-addons-summary-sub');
+    // A problem with an addon must not hide inside the popup, so the summary line names the first one.
+    const troubled = list
+      .map((a) => ({ a, notes: [...new Set([...(a.notices || []), ...(pkRoot.PolyKitAddons?.notices?.(a.id) || [])])] }))
+      .filter((x) => x.notes.length);
+    sub.classList.toggle('is-warning', Boolean(troubled.length));
+    if (troubled.length) {
+      const first = troubled[0];
+      sub.textContent = `${first.a.name || first.a.id}: ${first.notes[0]}${troubled.length > 1 ? ` (and ${troubled.length - 1} more to check)` : ''}`;
+      return;
+    }
+    sub.textContent = list.length === 1
+      ? [list[0].version && `v${list[0].version}`, list[0].author && `by ${list[0].author}`].filter(Boolean).join(' · ')
+      : names.slice(0, 4).join(', ') + (names.length > 4 ? ', …' : '');
   }
 
   async function render() {
@@ -115,6 +152,7 @@
     const pending = list.some((a) => a.pendingInstall || a.pendingRemoval || a.pendingUpdate);
     $('btn-set-addons-restart')?.classList.toggle('hidden', !(pending || needsRestart));
     const active = list.filter((a) => a.status === 'active' && !a.pendingInstall).length;
+    drawSummary(list, active, safeMode);
     const badge = $('set-addons-badge');
     if (badge) {
       badge.textContent = list.length ? `${active} on` : 'None installed';

@@ -347,7 +347,7 @@
     const isLateNight = (hr >= 1 && hr < 5) || (hr === 0 && min >= 30);
     const dayIdx = now.getDay();
     const dayNamesFull = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const isWeekend = globalThis.PolyKitClassSchedule?.isWeekendDay ? globalThis.PolyKitClassSchedule.isWeekendDay(now) : dayIdx === 0 || dayIdx === 6; // weekend from Settings → Class Timetable
+    const isWeekend = globalThis.PolyKitClassSchedule?.isWeekendDay ? globalThis.PolyKitClassSchedule.isWeekendDay(now) : dayIdx === 0 || dayIdx === 6; // weekend from Settings → Calendar → Class Timetable
     const examHoursLeft = nextExam ? Math.round((nextExam.targetTs - nowMs) / 3600000) : null;
     const isExamWeek = examHoursLeft !== null && examHoursLeft <= 7 * 24;
     const examTag = examHoursLeft === null ? '' : examHoursLeft >= 48 ? `${Math.round(examHoursLeft / 24)}d` : `${Math.max(1, examHoursLeft)}h`;

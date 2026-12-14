@@ -331,7 +331,7 @@
                     <button class="btn btn-ghost btn-xs" id="btn-export-timetable-png" title="Export clean timetable PNG image">Export PNG</button>
                     <button class="btn btn-ghost btn-xs" id="btn-friend-overlap" title="Compare breaks &amp; courses with a friend">Compare Friend</button>
                     <button class="btn btn-ghost btn-xs" id="btn-dash-refresh-timetable" title="Reload your class timetable">Refresh Timetable</button>
-                    <button class="btn btn-ghost btn-xs" data-jump="settings" data-jump-target="set-timetable-card">Edit Timetable</button>
+                    <button class="btn btn-ghost btn-xs" id="btn-dash-edit-timetable" title="Open your class timetable">Edit Timetable</button>
                   </div>
                 </details>
               </div>
@@ -826,41 +826,6 @@
               </div>
               <div id="set-moodle-meta" class="ix-8"></div>
             </div>
-            <div class="card ix-16" id="set-timetable-card">
-              <div class="section-heading ix-7">
-                <span>Class Timetable</span>
-                <span class="pill pill-neutral" id="set-timetable-badge">Not set up</span>
-              </div>
-              <div class="ix-4" id="set-timetable-intro">
-                Add the classes you take each week. Today, Calendar, Kip and your class alerts all read this timetable.
-              </div>
-              <div id="set-timetable-editor" class="pk-tt-editor"></div>
-              <div class="wrap-flex">
-                <button type="button" class="btn btn-sm" id="btn-set-timetable-add">+ Add Class</button>
-                <button type="button" class="btn btn-primary btn-sm" id="btn-set-timetable-save">Save Timetable</button>
-                <button type="button" class="btn btn-danger btn-sm" id="btn-set-timetable-clear">Clear</button>
-              </div>
-              <div class="row-flex ix-94">
-                <span class="field-label ix-7">Weekend</span>
-                <select id="set-timetable-weekend" class="select ix-95">
-                  <option value="SAT,SUN">Saturday &amp; Sunday</option>
-                  <option value="FRI,SAT">Friday &amp; Saturday</option>
-                  <option value="THU,FRI">Thursday &amp; Friday</option>
-                  <option value="FRI">Friday only</option>
-                  <option value="SUN">Sunday only</option>
-                </select>
-              </div>
-              <div class="row-flex ix-94">
-                <span class="field-label ix-7">Week starts on</span>
-                <select id="set-week-start" class="select ix-95">
-                  <option value="">Automatic</option>
-                  <option value="SUN">Sunday</option>
-                  <option value="MON">Monday</option>
-                  <option value="SAT">Saturday</option>
-                </select>
-              </div>
-              <div id="set-timetable-meta" class="ix-8"></div>
-            </div>
           </div>
           </section>
           <section class="pk-set-section" id="set-sec-addons" data-title="Addons">
@@ -885,12 +850,60 @@
                 </span>
               </span>
             </div>
-            <div id="set-addons-list" class="ix-16"></div>
+            <div class="pk-summary-row hidden" id="set-addons-summary">
+              <div class="pk-summary-text">
+                <span class="pk-summary-main" id="set-addons-summary-main"></span>
+                <span class="pk-summary-sub" id="set-addons-summary-sub"></span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-addons-manage" aria-haspopup="dialog">Manage Addons…</button>
+            </div>
+            <div class="hidden" id="set-addons-popup-parts"><div id="set-addons-list" class="pk-addons-list"></div></div>
             <div id="set-addons-meta" class="ix-8"></div>
           </div>
           <div id="addon-settings-slot" class="ix-16"></div>
           </section>
           <section class="pk-set-section" id="set-sec-calendar" data-title="Calendar">
+          <div class="card ix-16 pk-tt-card" id="set-timetable-card">
+            <div class="section-heading ix-7">
+              <span>Class Timetable</span>
+              <span class="pill pill-neutral" id="set-timetable-badge">Not set up</span>
+            </div>
+            <div class="ix-4" id="set-timetable-intro">The classes you take each week. Today, Calendar, Kip and your class alerts all use them.</div>
+            <div class="pk-summary-row" id="set-timetable-summary">
+              <div class="pk-summary-text">
+                <span class="pk-summary-main" id="set-timetable-summary-main">No classes yet</span>
+                <span class="pk-summary-sub" id="set-timetable-summary-sub">Add each class once, with its days, times and room.</span>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-timetable-open" aria-haspopup="dialog">Set Up Timetable…</button>
+            </div>
+            <div class="hidden" id="set-timetable-popup-parts">
+              <div id="set-timetable-editor" class="pk-tt-editor"></div>
+              <div id="set-timetable-meta" class="pk-tt-meta hidden"></div>
+              <button type="button" class="btn btn-sm hidden" id="btn-set-timetable-add">+ Add Class</button>
+              <button type="button" class="btn btn-ghost btn-sm pk-tt-clear hidden" id="btn-set-timetable-clear">Clear All</button>
+            </div>
+            <div class="pk-tt-week">
+              <label class="pk-tt-week-field">
+                <span class="field-label">Weekend</span>
+                <select id="set-timetable-weekend" class="select">
+                  <option value="SAT,SUN">Saturday &amp; Sunday</option>
+                  <option value="FRI,SAT">Friday &amp; Saturday</option>
+                  <option value="THU,FRI">Thursday &amp; Friday</option>
+                  <option value="FRI">Friday only</option>
+                  <option value="SUN">Sunday only</option>
+                </select>
+              </label>
+              <label class="pk-tt-week-field">
+                <span class="field-label">Week starts on</span>
+                <select id="set-week-start" class="select">
+                  <option value="">Automatic</option>
+                  <option value="SUN">Sunday</option>
+                  <option value="MON">Monday</option>
+                  <option value="SAT">Saturday</option>
+                </select>
+              </label>
+            </div>
+          </div>
           <div class="card ix-16">
             <div class="section-heading ix-7">
               <span>Calendar Sync &amp; Export (Google, Outlook &amp; Apple)</span>
@@ -899,12 +912,24 @@
             <div class="ix-4">
               No app registration or OAuth needed. Add your Google Calendar <em>Secret address in iCal format</em> or an Outlook <code class="mono">.ics</code> link as a subscription, and choose where exported tasks open.
             </div>
-            <div>
-              <div class="row-flex ix-98">
-                <span class="field-label ix-7">ICS Subscriptions</span>
-                <button type="button" class="btn btn-sm" data-jump="calendar">Add or Manage in Calendar</button>
+            <div class="pk-summary-row" id="set-feeds-summary">
+              <div class="pk-summary-text">
+                <span class="pk-summary-main" id="set-feeds-summary-main">No calendar feeds yet</span>
+                <span class="pk-summary-sub" id="set-feeds-summary-sub">Add a feed on the Calendar page, or import an .ics file.</span>
               </div>
-              <div id="set-ics-subscriptions-list" class="ix-99"></div>
+              <button type="button" class="btn btn-sm" id="btn-set-feeds-manage" aria-haspopup="dialog">Manage Feeds…</button>
+            </div>
+            <div class="hidden" id="set-feeds-popup-parts">
+              <div class="pk-feed-group" id="set-feeds-subs-group">
+                <div class="pk-manage-group-head"><span class="field-label">Subscriptions</span></div>
+                <div id="set-ics-subscriptions-list" class="pk-feed-list"></div>
+              </div>
+              <div class="pk-feed-group" id="set-feeds-files-group">
+                <div class="pk-manage-group-head"><span class="field-label">Imported .ics files</span></div>
+                <div id="set-imported-ics-list" class="pk-feed-list"></div>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-set-feeds-add" data-jump="calendar">Add a Feed in Calendar</button>
+              <button type="button" class="btn btn-sm" id="btn-import-ics-file">Import .ics File</button>
             </div>
             <div class="row-flex ix-94">
               <div class="row-flex">
@@ -920,13 +945,6 @@
               <button type="button" class="btn btn-sm" id="btn-refresh-outlook-feed">Refresh Feeds</button>
             </div>
             <div id="set-outlook-feed-meta" class="ix-96"></div>
-            <div class="ix-97">
-              <div class="row-flex ix-98">
-                <span class="field-label ix-7">Imported .ics Calendar Files</span>
-                <button type="button" class="btn btn-sm" id="btn-import-ics-file">Import .ics File</button>
-              </div>
-              <div id="set-imported-ics-list" class="ix-99"></div>
-            </div>
             <div class="ix-100">
               <div class="row-flex ix-101">
                 <span class="field-label ix-7">Task Export Target</span>
@@ -1251,7 +1269,6 @@
                 <div class="section-heading ix-112"><span>Offline Course Storage &amp; Spotlight Index</span></div>
                 <div class="ix-4">Courses toggled <strong>Keep Offline</strong> stay neatly organized by subject &amp; week on this computer and unlock full-text <code class="mono" data-kbd="Mod+K">Ctrl+K</code> Spotlight search inside slides and PDFs.</div>
               </div>
-              <span class="pill pill-neutral mono" id="set-vault-summary-pill">0 subjects · 0 B</span>
             </div>
             <div class="vault-dir-box">
               <div class="ix-113">
@@ -1265,11 +1282,15 @@
                 <button type="button" class="btn btn-primary btn-sm" id="btn-set-vault-sync-all">Sync All Now</button>
               </div>
             </div>
-            <div>
-              <div class="field-label ix-35">Downloaded Subjects (Active &amp; Past Semesters)</div>
-              <div id="settings-vault-courses-list" class="ix-17">
-                <div class="ix-18">No courses synced offline yet. Toggle Keep Offline inside any Moodle course to save and index its slides and PDFs.</div>
+            <div class="pk-summary-row" id="set-vault-summary">
+              <div class="pk-summary-text">
+                <div class="pk-summary-main" id="set-vault-summary-main">No subjects kept offline yet</div>
+                <div class="pk-summary-sub" id="set-vault-summary-sub">Turn on Keep Offline inside any Moodle course to save its slides and PDFs here.</div>
               </div>
+              <button type="button" class="btn btn-sm" id="btn-set-vault-manage">Manage Subjects…</button>
+            </div>
+            <div class="hidden" id="set-vault-popup-parts">
+              <div id="settings-vault-courses-list" class="ix-17"></div>
             </div>
           </div>
           <div class="settings-group">
@@ -2529,7 +2550,6 @@
   <script src="./features/arcadeGlue.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
-  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script>
   <script src="./features/shell.js"></script>
   <script src="./features/dataLoaders.js"></script>
   <script src="./features/moodle/layout.js"></script>

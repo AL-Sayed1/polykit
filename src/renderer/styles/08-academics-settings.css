@@ -130,6 +130,11 @@
   gap: 16px;
 }
 
+/* A grid holding one card (Accounts with only Moodle) lets it use the full width. */
+.settings-grid > :only-child {
+  grid-column: 1 / -1;
+}
+
 .settings-group {
   background: var(--bg-card);
   border: 1px solid var(--border-hairline);

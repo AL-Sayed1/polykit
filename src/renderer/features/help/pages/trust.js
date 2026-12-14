@@ -11,7 +11,7 @@
       kicker: 'Your data stays yours',
       icon: 'shield',
       summary: 'What PolyKit stores, where, how your sign-ins are kept, and what it never does with your accounts and files.',
-      keywords: ['privacy', 'security', 'data', 'password', 'encryption', 'token', 'config', 'telemetry', 'analytics', 'data folder', 'clear credentials', 'read-only'],
+      keywords: ['privacy', 'security', 'data', 'password', 'encryption', 'token', 'config', 'telemetry', 'analytics', 'data folder', 'clear credentials', 'read-only', 'update', 'updates', 'new version', 'upgrade'],
       sections: [
         {
           id: 'local',
@@ -84,7 +84,7 @@
           blocks: [
             ['table', ['Export', 'Holds', 'Leaves out'], [
               ['`.polynote` (a page or notebook)', 'Page text, pictures, linked materials and the cards behind it', 'Review history, tokens, settings and the paths on your computer'],
-              ['Deck `.polydeck.json`', 'Cards and their pictures', 'Review history'],
+              ['Deck `.polydeck`', 'Cards and their pictures', 'Review history'],
               ['`.polysched` (Compare Friend)', 'Your course times and rooms', 'Your student ID, grades and attendance'],
             ]],
           ],
@@ -97,7 +97,7 @@
             ['table', ['On', 'What happens'], [
               ['Windows', 'PolyKit downloads the new installer, checks it against the checksum GitHub publishes, and shows {ui:Restart to Update}. Setup then reinstalls into the same folder and keeps your data.'],
               ['Linux AppImage', 'The new AppImage is downloaded and checked the same way, and replaces the old one when you restart.'],
-              ['macOS and Linux .tar.gz', 'PolyKit tells you a new version is out and links to it. Install the new DMG over the old app, as you did the first time.'],
+              ['macOS and Linux .tar.gz', 'PolyKit tells you a new version is out and links to it. Install the new DMG over the old app, as you did the first time. With the menu bar item on, quit PolyKit with **Quit** in its menu bar menu first.'],
             ]],
             ['p', 'Turn the checks off, or check now, under **General** in Settings with {ui:Check Automatically} and {ui:Check for Updates}.'],
             ['open', 'settings', 'Open Settings'],

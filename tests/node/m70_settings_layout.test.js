@@ -11,9 +11,9 @@ const view = html.slice(html.indexOf('<section id="view-settings"'), html.indexO
 
 test('every Settings card sits in its section, in order', () => {
   const expected = {
-    Accounts: ['btn-set-moodle-save', 'set-timetable-card'],
+    Accounts: ['btn-set-moodle-save'],
     Addons: ['set-addons-card', 'set-addon-file', 'set-addons-list'],
-    Calendar: ['set-ics-subscriptions-list'],
+    Calendar: ['set-timetable-card', 'set-ics-subscriptions-list'],
     Appearance: ['settings-theme-cards', 'settings-zoom-controls'],
     General: ['set-autostart-enabled', 'settings-win-bg-row', 'settings-topbar-row', 'settings-arcade-fs-row', 'settings-shortcuts-card'],
     Notifications: ['settings-notifications-card'],
