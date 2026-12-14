@@ -75,7 +75,7 @@
       if (className) el.className = className;
       return el;
     };
-    const search = make('input', 'input pk-set-search');
+    const search = make('input', 'pk-set-search');
     search.type = 'search';
     search.id = 'settings-search-input';
     search.placeholder = 'Search settings';
@@ -87,6 +87,8 @@
     clear.textContent = '×';
     clear.setAttribute('aria-label', 'Clear search');
     const searchBox = make('div', 'pk-set-searchbox');
+    // The same magnifier as the Help search.
+    searchBox.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>';
     searchBox.appendChild(search);
     searchBox.appendChild(clear);
 

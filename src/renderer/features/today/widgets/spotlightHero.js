@@ -42,6 +42,10 @@
     }
   });
 
+  const OPEN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
+  /** The button after the due line that opens that assignment. */
+  const openButton = (id) => `<button type="button" class="spotlight-open" data-jump-assign="${Number(id)}" title="Open assignment" aria-label="Open assignment">${OPEN_ICON}</button>`;
+
   // =========================================================================
   // TODAY WIDGET: UP NEXT SPOTLIGHT HERO
   // =========================================================================
@@ -63,10 +67,14 @@
           ? Number(nextUp.timesort) * 1000
           : null;
 
+    // Says which of the two it counts down to: a class wins over a deadline as the target.
+    const countdownLabel = nextClass?.targetTs
+      ? 'Class starts in'
+      : nextUp?.id && nextUp.intro_text !== undefined ? 'Assignment due in' : 'Due in';
     const countdownBox = FEAT.dataLoaders.countdownTargetMs
       ? `<div class="spotlight-countdown">
           <div>
-            <div class="field-label spotlight-countdown-label">Starts / Due in</div>
+            <div class="field-label spotlight-countdown-label">${countdownLabel}</div>
             <div class="spotlight-countdown-digits" id="spotlight-countdown-digits">${formatCountdownMs(FEAT.dataLoaders.countdownTargetMs - Date.now())}</div>
           </div>
         </div>`
@@ -82,15 +90,12 @@
             ${nextClass.instructorEmail ? `<button type="button" class="pill spotlight-chip" data-inst-card="${esc(nextClass.instructor)}" data-inst-email="${esc(nextClass.instructorEmail)}" data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" data-inst-dept="${esc(nextClass.department || '')}" data-inst-campus="${esc(nextClass.campus || '')}">✉ ${esc(nextClass.instructor)}</button>` : ''}
           </div>
           <div class="spotlight-title">${esc(nextClass.title)}</div>
-          <div class="spotlight-sub">
-            Due next: <strong class="spotlight-strong">${esc(nextUp.name)}</strong> (${esc(nextUp.duedate_formatted || nextUp.due_formatted || formatHours(nextUp.hours_left))})
+          <div class="spotlight-sub spotlight-due">
+            <span class="spotlight-due-text">Due next: <strong class="spotlight-strong">${esc(nextUp.name)}</strong> (${esc(nextUp.duedate_formatted || nextUp.due_formatted || formatHours(nextUp.hours_left))})</span>
+            ${nextUp.id ? openButton(nextUp.id) : ''}
           </div>
         </div>
         ${countdownBox}
-        <div class="wrap-flex spotlight-actions">
-          ${nextUp.id ? `<button class="btn btn-primary btn-sm" data-jump-assign="${nextUp.id}">Inspect Brief</button>` : ''}
-          ${nextUp.id ? `<button class="btn btn-ai btn-sm" data-copy-assign-prompt="${nextUp.id}">Copy AI Prompt</button>` : ''}
-        </div>
       `;
     } else if (nextClass) {
       spot.innerHTML = `
@@ -117,13 +122,12 @@
             ${isAssign ? statusPill(nextUp) : ''}
           </div>
           <div class="spotlight-title">${esc(nextUp.name)}</div>
-          <div class="spotlight-sub">Due ${esc(safeText(nextUp.duedate_formatted || nextUp.due_formatted, ''))}</div>
+          <div class="spotlight-sub spotlight-due">
+            <span class="spotlight-due-text">Due ${esc(safeText(nextUp.duedate_formatted || nextUp.due_formatted, ''))}</span>
+            ${isAssign ? openButton(nextUp.id) : ''}
+          </div>
         </div>
         ${countdownBox}
-        <div class="wrap-flex spotlight-actions">
-          ${isAssign ? `<button class="btn btn-primary btn-sm" data-jump-assign="${nextUp.id}">Inspect Brief</button>` : ''}
-          ${isAssign ? `<button class="btn btn-ai btn-sm" data-copy-assign-prompt="${nextUp.id}">Copy AI Prompt</button>` : ''}
-        </div>
       `;
     } else {
       spot.innerHTML = `

@@ -54,6 +54,13 @@
   border-radius: 14px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
 }
+/* A faint warm light from the countdown's corner, answered low on the other side. */
+.spotlight-card:has(.spotlight-countdown) {
+  background:
+    radial-gradient(80% 160% at 100% 0%, color-mix(in srgb, var(--accent) 17%, transparent), transparent 65%),
+    radial-gradient(60% 140% at 0% 100%, color-mix(in srgb, var(--hero-urgent-fg) 9%, transparent), transparent 70%),
+    var(--bg-hero);
+}
 .spotlight-card .btn:not(.btn-primary):not(.btn-ai) {
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 255, 255, 0.16);
@@ -119,6 +126,29 @@ button.pill.spotlight-chip:hover {
 .spotlight-strong {
   color: var(--hero-text);
 }
+/* The due line: only its text gives way, so the button that opens the assignment is always whole. */
+.spotlight-due {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.spotlight-due-text { min-width: 0; }
+.spotlight-open {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--hero-chip-bg);
+  color: var(--hero-accent);
+  cursor: pointer;
+}
+.spotlight-open:hover { background: var(--hero-chip-bg-hover); }
+.spotlight-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .spotlight-actions {
   flex-shrink: 0;
 }
@@ -130,18 +160,19 @@ button.pill.spotlight-chip:hover {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
-  border-radius: 10px;
-  background: rgba(0, 0, 0, 0.26);
-  border: 1px solid rgba(255, 255, 255, 0.10);
+  text-align: right;
   flex-shrink: 0;
 }
 .spotlight-countdown-digits {
   font-family: var(--font-mono);
-  font-size: 22px;
-  font-weight: 600;
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.15;
   letter-spacing: 0.04em;
-  color: var(--hero-accent);
+  background: linear-gradient(100deg, var(--hero-accent), var(--hero-urgent-fg));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
   font-variant-numeric: tabular-nums;
 }
 

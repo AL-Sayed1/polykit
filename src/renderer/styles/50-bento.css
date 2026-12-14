@@ -58,27 +58,30 @@
   .spotlight-card {
     flex-wrap: wrap;
     align-content: safe center;
-    gap: 8px 12px;
+    gap: 2px 12px;
     padding: 14px 16px;
   }
+  /* Stacked, the timer sits under the class it counts down to, above the due line. */
   .spotlight-main {
+    display: contents;
+  }
+  .spotlight-main > *,
+  .spotlight-countdown {
     flex-basis: 100%;
+    min-width: 0;
   }
   .spotlight-countdown {
-    padding: 3px 10px;
+    order: 1;
   }
-  .spotlight-countdown > div {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
+  .spotlight-due,
+  .spotlight-actions {
+    order: 2;
+  }
+  .spotlight-countdown {
+    text-align: left;
   }
   .spotlight-countdown-digits {
-    font-size: 17px;
-  }
-}
-@container (max-width: 480px) {
-  .spotlight-countdown-label {
-    display: none;
+    font-size: 20px;
   }
 }
 /* Short cards: one line each, and only the pills that fit whole. */
@@ -102,11 +105,15 @@
   .spotlight-sub {
     margin-top: 2px;
   }
+  .spotlight-due-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
-/* Short and very narrow: the buttons take a third row, so the due line makes room. */
-@container (max-width: 360px) and (max-height: 170px) {
-  .spotlight-sub {
-    display: none;
+/* Short but wide: a smaller timer beside the text. A narrow card already has its own compact one. */
+@container (min-width: 621px) and (max-height: 170px) {
+  .spotlight-countdown-digits {
+    font-size: 28px;
   }
 }
 /* The two-row minimum. */
@@ -123,9 +130,29 @@
   .spotlight-title {
     font-size: 16px;
   }
-  .spotlight-sub,
-  .spotlight-countdown-label {
+  .spotlight-sub:not(.spotlight-due) {
     display: none;
+  }
+  .spotlight-countdown-label {
+    margin-bottom: 0;
+    line-height: 1.2;
+  }
+}
+
+@container (max-width: 620px) and (max-height: 110px) {
+  .spotlight-card {
+    row-gap: 0;
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+  .spotlight-sub {
+    display: none;
+  }
+  .spotlight-countdown-label {
+    font-size: 10px;
+  }
+  .spotlight-countdown-digits {
+    font-size: 16px;
   }
 }
 

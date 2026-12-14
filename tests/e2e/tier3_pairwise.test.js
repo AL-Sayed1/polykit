@@ -1390,6 +1390,20 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
               size: width + 'x' + rows,
               hidden: card.scrollHeight - card.clientHeight,
               countdown: inside(document.getElementById('spotlight-countdown-digits')),
+              // The timer is named above its digits at every size, and never sits below the due line.
+              above: card.querySelector('.spotlight-countdown-label').getBoundingClientRect().bottom <= document.getElementById('spotlight-countdown-digits').getBoundingClientRect().top + 2,
+              label: card.querySelector('.spotlight-countdown-label').offsetParent ? card.querySelector('.spotlight-countdown-label').textContent : '',
+              below: [...card.querySelectorAll('.spotlight-due')].some((el) => el.offsetParent && document.getElementById('spotlight-countdown-digits').getBoundingClientRect().top > el.getBoundingClientRect().top + 4),
+              // The button that opens the due assignment is shown whole, or its line is not shown at all.
+              open: [...card.querySelectorAll('.spotlight-open')].map((el) => {
+                if (!el.offsetParent) return 'hidden';
+                const r = el.getBoundingClientRect();
+                for (let p = el.parentElement; p && p !== card.parentElement; p = p.parentElement) {
+                  const b = p.getBoundingClientRect();
+                  if (getComputedStyle(p).overflow !== 'visible' && (r.top < b.top - 1 || r.bottom > b.bottom + 1 || r.left < b.left - 1 || r.right > b.right + 1)) return 'cut';
+                }
+                return inside(el) ? 'whole' : 'outside';
+              }).join(),
               outside: [...card.querySelectorAll('.btn')].filter((el) => !inside(el)).map((el) => el.textContent.trim()),
               cut: [...card.querySelectorAll('.btn, .pill')].filter((el) => el.scrollWidth > el.clientWidth + 2).map((el) => el.textContent.trim()),
             });
@@ -1403,6 +1417,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       for (const r of smoke.report.customResult) {
         assert.ok(r.hidden <= 2, `${r.size}: ${r.hidden}px below the edge`);
         assert.deepEqual({ countdown: r.countdown, outside: r.outside, cut: r.cut }, { countdown: true, outside: [], cut: [] }, r.size);
+        // Only the narrow two-row card has no room for the due line.
+        assert.deepEqual({ label: r.label, above: r.above, below: r.below }, { label: 'Class starts in', above: true, below: false }, r.size);
+        assert.equal(r.open, r.size === '620x2' ? 'hidden' : 'whole', `${r.size}: the button that opens the due assignment`);
       }
     } finally {
       await ctx.cleanup();
@@ -3065,6 +3082,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
 
         el('nb-focus').click();
         await until('focus', () => el('nb-tree').closest('.is-focus') || document.querySelector('.pk-notebook.is-focus'));
+          if (document.body.classList.contains('platform-darwin')) await until('room for the window buttons', () => parseFloat(getComputedStyle(document.querySelector('.toolbar')).paddingLeft) >= 100);
         await wait(300);
         const pills = [getComputedStyle(el('nb-chips')).opacity, el('nb-chips').textContent.includes('[[Algorithms]]')];
         el('nb-focus').click();

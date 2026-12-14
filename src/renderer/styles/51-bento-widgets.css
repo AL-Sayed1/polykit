@@ -373,15 +373,20 @@
   grid-template-rows: minmax(auto, 1fr);
   grid-auto-rows: auto;
 }
+/* Kip and his line stay together: height the scene cannot use goes above and below the two, not between them. */
 .pk-bento-cell .companion-scene-pane {
   flex-shrink: 0;
+  justify-content: flex-start;
 }
+.pk-bento-cell .companion-scene-stage { margin-top: auto; }
+.pk-bento-cell .companion-speech-bubble { margin-bottom: auto; }
 /* The stage is sized by the card, so the scene inside can be measured against it (both ways) without a cycle. */
 .pk-bento-cell .companion-scene-stage {
   container-type: size;
   flex: 1 0 0;
   min-height: var(--kip-min-stage);
-  max-height: 300px;
+  /* No taller than the scene gets at this width (360 x 214). */
+  max-height: min(300px, 100cqw * 214 / 360 + 12px);
 }
 .pk-bento-cell .companion-svg-wrap {
   width: min(100cqw, 100cqh * 360 / 214, 460px);

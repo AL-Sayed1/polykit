@@ -87,13 +87,6 @@
         selectAssignment(id);
       };
     });
-    document.querySelectorAll('[data-copy-assign-prompt]').forEach((el) => {
-      el.onclick = (e) => {
-        e.stopPropagation();
-        const a = findAssignmentById(el.dataset.copyAssignPrompt);
-        if (a) copyAssignmentAiPrompt(a);
-      };
-    });
     document.querySelectorAll('[data-jump-view]').forEach((el) => {
       el.onclick = () => {
         switchView(el.dataset.jumpView);

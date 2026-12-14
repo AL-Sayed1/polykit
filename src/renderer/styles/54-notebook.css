@@ -16,6 +16,11 @@
 body.pk-writing-focus #sidebar {
   display: none;
 }
+/* macOS: with the sidebar gone, the window buttons sit over the toolbar. They do not scale with the
+   zoom, so this clears them down to 70%. */
+body.platform-darwin.pk-writing-focus .toolbar {
+  padding-left: 100px;
+}
 
 /* Quick capture lives in a sheet appended to <body>. */
 .pk-capture-input {
