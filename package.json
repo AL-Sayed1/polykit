@@ -1,6 +1,6 @@
 {
   "name": "polykit",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "PolyKit: a free desktop app for Moodle students with classes, deadlines, notes, flashcards, focus timer, addons and an MCP server for AI assistants",
   "keywords": [
     "moodle",

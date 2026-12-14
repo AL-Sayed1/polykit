@@ -9,7 +9,7 @@
 Classes, Moodle, deadlines, notes, revision and a tiny CRT companion called Kip.<br />
 A free, open-source desktop app for students at any school, college or university that uses Moodle.
 
-![Version 3.0.0](https://img.shields.io/badge/version-3.0.0-D9872F?style=for-the-badge)
+![Version 3.0.1](https://img.shields.io/badge/version-3.0.1-D9872F?style=for-the-badge)
 ![Windows, macOS and Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-315E51?style=for-the-badge)
 ![GPL-3.0-only License](https://img.shields.io/badge/license-GPL--3.0--only-7A6E65?style=for-the-badge)
 
