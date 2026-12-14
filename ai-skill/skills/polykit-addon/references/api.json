@@ -220,8 +220,11 @@
         },
         {
           "path": "api.notify",
-          "ts": "notify(title: string, body?: string): void;",
-          "summary": "Shows a desktop notification."
+          "ts": "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;",
+          "summary": "Shows a desktop notification. Returns false when it was not shown.",
+          "details": "category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own \"Desktop alerts\" switch (false when either is off). once: a key you choose, like \"low-balance:2026-12\"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.",
+          "throws": "\"<category>\" is not in this addon's manifest notifications",
+          "guide": "guide/addon-places.md#notifications"
         },
         {
           "path": "api.menu.add",
@@ -396,9 +399,25 @@
           "path": "api.widgets.register",
           "ts": "register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string } }): unknown;",
           "summary": "Adds a Today card.",
-          "details": "autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). After that the person decides where it lives.",
+          "details": "autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card's space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile.",
           "throws": "registerWidget: id must be kebab-case | \"<id>\" already registered | title required | invalid size",
           "guide": "guide/addon-app-api.md#widgets"
+        },
+        {
+          "path": "api.widgets.addStat",
+          "ts": "addStat(def: StatDef): void;",
+          "summary": "Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.",
+          "details": "value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.",
+          "throws": "widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called \"<key>\" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the \"<name>\" stat card",
+          "guide": "guide/addon-places.md#today"
+        },
+        {
+          "path": "api.widgets.addUpNextAction",
+          "ts": "addUpNextAction(def: UpNextActionDef): void;",
+          "summary": "Adds a button under the next class on the Up Next card.",
+          "details": "Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.",
+          "throws": "widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called \"<key>\"",
+          "guide": "guide/addon-places.md#today"
         },
         {
           "path": "api.help.addPages",

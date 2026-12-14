@@ -3,7 +3,7 @@
 // Campus data snapshot (campus_data.json): the class timetable and anything an addon syncs from a
 // campus system (attendance, grades, terms…). Core writes `schedule` from the manual timetable
 // editor; addons write their own sections through the addon API (src/main/addonHost.js).
-// The notifier reads class meetings and attendance from here for its reminders.
+// The notifier reads class meetings from here for its class reminders.
 const fs = require('fs');
 const path = require('path');
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
@@ -42,7 +42,7 @@ function createCampusData({ store }) {
     }
   }
 
-  /** Flattened class meetings + attendance rows for the notifier. */
+  /** Flattened class meetings for the notifier's class reminders. */
   function readAlertSnapshot() {
     try {
       const snap = readSnapshot();
@@ -69,20 +69,7 @@ function createCampusData({ store }) {
         }
       }
 
-      const rawAtt = Array.isArray(snap.attendance?.courses)
-        ? snap.attendance.courses
-        : Array.isArray(snap.attendance)
-          ? snap.attendance
-          : [];
-      const normAtt = rawAtt.map((a) => ({
-        course_code: a.course_code || a.code || a.subject || a.course || 'Course',
-        crn: a.crn || '',
-        absence_percent: Number(a.absence_percent ?? a.absencePct ?? a.absencePercent ?? 0),
-        absences: a.absences ?? a.absentHours ?? a.missed ?? 0,
-        severity: a.severity || 'ok',
-      }));
-
-      return { schedule: flatMeetings, attendance: normAtt };
+      return { schedule: flatMeetings };
     } catch {
       return null;
     }

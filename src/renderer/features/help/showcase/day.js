@@ -395,14 +395,14 @@
     focus: { from: [9, 0, 3, 3], to: [0, 2, 3, 3] },
     note: { from: [0, 3, 3, 2], to: [0, 0, 3, 2] },
     next: { from: [3, 3, 6, 2], to: [3, 3, 6, 2] },
-    attend: { from: [9, 3, 3, 2], to: [9, 3, 3, 2] },
+    study: { from: [9, 3, 3, 2], to: [9, 3, 3, 2] },
   };
-  const ORDER = ['schedule', 'due', 'focus', 'note', 'next', 'attend'];
+  const ORDER = ['schedule', 'due', 'focus', 'note', 'next', 'study'];
   const REFLOW_DELAY = { schedule: 0, due: 60, focus: 110, next: 0 };
   // Shelf previews: the same miniature shapes as the real widget dock (bento/dock.js), on a 96 x 52 canvas.
   const bars = (rows) => rows.map(([y, w, a]) => [8, y, w, 5, a]);
   const SHELF = [
-    ['attend', 'Attendance Health', bars([[11, 60, 1], [24, 40, 1], [37, 74, 0]])],
+    ['study', 'Study Hub', [[8, 8, 22, 14, 1], [37, 8, 22, 14, 0], [66, 8, 22, 14, 0], [8, 28, 80, 7, 0], [8, 39, 60, 7, 0]]],
     ['cal', 'Month calendar', Array.from({ length: 28 }, (_, i) => [8 + (i % 7) * 11, 8 + Math.floor(i / 7) * 10, 8, 7, i === 10 ? 1 : 0])],
     ['news', 'Announcements', bars([[9, 34, 1], [18, 78, 0], [31, 28, 1], [40, 70, 0]])],
     ['links', 'Course links', [[8, 8, 38, 16, 0], [49, 8, 38, 16, 0], [8, 27, 38, 16, 0], [49, 27, 38, 16, 0], [14, 13, 20, 5, 1]]],
@@ -414,7 +414,7 @@
   const edit = (title, narrow) => `<div class="pk-sd-b-edit"><span class="pk-sd-b-chip">${title}</span><span class="pk-sd-btn is-xs${narrow ? ' is-icon' : ''}">${narrow ? icon('close', 10) : 'Remove'}</span><i class="pk-sd-b-resize"></i></div>`;
   const lesson = (code, name, at, c) => `<div class="pk-sd-b-class"><i style="background:var(--course-c${c})"></i><div><b>${code}</b><span>${name}</span></div><em>${at}</em></div>`;
   const due = (name, when, hot) => `<div class="pk-sd-b-due"><i${hot ? ' class="is-hot"' : ''}></i><span>${name}</span><em${hot ? ' class="is-hot"' : ''}>${when}</em></div>`;
-  const bar = (code, pct, c) => `<div class="pk-sd-b-att"><span>${code}</span><div><i data-pct="${pct}" style="background:var(--course-c${c})"></i></div><em>${pct}%</em></div>`;
+  const bar = (code, pct, c) => `<div class="pk-sd-b-bar"><span>${code}</span><div><i data-pct="${pct}" style="background:var(--course-c${c})"></i></div><em>${pct}%</em></div>`;
 
   Show.define('today-bento', (host, ctx) => {
     const { motion: M } = ctx;
@@ -453,10 +453,10 @@
               <div><span class="pk-sd-b-pill">UP NEXT · CLASS</span><b>IT6012 Web Dev Lab</b><span class="pk-sd-b-sub">Room 36.104, Building 36</span></div>
               <div class="pk-sd-b-count"><b class="pk-sd-b-clock">00:42:10</b><span>starts in</span></div>
             </div>${edit('Up Next')}</div>
-            <div class="pk-sd-b-cell" data-card="attend"><div class="pk-sd-b-card">
-              <div class="pk-sd-b-h"><span>Attendance</span><em class="is-ok">Safe</em></div>
-              ${bar('IT6012', 96, 0)}${bar('IT6011', 88, 1)}
-            </div>${edit('Attendance', true)}</div>
+            <div class="pk-sd-b-cell" data-card="study"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Study Hub</span><em>12 due</em></div>
+              ${bar('IT6013', 72, 3)}${bar('IT6011', 45, 1)}
+            </div>${edit('Study Hub', true)}</div>
             <div class="pk-sd-b-sparks">${sparks(10)}</div>
           </div>
           <div class="pk-sd-b-shelf">
@@ -468,10 +468,10 @@
               <span class="pk-sd-btn is-primary is-xs" data-sd="done">${icon('check', 11)}<span>Done</span></span>
             </div>
             <div class="pk-sd-b-shelf-row">${SHELF.map(([id, name, shapes]) => `
-              <div class="pk-sd-b-dock" data-dock="${id}">${preview(shapes)}<div class="pk-sd-b-dock-name">${name}</div><span class="pk-sd-btn is-xs"${id === 'attend' ? ' data-sd="add"' : ''}>Add</span></div>`).join('')}
+              <div class="pk-sd-b-dock" data-dock="${id}">${preview(shapes)}<div class="pk-sd-b-dock-name">${name}</div><span class="pk-sd-btn is-xs"${id === 'study' ? ' data-sd="add"' : ''}>Add</span></div>`).join('')}
             </div>
           </div>`)}
-        <div class="pk-sd-b-ghost">Attendance Health</div>
+        <div class="pk-sd-b-ghost">Study Hub</div>
         ${CURSOR}
       </div>`;
 
@@ -481,13 +481,13 @@
     const cells = Object.fromEntries(ORDER.map((id) => [id, host.querySelector(`[data-card="${id}"]`)]));
     const landing = $('.pk-sd-b-landing');
     const shelf = $('.pk-sd-b-shelf');
-    const attendDock = $('[data-dock="attend"]');
+    const studyDock = $('[data-dock="study"]');
     const ghost = $('.pk-sd-b-ghost');
     const customBtn = $('[data-sd="custom"]');
     const addBtn = $('[data-sd="add"]');
     const doneBtn = $('[data-sd="done"]');
     const boardSparks = [...host.querySelectorAll('.pk-sd-b-sparks .pk-sd-spark')];
-    const attBars = [...host.querySelectorAll('.pk-sd-b-att i')];
+    const attBars = [...host.querySelectorAll('.pk-sd-b-bar i')];
     const cursorEl = $('.pk-sd-cursor');
     const clockEl = $('.pk-sd-b-clock');
     const text = textCache();
@@ -515,11 +515,11 @@
         custom: stagePos(customBtn, world, { x: 650, y: 60 }),
         add: stagePos(addBtn, world, { x: 130, y: 410 }),
         done: stagePos(doneBtn, world, { x: 670, y: 322 }),
-        dock: stagePos(attendDock, world, { x: 130, y: 380 }),
+        dock: stagePos(studyDock, world, { x: 130, y: 380 }),
         shelfDrop: (shelf.offsetHeight || 100) + 16,
         noteFrom: centre(rect(CARDS.note.from)),
         noteTo: centre(rect(CARDS.note.to)),
-        attend: centre(rect(CARDS.attend.to)),
+        study: centre(rect(CARDS.study.to)),
       };
       return spots;
     }
@@ -599,21 +599,21 @@
       });
 
       // Add from the shelf: a chip flies to the first free space, the card springs in and leaves the shelf.
-      const attend = cells.attend;
+      const study = cells.study;
       const aS = t < B.add + 380 ? 0 : M.spring(t - B.add - 380, { stiffness: 210, damping: 17 });
-      put(attend, rect(CARDS.attend.to), ` scale(${(0.6 + 0.4 * aS).toFixed(4)})`);
-      attend.style.opacity = M.clamp01(aS * 1.5).toFixed(3);
-      attend.style.setProperty('--glow', (M.span(t, B.add + 380, B.add + 520) * (1 - M.span(t, B.add + 900, B.add + 1700))).toFixed(3));
+      put(study, rect(CARDS.study.to), ` scale(${(0.6 + 0.4 * aS).toFixed(4)})`);
+      study.style.opacity = M.clamp01(aS * 1.5).toFixed(3);
+      study.style.setProperty('--glow', (M.span(t, B.add + 380, B.add + 520) * (1 - M.span(t, B.add + 900, B.add + 1700))).toFixed(3));
       const gu = M.span(t, B.add + 40, B.add + 420);
-      const gp = M.quad(L.dock, { x: (L.dock.x + L.attend.x) / 2, y: L.attend.y - 80 }, L.attend, M.easeInOut(gu));
+      const gp = M.quad(L.dock, { x: (L.dock.x + L.study.x) / 2, y: L.study.y - 80 }, L.study, M.easeInOut(gu));
       ghost.style.opacity = t >= B.add + 40 && t < B.add + 440 ? String(Math.min(1, gu * 5)) : '0';
       ghost.style.transform = `translate(${gp.x.toFixed(1)}px, ${gp.y.toFixed(1)}px) translate(-50%, -50%) scale(${(1 - 0.2 * gu).toFixed(3)})`;
-      sparkle(boardSparks, M, t, B.add + 420, L.attend.x - L.origin.x, L.attend.y - L.origin.y, 92);
+      sparkle(boardSparks, M, t, B.add + 420, L.study.x - L.origin.x, L.study.y - L.origin.y, 92);
       // The tile fades before its slot closes, so it never sits half-faded over its neighbour.
       const leave = M.easeInOut(M.span(t, B.add + 250, B.add + 650));
-      attendDock.style.opacity = (1 - M.span(t, B.add + 120, B.add + 320)).toFixed(3);
-      attendDock.style.marginRight = `${(-(attendDock.offsetWidth + 10 || 112) * leave).toFixed(1)}px`;
-      attendDock.style.transform = `scale(${(1 - 0.3 * leave).toFixed(3)})`;
+      studyDock.style.opacity = (1 - M.span(t, B.add + 120, B.add + 320)).toFixed(3);
+      studyDock.style.marginRight = `${(-(studyDock.offsetWidth + 10 || 112) * leave).toFixed(1)}px`;
+      studyDock.style.transform = `scale(${(1 - 0.3 * leave).toFixed(3)})`;
       const grow = M.easeOut(M.span(t, B.add + 700, B.add + 1700));
       attBars.forEach((el) => { el.style.width = `${(Number(el.dataset.pct) * grow).toFixed(1)}%`; });
 
@@ -650,7 +650,7 @@
     due: { from: [5, 0, 4, 3] },
     focus: { from: [9, 0, 3, 3] },
     note: { from: [0, 3, 2, 2], to: [0, 5, 2, 2] },
-    attend: { from: [2, 3, 3, 2], to: [2, 5, 3, 2] },
+    study: { from: [2, 3, 3, 2], to: [2, 5, 3, 2] },
     next: { from: [5, 3, 7, 2] },
   };
   const RZ_ORDER = Object.keys(RZ_CARDS);
@@ -686,10 +686,10 @@
               <div class="pk-sd-b-h"><span>Note</span></div>
               <div class="pk-sd-b-li">☐ USB for lab</div>
             </div>${edit('Note', true)}</div>
-            <div class="pk-sd-b-cell" data-card="attend"><div class="pk-sd-b-card">
-              <div class="pk-sd-b-h"><span>Attendance</span><em class="is-ok">Safe</em></div>
-              ${bar('IT6012', 96, 0)}${bar('IT6011', 88, 1)}
-            </div>${edit('Attendance', true)}</div>
+            <div class="pk-sd-b-cell" data-card="study"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Study Hub</span><em>12 due</em></div>
+              ${bar('IT6013', 72, 3)}${bar('IT6011', 45, 1)}
+            </div>${edit('Study Hub', true)}</div>
             <div class="pk-sd-b-cell" data-card="next"><div class="pk-sd-b-card pk-sd-b-next">
               <div><span class="pk-sd-b-pill">UP NEXT · CLASS</span><b>IT6013 Networks</b><span class="pk-sd-b-sub">Room 36.104, Building 36</span></div>
               <div class="pk-sd-b-count"><b>01:12:40</b><span>starts in</span></div>
@@ -718,7 +718,7 @@
     const handle = cells.schedule.querySelector('.pk-sd-b-resize');
     const boardSparks = [...host.querySelectorAll('.pk-sd-b-sparks .pk-sd-spark')];
     const cursorEl = $('.pk-sd-cursor');
-    host.querySelectorAll('.pk-sd-b-att i').forEach((el) => { el.style.width = `${el.dataset.pct}%`; });
+    host.querySelectorAll('.pk-sd-b-bar i').forEach((el) => { el.style.width = `${el.dataset.pct}%`; });
 
     const pitch = RZ_ROW + RZ_GAP;
     const colW = () => (board.offsetWidth ? (board.offsetWidth - 11 * RZ_GAP) / 12 : 44);
@@ -807,7 +807,7 @@
       const grow = t < RZ.release ? 0 : M.spring(t - RZ.release, { stiffness: 200, damping: 15 });
       put(sched, mix(rect(RZ_CARDS.schedule.from), rect(RZ_CARDS.schedule.to), grow));
       sched.style.setProperty('--glow', (M.span(t, RZ.release + 120, RZ.release + 280) * (1 - M.span(t, RZ.release + 700, RZ.release + 1500))).toFixed(3));
-      ['note', 'attend'].forEach((id, i) => {
+      ['note', 'study'].forEach((id, i) => {
         const { from, to } = RZ_CARDS[id];
         const k = t < RZ.release ? 0 : M.spring(t - RZ.release - 50 - i * 60, { stiffness: 190, damping: 14 });
         put(cells[id], mix(rect(from), rect(to), k));

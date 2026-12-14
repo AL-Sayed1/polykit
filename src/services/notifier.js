@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { getNotifiedPath, normalizeThresholds } = require('./configStore');
 const { writeJsonAtomic } = require('./storage/atomicJson');
+const { normalizeAddonCategories } = require('./addonNotifyCategories');
 const NOTIFIED_TTL_SEC = 60 * 24 * 60 * 60;
 
 function parseHhMmToMinutes(raw) {
@@ -75,13 +76,12 @@ class DeadlineNotifier {
     return {
       tasks: true,
       classes: true,
-      attendance: true,
       assignments: !this.desktopMode,
       quizzes: false,
     };
   }
 
-  updateSettings({ enabled, interval_minutes, thresholds_hours, class_lead_minutes, task_lead_hours, categories } = {}) {
+  updateSettings({ enabled, interval_minutes, thresholds_hours, class_lead_minutes, task_lead_hours, categories, addon_categories } = {}) {
     if (!this.client.config || typeof this.client.config !== 'object') {
       this.client.config = {};
     }
@@ -113,9 +113,13 @@ class DeadlineNotifier {
       categories: {
         tasks: inCats.tasks !== undefined ? Boolean(inCats.tasks) : (prevCats.tasks !== false),
         classes: inCats.classes !== undefined ? Boolean(inCats.classes) : (prevCats.classes !== false),
-        attendance: inCats.attendance !== undefined ? Boolean(inCats.attendance) : (prevCats.attendance !== false),
         assignments: inCats.assignments !== undefined ? Boolean(inCats.assignments) : Boolean(prevCats.assignments ?? !this.desktopMode),
         quizzes: inCats.quizzes !== undefined ? Boolean(inCats.quizzes) : Boolean(prevCats.quizzes),
+      },
+      // Addon alert types: a save may list only some, so the others keep their earlier choice.
+      addon_categories: {
+        ...normalizeAddonCategories(prev.addon_categories),
+        ...normalizeAddonCategories(addon_categories),
       },
     };
 
@@ -130,6 +134,29 @@ class DeadlineNotifier {
       this.start();
     }
     return nextNotifier;
+  }
+
+  /**
+   * An alert an addon sends (api.notify in its main module). With `category` (one of the addon's manifest
+   * `notifications`) it follows Settings → Notifications: nothing is sent while alerts are off or that type is
+   * switched off. With `once` (a short key) it is sent only once per key, like PolyKit's own reminders.
+   * Returns true when the alert went out.
+   */
+  sendFromAddon({ addonId, category = '', defaultOn = true, once = '', title, body } = {}) {
+    const cfg = (this.client.config && this.client.config.notifier) || {};
+    if (category) {
+      if (cfg.enabled === false) return false;
+      const chosen = normalizeAddonCategories(cfg.addon_categories)[`${addonId}:${category}`];
+      if (chosen === false || (chosen === undefined && defaultOn === false)) return false;
+    }
+    if (once) {
+      const key = `addon:${addonId}:${String(once).slice(0, 120)}`;
+      if (this.state[key]) return false;
+      this.state[key] = Math.floor(Date.now() / 1000);
+      this._saveState();
+    }
+    if (typeof this.notifyFn === 'function') this.notifyFn(String(title || ''), String(body || ''));
+    return true;
   }
 
   _emitNotification(key, title, body, nowSec, sendNotification, triggered, extra = {}) {
@@ -218,29 +245,6 @@ class DeadlineNotifier {
           sendNotification,
           triggered,
           { category: 'classes', crn: String(crn) }
-        );
-      }
-    }
-
-    // 3. Attendance Warnings (25% cap: >=15% warning, >=25% critical)
-    if (cats.attendance && campus && Array.isArray(campus.attendance)) {
-      for (const att of campus.attendance) {
-        if (!att) continue;
-        const sev = String(att.severity || '').toLowerCase();
-        if (sev !== 'warning' && sev !== 'critical') continue;
-        const code = att.course_code || att.course || att.crn || 'Course';
-        const pct = att.absence_percent !== undefined ? `${Number(att.absence_percent).toFixed(1)}%` : '';
-        const absCount = att.absences !== undefined ? att.absences : pct;
-        const key = `att:${code}:${sev}:${absCount}`;
-        const heading = sev === 'critical' ? 'Attendance Critical (25% Cap)' : 'Attendance Warning';
-        this._emitNotification(
-          key,
-          `PolyKit — ${heading}`,
-          `${code}: ${pct || 'high absence rate'} missed (${att.absences ?? '?'} absences recorded).`,
-          nowSec,
-          sendNotification,
-          triggered,
-          { category: 'attendance', course: code, severity: sev }
         );
       }
     }

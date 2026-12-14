@@ -28,6 +28,8 @@ const { SKILL_DIR, shortcuts: Shortcuts } = require('./paths');
 
 const REF = (f) => path.join(SKILL_DIR, 'references', f);
 const BUILTINS = require(REF('builtins.json'));
+// PolyKit's own figures in the Stat Cards row (src/renderer/core/addonSlots.js BUILT_IN_STATS).
+const BUILT_IN_STATS = ['classes', 'due-48h', 'due-week'];
 const NAME_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const OWN_ID = /^[a-z][a-z0-9-]{0,39}$/;
 const NOT_FOR_ADDONS = ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
@@ -371,7 +373,18 @@ function mainApi(h, opts) {
         return true;
       },
     },
-    notify: (title, body) => { h.notifications.push({ title: String(title), body: body === undefined ? '' : String(body) }); },
+    notify: (title, body, opts = {}) => {
+      const category = opts && opts.category ? String(opts.category) : '';
+      if (category && !(m.notifications || []).some((n) => n.id === category)) throw new AddonApiError(`"${category}" is not in this addon's manifest notifications`);
+      const once = opts && opts.once ? String(opts.once) : '';
+      if (once) {
+        h.notifyOnce = h.notifyOnce || new Set();
+        if (h.notifyOnce.has(once)) return false;
+        h.notifyOnce.add(once);
+      }
+      h.notifications.push({ title: String(title), body: body === undefined ? '' : String(body), ...(category ? { category } : {}) });
+      return true;
+    },
     menu: {
       add(item = {}) {
         const label = String(item.label || '').trim();
@@ -551,6 +564,8 @@ function appWindow(h, opts) {
   const app = {
     views: new Map(), // id -> { def, section, shown }
     widgets: new Map(),
+    stats: [],
+    upNext: [],
     tabs: new Map(),
     layers: [],
     taskActions: [],
@@ -720,6 +735,26 @@ function appWindow(h, opts) {
         }
         app.widgets.set(spec.id, { spec, autoAdd, instances: [] });
         return { ...spec };
+      },
+      addStat(def = {}) {
+        optionKeys(h, 'api.widgets.addStat', 'StatDef', def);
+        if (typeof def.value !== 'function') throw new AddonApiError('widgets.addStat needs value(ctx)');
+        const label = String(def.label || '').trim().slice(0, 40);
+        if (!label) throw new AddonApiError('widgets.addStat needs a label');
+        const key = `${m.id}-${ownIds(def.id, 'Stat card')}`;
+        if (app.stats.some((c) => c.key === key)) throw new AddonApiError(`Today already has a stat card called "${key}"`);
+        const replaces = def.replaces ? String(def.replaces) : null;
+        if (replaces && !BUILT_IN_STATS.includes(replaces)) throw new AddonApiError(`replaces must be one of PolyKit's stat cards: ${BUILT_IN_STATS.join(', ')}`);
+        if (replaces && app.stats.some((c) => c.replaces === replaces)) throw new AddonApiError(`Another addon card already replaces the "${replaces}" stat card`);
+        app.stats.push({ key, label, value: def.value, replaces });
+      },
+      addUpNextAction(def = {}) {
+        optionKeys(h, 'api.widgets.addUpNextAction', 'UpNextActionDef', def);
+        const view = typeof def.view === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.view) ? def.view : null;
+        if (!view && typeof def.run !== 'function') throw new AddonApiError('widgets.addUpNextAction needs view or run(nextClass)');
+        const key = `${m.id}:${ownIds(def.id, 'Up Next button')}`;
+        if (app.upNext.some((a) => a.key === key)) throw new AddonApiError(`Up Next already has a button called "${key}"`);
+        app.upNext.push({ key, label: String(def.label || def.id).slice(0, 30), view, run: view ? null : def.run });
       },
     },
     help: {
@@ -1353,6 +1388,7 @@ async function loadAddon(dir, opts = {}) {
         for (const b of section.querySelectorAll('button, [data-action], a[href^="#"]')) { if (!b.disabled) b.click(); await h.settle(); }
       });
       for (const [id] of app.widgets) await step(`Today card ${id}: mount and update`, () => app.mountWidget(id));
+      for (const c of app.stats) await step(`Stat card ${c.key}: value`, () => c.value({ schedule: clone(app.state?.classSchedule ?? null), stats: {}, state: app.state }));
       for (const [tabId, t] of app.tabs) await step(`Moodle Hub tab ${tabId}: open`, () => { if (t.def.onShow) return t.def.onShow(t.panel); return undefined; });
       for (const [tabId, t] of app.tabs) await step(`Moodle Hub tab ${tabId}: click every button`, async () => {
         for (const b of t.panel.querySelectorAll('button, [data-action], a[href^="#"]')) { if (!b.disabled) b.click(); await h.settle(); }

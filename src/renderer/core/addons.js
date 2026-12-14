@@ -363,7 +363,9 @@
       widgets: {
         /**
          * Adds a Today card. spec is a Today widget spec (id, title, order, defaultSize, minSize, root or
-         * create, mount, update, …) plus optional `html` (the card's markup) and `autoAdd` (place the card
+         * create, mount, update, …, `category` for its widget shelf section: 'overview', 'schedule', 'coursework',
+         * 'focus' or 'tools', and `preview`: up to 12 [x, y, w, h, accent] boxes on a 96 x 52 canvas for its
+         * shelf picture) plus optional `html` (the card's markup) and `autoAdd` (place the card
          * on Today the first time the addon runs: true for the first free spot, or { x, y, shareWith } for a spot,
          * taking the top of the `shareWith` card's space).
          */
@@ -387,6 +389,39 @@
           const out = appApi.TODAY_WIDGETS.registerWidget(def);
           if (!def.multiple) appApi.TODAY_WIDGETS.mount(def.id);
           return out;
+        },
+        /**
+         * Adds a card to Today's Stat Cards row. def: { id, label, value({ schedule, stats, state }) → text,
+         * replaces? }. value runs each time Today draws; nothing (or '') shows a dash. replaces: 'classes',
+         * 'due-48h' or 'due-week' puts your card in place of that built-in one.
+         */
+        addStat(def = {}) {
+          if (typeof def.value !== 'function') throw new Error('widgets.addStat needs value(ctx)');
+          const label = cleanText(def.label, 40);
+          if (!label) throw new Error('widgets.addStat needs a label');
+          pkRoot.PolyKitAddonSlots.addStatCard({
+            key: `${id}-${ownIds(def.id, 'Stat card')}`,
+            addonId: id,
+            label,
+            value: def.value,
+            replaces: def.replaces ? String(def.replaces) : null,
+          });
+        },
+        /**
+         * Adds a button to Up Next while it shows your next class. def: { id, label, title?, view? | run(nextClass) }.
+         * view opens that page; run gets a copy of the class Up Next shows.
+         */
+        addUpNextAction(def = {}) {
+          const view = typeof def.view === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.view) ? def.view : null;
+          if (!view && typeof def.run !== 'function') throw new Error('widgets.addUpNextAction needs view or run(nextClass)');
+          pkRoot.PolyKitAddonSlots.addUpNextAction({
+            key: `${id}:${ownIds(def.id, 'Up Next button')}`,
+            addonId: id,
+            label: cleanText(def.label, 30) || def.id,
+            title: cleanText(def.title || '', 120),
+            view,
+            run: view ? null : def.run,
+          });
         },
       },
 
@@ -677,6 +712,7 @@
       const res = await polykit?.addons?.rendererList?.().catch(() => null);
       const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
       registerShortcuts(list);
+      addNotificationTypes(list);
       for (const addon of list) {
         if (!(addon.scripts || []).length && !(addon.styles || []).length) continue;
         if (!ID_RE.test(String(addon?.id || ''))) continue;
@@ -702,6 +738,45 @@
       return [...loaded.values()];
     })();
     return loadPromise;
+  }
+
+  // ------------------------------------------------------------------ alert types
+  // Addons list their alert types in addon.json (`notifications`); each gets a switch in Settings → Notifications,
+  // laid out like PolyKit's own. features/settings.js loads and saves them (config.notifier.addon_categories).
+  function addNotificationTypes(list) {
+    const grid = doc().querySelector('#settings-notifications-card .notif-cat-grid');
+    if (!grid) return;
+    const chosen = appCtx?.state?.settings?.notifier?.addon_categories || {};
+    for (const addon of list) {
+      if (!ID_RE.test(String(addon?.id || ''))) continue;
+      for (const type of (Array.isArray(addon.notifications) ? addon.notifications : []).slice(0, 10)) {
+        if (!/^[a-z][a-z0-9-]{0,39}$/.test(String(type?.id || ''))) continue;
+        const key = `${addon.id}:${type.id}`;
+        if (grid.querySelector(`[data-notif-addon-cat="${key}"]`)) continue;
+        const tile = doc().createElement('label');
+        tile.className = 'notif-cat-tile';
+        tile.dataset.addon = addon.id;
+        const input = doc().createElement('input');
+        input.type = 'checkbox';
+        input.className = 'toggle-switch toggle-switch-sm';
+        input.dataset.notifAddonCat = key;
+        input.dataset.default = type.default === false ? 'false' : 'true';
+        input.checked = typeof chosen[key] === 'boolean' ? chosen[key] : type.default !== false;
+        const text = doc().createElement('div');
+        const head = doc().createElement('div');
+        head.className = 'ix-118';
+        head.textContent = cleanText(type.label, 60);
+        text.appendChild(head);
+        if (type.description) {
+          const desc = doc().createElement('div');
+          desc.className = 'ix-96';
+          desc.textContent = cleanText(type.description, 140);
+          text.appendChild(desc);
+        }
+        tile.append(input, text);
+        grid.appendChild(tile);
+      }
+    }
   }
 
   // ------------------------------------------------------------------ shortcuts

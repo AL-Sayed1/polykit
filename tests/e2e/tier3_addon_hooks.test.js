@@ -15,7 +15,7 @@ const { STUDENT } = require('./fixtures/syntheticData');
 const { buildPackage } = require('../../src/services/addonPackage');
 
 describe('Tier 3: addon extension points in the real app', () => {
-  it('T3-AH-01: a demo addon adds shortcuts, settings, a theme, help, a question type, a Moodle Hub tab, a Calendar layer, a task button, Kip window files and a Moodle data provider', async () => {
+  it('T3-AH-01: a demo addon adds shortcuts, settings, a theme, help, a question type, a Moodle Hub tab, a Calendar layer, a task button, Today figures and buttons, alert switches, Kip window files and a Moodle data provider', async () => {
     const suite = await createMockPortalSuite();
     const restoreFetch = installFetchRewriter(suite.rewriteMap, { blockExternal: true });
     const env = createHermeticEnv();
@@ -115,6 +115,18 @@ describe('Tier 3: addon extension points in the real app', () => {
         await sleep(200);
         out.taskRuns = demo.taskRuns;
 
+        // Today: figures in Stat Cards (one standing in for Classes) and a button on Up Next.
+        out.statLabels = [...($('dash-stats-grid')?.querySelectorAll('.stat-label') || [])].map((n) => n.textContent);
+        out.statAddon = $('dash-stats-grid')?.querySelectorAll('[data-addon="hooks-demo"]').length;
+        out.upNext = window.PolyKitAddonSlots.upNextActions().map((a) => a.key + '>' + a.view);
+        out.onBoard = window.PolyKitBentoGrid?.defaultLayout?.().breakpoints.lg.some((it) => it.widget === 'stat-cards');
+
+        // Settings → Notifications: a switch for each alert type, and the addon's alerts follow them.
+        const tiles = [...document.querySelectorAll('#settings-notifications-card [data-notif-addon-cat]')];
+        out.alertTiles = tiles.map((t) => t.dataset.notifAddonCat + ':' + t.checked);
+        out.attendanceTile = Boolean($('set-notif-cat-attendance'));
+        out.alerts = await demo.api.invoke('alerts:try');
+
         // Kip windows and the Moodle data provider.
         out.kipPetFiles = (await window.polykit.addons.rendererList('kipPet')).addons;
         out.kipPanelFiles = (await window.polykit.addons.rendererList('kipPanel')).addons;
@@ -172,6 +184,18 @@ describe('Tier 3: addon extension points in the real app', () => {
 
       assert.equal(out.taskButton, true);
       assert.deepEqual(out.taskRuns, ['Demo task']);
+
+      assert.deepEqual(out.statLabels, ['Demo classes', 'Due within 48h', 'Due This Week', 'Demo GPA']);
+      assert.equal(out.statAddon, 2);
+      assert.deepEqual(out.upNext, ['hooks-demo:open>hooks-demo']);
+      assert.notEqual(out.onBoard, true, 'Stat Cards waits on the shelf');
+
+      assert.deepEqual(out.alertTiles, ['hooks-demo:alerts:true', 'hooks-demo:quiet:false']);
+      assert.equal(out.attendanceTile, false, 'no core switch that only an addon can feed');
+      assert.equal(out.alerts.first, true);
+      assert.equal(out.alerts.again, false, 'a once key shows one time');
+      assert.equal(out.alerts.quiet, false, 'an alert type that starts off stays quiet');
+      assert.match(out.alerts.unknown, /not in this addon's manifest notifications/);
 
       assert.equal(out.kipPetFiles.length, 1);
       assert.deepEqual(out.kipPetFiles[0].scripts, ['polykit-addon://hooks-demo/kip.js']);

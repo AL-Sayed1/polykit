@@ -230,6 +230,41 @@
         }
       }
     },
+    "notifications": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "Kinds of alerts your addon sends. Each gets an on/off switch in Settings → Notifications, next to PolyKit's own. Send them with api.notify(title, body, { category: id }). references/api-main.md",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "label"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$",
+            "description": "Used as api.notify(…, { category: id })."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "The switch's title."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 140,
+            "description": "One line under the title."
+          },
+          "default": {
+            "type": "boolean",
+            "description": "Whether the switch starts on (true unless you say false)."
+          }
+        }
+      }
+    },
     "shortcutDefaults": {
       "type": "object",
       "description": "New default keys for built-in shortcuts (the person's own choices still win).",

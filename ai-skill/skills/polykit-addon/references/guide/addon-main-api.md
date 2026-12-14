@@ -38,10 +38,10 @@ exports.deactivate = async () => {};
 | `api.moodle` | PolyKit's own Moodle client, with the user's token and cache, plus `call`, `upload`, `download` and `provide`. See guide/addon-moodle-data.md. |
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | PolyKit's update checker. `status()` returns `{ status, current, latest, installable, mode }` (`status` is `idle`, `checking`, `up-to-date`, `available`, `downloading`, `ready` or `error`), `check()` looks for a new version now, and `onStatus(fn)` calls `fn` with each change while your addon is on. Read-only: an addon cannot install an update or change where PolyKit looks for one. |
 | `api.completeMoodleLogin({ baseUrl, token, userInfo? })` | Saves a Moodle sign-in your own login method made. See guide/addon-login.md. |
-| `api.campusData.read()` | The shared campus snapshot: `schedule`, `attendance` and any sections addons save. |
+| `api.campusData.read()` | The shared campus snapshot: `schedule` and any sections addons save. |
 | `api.campusData.update(section, data, meta?)` | Saves one section. Returns `true` on success. |
 | `api.campusData.clear(section)` | Removes one section. |
-| `api.notify(title, body)` | Shows a desktop notification. |
+| `api.notify(title, body, { category?, once? })` | Shows a desktop notification. With `category` (an id from addon.json `notifications`) it follows that switch in Settings; with `once` each key shows only one time. See guide/addon-places.md. |
 | `api.menu.add({ label, view?, url?, where?, after? })` | Adds an item to the menu bar menu (`where: 'tray'`), the View menu (`'view'`) or both (`'both'`). It opens one of your views or an `https://` link. In the View menu it goes after the page `after` names (`'calendar'`, `'study'`…), or at the end, and shows the keys of your shortcut that opens the same view. |
 | `api.electron` | Electron's `app`, `BrowserWindow`, `session`, `shell`, `Notification` and `dialog`, for things like a sign-in window or a file picker. |
 | `api.store.getUserDataDir()` | PolyKit's data folder. |
@@ -79,8 +79,7 @@ Handlers may be `async`. If one throws, the caller gets `{ success: false, messa
 | Section | Read by | Shape |
 | --- | --- | --- |
 | `schedule` | Today timetable, Calendar, class alerts, menu bar, AI tool | The class timetable. See data shapes (see guide/addon-mcp.md). |
-| `attendance` | Attendance alerts | `{ courses: [{ crn, course, title, absencePercent, absences, severity }] }`, with `severity` of `ok`, `warning` or `critical`. |
-| anything else | Your own code | Any JSON, up to 8 MB for the whole file. Prefix the name with your id to avoid clashes. |
+| anything else | Your own code (attendance, grades, fees…) | Any JSON, up to 8 MB for the whole file. Prefix the name with your id to avoid clashes. Want an alert from it? Add your own switch with addon.json `notifications` (see guide/addon-places.md). |
 
 `main.js`:
 

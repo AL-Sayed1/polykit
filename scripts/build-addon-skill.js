@@ -505,6 +505,22 @@ function manifestSchema(b) {
           },
         },
       },
+      notifications: {
+        type: 'array',
+        maxItems: 10,
+        description: 'Kinds of alerts your addon sends. Each gets an on/off switch in Settings → Notifications, next to PolyKit\'s own. Send them with api.notify(title, body, { category: id }). references/api-main.md',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['id', 'label'],
+          properties: {
+            id: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,39}$', description: 'Used as api.notify(…, { category: id }).' },
+            label: { type: 'string', minLength: 1, maxLength: 60, description: 'The switch\'s title.' },
+            description: { type: 'string', maxLength: 140, description: 'One line under the title.' },
+            default: { type: 'boolean', description: 'Whether the switch starts on (true unless you say false).' },
+          },
+        },
+      },
       shortcutDefaults: {
         type: 'object',
         description: 'New default keys for built-in shortcuts (the person\'s own choices still win).',
@@ -531,6 +547,7 @@ function manifestMarkdown(schema) {
   for (const [k, d] of Object.entries(schema.properties)) {
     if (k === '$schema') continue;
     lines.push(`| \`${k}\` | ${cell(rule(d))} | ${cell(d.description)} |`);
+    if (k === 'notifications') for (const [sk, sd] of Object.entries(d.items.properties)) lines.push(`| \`notifications[].${sk}\` | ${cell(rule(sd))}${d.items.required.includes(sk) ? ', required' : ''} | ${cell(sd.description)} |`);
     if (k === 'shortcuts') for (const [sk, sd] of Object.entries(d.items.properties)) lines.push(`| \`shortcuts[].${sk}\` | ${cell(sd.oneOf ? 'a key string, or { win, mac }' : rule(sd))}${d.items.required.includes(sk) ? ', required' : ''} | ${cell(sd.description || (sd.oneOf && sd.oneOf[0].description))} |`);
   }
   lines.push('', 'Paths are relative to the addon folder, use forward slashes, and never contain `..`. Built-in shortcut ids for `after` and `shortcutDefaults`: builtins.json `shortcuts`.', '');

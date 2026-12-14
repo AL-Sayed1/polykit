@@ -357,11 +357,27 @@ function createAddonHost({
         update: (section, data, meta) => Boolean(campusData?.updateSection?.(section, data, { ...(meta || {}), [`${section}Source`]: id })),
         clear: (section) => Boolean(campusData?.updateSection?.(section, null)),
       },
-      notify(title, body) {
+      /**
+       * Shows a desktop alert. opts.category: one of your manifest `notifications`, so the alert follows its switch
+       * in Settings → Notifications (and PolyKit's own alerts switch). opts.once: a short key; an alert with a key
+       * that was already used is not shown again. Returns true when the alert went out.
+       */
+      notify(title, body, opts = {}) {
         try {
-          notify?.(String(title || manifest.name), String(body || ''));
-        } catch {
-          // ignore
+          const category = opts?.category ? String(opts.category) : '';
+          const type = category ? (manifest.notifications || []).find((n) => n.id === category) : null;
+          if (category && !type) throw new Error(`"${category}" is not in this addon's manifest notifications`);
+          const once = opts?.once ? String(opts.once).slice(0, 120) : '';
+          const res = notify?.(String(title || manifest.name), String(body || ''), {
+            addonId: id,
+            category,
+            defaultOn: type ? type.default !== false : true,
+            once,
+          });
+          return res !== false;
+        } catch (err) {
+          if (/manifest notifications/.test(err?.message || '')) throw err;
+          return false;
         }
       },
       /** Adds an item to the macOS menu bar menu ('tray'), the View menu ('view') or both. */
@@ -634,6 +650,7 @@ function createAddonHost({
         styles: m.renderer.styles.map(url),
         shortcuts: m.shortcuts || [],
         shortcutDefaults: m.shortcutDefaults || {},
+        notifications: m.notifications || [],
       });
     }
     return out;

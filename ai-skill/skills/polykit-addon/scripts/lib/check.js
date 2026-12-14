@@ -65,7 +65,7 @@ const CHECKS = {
   PK080: { severity: 'error', title: 'PolyKit refused the manifest', docs: 'references/manifest.md' },
 };
 
-const KNOWN_FIELDS = ['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'shortcutDefaults', '$schema'];
+const KNOWN_FIELDS = ['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'shortcutDefaults', 'notifications', '$schema'];
 const SHORTCUT_FIELDS = ['name', 'label', 'description', 'keys', 'view', 'after'];
 const HANDLER_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const MCP_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;

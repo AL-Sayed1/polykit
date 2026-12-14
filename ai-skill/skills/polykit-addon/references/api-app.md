@@ -254,11 +254,39 @@ register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; 
 
 Adds a Today card.
 
-autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). After that the person decides where it lives.
+autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card's space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile.
 
 Throws: registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size
 
 Example: guide/addon-app-api.md#widgets
+
+### `api.widgets.addStat`
+
+```ts
+addStat(def: StatDef): void;
+```
+
+Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.
+
+value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
+
+Throws: widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the "<name>" stat card
+
+Example: guide/addon-places.md#today
+
+### `api.widgets.addUpNextAction`
+
+```ts
+addUpNextAction(def: UpNextActionDef): void;
+```
+
+Adds a button under the next class on the Up Next card.
+
+Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.
+
+Throws: widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called "<key>"
+
+Example: guide/addon-places.md#today
 
 ## api.help
 

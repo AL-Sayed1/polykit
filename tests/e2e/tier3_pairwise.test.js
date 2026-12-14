@@ -595,8 +595,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         'quick-tasks', 'deadlines', 'announcements', 'moodle-updates', 'kip-companion', 'milestones']) {
         assert.ok(r.ids.includes(id), `widget ${id} registered`);
       }
+      const shelfOnly = ['stat-cards']; // not on the default board: it waits on the shelf until someone adds it
       for (const w of r.perWidget) {
-        assert.equal(w.mountedBefore, true, `${w.id} mounted at startup`);
+        assert.equal(w.mountedBefore, !shelfOnly.includes(w.id), `${w.id} mounted at startup only when it is on the board`);
         assert.equal(w.mounted, true, `${w.id} re-mounted`);
         assert.ok(w.afterUnmount <= w.before, `${w.id}: unmount does not add timers`);
         assert.equal(w.afterRemount, w.before, `${w.id}: re-mount returns to the baseline timer count`);

@@ -358,7 +358,7 @@
     font-size: 15px;
     font-weight: 700;
   }
-  .pk-tbr-att,
+  .pk-tbr-bar,
   .pk-tbr-task {
     display: flex;
     flex: none;
@@ -368,7 +368,7 @@
     color: var(--text-secondary);
     font-size: 11px;
   }
-  .pk-tbr-att i {
+  .pk-tbr-bar i {
     flex: 1;
     min-width: 12px;
     height: 5px;
@@ -376,8 +376,8 @@
     border-radius: 999px;
     background: var(--bg-segment);
   }
-  .pk-tbr-att s { display: block; height: 100%; border-radius: inherit; background: var(--green); }
-  .pk-tbr-att.is-warn s { background: var(--amber); }
+  .pk-tbr-bar s { display: block; height: 100%; border-radius: inherit; background: var(--green); }
+  .pk-tbr-bar.is-warn s { background: var(--amber); }
   .pk-tbr-task i {
     flex: none;
     width: 11px;
@@ -446,7 +446,7 @@
 }
 @container (max-width: 150px) {
   .pk-tbr .pk-tbr-count { display: none; }
-  .pk-tbr .pk-tbr-att .mono:last-child { display: none; }
+  .pk-tbr .pk-tbr-bar .mono:last-child { display: none; }
   .pk-tbr .pk-bento-edit:is(*, :hover, :focus-within) .pk-bento-edit-actions { display: none; }
 }
 @container pktry (max-width: 520px) {

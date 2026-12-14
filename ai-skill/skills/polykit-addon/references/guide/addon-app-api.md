@@ -60,7 +60,7 @@ PolyKitAddons.register('my-addon', async (api) => {
 <a id="widgets"></a>
 ## Cards on Today
 
-`api.widgets.register(spec, { autoAdd })` adds a card to the Today shelf. With `autoAdd: true` PolyKit also places it on the board the first time your addon runs, in the first free spot; `autoAdd: { x, y, shareWith }` asks for a spot instead (12 columns, rows of 40 px), and with `shareWith` that card gives up the top of its space rather than moving down. After that the user decides where it lives, and **Reset layout** puts it back where you asked.
+`api.widgets.register(spec, { autoAdd })` adds a card to the Today shelf. With `autoAdd: true` PolyKit also places it on the board the first time your addon runs, in the first free spot; `autoAdd: { x, y, shareWith }` asks for a spot instead (12 columns, rows of 40 px), and with `shareWith` that card gives up the top of its space rather than moving down, wherever it sits. After that the user decides where it lives, and **Reset layout** puts it back where you asked. For a figure on Stat Cards or a button on Up Next, see guide/addon-places.md.
 
 `app.js`:
 

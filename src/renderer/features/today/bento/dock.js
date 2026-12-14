@@ -14,7 +14,6 @@
     'pinned-strip': [[8, 20, 24, 12, 1], [36, 20, 24, 12, 0], [64, 20, 24, 12, 0]],
     'stat-cards': [8, 29, 50, 71].flatMap((x) => [[x, 12, 17, 28, 0], [x + 4, 20, 9, 8, 1]]),
     timetable: [[8, 8, 14, 24, 1], [25, 18, 14, 18, 0], [42, 8, 14, 24, 1], [59, 24, 14, 20, 0], [76, 12, 12, 20, 1]],
-    attendance: bars([[11, 60, 1], [24, 40, 1], [37, 74, 0]]),
     'moodle-updates': rowsWithDots,
     'kip-companion': [[26, 8, 44, 32, 1], [32, 13, 32, 19, 0], [40, 19, 5, 5, 1], [52, 19, 5, 5, 1], [18, 43, 60, 3, 0]],
     'quick-tasks': [10, 23, 36].flatMap((y) => [[8, y, 7, 7, 0], [21, y + 1, 58, 5, 0]]).concat([[9, 11, 5, 5, 1]]),
@@ -34,22 +33,36 @@
   // Sections of the dock, in order. Widgets built through MCP have their own.
   const CATEGORIES = [
     { id: 'overview', title: 'Overview', widgets: ['spotlight-hero', 'stat-cards', 'kip-companion'] },
-    { id: 'schedule', title: 'Schedule', widgets: ['timetable', 'calendar-full', 'attendance'] },
+    { id: 'schedule', title: 'Schedule', widgets: ['timetable', 'calendar-full'] },
     { id: 'coursework', title: 'Coursework', widgets: ['deadlines', 'pinned-strip', 'moodle-updates', 'announcements', 'course-links', 'starred', 'quick-chat'] },
     { id: 'focus', title: 'Study & focus', widgets: ['study-hub', 'pomodoro-timer'] },
     { id: 'tools', title: 'Tools', widgets: ['quick-tasks', 'sticky-note', 'web-page'] },
     { id: 'ai', title: 'Made by AI', widgets: [], empty: 'Widgets your AI assistant builds appear here.' },
   ];
-  const categoryOf = (entry) => (entry.custom ? 'ai' : CATEGORIES.find((c) => c.widgets.includes(entry.key))?.id || 'tools');
+  // A widget that is not listed above (an addon's) picks its section with `category`, or goes under Tools.
+  const categoryOf = (entry) => {
+    if (entry.custom) return 'ai';
+    const listed = CATEGORIES.find((c) => c.widgets.includes(entry.key))?.id;
+    if (listed) return listed;
+    return CATEGORIES.some((c) => c.id === entry.category && c.id !== 'ai') ? entry.category : 'tools';
+  };
+
+  /** An addon widget's own preview: up to 12 [x, y, width, height, accent] boxes on the 96 x 52 canvas. */
+  function ownShapes(raw) {
+    if (!Array.isArray(raw)) return null;
+    const ok = raw.slice(0, 12).filter((r) => Array.isArray(r) && r.length >= 4 && r.slice(0, 4).every((n) => Number.isFinite(n)))
+      .map(([x, y, w, h, a]) => [Math.max(0, Math.min(96, x)), Math.max(0, Math.min(52, y)), Math.max(1, Math.min(96, w)), Math.max(1, Math.min(52, h)), a ? 1 : 0]);
+    return ok.length ? ok : null;
+  }
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
-  function preview(doc, key) {
+  function preview(doc, key, shapes = null) {
     const svg = doc.createElementNS(SVG_NS, 'svg');
     svg.setAttribute('viewBox', '0 0 96 52');
     svg.setAttribute('class', 'pk-dock-preview');
     svg.setAttribute('aria-hidden', 'true');
-    for (const [x, y, width, height, accent] of SHAPES[key] || SHAPES.custom) {
+    for (const [x, y, width, height, accent] of shapes || SHAPES[key] || SHAPES.custom) {
       const rect = doc.createElementNS(SVG_NS, 'rect');
       for (const [name, value] of Object.entries({ x, y, width, height, rx: 2 })) rect.setAttribute(name, String(value));
       rect.setAttribute('class', accent ? 'pk-dock-accent' : 'pk-dock-shape');
@@ -102,7 +115,7 @@
   /**
    * `host` receives the dock. `drag` is the bento drag layer; `landingFor(key, cell)` says where a
    * card dragged there would land; `onAdd(key, { at, keyboard })` adds it.
-   * entries: [{ key, title, description, custom?, onDelete? }]
+   * entries: [{ key, title, description, category?, preview?, custom?, onDelete? }]
    */
   function createDock({ host, drag, landingFor, onAdd, onDone, onReset, onImport }) {
     const doc = host.ownerDocument;
@@ -205,7 +218,7 @@
       item.setAttribute('role', 'listitem');
       item.dataset.key = entry.key;
       item.title = entry.description || entry.title;
-      item.append(preview(doc, entry.custom ? 'custom' : entry.key), el(doc, 'div', 'pk-dock-name', entry.title));
+      item.append(preview(doc, entry.custom ? 'custom' : entry.key, entry.custom ? null : ownShapes(entry.preview)), el(doc, 'div', 'pk-dock-name', entry.title));
       const actions = el(doc, 'div', 'pk-dock-actions');
       const add = el(doc, 'button', 'btn btn-xs', 'Add');
       add.type = 'button';

@@ -121,6 +121,7 @@ let isQuitting = false;
 let ipcRegistered = false;
 
 const campusData = createCampusData({ store });
+let alertNotifier = null; // the DeadlineNotifier below, once it exists
 
 // Addons: unpack staged installs and removals before anything else reads them (src/main/addonHost.js).
 const addonHost = createAddonHost({
@@ -130,7 +131,11 @@ const addonHost = createAddonHost({
   moodleClient,
   downloadManager,
   campusData,
-  notify: (title, body) => showNativeNotification?.(title, body),
+  // Addon alerts with an alert type or a once-key go through the notifier, which knows the user's switches
+  // (none are sent in the moment before it exists).
+  notify: (title, body, opts = {}) => (opts.category || opts.once
+    ? Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body }))
+    : showNativeNotification?.(title, body)),
   getMainWindow,
   onMenuChanged: () => topbarManager?.refreshMenu?.(),
   relaunch: () => {
@@ -212,6 +217,7 @@ const notifier = new DeadlineNotifier(moodleClient, {
   getCampusSnapshot: campusData.readAlertSnapshot,
   desktopMode: true,
 });
+alertNotifier = notifier;
 
 function focusMainWindow() {
   app?.dock?.show?.(); // gone after quitting to the menu bar

@@ -253,14 +253,14 @@
   const BR = { cols: 6, row: 30, gap: 10, minRows: 6, maxH: 6, startPx: 4 };
   const BR_WIDGETS = {
     next: { title: 'Up Next', min: { w: 3, h: 2 }, size: { w: 4, h: 2 } },
-    attendance: { title: 'Attendance Health', min: { w: 2, h: 3 }, size: { w: 2, h: 4 } },
+    study: { title: 'Study Hub', min: { w: 2, h: 3 }, size: { w: 2, h: 4 } },
     tasks: { title: 'Quick Tasks', min: { w: 2, h: 2 }, size: { w: 2, h: 3 } },
     pomodoro: { title: 'Pomodoro', min: { w: 2, h: 3 }, size: { w: 2, h: 3 } },
     sticky: { title: 'Sticky note', min: { w: 1, h: 2 }, size: { w: 2, h: 2 } },
   };
   const BR_START = [
     { i: 'next', widget: 'next', x: 0, y: 0, w: 4, h: 2 },
-    { i: 'attendance', widget: 'attendance', x: 4, y: 0, w: 2, h: 4 },
+    { i: 'study', widget: 'study', x: 4, y: 0, w: 2, h: 4 },
     { i: 'tasks', widget: 'tasks', x: 0, y: 2, w: 2, h: 3 },
   ];
   // Shelf previews, drawn like the real dock's (bento/dock.js) on its 96 x 52 canvas.
@@ -268,15 +268,15 @@
     pomodoro: [[30, 6, 36, 14, 1], [16, 26, 64, 4, 0], [16, 26, 30, 4, 1], [22, 36, 24, 9, 1], [50, 36, 24, 9, 0]],
     sticky: [[20, 6, 56, 40, 0], [28, 14, 36, 3, 1], [28, 23, 40, 3, 1], [28, 32, 28, 3, 1]],
     next: [[8, 8, 18, 6, 1], [8, 19, 56, 8, 0], [8, 33, 24, 11, 0], [36, 33, 20, 8, 1]],
-    attendance: [[8, 11, 60, 5, 1], [8, 24, 40, 5, 1], [8, 37, 74, 5, 0]],
+    study: [[8, 8, 22, 14, 1], [37, 8, 22, 14, 0], [66, 8, 22, 14, 0], [8, 28, 80, 7, 0], [8, 39, 60, 7, 0]],
     tasks: [10, 23, 36].flatMap((y) => [[8, y, 7, 7, 0], [21, y + 1, 58, 5, 0]]).concat([[9, 11, 5, 5, 1]]),
   };
   const shelfSvg = (key) => `<svg class="pk-dock-preview" viewBox="0 0 96 52" aria-hidden="true">${(BR_SHAPES[key] || []).map(([x, y, w, h, a]) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" class="${a ? 'pk-dock-accent' : 'pk-dock-shape'}"></rect>`).join('')}</svg>`;
   const BR_BODY = {
     next: `<div class="pk-tbr-next"><b>IT6012 Networks Lab</b><span class="pk-tbr-sub">10:00 · Room S20</span><span class="pk-tbr-count mono">42:10</span></div>`,
-    attendance: `${[['IT6012', 8, ''], ['IT6015', 14, ''], ['IT6013', 21, ' is-warn']].map(([c, p, k]) =>
-      `<div class="pk-tbr-att${k}"><span class="mono">${c}</span><i><s style="width:${p * 4}%"></s></i><span class="mono">${p}%</span></div>`).join('')}`,
+    study: `${[['IT6012', 82, ''], ['IT6015', 64, ''], ['IT6013', 31, ' is-warn']].map(([c, p, k]) =>
+      `<div class="pk-tbr-bar${k}"><span class="mono">${c}</span><i><s style="width:${p}%"></s></i><span class="mono">${p}%</span></div>`).join('')}`,
     tasks: `${[['Lab 4 report', 1], ['Read chapter 7', 0], ['Email my advisor', 0]].map(([t, d]) =>
       `<div class="pk-tbr-task${d ? ' is-done' : ''}"><i></i><span>${t}</span></div>`).join('')}`,
     pomodoro: `<div class="pk-tbr-dial"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"></circle><circle cx="20" cy="20" r="16" pathLength="100"></circle></svg><span class="mono">25:00</span></div>`,

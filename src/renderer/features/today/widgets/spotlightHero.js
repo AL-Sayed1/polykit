@@ -20,12 +20,38 @@
   function findNextUniversityClass() { return appApi.findNextUniversityClass.apply(this, arguments); }
   function formatCountdownMs() { return appApi.formatCountdownMs.apply(this, arguments); }
 
+  // Buttons addons put beside the next class (api.widgets.addUpNextAction). PolyKit has none of its own there.
+  const upNextActions = () => pkRoot.PolyKitAddonSlots?.upNextActions?.() || [];
+  let shownClass = null;
+  function upNextButtons() {
+    const actions = upNextActions();
+    if (!actions.length) return '';
+    return `<div class="wrap-flex spotlight-actions">${actions
+      .map((a) => `<button type="button" class="btn btn-sm" data-addon="${esc(a.addonId)}"${a.title ? ` title="${esc(a.title)}"` : ''} ${a.view ? `data-jump="${esc(a.view)}"` : `data-upnext-action="${esc(a.key)}"`}>${esc(a.label)}</button>`)
+      .join('')}</div>`;
+  }
+  $('dash-spotlight')?.addEventListener('click', (e) => {
+    const btn = e.target?.closest?.('[data-upnext-action]');
+    if (!btn) return;
+    const action = upNextActions().find((a) => a.key === btn.dataset.upnextAction);
+    if (!action?.run) return;
+    try {
+      action.run(shownClass ? { ...shownClass } : null);
+    } catch (err) {
+      console.error(`[addon ${action.addonId}] Up Next button`, err);
+    }
+  });
+
   // =========================================================================
   // TODAY WIDGET: UP NEXT SPOTLIGHT HERO
   // =========================================================================
-  function updateSpotlightHeroWidget({ dashboard: d }) {
+  let lastData = null;
+  function updateSpotlightHeroWidget(data) {
+    lastData = data;
+    const d = data?.dashboard;
     // Up Next Spotlight Hero
     const nextClass = findNextUniversityClass();
+    shownClass = nextClass || null;
     const nextUp = d?.next_up;
     const spot = $('dash-spotlight');
 
@@ -79,7 +105,7 @@
           <div class="spotlight-sub">${esc(nextClass.time)} – ${esc(nextClass.endTime)}</div>
         </div>
         ${countdownBox}
-        <button class="btn btn-sm spotlight-actions" data-jump="academics">Attendance →</button>
+        ${upNextButtons()}
       `;
     } else if (nextUp) {
       const isAssign = nextUp.id && nextUp.intro_text !== undefined;
@@ -146,6 +172,9 @@
     onHide: (w) => stopSpotlightHeroTick(w),
   });
   TODAY_WIDGETS.mount('spotlight-hero');
+  pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+    if (what === 'upNextActions' && lastData) updateSpotlightHeroWidget(lastData);
+  });
 
 
   return {

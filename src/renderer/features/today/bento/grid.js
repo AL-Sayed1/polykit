@@ -281,7 +281,7 @@
     const entries = registry.list()
       .filter((s) => !Grid.FIXED_WIDGETS.includes(s.id) && s.id !== 'ai-widget')
       .filter((s) => (s.multiple && !s.single) || !present.has(s.id))
-      .map((s) => ({ key: s.id, title: s.title, description: s.description || '' }));
+      .map((s) => ({ key: s.id, title: s.title, description: s.description || '', category: s.category, preview: s.preview }));
     for (const w of aiWidgets) {
       if (present.has(`custom:${w.id}`)) continue;
       entries.push({

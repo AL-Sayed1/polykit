@@ -14,4 +14,14 @@ exports.activate = (api) => {
     res: await api.moodle.call('core_files_get_files', { contextid: -1, filearea: 'private' }),
     providers: api.moodle.providers(),
   }));
+  api.ipc.handle('alerts:try', async () => {
+    let unknown = '';
+    try { api.notify('x', 'y', { category: 'not-listed' }); } catch (err) { unknown = err.message; }
+    return {
+      first: api.notify('Demo', 'Once only', { category: 'alerts', once: 'k1' }),
+      again: api.notify('Demo', 'Once only', { category: 'alerts', once: 'k1' }),
+      quiet: api.notify('Quiet', 'Off by default', { category: 'quiet' }),
+      unknown,
+    };
+  });
 };

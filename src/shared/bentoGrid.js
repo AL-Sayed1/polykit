@@ -21,13 +21,12 @@
   const DEFAULT_ITEMS = [
     ['spotlight-hero', 0, 0, 12, 3],
     ['pinned-strip', 0, 3, 12, 2],
-    ['stat-cards', 0, 5, 12, 2],
-    ['timetable', 0, 7, 8, 13],
-    ['quick-tasks', 8, 7, 4, 13],
-    ['moodle-updates', 0, 20, 6, 10],
-    ['kip-companion', 6, 20, 6, 10],
-    ['deadlines', 0, 30, 6, 9],
-    ['announcements', 6, 30, 6, 9],
+    ['timetable', 0, 5, 8, 13],
+    ['quick-tasks', 8, 5, 4, 13],
+    ['moodle-updates', 0, 18, 6, 10],
+    ['kip-companion', 6, 18, 6, 10],
+    ['deadlines', 0, 28, 6, 9],
+    ['announcements', 6, 28, 6, 9],
   ];
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
@@ -137,8 +136,9 @@
    * the new item is inserted and the others move down.
    */
   function shareItem(items, item, { x, y }, shareWith, cols, minH = 3) {
-    const placed = fit({ ...item, x, y }, cols);
     const host = items.find((it) => it.i === shareWith);
+    // The new card takes the top of the host's space, wherever the host sits now (y is only a fallback).
+    const placed = fit({ ...item, x, y: host ? host.y : y }, cols);
     const fitsIn = host && host.x <= placed.x && host.x + host.w >= placed.x + placed.w && host.y === placed.y && host.h - placed.h >= minH;
     if (!fitsIn) return insertItem(items, item, { x, y }, cols);
     const rest = items.map((it) => (it.i === shareWith ? { ...it, y: it.y + placed.h, h: it.h - placed.h } : it));

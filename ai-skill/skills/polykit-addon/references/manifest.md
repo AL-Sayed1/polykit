@@ -26,6 +26,11 @@ Required: id, name, version.
 | `shortcuts[].keys` | a key string, or { win, mac } | "Mod+Shift+K". Mod is Ctrl on Windows and Linux, Cmd on macOS. "" for no default keys. See references/shortcuts.md. |
 | `shortcuts[].view` | matches `^[a-z][a-z0-9-]{0,40}$` | A view id to open. Without it, handle the shortcut with api.shortcuts.on. |
 | `shortcuts[].after` | one of 26 built-in ids (see builtins.json) | With view: where the shortcut sits among the "Open …" ones. |
+| `notifications` | array, up to 10 items | Kinds of alerts your addon sends. Each gets an on/off switch in Settings → Notifications, next to PolyKit's own. Send them with api.notify(title, body, { category: id }). references/api-main.md |
+| `notifications[].id` | matches `^[a-z][a-z0-9-]{0,39}$`, required | Used as api.notify(…, { category: id }). |
+| `notifications[].label` | string, 1 to 60 characters, required | The switch's title. |
+| `notifications[].description` | string, up to 140 characters | One line under the title. |
+| `notifications[].default` | boolean | Whether the switch starts on (true unless you say false). |
 | `shortcutDefaults` | object | New default keys for built-in shortcuts (the person's own choices still win). |
 
 Paths are relative to the addon folder, use forward slashes, and never contain `..`. Built-in shortcut ids for `after` and `shortcutDefaults`: builtins.json `shortcuts`.

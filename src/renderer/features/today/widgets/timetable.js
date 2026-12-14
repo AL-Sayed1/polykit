@@ -415,7 +415,7 @@
 
     ctx.fillStyle = isLight ? '#6B5F55' : '#A99B90';
     ctx.font = '14px "Segoe UI", sans-serif';
-    ctx.fillText(`${sched.termDescription || `Term ${sched.term || ''}`} · ${sched.courses.length} courses (${safeText(sched.totalCredit, '0')} cr)`, 40, 76);
+    ctx.fillText(`${sched.termDescription || `Term ${sched.term || ''}`} · ${sched.courses.length} courses${sched.totalCredit != null && sched.totalCredit !== '' ? ` (${safeText(sched.totalCredit, '0')} cr)` : ''}`, 40, 76);
 
     const gridX = 96;
     const gridY = 104;

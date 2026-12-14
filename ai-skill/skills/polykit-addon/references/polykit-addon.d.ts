@@ -21,6 +21,7 @@ interface Manifest {
   renderer: { scripts: string[]; styles: string[] };
   windows: { kipPet?: { scripts: string[]; styles: string[] }; kipPanel?: { scripts: string[]; styles: string[] } };
   shortcuts: ManifestShortcut[];
+  notifications: { id: string; label: string; description: string; default: boolean }[];
   shortcutDefaults: { [builtInActionId: string]: string | { win: string; mac: string } };
 }
 
@@ -129,7 +130,35 @@ interface WidgetSpec {
   unmount?: (w: WidgetContext) => void;
   onShow?: (w: WidgetContext) => void;
   onHide?: (w: WidgetContext) => void;
+  /** Shelf group: schedule, tasks, moodle, study, tools (default) or kip. */
+  category?: string;
+  /** The little picture on its shelf tile: up to 12 boxes [x, y, w, h, accent 0|1] in percent of the tile. */
+  preview?: [number, number, number, number, 0 | 1][];
   [key: string]: unknown;
+}
+
+/** A figure in the Stat Cards row. */
+interface StatDef {
+  /** kebab-case, unique within your addon. */
+  id: string;
+  /** Up to 40 characters. */
+  label: string;
+  /** Runs on every Today redraw. Return a short string, or '' / null for a dash. */
+  value: (ctx: { schedule: unknown; stats: unknown; state: unknown }) => string | number | null | undefined;
+  /** Take the place of a built-in figure: 'classes' | 'due-48h' | 'due-week'. */
+  replaces?: string;
+}
+
+/** A button under the next class on the Up Next card. */
+interface UpNextActionDef {
+  id: string;
+  label: string;
+  /** Tooltip. */
+  title?: string;
+  /** A view id to open. */
+  view?: string;
+  /** Or a function that gets a copy of the class shown. */
+  run?: (nextClass: unknown) => void;
 }
 
 interface MoodleTabDef {
@@ -538,9 +567,12 @@ interface MainApi {
    */
   completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;
   /**
-   * Shows a desktop notification.
+   * Shows a desktop notification. Returns false when it was not shown.
+   * category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.
+   * Throws: "<category>" is not in this addon's manifest notifications
+   * See references/guide/addon-places.md#notifications
    */
-  notify(title: string, body?: string): void;
+  notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;
   /**
    * Electron's app, BrowserWindow, session, shell, Notification and dialog.
    * For sign-in windows (use session.fromPartition("<your id>-...") and sandbox: true), file pickers and opening links. Do not require("electron") yourself.
@@ -799,11 +831,25 @@ interface AppApi {
   readonly widgets: {
     /**
      * Adds a Today card.
-     * autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). After that the person decides where it lives.
+     * autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card's space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile.
      * Throws: registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size
      * See references/guide/addon-app-api.md#widgets
      */
     register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string } }): unknown;
+    /**
+     * Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.
+     * value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
+     * Throws: widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the "<name>" stat card
+     * See references/guide/addon-places.md#today
+     */
+    addStat(def: StatDef): void;
+    /**
+     * Adds a button under the next class on the Up Next card.
+     * Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.
+     * Throws: widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called "<key>"
+     * See references/guide/addon-places.md#today
+     */
+    addUpNextAction(def: UpNextActionDef): void;
   };
   readonly help: {
     /**

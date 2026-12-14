@@ -136,13 +136,18 @@ test('note store caps size and rejects ids that are not plain instance ids', () 
   for (const id of ['../up', 'a/b', 'A', '']) assert.throws(() => store.read(id), /Invalid note id/);
 });
 
+// Widgets that start on the shelf instead of the board. Stat Cards waits there until someone adds it.
+const SHELF_ONLY = ['stat-cards'];
+
 test('default layout plus the fixed widgets covers every built-in Today widget', () => {
   const widgets = path.join(REPO_ROOT, 'src', 'renderer', 'features', 'today', 'widgets');
   const singletons = fs.readdirSync(widgets).filter((f) => f.endsWith('.js'))
     .map((f) => fs.readFileSync(path.join(widgets, f), 'utf8'))
     .filter((src) => !src.includes('multiple: true'))
     .map((src) => src.match(/registerWidget\(\{\s+id: '([a-z-]+)'/)[1]);
-  const covered = [...grid.defaultLayout().breakpoints.lg.map((it) => it.widget), ...grid.FIXED_WIDGETS];
+  const onBoard = grid.defaultLayout().breakpoints.lg.map((it) => it.widget);
+  for (const id of SHELF_ONLY) assert.ok(!onBoard.includes(id), `${id} starts on the shelf, not the board`);
+  const covered = [...onBoard, ...grid.FIXED_WIDGETS, ...SHELF_ONLY];
   assert.deepEqual(covered.sort(), singletons.sort());
 });
 

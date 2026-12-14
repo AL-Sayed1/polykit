@@ -11,7 +11,7 @@
       kicker: 'Your home screen',
       guide: 'In Customize, drag a card to move it, or pull its corner to resize it.',
       icon: 'grid',
-      summary: 'Today puts your next class, deadlines, attendance and study queue on one board of cards. Move them, resize them, add more from the widget shelf, and keep only what helps you.',
+      summary: 'Today puts your next class, deadlines, tasks and study queue on one board of cards. Move them, resize them, add more from the widget shelf, and keep only what helps you.',
       open: { view: 'dashboard', label: 'Open Today' },
       hero: { showcase: 'today-bento', caption: 'In customize mode, drag a card to a new spot and the others make room once you let go. Then add a card from the widget shelf.' },
       keywords: ['dashboard', 'bento', 'home', 'customize', 'layout', 'arrange', 'resize', 'shelf', 'reset'],
@@ -81,15 +81,15 @@
       title: 'Today widgets',
       kicker: 'What each tile shows',
       icon: 'widget',
-      summary: 'Every card you can place on Today, from your timetable and attendance to Moodle messages, sticky notes and the Pomodoro dial, and how to get the most from each.',
+      summary: 'Every card you can place on Today, from your timetable and tasks to Moodle messages, sticky notes and the Pomodoro dial, and how to get the most from each.',
       open: { view: 'dashboard', label: 'Open Today' },
-      keywords: ['widget', 'tile', 'schedule', 'attendance', 'timetable', 'friend', 'compare', 'sticky note', 'web page', 'chat'],
+      keywords: ['widget', 'tile', 'schedule', 'stat cards', 'timetable', 'friend', 'compare', 'sticky note', 'web page', 'chat'],
       sections: [
         { id: 'overview', title: 'Overview and schedule', blocks: [
             ['p', 'Click {ui:Customize} on Today to open the widget shelf. Here is what each card does, tab by tab.'],
             ['table', ['Card', 'What it gives you'], [
               ['Up Next', 'Your next class and your next deadline, with a live countdown. Buttons open the assignment brief, or copy an AI prompt for it. With nothing coming up it says **All Caught Up**.'],
-              ['Stat Cards', 'Your classes, what is due within 48 hours and what is due this week. An addon can fill in credits and a GPA.'],
+              ['Stat Cards', 'Three quick numbers: your classes, what is due within 48 hours and what is due this week. It waits on the shelf until you add it. Addons can add numbers of their own.'],
               ['Kip', 'Your desk buddy, who reacts to your day. See [[kip]].'],
               ['University Timetable', 'Your week of classes, without the weekend days you picked in Settings unless you have a class then. Today\'s column stands out.'],
               ['Month calendar', 'A month of tasks, classes, deadlines and calendar feeds. Click a day to open it in [[calendar|Calendar]].'],
@@ -163,7 +163,7 @@
             ['cards', [
               ['calendar', 'Classes', 'He warns you when a class is close, and knows when you are in one.'],
               ['check', 'Deadlines', 'Exams under 24 hours away and a crunch of due work move to the front of his mind.'],
-              ['chart', 'Attendance', 'When an addon reports attendance, he speaks up as a course gets near the 25% absence limit.'],
+              ['cards', 'Study queue', 'When Study Hub cards are due, he asks to be fed a review session.'],
               ['timer', 'Focus', 'During a Pomodoro his screen turns into the timer and he keeps quiet.'],
             ]],
             ['p', 'Click his speech bubble to hear another line. He always leads with what needs you most, and while a Pomodoro runs his screen turns into the timer.'],

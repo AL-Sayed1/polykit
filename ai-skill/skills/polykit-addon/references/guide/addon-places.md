@@ -2,7 +2,7 @@
 
 # Moodle Hub, Calendar, Tasks and Today
 
-Add a tab to Moodle Hub, a layer to the Calendar, a button on every task or a card on Today. Each one follows the order, hiding and layout rules of the built-in ones.
+Add a tab to Moodle Hub, a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, or your own kind of alert. Each one follows the order, hiding and layout rules of the built-in ones.
 
 <a id="moodle-tabs"></a>
 ## Moodle Hub tabs
@@ -67,4 +67,57 @@ If `run` throws, PolyKit shows the error as a short message and nothing else cha
 <a id="today"></a>
 ## Cards on Today
 
-Today cards use the same registry as PolyKit's own, so they can be added, moved, resized and removed in **Customize** like any other. See the example in guide/addon-app-api.md. With `autoAdd`, the card is placed on Today the first time your addon runs.
+Today cards use the same registry as PolyKit's own, so they can be added, moved, resized and removed in **Customize** like any other. See the example in guide/addon-app-api.md. With `autoAdd`, the card is placed on Today the first time your addon runs. `autoAdd: { x, y, shareWith: 'quick-tasks' }` slides your card into the top of that card's space, wherever the person put it. `category` and `preview` pick the card's shelf group and the little picture on its shelf tile.
+
+`app.js`:
+
+```js
+api.widgets.register({
+  id: 'myuni-exams', title: 'Exams', defaultSize: { w: 4, h: 6 },
+  category: 'schedule',                       // schedule, tasks, moodle, study, tools or kip
+  preview: [[8, 12, 70, 6, 1], [8, 28, 50, 6, 0]], // boxes: x, y, w, h (percent), accent 0 or 1
+  html: '<div class="card" id="myuni-exams"></div>',
+}, { autoAdd: { x: 8, y: 5, shareWith: 'quick-tasks' } });
+```
+
+Smaller places on Today are yours too. A figure in the **Stat Cards** row shows next to PolyKit's own, or takes the place of one (`classes`, `due-48h` or `due-week`). A button on **Up Next** shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it.
+
+`app.js`:
+
+```js
+api.widgets.addStat({
+  id: 'credits', label: 'Classes / Credits', replaces: 'classes',
+  value: ({ schedule }) => schedule ? `${schedule.courses.length} / ${schedule.totalCredit}cr` : '',
+});
+api.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash
+
+api.widgets.addUpNextAction({ id: 'room', label: 'Room map', view: 'myuni-map' });
+api.widgets.addUpNextAction({ id: 'notes', label: 'Notes', run: (cls) => openNotesFor(cls.code) });
+```
+
+<a id="notifications"></a>
+## Your own alerts
+
+List the kinds of alerts your addon sends in addon.json `notifications`. Each one gets a switch in **Settings → Notifications**, right next to Classes and Tasks, and the person decides. Then send from your main script with a `category`.
+
+`addon.json`:
+
+```json
+"notifications": [
+  { "id": "fees", "label": "Fee reminders", "description": "A day before a payment is due" },
+  { "id": "grades", "label": "New grades", "default": false }
+]
+```
+
+`main.js`:
+
+```js
+// once: PolyKit shows each key a single time, even after a restart.
+const shown = api.notify('Fee due tomorrow', 'Spring tuition: pay by 5 PM.', {
+  category: 'fees',
+  once: `fees:${invoice.id}`,
+});
+// shown is false when the switch (or PolyKit's own Desktop alerts) is off, or the key was used.
+```
+
+A `category` that isn't in addon.json throws, so a typo can't slip past the person's switch. Without a category, `api.notify` just shows the alert.

@@ -32,6 +32,7 @@ interface Manifest {
   renderer: { scripts: string[]; styles: string[] };
   windows: { kipPet?: { scripts: string[]; styles: string[] }; kipPanel?: { scripts: string[]; styles: string[] } };
   shortcuts: ManifestShortcut[];
+  notifications: { id: string; label: string; description: string; default: boolean }[];
   shortcutDefaults: { [builtInActionId: string]: string | { win: string; mac: string } };
 }
 
@@ -140,7 +141,35 @@ interface WidgetSpec {
   unmount?: (w: WidgetContext) => void;
   onShow?: (w: WidgetContext) => void;
   onHide?: (w: WidgetContext) => void;
+  /** Shelf group: schedule, tasks, moodle, study, tools (default) or kip. */
+  category?: string;
+  /** The little picture on its shelf tile: up to 12 boxes [x, y, w, h, accent 0|1] in percent of the tile. */
+  preview?: [number, number, number, number, 0 | 1][];
   [key: string]: unknown;
+}
+
+/** A figure in the Stat Cards row. */
+interface StatDef {
+  /** kebab-case, unique within your addon. */
+  id: string;
+  /** Up to 40 characters. */
+  label: string;
+  /** Runs on every Today redraw. Return a short string, or '' / null for a dash. */
+  value: (ctx: { schedule: unknown; stats: unknown; state: unknown }) => string | number | null | undefined;
+  /** Take the place of a built-in figure: 'classes' | 'due-48h' | 'due-week'. */
+  replaces?: string;
+}
+
+/** A button under the next class on the Up Next card. */
+interface UpNextActionDef {
+  id: string;
+  label: string;
+  /** Tooltip. */
+  title?: string;
+  /** A view id to open. */
+  view?: string;
+  /** Or a function that gets a copy of the class shown. */
+  run?: (nextClass: unknown) => void;
 }
 
 interface MoodleTabDef {
@@ -494,7 +523,11 @@ const MAIN = [
     guide: 'guide/addon-main-api.md#campus',
   }),
   M('api.campusData.clear', 'clear(section: string): boolean;', 'Removes one section.'),
-  M('api.notify', 'notify(title: string, body?: string): void;', 'Shows a desktop notification.'),
+  M('api.notify', "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;", 'Shows a desktop notification. Returns false when it was not shown.', {
+    details: 'category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit\'s own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.',
+    throws: '"<category>" is not in this addon\'s manifest notifications',
+    guide: 'guide/addon-places.md#notifications',
+  }),
   M('api.menu.add', "add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): void;", 'Adds an item to the menu bar menu (tray), the View menu (view) or both.', {
     details: 'Needs a label and either a view id or an https:// url. after: a built-in page id (calendar, study, ...) for the View menu position. Label is cut at 60 characters.',
     throws: 'menu.add needs a label and a view id or an https:// link',
@@ -536,9 +569,19 @@ const APP = [
   M('api.tasks.list', 'list(): Task[];', 'Copies of all tasks.'),
   M('api.overlays.add', 'add(html: string): HTMLElement;', 'Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.'),
   M('api.widgets.register', 'register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string } }): unknown;', 'Adds a Today card.', {
-    details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). After that the person decides where it lives.',
+    details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card\'s space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile.',
     throws: 'registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size',
     guide: 'guide/addon-app-api.md#widgets',
+  }),
+  M('api.widgets.addStat', 'addStat(def: StatDef): void;', 'Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.', {
+    details: 'value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.',
+    throws: 'widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit\'s stat cards: ... | Another addon card already replaces the "<name>" stat card',
+    guide: 'guide/addon-places.md#today',
+  }),
+  M('api.widgets.addUpNextAction', 'addUpNextAction(def: UpNextActionDef): void;', 'Adds a button under the next class on the Up Next card.', {
+    details: 'Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.',
+    throws: 'widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called "<key>"',
+    guide: 'guide/addon-places.md#today',
   }),
   M('api.help.addPages', 'addPages(pages: HelpPage[]): void;', 'Adds Help pages in the same format as PolyKit\'s own.', { details: 'Format: references/help-format.md. Page ids must be unique: prefix them with your addon id.', guide: 'guide/addon-fit.md#help' }),
   M('api.help.addSections', 'addSections(pageId: string, sections: HelpPage["sections"], opts?: { after?: string }): void;', 'Adds sections to an existing Help page (yours or PolyKit\'s).'),

@@ -485,6 +485,11 @@
                   "New default keys for PolyKit's own app shortcuts, like `{ \"view.moodle\": \"Mod+5\" }`."
                 ],
                 [
+                  "`notifications`",
+                  "No",
+                  "Up to 10 kinds of alerts: `{ id, label, description?, default? }`. Each gets its own switch in Settings → Notifications. See [[addon-places]]."
+                ],
+                [
                   "`windows`",
                   "No",
                   "Scripts and styles for the desktop Kip (`kipPet`) and the Kip panel (`kipPanel`). See [[addon-windows]]."
@@ -704,7 +709,7 @@
                 ],
                 [
                   "`api.campusData.read()`",
-                  "The shared campus snapshot: `schedule`, `attendance` and any sections addons save."
+                  "The shared campus snapshot: `schedule` and any sections addons save."
                 ],
                 [
                   "`api.campusData.update(section, data, meta?)`",
@@ -715,8 +720,8 @@
                   "Removes one section."
                 ],
                 [
-                  "`api.notify(title, body)`",
-                  "Shows a desktop notification."
+                  "`api.notify(title, body, { category?, once? })`",
+                  "Shows a desktop notification. With `category` (an id from addon.json `notifications`) it follows that switch in Settings; with `once` each key shows only one time. See [[addon-places]]."
                 ],
                 [
                   "`api.menu.add({ label, view?, url?, where?, after? })`",
@@ -771,14 +776,9 @@
                   "The class timetable. See [[addon-mcp|data shapes]]."
                 ],
                 [
-                  "`attendance`",
-                  "Attendance alerts",
-                  "`{ courses: [{ crn, course, title, absencePercent, absences, severity }] }`, with `severity` of `ok`, `warning` or `critical`."
-                ],
-                [
                   "anything else",
-                  "Your own code",
-                  "Any JSON, up to 8 MB for the whole file. Prefix the name with your id to avoid clashes."
+                  "Your own code (attendance, grades, fees…)",
+                  "Any JSON, up to 8 MB for the whole file. Prefix the name with your id to avoid clashes. Want an alert from it? Add your own switch with addon.json `notifications` (see [[addon-places]])."
                 ]
               ]
             ],
@@ -999,7 +999,7 @@
           "blocks": [
             [
               "p",
-              "`api.widgets.register(spec, { autoAdd })` adds a card to the Today shelf. With `autoAdd: true` PolyKit also places it on the board the first time your addon runs, in the first free spot; `autoAdd: { x, y, shareWith }` asks for a spot instead (12 columns, rows of 40 px), and with `shareWith` that card gives up the top of its space rather than moving down. After that the user decides where it lives, and {ui:Reset layout} puts it back where you asked."
+              "`api.widgets.register(spec, { autoAdd })` adds a card to the Today shelf. With `autoAdd: true` PolyKit also places it on the board the first time your addon runs, in the first free spot; `autoAdd: { x, y, shareWith }` asks for a spot instead (12 columns, rows of 40 px), and with `shareWith` that card gives up the top of its space rather than moving down, wherever it sits. After that the user decides where it lives, and {ui:Reset layout} puts it back where you asked. For a figure on Stat Cards or a button on Up Next, see [[addon-places]]."
             ],
             [
               "code",

@@ -117,6 +117,26 @@ function shortcutDefaults(raw) {
   return out;
 }
 
+/**
+ * manifest.notifications: [{ id, label, description?, default? }] — the addon's own alert types. Each gets a switch in
+ * Settings → Notifications (on unless default is false), and api.notify(title, body, { category: id }) follows it.
+ */
+function notificationList(raw) {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) fail('manifest.notifications must be a list.');
+  if (raw.length > 10) fail('manifest.notifications can list 10 alert types at most.');
+  const ids = new Set();
+  return raw.map((n, i) => {
+    const id = String(n?.id || '');
+    if (!SHORTCUT_NAME_RE.test(id)) fail(`manifest.notifications[${i}].id must be lower-case letters, digits and dashes.`);
+    if (ids.has(id)) fail(`manifest.notifications lists "${id}" twice.`);
+    ids.add(id);
+    const label = String(n.label || '').trim();
+    if (!label || label.length > 60) fail(`manifest.notifications[${i}].label is required (60 characters at most).`);
+    return { id, label, description: String(n.description || '').trim().slice(0, 140), default: n.default !== false };
+  });
+}
+
 /** Validates and normalizes an addon manifest (addon.json). Throws ADDON_INVALID with a readable message. */
 function normalizeManifest(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('The addon has no manifest.');
@@ -153,6 +173,7 @@ function normalizeManifest(raw) {
   }
   out.shortcuts = shortcutList(raw.shortcuts);
   out.shortcutDefaults = shortcutDefaults(raw.shortcutDefaults);
+  out.notifications = notificationList(raw.notifications);
   const windowFiles = (kind) => Object.values(out.windows).flatMap((w) => w[kind]);
   for (const rel of [out.main, out.mcp, ...out.renderer.scripts, ...windowFiles('scripts')]) {
     if (rel && !/\.(c?js)$/.test(rel)) fail(`${rel} must be a .js file.`);

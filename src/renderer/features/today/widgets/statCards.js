@@ -14,29 +14,69 @@
   // app.js functions (late-bound, hoisted)
   function safeText() { return appApi.safeText.apply(this, arguments); }
 
-  const statGrid = $('dash-stats-grid');
-  if (statGrid && !statGrid.childElementCount) {
-    statGrid.innerHTML = [['Classes / Credits', 'stat-classes', '0'], ['Due within 48h', 'stat-48h', '0'], ['Due This Week', 'stat-week', '0'], ['GPA / Alerts', 'stat-gpa', '—']]
-      .map(([label, id, value]) => `<div class="card stat-card"><div class="stat-label">${label}</div><div class="stat-value" id="${id}">${value}</div></div>`)
-      .join('');
+  const esc = (v) => appApi.esc(String(v ?? ''));
+  const slots = () => pkRoot.PolyKitAddonSlots;
+
+  // PolyKit's own cards. Addons add more (api.widgets.addStat), and one may stand in for a built-in card.
+  const BUILT_IN = [
+    { key: 'classes', id: 'stat-classes', label: 'Classes', value: ({ schedule, stats }) => String(schedule ? schedule.courses?.length || 0 : stats.active_courses ?? 0) },
+    { key: 'due-48h', id: 'stat-48h', label: 'Due within 48h', value: ({ stats }) => String(stats.due_48h ?? 0) },
+    { key: 'due-week', id: 'stat-week', label: 'Due This Week', value: ({ stats }) => String(stats.due_this_week ?? 0) },
+  ];
+  const addonDomId = (key) => `stat-${String(key).replace(/[^a-z0-9-]+/g, '-')}`;
+
+  /** The cards in order: built-in ones (or the addon card replacing each), then the other addon cards. */
+  function cardList() {
+    const extra = slots()?.statCards?.() || [];
+    const cards = BUILT_IN.map((b) => {
+      const sub = extra.find((c) => c.replaces === b.key);
+      return sub ? { ...sub, id: addonDomId(sub.key) } : b;
+    });
+    for (const c of extra) if (!c.replaces) cards.push({ ...c, id: addonDomId(c.key) });
+    return cards;
+  }
+
+  let drawnSignature = '';
+  function drawCards() {
+    const statGrid = $('dash-stats-grid');
+    if (!statGrid) return [];
+    const cards = cardList();
+    const signature = JSON.stringify(cards.map((c) => [c.id, c.label]));
+    if (signature !== drawnSignature || !statGrid.childElementCount) {
+      drawnSignature = signature;
+      statGrid.innerHTML = cards
+        .map((c) => `<div class="card stat-card"${c.addonId ? ` data-addon="${esc(c.addonId)}"` : ''}><div class="stat-label">${esc(c.label)}</div><div class="stat-value" id="${esc(c.id)}">—</div></div>`)
+        .join('');
+    }
+    return cards;
   }
 
   // =========================================================================
   // TODAY WIDGET: STAT CARDS
   // =========================================================================
-  function updateStatCardsWidget({ sched, stats: s }) {
-    $('stat-classes').textContent = sched
-      ? sched.totalCredit !== undefined && sched.totalCredit !== null && sched.totalCredit !== ''
-        ? `${sched.courses?.length || 0} / ${safeText(sched.totalCredit, '0')}cr`
-        : String(sched.courses?.length || 0)
-      : String(s.active_courses ?? 0);
-    $('stat-48h').textContent = String(s.due_48h ?? 0);
-    $('stat-week').textContent = String(s.due_this_week ?? 0);
-    $('stat-gpa').textContent =
-      state.academics?.overallGpa !== undefined && state.academics?.overallGpa !== null
-        ? Number(state.academics.overallGpa).toFixed(2)
-        : '—';
+  let lastData = null;
+  function updateStatCardsWidget(data) {
+    lastData = data;
+    const ctx = { schedule: data?.sched || null, stats: data?.stats || {}, state };
+    for (const card of drawCards()) {
+      const node = $(card.id);
+      if (!node) continue;
+      let value;
+      try {
+        value = card.value(ctx);
+      } catch (err) {
+        console.warn(`[stat card ${card.key}]`, err);
+      }
+      node.textContent = value === undefined || value === null || value === '' ? '—' : safeText(String(value), '—').slice(0, 24);
+    }
   }
+
+  drawCards();
+  slots()?.onChange?.((what) => {
+    if (what !== 'statCards') return;
+    drawCards();
+    if (lastData) updateStatCardsWidget(lastData);
+  });
 
   TODAY_WIDGETS.registerWidget({
     id: 'stat-cards',

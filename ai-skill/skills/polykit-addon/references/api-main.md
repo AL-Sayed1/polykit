@@ -383,10 +383,16 @@ Removes one section.
 ### `api.notify`
 
 ```ts
-notify(title: string, body?: string): void;
+notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;
 ```
 
-Shows a desktop notification.
+Shows a desktop notification. Returns false when it was not shown.
+
+category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.
+
+Throws: "<category>" is not in this addon's manifest notifications
+
+Example: guide/addon-places.md#notifications
 
 ## api.menu
 

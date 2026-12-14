@@ -5,6 +5,7 @@ const path = require('path');
 const { sanitizeOverrides } = require('../shared/shortcuts');
 const { writeJsonAtomic } = require('./storage/atomicJson');
 const { withLock } = require('./storage/revisionedFile');
+const { normalizeAddonCategories } = require('./addonNotifyCategories');
 
 // No campus is assumed: the user enters their Moodle site's address when they sign in.
 const DEFAULT_MOODLE_URL = '';
@@ -104,10 +105,10 @@ function getDefaultConfig() {
       categories: {
         tasks: true,
         classes: true,
-        attendance: true,
         assignments: false,
         quizzes: false,
       },
+      addon_categories: {},
     },
     topbar: {
       enabled: true,
@@ -165,10 +166,10 @@ function normalizeNotifierConfig(rawNotifier = {}, fallbackNotifier = null) {
     categories: {
       tasks: true,
       classes: true,
-      attendance: true,
       assignments: false,
       quizzes: false,
     },
+    addon_categories: {},
   };
   const src = rawNotifier && typeof rawNotifier === 'object' ? rawNotifier : {};
   const intervalRaw = Number(src.interval_minutes);
@@ -192,10 +193,10 @@ function normalizeNotifierConfig(rawNotifier = {}, fallbackNotifier = null) {
     categories: {
       tasks: rawCats.tasks !== undefined ? Boolean(rawCats.tasks) : (baseCats.tasks !== false),
       classes: rawCats.classes !== undefined ? Boolean(rawCats.classes) : (baseCats.classes !== false),
-      attendance: rawCats.attendance !== undefined ? Boolean(rawCats.attendance) : (baseCats.attendance !== false),
       assignments: rawCats.assignments !== undefined ? Boolean(rawCats.assignments) : Boolean(baseCats.assignments),
       quizzes: rawCats.quizzes !== undefined ? Boolean(rawCats.quizzes) : Boolean(baseCats.quizzes),
     },
+    addon_categories: normalizeAddonCategories(src.addon_categories !== undefined ? src.addon_categories : base.addon_categories),
   };
 }
 

@@ -214,6 +214,7 @@ test('the developer guide documents every new hook', () => {
     'api.help.addSections', 'api.study.registerQuestionType', 'api.study.registerMoodleParser', 'api.moodleHub.addTab',
     'api.calendar.addLayer', 'api.tasks.addAction', 'api.moodle.provide', 'api.moodle.upload', 'api.moodle.download',
     'core_files_get_files', 'core_user_add_user_private_files', 'PolyKitAddonWindow.register', 'api.kip.addLines',
+    'api.widgets.addStat', 'api.widgets.addUpNextAction', '\"notifications\"', 'once:',
   ]) assert.ok(guide.includes(needle), `the guide does not mention ${needle}`);
 });
 
@@ -306,12 +307,76 @@ test('an addon Today card can ask for a spot and take the top of another card\'s
   const G = require('../../src/shared/bentoGrid.js');
   const lg = G.defaultLayout().breakpoints.lg;
   const row = (items, id) => { const it = items.find((x) => x.i === id); return [it.x, it.y, it.w, it.h]; };
+  const qt = row(lg, 'quick-tasks');
   const shared = G.shareItem(lg, { i: 'att', widget: 'att', w: 4, h: 6 }, { x: 8, y: 7 }, 'quick-tasks', 12, 3);
-  assert.deepEqual(row(shared, 'att'), [8, 7, 4, 6]);
-  assert.deepEqual(row(shared, 'quick-tasks'), [8, 13, 4, 7]);
+  assert.deepEqual(row(shared, 'att'), [8, qt[1], 4, 6], 'takes the top of the host, wherever the host sits now');
+  assert.deepEqual(row(shared, 'quick-tasks'), [8, qt[1] + 6, 4, qt[3] - 6]);
   assert.deepEqual(row(shared, 'moodle-updates'), row(lg, 'moodle-updates'), 'nothing else moves');
   // Too big to share: the others move down instead, and nothing overlaps.
   const pushed = G.shareItem(lg, { i: 'big', widget: 'big', w: 4, h: 12 }, { x: 8, y: 7 }, 'quick-tasks', 12, 3);
-  assert.deepEqual(row(pushed, 'big'), [8, 7, 4, 12]);
+  assert.deepEqual(row(pushed, 'big'), [8, qt[1], 4, 12]);
   assert.ok(!pushed.some((a) => pushed.some((b) => G.collides(a, b))));
+});
+
+test('addon slots: Stat Cards figures and Up Next buttons keep their own keys, and only one addon replaces each figure', () => {
+  global.window = global;
+  require('../../src/renderer/core/addonSlots.js');
+  const S = global.PolyKitAddonSlots;
+  assert.deepEqual(S.BUILT_IN_STATS, ['classes', 'due-48h', 'due-week']);
+  const value = () => '3.80';
+  S.addStatCard({ key: 'myuni-gpa', addonId: 'myuni', label: 'GPA', value });
+  assert.throws(() => S.addStatCard({ key: 'myuni-gpa', addonId: 'myuni', label: 'GPA', value }), /already has a stat card/);
+  assert.throws(() => S.addStatCard({ key: 'myuni-x', addonId: 'myuni', label: 'X', value, replaces: 'gpa' }), /replaces must be one of/);
+  S.addStatCard({ key: 'myuni-credits', addonId: 'myuni', label: 'Classes / Credits', value, replaces: 'classes' });
+  assert.throws(() => S.addStatCard({ key: 'other-classes', addonId: 'other', label: 'Mine', value, replaces: 'classes' }), /already replaces/);
+  assert.deepEqual(S.statCards().map((c) => c.key), ['myuni-gpa', 'myuni-credits']);
+  S.addUpNextAction({ key: 'myuni:attendance', addonId: 'myuni', label: 'Attendance', view: 'academics' });
+  assert.throws(() => S.addUpNextAction({ key: 'myuni:attendance', addonId: 'myuni', label: 'Again', view: 'x' }), /already has a button/);
+  assert.equal(S.upNextActions()[0].view, 'academics');
+});
+
+test('Stat Cards starts on the shelf, and the core Today board has nothing that waits on an addon', () => {
+  const G = require('../../src/shared/bentoGrid.js');
+  const board = G.defaultLayout().breakpoints.lg.map((it) => it.widget);
+  assert.ok(!board.includes('stat-cards'), 'Stat Cards is added from the shelf');
+  assert.ok(!board.includes('attendance'));
+  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
+  const stat = read('src/renderer/features/today/widgets/statCards.js');
+  assert.ok(!/GPA|totalCredit|overallGpa/.test(stat), 'GPA and credits come from addons, not core');
+  assert.ok(!/attendance|data-jump="academics"/i.test(read('src/renderer/features/today/widgets/spotlightHero.js')));
+  assert.ok(!/'attendance'/.test(read('src/renderer/features/today/bento/dock.js')));
+  assert.ok(!/set-notif-cat-attendance/.test(read('src/renderer/index.html')));
+});
+
+test('addon alert types: the manifest lists them, the user\'s switch decides, and once keys show a single time', () => {
+  const { normalizeManifest } = require('../../src/services/addonPackage');
+  const base = { id: 'myuni', name: 'My Uni', version: '1.0.0' };
+  const m = normalizeManifest({ ...base, notifications: [
+    { id: 'attendance', label: 'Attendance Warnings', description: 'At 15% and 25%' },
+    { id: 'grades', label: 'New grades', default: false },
+  ] });
+  assert.deepEqual(m.notifications.map((n) => [n.id, n.default]), [['attendance', true], ['grades', false]]);
+  assert.deepEqual(normalizeManifest(base).notifications, []);
+  assert.throws(() => normalizeManifest({ ...base, notifications: [{ id: 'Bad Id', label: 'x' }] }));
+  assert.throws(() => normalizeManifest({ ...base, notifications: [{ id: 'ok' }] }));
+
+  const { normalizeAddonCategories } = require('../../src/services/addonNotifyCategories');
+  assert.deepEqual(normalizeAddonCategories({ 'myuni:grades': true, 'myuni:x': 'yes', nope: false, 'Bad:id': true }), { 'myuni:grades': true });
+
+  const { DeadlineNotifier } = require('../../src/services/notifier');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-notify-'));
+  const shown = [];
+  const client = { config: { notifier: { enabled: true, addon_categories: { 'myuni:attendance': false } } } };
+  const n = new DeadlineNotifier(client, { statePath: path.join(tmp, 'notified.json'), notifyFn: (t, b) => shown.push([t, b]) });
+  assert.equal(n.sendFromAddon({ addonId: 'myuni', category: 'attendance', title: 'Off', body: '' }), false, 'switched off');
+  assert.equal(n.sendFromAddon({ addonId: 'myuni', category: 'grades', defaultOn: false, title: 'Default off', body: '' }), false);
+  assert.equal(n.sendFromAddon({ addonId: 'myuni', category: 'fees', title: 'Fee due', body: 'Tomorrow', once: 'fee:1' }), true);
+  assert.equal(n.sendFromAddon({ addonId: 'myuni', category: 'fees', title: 'Fee due', body: 'Tomorrow', once: 'fee:1' }), false, 'once');
+  assert.equal(n.sendFromAddon({ addonId: 'other', title: 'No category', body: '', once: 'fee:1' }), true, 'once keys are per addon');
+  client.config.notifier.enabled = false;
+  assert.equal(n.sendFromAddon({ addonId: 'myuni', category: 'fees', title: 'Alerts off', body: '' }), false);
+  assert.deepEqual(shown.map((s) => s[0]), ['Fee due', 'No category']);
+  n.updateSettings({ addon_categories: { 'myuni:grades': true } });
+  assert.deepEqual(client.config.notifier.addon_categories, { 'myuni:attendance': false, 'myuni:grades': true });
+  fs.rmSync(tmp, { recursive: true, force: true });
 });

@@ -269,7 +269,12 @@
     if ($('set-notif-enabled')) $('set-notif-enabled').checked = nCfg.enabled !== false;
     if ($('set-notif-cat-tasks')) $('set-notif-cat-tasks').checked = nCats.tasks !== false;
     if ($('set-notif-cat-classes')) $('set-notif-cat-classes').checked = nCats.classes !== false;
-    if ($('set-notif-cat-attendance')) $('set-notif-cat-attendance').checked = nCats.attendance !== false;
+    // Alert types addons add (manifest `notifications`, drawn by core/addons.js) sit in the same grid.
+    const addonCats = nCfg.addon_categories || {};
+    document.querySelectorAll('[data-notif-addon-cat]').forEach((input) => {
+      const chosen = addonCats[input.dataset.notifAddonCat];
+      input.checked = typeof chosen === 'boolean' ? chosen : input.dataset.default !== 'false';
+    });
     if ($('set-notif-cat-assignments')) $('set-notif-cat-assignments').checked = Boolean(nCats.assignments);
     if ($('set-notif-cat-quizzes')) $('set-notif-cat-quizzes').checked = Boolean(nCats.quizzes);
     if ($('set-notif-class-lead')) $('set-notif-class-lead').value = String(Number(nCfg.class_lead_minutes || 15));
@@ -791,10 +796,12 @@
       categories: {
         tasks: $('set-notif-cat-tasks')?.checked !== false,
         classes: $('set-notif-cat-classes')?.checked !== false,
-        attendance: $('set-notif-cat-attendance')?.checked !== false,
         assignments: Boolean($('set-notif-cat-assignments')?.checked),
         quizzes: Boolean($('set-notif-cat-quizzes')?.checked),
       },
+      addon_categories: Object.fromEntries(
+        [...document.querySelectorAll('[data-notif-addon-cat]')].map((input) => [input.dataset.notifAddonCat, Boolean(input.checked)])
+      ),
     };
     const res = polykit?.notifier?.saveSettings
       ? await polykit.notifier.saveSettings(payload).catch(() => null)
@@ -808,8 +815,12 @@
   }
 
   $('btn-set-notif-save')?.addEventListener('click', () => saveNotificationSettings('Push notification preferences saved'));
-  ['set-notif-enabled', 'set-notif-cat-tasks', 'set-notif-cat-classes', 'set-notif-cat-attendance', 'set-notif-cat-assignments', 'set-notif-cat-quizzes', 'set-notif-class-lead'].forEach((id) => {
+  ['set-notif-enabled', 'set-notif-cat-tasks', 'set-notif-cat-classes', 'set-notif-cat-assignments', 'set-notif-cat-quizzes', 'set-notif-class-lead'].forEach((id) => {
     $(id)?.addEventListener('change', () => saveNotificationSettings('Notification preference saved'));
+  });
+  // Addon alert types are added after Settings starts, so their switches are listened to here.
+  document.querySelector('.notif-cat-grid')?.addEventListener('change', (e) => {
+    if (e.target?.matches?.('[data-notif-addon-cat]')) saveNotificationSettings('Notification preference saved');
   });
 
   $('btn-set-fsrs-reset')?.addEventListener('click', async () => {

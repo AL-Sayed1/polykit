@@ -19,4 +19,7 @@ PolyKitAddons.register('hooks-demo', (api) => {
   api.calendar.addLayer({ id: 'exams', label: 'Demo exams', color: '#3fb6a8',
     items: (start, end) => [{ title: 'Demo exam', start: new Date((start.getTime() + end.getTime()) / 2) }] });
   api.tasks.addAction({ id: 'portal', label: 'To portal', run: (task) => window.__hooksDemo.taskRuns.push(task.title) });
+  api.widgets.addStat({ id: 'gpa', label: 'Demo GPA', value: () => '3.90' });
+  api.widgets.addStat({ id: 'classes', label: 'Demo classes', replaces: 'classes', value: () => '7' });
+  api.widgets.addUpNextAction({ id: 'open', label: 'Demo page', view: 'hooks-demo' });
 });

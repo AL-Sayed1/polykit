@@ -385,7 +385,7 @@
       ] },
       { id: 'notifications', title: 'Notifications', blocks: [
         ['p', 'Switch alerts on and press {ui:Send Test Alert} to check they reach you. Then choose what you hear about:'],
-        ['p', 'Tasks and exams, upcoming classes and attendance warnings are on from the start. Turn on **Moodle Assignment Deadlines** and **Moodle Quizzes Closing Soon** too if you want a nudge before Moodle work is due. You can also choose how early each alert comes.'],
+        ['p', 'Tasks and exams and upcoming classes are on from the start, and addons can add switches of their own here. Turn on **Moodle Assignment Deadlines** and **Moodle Quizzes Closing Soon** too if you want a nudge before Moodle work is due. You can also choose how early each alert comes.'],
         ['note', 'After changing a time, press {ui:Save Notification Settings}.'],
       ] },
       { id: 'study', title: 'Study', blocks: [

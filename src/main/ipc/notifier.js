@@ -15,6 +15,7 @@ function register(ctx) {
       class_lead_minutes: cfg.class_lead_minutes,
       task_lead_hours: cfg.task_lead_hours,
       categories: cfg.categories,
+      addon_categories: cfg.addon_categories,
     });
     if (updated.enabled && !notifier.timer && !notifier._initTimer) {
       notifier.start();
