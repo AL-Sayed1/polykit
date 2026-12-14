@@ -74,6 +74,27 @@ test('the installers register each type with its own name and icon', () => {
   }
 });
 
+test('the Windows installer writes the same file types, with icons it can find on disk', () => {
+  // PolyKit's Windows setup is its own program (build/win-installer), not electron-builder's NSIS, so
+  // fileAssociations alone never reach Explorer: FileTypes.cs has to list them too.
+  const src = (name) => fs.readFileSync(path.join(__dirname, '../../build/win-installer/src', name), 'utf8');
+  const fileTypes = src('FileTypes.cs');
+  for (const a of pkg.build.fileAssociations) {
+    const line = `new PolyKitFileType(".${a.ext}", "${a.name}", "${a.description}", "${a.mimeType}", "${path.basename(a.icon)}.ico")`;
+    assert.ok(fileTypes.includes(line), `FileTypes.cs lists .${a.ext} as ${a.name}`);
+  }
+  const extra = pkg.build.win.extraResources || [];
+  assert.ok(
+    extra.some((r) => r.from === 'assets/filetypes' && r.to === 'filetypes' && (r.filter || []).includes('*.ico')),
+    'the .ico files are copied to resources\\filetypes, where Explorer can read them',
+  );
+  assert.match(fileTypes, /"resources", "filetypes"/);
+  const engine = src('InstallEngine.cs');
+  assert.match(engine, /RegisterFileTypes\(installDir, systemWide\)/, 'install registers them');
+  assert.match(engine, /UnregisterFileTypes\(systemWide\)/, 'uninstall takes them out');
+  assert.match(engine, /RemoveOldInstallEntries\(installDir, systemWide\)/, 'old "PolyKit 2.0.0" entries go');
+});
+
 test('on Linux, the file types, icons and a hidden launcher go into the user data folder once per version', async () => {
   const { registerLinuxFileTypes } = require('../../src/main/linuxFileTypes');
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-xdg-'));

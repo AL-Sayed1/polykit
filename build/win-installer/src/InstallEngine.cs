@@ -219,7 +219,11 @@ namespace PolyKitInstaller
                         TrySetShortcutAppUserModelId(smLnk, APP_USER_MODEL_ID);
                     }
 
+                    report(96, "Registering PolyKit files with Explorer...");
+                    RegisterFileTypes(installDir, systemWide);
+
                     report(97, "Registering with Windows Installed Apps...");
+                    RemoveOldInstallEntries(installDir, systemWide);
                     long totalBytes = ComputeDirectorySize(installDir);
                     int sizeKb = (int)Math.Max(1024, totalBytes / 1024);
                     RegistryKey regRoot = systemWide ? Registry.LocalMachine : Registry.CurrentUser;
@@ -254,7 +258,7 @@ namespace PolyKitInstaller
             }
         }
 
-        public static void PerformUninstallCore(string installDir, bool systemWide, ProgressCallback report)
+        public static void PerformUninstallCore(string installDir, bool systemWide, bool removeUserData, ProgressCallback report)
         {
             report(10, "Closing running PolyKit processes...");
             KillRunningPolyKit();
@@ -287,6 +291,8 @@ namespace PolyKitInstaller
             }
 
             report(50, "Removing Windows registry entry...");
+            UnregisterFileTypes(systemWide);
+            RemoveOldInstallEntries(installDir, systemWide);
             try
             {
                 if (systemWide)
@@ -331,11 +337,22 @@ namespace PolyKitInstaller
                 }
             }
 
+            if (removeUserData)
+            {
+                report(88, "Deleting your PolyKit data...");
+                RemoveUserData();
+            }
+
             report(95, "Scheduling uninstaller cleanup...");
             ScheduleSelfDelete(installDir);
             report(100, "PolyKit has been removed.");
         }
 
+        // The uninstaller runs from the install folder, and while it is open Windows keeps it and the
+        // d3dcompiler_47.dll that its window loads from that folder locked, so neither can go yet. A hidden
+        // PowerShell waits until nothing runs from the folder any more (the uninstaller, or its elevated
+        // copy, closing), then removes the whole folder. Only cmd's old timed delete is left if PowerShell
+        // can't start.
         private static void ScheduleSelfDelete(string installDir)
         {
             try
@@ -345,15 +362,79 @@ namespace PolyKitInstaller
                 {
                     return;
                 }
+                string dir = installDir.TrimEnd('\\');
+                string quoted = "'" + dir.Replace("'", "''") + "'";
+                string script =
+                    "$d = " + quoted + "; $n = 0; " +
+                    "while ($n -lt 3600 -and (Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith($d + '\\', [StringComparison]::OrdinalIgnoreCase) })) { Start-Sleep -Seconds 1; $n++ }; " +
+                    "Start-Sleep -Milliseconds 500; " +
+                    "Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue";
+                string encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
+
+                ProcessStartInfo psi = new ProcessStartInfo();
+                psi.FileName = "powershell.exe";
+                psi.Arguments = "-NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -EncodedCommand " + encoded;
+                psi.WorkingDirectory = System.IO.Path.GetTempPath();
+                psi.WindowStyle = ProcessWindowStyle.Hidden;
+                psi.CreateNoWindow = true;
+                psi.UseShellExecute = false;
+                Process.Start(psi);
+            }
+            catch
+            {
+                ScheduleSelfDeleteWithCmd(installDir);
+            }
+        }
+
+        private static void ScheduleSelfDeleteWithCmd(string installDir)
+        {
+            try
+            {
+                string selfPath = Assembly.GetExecutingAssembly().Location;
                 ProcessStartInfo psi = new ProcessStartInfo();
                 psi.FileName = "cmd.exe";
                 psi.Arguments = string.Format("/c ping 127.0.0.1 -n 3 > nul & del /f /q \"{0}\" & rmdir /s /q \"{1}\"", selfPath, installDir);
+                psi.WorkingDirectory = System.IO.Path.GetTempPath();
                 psi.WindowStyle = ProcessWindowStyle.Hidden;
                 psi.CreateNoWindow = true;
                 psi.UseShellExecute = false;
                 Process.Start(psi);
             }
             catch { }
+        }
+
+        // The app keeps everything (settings, notes, decks, downloads, its Chromium cache) in
+        // %APPDATA%\PolyKit. Only that one folder goes, and only when the person ticked the box.
+        private static void RemoveUserData()
+        {
+            try
+            {
+                string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+                if (string.IsNullOrEmpty(appData)) return;
+                string dataDir = System.IO.Path.Combine(appData, "PolyKit");
+                DeleteTreeBestEffort(dataDir);
+            }
+            catch { }
+        }
+
+        // Deletes what it can, file by file, so one locked or read-only file doesn't keep the rest.
+        private static void DeleteTreeBestEffort(string dir)
+        {
+            if (!Directory.Exists(dir)) return;
+            try
+            {
+                foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                {
+                    try
+                    {
+                        File.SetAttributes(f, FileAttributes.Normal);
+                        File.Delete(f);
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+            try { Directory.Delete(dir, true); } catch { }
         }
 
         private static long ComputeDirectorySize(string dir)

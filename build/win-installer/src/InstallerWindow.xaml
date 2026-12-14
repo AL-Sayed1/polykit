@@ -383,11 +383,12 @@
               <TextBlock Text="UNINSTALLER" FontFamily="Segoe UI Bold" FontSize="10" Foreground="#F08B7E" />
             </Border>
             <TextBlock Text="Uninstall PolyKit?" FontFamily="Segoe UI Bold" FontSize="22" Foreground="#FAF6F0" />
-            <TextBlock Text="This removes the PolyKit desktop app and Windows shortcuts from:" FontFamily="Segoe UI" FontSize="12.5" Foreground="#BEB1A4" TextWrapping="Wrap" Margin="0,6,0,10" />
+            <TextBlock Text="This removes the PolyKit app, its shortcuts and its file types from:" FontFamily="Segoe UI" FontSize="12.5" Foreground="#BEB1A4" TextWrapping="Wrap" Margin="0,6,0,10" />
             <Border Background="#100E0C" BorderBrush="#2E2620" BorderThickness="1" CornerRadius="9" Padding="11,8" Margin="0,0,0,12">
               <TextBlock x:Name="UninstallPathText" Text="C:\Users\Student\AppData\Local\Programs\PolyKit" FontFamily="Consolas" FontSize="11.5" Foreground="#E4DBD0" TextTrimming="CharacterEllipsis" />
             </Border>
-            <TextBlock Text="Your user settings and local caches stay untouched in your Windows AppData profile." FontFamily="Segoe UI" FontSize="11.5" Foreground="#9A8D81" TextWrapping="Wrap" Margin="0,0,0,18" />
+            <CheckBox x:Name="ChkRemoveData" Style="{StaticResource DarkCheckBox}" Content="Also delete my PolyKit data" IsChecked="False" Margin="0,0,0,4" />
+            <TextBlock Text="Your notes, decks, settings and sign-in stay on this PC unless you tick this, so a later install picks up where you left off." FontFamily="Segoe UI" FontSize="11.5" Foreground="#9A8D81" TextWrapping="Wrap" Margin="0,0,0,18" />
 
             <StackPanel x:Name="UninstallProgressBox" Visibility="Collapsed" Margin="0,0,0,14">
               <TextBlock x:Name="UninstallStatusText" Text="Removing PolyKit..." FontFamily="Segoe UI" FontSize="12" Foreground="#C9B9AB" Margin="0,0,0,6" />

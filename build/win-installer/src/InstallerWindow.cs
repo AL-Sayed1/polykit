@@ -85,6 +85,7 @@ namespace PolyKitInstaller
         private Border _uninstallProgressFill;
         private TextBlock _uninstallStatusText;
         private Button _btnUninstallFinish;
+        private CheckBox _chkRemoveData;
 
         private bool _systemWide = false;
         private string _installedPath;
@@ -191,7 +192,7 @@ namespace PolyKitInstaller
             }
             else if (_opts.ElevatedUninstall)
             {
-                StartUninstallWorker(true);
+                StartUninstallWorker(true, _opts.RemoveUserData);
             }
         }
 
@@ -311,6 +312,7 @@ namespace PolyKitInstaller
             _uninstallProgressFill = (Border)_rootCard.FindName("UninstallProgressFill");
             _uninstallStatusText = (TextBlock)_rootCard.FindName("UninstallStatusText");
             _btnUninstallFinish = (Button)_rootCard.FindName("BtnUninstallFinish");
+            _chkRemoveData = (CheckBox)_rootCard.FindName("ChkRemoveData");
         }
 
         private void SetScope(bool systemWide, bool preserveCustomPath)
@@ -584,19 +586,22 @@ namespace PolyKitInstaller
         private void BeginUninstall()
         {
             bool systemWide = Program.DetectSystemWideInstall(_installedPath);
+            bool removeData = _opts.RemoveUserData || (_chkRemoveData != null && _chkRemoveData.IsChecked == true);
             if (systemWide && !Program.IsRunningAsAdmin())
             {
                 string elevatedArgs = string.Format("--uninstall --elevated-uninstall --dir \"{0}\"", _installedPath.TrimEnd('\\'));
+                if (removeData) elevatedArgs += " --remove-data";
                 TryElevateAndRelaunch(elevatedArgs);
                 return;
             }
 
-            StartUninstallWorker(systemWide);
+            StartUninstallWorker(systemWide, removeData);
         }
 
-        private void StartUninstallWorker(bool systemWide)
+        private void StartUninstallWorker(bool systemWide, bool removeData)
         {
             _isBusy = true;
+            if (_chkRemoveData != null) _chkRemoveData.IsEnabled = false;
             _btnClose.IsEnabled = false;
             StackPanel row = (StackPanel)_rootCard.FindName("UninstallActionRow");
             row.Visibility = Visibility.Collapsed;
@@ -607,7 +612,7 @@ namespace PolyKitInstaller
             {
                 try
                 {
-                    Program.PerformUninstallCore(dir, systemWide, delegate(int pct, string msg)
+                    Program.PerformUninstallCore(dir, systemWide, removeData, delegate(int pct, string msg)
                     {
                         Dispatcher.BeginInvoke(new Action(delegate()
                         {

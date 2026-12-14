@@ -32,6 +32,7 @@ namespace PolyKitInstaller
         public bool SystemWide;
         public bool CreateDesktop = true;
         public bool CreateStartMenu = true;
+        public bool RemoveUserData;
         public string TargetDir;
         public string PreviewDir;
         public string SilentTestDir;
@@ -101,6 +102,10 @@ namespace PolyKitInstaller
                 {
                     opts.UninstallMode = true;
                 }
+                else if (string.Equals(a, "--remove-data", StringComparison.OrdinalIgnoreCase))
+                {
+                    opts.RemoveUserData = true;
+                }
                 else if (string.Equals(a, "--elevated-install", StringComparison.OrdinalIgnoreCase))
                 {
                     opts.ElevatedInstall = true;
@@ -135,6 +140,17 @@ namespace PolyKitInstaller
                 {
                     opts.SilentTestDir = args[++i];
                 }
+            }
+            // The copy installed as "Uninstall PolyKit.exe" is only ever the uninstaller, whatever it is
+            // started with: an old Installed apps entry may start it with NSIS switches like /currentuser.
+            if (!opts.ElevatedInstall && string.IsNullOrEmpty(opts.PreviewDir) && string.IsNullOrEmpty(opts.SilentTestDir))
+            {
+                try
+                {
+                    string self = System.IO.Path.GetFileName(Assembly.GetExecutingAssembly().Location);
+                    if (string.Equals(self, "Uninstall PolyKit.exe", StringComparison.OrdinalIgnoreCase)) opts.UninstallMode = true;
+                }
+                catch { }
             }
             return opts;
         }
