@@ -87,6 +87,7 @@ function getDefaultConfig() {
     close_to_tray: true,
     arcade_fullscreen: true,
     auto_update: true,
+    pdf_credit: true,
     moodle: {
       base_url: DEFAULT_MOODLE_URL,
       token: '',
@@ -452,6 +453,7 @@ function normalizeRawConfig(raw = {}) {
   const arcadeFullscreen =
     src.arcade_fullscreen !== undefined ? Boolean(src.arcade_fullscreen) : Boolean(def.arcade_fullscreen);
   const autoUpdate = src.auto_update !== undefined ? Boolean(src.auto_update) : Boolean(def.auto_update);
+  const pdfCredit = src.pdf_credit !== undefined ? Boolean(src.pdf_credit) : Boolean(def.pdf_credit);
   const study = normalizeStudyConfig(src.study, def.study);
   const offlineVault = normalizeOfflineVaultConfig(src.offline_vault, def.offline_vault);
   const pomodoro = normalizePomodoroConfig(src.pomodoro, def.pomodoro);
@@ -462,6 +464,7 @@ function normalizeRawConfig(raw = {}) {
     close_to_tray: closeToTray,
     arcade_fullscreen: arcadeFullscreen,
     auto_update: autoUpdate,
+    pdf_credit: pdfCredit,
     moodle: {
       base_url: moodleBaseUrl || def.moodle.base_url,
       token: moodleToken,
@@ -570,6 +573,7 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
         close_to_tray: existingDisk.close_to_tray !== false,
         arcade_fullscreen: existingDisk.arcade_fullscreen !== false,
         auto_update: existingDisk.auto_update !== false,
+        pdf_credit: existingDisk.pdf_credit !== false,
         moodle: { ...existingDisk.moodle },
         addons: normalizeAddonsConfig(existingDisk.addons),
         notifier: {
@@ -645,6 +649,10 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
 
       if (incoming.arcade_fullscreen !== undefined) {
         next.arcade_fullscreen = Boolean(incoming.arcade_fullscreen);
+      }
+
+      if (incoming.pdf_credit !== undefined) {
+        next.pdf_credit = Boolean(incoming.pdf_credit);
       }
 
       if (incoming.auto_update !== undefined) {

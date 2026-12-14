@@ -147,7 +147,7 @@
   }
 
   root.PolyKitPrint = {
-    async render({ id = '', title = '', markdown = '', images = {}, cards = {}, embeds = {} } = {}) {
+    async render({ id = '', title = '', markdown = '', images = {}, cards = {}, embeds = {}, credit = false } = {}) {
       document.title = title;
       const body = render(markdown);
       transclude(body, embeds, [id]);
@@ -156,6 +156,7 @@
       pictures(body, images);
       const main = document.getElementById('pk-print');
       main.replaceChildren(make('h1', 'pk-print-title', title), body);
+      if (credit && root.PolyKitMadeWith) main.append(root.PolyKitMadeWith.creditElement(document));
       await Promise.all([...main.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
       await document.fonts.ready;
       return true;

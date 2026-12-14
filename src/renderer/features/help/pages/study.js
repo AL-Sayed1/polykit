@@ -233,7 +233,7 @@
       { id: 'share', title: 'Import, export and share', blocks: [
         ['table', ['Format', 'What you get'], [
           ['JSON file', 'A `.polydeck.json` file with every question and its pictures, saved to Downloads by default. It does not carry your review history, so whoever imports it starts fresh.'],
-          ['PDF document', 'A printable sheet of the questions, then an **Answer key** with explanations. Options are shuffled the same way every time, and maths written in LaTeX is typeset.'],
+          ['PDF document', 'A printable sheet of the questions, then an **Answer key** with explanations. Options are shuffled the same way every time, and maths written in LaTeX is typeset. It ends with a small Made with PolyKit line, which {ui:Credit PolyKit in PDFs} in {ui:Settings → General} turns off.'],
         ]],
         ['p', 'Use {ui:Import} under **Transfer** to add a deck from a `.polydeck.json` file. Exporting several decks asks where to save each one.'],
         ['tip', '{ui:Copy ID} copies the deck ID for an AI app connected to PolyKit. Its ▾ adds ready prompts, like **Prompt: flashcards from my notes** and **Prompt: exam-style MCQs**. See [[ai-mcp]].', 'Let your AI fill a deck'],

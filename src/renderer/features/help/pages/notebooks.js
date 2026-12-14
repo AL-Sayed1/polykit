@@ -263,6 +263,7 @@
           'Folded sections print open, and the hidden card tags are removed.',
           'Left out: attached materials, and pictures that are not in your notes folder.',
         ]],
+        ['tip', 'The last line of the PDF says it was made with PolyKit, so classmates you share it with can find the app. Turn it off with {ui:Credit PolyKit in PDFs} in {ui:Settings → General}.'],
       ] },
       { id: 'polynote', title: 'Move notebooks with .polynote', blocks: [
         ['p', 'A `.polynote` file is a whole page or notebook in one file: the pages, their pictures, their materials and the cards made from them. Use it to move notes to a new laptop or to share a notebook with a classmate.'],

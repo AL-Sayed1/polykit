@@ -198,6 +198,10 @@
     if ($('set-close-to-tray')) $('set-close-to-tray').checked = closeToTray;
     if ($('set-close-to-tray-label')) $('set-close-to-tray-label').textContent = closeToTray ? 'On' : 'Off';
 
+    const pdfCredit = settings?.pdf_credit !== false;
+    if ($('set-pdf-credit')) $('set-pdf-credit').checked = pdfCredit;
+    if ($('set-pdf-credit-label')) $('set-pdf-credit-label').textContent = pdfCredit ? 'On' : 'Off';
+
     const arcadeFs = settings?.arcade_fullscreen !== false;
     if ($('set-arcade-fullscreen')) $('set-arcade-fullscreen').checked = arcadeFs;
     if ($('set-arcade-fullscreen-label')) {
@@ -653,6 +657,14 @@
           : 'Closing the window will keep PolyKit running in the Windows tray'
         : 'Closing the window will exit PolyKit completely'
     );
+  });
+
+  $('set-pdf-credit')?.addEventListener('change', async (e) => {
+    const enabled = Boolean(e.target.checked);
+    if ($('set-pdf-credit-label')) $('set-pdf-credit-label').textContent = enabled ? 'On' : 'Off';
+    if (state.settings) state.settings.pdf_credit = enabled;
+    await polykit?.settings?.save?.({ pdf_credit: enabled }).catch(() => null);
+    toast(enabled ? 'PDFs you export will credit PolyKit' : 'PDFs you export will not mention PolyKit');
   });
 
   $('set-arcade-fullscreen')?.addEventListener('change', async (e) => {

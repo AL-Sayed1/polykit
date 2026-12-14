@@ -440,7 +440,7 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       const input = path.join(dir, 'note.json');
       const output = path.join(dir, 'note.pdf');
       const embeds = { embedded: { id: 'pg_inner', title: 'Embedword', markdown: 'Insideword\n\n![[Embedded]]' } };
-      fs.writeFileSync(input, JSON.stringify({ title: 'Titleword', markdown, images: {}, embeds, cards: { 'b-qqq111': { prompt: 'Promptword', answer: 'Answerword', options: [] } } }));
+      fs.writeFileSync(input, JSON.stringify({ title: 'Titleword', markdown, images: {}, embeds, cards: { 'b-qqq111': { prompt: 'Promptword', answer: 'Answerword', options: [] } }, credit: true }));
       const env = { ...process.env, POLYKIT_DATA_DIR: dir };
       delete env.ELECTRON_RUN_AS_NODE;
       const code = await new Promise((resolve, reject) => {
@@ -454,10 +454,15 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       const open = pdfjs.getDocument({ data: new Uint8Array(fs.readFileSync(output)), isEvalSupported: false });
       const doc = await open.promise;
       let text = '';
+      const links = [];
       for (let n = 1; n <= doc.numPages; n += 1) {
-        text += (await (await doc.getPage(n)).getTextContent()).items.map((item) => item.str).join(' ');
+        const page = await doc.getPage(n);
+        text += (await page.getTextContent()).items.map((item) => item.str).join(' ');
+        links.push(...(await page.getAnnotations()).map((a) => a.url).filter(Boolean));
       }
       await open.destroy();
+      assert.match(text.replace(/\s+/g, ' '), /Made with PolyKit\s*AL-Sayed1\/polykit/, 'the credit is printed');
+      assert.ok(links.includes('https://github.com/AL-Sayed1/polykit'), `the credit links to PolyKit (${links.join(', ')})`);
       for (const word of ['Titleword', 'Heading text', 'Calloutword', 'Cellword', 'Taskword', 'codeword', 'Clozeword', 'Promptword', 'Answerword', 'Remotealt', 'Embedword', 'Insideword', 'Embedded page: Nowhere', 'Embedded page: Embedded']) {
         assert.ok(text.replace(/\s+/g, ' ').includes(word), `${word} is in the PDF`);
       }
@@ -520,6 +525,7 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       }
       assert.doesNotMatch(pages.join(' '), /\$E|\\\(|\{\{/, 'math is typeset, not left as source');
       assert.ok(pictures >= 2, `pictures are drawn (${pictures})`);
+      assert.doesNotMatch(pages.join(' '), /Made with PolyKit/, 'no credit when it is turned off');
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

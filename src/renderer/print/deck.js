@@ -180,7 +180,7 @@
   }
 
   root.PolyKitPrint = {
-    async render({ deck = {}, media = {} } = {}) {
+    async render({ deck = {}, media = {}, credit = false } = {}) {
       const model = root.PolyKitDeckPrintModel.build(deck);
       document.title = model.title;
 
@@ -195,6 +195,7 @@
 
       const host = document.getElementById('pk-print');
       host.replaceChildren(header, ...model.questions.map((q) => question(q, media)), key);
+      if (credit && root.PolyKitMadeWith) host.append(root.PolyKitMadeWith.creditElement(document));
       renderMath(host);
       await document.fonts.ready;
       await Promise.all([...host.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));

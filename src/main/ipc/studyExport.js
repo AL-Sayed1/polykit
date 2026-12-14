@@ -43,7 +43,7 @@ function register(ctx) {
         filters: [{ name: 'PDF document', extensions: ['pdf'] }],
       });
       if (canceled || !filePath) return { success: false, canceled: true };
-      await fs.promises.writeFile(filePath, await renderPdf(printable));
+      await fs.promises.writeFile(filePath, await renderPdf({ ...printable, credit: store.loadConfig?.()?.pdf_credit !== false }));
       return { success: true, filePath };
     } catch (err) {
       return { success: false, message: err?.message || 'PDF export failed.' };

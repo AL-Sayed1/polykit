@@ -92,7 +92,7 @@ function register(ctx) {
 
   ipcMain.handle('notebook:exportPdf', answer(async ({ target }) => {
     const note = printable(ctx, target);
-    return save(note.title, 'pdf', 'PDF document', await renderPdf(note));
+    return save(note.title, 'pdf', 'PDF document', await renderPdf({ ...note, credit: ctx.store?.loadConfig?.()?.pdf_credit !== false }));
   }));
 
   ipcMain.handle('notebook:exportBundle', answer(async ({ id }) => {
