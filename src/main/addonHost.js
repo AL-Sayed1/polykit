@@ -1,0 +1,876 @@
+'use strict';
+
+// Addon host (main process).
+//
+// Addons are single .pkaddon files (src/services/addonPackage.js). Installing one from Settings only
+// *stages* it; PolyKit unpacks staged addons into <userData>/addons/<id>/ the next time it starts,
+// before any window opens. Removing works the same way. An addon can bring:
+//   • main  — a Node module run in the main process: `activate(api)` / optional `deactivate()`
+//   • renderer.scripts / renderer.styles — loaded into the app page after boot, served from
+//     polykit-addon://<id>/<path> (see addonProtocol below and src/renderer/core/addons.js)
+//   • mcp   — a module that adds tools to PolyKit's MCP server: `register({ server, z, ctx, addon })`
+// Addons run with the same rights as PolyKit itself, so the Settings page tells the user to install
+// only addons they trust. Set POLYKIT_ADDONS=off to start without loading any addon.
+const fs = require('fs');
+const path = require('path');
+const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, satisfiesPolykitVersion } = require('../services/addonPackage');
+const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
+
+const { ADDON_PRIVILEGE } = require('./assetProtocol');
+const { registerFirstQuestionParser } = require('../services/moodle/questionParsers');
+const shortcutRegistry = require('../shared/shortcuts');
+const { createDataProviders } = require('../services/moodle/dataProviders');
+const { createTodoStore } = require('../services/todoStore');
+
+const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', 'priority', 'cardCount', 'dueCount', 'newCount', 'learningCount', 'masteredCount', 'typeCounts', 'createdAt', 'updatedAt'];
+const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
+
+function deckStoreFor(getUserDataDir) {
+  const { StudyDeckStore } = require('../services/studyDeckStore');
+  return new StudyDeckStore({ dataDir: getUserDataDir() });
+}
+
+/** Read-only summaries of the person's Study Hub decks (study_decks.json), for an addon's main or MCP module. */
+function readDecks(getUserDataDir) {
+  try {
+    const list = deckStoreFor(getUserDataDir).listDecks();
+    return (Array.isArray(list) ? list : []).map((d) => JSON.parse(JSON.stringify(Object.fromEntries(DECK_SUMMARY_KEYS.map((k) => [k, d[k]])))));
+  } catch {
+    return [];
+  }
+}
+
+/** One deck with its cards (scheduling data left out), or null. */
+function readDeck(getUserDataDir, deckId) {
+  try {
+    const d = deckStoreFor(getUserDataDir).getDeck(String(deckId || ''));
+    if (!d) return null;
+    const cards = (d.cards || []).map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !CARD_DROP_KEYS.has(k))));
+    return JSON.parse(JSON.stringify({ id: d.id, title: d.title, courseCode: d.courseCode || 'GENERAL', description: d.description || '', tags: d.tags || [], priority: d.priority, cards }));
+  } catch {
+    return null;
+  }
+}
+
+/** Read-only copies of the person's tasks (todos.json), for an addon's main or MCP module. */
+function readTasks(getUserDataDir) {
+  try {
+    const list = createTodoStore({ configStore: { getUserDataDir } }).listTodos();
+    return JSON.parse(JSON.stringify(Array.isArray(list) ? list : []));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Folders linked for development by the addon skill's `pkaddon dev` (<userData>/addons/.dev.json:
+ * { links: [{ dir }] }). A linked folder is loaded in place of an installed addon with the same id, so its
+ * author can edit files and see the change without packing and installing each time.
+ */
+function readDevLinks(addonsDir) {
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(addonsDir, '.dev.json'), 'utf8'));
+    const links = Array.isArray(raw?.links) ? raw.links : [];
+    return links
+      .map((l) => String(l?.dir || ''))
+      .filter((dir) => path.isAbsolute(dir) && fs.existsSync(path.join(dir, 'addon.json')));
+  } catch {
+    return [];
+  }
+}
+
+/** "<addon id>:<name>": the id of a question type an addon adds (see Help → Addons). */
+function questionTypeId(addonId, name) {
+  const n = String(name || '').trim();
+  if (!/^[a-z][a-z0-9-]{0,39}$/.test(n)) throw new Error('A question type name must be lower-case letters, digits and dashes');
+  return `${addonId}:${n}`;
+}
+
+const ADDON_SCHEME = ADDON_PRIVILEGE.scheme;
+
+const NAME_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
+const MIME = {
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+};
+
+function readJson(file, fallback) {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function createAddonHost({
+  store,
+  appVersion = '0.0.0',
+  electron = {},
+  moodleClient = null,
+  downloadManager = null,
+  campusData = null,
+  notify = null,
+  getMainWindow = () => null,
+  relaunch = null,
+  log = null,
+  env = process.env,
+  onMenuChanged = null,
+} = {}) {
+  const addonsDir = path.join(store.getUserDataDir(), 'addons');
+  /** Every open PolyKit window (none outside Electron, e.g. in unit tests). */
+  const allWindows = () => electron?.BrowserWindow?.getAllWindows?.() || [];
+  const stagedDir = path.join(addonsDir, '.staged');
+  const pendingPath = path.join(addonsDir, '.pending.json');
+  const disabled = String(env.POLYKIT_ADDONS || '').toLowerCase() === 'off';
+
+  /** id → { manifest, dir, status, error, module, handlers } */
+  const entries = new Map();
+  const menu = []; // { addonId, label, view?, url?, where }
+  const signOutHandlers = new Map(); // addon id → [fn] run by Clear All Credentials
+  let updates = null; // src/main/updates.js, set by main.js
+  const updateListeners = []; // { addonId, fn } until updates is set
+  const logLine = (level, ...args) => {
+    try {
+      log?.[level]?.('addons', ...args);
+    } catch {
+      // logging is best-effort
+    }
+  };
+
+  function readPending() {
+    const p = readJson(pendingPath, {});
+    return { remove: Array.isArray(p.remove) ? p.remove.filter((id) => ADDON_ID_RE.test(id)) : [] };
+  }
+  function writePending(p) {
+    fs.mkdirSync(addonsDir, { recursive: true });
+    fs.writeFileSync(pendingPath, JSON.stringify({ remove: [...new Set(p.remove)] }, null, 2));
+  }
+  function stagedFile(id) {
+    return path.join(stagedDir, `${id}.pkaddon`);
+  }
+
+  /** Runs before any window opens: unpacks staged addons and deletes the ones marked for removal. */
+  function applyPending() {
+    const results = [];
+    try {
+      const pending = readPending();
+      for (const id of pending.remove) {
+        fs.rmSync(path.join(addonsDir, id), { recursive: true, force: true });
+        fs.rmSync(stagedFile(id), { force: true });
+        results.push({ id, action: 'removed' });
+      }
+      if (pending.remove.length) writePending({ remove: [] });
+      if (fs.existsSync(stagedDir)) {
+        for (const name of fs.readdirSync(stagedDir)) {
+          if (!name.endsWith('.pkaddon')) continue;
+          const file = path.join(stagedDir, name);
+          try {
+            const pkg = parsePackage(fs.readFileSync(file), { appVersion });
+            extractPackage(pkg, path.join(addonsDir, pkg.manifest.id));
+            results.push({ id: pkg.manifest.id, action: 'installed' });
+          } catch (err) {
+            logLine('error', 'install failed', name, err?.message || err);
+            results.push({ id: name.replace(/\.pkaddon$/, ''), action: 'failed', error: err?.message || String(err) });
+          }
+          fs.rmSync(file, { force: true });
+        }
+      }
+    } catch (err) {
+      logLine('error', 'applyPending', err?.message || err);
+    }
+    return results;
+  }
+
+  function addonConfig(id) {
+    const cfg = store.loadConfig();
+    const raw = cfg.addons && cfg.addons[id] && typeof cfg.addons[id] === 'object' ? cfg.addons[id] : {};
+    return raw;
+  }
+  function saveAddonConfig(id, value) {
+    store.saveConfig({ addons: { [id]: value } });
+  }
+
+  function createApi(entry) {
+    const { manifest, dir } = entry;
+    const id = manifest.id;
+    const dataDir = path.join(store.getUserDataDir(), 'addon-data', id);
+    const prefix = `[${id}]`;
+    const api = {
+      id,
+      manifest: { ...manifest },
+      dir,
+      dataDir,
+      appVersion,
+      log: {
+        info: (...a) => logLine('info', prefix, ...a),
+        warn: (...a) => logLine('warn', prefix, ...a),
+        error: (...a) => logLine('error', prefix, ...a),
+      },
+      /** Renderer code calls these with `addon.invoke(name, ...args)`. */
+      ipc: {
+        handle(name, fn) {
+          if (!NAME_RE.test(String(name)) || typeof fn !== 'function') throw new Error(`ipc.handle(${name}): bad name or handler`);
+          entry.handlers.set(String(name), fn);
+        },
+      },
+      /** Sends an event to this addon's code in the app page and in PolyKit's other windows (`api.on(name, cb)`). */
+      emit(name, payload) {
+        const msg = { id, name: String(name), payload };
+        const main = getMainWindow();
+        const all = new Set([main, ...allWindows()]);
+        for (const win of all) {
+          if (win && !win.isDestroyed?.() && win.webContents && !win.webContents.isDestroyed?.()) win.webContents.send('addons:event', msg);
+        }
+      },
+      /** Plain JSON settings, kept in PolyKit's config under this addon's id. */
+      settings: {
+        get() {
+          const { secrets: _secrets, ...rest } = addonConfig(id);
+          return rest;
+        },
+        set(value) {
+          const cur = addonConfig(id);
+          const next = { ...(value && typeof value === 'object' ? value : {}), secrets: cur.secrets || {} };
+          saveAddonConfig(id, next);
+          return api.settings.get();
+        },
+      },
+      /**
+       * Runs when the person signs out of everything (Clear All Credentials in Settings → Storage & Data), after
+       * PolyKit has wiped this addon's secrets. Clear anything else you keep for a sign-in: a user name in settings,
+       * a cookie session, cached data from that account.
+       */
+      onSignOut(fn) {
+        if (typeof fn !== 'function') throw new Error('onSignOut needs a function');
+        if (!signOutHandlers.has(id)) signOutHandlers.set(id, []);
+        signOutHandlers.get(id).push(fn);
+      },
+      /**
+       * PolyKit's own update checks: status() is { status, current, latest, mode, ... } (see the guide),
+       * check() looks now, onStatus(fn) runs fn on every change and returns a function that stops it.
+       */
+      updates: {
+        status: () => updates?.status?.() || null,
+        check: () => (updates ? updates.check({ manual: true }) : Promise.resolve(null)),
+        onStatus(fn) {
+          if (typeof fn !== 'function') throw new Error('onStatus needs a function');
+          const safe = (snap) => {
+            if (entries.get(id)?.status === 'active') fn(snap);
+          };
+          if (updates) return updates.onStatus(safe);
+          const entry = { addonId: id, fn: safe, off: null };
+          updateListeners.push(entry);
+          return () => {
+            if (entry.off) return entry.off();
+            const at = updateListeners.indexOf(entry);
+            if (at >= 0) updateListeners.splice(at, 1);
+            return true;
+          };
+        },
+      },
+      /** The person's tasks, read-only copies (add buttons and change tasks from app scripts). */
+      tasks: {
+        list: () => readTasks(() => store.getUserDataDir()),
+      },
+      /** Small secrets (passwords, tokens), encrypted with the OS keychain when it is available. */
+      secrets: {
+        get(key) {
+          const v = addonConfig(id).secrets?.[String(key)];
+          return v ? decryptSecret(v, resolveSafeStorage()) : '';
+        },
+        set(key, value) {
+          const cur = addonConfig(id);
+          const secrets = { ...(cur.secrets || {}) };
+          if (value === null || value === undefined || value === '') delete secrets[String(key)];
+          else secrets[String(key)] = encryptSecret(String(value), resolveSafeStorage());
+          saveAddonConfig(id, { ...cur, secrets });
+        },
+        clear() {
+          const cur = addonConfig(id);
+          saveAddonConfig(id, { ...cur, secrets: {} });
+        },
+      },
+      /**
+       * The signed-in Moodle client PolyKit uses (same cache, token and request queue), plus helpers: siteUrl(),
+       * signedIn(), userId(), call(), upload(), download(), fileUrl(), and provide() to take over how a kind of data is
+       * fetched. Everything goes through whichever login method and data providers are active.
+       */
+      moodle: moodleFor(entry),
+      /** Saves a Moodle sign-in made by a custom login method (see "login providers" in the guide). */
+      async completeMoodleLogin({ baseUrl, token, userInfo = null } = {}) {
+        const url = String(baseUrl || '').trim().replace(/\/+$/, '');
+        if (!/^https:\/\//i.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url)) {
+          throw new Error('The Moodle address must start with https://');
+        }
+        if (!token || typeof token !== 'string') throw new Error('A Moodle web service token is required.');
+        store.saveConfig({ moodle: { base_url: url, token, user_info: userInfo } });
+        moodleClient?.reloadConfig?.();
+        moodleClient?.clearCache?.();
+        let info = userInfo;
+        try {
+          info = (await moodleClient?.getSiteInfo?.()) || userInfo;
+          if (info) store.saveConfig({ moodle: { user_info: info } });
+        } catch {
+          // keep the token; the renderer re-checks on reload
+        }
+        return { success: true, user_info: info };
+      },
+      /** Study Hub: question types made by this addon are named "<addon id>:<name>". */
+      study: {
+        typeId: (name) => questionTypeId(id, name),
+        /** The person's decks (summaries) and one deck with its cards, read-only. */
+        decks: () => readDecks(() => store.getUserDataDir()),
+        deck: (deckId) => readDeck(() => store.getUserDataDir(), deckId),
+        /**
+         * Turns a Moodle question of `qtype` (as Moodle names it, e.g. "ddwtos" or "myplugin") into a study card when
+         * PolyKit imports a quiz review. parser(ctx) returns a card ({ type, prompt, answerText, data, ... }) or null
+         * to let PolyKit handle it as usual. Runs before PolyKit's own parsing of that type. ctx has the question's HTML
+         * (rawHtml), its prompt (basePrompt, promptHtml), Moodle's feedback and right answer, and a cheerio `$`.
+         */
+        registerMoodleParser(qtype, parser) {
+          if (typeof parser !== 'function') throw new Error('study.registerMoodleParser needs a function');
+          registerFirstQuestionParser(String(qtype || '').trim().toLowerCase(), (ctx) => {
+            try {
+              return parser(ctx) || null;
+            } catch (err) {
+              logLine('warn', prefix, `Moodle parser for "${qtype}" failed: ${err?.message || err}`);
+              return null;
+            }
+          });
+        },
+      },
+      /** Timetable and campus data shared with Today, Calendar and the notifier. */
+      campusData: {
+        read: () => campusData?.readSnapshot?.() || null,
+        update: (section, data, meta) => Boolean(campusData?.updateSection?.(section, data, { ...(meta || {}), [`${section}Source`]: id })),
+        clear: (section) => Boolean(campusData?.updateSection?.(section, null)),
+      },
+      notify(title, body) {
+        try {
+          notify?.(String(title || manifest.name), String(body || ''));
+        } catch {
+          // ignore
+        }
+      },
+      /** Adds an item to the macOS menu bar menu ('tray'), the View menu ('view') or both. */
+      menu: {
+        add({ label, view = '', url = '', where = 'tray', after = '' } = {}) {
+          const item = { addonId: id, label: String(label || '').slice(0, 60), view: String(view || ''), url: String(url || ''), where };
+          if (/^[a-z][a-z0-9-]{0,40}$/.test(String(after || ''))) item.after = String(after);
+          if (!item.label || (!/^[a-z][a-z0-9-]{0,40}$/.test(item.view) && !/^https:\/\//i.test(item.url))) {
+            throw new Error('menu.add needs a label and a view id or an https:// link');
+          }
+          if (!item.view) item.view = undefined;
+          if (!item.url) item.url = undefined;
+          menu.push(item);
+          onMenuChanged?.();
+        },
+      },
+      /** Electron objects for addons that need their own sessions or windows (for example single sign-on). */
+      electron,
+      store: {
+        getUserDataDir: () => store.getUserDataDir(),
+      },
+    };
+    return api;
+  }
+
+  // One registry for every addon, so two addons cannot both take over the same data (src/services/moodle/dataProviders.js).
+  const dataProviders = moodleClient ? createDataProviders(moodleClient) : null;
+
+  function moodleFor(entry) {
+    if (!moodleClient) return null;
+    const id = entry.manifest.id;
+    const client = moodleClient;
+    const extras = {
+      siteUrl: () => String(client.baseUrl || ''),
+      signedIn: () => Boolean(client.token),
+      async userId() {
+        const info = await client.getSiteInfo();
+        return info?.userid ?? null;
+      },
+      /** A web service URL for a Moodle file the person can open (adds the token for this site's files). */
+      fileUrl: (url) => client.buildAuthedFileUrl(String(url || '')),
+      /** Uploads a file into a draft area. Returns Moodle's answer, with `itemid` (the draft id). */
+      upload: (filePath, { itemid = 0 } = {}) => client.uploadDraftFile(String(filePath || ''), Number(itemid) || 0),
+      /** Downloads a Moodle file to `destPath`. opts: { timeoutMs, onProgress(received, total), signal }. */
+      download: async (url, destPath, opts = {}) => {
+        // Through the download manager, so addon downloads share PolyKit's pace and back off with it.
+        if (!downloadManager) throw new Error('Downloads are not available right now.');
+        return downloadManager.downloadToPath(client, String(url || ''), String(destPath || ''), opts);
+      },
+      /**
+       * Takes over a web service function ('core_course_get_contents') or a client method ('getCourses', 'call').
+       * handler for a function: (params, next) => result. For a method: (next, ...args) => result.
+       * Returns a function that gives it back, or null when another addon already has it (a note then shows in
+       * Settings → Addons).
+       */
+      provide(name, handler) {
+        try {
+          return dataProviders.provide(id, String(name || ''), handler);
+        } catch (err) {
+          const msg = err?.message || String(err);
+          entry.notices = [...(entry.notices || []), msg];
+          logLine('warn', id, msg);
+          return null;
+        }
+      },
+      /** What every addon provides: [{ name, kind: 'function'|'method', addonId }]. */
+      providers: () => dataProviders.list(),
+    };
+    return new Proxy(client, {
+      get(target, prop) {
+        if (Object.prototype.hasOwnProperty.call(extras, prop)) return extras[prop];
+        const value = target[prop];
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+      set: () => false,
+    });
+  }
+
+  function loadAll() {
+    entries.clear();
+    if (!fs.existsSync(addonsDir)) return [];
+    for (const name of fs.readdirSync(addonsDir).sort()) {
+      if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
+      const dir = path.join(addonsDir, name);
+      if (!fs.statSync(dir).isDirectory()) continue;
+      const entry = { manifest: null, dir, status: 'error', error: '', module: null, handlers: new Map(), api: null };
+      try {
+        const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
+        if (manifest.id !== name) throw new Error('The addon folder does not match its id.');
+        entry.manifest = manifest;
+        if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
+          throw new Error(`Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
+        }
+        entry.status = disabled ? 'off' : 'active';
+      } catch (err) {
+        entry.error = err?.message || String(err);
+        entry.manifest = entry.manifest || { id: name, name, version: '', description: '', renderer: { scripts: [], styles: [] } };
+      }
+      entries.set(name, entry);
+    }
+    for (const dir of readDevLinks(addonsDir)) {
+      const entry = { manifest: null, dir, dev: true, status: 'error', error: '', module: null, handlers: new Map(), api: null };
+      let id = '';
+      try {
+        const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
+        id = manifest.id;
+        entry.manifest = manifest;
+        if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
+          throw new Error(`Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
+        }
+        entry.status = disabled ? 'off' : 'active';
+      } catch (err) {
+        entry.error = err?.message || String(err);
+        id = id || path.basename(dir).toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/^[^a-z]+/, '') || 'dev-addon';
+        entry.manifest = entry.manifest || { id, name: path.basename(dir), version: '', description: '', renderer: { scripts: [], styles: [] } };
+      }
+      if (ADDON_ID_RE.test(id)) entries.set(id, entry);
+    }
+    registerShortcuts();
+    return list();
+  }
+
+  // Running addons' shortcuts join the one shortcut list before the shortcut service starts (src/shared/shortcuts.js).
+  function registerShortcuts() {
+    const running = [...entries.values()].filter((e) => e.status === 'active').map((e) => ({
+      id: e.manifest.id,
+      name: e.manifest.name,
+      shortcuts: e.manifest.shortcuts || [],
+      shortcutDefaults: e.manifest.shortcutDefaults || {},
+    }));
+    for (const e of entries.values()) e.notices = [];
+    for (const problem of shortcutRegistry.setAddonActions(running)) {
+      const e = entries.get(problem.addonId);
+      if (e) e.notices.push(problem.message);
+    }
+    return running;
+  }
+
+  async function activateAll() {
+    for (const entry of entries.values()) {
+      if (entry.status !== 'active' || !entry.manifest.main) continue;
+      try {
+        const file = path.join(entry.dir, ...entry.manifest.main.split('/'));
+        const mod = require(file);
+        entry.module = mod;
+        entry.api = createApi(entry);
+        if (typeof mod.activate === 'function') await mod.activate(entry.api);
+      } catch (err) {
+        entry.status = 'error';
+        entry.error = `Could not start: ${err?.message || err}`;
+        logLine('error', entry.manifest.id, 'activate failed', err?.stack || err);
+      }
+    }
+  }
+
+  async function deactivateAll() {
+    for (const entry of entries.values()) {
+      try {
+        await entry.module?.deactivate?.();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  function list() {
+    const pending = readPending();
+    const staged = fs.existsSync(stagedDir) ? fs.readdirSync(stagedDir).filter((n) => n.endsWith('.pkaddon')) : [];
+    const out = [];
+    for (const entry of entries.values()) {
+      const m = entry.manifest;
+      out.push({
+        id: m.id,
+        name: m.name,
+        version: m.version,
+        description: m.description,
+        author: m.author || '',
+        homepage: m.homepage || '',
+        status: entry.status,
+        error: entry.error,
+        notices: (entry.notices || []).slice(),
+        provides: dataProviders ? dataProviders.list().filter((x) => x.addonId === m.id).map((x) => x.name) : [],
+        pendingRemoval: pending.remove.includes(m.id),
+        pendingUpdate: staged.includes(`${m.id}.pkaddon`),
+        dev: Boolean(entry.dev),
+        ...(entry.dev ? { dir: entry.dir } : {}),
+      });
+    }
+    for (const name of staged) {
+      const id = name.replace(/\.pkaddon$/, '');
+      if (entries.has(id)) continue;
+      let manifest = null;
+      try {
+        manifest = parsePackage(fs.readFileSync(path.join(stagedDir, name)), { appVersion }).manifest;
+      } catch {
+        // shown as a pending install without details
+      }
+      out.push({
+        id,
+        name: manifest?.name || id,
+        version: manifest?.version || '',
+        description: manifest?.description || '',
+        author: manifest?.author || '',
+        homepage: manifest?.homepage || '',
+        status: 'pending',
+        error: '',
+        pendingRemoval: false,
+        pendingUpdate: false,
+        pendingInstall: true,
+      });
+    }
+    return out;
+  }
+
+  /** Checks an uploaded .pkaddon and stages it for the next start. */
+  function stage(bytes) {
+    const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes || []);
+    const pkg = parsePackage(buf, { appVersion });
+    fs.mkdirSync(stagedDir, { recursive: true });
+    fs.writeFileSync(stagedFile(pkg.manifest.id), buf);
+    const pending = readPending();
+    if (pending.remove.includes(pkg.manifest.id)) writePending({ remove: pending.remove.filter((x) => x !== pkg.manifest.id) });
+    const existing = entries.get(pkg.manifest.id);
+    return {
+      success: true,
+      restartRequired: true,
+      update: Boolean(existing),
+      addon: { id: pkg.manifest.id, name: pkg.manifest.name, version: pkg.manifest.version, description: pkg.manifest.description },
+    };
+  }
+
+  function markRemove(id) {
+    if (!ADDON_ID_RE.test(String(id))) return { success: false, message: 'Unknown addon.' };
+    fs.rmSync(stagedFile(id), { force: true });
+    if (entries.has(id)) {
+      const pending = readPending();
+      pending.remove.push(id);
+      writePending(pending);
+    }
+    return { success: true, restartRequired: entries.has(id) };
+  }
+
+  function cancelRemove(id) {
+    const pending = readPending();
+    writePending({ remove: pending.remove.filter((x) => x !== id) });
+    return { success: true };
+  }
+
+  /**
+   * What each running addon brings to a page. No window name: the app page. 'kipPet' or 'kipPanel': that window's
+   * scripts and styles from the manifest's `windows` (only addons that bring something to it are listed).
+   */
+  function rendererAddons(windowName = '') {
+    const out = [];
+    for (const entry of entries.values()) {
+      if (entry.status !== 'active') continue;
+      const m = entry.manifest;
+      const url = (rel) => `${ADDON_SCHEME}://${m.id}/${rel.split('/').map(encodeURIComponent).join('/')}`;
+      if (windowName) {
+        const w = m.windows?.[windowName];
+        if (w && (w.scripts.length || w.styles.length)) out.push({ id: m.id, name: m.name, version: m.version, scripts: w.scripts.map(url), styles: w.styles.map(url) });
+        continue;
+      }
+      // Every running addon is listed, so the window's shortcut list matches this one even for an addon with no page files.
+      out.push({
+        id: m.id,
+        name: m.name,
+        version: m.version,
+        scripts: m.renderer.scripts.map(url),
+        styles: m.renderer.styles.map(url),
+        shortcuts: m.shortcuts || [],
+        shortcutDefaults: m.shortcutDefaults || {},
+      });
+    }
+    return out;
+  }
+
+  async function invoke(id, name, args) {
+    const entry = entries.get(String(id));
+    if (!entry || entry.status !== 'active') return { success: false, message: 'This addon is not running.' };
+    const fn = entry.handlers.get(String(name));
+    if (!fn) return { success: false, message: `The addon has no "${name}" action.` };
+    return fn(...(Array.isArray(args) ? args : []));
+  }
+
+  function registerIpc(ipcMain) {
+    ipcMain.handle('addons:list', () => ({ success: true, addons: list(), safeMode: disabled }));
+    ipcMain.handle('addons:install', (_e, bytes) => {
+      try {
+        return stage(bytes);
+      } catch (err) {
+        return { success: false, message: err?.message || String(err) };
+      }
+    });
+    ipcMain.handle('addons:remove', (_e, id) => markRemove(String(id || '')));
+    ipcMain.handle('addons:cancelRemove', (_e, id) => cancelRemove(String(id || '')));
+    ipcMain.handle('addons:restart', () => {
+      if (typeof relaunch === 'function') relaunch();
+      return { success: true };
+    });
+    ipcMain.handle('addons:renderer', (_e, windowName) => {
+      const name = ADDON_WINDOWS.includes(String(windowName || '')) ? String(windowName) : '';
+      return { success: true, addons: rendererAddons(name) };
+    });
+    ipcMain.handle('addons:invoke', async (_e, id, name, args) => {
+      try {
+        const res = await invoke(id, name, args);
+        return res === undefined ? null : res;
+      } catch (err) {
+        logLine('error', id, name, err?.message || err);
+        return { success: false, message: err?.message || String(err) };
+      }
+    });
+  }
+
+  /** polykit-addon://<id>/<path> → a file inside that active addon's folder. */
+  function resolveAddonUrl(rawUrl) {
+    let u;
+    try {
+      u = new URL(rawUrl);
+    } catch {
+      return null;
+    }
+    if (u.protocol !== `${ADDON_SCHEME}:`) return null;
+    const entry = entries.get(u.hostname);
+    if (!entry || entry.status !== 'active') return null;
+    let rel;
+    try {
+      rel = safeRelPath(decodeURIComponent(u.pathname.replace(/^\/+/, '')));
+    } catch {
+      return null;
+    }
+    if (!rel || rel === entry.manifest.main || rel === entry.manifest.mcp) return null;
+    const file = path.resolve(entry.dir, ...rel.split('/'));
+    if (!file.startsWith(path.resolve(entry.dir) + path.sep)) return null;
+    return file;
+  }
+
+  function handleProtocol(protocol) {
+    protocol?.handle?.(ADDON_SCHEME, async (request) => {
+      const deny = (status) => new Response('Not found', { status, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      const from = request.headers?.get?.('origin') || request.headers?.get?.('referer') || '';
+      if (/^https?:/i.test(from)) return deny(403);
+      const file = resolveAddonUrl(request.url);
+      const type = file && MIME[path.extname(file).toLowerCase()];
+      if (!type) return deny(404);
+      try {
+        const body = fs.readFileSync(file);
+        return new Response(body, {
+          status: 200,
+          headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' },
+        });
+      } catch {
+        return deny(404);
+      }
+    });
+  }
+
+  /** MCP modules of active addons (for the embedded and the stand-alone MCP server). */
+  /**
+   * `pkaddon dev` writes <userData>/addons/.dev-reload ({ id, kind }) after each saved change to a linked folder:
+   * 'renderer' reloads the app page, 'restart' restarts PolyKit (needed for main and MCP modules). A folder
+   * PolyKit has not loaded yet is only loaded after the person agrees.
+   */
+  function watchDev() {
+    let watcher = null;
+    let timer = null;
+    let lastAt = 0;
+    const reloadPath = path.join(addonsDir, '.dev-reload');
+    const act = async () => {
+      let req = null;
+      try {
+        req = JSON.parse(fs.readFileSync(reloadPath, 'utf8'));
+      } catch {
+        return;
+      }
+      if (!req || Number(req.at) <= lastAt) return;
+      lastAt = Number(req.at) || Date.now();
+      const entry = entries.get(String(req.id || ''));
+      const win = getMainWindow();
+      if (req.kind === 'unlink') {
+        // Back to the installed copy (if any) only when PolyKit had loaded the folder.
+        if (entry?.dev && typeof relaunch === 'function') relaunch();
+        return;
+      }
+      if (entry?.dev && req.kind === 'renderer' && win && !win.isDestroyed?.()) {
+        logLine('info', 'dev reload', entry.manifest.id);
+        win.webContents.reloadIgnoringCache();
+        return;
+      }
+      if (entry?.dev && typeof relaunch === 'function') {
+        logLine('info', 'dev restart', entry.manifest.id);
+        relaunch();
+        return;
+      }
+      // A new link (or a link to a folder that replaced an installed addon): ask first.
+      const dialog = electron?.dialog;
+      if (!dialog || typeof relaunch !== 'function') return;
+      const res = await dialog.showMessageBox(win && !win.isDestroyed?.() ? win : undefined, {
+        type: 'question',
+        buttons: ['Restart PolyKit', 'Not now'],
+        defaultId: 0,
+        cancelId: 1,
+        message: `Load the addon "${String(req.id || 'addon')}" from its folder?`,
+        detail: `pkaddon dev linked ${String(req.dir || 'a folder')} for development. PolyKit restarts to load it, then reloads by itself each time you save a change.`,
+      }).catch(() => ({ response: 1 }));
+      if (res.response === 0) relaunch();
+    };
+    try {
+      fs.mkdirSync(addonsDir, { recursive: true });
+      watcher = fs.watch(addonsDir, (_event, file) => {
+        if (file && String(file) !== '.dev-reload') return;
+        clearTimeout(timer);
+        timer = setTimeout(() => act().catch(() => {}), 150);
+      });
+      watcher.on('error', () => {});
+    } catch (err) {
+      logLine('warn', 'dev watch', err?.message || err);
+    }
+    return () => {
+      clearTimeout(timer);
+      watcher?.close();
+    };
+  }
+
+  function mcpModules() {
+    const out = [];
+    for (const entry of entries.values()) {
+      if (entry.status === 'active' && entry.manifest.mcp) {
+        out.push({ id: entry.manifest.id, name: entry.manifest.name, file: path.join(entry.dir, ...entry.manifest.mcp.split('/')) });
+      }
+    }
+    return out;
+  }
+
+  /** Settings → Clear All Credentials ('all') or one addon's sign-ins ('addon:<id>'): runs the addons' onSignOut. */
+  async function signedOut(target = 'all') {
+    const mode = String(target || 'all').toLowerCase();
+    for (const [addonId, fns] of signOutHandlers) {
+      if (entries.get(addonId)?.status !== 'active') continue;
+      if (mode !== 'all' && mode !== `addon:${addonId}`) continue;
+      for (const fn of fns) {
+        try {
+          await fn();
+        } catch (err) {
+          logLine('warn', `[addon:${addonId}]`, `onSignOut failed: ${err?.message || err}`);
+        }
+      }
+    }
+  }
+
+  function setUpdates(next) {
+    updates = next;
+    for (const entry of updateListeners.splice(0)) entry.off = updates.onStatus(entry.fn);
+  }
+
+  return {
+    addonsDir,
+    setUpdates,
+    disabled,
+    signedOut,
+    applyPending,
+    loadAll,
+    activateAll,
+    deactivateAll,
+    list,
+    stage,
+    markRemove,
+    cancelRemove,
+    rendererAddons,
+    invoke,
+    registerIpc,
+    resolveAddonUrl,
+    handleProtocol,
+    mcpModules,
+    watchDev,
+    menuItems: () => menu.filter((it) => entries.get(it.addonId)?.status === 'active').map((it) => ({ ...it })),
+    _entries: entries,
+  };
+}
+
+/** Reads active addons' MCP modules straight from disk (used by the stand-alone MCP server). */
+function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = process.env } = {}) {
+  if (String(env.POLYKIT_ADDONS || '').toLowerCase() === 'off') return [];
+  const dir = path.join(userDataDir, 'addons');
+  const out = [];
+  if (!fs.existsSync(dir)) return out;
+  for (const name of fs.readdirSync(dir).sort()) {
+    if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
+    try {
+      const manifest = normalizeManifest(readJson(path.join(dir, name, 'addon.json'), null));
+      if (manifest.id !== name || !manifest.mcp || !satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
+      out.push({ id: manifest.id, name: manifest.name, file: path.join(dir, name, ...manifest.mcp.split('/')) });
+    } catch {
+      // skip broken addons
+    }
+  }
+  for (const linked of readDevLinks(dir)) {
+    try {
+      const manifest = normalizeManifest(readJson(path.join(linked, 'addon.json'), null));
+      if (!manifest.mcp || !satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
+      const i = out.findIndex((m) => m.id === manifest.id);
+      if (i >= 0) out.splice(i, 1);
+      out.push({ id: manifest.id, name: manifest.name, file: path.join(linked, ...manifest.mcp.split('/')) });
+    } catch {
+      // skip broken links
+    }
+  }
+  return out;
+}
+
+module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, ADDON_SCHEME, ADDON_PRIVILEGE };

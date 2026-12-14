@@ -1,0 +1,425 @@
+/* ================================================================
+   Study Hub ribbon: flat section tabs over a fixed-height strip of
+   labelled command groups. Narrow windows fold groups into dropdowns.
+   ================================================================ */
+
+/* Study Hub is flush with the window, like the Moodle Hub. */
+body:not(.study-fullscreen) .workspace:has(> #view-study:not(.hidden)) {
+  padding: 0;
+}
+#view-study:not(.hidden) {
+  max-width: none;
+  gap: 0;
+}
+#study-section-overview {
+  width: 100%;
+  max-width: 1520px;
+  margin-inline: auto;
+  padding: 16px 22px 32px;
+}
+#study-section-practice {
+  width: 100%;
+}
+body.study-fullscreen .pk-ribbon {
+  display: none;
+}
+
+.pk-ribbon {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  flex: 0 0 auto;
+  min-width: 0;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+}
+
+@scope (.pk-ribbon) {
+  /* Tier 1: section tabs */
+  .pk-ribbon-tabs {
+    container: ribbontabs / inline-size;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 12px;
+    height: 36px;
+    padding: 0 14px;
+  }
+  .pk-study-tabs {
+    display: flex;
+    gap: 4px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pk-study-tabs button {
+    padding: 0 12px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+    white-space: nowrap;
+    font: inherit;
+    font-size: 12.5px;
+    /* One weight: a bolder active tab would nudge its neighbours. */
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pk-study-tabs button:hover {
+    color: var(--text-primary);
+  }
+  .pk-study-tabs button.active {
+    border-bottom-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .pk-ribbon-quick {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  /* Very narrow: all three tabs stay in view; undo and redo keep their shortcuts. */
+  @container ribbontabs (max-width: 320px) {
+    .pk-study-tabs button {
+      padding: 0 8px;
+    }
+    .pk-ribbon-quick {
+      display: none;
+    }
+  }
+
+  /* Tier 2: one row, always the same height */
+  .pk-ribbon-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    column-gap: 0;
+    height: 80px;
+    margin: 4px 12px 8px;
+    padding: 0 2px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    background: var(--bg-card-subtle);
+  }
+  .pk-ribbon-strip.is-scrolling {
+    height: 90px;
+    overflow: auto hidden;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  .pk-ribbon-strip.is-scrolling > .pk-group.is-collapsed > .pk-group-body {
+    position: fixed;
+    /* It is moved after being measured, so it must not glide. */
+    transition: none;
+  }
+  .pk-group {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 8px 2px;
+  }
+  .pk-group + .pk-group {
+    border-inline-start: 1px solid var(--border-hairline);
+  }
+  .pk-group-label {
+    height: 15px;
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    line-height: 15px;
+    white-space: nowrap;
+  }
+  .pk-group-body {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 58px;
+  }
+  .pk-group-toggle.pk-big {
+    display: none;
+  }
+
+  /* A folded group: the same controls, in a popover. */
+  .pk-group.is-collapsed > .pk-group-toggle.pk-big {
+    display: flex;
+  }
+  .pk-group.is-collapsed > .pk-group-label {
+    display: none;
+  }
+  .pk-group.is-collapsed > .pk-group-body {
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: var(--z-dropdown);
+    display: none;
+    width: max-content;
+    height: auto;
+    padding: 8px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-group.is-collapsed.is-open > .pk-group-body {
+    display: flex;
+  }
+  .pk-group.is-collapsed > .pk-group-body.align-end,
+  .pk-ribbon-pop.align-end {
+    inset-inline: auto 0;
+  }
+
+  /* Large buttons: icon over label */
+  .pk-big {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    min-width: 52px;
+    max-width: 78px;
+    height: 56px;
+    margin: 0;
+    padding: 7px 6px 2px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+  }
+  .pk-big:hover:not(:disabled) {
+    border-color: var(--border-hairline);
+    background: var(--bg-hover);
+  }
+  .pk-big:disabled,
+  .pk-tool:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .pk-ico {
+    font-size: 17px;
+    line-height: 20px;
+  }
+
+  /* Small stacked buttons */
+  .pk-rb-rows {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+  }
+  .pk-rb-row {
+    display: flex;
+    gap: 2px;
+  }
+  .pk-tool {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 5px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12px;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .pk-tool:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+  .pk-tool[aria-pressed='true'],
+  .pk-big[aria-pressed='true']:not(#nb-sidebar-toggle, #study-sidebar-toggle) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .pk-tool-bold {
+    font-weight: 800;
+  }
+  .pk-tool-italic {
+    font-style: italic;
+  }
+  .pk-tool-underline {
+    text-decoration: underline;
+  }
+  .pk-tool-strike {
+    text-decoration: line-through;
+  }
+  .pk-select,
+  .study-prio-select {
+    width: 134px;
+    height: 26px;
+    padding: 0 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+  }
+  .pk-select.pk-mode {
+    height: 30px;
+  }
+
+  /* Practice: the moved deck controls */
+  #study-single-deck-actions:not(.hidden) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    gap: 4px;
+    margin: 0;
+  }
+  #study-single-deck-actions .study-prio-select {
+    width: 152px;
+  }
+  #study-single-deck-actions .btn {
+    height: 26px;
+    padding-block: 0;
+    white-space: nowrap;
+  }
+
+  /* These keep their text as the accessible name; the strip shows an icon and a short label. */
+  .pk-big:is(#btn-study-add-card, #btn-study-import, #btn-study-export, #btn-study-exam-history, #btn-study-open-settings, #btn-study-fullscreen) {
+    width: 66px;
+    overflow: hidden;
+    font-size: 0;
+    white-space: normal;
+  }
+  :is(#btn-study-add-card, #btn-study-import, #btn-study-export, #btn-study-exam-history, #btn-study-open-settings, #btn-study-fullscreen)::before {
+    font-size: 17px;
+    line-height: 20px;
+  }
+  :is(#btn-study-add-card, #btn-study-import, #btn-study-export, #btn-study-exam-history, #btn-study-open-settings, #btn-study-fullscreen)::after {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+  #btn-study-add-card::before {
+    content: '＋';
+    color: var(--accent);
+  }
+  #btn-study-add-card::after {
+    content: 'Add Card';
+  }
+  #btn-study-import::before {
+    content: '⤓';
+  }
+  #btn-study-import::after {
+    content: 'Import';
+  }
+  #btn-study-export::before {
+    content: '⤒';
+  }
+  #btn-study-export::after {
+    content: 'Export';
+  }
+  #btn-study-exam-history::before {
+    content: '↺';
+  }
+  #btn-study-exam-history::after {
+    content: 'Past Attempts';
+  }
+  #btn-study-open-settings::before {
+    content: '⚙';
+  }
+  #btn-study-open-settings::after {
+    content: 'Settings';
+  }
+  #btn-study-fullscreen::before {
+    content: '⛶';
+  }
+  #btn-study-fullscreen::after {
+    content: 'Full Screen';
+  }
+
+  .pk-ribbon-menu {
+    position: relative;
+  }
+  /* Split button: the command, and a narrow ▾ joined to it. */
+  .pk-split {
+    display: flex;
+    align-items: stretch;
+  }
+  .pk-split-arrow {
+    width: 16px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0 7px 7px 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 10px;
+    cursor: pointer;
+  }
+  .pk-split-arrow:hover:not(:disabled) {
+    border-color: var(--border-hairline);
+    background: var(--bg-hover);
+  }
+  .pk-split-arrow:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .pk-split.is-open > .pk-ribbon-pop {
+    display: flex;
+  }
+  .pk-split > .pk-big {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .pk-ribbon-pop {
+    position: absolute;
+    top: calc(100% + 4px);
+    inset-inline-start: 0;
+    z-index: var(--z-dropdown);
+    display: none;
+    flex-direction: column;
+    min-width: 210px;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-ribbon-menu.is-open > .pk-ribbon-pop {
+    display: flex;
+  }
+  .pk-ribbon-pop-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .pk-ribbon-pop-group.hidden {
+    display: none;
+  }
+  .pk-ribbon-pop-group + .pk-ribbon-pop-group {
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border-hairline);
+  }
+  .pk-ribbon-pop-group .btn {
+    width: 100%;
+    margin: 0;
+    justify-content: flex-start;
+  }
+}
+
+/* The Practice header keeps only what filters the cards. */
+#view-study .study-header-controls {
+  justify-content: flex-start;
+}
+/* The deck filters take a row each when the sidebar cannot show both labels. */
+#view-study .study-sidebar-card :has(> #study-course-filter) {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+}
+#study-course-filter,
+#study-tag-filter {
+  min-width: 0;
+  padding-inline: 8px 4px;
+  font-size: 12px;
+}

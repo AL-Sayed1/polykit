@@ -1,0 +1,597 @@
+/* ================================================================
+   PolyKit Docs: live demos (features/help/showcase/*.js). The player
+   frame and controls, then the "kip-dragout" scene: a small desktop
+   drawn in CSS with PolyKit open on Today, and the real desktop Kip
+   (24-kip-pet.css) moving over it. No video files; every part is
+   drawn from the app's own pieces.
+   ================================================================ */
+
+/* ---------------------------------------------------------- the player */
+@scope (.pk-show) {
+  :scope {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--border-medium);
+    border-radius: 18px;
+    background: var(--bg-card-subtle);
+    box-shadow: var(--shadow-lg);
+    isolation: isolate;
+  }
+  .pk-show-viewport {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+  .pk-show-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    overflow: hidden;
+    transform-origin: 0 0;
+    pointer-events: none;
+    user-select: none;
+    transition: opacity 300ms ease-out;
+  }
+  /* Between loops: hold the last frame a moment, then fade out; frame 0 fades back in. */
+  :scope.is-looping .pk-show-stage {
+    opacity: 0;
+    transition: opacity 300ms ease-in 480ms;
+  }
+  .pk-show-controls {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    z-index: var(--z-raised);
+    display: flex;
+    gap: 6px;
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 180ms ease, transform 220ms var(--ease-spring);
+  }
+  :scope:hover .pk-show-controls,
+  :scope:focus-within .pk-show-controls,
+  :scope.is-paused .pk-show-controls {
+    opacity: 1;
+    transform: none;
+  }
+  .pk-show-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 1px solid color-mix(in srgb, var(--kip-card-fg) 18%, transparent);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--kip-card-pill-bg) 92%, transparent);
+    color: var(--kip-card-fg);
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+    transition: transform 160ms var(--ease-spring), background 150ms ease;
+  }
+  .pk-show-btn:hover {
+    background: var(--accent);
+    color: var(--accent-on);
+    transform: scale(1.06);
+  }
+  .pk-show-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------------------------------------------------------- kip-dragout */
+@scope (.pk-kd) to (.pk-kip-pet-root) {
+  :scope {
+    --kd-sky: color-mix(in srgb, var(--blue) 30%, var(--bg-app));
+    --kd-dusk: color-mix(in srgb, var(--accent) 34%, var(--bg-app));
+    --kd-glass: color-mix(in srgb, var(--bg-window) 78%, transparent);
+    font-family: var(--font-sans);
+  }
+  .pk-kd-world {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 70% 60% at 85% 100%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 70%),
+      radial-gradient(ellipse 60% 70% at 8% 0%, color-mix(in srgb, var(--ai) 30%, transparent), transparent 72%),
+      linear-gradient(160deg, var(--kd-sky) 0%, var(--bg-app) 52%, var(--kd-dusk) 100%);
+  }
+  /* soft hills, so the desktop reads as a wallpaper */
+  .pk-kd-wall {
+    position: absolute;
+    inset: auto -10% 0 -10%;
+    height: 46%;
+    background:
+      radial-gradient(ellipse 50% 70% at 30% 100%, color-mix(in srgb, var(--bg-app) 70%, var(--accent)), transparent 72%),
+      radial-gradient(ellipse 60% 80% at 78% 100%, color-mix(in srgb, var(--bg-app) 82%, var(--ai)), transparent 70%);
+    opacity: 0.85;
+  }
+
+  /* macOS menu bar / Windows taskbar */
+  .pk-kd-menubar {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    height: 22px;
+    padding: 0 12px;
+    background: color-mix(in srgb, var(--bg-window) 62%, transparent);
+    backdrop-filter: blur(10px);
+    color: var(--text-primary);
+    font-size: 10.5px;
+  }
+  .pk-kd-menubar b {
+    font-weight: 700;
+  }
+  .pk-kd-apple {
+    width: 10px;
+    height: 11px;
+    border-radius: 50% 50% 45% 45%;
+    background: var(--text-primary);
+  }
+  .pk-kd-menubar .pk-kd-clock {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+  }
+  .pk-kd-bar {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+  }
+  :scope[data-os="win"] .pk-kd-bar {
+    background: color-mix(in srgb, var(--bg-window) 80%, transparent);
+    border-top: 1px solid var(--border-hairline);
+    backdrop-filter: blur(12px);
+  }
+  :scope[data-os="mac"] .pk-kd-bar {
+    height: 46px;
+  }
+  .pk-kd-taskicons,
+  .pk-kd-dock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pk-kd-dock {
+    gap: 9px;
+    padding: 5px 9px;
+    border: 1px solid color-mix(in srgb, var(--text-primary) 14%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg-window) 55%, transparent);
+    backdrop-filter: blur(12px);
+  }
+  .pk-kd-taskicons i,
+  .pk-kd-dock i {
+    width: 18px;
+    height: 18px;
+    border-radius: 5px;
+    background: color-mix(in srgb, var(--text-primary) 22%, transparent);
+  }
+  .pk-kd-dock i {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+  }
+  .pk-kd-taskicons img {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    box-shadow: 0 2px 0 -1px var(--accent);
+  }
+  .pk-kd-dock img {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+  .pk-kd-bar > .pk-kd-clock {
+    position: absolute;
+    right: 12px;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* PolyKit's window, open on Today */
+  .pk-kd-window {
+    position: absolute;
+    overflow: hidden;
+    border: 1px solid var(--border-medium);
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    box-shadow: 0 22px 50px color-mix(in srgb, black 42%, transparent), 0 0 0 1px color-mix(in srgb, black 20%, transparent);
+  }
+  .pk-kd-titlebar {
+    position: absolute;
+    inset: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--bg-toolbar);
+  }
+  .pk-kd-titlebar i {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  .pk-kd-titlebar i + i {
+    background: var(--amber);
+  }
+  .pk-kd-titlebar i + i + i {
+    background: var(--green);
+  }
+  .pk-kd-wctl {
+    margin-left: auto;
+    color: var(--text-tertiary);
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .pk-kd-side {
+    position: absolute;
+    left: 0;
+    top: 26px;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 70px;
+    padding: 10px 9px;
+    border-right: 1px solid var(--border-hairline);
+    background: var(--bg-sidebar);
+  }
+  .pk-kd-brand {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 6px;
+  }
+  .pk-kd-brand img {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+  .pk-kd-brand span {
+    flex: 1;
+    height: 5px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text-primary) 38%, transparent);
+  }
+  .pk-kd-side i {
+    height: 9px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  }
+  .pk-kd-side i.is-on {
+    background: var(--accent-soft);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .pk-kd-main {
+    position: absolute;
+    left: 70px;
+    right: 0;
+    top: 26px;
+    bottom: 0;
+  }
+  .pk-kd-kicker {
+    position: absolute;
+    left: 16px;
+    top: 10px;
+    color: var(--text-tertiary);
+    font: 600 6.5px var(--font-mono);
+    letter-spacing: 0.12em;
+  }
+  .pk-kd-hello {
+    position: absolute;
+    left: 16px;
+    top: 20px;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .pk-kd-tiles {
+    position: absolute;
+    left: 16px;
+    top: 50px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 102px;
+  }
+  .pk-kd-tiles > div {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 8px 9px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-kd-tiles span {
+    color: var(--text-tertiary);
+    font: 600 6px var(--font-mono);
+    letter-spacing: 0.1em;
+  }
+  .pk-kd-tiles b {
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 17px;
+    line-height: 1;
+  }
+  .pk-kd-due {
+    display: inline-block;
+    transform-origin: 0 70%;
+    transition: transform 380ms var(--ease-spring), color 300ms ease;
+  }
+  .pk-kd-due.is-bumped {
+    color: var(--accent);
+    transform: scale(1.35);
+  }
+  .pk-kd-lines {
+    position: absolute;
+    left: 16px;
+    right: 20px;
+    top: 190px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-kd-lines i {
+    height: 6px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  }
+  .pk-kd-lines i:nth-child(1) { width: 72%; }
+  .pk-kd-lines i:nth-child(2) { width: 54%; }
+  .pk-kd-lines i:nth-child(3) { width: 63%; }
+
+  /* Kip's card: the real studio scene. While he is out only he is missing. */
+  .pk-kd-card {
+    position: absolute;
+    overflow: hidden;
+    border: 1px solid var(--kip-card-border);
+    border-radius: 10px;
+    background: var(--kip-card-bg);
+    box-shadow: var(--kip-card-shadow);
+    transition: box-shadow 260ms ease;
+  }
+  .pk-kd-card > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .pk-kd-card.is-kip-lifted .crt-chassis-group,
+  .pk-kd-card.is-kip-lifted .crt-kip-cast {
+    visibility: hidden;
+  }
+  .pk-kd-card.is-home-flash {
+    box-shadow: var(--kip-card-shadow), 0 0 0 2px var(--accent), 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  .pk-kd-out {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding-top: 4%;
+    opacity: 0;
+    transform: scale(0.94);
+    transition: opacity 220ms ease, transform 300ms var(--ease-spring);
+  }
+  .pk-kd-card.is-kip-out .pk-kd-out {
+    opacity: 1;
+    transform: none;
+  }
+  .pk-kd-out p {
+    margin: 0;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--kip-out-pill-bg);
+    color: var(--kip-out-pill-fg);
+    font-size: 7px;
+  }
+  .pk-kd-out > div {
+    display: flex;
+    gap: 4px;
+  }
+  .pk-kd-btn {
+    padding: 3px 7px;
+    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    border-radius: 999px;
+    background: var(--kip-out-menu-bg);
+    color: var(--kip-card-fg);
+    font-size: 6.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pk-kd-btn.is-primary {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--accent-on);
+  }
+
+  /* Desktop Kip: 24-kip-pet.css draws him; this places his 460 px window on the stage. */
+  .pk-kd-pet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 460px;
+    height: 460px;
+    transform-origin: 0 0;
+    opacity: 0;
+    will-change: transform;
+  }
+  .pk-kd-pet.is-on {
+    opacity: 1;
+  }
+
+  /* His speech bubble and his one-line task field hang above him. */
+  .pk-kd-bubble,
+  .pk-kd-input {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+  }
+  .pk-kd-bubble > span,
+  .pk-kd-input {
+    --pop: 0.7;
+  }
+  .pk-kd-bubble > span {
+    position: absolute;
+    left: 0;
+    bottom: 8px;
+    width: max-content;
+    max-width: 200px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 13px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    box-shadow: 0 6px 18px color-mix(in srgb, black 32%, transparent);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateX(-50%) scale(var(--pop));
+    transform-origin: var(--tail, 50%) 100%;
+    transition: opacity 140ms ease, transform 260ms var(--ease-spring);
+  }
+  .pk-kd-bubble > span::after {
+    content: '';
+    position: absolute;
+    left: var(--tail, 50%);
+    bottom: -5px;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border: solid var(--border-strong);
+    border-width: 0 1px 1px 0;
+    background: var(--bg-elevated);
+    transform: rotate(45deg);
+  }
+  .pk-kd-bubble.is-on > span {
+    --pop: 1;
+    opacity: 1;
+  }
+  .pk-kd-field {
+    position: absolute;
+    left: -112px;
+    bottom: 8px;
+    display: flex;
+    align-items: center;
+    width: 224px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--bg-elevated);
+    box-shadow: 0 6px 18px color-mix(in srgb, black 32%, transparent), 0 0 0 3px var(--accent-soft);
+    font-size: 12px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: scale(var(--pop));
+    transform-origin: 50% 100%;
+    transition: opacity 140ms ease, transform 260ms var(--ease-spring);
+  }
+  .pk-kd-input.is-on {
+    --pop: 1;
+  }
+  .pk-kd-input.is-on .pk-kd-field {
+    opacity: 1;
+  }
+  .pk-kd-typed {
+    overflow: hidden;
+    color: var(--text-primary);
+  }
+  .pk-kd-ph {
+    color: var(--text-tertiary);
+  }
+  .pk-kd-input.has-text .pk-kd-ph {
+    display: none;
+  }
+  .pk-kd-caret {
+    flex-shrink: 0;
+    width: 1.5px;
+    height: 15px;
+    margin: 0 1px;
+    background: var(--accent);
+  }
+  .pk-kd-input.is-blink .pk-kd-caret {
+    opacity: 0;
+  }
+
+  /* The pointer */
+  .pk-kd-cursor {
+    position: absolute;
+    left: -4px;
+    top: -2px;
+    width: 22px;
+    height: 22px;
+    transform-origin: 4px 2px;
+    will-change: transform;
+  }
+  .pk-kd-cursor svg {
+    position: relative;
+    display: block;
+    fill: var(--kip-card-fg);
+    stroke: color-mix(in srgb, black 85%, transparent);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px color-mix(in srgb, black 40%, transparent));
+  }
+  .pk-kd-ring {
+    position: absolute;
+    left: -10px;
+    top: -12px;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .pk-kd-cursor.is-click .pk-kd-ring {
+    animation: pk-kd-ring 360ms ease-out;
+  }
+}
+
+/* The petal Kip is about to press lights up, as under a real pointer. */
+.pk-kd .pk-kip-pet-root .pet-petals.is-open .petal.is-hot {
+  border-color: var(--accent);
+  transform: translate(var(--tx), var(--ty)) scale(1.1);
+  transition-delay: 0ms;
+}
+.pk-kd .pk-kip-pet-root .pet-petals.is-open .petal.is-pressed {
+  background: var(--accent-soft);
+  transform: translate(var(--tx), var(--ty)) scale(0.94);
+}
+
+@keyframes pk-kd-ring {
+  from { opacity: 0.9; transform: scale(0.3); }
+  to { opacity: 0; transform: scale(1.4); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-kd .pk-kd-out,
+  .pk-kd .pk-kd-due,
+  .pk-kd .pk-kd-bubble > span,
+  .pk-kd .pk-kd-field {
+    transition: none;
+  }
+}

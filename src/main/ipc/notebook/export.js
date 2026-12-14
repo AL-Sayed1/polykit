@@ -1,0 +1,130 @@
+'use strict';
+
+// PDF and .polynote export, and .polynote import. The user picks every path in a system dialog.
+const fs = require('fs');
+const path = require('path');
+const polynote = require('../../../services/notes/polynote');
+const noteRefs = require('../../../shared/noteRefs');
+const noteSections = require('../../../shared/noteSections');
+const { MIME_BY_EXT, IMAGE_EXTS } = require('../../../services/contentAddressedMedia');
+const { createNotePdf } = require('../../notePdf');
+const { createMaterialFiles } = require('./materials');
+const { check, createNotify } = require('./common');
+
+const MAX_FILE_BYTES = polynote.LIMITS.total + 10 * 1024 * 1024;
+const MAX_PRINT_EMBEDS = 20;
+const PRINT_EMBED_DEPTH = 2;
+
+const fileName = (title, ext) =>
+  `${String(title || '').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Note'}.${ext}`;
+
+/** The pages a note embeds, and theirs, by folded name: { id, title, markdown }. */
+function embeddedPages(notebookStore, markdown) {
+  const out = {};
+  let level = [markdown];
+  for (let depth = 0; depth < PRINT_EMBED_DEPTH; depth += 1) {
+    const next = [];
+    for (const line of level.flatMap((text) => noteRefs.visibleLines(text))) {
+      const title = noteSections.embedTarget(line);
+      const key = title && noteRefs.fold(title);
+      if (!key || out[key] || Object.keys(out).length >= MAX_PRINT_EMBEDS) continue;
+      const hit = notebookStore.findPage(title);
+      if (!hit) continue;
+      const page = notebookStore.readPage({ id: hit.id });
+      out[key] = { id: hit.id, title: hit.title, markdown: page.markdown };
+      next.push(page.markdown);
+    }
+    level = next;
+  }
+  return out;
+}
+
+/** What the print page needs for one page or journal day. */
+function printable({ notebookStore, studyDeckStore }, target) {
+  const date = target?.date === undefined ? null : check.date(target.date);
+  const id = date ? null : check.id(target?.pageId, 'pageId');
+  const note = date ? notebookStore.readJournal({ date }) : notebookStore.readPage({ id });
+  const markdown = note.markdown;
+  const embeds = embeddedPages(notebookStore, markdown);
+  const printed = [markdown, ...Object.values(embeds).map((e) => e.markdown)].join('\n');
+
+  const images = {};
+  for (const [, assetId, ext] of printed.matchAll(/\]\(assets\/([a-f0-9]{16,40}\.([a-z]+))/g)) {
+    const file = IMAGE_EXTS.includes(ext) && notebookStore.attachmentPath(assetId);
+    if (file) images[assetId] = `data:${MIME_BY_EXT[ext]};base64,${fs.readFileSync(file).toString('base64')}`;
+  }
+  const cards = {};
+  const sources = [date || id, ...Object.values(embeds).map((e) => e.id)];
+  for (const { blockId, card } of sources.flatMap((source) => studyDeckStore.notebookCardsForPage(source))) {
+    cards[blockId] = {
+      prompt: card.prompt,
+      answer: card.answerText || '',
+      options: (card.options || []).map((o) => (typeof o === 'string' ? o : o?.text || '')).filter(Boolean),
+    };
+  }
+  return { id: date || id, title: date || note.title, markdown, images, cards, embeds };
+}
+
+function register(ctx) {
+  const { ipcMain, dialog, BrowserWindow, notebookStore, studyDeckStore, notebookCardSync, getMainWindow } = ctx;
+  const renderPdf = createNotePdf({ BrowserWindow });
+  const materialFiles = createMaterialFiles(ctx);
+  const notify = createNotify(ctx);
+
+  const answer = (fn) => async (_event, payload) => {
+    try {
+      return { success: true, ...(await fn(payload || {})) };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  };
+
+  async function save(title, ext, label, data) {
+    const { canceled, filePath } = await dialog.showSaveDialog(getMainWindow(), {
+      title: `Export ${label}`,
+      defaultPath: fileName(title, ext),
+      filters: [{ name: label, extensions: [ext] }],
+    });
+    if (canceled || !filePath) return { canceled: true };
+    await fs.promises.writeFile(filePath, data);
+    return { filename: path.basename(filePath) };
+  }
+
+  ipcMain.handle('notebook:exportPdf', answer(async ({ target }) => {
+    const note = printable(ctx, target);
+    return save(note.title, 'pdf', 'PDF document', await renderPdf(note));
+  }));
+
+  ipcMain.handle('notebook:exportBundle', answer(async ({ id }) => {
+    const { buffer, title, ...summary } = await polynote.exportBundle({
+      notebookStore,
+      studyDeckStore,
+      id: check.id(id),
+      materialFile: materialFiles.localFile,
+    });
+    return { ...summary, ...(await save(title, 'polynote', 'PolyNotebooks bundle', buffer)) };
+  }));
+
+  ipcMain.handle('notebook:importBundle', answer(async ({ parentId }) => {
+    const parent = check.optionalId(parentId, 'parentId');
+    const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
+      title: 'Import a PolyNotebooks bundle',
+      properties: ['openFile'],
+      filters: [{ name: 'PolyNotebooks bundle', extensions: ['polynote'] }],
+    });
+    if (canceled || !filePaths?.length) return { canceled: true };
+    const stat = fs.statSync(filePaths[0]);
+    if (!stat.isFile() || stat.size > MAX_FILE_BYTES) throw new Error('This bundle is too large.');
+    const result = polynote.importBundle({
+      notebookStore,
+      studyDeckStore,
+      notebookCardSync,
+      buffer: fs.readFileSync(filePaths[0]),
+      parentId: parent,
+    });
+    notify({ kind: 'tree', id: result.id }, { created: result.cards });
+    return result;
+  }));
+}
+
+module.exports = { register, printable };

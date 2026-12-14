@@ -1,0 +1,150 @@
+/* ==========================================================================
+   SIDEBAR FOOTER ACTIONS, PHASE 1 WIDGETS & VISUAL HELP VIEW
+   ========================================================================== */
+.sidebar-footer-actions {
+  container-type: inline-size;
+  container-name: sidebarfooter;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.sidebar-footer-actions .footer-settings-btn {
+  margin-top: 0;
+  padding: 7px 8px;
+}
+
+.sidebar-footer-actions .footer-icon-btn {
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 6px 8px;
+  font-size: 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+  color: var(--text-secondary);
+}
+
+@container sidebarfooter (max-width: 196px) {
+  .sidebar-footer-actions .footer-icon-btn {
+    padding: 6px;
+    gap: 0;
+  }
+  .sidebar-footer-actions .footer-icon-btn .nav-label {
+    display: none;
+  }
+}
+
+.app-shell.sidebar-collapsed .sidebar-footer-actions .footer-icon-btn .nav-label {
+  display: none;
+}
+
+.sidebar-footer-actions .footer-icon-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  background: var(--bg-hover);
+}
+
+.sidebar-footer-actions .footer-icon-btn.active {
+  color: var(--accent);
+  border-color: rgba(224, 145, 50, 0.35);
+  background: var(--bg-active-row);
+}
+
+.sidebar-footer-actions .footer-icon-btn.active::before {
+  display: none;
+}
+
+.app-shell.sidebar-collapsed .sidebar-footer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.uni-tt-email-btn {
+  appearance: none;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+.uni-tt-email-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.uni-tt-block.uni-tt-friend {
+  border-left-style: dashed;
+  background: color-mix(in srgb, var(--ai) 12%, var(--bg-surface));
+  opacity: 0.9;
+}
+
+.friend-overlap-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+  font-size: 12px;
+}
+
+.update-item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+.update-item-row:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+.update-item-row + .update-item-row {
+  margin-top: 7px;
+}
+
+
+/* Update notice above the footer buttons (shown by features/settings/updates.js) */
+.sidebar-update-btn {
+  display: block;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--accent);
+  background: var(--bg-card-subtle);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-update-btn:hover { background: var(--bg-card); }
+.sidebar-update-btn[hidden],
+#btn-update-action[hidden],
+.pk-update-notes[hidden] { display: none; }
+.app-shell.sidebar-collapsed .sidebar-update-btn { font-size: 0; padding: 7px; }
+.app-shell.sidebar-collapsed .sidebar-update-btn::before { content: '↑'; font-size: 13px; }
+.pk-update-notes { margin-top: 6px; white-space: pre-line; max-height: 9em; overflow: auto; }

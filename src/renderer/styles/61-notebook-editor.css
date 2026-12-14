@@ -1,0 +1,464 @@
+/* ================================================================
+   PolyNotebooks block editor: document typography, math, callouts and typing menus
+   ================================================================ */
+
+@scope (.pk-nb-editor) {
+  .pk-prose {
+    flex: 1;
+    outline: none;
+    padding: 6px 0 120px;
+    color: var(--text-primary);
+    /* Alexandria takes the Arabic runs; Latin text keeps the app face. */
+    font-family: 'Plus Jakarta Sans', var(--font-arabic);
+    font-size: 15px;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+    caret-color: var(--accent);
+  }
+  .pk-prose > * {
+    margin: 0 0 0.55em;
+  }
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    position: relative;
+    margin-top: 0.9em;
+    font-family: var(--font-display), var(--font-arabic);
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  h1 {
+    font-size: 2.1em;
+  }
+  h2 {
+    font-size: 1.75em;
+  }
+  h3 {
+    font-size: 1.45em;
+  }
+  h4 {
+    font-size: 1.28em;
+  }
+  h5 {
+    font-size: 1.13em;
+  }
+  /* Space above a heading, so it belongs to what follows it. */
+  .pk-prose > :is(h1, h2, h3, h4, h5, h6):not(:first-child) {
+    margin-top: 0.9em;
+  }
+  /* The smallest heading is still the size of the text around it. */
+  h6 {
+    font-size: 1em;
+  }
+  /* Collapsible sections: the arrow sits in the margin beside its heading. */
+  .pk-fold {
+    position: absolute;
+    top: 50%;
+    inset-inline-start: -24px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    line-height: 22px;
+    opacity: 0;
+    transform: translateY(-50%);
+    cursor: pointer;
+    user-select: none;
+  }
+  :is(h1, h2, h3, h4, h5, h6):hover > .pk-fold,
+  .is-folded > .pk-fold,
+  .pk-fold:focus-visible {
+    opacity: 1;
+  }
+  .pk-fold:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .is-folded {
+    border-bottom: 1px dashed var(--border-strong);
+  }
+  p {
+    margin: 0;
+  }
+  ul,
+  ol {
+    margin: 0 0 0.55em;
+    padding-inline-start: 1.5em;
+  }
+  ul[data-type='taskList'] {
+    list-style: none;
+    padding-inline-start: 0.2em;
+  }
+  ul[data-type='taskList'] li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  ul[data-type='taskList'] input {
+    accent-color: var(--accent);
+  }
+  ul[data-type='taskList'] li > div {
+    flex: 1;
+    min-width: 0;
+  }
+  blockquote {
+    margin-inline: 0;
+    padding: 2px 0;
+    padding-inline-start: 14px;
+    border-inline-start: 3px solid var(--border-strong);
+    color: var(--text-secondary);
+  }
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--bg-segment);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+  pre {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-hairline);
+    direction: ltr;
+    overflow-x: auto;
+  }
+  pre code {
+    padding: 0;
+    background: none;
+  }
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  img {
+    max-width: 100%;
+    border-radius: 8px;
+  }
+  /* A picture with its width presets and drag handle */
+  .pk-img {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: bottom;
+    line-height: 0;
+  }
+  .pk-img.is-sized img {
+    width: 100%;
+  }
+  .pk-img.ProseMirror-selectednode img {
+    outline: 2px solid var(--accent);
+  }
+  .pk-img-sizes,
+  .pk-img-handle {
+    position: absolute;
+    display: none;
+  }
+  .pk-img.ProseMirror-selectednode > .pk-img-sizes {
+    top: 8px;
+    inset-inline-start: 8px;
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 8px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .pk-img-sizes button {
+    padding: 4px 7px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pk-img-sizes button[aria-pressed='true'] {
+    background: var(--accent-soft);
+  }
+  .pk-img.ProseMirror-selectednode > .pk-img-handle {
+    bottom: -6px;
+    inset-inline-end: -6px;
+    display: block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--bg-card);
+    border-radius: 4px;
+    background: var(--accent);
+    cursor: nwse-resize;
+    touch-action: none;
+  }
+  hr {
+    border: 0;
+    border-top: 1px solid var(--border-strong);
+  }
+  .tableWrapper {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  th,
+  td {
+    position: relative;
+    padding: 6px 9px;
+    border: 1px solid var(--border-strong);
+    vertical-align: top;
+    min-width: 60px;
+  }
+  th {
+    background: var(--bg-card-subtle);
+    text-align: start;
+  }
+  .selectedCell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--accent-soft);
+    pointer-events: none;
+  }
+
+  /* The quiet hint on the empty line under the caret. */
+  .is-empty::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    height: 0;
+    color: var(--text-secondary);
+    pointer-events: none;
+  }
+  li .is-empty::before,
+  td .is-empty::before,
+  th .is-empty::before {
+    content: none;
+  }
+
+  /* Active recall: card lines and embedded questions */
+  .pk-recall {
+    display: inline-block;
+    margin-inline-start: 8px;
+    padding: 0 7px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 999px;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 17px;
+    vertical-align: middle;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .pk-recall.is-synced {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  /* Present in the file, never in the reading view. */
+  .pk-anchor,
+  .pk-cloze-mark {
+    font-size: 0;
+    letter-spacing: 0;
+  }
+  .pk-cloze {
+    padding: 0 6px;
+    border-bottom: 2px solid var(--accent);
+    border-radius: 5px;
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+  .pk-cloze-raw {
+    color: var(--text-secondary);
+  }
+  /* The typed `::` or `>>` reads as an arrow until the caret reaches it. */
+  .pk-sep {
+    font-size: 0;
+  }
+  .pk-sep::before {
+    content: '→';
+    padding-inline: 4px;
+    color: var(--accent);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .pk-sep-reveal::before {
+    content: '»';
+  }
+  .pk-embed {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 4px 12px;
+    margin: 0 0 0.7em;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-inline-start: 3px solid var(--accent);
+    border-radius: 8px;
+    background: var(--bg-card);
+    white-space: normal;
+    cursor: default;
+  }
+  .pk-embed-head {
+    grid-column: 1 / -1;
+    padding-inline-end: 28px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .pk-embed-prompt {
+    min-width: 0;
+  }
+  .pk-embed-prompt img {
+    max-width: 100%;
+  }
+  .pk-embed.ProseMirror-selectednode {
+    border-color: var(--accent);
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .pk-embed-remove {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 6px;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    opacity: 0;
+  }
+  .pk-embed:hover .pk-embed-remove,
+  .pk-embed.ProseMirror-selectednode .pk-embed-remove,
+  .pk-embed-remove:focus-visible {
+    opacity: 1;
+  }
+  .pk-embed-remove:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  /* Math */
+  .pk-math-hidden,
+  .pk-math-source.is-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+  }
+  .pk-math {
+    cursor: pointer;
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  .pk-math-block {
+    margin: 0 0 0.7em;
+    padding: 6px;
+    text-align: center;
+    overflow-x: auto;
+  }
+
+  /* Callouts */
+  blockquote.pk-callout {
+    --callout: var(--blue);
+    --callout-bg: var(--blue-soft);
+    padding: 10px 14px;
+    border-inline-start-color: var(--callout);
+    border-radius: 8px;
+    background: var(--callout-bg);
+    color: var(--text-primary);
+  }
+  blockquote.pk-callout-tip {
+    --callout: var(--green);
+    --callout-bg: var(--green-soft);
+  }
+  blockquote.pk-callout-important {
+    --callout: var(--accent);
+    --callout-bg: var(--accent-soft);
+  }
+  blockquote.pk-callout-warning {
+    --callout: var(--amber);
+    --callout-bg: var(--amber-soft);
+  }
+  blockquote.pk-callout-danger {
+    --callout: var(--red);
+    --callout-bg: var(--red-soft);
+  }
+  .pk-callout-marker {
+    font-size: 0.78em;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+  }
+
+  /* Folded sections. Last and more specific, so a block's own `display` (question cards, tables) never
+     shows it again. A formula is drawn right after its block, so it folds with it. */
+  .pk-prose > .pk-folded,
+  .pk-prose > .pk-folded + .pk-math-block {
+    display: none;
+  }
+}
+
+/* The typing menus are appended to <body>. */
+.pk-suggest {
+  position: fixed;
+  z-index: var(--z-toast);
+  width: 240px;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 5px;
+  border-radius: 10px;
+  background: var(--bg-card);
+  box-shadow: var(--shadow-card);
+}
+.pk-suggest.hidden {
+  display: none;
+}
+.pk-suggest-item {
+  padding: 6px 10px;
+  border-radius: 7px;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pk-suggest-item:hover,
+.pk-suggest-item.is-active {
+  background: var(--bg-active-row);
+}
+
+/* The solver sheet sits outside the editor. */
+.pk-solver {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+.pk-solver-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pk-solver-answer {
+  white-space: pre-wrap;
+}
+.pk-solver-rate:not(.hidden) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

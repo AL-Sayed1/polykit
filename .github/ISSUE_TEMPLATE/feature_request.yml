@@ -1,0 +1,17 @@
+name: Feature idea
+description: Something you'd like PolyKit to do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help you?
+      description: Describe what you're trying to do as a student, and how PolyKit could make it easier.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Could it be an addon?
+      description: Features for one school usually fit best as an addon.
+      options: ["Not sure", "It's useful for every Moodle school", "It's for my school only"]

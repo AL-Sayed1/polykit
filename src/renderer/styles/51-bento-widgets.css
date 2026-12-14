@@ -1,0 +1,479 @@
+/* Built-in bento widgets (B3, B4) and AI widget chrome (B5). */
+.pk-muted-text {
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.pk-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.pk-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pk-row:hover {
+  background: var(--bg-elevated);
+}
+.pk-row-main {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pk-row-sub {
+  max-width: 100%;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-hairline);
+}
+.pk-link-actions {
+  display: flex;
+  gap: 4px;
+}
+
+/* Sticky note */
+.pk-note-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+.pk-note-input {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  resize: none;
+  font-family: var(--font-sans);
+}
+.pk-note-li {
+  padding-left: 4px;
+}
+.pk-note-h {
+  font-weight: 700;
+}
+
+/* Month calendar */
+.pk-cal-weekdays,
+.pk-cal-body {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.pk-cal-weekdays span {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  text-align: center;
+  padding-bottom: 4px;
+}
+.pk-cal-day {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 4px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-card-subtle);
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pk-cal-day.is-outside {
+  background: transparent;
+  color: var(--text-secondary);
+}
+.pk-cal-day.is-today {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.pk-cal-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+}
+.pk-cal-event {
+  padding: 0 4px;
+  border-left: 3px solid var(--accent);
+  font-size: 10.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-cal-event.is-schedule {
+  border-left-color: var(--green);
+}
+.pk-cal-event.is-moodle {
+  border-left-color: var(--red);
+}
+.pk-cal-event.is-ics {
+  border-left-color: var(--ai);
+}
+.pk-cal-event.is-done {
+  text-decoration: line-through;
+}
+.pk-cal-more {
+  color: var(--text-secondary);
+  font-size: 10.5px;
+}
+@container (max-width: 520px) {
+  .pk-cal-day {
+    min-height: 40px;
+  }
+  .pk-cal-event {
+    font-size: 0;
+    height: 4px;
+  }
+}
+
+/* Web page and AI widget frames */
+.pk-web-body,
+.pk-ai-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.pk-web-frame,
+.pk-ai-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.pk-web-frame {
+  background: var(--bg-input);
+}
+.pk-web {
+  position: relative;
+}
+.pk-field-hint {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+.pk-web-message {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.pk-web-message p {
+  margin: 0;
+  max-width: 36ch;
+}
+.pk-web-message p:first-child {
+  color: var(--text-primary);
+}
+/* Seamless mode: the page is the card. Open in browser comes back on hover. */
+.pk-web.is-seamless {
+  padding: 0;
+  overflow: hidden;
+}
+.pk-web.is-seamless > .section-heading {
+  display: none;
+}
+.pk-web.is-seamless .pk-web-frame {
+  border-radius: inherit;
+}
+.pk-web-float {
+  display: none;
+}
+.pk-web.is-seamless:not(.is-refused) .pk-web-float {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1;
+  box-shadow: var(--shadow-card);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.pk-web.is-seamless:hover .pk-web-float,
+.pk-web.is-seamless .pk-web-float:focus-visible {
+  opacity: 1;
+  transform: none;
+}
+.pk-web.is-seamless.is-refused {
+  padding: 12px;
+}
+.pk-web.is-refused .pk-web-open {
+  visibility: hidden;
+}
+.pk-ai-badge {
+  flex: none;
+  padding: 2px 8px;
+  border: 1px solid var(--ai);
+  border-radius: 999px;
+  background: var(--ai-soft);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pk-consent {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  min-width: 0;
+  font-size: 12.5px;
+  overflow-wrap: anywhere;
+}
+.pk-consent-head,
+.pk-consent-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.pk-consent-title {
+  font-weight: 700;
+  font-size: 14px;
+}
+.pk-consent-intro {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.pk-consent-heading {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+.pk-consent-pill {
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg-card-subtle);
+  color: var(--text-primary);
+  font-size: 11.5px;
+}
+.pk-consent-pill.is-sensitive {
+  border-color: var(--red);
+  color: var(--red);
+  font-weight: 600;
+}
+.pk-consent-share {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--red);
+  border-radius: 9px;
+}
+.pk-consent-code {
+  align-self: stretch;
+  min-width: 0;
+}
+.pk-consent-code summary {
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+.pk-consent-code pre {
+  max-height: 180px;
+  margin: 6px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+.pk-consent-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* An approved widget fills its slot: no border, padding or heading of PolyKit's own. */
+.pk-ai-widget {
+  position: relative;
+}
+.pk-ai-widget.pk-ai-live {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--bg-card);
+}
+.pk-ai-live .pk-ai-body {
+  overflow: hidden;
+}
+.pk-ai-live .pk-ai-frame {
+  border-radius: 0;
+}
+
+/* Kip in a bento cell: his scene takes whatever height the extras leave, never less than --kip-min-stage. When they
+   do not fit, kipCompanionFit.js raises data-kip-fit and they give way from the bottom up; only then does it scroll. */
+.pk-bento-cell .dash-companion-card {
+  --kip-min-stage: 160px;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.pk-bento-cell .dash-companion-layout {
+  flex: 1 0 auto;
+  min-height: 0;
+  grid-template-rows: minmax(auto, 1fr);
+  grid-auto-rows: auto;
+}
+.pk-bento-cell .companion-scene-pane {
+  flex-shrink: 0;
+}
+/* The stage is sized by the card, so the scene inside can be measured against it (both ways) without a cycle. */
+.pk-bento-cell .companion-scene-stage {
+  container-type: size;
+  flex: 1 0 0;
+  min-height: var(--kip-min-stage);
+  max-height: 300px;
+}
+.pk-bento-cell .companion-svg-wrap {
+  width: min(100cqw, 100cqh * 360 / 214, 460px);
+  max-width: none;
+  height: auto;
+  flex-shrink: 0;
+}
+.pk-bento-cell .dash-companion-card[data-kip-fit="1"] .companion-pulse-study,
+.pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .companion-pulse-panel,
+.pk-bento-cell .dash-companion-card:is([data-kip-fit="3"], [data-kip-fit="4"]) .companion-xp-wrap,
+.pk-bento-cell .dash-companion-card[data-kip-fit="4"] :is(.companion-top-pills, .companion-speech-bubble) {
+  display: none;
+}
+
+/* Study Hub */
+.pk-study-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.pk-study-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+}
+.pk-study-num {
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Quick chat */
+.pk-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.pk-chat-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-chat-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+}
+.pk-chat-thread {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+}
+.pk-chat .chat-bubble {
+  max-width: 92%;
+}
+.pk-chat-sender {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pk-chat-text {
+  white-space: pre-wrap;
+}
+.pk-chat-time {
+  color: var(--text-tertiary);
+  font-size: 10px;
+  text-align: right;
+}
+.pk-chat-compose {
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+}
+.pk-chat-compose .input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Long attendance status pills wrap instead of being cut off in narrow cards. */
+.att-snapshot-row .pill {
+  align-self: flex-start;
+  max-width: 100%;
+  white-space: normal;
+}

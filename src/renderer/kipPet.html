@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kip</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' polykit-addon:; style-src 'self' 'unsafe-inline' polykit-addon:; img-src 'self' data: polykit-addon:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles/24-kip-pet.css" />
+  <script src="./boot/addonThemes.js"></script>
+</head>
+<body class="pk-kip-pet">
+  <div id="pet-root" class="pk-kip-pet-root" data-edge="bottom" data-pose="idle">
+    <div id="pet-stage" class="pet-stage">
+      <div id="pet-shadow" class="pet-shadow"></div>
+      <div id="pet-wrap" class="pet-wrap">
+        <div id="pet-limbs" class="pet-limbs" aria-hidden="true"></div>
+        <svg id="pet-body" class="pet-body" viewBox="60 30 230 210" aria-hidden="true"></svg>
+        <div id="pet-visor" class="pet-visor" aria-hidden="true" hidden></div>
+      </div>
+      <button id="pet-hit" class="pet-hit" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Kip. Press Enter for quick actions"></button>
+    </div>
+    <div id="pet-sparks" class="pet-sparks" aria-hidden="true"></div>
+    <div id="pet-bubble" class="pet-bubble" role="status" aria-live="polite" hidden></div>
+    <form id="pet-input" class="pet-input" hidden>
+      <input type="number" min="1" max="180" step="1" placeholder="Minutes (1 to 180), then Enter" aria-label="Timer minutes" autocomplete="off" />
+    </form>
+    <div id="pet-menu" class="pet-petals" role="menu" aria-label="Kip quick actions" hidden></div>
+  </div>
+  <script src="./core/companionStorage.js"></script>
+  <script src="../shared/kipReminders.js"></script>
+  <script src="./kip/data.js"></script>
+  <script src="./kip/levels.js"></script>
+  <script src="./kip/screenFace.js"></script>
+  <script src="./kip/petFaces.js"></script>
+  <script src="./kip/pomodoroScreen.js"></script>
+  <script src="./kip/scene.js"></script>
+  <script src="./kipPet/poses.js"></script>
+  <script src="./kipPet/petals.js"></script>
+  <script src="./kipPet/tools.js"></script>
+  <script src="./kipPet/page.js"></script>
+  <script src="./boot/addonWindow.js" data-window="kipPet"></script>
+</body>
+</html>

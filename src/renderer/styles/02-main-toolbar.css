@@ -1,0 +1,197 @@
+/* ==========================================================================
+   MAIN COLUMN & UNIFIED TOOLBAR
+   ========================================================================== */
+.main-column {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-canvas);
+}
+
+.toolbar {
+  position: relative;
+  z-index: calc(var(--z-sticky) + 10);
+  height: 52px;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 clamp(8px, 2vw, 22px);
+  background: var(--bg-toolbar);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border-hairline);
+  -webkit-app-region: drag;
+}
+
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.toolbar-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.toolbar-search-btn {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.toolbar-search-icon {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+.toolbar-search-btn:hover .toolbar-search-icon {
+  color: var(--text-primary);
+}
+
+/* A narrow bar (small window, high zoom) collapses Search to its icon, then sheds title, Search,
+   Sync and Pomodoro (all have shortcuts). The window buttons always stay. */
+.toolbar {
+  container: toolbar / inline-size;
+}
+@container toolbar (max-width: 540px) {
+  .toolbar .toolbar-search-btn {
+    width: 30px;
+    min-width: 30px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .toolbar .toolbar-search-label,
+  .toolbar #btn-spotlight .kbd {
+    display: none;
+  }
+  .toolbar .toolbar-right {
+    gap: 4px;
+  }
+  .toolbar .win-controls {
+    margin-left: 0;
+  }
+}
+@container toolbar (max-width: 330px) {
+  /* The empty sections go too: each still takes a gap. */
+  .toolbar .toolbar-left,
+  .toolbar .toolbar-center,
+  .toolbar #pomo-toolbar-time {
+    display: none;
+  }
+  .toolbar-right {
+    margin-left: auto;
+  }
+}
+@container toolbar (max-width: 220px) {
+  .toolbar .toolbar-search-wrap {
+    display: none;
+  }
+}
+@container toolbar (max-width: 195px) {
+  .toolbar .toolbar-sync-wrap {
+    display: none;
+  }
+}
+@container toolbar (max-width: 155px) {
+  .toolbar .toolbar-pomo-wrap {
+    display: none;
+  }
+}
+
+.toolbar-center {
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+  overflow-x: auto;
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  -webkit-app-region: no-drag;
+  flex-shrink: 0;
+}
+
+.win-controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 6px;
+}
+.platform-darwin .win-controls { display: none; }
+
+.win-ctrl-btn {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+.win-ctrl-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+.win-ctrl-close:hover { background: #C24830; color: #fff; }
+
+.workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 28px 36px;
+}
+
+.workspace.no-pad {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1480px;
+  margin: 0 auto;
+  width: 100%;
+  animation: viewEnter 240ms var(--ease-spring) both;
+}
+
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cardStagger {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+

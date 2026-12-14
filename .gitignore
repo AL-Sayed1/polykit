@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.venv/
+env/
+venv/
+.pytest_cache/
+.DS_Store
+.polykit_config.json
+.polykit_notified.json
+moodle_downloads/
+node_modules/
+dist/

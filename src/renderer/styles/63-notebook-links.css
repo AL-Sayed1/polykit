@@ -1,0 +1,204 @@
+/* ================================================================
+   Journal ↔ page links: embeds, notebook pills, the block ⋯ button,
+   the page picker and journal sections in Linked references
+   ================================================================ */
+
+@scope (.pk-notebook) {
+  .pk-nb-editor {
+    position: relative;
+  }
+  .pk-nb-pill {
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--text-primary);
+    font-weight: 600;
+    padding: 1px 7px;
+  }
+  .pk-nb-chip.pk-nb-pill {
+    padding: 3px 10px;
+  }
+
+  /* The ⋯ of the block under the pointer, in the page margin. */
+  .pk-block-more {
+    position: absolute;
+    inset-inline-end: -16px;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    line-height: 22px;
+    cursor: pointer;
+  }
+  .pk-block-more:hover,
+  .pk-block-more[aria-expanded='true'] {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .pk-block-more.hidden {
+    display: none;
+  }
+
+  /* An embedded page under its `![[…]]` line */
+  .pk-transclude-src {
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+  .pk-transclude {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 2px 0 0.8em;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--bg-card-subtle);
+    white-space: normal;
+  }
+  .pk-transclude.is-editing {
+    border-color: var(--accent);
+  }
+  .pk-transclude-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 12.5px;
+    user-select: none;
+  }
+  .pk-transclude-head strong {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .pk-transclude-state {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+  .pk-transclude-body {
+    min-width: 0;
+    padding: 4px 14px;
+  }
+  .pk-transclude .pk-prose,
+  .pk-nb-section-body .pk-prose {
+    min-height: 0;
+    padding: 4px 0;
+    font-size: 14px;
+  }
+  .pk-transclude-notice {
+    margin: 4px 0;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .pk-prose > .pk-folded + .pk-transclude {
+    display: none;
+  }
+
+  /* An embedded question's card lives in its note; elsewhere it is only named. */
+  :is(.pk-transclude, .pk-nb-section-body) [data-pk-question]::after {
+    content: 'Question card';
+    display: inline-block;
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+    padding: 3px 10px;
+    color: var(--text-secondary);
+    font-size: 12px;
+  }
+  .pk-nb-section-body .pk-anchor {
+    font-size: 0;
+  }
+
+  /* A journal section in Linked references, and a notebook's journal captures */
+  .pk-nb-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+  .pk-nb-section-body {
+    min-height: 0;
+    align-self: stretch;
+    margin-inline-start: 6px;
+    padding-inline-start: 10px;
+    border-inline-start: 3px solid var(--accent);
+  }
+  .pk-nb-captures {
+    margin-top: 14px;
+  }
+}
+
+/* Send to Page (in a sheet) */
+.pk-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pk-pick-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(260px, 40vh);
+  overflow-y: auto;
+}
+.pk-pick-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.pk-pick-list li[aria-selected='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.pk-pick-list span,
+.pk-pick-list .pk-pick-empty {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.pk-pick-new,
+.pk-pick-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  font-size: 12.5px;
+}
+.pk-pick-new.hidden,
+.pk-pick-crumb.hidden {
+  display: none;
+}
+
+/* Several notebooks and pages selected in the sidebar */
+.pk-nb-marks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-hairline);
+  font-size: 12px;
+}
+.pk-nb-marks > span {
+  grid-column: 1 / 3;
+}
+.pk-nb-marks [data-act='clear'] {
+  justify-self: end;
+}
+.pk-nb-marks.hidden {
+  display: none;
+}
+.pk-notebook .pk-nb-row.is-marked {
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
+}

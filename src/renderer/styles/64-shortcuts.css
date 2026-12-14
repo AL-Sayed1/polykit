@@ -1,0 +1,295 @@
+/* Settings → Keyboard Shortcuts popup (features/settings/shortcuts.js). */
+.pk-shortcuts .pk-sc-sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 92vw);
+  max-height: 84vh;
+  min-width: 0;
+}
+.pk-shortcuts #shortcuts-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.pk-shortcuts .pk-sc-title {
+  margin: 0 0 2px;
+  font-size: 17px;
+}
+.pk-shortcuts .pk-sc-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+.pk-shortcuts .pk-sc-foot-left {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pk-shortcuts .pk-sc-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.pk-shortcuts .pk-sc-intro {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.pk-shortcuts .pk-sc-sub,
+.pk-shortcuts .pk-sc-desc {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.pk-shortcuts .pk-sc-paused-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  border: 1px solid color-mix(in srgb, var(--amber) 40%, var(--border-hairline));
+  background: color-mix(in srgb, var(--amber) 10%, var(--bg-card));
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.pk-shortcuts .pk-sc-filter {
+  width: 100%;
+  margin: 14px 0 4px;
+}
+.pk-shortcuts .pk-sc-section {
+  border-top: 1px solid var(--border-hairline);
+}
+.pk-shortcuts .pk-sc-section:first-child {
+  border-top: 0;
+}
+.pk-shortcuts summary {
+  cursor: pointer;
+  padding: 12px 0 6px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pk-shortcuts ul {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+}
+.pk-shortcuts .pk-sc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px 8px;
+  border-radius: 8px;
+}
+.pk-shortcuts .pk-sc-row:hover,
+.pk-shortcuts .pk-sc-row:focus-within {
+  background: var(--bg-hover);
+}
+.pk-shortcuts .pk-sc-row.is-editing {
+  background: var(--accent-soft);
+}
+.pk-shortcuts .pk-sc-text {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.pk-shortcuts .pk-sc-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+.pk-shortcuts .pk-sc-global,
+.pk-shortcuts .pk-sc-taken {
+  font-size: 10px;
+  padding: 1px 7px;
+}
+.pk-shortcuts .pk-sc-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+  min-width: 0;
+}
+.pk-shortcuts .pk-sc-reset {
+  opacity: 0.75;
+}
+.pk-shortcuts .pk-sc-binding {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 96px;
+  min-height: 30px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+.pk-shortcuts .pk-sc-binding-sm {
+  min-width: 64px;
+  min-height: 26px;
+  padding: 2px 5px;
+}
+.pk-shortcuts .pk-sc-binding:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-input);
+}
+.pk-shortcuts .pk-sc-binding:focus-visible {
+  border-color: var(--border-strong);
+  background: var(--bg-input);
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.pk-shortcuts .pk-sc-binding.is-recording {
+  outline: none;
+  border-color: var(--accent);
+  background: var(--bg-input);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.pk-shortcuts .pk-sc-key {
+  display: inline-block;
+  min-width: 24px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: 11.5px;
+  line-height: 18px;
+  padding: 1px 7px;
+  border-bottom-width: 2px;
+  color: var(--text-primary);
+}
+.pk-shortcuts .pk-sc-fixed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  min-height: 30px;
+  align-items: center;
+  padding: 0 7px;
+}
+.pk-shortcuts .pk-sc-unset,
+.pk-shortcuts .pk-sc-prompt {
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+.pk-shortcuts .pk-sc-prompt {
+  color: var(--accent);
+}
+.pk-shortcuts .pk-sc-global-row {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding-top: 2px;
+  min-width: 0;
+}
+.pk-shortcuts .pk-sc-global-toggle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  min-width: 0;
+}
+.pk-shortcuts .pk-sc-global-row.is-on .pk-sc-global-toggle {
+  color: var(--text-primary);
+}
+.pk-shortcuts .pk-sc-global-hint {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.pk-shortcuts .pk-sc-global-controls {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+.pk-shortcuts .pk-sc-same-tag {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--bg-segment);
+}
+.pk-shortcuts .pk-sc-advisory {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.pk-shortcuts .pk-sc-advisory.is-warning {
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--border-hairline));
+  background: color-mix(in srgb, var(--amber) 9%, var(--bg-card));
+  color: var(--text-primary);
+}
+.pk-shortcuts .pk-sc-suggest {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.pk-shortcuts .pk-sc-note {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.pk-shortcuts .pk-sc-note.is-error {
+  color: var(--red);
+}
+.pk-shortcuts .pk-sc-note.is-conflict {
+  color: var(--text-primary);
+}
+.pk-shortcuts .pk-sc-actions {
+  display: inline-flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.pk-shortcuts .pk-sc-empty {
+  padding: 18px 0;
+  text-align: center;
+  color: var(--text-tertiary);
+  font-size: 12.5px;
+}
+.pk-shortcuts .pk-sc-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

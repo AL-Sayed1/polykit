@@ -1,0 +1,137 @@
+/* ==========================================================================
+   TASKS & CALENDAR VIEW
+   ========================================================================== */
+.tasks-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.tasks-filter-bar {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 8px;
+  align-items: center;
+}
+.tasks-filter-bar #tasks-search-input {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 720px) {
+  .tasks-filter-bar {
+    grid-template-columns: 1fr;
+  }
+}
+
+.imported-ics-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.task-add-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+}
+.task-add-form #task-title-input,
+.task-add-form .task-add-full {
+  grid-column: 1 / -1;
+}
+@media (max-width: 560px) {
+  .task-add-form {
+    grid-template-columns: 1fr;
+  }
+}
+
+.task-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+  transition: background 150ms ease, border-color 150ms ease, opacity 180ms ease;
+}
+.task-row:hover {
+  border-color: var(--border-strong);
+  background: var(--bg-elevated);
+}
+.task-row.completed {
+  opacity: 0.62;
+}
+.task-row.completed .task-title {
+  text-decoration: line-through;
+  color: var(--text-tertiary);
+}
+
+.task-edit-form {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.2fr 0.9fr 1fr 0.8fr;
+  gap: 8px;
+}
+.task-edit-form .task-edit-full {
+  grid-column: 1 / -1;
+}
+.task-edit-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+@media (max-width: 760px) {
+  .task-edit-form {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.task-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-input);
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 180ms var(--ease-spring), border-color 150ms ease, transform 160ms var(--ease-spring);
+}
+.task-check:checked {
+  background: var(--green);
+  border-color: var(--green);
+  transform: scale(1.06);
+}
+.task-check:checked::after {
+  content: "✓";
+  color: var(--green-on);
+  font-size: 11px;
+  font-weight: 700;
+}
+.task-check:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.outlook-event-row {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--ai);
+}
+

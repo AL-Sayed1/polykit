@@ -1,0 +1,2128 @@
+{
+  "turbo_off": [
+    {
+      "name": "polykit_dashboard_widgets",
+      "description": "Custom widgets for the PolyKit Today page. Input `action` (required): `list` or `upsert`. Widgets cannot be deleted from here. `list` (optional: widget_id) returns the widgets built for Today, whether or not the user has added them; with `widget_id` (string) it returns that one including its `html`, so you can edit it. Output: `{ success, widgets: [{ id, title, description, scopes, actions, allowedDomains, shareDataWithDomains, defaultSize, minSize, refreshSeconds, approved, newScopes, newActions, newDomains, updatedAt }] }` (inputs are snake_case, results camelCase). `approved: false` means the user has not yet allowed the widget in PolyKit, so its code is not running. `upsert` (required: title, html; optional: widget_id and the rest below) creates or updates a custom widget for the PolyKit Today page (writes only local PolyKit data). The widget is one HTML document that runs in a locked sandbox: no direct network (only `pk.fetch` to `allowed_domains`), no cookies or storage, no access to PolyKit itself. It stays pending until the user approves it in PolyKit; asking for more `scopes`, `actions` or `allowed_domains` later needs approval again. A new widget is NOT placed on the page: it waits in the widget dock (Today, Edit layout, \"Made by AI\") for the user to add and approve it; an update to a widget already on the page changes it in place. An update replaces the whole widget, so send every field you want to keep. Once approved it runs and refreshes by itself. Upsert inputs (snake_case): `title` (string, required, max 80), `html` (string, required, max 256 KB, self-contained: inline <style> and <script> only, no external scripts, links, @import or http URLs, no <iframe>/<frame>/<object>/<embed>; attach events with addEventListener, not setAttribute(\"on…\")), `widget_id` (string, optional: update that widget; omit to create), `description` (string, optional), `scopes` (array, optional: data to read), `actions` (array, optional: things PolyKit may do for the widget), `allowed_domains` (array, optional: up to 8 exact public hostnames pk.fetch may request, e.g. \"api.github.com\"; no scheme, path, port, wildcard, IP or local names), `share_data_with_domains` (boolean, optional, default false: required true only when personal scopes (grades, timetable, assignments, deadlines, tasks, attendance) are combined with allowed_domains; the user is warned and must tick a box, and every html change asks again; avoid unless the task needs it), `default_size` (`{w,h}`, optional, columns 1-12 and rows), `min_size` (`{w,h}`, optional: set it to the smallest size your layout still displays cleanly), `refresh_seconds` (integer, optional, 0 = off, minimum 10: how often subscriptions are re-sent and pk.onRefresh fires). Scopes and the JSON each returns: `deadlines` [{ id, title, course, dueAt (ISO), type }]; `assignments` [{ id, title, course, courseId, dueAt, status }]; `timetable` [{ course, title, day (\"SUN\"..\"SAT\"), start (\"HH:MM\"), end, location, instructor }]; `attendance` [{ course, title, absencePercent, level (\"ok\"|\"warning\"|\"critical\") }]; `tasks` [{ id, title, dueDate, completed, priority, isExam }]; `decks.stats` [{ id, title, courseCode, cardCount, dueCount, newCount, learningCount, masteredCount }]; `study.today` { reviewedToday, streakDays, dueCount, newCount, totalCards }; `pomodoro` { active, paused, phase, remainingSec, totalSec, completedToday }; `kip` { level, xp, title }; `courses` [{ id, code, name, progress, starred }]; `grades` [{ courseId, course, total, items: [{ name, grade, percentage }] }] (sensitive). Actions and their argument: `navigate` (view id (dashboard, tasks, calendar, study, moodle)); `open-deck` (deck id from decks.stats); `open-task` (task id from tasks); `open-course` (course id from courses); `start-pomodoro` (no argument (asks the user the first time)); `open-url` (https URL (the user confirms)). Bridge API available inside the widget as `window.pk`: `pk.get(scope)` returns a Promise of the JSON; `pk.subscribe(scope, callback)` calls back now and on changes and returns an unsubscribe function; `pk.action(name, arg)` returns a Promise; `pk.fetch(url)` (https GET only, to allowed_domains; no body, headers, cookies or API keys; 2 MB limit; text, JSON, XML or PNG/JPEG/GIF/WebP; cached 60 s; about 30 requests a minute) returns a Promise of `{ ok, status, url, contentType, cached, stale, text(), json(), dataUrl }`; `pk.onRefresh(callback)` fires every refresh_seconds and when Today is reopened, so fetch once at start and again in it; `pk.theme` (\"light\"|\"dark\"); `pk.onThemeChange(callback)`; `pk.size` ({ width, height }). The approved widget fills its card with no title bar or padding of its own, so include any heading and spacing you want and make the layout fit the card (width 100%, height 100%). Title it after what it shows; do not label it as AI-made (no \"AI widget\" heading, badge or footer). Theme: use CSS variables so light and dark both work: --bg-card, --bg-card-subtle, --bg-elevated, --text-primary, --text-secondary, --text-tertiary, --border-hairline, --border-strong, --accent, --accent-soft, --accent-on, --ai, --green, --amber, --red, --font-sans, --font-mono, --font-display. Optional ready-made classes: pk-card, pk-stat, pk-stat-value, pk-muted, pk-table, pk-btn, pk-btn-primary, pk-bar. Example html: `<div class=\"pk-stat\"><div class=\"pk-stat-value\" id=\"n\"></div><div class=\"pk-muted\">cards due</div></div><script>pk.subscribe(\"study.today\", (s) => { document.getElementById(\"n\").textContent = s.dueCount; });</script>` with `scopes: [\"study.today\"]`. Live-data example: `<div class=\"pk-card\"><b id=\"s\"></b> stars</div><script>const load = () => pk.fetch(\"https://api.github.com/repos/nodejs/node\").then((r) => r.json()).then((d) => { document.getElementById(\"s\").textContent = d.stargazers_count; }); load(); pk.onRefresh(load);</script>` with `allowed_domains: [\"api.github.com\"]`, `refresh_seconds: 900`. Output: `{ success, widget: { id, title, approved, newScopes, newActions, newDomains }, note }`. A rejected package lists each problem with the expected shape.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "upsert"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "widget_id": {
+            "type": "string",
+            "maxLength": 48,
+            "description": "Widget id: return only this one (list) or update it (upsert)."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Widget title shown on the card (upsert)."
+          },
+          "html": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144,
+            "description": "Self-contained HTML document with inline CSS and JS (upsert)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400,
+            "description": "One or two sentences about what it shows."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "deadlines",
+                "assignments",
+                "timetable",
+                "attendance",
+                "tasks",
+                "decks.stats",
+                "study.today",
+                "pomodoro",
+                "kip",
+                "courses",
+                "grades"
+              ]
+            },
+            "description": "Read-only data the widget needs"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "navigate",
+                "open-deck",
+                "open-task",
+                "open-course",
+                "start-pomodoro",
+                "open-url"
+              ]
+            },
+            "description": "Actions PolyKit may perform for the widget"
+          },
+          "allowed_domains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 253
+            },
+            "maxItems": 8,
+            "description": "Exact public hostnames pk.fetch may request, e.g. \"api.github.com\""
+          },
+          "share_data_with_domains": {
+            "type": "boolean",
+            "description": "Set true only when personal scopes must be combined with allowed_domains; the user must agree"
+          },
+          "default_size": {
+            "type": "object",
+            "properties": {
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "Width in grid columns (1-12)"
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "Height in grid rows"
+              }
+            },
+            "required": [
+              "w",
+              "h"
+            ],
+            "additionalProperties": false,
+            "description": "Initial size on the grid"
+          },
+          "min_size": {
+            "$ref": "#/properties/default_size",
+            "description": "Smallest size the user can resize to"
+          },
+          "refresh_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400,
+            "description": "How often subscriptions are re-sent; 0 = only on changes"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_assessments",
+      "description": "Moodle quizzes and grades (read-only; quizzes cannot be started or submitted). Inputs (snake_case): `action` (required), `course_id` / `course_code` (quizzes filters), `only_upcoming` (boolean, quizzes: hide closed ones). Actions: `quizzes` (required: none; optional: course_id, course_code, only_upcoming) returns quiz open/close dates, limits, attempts and URLs; `grades` (required: none) returns Moodle grade items, weights and feedback per course (an official GPA may come from a campus addon).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "quizzes",
+              "grades"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "course_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Numeric Moodle course id from `polykit_moodle_courses` action \"list\"."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code or name fragment such as \"IT6012\"; alternative to `course_id`."
+          },
+          "only_upcoming": {
+            "type": "boolean",
+            "description": "Exclude quizzes that have closed (quizzes)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_assignments",
+      "description": "List Moodle assignments with due dates and live submission status, or get one assignment's instructions and starter files. Read-only on Moodle: nothing can be submitted or saved there (\"get\" only writes the downloaded files to this computer). Inputs (snake_case): `action` (required), `course_id` / `course_code` (list filters), `only_unsubmitted` (boolean, list), `assignment_id` (number, required for get), `download_attachments` (boolean, get, default true), `dest_dir` (string, get: folder for the files, supports ~; default PolyKit downloads). Actions: `list` (required: none; optional: course_id, course_code, only_unsubmitted) returns `[{ id, course_id, course_shortname, name, duedate_formatted, hours_left, is_overdue, status, grading_status, attachments: [{ material_id, filename }], url }]`; `get` (required: assignment_id; optional: download_attachments, dest_dir) returns the instructions, submission status, feedback and the downloaded starter files.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "get"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "course_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Numeric Moodle course id from `polykit_moodle_courses` action \"list\"."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code or name fragment such as \"IT6012\"; alternative to `course_id`."
+          },
+          "only_unsubmitted": {
+            "type": "boolean",
+            "description": "Hide submitted work (list)."
+          },
+          "assignment_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Assignment id from action \"list\" (get)."
+          },
+          "download_attachments": {
+            "type": "boolean",
+            "description": "Save the brief and starter files to disk (get, default true)."
+          },
+          "dest_dir": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Folder for downloaded files (get)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_courses",
+      "description": "Moodle overview: courses, dashboard, announcements and notifications (read-only). Use \"list\" first when you need a numeric course id; use \"dashboard\" for urgent deadlines. Inputs (snake_case): `action` (required), `include_past` (boolean, list only, default false), `limit` (1-100, announcements only, default 10), `force_refresh` (boolean, notifications only). Actions: `list` (required: none; optional: include_past) returns `[{ id, shortname, fullname, is_active, url }]`; `dashboard` (required: none) returns `{ upcoming_deadlines, recent_announcements, summary }`; `announcements` (required: none; optional: limit) returns announcement posts, newest first; `notifications` (required: none; optional: force_refresh) returns `{ unread_notifications, unread_messages, notifications, conversations }`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "dashboard",
+              "announcements",
+              "notifications"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "include_past": {
+            "type": "boolean",
+            "description": "Include finished past-semester courses (list)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Maximum announcement posts (announcements, default 10)."
+          },
+          "force_refresh": {
+            "type": "boolean",
+            "description": "Skip the notification cache (notifications)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_materials",
+      "description": "Find, read and download Moodle course files (slides, PDFs, documents, code). Read-only on Moodle (\"download\" writes one file to this computer). Files are named by `material_id` (from \"list\", \"search\" or polykit_moodle_assignments); URLs and local paths are not accepted. For a study guide call \"read\" once with `course_id` (optionally `section`) or with `material_ids`. Inputs (snake_case): `action` (required), `course_id` / `course_code`, `section` (section name fragment), `query` (keywords), `offset` / `limit` (sections for list; files for a course read, limit max 20), `material_id` (string), `material_ids` (array, max 20), `offset_chars` (continue one long document), `max_chars` (total text across the call, default 40000, max 120000), `dest_dir` (download folder, supports ~), `job_id`, `wait_seconds` (0-15), `cancel` (boolean). Read output: `{ total_files, next_offset, documents: [{ material_id, filename, text, has_more, next_offset_chars }], pending, skipped, job_id? }`. Actions: `list` (required: none; at least one of: course_id, course_code; optional: section, query, offset, limit) one course's sections, modules and files with their material_id; `search` (required: query; optional: course_id, course_code, section) keyword search across active courses; `read` (required: none; exactly one of: material_id, material_ids, course_id, course_code; optional: section, query, offset, limit, offset_chars, max_chars) text of one file, several files, or every readable file of a course (study guides); `download` (required: material_id; optional: dest_dir) saves one file to disk; `job_status` (required: job_id; optional: wait_seconds, cancel) follows a download that is still running.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "search",
+              "read",
+              "download",
+              "job_status"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "course_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Numeric Moodle course id."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code or name fragment; alternative to `course_id`."
+          },
+          "section": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Section name fragment such as \"Week 3\"."
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Keywords matched against titles, descriptions and filenames."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "First section (list) or file (course read) to return."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Sections (list) or files (read, at most 20) to return."
+          },
+          "material_id": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "One file id (read, download)."
+          },
+          "material_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "Several file ids (read)."
+          },
+          "offset_chars": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Character offset into one document (read)."
+          },
+          "max_chars": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 120000,
+            "description": "Total characters of text to return (read)."
+          },
+          "dest_dir": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Folder to save into (download)."
+          },
+          "job_id": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Job id returned by read or download (job_status)."
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "Seconds to wait for the job (job_status)."
+          },
+          "cancel": {
+            "type": "boolean",
+            "description": "Cancel the running job (job_status)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_notes_read",
+      "description": "Read ONE PolyNotebooks page the user has shared by id (read-only). Input: `page_id` (string, required, `pg_...`). There is no way to list or search notes; Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar). Returns `{ success, page: { id, title, revision, updatedAt, tags, materials: [{ name, kind }], cards: [{ blockId, kind, line, text, inDeck }], markdown } }`. Keep `revision` for polykit_notes_write.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Page id copied by the user from PolyKit."
+          }
+        },
+        "required": [
+          "page_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_notes_write",
+      "description": "Create new PolyNotebooks notebooks and pages, or edit a page by id (local data only; cannot delete or move anything). Creating needs no id and returns the new one; editing an existing page needs its `page_id`, and there is no way to list or search notes. Inputs (snake_case): `action` (required), `page_id` (update_page, append), `notebook_id` (create_page, optional), `title` (create_notebook, create_page), `course_code` (create_notebook, optional), `markdown` (string), `expected_revision` (the `revision` from polykit_notes_read or create_page). A stale revision returns `{ success: false, code: \"REVISION_CONFLICT\", current_revision, hint }` and writes nothing. Card lines (`::`, `>>`, `{{cloze}}`) sync to Study Hub: keep their `^b-...` anchors (see polykit_schema_guide topic \"polynotes\"). Returns `{ success, notebook: { id, title } }` for create_notebook; otherwise `{ success, page: { id, title, revision }, cards }` (create_page also gives `page.notebook_id`, null when unfiled). Actions: `update_page` (required: page_id, markdown, expected_revision) replaces the page body; `append` (required: page_id, markdown, expected_revision) adds to the end of the page; `create_notebook` (required: title; optional: course_code) makes a new notebook and returns its id; `create_page` (required: title; optional: notebook_id, markdown) in that notebook, or unfiled at the top level without `notebook_id`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update_page",
+              "append",
+              "create_notebook",
+              "create_page"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "page_id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Page id copied by the user (update_page, append)."
+          },
+          "notebook_id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Notebook to put the new page in: an id the user copied or one create_notebook returned. Omit for an unfiled page (create_page)."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Title of the new notebook or page (create_notebook, create_page)."
+          },
+          "course_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Course code of the new notebook, e.g. IT6011 (create_notebook)."
+          },
+          "markdown": {
+            "type": "string",
+            "maxLength": 500000,
+            "description": "Markdown to write: the whole body (update_page), the addition (append) or the first content (create_page)."
+          },
+          "expected_revision": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Revision returned by polykit_notes_read or create_page (update_page, append)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_schema_guide",
+      "description": "Reference for writing PolyKit content (read-only, no personal data). Input: `topic` (required): \"polynotes\" (note Markdown and card syntax, before polykit_notes_write), \"study_cards\" (question types with examples, before polykit_study_decks) or \"widgets\" (sandbox scopes, actions and bridge, before polykit_dashboard_widgets). Returns `{ topic, guide }` with Markdown text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "polynotes",
+              "study_cards",
+              "widgets"
+            ],
+            "description": "Which reference to return."
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_study_decks",
+      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all 15 question types (14 Moodle core types + CodeRunner programming questions). `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. \"coderunner\": required prompt, language, test_cases; optional answer_preload, sample_answer, code_template, time_limit_sec, memory_limit_mb, compare_mode. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes. `coderunner` uses `language` (python3, nodejs, java, c, cpp, csharp, go, rust, … or a custom toolchain id) + `test_cases[]` ({ code?, stdin?, expected, hidden?, mark?, use_as_example? }). Creating a card never runs code. Call polykit_schema_guide with topic \"study_cards\" for examples.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "create",
+              "add_cards",
+              "update_card",
+              "remove_cards",
+              "rename",
+              "deduplicate",
+              "delete_deck"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "deck_id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Study deck id (`deck_...`)."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Deck title (create, rename)."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code (create, rename)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Short deck description (create, rename)."
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "flashcard",
+                    "mcq",
+                    "truefalse",
+                    "shortanswer",
+                    "numerical",
+                    "calculated",
+                    "match",
+                    "cloze",
+                    "gapselect",
+                    "ddwtos",
+                    "ordering",
+                    "ddimageortext",
+                    "ddmarker",
+                    "essay",
+                    "coderunner"
+                  ],
+                  "default": "flashcard",
+                  "description": "Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: \"flashcard\" (prompt, answer_text); \"mcq\" (prompt, options[2+], correct_indices[0-based], optional multi_select); \"truefalse\" (prompt + answer_text:\"True\"|\"False\", or options:[\"True\",\"False\"]+correct_indices:[0|1]); \"shortanswer\" (prompt, accepted_answers[] or answer_text, optional case_sensitive); \"numerical\" (prompt, numeric_answer, optional tolerance, unit); \"calculated\" (prompt, formula e.g. \"{a} * {b}\", variables:[{name,min,max,decimals?}], optional tolerance, unit); \"match\" (prompt, pairs:[{prompt,match}][2+]); \"cloze\" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); \"gapselect\" / \"ddwtos\" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); \"ordering\" (prompt, items[2+], optional grading_mode:\"absolute\"|\"relative\"); \"ddimageortext\" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); \"ddmarker\" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); \"essay\" (prompt, optional answer_text rubric); \"coderunner\" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:\"function\"|\"program\", time_limit_sec, memory_limit_mb, compare_mode:\"trim\"|\"exact\")."
+                },
+                "prompt": {
+                  "type": "string",
+                  "description": "Required question prompt, scenario text, heading, or flashcard front text (for cloze/gapselect/ddwtos keep heading in prompt and put {{1}}, {{2}} text in `template`)."
+                },
+                "prompt_html": {
+                  "type": "string",
+                  "description": "Optional sanitized rich HTML for the question prompt (tables, styled labels, formatted blocks)."
+                },
+                "prompt_image": {
+                  "type": "string",
+                  "description": "Optional image attachment for the prompt (local image file path or data:image/... URI)."
+                },
+                "prompt_image_alt": {
+                  "type": "string",
+                  "description": "Optional alt text for prompt_image."
+                },
+                "answer_text": {
+                  "type": "string",
+                  "description": "Required for \"flashcard\". Also accepted for \"truefalse\" (\"True\" or \"False\"), \"shortanswer\" fallback, or \"essay\" rubric/model answer."
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Required for \"mcq\" (at least 2 options). Optional for \"truefalse\" (defaults to [\"True\", \"False\"])."
+                },
+                "correct_indices": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Required for \"mcq\": 0-based indices into `options` (e.g. [0] or [0, 2]). Optional for \"truefalse\"."
+                },
+                "multi_select": {
+                  "type": "boolean",
+                  "description": "Force checkbox multi-select mode on \"mcq\"."
+                },
+                "case_sensitive": {
+                  "type": "boolean",
+                  "description": "Whether \"shortanswer\" grading is case-sensitive."
+                },
+                "numeric_answer": {
+                  "type": "number",
+                  "description": "Required number for \"numerical\" (e.g. 9.81). Optional static reference for \"calculated\"."
+                },
+                "tolerance": {
+                  "type": "number",
+                  "description": "Accepted +/- numeric margin for \"numerical\" / \"calculated\"."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "Optional measurement unit label for \"numerical\" / \"calculated\"."
+                },
+                "formula": {
+                  "type": "string",
+                  "description": "Required for \"calculated\": arithmetic formula using `{var}` placeholders (e.g. \"{a} * {b} / 2\")."
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Variable name matching `{name}` inside `formula` (without braces)."
+                      },
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      },
+                      "decimals": {
+                        "type": "number",
+                        "description": "Decimal places to generate (0..6, default 0)."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "min",
+                      "max"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"calculated\": variable ranges for each `{var}` used in `formula`."
+                },
+                "template": {
+                  "type": "string",
+                  "description": "Required for \"cloze\", \"gapselect\", and \"ddwtos\" (unless `template_html` is provided): text with 1-based placeholders `{{1}}`, `{{2}}`, ... matching `blanks[i].index` or `gaps[i].index`. Exact field name is `template` (not `template_text`)."
+                },
+                "template_html": {
+                  "type": "string",
+                  "description": "Optional rich HTML template containing 1-based placeholders `{{1}}`, `{{2}}`, ... for \"cloze\", \"gapselect\", or \"ddwtos\"."
+                },
+                "blanks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "index": {
+                        "type": "number",
+                        "description": "1-based placeholder number matching `{{1}}`, `{{2}}`, ... in `template`."
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "shortanswer",
+                          "numerical",
+                          "mcq"
+                        ],
+                        "description": "Defaults to \"shortanswer\"."
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Required (2+ items) when blank `kind=\"mcq\"`."
+                      },
+                      "answer": {
+                        "type": "string",
+                        "description": "Canonical answer text (must match an entry in `options` for mcq blanks, or string number for numerical)."
+                      },
+                      "accepted_answers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Additional accepted answer strings for \"shortanswer\" blanks."
+                      },
+                      "tolerance": {
+                        "type": "number",
+                        "description": "Numeric +/- tolerance for \"numerical\" blanks."
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"cloze\": 1 entry per `{{index}}` placeholder in `template`."
+                },
+                "gaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "index": {
+                        "type": "number",
+                        "description": "1-based placeholder number matching `{{1}}`, `{{2}}`, ... in `template`."
+                      },
+                      "group": {
+                        "type": "number",
+                        "description": "Optional group number (>= 1, default 1) restricting compatible choices."
+                      },
+                      "answer": {
+                        "type": "string",
+                        "description": "Exact text of the correct choice from `choices`."
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"gapselect\" and \"ddwtos\": 1 target entry per `{{index}}` placeholder in `template`."
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "number"
+                          },
+                          "infinite": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "description": "Required for \"gapselect\" and \"ddwtos\": selectable words / draggable chips including all gap answers and distractors."
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Required for \"ordering\": 2+ strings listed in canonical correct sequence."
+                },
+                "grading_mode": {
+                  "type": "string",
+                  "enum": [
+                    "absolute",
+                    "relative"
+                  ],
+                  "description": "Grading style for \"ordering\" (\"absolute\" or \"relative\")."
+                },
+                "pairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "prompt": {
+                        "type": "string"
+                      },
+                      "match": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "prompt",
+                      "match"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"match\": 2+ `{ prompt, match }` pairs."
+                },
+                "accepted_answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Required for \"shortanswer\" (unless `answer_text` is provided): accepted exact strings."
+                },
+                "background_image": {
+                  "type": "string",
+                  "description": "Required for \"ddimageortext\" and \"ddmarker\": local image path or data:image/... URI."
+                },
+                "drag_items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "image": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "number"
+                      },
+                      "infinite": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"ddimageortext\": draggable text/image items referenced by `dropzones[i].correct_item_id`."
+                },
+                "markers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"ddmarker\": pin markers (count=0 means unlimited) referenced by `dropzones[i].marker_id`."
+                },
+                "dropzones": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      },
+                      "group": {
+                        "type": "number"
+                      },
+                      "correct_item_id": {
+                        "type": "string",
+                        "description": "For \"ddimageortext\": matching `drag_items[j].id`."
+                      },
+                      "marker_id": {
+                        "type": "string",
+                        "description": "For \"ddmarker\": matching `markers[j].id`."
+                      },
+                      "shape": {
+                        "type": "string",
+                        "enum": [
+                          "circle",
+                          "rect",
+                          "rectangle",
+                          "polygon"
+                        ]
+                      },
+                      "coords": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"ddimageortext\" and \"ddmarker\": normalized 0-100 percentage coordinates."
+                },
+                "explanation": {
+                  "type": "string",
+                  "description": "Optional feedback or explanation shown after answering."
+                },
+                "language": {
+                  "type": "string",
+                  "description": "Required for \"coderunner\": programming language id (python3, nodejs, typescript, java, c, cpp, csharp, go, rust, kotlin, swift, dart, php, ruby, perl, lua, r, octave, haskell, pascal, bash, sql, or a custom toolchain id configured in PolyKit Settings; aliases like \"python\", \"javascript\", \"c++\" accepted)."
+                },
+                "code_template": {
+                  "type": "string",
+                  "enum": [
+                    "function",
+                    "program"
+                  ],
+                  "description": "Optional for \"coderunner\": \"function\" = the student answer is followed by each test's `code` snippet (default when tests have code); \"program\" = the answer is a full program fed each test's `stdin`."
+                },
+                "answer_preload": {
+                  "type": "string",
+                  "description": "Optional for \"coderunner\": starter code pre-filled in the answer editor."
+                },
+                "sample_answer": {
+                  "type": "string",
+                  "description": "Optional for \"coderunner\": model solution revealed after checking."
+                },
+                "test_cases": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "description": "Test snippet appended after the answer (function template), e.g. \"print(add(2, 3))\"."
+                      },
+                      "stdin": {
+                        "type": "string",
+                        "description": "Standard input fed to the program for this test."
+                      },
+                      "expected": {
+                        "type": "string",
+                        "description": "Required non-empty expected output (compared after trimming trailing whitespace unless compare_mode=\"exact\")."
+                      },
+                      "hidden": {
+                        "type": "boolean",
+                        "description": "Hidden tests show only pass/fail, never their input or output. Default false."
+                      },
+                      "mark": {
+                        "type": "number",
+                        "description": "Relative weight of this test (default 1)."
+                      },
+                      "use_as_example": {
+                        "type": "boolean",
+                        "description": "Show this test in the question's example table. Default false."
+                      }
+                    },
+                    "required": [
+                      "expected"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"coderunner\": at least 1 test case. PolyKit runs these locally only when the user clicks Check; no MCP tool executes code."
+                },
+                "time_limit_sec": {
+                  "type": "number",
+                  "description": "Optional for \"coderunner\": per-test wall-clock limit in seconds (1-20, default 5)."
+                },
+                "memory_limit_mb": {
+                  "type": "number",
+                  "description": "Optional for \"coderunner\": advisory memory limit in MB (stored; not enforced locally)."
+                },
+                "compare_mode": {
+                  "type": "string",
+                  "enum": [
+                    "trim",
+                    "exact"
+                  ],
+                  "description": "Optional for \"coderunner\": output comparison, \"trim\" (default, ignores trailing whitespace per line) or \"exact\"."
+                }
+              },
+              "required": [
+                "prompt"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "Strictly validated cards (create, add_cards)."
+          },
+          "card_id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Card to replace (update_card)."
+          },
+          "card": {
+            "$ref": "#/properties/cards/items",
+            "description": "Complete replacement card (update_card)."
+          },
+          "card_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "description": "Cards to remove (remove_cards)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "First card to return (get)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Cards to return (get, default 50)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_timetable",
+      "description": "The student's weekly class timetable from the PolyKit desktop app. Strictly read-only. Inputs (snake_case): `action` (required). Returns `{ source, synced_at, data }`. Actions: `timetable` (required: none) weekly class timetable (courses, days, times, rooms, instructors) as set up in PolyKit or synced by an addon.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "timetable"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ],
+  "turbo_on": [
+    {
+      "name": "polykit_dashboard_widgets",
+      "description": "Custom widgets for the PolyKit Today page. Input `action` (required): `list` or `upsert`. Widgets cannot be deleted from here. `list` (optional: widget_id) returns the widgets built for Today, whether or not the user has added them; with `widget_id` (string) it returns that one including its `html`, so you can edit it. Output: `{ success, widgets: [{ id, title, description, scopes, actions, allowedDomains, shareDataWithDomains, defaultSize, minSize, refreshSeconds, approved, newScopes, newActions, newDomains, updatedAt }] }` (inputs are snake_case, results camelCase). `approved: false` means the user has not yet allowed the widget in PolyKit, so its code is not running. `upsert` (required: title, html; optional: widget_id and the rest below) creates or updates a custom widget for the PolyKit Today page (writes only local PolyKit data). The widget is one HTML document that runs in a locked sandbox: no direct network (only `pk.fetch` to `allowed_domains`), no cookies or storage, no access to PolyKit itself. It stays pending until the user approves it in PolyKit; asking for more `scopes`, `actions` or `allowed_domains` later needs approval again. A new widget is NOT placed on the page: it waits in the widget dock (Today, Edit layout, \"Made by AI\") for the user to add and approve it; an update to a widget already on the page changes it in place. An update replaces the whole widget, so send every field you want to keep. Once approved it runs and refreshes by itself. Upsert inputs (snake_case): `title` (string, required, max 80), `html` (string, required, max 256 KB, self-contained: inline <style> and <script> only, no external scripts, links, @import or http URLs, no <iframe>/<frame>/<object>/<embed>; attach events with addEventListener, not setAttribute(\"on…\")), `widget_id` (string, optional: update that widget; omit to create), `description` (string, optional), `scopes` (array, optional: data to read), `actions` (array, optional: things PolyKit may do for the widget), `allowed_domains` (array, optional: up to 8 exact public hostnames pk.fetch may request, e.g. \"api.github.com\"; no scheme, path, port, wildcard, IP or local names), `share_data_with_domains` (boolean, optional, default false: required true only when personal scopes (grades, timetable, assignments, deadlines, tasks, attendance) are combined with allowed_domains; the user is warned and must tick a box, and every html change asks again; avoid unless the task needs it), `default_size` (`{w,h}`, optional, columns 1-12 and rows), `min_size` (`{w,h}`, optional: set it to the smallest size your layout still displays cleanly), `refresh_seconds` (integer, optional, 0 = off, minimum 10: how often subscriptions are re-sent and pk.onRefresh fires). Scopes and the JSON each returns: `deadlines` [{ id, title, course, dueAt (ISO), type }]; `assignments` [{ id, title, course, courseId, dueAt, status }]; `timetable` [{ course, title, day (\"SUN\"..\"SAT\"), start (\"HH:MM\"), end, location, instructor }]; `attendance` [{ course, title, absencePercent, level (\"ok\"|\"warning\"|\"critical\") }]; `tasks` [{ id, title, dueDate, completed, priority, isExam }]; `decks.stats` [{ id, title, courseCode, cardCount, dueCount, newCount, learningCount, masteredCount }]; `study.today` { reviewedToday, streakDays, dueCount, newCount, totalCards }; `pomodoro` { active, paused, phase, remainingSec, totalSec, completedToday }; `kip` { level, xp, title }; `courses` [{ id, code, name, progress, starred }]; `grades` [{ courseId, course, total, items: [{ name, grade, percentage }] }] (sensitive). Actions and their argument: `navigate` (view id (dashboard, tasks, calendar, study, moodle)); `open-deck` (deck id from decks.stats); `open-task` (task id from tasks); `open-course` (course id from courses); `start-pomodoro` (no argument (asks the user the first time)); `open-url` (https URL (the user confirms)). Bridge API available inside the widget as `window.pk`: `pk.get(scope)` returns a Promise of the JSON; `pk.subscribe(scope, callback)` calls back now and on changes and returns an unsubscribe function; `pk.action(name, arg)` returns a Promise; `pk.fetch(url)` (https GET only, to allowed_domains; no body, headers, cookies or API keys; 2 MB limit; text, JSON, XML or PNG/JPEG/GIF/WebP; cached 60 s; about 30 requests a minute) returns a Promise of `{ ok, status, url, contentType, cached, stale, text(), json(), dataUrl }`; `pk.onRefresh(callback)` fires every refresh_seconds and when Today is reopened, so fetch once at start and again in it; `pk.theme` (\"light\"|\"dark\"); `pk.onThemeChange(callback)`; `pk.size` ({ width, height }). The approved widget fills its card with no title bar or padding of its own, so include any heading and spacing you want and make the layout fit the card (width 100%, height 100%). Title it after what it shows; do not label it as AI-made (no \"AI widget\" heading, badge or footer). Theme: use CSS variables so light and dark both work: --bg-card, --bg-card-subtle, --bg-elevated, --text-primary, --text-secondary, --text-tertiary, --border-hairline, --border-strong, --accent, --accent-soft, --accent-on, --ai, --green, --amber, --red, --font-sans, --font-mono, --font-display. Optional ready-made classes: pk-card, pk-stat, pk-stat-value, pk-muted, pk-table, pk-btn, pk-btn-primary, pk-bar. Example html: `<div class=\"pk-stat\"><div class=\"pk-stat-value\" id=\"n\"></div><div class=\"pk-muted\">cards due</div></div><script>pk.subscribe(\"study.today\", (s) => { document.getElementById(\"n\").textContent = s.dueCount; });</script>` with `scopes: [\"study.today\"]`. Live-data example: `<div class=\"pk-card\"><b id=\"s\"></b> stars</div><script>const load = () => pk.fetch(\"https://api.github.com/repos/nodejs/node\").then((r) => r.json()).then((d) => { document.getElementById(\"s\").textContent = d.stargazers_count; }); load(); pk.onRefresh(load);</script>` with `allowed_domains: [\"api.github.com\"]`, `refresh_seconds: 900`. Output: `{ success, widget: { id, title, approved, newScopes, newActions, newDomains }, note }`. A rejected package lists each problem with the expected shape.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "upsert"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "widget_id": {
+            "type": "string",
+            "maxLength": 48,
+            "description": "Widget id: return only this one (list) or update it (upsert)."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "description": "Widget title shown on the card (upsert)."
+          },
+          "html": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 262144,
+            "description": "Self-contained HTML document with inline CSS and JS (upsert)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 400,
+            "description": "One or two sentences about what it shows."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "deadlines",
+                "assignments",
+                "timetable",
+                "attendance",
+                "tasks",
+                "decks.stats",
+                "study.today",
+                "pomodoro",
+                "kip",
+                "courses",
+                "grades"
+              ]
+            },
+            "description": "Read-only data the widget needs"
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "navigate",
+                "open-deck",
+                "open-task",
+                "open-course",
+                "start-pomodoro",
+                "open-url"
+              ]
+            },
+            "description": "Actions PolyKit may perform for the widget"
+          },
+          "allowed_domains": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 253
+            },
+            "maxItems": 8,
+            "description": "Exact public hostnames pk.fetch may request, e.g. \"api.github.com\""
+          },
+          "share_data_with_domains": {
+            "type": "boolean",
+            "description": "Set true only when personal scopes must be combined with allowed_domains; the user must agree"
+          },
+          "default_size": {
+            "type": "object",
+            "properties": {
+              "w": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 12,
+                "description": "Width in grid columns (1-12)"
+              },
+              "h": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20,
+                "description": "Height in grid rows"
+              }
+            },
+            "required": [
+              "w",
+              "h"
+            ],
+            "additionalProperties": false,
+            "description": "Initial size on the grid"
+          },
+          "min_size": {
+            "$ref": "#/properties/default_size",
+            "description": "Smallest size the user can resize to"
+          },
+          "refresh_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400,
+            "description": "How often subscriptions are re-sent; 0 = only on changes"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_assessments",
+      "description": "Moodle quizzes and grades (read-only; quizzes cannot be started or submitted). Inputs (snake_case): `action` (required), `course_id` / `course_code` (quizzes filters), `only_upcoming` (boolean, quizzes: hide closed ones). Actions: `quizzes` (required: none; optional: course_id, course_code, only_upcoming) returns quiz open/close dates, limits, attempts and URLs; `grades` (required: none) returns Moodle grade items, weights and feedback per course (an official GPA may come from a campus addon).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "quizzes",
+              "grades"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "course_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Numeric Moodle course id from `polykit_moodle_courses` action \"list\"."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code or name fragment such as \"IT6012\"; alternative to `course_id`."
+          },
+          "only_upcoming": {
+            "type": "boolean",
+            "description": "Exclude quizzes that have closed (quizzes)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_assignments",
+      "description": "List Moodle assignments with due dates and live submission status, or get one assignment's instructions and starter files. Read-only on Moodle: nothing can be submitted or saved there (\"get\" only writes the downloaded files to this computer). Inputs (snake_case): `action` (required), `course_id` / `course_code` (list filters), `only_unsubmitted` (boolean, list), `assignment_id` (number, required for get), `download_attachments` (boolean, get, default true), `dest_dir` (string, get: folder for the files, supports ~; default PolyKit downloads). Actions: `list` (required: none; optional: course_id, course_code, only_unsubmitted) returns `[{ id, course_id, course_shortname, name, duedate_formatted, hours_left, is_overdue, status, grading_status, attachments: [{ material_id, filename }], url }]`; `get` (required: assignment_id; optional: download_attachments, dest_dir) returns the instructions, submission status, feedback and the downloaded starter files.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "get"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "course_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Numeric Moodle course id from `polykit_moodle_courses` action \"list\"."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code or name fragment such as \"IT6012\"; alternative to `course_id`."
+          },
+          "only_unsubmitted": {
+            "type": "boolean",
+            "description": "Hide submitted work (list)."
+          },
+          "assignment_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Assignment id from action \"list\" (get)."
+          },
+          "download_attachments": {
+            "type": "boolean",
+            "description": "Save the brief and starter files to disk (get, default true)."
+          },
+          "dest_dir": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Folder for downloaded files (get)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_courses",
+      "description": "Moodle overview: courses, dashboard, announcements and notifications (read-only). Use \"list\" first when you need a numeric course id; use \"dashboard\" for urgent deadlines. Inputs (snake_case): `action` (required), `include_past` (boolean, list only, default false), `limit` (1-100, announcements only, default 10), `force_refresh` (boolean, notifications only). Actions: `list` (required: none; optional: include_past) returns `[{ id, shortname, fullname, is_active, url }]`; `dashboard` (required: none) returns `{ upcoming_deadlines, recent_announcements, summary }`; `announcements` (required: none; optional: limit) returns announcement posts, newest first; `notifications` (required: none; optional: force_refresh) returns `{ unread_notifications, unread_messages, notifications, conversations }`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "dashboard",
+              "announcements",
+              "notifications"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "include_past": {
+            "type": "boolean",
+            "description": "Include finished past-semester courses (list)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Maximum announcement posts (announcements, default 10)."
+          },
+          "force_refresh": {
+            "type": "boolean",
+            "description": "Skip the notification cache (notifications)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_moodle_materials",
+      "description": "Find, read and download Moodle course files (slides, PDFs, documents, code). Read-only on Moodle (\"download\" writes one file to this computer). Files are named by `material_id` (from \"list\", \"search\" or polykit_moodle_assignments); URLs and local paths are not accepted. For a study guide call \"read\" once with `course_id` (optionally `section`) or with `material_ids`. Inputs (snake_case): `action` (required), `course_id` / `course_code`, `section` (section name fragment), `query` (keywords), `offset` / `limit` (sections for list; files for a course read, limit max 20), `material_id` (string), `material_ids` (array, max 20), `offset_chars` (continue one long document), `max_chars` (total text across the call, default 40000, max 120000), `dest_dir` (download folder, supports ~), `job_id`, `wait_seconds` (0-15), `cancel` (boolean). Read output: `{ total_files, next_offset, documents: [{ material_id, filename, text, has_more, next_offset_chars }], pending, skipped, job_id? }`. Actions: `list` (required: none; at least one of: course_id, course_code; optional: section, query, offset, limit) one course's sections, modules and files with their material_id; `search` (required: query; optional: course_id, course_code, section) keyword search across active courses; `read` (required: none; exactly one of: material_id, material_ids, course_id, course_code; optional: section, query, offset, limit, offset_chars, max_chars) text of one file, several files, or every readable file of a course (study guides); `download` (required: material_id; optional: dest_dir) saves one file to disk; `job_status` (required: job_id; optional: wait_seconds, cancel) follows a download that is still running.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "list",
+              "search",
+              "read",
+              "download",
+              "job_status"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "course_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "description": "Numeric Moodle course id."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code or name fragment; alternative to `course_id`."
+          },
+          "section": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Section name fragment such as \"Week 3\"."
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Keywords matched against titles, descriptions and filenames."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "First section (list) or file (course read) to return."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Sections (list) or files (read, at most 20) to return."
+          },
+          "material_id": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "One file id (read, download)."
+          },
+          "material_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "Several file ids (read)."
+          },
+          "offset_chars": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Character offset into one document (read)."
+          },
+          "max_chars": {
+            "type": "integer",
+            "minimum": 100,
+            "maximum": 120000,
+            "description": "Total characters of text to return (read)."
+          },
+          "dest_dir": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Folder to save into (download)."
+          },
+          "job_id": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Job id returned by read or download (job_status)."
+          },
+          "wait_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 15,
+            "description": "Seconds to wait for the job (job_status)."
+          },
+          "cancel": {
+            "type": "boolean",
+            "description": "Cancel the running job (job_status)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_notes_read",
+      "description": "Read ONE PolyNotebooks page the user has shared by id (read-only). Input: `page_id` (string, required, `pg_...`). There is no way to list or search notes; Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar). Returns `{ success, page: { id, title, revision, updatedAt, tags, materials: [{ name, kind }], cards: [{ blockId, kind, line, text, inDeck }], markdown } }`. Keep `revision` for polykit_notes_write.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page_id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Page id copied by the user from PolyKit."
+          }
+        },
+        "required": [
+          "page_id"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_notes_write",
+      "description": "Create new PolyNotebooks notebooks and pages, or edit a page by id (local data only; cannot delete or move anything). Creating needs no id and returns the new one; editing an existing page needs its `page_id`, and there is no way to list or search notes. Inputs (snake_case): `action` (required), `page_id` (update_page, append), `notebook_id` (create_page, optional), `title` (create_notebook, create_page), `course_code` (create_notebook, optional), `markdown` (string), `expected_revision` (the `revision` from polykit_notes_read or create_page). A stale revision returns `{ success: false, code: \"REVISION_CONFLICT\", current_revision, hint }` and writes nothing. Card lines (`::`, `>>`, `{{cloze}}`) sync to Study Hub: keep their `^b-...` anchors (see polykit_schema_guide topic \"polynotes\"). Returns `{ success, notebook: { id, title } }` for create_notebook; otherwise `{ success, page: { id, title, revision }, cards }` (create_page also gives `page.notebook_id`, null when unfiled). Actions: `update_page` (required: page_id, markdown, expected_revision) replaces the page body; `append` (required: page_id, markdown, expected_revision) adds to the end of the page; `create_notebook` (required: title; optional: course_code) makes a new notebook and returns its id; `create_page` (required: title; optional: notebook_id, markdown) in that notebook, or unfiled at the top level without `notebook_id`.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "update_page",
+              "append",
+              "create_notebook",
+              "create_page"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "page_id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Page id copied by the user (update_page, append)."
+          },
+          "notebook_id": {
+            "type": "string",
+            "maxLength": 40,
+            "description": "Notebook to put the new page in: an id the user copied or one create_notebook returned. Omit for an unfiled page (create_page)."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Title of the new notebook or page (create_notebook, create_page)."
+          },
+          "course_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40,
+            "description": "Course code of the new notebook, e.g. IT6011 (create_notebook)."
+          },
+          "markdown": {
+            "type": "string",
+            "maxLength": 500000,
+            "description": "Markdown to write: the whole body (update_page), the addition (append) or the first content (create_page)."
+          },
+          "expected_revision": {
+            "type": "string",
+            "maxLength": 64,
+            "description": "Revision returned by polykit_notes_read or create_page (update_page, append)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_schema_guide",
+      "description": "Reference for writing PolyKit content (read-only, no personal data). Input: `topic` (required): \"polynotes\" (note Markdown and card syntax, before polykit_notes_write), \"study_cards\" (question types with examples, before polykit_study_decks) or \"widgets\" (sandbox scopes, actions and bridge, before polykit_dashboard_widgets). Returns `{ topic, guide }` with Markdown text.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "polynotes",
+              "study_cards",
+              "widgets"
+            ],
+            "description": "Which reference to return."
+          }
+        },
+        "required": [
+          "topic"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_study_decks",
+      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all 15 question types (14 Moodle core types + CodeRunner programming questions). `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. \"coderunner\": required prompt, language, test_cases; optional answer_preload, sample_answer, code_template, time_limit_sec, memory_limit_mb, compare_mode. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes. `coderunner` uses `language` (python3, nodejs, java, c, cpp, csharp, go, rust, … or a custom toolchain id) + `test_cases[]` ({ code?, stdin?, expected, hidden?, mark?, use_as_example? }). Creating a card never runs code. Call polykit_schema_guide with topic \"study_cards\" for examples.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "get",
+              "create",
+              "add_cards",
+              "update_card",
+              "remove_cards",
+              "rename",
+              "deduplicate",
+              "delete_deck"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          },
+          "deck_id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Study deck id (`deck_...`)."
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Deck title (create, rename)."
+          },
+          "course_code": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Course code (create, rename)."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Short deck description (create, rename)."
+          },
+          "cards": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "flashcard",
+                    "mcq",
+                    "truefalse",
+                    "shortanswer",
+                    "numerical",
+                    "calculated",
+                    "match",
+                    "cloze",
+                    "gapselect",
+                    "ddwtos",
+                    "ordering",
+                    "ddimageortext",
+                    "ddmarker",
+                    "essay",
+                    "coderunner"
+                  ],
+                  "default": "flashcard",
+                  "description": "Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: \"flashcard\" (prompt, answer_text); \"mcq\" (prompt, options[2+], correct_indices[0-based], optional multi_select); \"truefalse\" (prompt + answer_text:\"True\"|\"False\", or options:[\"True\",\"False\"]+correct_indices:[0|1]); \"shortanswer\" (prompt, accepted_answers[] or answer_text, optional case_sensitive); \"numerical\" (prompt, numeric_answer, optional tolerance, unit); \"calculated\" (prompt, formula e.g. \"{a} * {b}\", variables:[{name,min,max,decimals?}], optional tolerance, unit); \"match\" (prompt, pairs:[{prompt,match}][2+]); \"cloze\" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); \"gapselect\" / \"ddwtos\" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); \"ordering\" (prompt, items[2+], optional grading_mode:\"absolute\"|\"relative\"); \"ddimageortext\" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); \"ddmarker\" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); \"essay\" (prompt, optional answer_text rubric); \"coderunner\" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:\"function\"|\"program\", time_limit_sec, memory_limit_mb, compare_mode:\"trim\"|\"exact\")."
+                },
+                "prompt": {
+                  "type": "string",
+                  "description": "Required question prompt, scenario text, heading, or flashcard front text (for cloze/gapselect/ddwtos keep heading in prompt and put {{1}}, {{2}} text in `template`)."
+                },
+                "prompt_html": {
+                  "type": "string",
+                  "description": "Optional sanitized rich HTML for the question prompt (tables, styled labels, formatted blocks)."
+                },
+                "prompt_image": {
+                  "type": "string",
+                  "description": "Optional image attachment for the prompt (local image file path or data:image/... URI)."
+                },
+                "prompt_image_alt": {
+                  "type": "string",
+                  "description": "Optional alt text for prompt_image."
+                },
+                "answer_text": {
+                  "type": "string",
+                  "description": "Required for \"flashcard\". Also accepted for \"truefalse\" (\"True\" or \"False\"), \"shortanswer\" fallback, or \"essay\" rubric/model answer."
+                },
+                "options": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Required for \"mcq\" (at least 2 options). Optional for \"truefalse\" (defaults to [\"True\", \"False\"])."
+                },
+                "correct_indices": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "description": "Required for \"mcq\": 0-based indices into `options` (e.g. [0] or [0, 2]). Optional for \"truefalse\"."
+                },
+                "multi_select": {
+                  "type": "boolean",
+                  "description": "Force checkbox multi-select mode on \"mcq\"."
+                },
+                "case_sensitive": {
+                  "type": "boolean",
+                  "description": "Whether \"shortanswer\" grading is case-sensitive."
+                },
+                "numeric_answer": {
+                  "type": "number",
+                  "description": "Required number for \"numerical\" (e.g. 9.81). Optional static reference for \"calculated\"."
+                },
+                "tolerance": {
+                  "type": "number",
+                  "description": "Accepted +/- numeric margin for \"numerical\" / \"calculated\"."
+                },
+                "unit": {
+                  "type": "string",
+                  "description": "Optional measurement unit label for \"numerical\" / \"calculated\"."
+                },
+                "formula": {
+                  "type": "string",
+                  "description": "Required for \"calculated\": arithmetic formula using `{var}` placeholders (e.g. \"{a} * {b} / 2\")."
+                },
+                "variables": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "description": "Variable name matching `{name}` inside `formula` (without braces)."
+                      },
+                      "min": {
+                        "type": "number"
+                      },
+                      "max": {
+                        "type": "number"
+                      },
+                      "decimals": {
+                        "type": "number",
+                        "description": "Decimal places to generate (0..6, default 0)."
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "min",
+                      "max"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"calculated\": variable ranges for each `{var}` used in `formula`."
+                },
+                "template": {
+                  "type": "string",
+                  "description": "Required for \"cloze\", \"gapselect\", and \"ddwtos\" (unless `template_html` is provided): text with 1-based placeholders `{{1}}`, `{{2}}`, ... matching `blanks[i].index` or `gaps[i].index`. Exact field name is `template` (not `template_text`)."
+                },
+                "template_html": {
+                  "type": "string",
+                  "description": "Optional rich HTML template containing 1-based placeholders `{{1}}`, `{{2}}`, ... for \"cloze\", \"gapselect\", or \"ddwtos\"."
+                },
+                "blanks": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "index": {
+                        "type": "number",
+                        "description": "1-based placeholder number matching `{{1}}`, `{{2}}`, ... in `template`."
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "shortanswer",
+                          "numerical",
+                          "mcq"
+                        ],
+                        "description": "Defaults to \"shortanswer\"."
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Required (2+ items) when blank `kind=\"mcq\"`."
+                      },
+                      "answer": {
+                        "type": "string",
+                        "description": "Canonical answer text (must match an entry in `options` for mcq blanks, or string number for numerical)."
+                      },
+                      "accepted_answers": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Additional accepted answer strings for \"shortanswer\" blanks."
+                      },
+                      "tolerance": {
+                        "type": "number",
+                        "description": "Numeric +/- tolerance for \"numerical\" blanks."
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"cloze\": 1 entry per `{{index}}` placeholder in `template`."
+                },
+                "gaps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "index": {
+                        "type": "number",
+                        "description": "1-based placeholder number matching `{{1}}`, `{{2}}`, ... in `template`."
+                      },
+                      "group": {
+                        "type": "number",
+                        "description": "Optional group number (>= 1, default 1) restricting compatible choices."
+                      },
+                      "answer": {
+                        "type": "string",
+                        "description": "Exact text of the correct choice from `choices`."
+                      }
+                    },
+                    "required": [
+                      "index",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"gapselect\" and \"ddwtos\": 1 target entry per `{{index}}` placeholder in `template`."
+                },
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "text": {
+                            "type": "string"
+                          },
+                          "group": {
+                            "type": "number"
+                          },
+                          "infinite": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "text"
+                        ],
+                        "additionalProperties": false
+                      }
+                    ]
+                  },
+                  "description": "Required for \"gapselect\" and \"ddwtos\": selectable words / draggable chips including all gap answers and distractors."
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Required for \"ordering\": 2+ strings listed in canonical correct sequence."
+                },
+                "grading_mode": {
+                  "type": "string",
+                  "enum": [
+                    "absolute",
+                    "relative"
+                  ],
+                  "description": "Grading style for \"ordering\" (\"absolute\" or \"relative\")."
+                },
+                "pairs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "prompt": {
+                        "type": "string"
+                      },
+                      "match": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "prompt",
+                      "match"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"match\": 2+ `{ prompt, match }` pairs."
+                },
+                "accepted_answers": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "description": "Required for \"shortanswer\" (unless `answer_text` is provided): accepted exact strings."
+                },
+                "background_image": {
+                  "type": "string",
+                  "description": "Required for \"ddimageortext\" and \"ddmarker\": local image path or data:image/... URI."
+                },
+                "drag_items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      },
+                      "image": {
+                        "type": "string"
+                      },
+                      "group": {
+                        "type": "number"
+                      },
+                      "infinite": {
+                        "type": "boolean"
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"ddimageortext\": draggable text/image items referenced by `dropzones[i].correct_item_id`."
+                },
+                "markers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"ddmarker\": pin markers (count=0 means unlimited) referenced by `dropzones[i].marker_id`."
+                },
+                "dropzones": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "label": {
+                        "type": "string"
+                      },
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      },
+                      "group": {
+                        "type": "number"
+                      },
+                      "correct_item_id": {
+                        "type": "string",
+                        "description": "For \"ddimageortext\": matching `drag_items[j].id`."
+                      },
+                      "marker_id": {
+                        "type": "string",
+                        "description": "For \"ddmarker\": matching `markers[j].id`."
+                      },
+                      "shape": {
+                        "type": "string",
+                        "enum": [
+                          "circle",
+                          "rect",
+                          "rectangle",
+                          "polygon"
+                        ]
+                      },
+                      "coords": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"ddimageortext\" and \"ddmarker\": normalized 0-100 percentage coordinates."
+                },
+                "explanation": {
+                  "type": "string",
+                  "description": "Optional feedback or explanation shown after answering."
+                },
+                "language": {
+                  "type": "string",
+                  "description": "Required for \"coderunner\": programming language id (python3, nodejs, typescript, java, c, cpp, csharp, go, rust, kotlin, swift, dart, php, ruby, perl, lua, r, octave, haskell, pascal, bash, sql, or a custom toolchain id configured in PolyKit Settings; aliases like \"python\", \"javascript\", \"c++\" accepted)."
+                },
+                "code_template": {
+                  "type": "string",
+                  "enum": [
+                    "function",
+                    "program"
+                  ],
+                  "description": "Optional for \"coderunner\": \"function\" = the student answer is followed by each test's `code` snippet (default when tests have code); \"program\" = the answer is a full program fed each test's `stdin`."
+                },
+                "answer_preload": {
+                  "type": "string",
+                  "description": "Optional for \"coderunner\": starter code pre-filled in the answer editor."
+                },
+                "sample_answer": {
+                  "type": "string",
+                  "description": "Optional for \"coderunner\": model solution revealed after checking."
+                },
+                "test_cases": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "code": {
+                        "type": "string",
+                        "description": "Test snippet appended after the answer (function template), e.g. \"print(add(2, 3))\"."
+                      },
+                      "stdin": {
+                        "type": "string",
+                        "description": "Standard input fed to the program for this test."
+                      },
+                      "expected": {
+                        "type": "string",
+                        "description": "Required non-empty expected output (compared after trimming trailing whitespace unless compare_mode=\"exact\")."
+                      },
+                      "hidden": {
+                        "type": "boolean",
+                        "description": "Hidden tests show only pass/fail, never their input or output. Default false."
+                      },
+                      "mark": {
+                        "type": "number",
+                        "description": "Relative weight of this test (default 1)."
+                      },
+                      "use_as_example": {
+                        "type": "boolean",
+                        "description": "Show this test in the question's example table. Default false."
+                      }
+                    },
+                    "required": [
+                      "expected"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "description": "Required for \"coderunner\": at least 1 test case. PolyKit runs these locally only when the user clicks Check; no MCP tool executes code."
+                },
+                "time_limit_sec": {
+                  "type": "number",
+                  "description": "Optional for \"coderunner\": per-test wall-clock limit in seconds (1-20, default 5)."
+                },
+                "memory_limit_mb": {
+                  "type": "number",
+                  "description": "Optional for \"coderunner\": advisory memory limit in MB (stored; not enforced locally)."
+                },
+                "compare_mode": {
+                  "type": "string",
+                  "enum": [
+                    "trim",
+                    "exact"
+                  ],
+                  "description": "Optional for \"coderunner\": output comparison, \"trim\" (default, ignores trailing whitespace per line) or \"exact\"."
+                }
+              },
+              "required": [
+                "prompt"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "description": "Strictly validated cards (create, add_cards)."
+          },
+          "card_id": {
+            "type": "string",
+            "maxLength": 80,
+            "description": "Card to replace (update_card)."
+          },
+          "card": {
+            "$ref": "#/properties/cards/items",
+            "description": "Complete replacement card (update_card)."
+          },
+          "card_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "minItems": 1,
+            "description": "Cards to remove (remove_cards)."
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "First card to return (get)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "Cards to return (get, default 50)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "polykit_timetable",
+      "description": "The student's weekly class timetable from the PolyKit desktop app. Strictly read-only. Inputs (snake_case): `action` (required). Returns `{ source, synced_at, data }`. Actions: `timetable` (required: none) weekly class timetable (courses, days, times, rooms, instructors) as set up in PolyKit or synced by an addon.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "timetable"
+            ],
+            "description": "Which operation to run (see the tool description)."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

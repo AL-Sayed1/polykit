@@ -1,0 +1,325 @@
+/* ================================================================
+   PolyKit Docs extras (features/help.js):
+   - "Show me" buttons, and the spotlight they leave on a control in
+     the real feature (a ring plus a gentle dim; never takes a click);
+   - Kip as the guide, peeking up at a page header's corner with a
+     one-line tip;
+   - the one-time invite to the docs after a first launch.
+   ================================================================ */
+
+/* ---------------------------------------------------------- show me */
+.pk-doc-showme {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 6px;
+  padding: 6px 13px 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: 600 12.5px var(--font-sans);
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, transform 160ms var(--ease-spring);
+}
+.pk-doc-showme:hover {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.pk-doc-showme:active {
+  transform: scale(0.97);
+}
+.pk-doc-showme:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* A small target: a dot inside a ring, the same shape the spotlight draws. */
+.pk-doc-showme-dot {
+  position: relative;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border: 1.6px solid currentColor;
+  border-radius: 50%;
+}
+.pk-doc-showme-dot::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.pk-doc-showme:hover .pk-doc-showme-dot {
+  animation: pk-showme-ping 900ms ease-out;
+}
+@keyframes pk-showme-ping {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent); }
+  100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+/* The spotlight: one fixed box over the control. Its huge spread shadow dims the rest of the window, its own edge
+   glows. pointer-events: none, so whatever is under it stays clickable while it shows and after it fades. */
+.pk-spot {
+  --pk-spot-dim: color-mix(in srgb, var(--bg-app) 46%, transparent);
+  --pk-spot-ring: var(--accent);
+  --pk-spot-glow: color-mix(in srgb, var(--accent) 42%, transparent);
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: calc(var(--z-modal) + 20);
+  pointer-events: none;
+  opacity: 0;
+  box-shadow:
+    0 0 0 2px var(--pk-spot-ring),
+    0 0 18px 4px var(--pk-spot-glow),
+    0 0 0 200vmax var(--pk-spot-dim);
+  transition: opacity 380ms ease;
+}
+.pk-spot.is-on {
+  opacity: 1;
+  transition-duration: 260ms;
+  animation: pk-spot-pulse 1300ms ease-in-out 280ms 2;
+}
+@keyframes pk-spot-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 2px var(--pk-spot-ring),
+      0 0 18px 4px var(--pk-spot-glow),
+      0 0 0 200vmax var(--pk-spot-dim);
+  }
+  50% {
+    box-shadow:
+      0 0 0 3px var(--pk-spot-ring),
+      0 0 28px 9px var(--pk-spot-glow),
+      0 0 0 200vmax var(--pk-spot-dim);
+  }
+}
+
+/* ---------------------------------------------------------- Kip, the guide */
+/* With a tip, the header's last row holds the Open button on the left and Kip on the right, so he never covers the
+   title, the lead or the outline: he takes his own room in the header. */
+.pk-doc-head-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  align-self: stretch;
+  min-width: 0;
+}
+.pk-doc-head-foot > .pk-doc-open {
+  flex: none;
+  margin-bottom: 8px;
+}
+.pk-doc-guide {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  min-width: 0;
+  margin-left: auto;
+  margin-bottom: -8px; /* his clip edge sits on the header's bottom edge */
+}
+.pk-doc-guide-bubble {
+  position: relative;
+  flex: 0 1 272px;
+  min-width: 180px;
+  margin-bottom: 14px;
+  padding: 8px 32px 8px 12px;
+  border: 1px solid var(--border-medium);
+  border-radius: 12px 12px 4px 12px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sm);
+  transform-origin: 100% 100%;
+}
+.pk-doc-guide-bubble::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: 7px;
+  width: 9px;
+  height: 9px;
+  border-right: 1px solid var(--border-medium);
+  border-bottom: 1px solid var(--border-medium);
+  background: var(--bg-elevated);
+  transform: rotate(-45deg);
+}
+.pk-doc-guide-bubble p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.pk-doc-guide-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+.pk-doc-guide-x:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+.pk-doc-guide-x:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* He peeks up over the header's bottom edge: the box clips his lower half. */
+.pk-doc-guide-peek {
+  position: relative;
+  flex: none;
+  width: 70px;
+  height: 50px;
+  overflow: hidden;
+}
+.pk-doc-guide-peek .pk-kip-art {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 70px;
+  height: auto;
+}
+.pk-doc-guide.is-play .pk-kip-art {
+  animation: pk-guide-peek 420ms cubic-bezier(0.34, 1.5, 0.64, 1) 140ms both;
+}
+.pk-doc-guide.is-play .pk-doc-guide-bubble {
+  animation: pk-guide-bubble 260ms var(--ease-spring) 380ms both;
+}
+.pk-doc-guide.is-leaving .pk-kip-art {
+  animation: pk-guide-duck 240ms ease-in both;
+}
+.pk-doc-guide.is-leaving .pk-doc-guide-bubble {
+  animation: pk-guide-fade 160ms ease-in both;
+}
+@keyframes pk-guide-peek {
+  from { transform: translateY(100%) rotate(6deg); }
+  to { transform: translateY(0) rotate(0); }
+}
+@keyframes pk-guide-bubble {
+  from { opacity: 0; transform: translateY(4px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pk-guide-duck {
+  to { transform: translateY(100%); }
+}
+@keyframes pk-guide-fade {
+  to { opacity: 0; transform: scale(0.94); }
+}
+/* The welcome page's hero panel: Kip rises from the panel's own bottom edge. */
+.pk-doc-head.is-home .pk-doc-guide {
+  margin-bottom: -32px;
+}
+.pk-doc-head.is-home .pk-doc-guide-bubble {
+  margin-bottom: 20px;
+}
+/* Narrow: the tip moves under the button when it cannot sit beside it, and is left out rather than squeezed when the
+   column is too thin for it at all. */
+.pk-doc-head-foot {
+  flex-wrap: wrap;
+}
+@container pkdocs (max-width: 440px) {
+  .pk-doc-guide {
+    display: none;
+  }
+}
+
+/* ---------------------------------------------------------- first-run invite */
+.pk-docs-invite {
+  position: fixed;
+  right: 22px;
+  bottom: 20px;
+  z-index: calc(var(--z-overlay) + 4);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(372px, calc(100vw - 44px));
+  padding: 14px 16px 14px 12px;
+  border: 1px solid var(--border-medium);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sheet);
+  color: var(--text-primary);
+  opacity: 0;
+  transform: translateY(14px) scale(0.98);
+  transition: opacity 220ms ease, transform 420ms var(--ease-spring);
+}
+.pk-docs-invite.is-in {
+  opacity: 1;
+  transform: none;
+}
+.pk-docs-invite-kip {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 60px;
+  height: 56px;
+  overflow: hidden;
+  border: 1px solid var(--hero-border);
+  border-radius: 12px;
+  background: var(--bg-hero);
+}
+.pk-docs-invite-kip .pk-kip-art {
+  display: block;
+  width: 56px;
+  height: auto;
+  margin-bottom: -7px;
+  transform: translateY(100%);
+  transition: transform 460ms cubic-bezier(0.34, 1.5, 0.64, 1) 160ms;
+}
+.pk-docs-invite.is-in .pk-kip-art {
+  transform: none;
+}
+.pk-docs-invite-body {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+}
+.pk-docs-invite-body p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pk-docs-invite-body strong {
+  color: var(--text-primary);
+}
+.pk-docs-invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .pk-spot,
+  .pk-spot.is-on {
+    animation: none;
+    transition: none;
+  }
+  .pk-doc-showme,
+  .pk-doc-showme:hover .pk-doc-showme-dot {
+    animation: none;
+    transition: none;
+  }
+  .pk-doc-guide.is-play .pk-kip-art,
+  .pk-doc-guide.is-play .pk-doc-guide-bubble,
+  .pk-doc-guide.is-leaving .pk-kip-art,
+  .pk-doc-guide.is-leaving .pk-doc-guide-bubble {
+    animation: none;
+  }
+  .pk-docs-invite,
+  .pk-docs-invite .pk-kip-art {
+    transform: none;
+    transition: opacity 120ms linear;
+  }
+}

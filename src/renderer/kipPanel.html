@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <title>Kip panel</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' polykit-addon:; style-src 'self' 'unsafe-inline' polykit-addon:; img-src 'self' data: polykit-addon:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles/01-app-shell.css" />
+  <link rel="stylesheet" href="./styles/03-controls.css" />
+  <link rel="stylesheet" href="./styles/04-cards-tables.css" />
+  <link rel="stylesheet" href="./styles/07-moodle-hub.css" />
+  <link rel="stylesheet" href="./styles/10-modals-spotlight.css" />
+  <link rel="stylesheet" href="./styles/25-kip-panel.css" />
+  <link rel="stylesheet" href="./styles/90-overflow.css" />
+  <script src="./boot/addonThemes.js"></script>
+</head>
+<body class="pk-kip-panel">
+  <!-- Spotlight: keep identical to #spotlight-sheet in index.html (a test compares them). -->
+  <div class="sheet-backdrop hidden" id="spotlight-sheet">
+    <div class="spotlight-modal" role="dialog" aria-modal="true" aria-label="Quick search">
+      <div class="spotlight-input-row">
+        <svg class="spotlight-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="spotlight-input" class="spotlight-input" placeholder="Search PolyKit, or type +task / +note / +pomo..." />
+        <div class="spotlight-filter-anchor">
+          <button type="button" class="btn btn-xs spotlight-filter-btn" id="btn-spotlight-filter" aria-expanded="false" aria-controls="spotlight-filter-menu" title="Browse search filters &amp; quick commands">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span>Filter</span>
+          </button>
+          <div class="spotlight-filter-menu hidden" id="spotlight-filter-menu" role="menu"></div>
+        </div>
+      </div>
+      <div class="spotlight-results" id="spotlight-results"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <main class="pk-kip-panel-card" id="panel-card">
+    <header class="panel-head">
+      <h1 id="panel-title">Kip</h1>
+      <button type="button" class="panel-close" id="panel-close" aria-label="Close">&#215;</button>
+    </header>
+
+    <form class="panel-pomo" id="panel-pomo" hidden>
+      <div class="panel-running" id="panel-running" hidden>
+        <p><strong id="panel-running-time"></strong> <span id="panel-running-phase"></span></p>
+        <div class="panel-actions">
+          <button type="button" class="panel-btn" id="panel-pomo-pause">Pause</button>
+          <button type="button" class="panel-btn" id="panel-pomo-skip">Skip</button>
+          <button type="button" class="panel-btn" id="panel-pomo-reset">Reset</button>
+        </div>
+      </div>
+      <label class="panel-field"><span>Goal</span><input type="text" id="panel-goal" maxlength="120" placeholder="What are you focusing on?" autocomplete="off" /></label>
+      <div class="panel-presets" role="group" aria-label="Presets">
+        <button type="button" class="panel-chip" data-preset="25:5:15">25 / 5</button>
+        <button type="button" class="panel-chip" data-preset="50:10:20">50 / 10</button>
+        <button type="button" class="panel-chip" data-preset="90:15:30">90 / 15</button>
+      </div>
+      <div class="panel-grid">
+        <label class="panel-field"><span>Focus (min)</span><input type="number" id="panel-focus" min="1" max="180" required /></label>
+        <label class="panel-field"><span>Break (min)</span><input type="number" id="panel-short" min="1" max="60" required /></label>
+        <label class="panel-field"><span>Long break (min)</span><input type="number" id="panel-long" min="1" max="90" required /></label>
+        <label class="panel-field"><span>Cycles</span><input type="number" id="panel-cycles" min="1" max="12" required /></label>
+      </div>
+      <button type="submit" class="panel-btn is-primary">Start focus</button>
+    </form>
+
+    <div class="panel-capture" id="panel-capture" hidden>
+      <img id="panel-picture" alt="Dropped picture" hidden />
+      <blockquote id="panel-quote" hidden></blockquote>
+      <label class="panel-field"><span id="panel-caption-label">Note</span><textarea id="panel-caption" rows="3" maxlength="2000"></textarea></label>
+      <div class="panel-actions">
+        <button type="button" class="panel-btn is-primary" id="panel-to-journal">Add to Today's Journal</button>
+        <button type="button" class="panel-btn" id="panel-to-task">Create Task</button>
+      </div>
+    </div>
+
+    <p class="panel-status" id="panel-status" role="status" aria-live="polite" hidden></p>
+  </main>
+  <script src="../shared/platform.js"></script>
+  <script src="../shared/escape.js"></script>
+  <script src="./spotlightParser.js"></script>
+  <script src="./features/spotlight/view.js"></script>
+  <script src="./kipPanel/page.js"></script>
+  <script src="./boot/addonWindow.js" data-window="kipPanel"></script>
+</body>
+</html>

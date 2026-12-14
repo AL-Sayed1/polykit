@@ -1,0 +1,17 @@
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.cs text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.7z binary
+*.exe binary
+
+# Vendored, generated browser libraries (scripts/vendor/build-editor.js); sha256 checked by m41
+src/renderer/vendor/** -diff linguist-generated=true
+*.bcmap binary
+*.pfb binary
+*.ttf binary

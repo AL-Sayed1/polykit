@@ -1,0 +1,11 @@
+name: Addon help or showcase
+description: Ask about building an addon, or share one you made
+labels: [addons]
+body:
+  - type: textarea
+    id: details
+    attributes:
+      label: Tell us about it
+      description: What the addon does or should do, and where you got stuck if you did. Link your addon's repository if you want to share it.
+    validations:
+      required: true

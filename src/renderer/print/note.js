@@ -1,0 +1,164 @@
+// Lays one note out for printing. Runs in a window with no preload and no network; the main process
+// passes the Markdown, its pictures as data URLs and the embedded questions.
+(function attachPolyKitPrint(root) {
+  const ANCHOR_RE = /[ \t]\^b-[0-9a-z]{6,12}[ \t]*$/;
+  const EMBED_RE = /^<!--[ \t]*pk:q[ \t]+id=(b-[0-9a-z]{6,12})[ \t]*-->$/;
+  const CLOZE_RE = /\{\{(?:c\d+::)?([^{}]+?)\}\}/g;
+
+  const make = (tag, className, text) => {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined) {
+      el.textContent = text;
+      el.dir = 'auto';
+    }
+    return el;
+  };
+
+  function math(source, display) {
+    const el = make(display ? 'div' : 'span', display ? 'pk-math pk-math-block' : 'pk-math', source);
+    el.dir = 'ltr';
+    root.katex.render(source, el, { displayMode: display, trust: false, throwOnError: false, strict: 'ignore' });
+    return el;
+  }
+
+  /** The document the editor would show, as static DOM. */
+  function render(markdown) {
+    const host = document.createElement('div');
+    const editor = root.PolyKitEditorKit.createEditor({ markdown, element: host, editable: false, textDirection: 'auto' });
+    const body = editor.view.dom.cloneNode(true);
+    editor.destroy();
+    body.className = 'pk-note';
+    body.removeAttribute('contenteditable');
+    body.querySelectorAll('.ProseMirror-trailingBreak, .ProseMirror-separator').forEach((el) => el.remove());
+    return body;
+  }
+
+  /** `![[Page]]` lines become that page, boxed; a loop or a missing page only names it. */
+  function transclude(body, embeds, chain) {
+    const { embedTarget, embedAllowed } = root.PolyKitNoteSections;
+    for (const paragraph of [...body.querySelectorAll('p')]) {
+      if (paragraph.closest('pre, .pk-transclude') || paragraph.querySelector('br, code')) continue;
+      const title = embedTarget(paragraph.textContent);
+      if (!title) continue;
+      const page = embeds[root.PolyKitNoteRefs.fold(title)];
+      if (!page || !embedAllowed(chain, page.id, 2)) {
+        paragraph.replaceWith(make('p', 'pk-missing', `Embedded page: ${title}`));
+        continue;
+      }
+      const inner = render(page.markdown);
+      transclude(inner, embeds, [...chain, page.id]);
+      inner.className = 'pk-transclude-body';
+      const box = make('div', 'pk-transclude');
+      box.append(make('p', 'pk-transclude-title', page.title), inner);
+      paragraph.replaceWith(box);
+    }
+  }
+
+  function textNodes(body) {
+    const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const out = [];
+    while (walker.nextNode()) {
+      if (!walker.currentNode.parentElement.closest('pre, code')) out.push(walker.currentNode);
+    }
+    return out;
+  }
+
+  /** `{{answer}}` is underlined, and a `\$` is a dollar. */
+  function plain(text) {
+    const parts = [];
+    let last = 0;
+    for (const match of text.matchAll(CLOZE_RE)) {
+      parts.push(text.slice(last, match.index).replace(/\\\$/g, '$'), make('span', 'pk-cloze', match[1]));
+      last = match.index + match[0].length;
+    }
+    parts.push(text.slice(last).replace(/\\\$/g, '$'));
+    return parts;
+  }
+
+  function inline(body) {
+    const { mathSpans } = root.PolyKitNotebookMathSyntax;
+    for (const node of textNodes(body)) {
+      const block = node.parentElement.closest('p, h1, h2, h3, h4, h5, h6, th, td');
+      let text = node.textContent;
+      if (!block?.lastChild || block.lastChild === node || block.lastChild.contains(node)) text = text.replace(ANCHOR_RE, '');
+      const parts = [];
+      let last = 0;
+      for (const span of mathSpans(text)) {
+        parts.push(...plain(text.slice(last, span.from)), math(span.source, span.display));
+        last = span.to;
+      }
+      parts.push(...plain(text.slice(last)));
+      node.replaceWith(...parts);
+    }
+  }
+
+  function blocks(body, cards) {
+    const { calloutKind } = root.PolyKitNotebookMathSyntax;
+    // A paragraph can still hold the comment as text inside a table cell.
+    for (const paragraph of [...body.querySelectorAll('div[data-pk-question], p')]) {
+      const id = paragraph.dataset.pkQuestion || EMBED_RE.exec(paragraph.textContent.trim())?.[1];
+      if (!id) continue;
+      const card = cards[id];
+      if (!card) {
+        paragraph.remove();
+        continue;
+      }
+      const box = make('div', 'pk-question');
+      box.append(make('p', 'pk-question-prompt', card.prompt));
+      if (card.options?.length) {
+        const list = make('ul');
+        for (const option of card.options) list.append(make('li', '', option));
+        box.append(list);
+      }
+      if (card.answer) box.append(make('p', 'pk-question-answer', `Answer: ${card.answer}`));
+      paragraph.replaceWith(box);
+    }
+    for (const code of [...body.querySelectorAll('pre > code.language-\\$\\$')]) {
+      code.parentElement.replaceWith(math(code.textContent, true));
+    }
+    for (const quote of body.querySelectorAll('blockquote')) {
+      const first = quote.querySelector('p');
+      const callout = first && calloutKind(first.textContent);
+      if (!callout) continue;
+      quote.className = `pk-callout pk-callout-${callout.kind}`;
+      const lead = first.firstChild;
+      if (lead?.nodeType === Node.TEXT_NODE) {
+        const label = quote.ownerDocument.createElement('strong');
+        const name = lead.textContent.slice(2, callout.length).replace(/[\]+-]+$/, '');
+        label.textContent = `${name.charAt(0).toUpperCase()}${name.slice(1)} `;
+        lead.textContent = lead.textContent.slice(callout.length).trimStart();
+        first.prepend(label);
+      }
+    }
+  }
+
+  function pictures(body, images) {
+    for (const img of body.querySelectorAll('img')) {
+      const id = /^assets\/([\w.-]+)$/.exec(img.getAttribute('data-src') || '')?.[1];
+      const url = id && images[id];
+      if (!url) {
+        img.replaceWith(make('span', 'pk-missing', img.alt || 'Picture not included'));
+        continue;
+      }
+      if (img.dataset.width) img.style.width = `${Number(img.dataset.width)}%`;
+      img.src = url;
+    }
+  }
+
+  root.PolyKitPrint = {
+    async render({ id = '', title = '', markdown = '', images = {}, cards = {}, embeds = {} } = {}) {
+      document.title = title;
+      const body = render(markdown);
+      transclude(body, embeds, [id]);
+      blocks(body, cards);
+      inline(body);
+      pictures(body, images);
+      const main = document.getElementById('pk-print');
+      main.replaceChildren(make('h1', 'pk-print-title', title), body);
+      await Promise.all([...main.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+      await document.fonts.ready;
+      return true;
+    },
+  };
+})(window);

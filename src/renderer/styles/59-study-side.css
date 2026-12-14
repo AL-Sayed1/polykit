@@ -1,0 +1,139 @@
+/* ================================================================
+   Study Hub sidebars: the creation bar on top of Notebooks and Decks
+   ================================================================ */
+
+.pk-side-create {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pk-side-create-btn {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pk-side-create-btn svg {
+  flex: 0 0 14px;
+}
+.pk-side-create-btn:hover {
+  background: var(--bg-hover);
+}
+.pk-side-create-btn.is-primary {
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: var(--accent-soft);
+}
+.pk-side-create-btn.is-primary svg {
+  color: var(--accent);
+}
+.pk-side-create-btn.is-primary:hover {
+  border-color: var(--accent);
+}
+
+/* A deck and its ⋯ button, which shows on hover, focus and the open deck. */
+.study-deck-row {
+  position: relative;
+  flex: 0 0 auto;
+}
+.study-deck-row:has(.study-deck-more) .study-deck-right-meta {
+  margin-inline-end: 24px;
+}
+.study-deck-more {
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline-end: 6px;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  opacity: 0;
+}
+.study-deck-row:hover .study-deck-more,
+.study-deck-row:focus-within .study-deck-more,
+.study-deck-item.active + .study-deck-more,
+.study-deck-more[aria-expanded='true'] {
+  opacity: 1;
+}
+.study-deck-more:hover,
+.study-deck-more[aria-expanded='true'] {
+  background: var(--bg-segment);
+  color: var(--text-primary);
+}
+.study-deck-row.is-renaming > :not(.study-deck-rename) {
+  display: none;
+}
+.study-deck-rename {
+  width: 100%;
+}
+
+/* Study Decks Trash (mirrors PolyNotebooks Trash) */
+.study-trash-section {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+  flex: 0 0 auto;
+}
+.study-trash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.study-trash-toggle {
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+.study-trash-toggle:hover {
+  color: var(--text-primary);
+}
+.study-trash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+.study-trashed-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.study-trashed-row:hover {
+  background: var(--bg-hover);
+}
+.study-trashed-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

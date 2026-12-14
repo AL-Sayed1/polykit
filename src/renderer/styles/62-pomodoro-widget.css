@@ -1,0 +1,231 @@
+/* Today's Pomodoro card: a studio dial. Warm accent for focus, green for breaks. */
+.pk-pomo {
+  --pk-pomo-tone: var(--accent);
+  --pk-pomo-wash: var(--accent-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 14px;
+}
+.pk-pomo[data-phase="short_break"],
+.pk-pomo[data-phase="long_break"] {
+  --pk-pomo-tone: var(--green);
+  --pk-pomo-wash: var(--green-soft);
+}
+
+.pk-pomo-head,
+.pk-pomo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.pk-pomo-foot {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  column-gap: 10px;
+}
+.pk-pomo-done {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.pk-pomo-foot > .row-flex {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.pk-pomo-phase {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pk-pomo-tone);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-pomo-cycle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.pk-pomo-cycle i {
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+}
+.pk-pomo-cycle i.is-current {
+  border-color: var(--pk-pomo-tone);
+}
+.pk-pomo-cycle i.is-done {
+  border-color: var(--pk-pomo-tone);
+  background: var(--pk-pomo-tone);
+}
+
+/* The dial takes whatever height is left and stays round. */
+.pk-pomo-dial {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 64px;
+  container-type: size;
+}
+.pk-pomo-dial svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pk-pomo-dial circle {
+  fill: none;
+}
+.pk-pomo-ticks {
+  stroke: var(--border-strong);
+  stroke-width: 4;
+  stroke-dasharray: 0.12 0.88;
+}
+.pk-pomo-ticks.is-major {
+  stroke: var(--text-tertiary);
+  stroke-width: 6;
+  stroke-dasharray: 0.05 0.95;
+}
+.pk-pomo-track {
+  stroke: var(--pk-pomo-wash);
+  stroke-width: 7;
+}
+.pk-pomo-fill {
+  stroke: var(--pk-pomo-tone);
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+.pk-pomo[data-run="running"] .pk-pomo-fill {
+  transition: stroke-dashoffset 1s linear;
+}
+/* Nothing done yet: no round cap left behind as a dot. */
+.pk-pomo[data-run="idle"] .pk-pomo-fill {
+  opacity: 0;
+}
+.pk-pomo-time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(18cqh, 13cqw);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pk-pomo[data-run="paused"] .pk-pomo-time {
+  color: var(--text-secondary);
+}
+
+.pk-pomo-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 24px;
+}
+.pk-pomo-presets {
+  display: inline-flex;
+  gap: 4px;
+}
+.pk-pomo-presets[hidden] {
+  display: none;
+}
+.pk-pomo-presets button {
+  padding: 2px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.pk-pomo-presets button:hover {
+  border-color: var(--accent);
+  color: var(--text-primary);
+}
+.pk-pomo-presets button[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.pk-pomo-label {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pk-pomo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.pk-pomo-actions [data-pomo="main"] {
+  min-width: 88px;
+}
+.pk-pomo[data-phase="short_break"] .pk-pomo-actions [data-pomo="main"],
+.pk-pomo[data-phase="long_break"] .pk-pomo-actions [data-pomo="main"] {
+  border-color: var(--green);
+  background: var(--green);
+  color: var(--green-on);
+}
+.pk-pomo[data-phase="short_break"] .pk-pomo-actions [data-pomo="main"]:hover:not(:disabled),
+.pk-pomo[data-phase="long_break"] .pk-pomo-actions [data-pomo="main"]:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.pk-pomo-actions .btn:active:not(:disabled),
+.pk-pomo-presets button:active {
+  transform: translateY(1px);
+}
+
+/* Short cards give the dial the room. */
+@container (max-height: 240px) {
+  .pk-pomo {
+    gap: 4px;
+    padding-block: 8px;
+  }
+  .pk-pomo-dial {
+    min-height: 48px;
+  }
+  .pk-pomo-slot {
+    min-height: 20px;
+  }
+  .pk-pomo-presets button {
+    padding-block: 0;
+  }
+}
+
+/* Wide cards: the dial beside its controls. */
+@container (min-width: 430px) {
+  .pk-pomo {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto auto 1fr;
+    column-gap: 16px;
+  }
+  .pk-pomo-dial {
+    grid-column: 1;
+    grid-row: 1 / -1;
+  }
+  .pk-pomo-head { grid-column: 2; grid-row: 2; justify-content: center; gap: 14px; }
+  .pk-pomo-slot { grid-column: 2; grid-row: 3; }
+  .pk-pomo-actions { grid-column: 2; grid-row: 4; }
+  .pk-pomo-foot { grid-column: 2; grid-row: 5; justify-content: center; row-gap: 6px; column-gap: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-pomo[data-run="running"] .pk-pomo-fill {
+    transition: none;
+  }
+}

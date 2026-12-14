@@ -1,0 +1,56 @@
+/* ==========================================================================
+   OVERFLOW CONTAINMENT (last in the cascade)
+   Portal text can hold long URLs, file names and non-breaking-space runs.
+   `anywhere` (unlike `break-word`) also shrinks min-content, so flex and grid
+   children stay inside their cards instead of pushing past them.
+   ========================================================================== */
+.view,
+.sheet-backdrop {
+  overflow-wrap: anywhere;
+}
+
+/* Short labels and table cells keep whole words. */
+.view :where(.btn, th, td, select, .mono, .info-tip),
+.sheet-backdrop :where(.btn, th, td, select, .mono, .info-tip) {
+  overflow-wrap: break-word;
+}
+
+.view .list-row > *,
+.view .deadline-row-left > * {
+  min-width: 0;
+}
+
+.view .pill,
+.sheet-backdrop .pill {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.view .course-dot {
+  flex-shrink: 0;
+}
+
+.cal-workspace-layout > * {
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .tasks-layout,
+  .sched-grid,
+  .results-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1040px) {
+  .cal-workspace-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+#btn-roadmap-to-sched {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}

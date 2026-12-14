@@ -1,0 +1,142 @@
+// PolyKit renderer feature: Settings → Addons. Install a .pkaddon file, remove or update one, and restart.
+// Installs and removals are staged by the main process (src/main/addonHost.js) and take effect on the next start.
+(function attachPolyKitSettingsAddons(pkRoot) {
+  'use strict';
+
+  const MAX_BYTES = 20 * 1024 * 1024;
+  let appCtx = null;
+  let wired = false;
+  let needsRestart = false;
+
+  const doc = () => pkRoot.document;
+  const $ = (id) => doc()?.getElementById(id);
+  const toast = (msg) => appCtx?.toast?.(msg);
+  const api = () => pkRoot.polykit?.addons;
+
+  function el(tag, attrs = {}, children = []) {
+    const node = doc().createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === 'class') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (v !== undefined && v !== null && v !== false) node.setAttribute(k, String(v));
+    }
+    for (const c of [].concat(children)) if (c) node.appendChild(c);
+    return node;
+  }
+
+  function statusOf(a, safeMode) {
+    if (a.pendingInstall) return ['Restart to install', 'pill-warning'];
+    if (a.pendingRemoval) return ['Removed on restart', 'pill-warning'];
+    if (a.pendingUpdate) return ['Update on restart', 'pill-warning'];
+    if (safeMode) return ['Off (safe mode)', 'pill-neutral'];
+    if (a.dev && a.status === 'active') return ['From folder', 'pill-submitted'];
+    if (a.status === 'active') return ['On', 'pill-submitted'];
+    if (a.status === 'incompatible') return [a.error || 'Needs a newer PolyKit', 'pill-critical'];
+    if (a.status === 'error') return ['Could not start', 'pill-critical'];
+    return [a.status || 'Off', 'pill-neutral'];
+  }
+
+  function row(a, safeMode) {
+    const [label, tone] = statusOf(a, safeMode);
+    const title = el('div', { class: 'pk-addon-title' }, [
+      el('strong', { text: a.name || a.id }),
+      el('span', { class: 'pk-addon-ver', text: a.version ? `v${a.version}` : '' }),
+      el('span', { class: `pill ${tone}`, text: label }),
+    ]);
+    const info = el('div', { class: 'pk-addon-info' }, [title]);
+    if (a.description) info.appendChild(el('div', { class: 'pk-addon-desc', text: a.description }));
+    const by = a.dev
+      ? `Loaded from ${a.dir || 'a folder'} · pkaddon dev --stop ${a.id} unlinks it`
+      : [a.author && `By ${a.author}`, a.id].filter(Boolean).join(' · ');
+    info.appendChild(el('div', { class: 'pk-addon-by', text: by }));
+    if (a.status === 'error' && a.error) info.appendChild(el('div', { class: 'pk-addon-error', text: a.error }));
+    const started = pkRoot.PolyKitAddons?.list?.().find((x) => x.id === a.id);
+    if (started?.status === 'failed' && started.error) info.appendChild(el('div', { class: 'pk-addon-error', text: `Could not start: ${started.error}` }));
+    if (a.provides?.length) info.appendChild(el('div', { class: 'pk-addon-by', text: `Gets this Moodle data its own way: ${a.provides.join(', ')}` }));
+    const notes = new Set([...(a.notices || []), ...(pkRoot.PolyKitAddons?.notices?.(a.id) || [])]);
+    for (const note of notes) info.appendChild(el('div', { class: 'pk-addon-note', text: note }));
+
+    const actions = el('div', { class: 'pk-addon-actions' });
+    if (a.dev) {
+      // A linked folder: `pkaddon dev --stop` unlinks it, Remove would only touch the installed copy.
+    } else if (a.pendingRemoval) {
+      const keep = el('button', { type: 'button', class: 'btn btn-sm', text: 'Keep' });
+      keep.addEventListener('click', async () => {
+        await api()?.cancelRemove(a.id);
+        render();
+      });
+      actions.appendChild(keep);
+    } else {
+      const rm = el('button', { type: 'button', class: 'btn btn-danger btn-sm', text: a.pendingInstall ? 'Cancel' : 'Remove' });
+      rm.addEventListener('click', async () => {
+        if (!a.pendingInstall && !pkRoot.confirm?.(`Remove ${a.name || a.id}? It is removed the next time PolyKit starts.`)) return;
+        const res = await api()?.remove(a.id);
+        if (!res?.success) return toast(res?.message || 'Could not remove the addon');
+        if (res.restartRequired) needsRestart = true;
+        render();
+      });
+      actions.appendChild(rm);
+    }
+    return el('div', { class: 'pk-addon-row', 'data-addon-id': a.id }, [info, actions]);
+  }
+
+  async function install(file) {
+    if (!file) return;
+    if (!/\.pkaddon$/i.test(file.name || '')) return toast('Pick a .pkaddon file');
+    if (file.size > MAX_BYTES) return toast('That file is larger than 20 MB');
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const res = await api()?.install(bytes).catch((err) => ({ success: false, message: err?.message }));
+    if (!res?.success) return toast(res?.message || 'That file is not a PolyKit addon');
+    needsRestart = true;
+    toast(`${res.addon?.name || 'Addon'} ${res.update ? 'updates' : 'installs'} when PolyKit restarts`);
+    render();
+  }
+
+  function wire() {
+    if (wired) return;
+    wired = true;
+    const input = $('set-addon-file');
+    input?.addEventListener('change', async () => {
+      const file = input.files?.[0];
+      input.value = '';
+      await install(file);
+    });
+    $('btn-set-addons-restart')?.addEventListener('click', () => api()?.restart());
+  }
+
+  async function render() {
+    wire();
+    const host = $('set-addons-list');
+    if (!host || !api()) return;
+    const res = await api().list().catch(() => null);
+    const list = res?.addons || [];
+    const safeMode = Boolean(res?.safeMode);
+    host.replaceChildren(...list.map((a) => row(a, safeMode)));
+    const pending = list.some((a) => a.pendingInstall || a.pendingRemoval || a.pendingUpdate);
+    $('btn-set-addons-restart')?.classList.toggle('hidden', !(pending || needsRestart));
+    const active = list.filter((a) => a.status === 'active' && !a.pendingInstall).length;
+    const badge = $('set-addons-badge');
+    if (badge) {
+      badge.textContent = list.length ? `${active} on` : 'None installed';
+      badge.className = `pill ${active ? 'pill-submitted' : 'pill-neutral'}`;
+    }
+    const meta = $('set-addons-meta');
+    if (meta) {
+      meta.textContent = safeMode
+        ? 'Addons are off for this session (safe mode). Restart PolyKit normally to turn them back on.'
+        : pending
+          ? 'Changes take effect when PolyKit restarts.'
+          : list.length
+            ? ''
+            : 'No addons installed.';
+    }
+  }
+
+  pkRoot.PolyKitSettingsAddons = {
+    attach(ctx) {
+      appCtx = ctx;
+    },
+    render,
+    _statusOf: statusOf,
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,320 @@
+/* ================================================================
+   AI INTEGRATION & MCP (#view-ide): control card, daily workspace, permissions
+   ================================================================ */
+#view-ide {
+  container: pkmcp / inline-size;
+}
+.pk-mcp {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.pk-mcp > * {
+  min-width: 0;
+}
+.pk-mcp h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  color: var(--text-primary);
+}
+.pk-mcp h2 {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--text-primary);
+}
+.pk-mcp p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+/* ---------------------------------------------------------------- connection and control */
+.pk-mcp-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 28px;
+}
+.pk-mcp-bridge,
+.pk-mcp-connect {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.pk-mcp-connect {
+  padding-inline-start: 28px;
+  border-inline-start: 1px solid var(--border-hairline);
+}
+.pk-mcp-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.pk-mcp-row.is-split {
+  justify-content: space-between;
+}
+.pk-mcp-bridge code,
+.pk-mcp-connect code {
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+#mcp-client-path {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-input);
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+.pk-mcp-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--red-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+#mcp-turbo-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-hairline);
+}
+#mcp-turbo-row.turbo-active {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+#mcp-turbo-row p {
+  font-size: 11.5px;
+}
+.pk-mcp-clients {
+  flex-wrap: wrap;
+  align-self: flex-start;
+}
+.pk-mcp-raw {
+  grid-column: 1 / -1;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-hairline);
+}
+.pk-mcp-raw summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  list-style: none;
+}
+.pk-mcp-raw summary::-webkit-details-marker {
+  display: none;
+}
+.pk-mcp-raw[open] summary {
+  margin-bottom: 14px;
+}
+.pk-mcp-raw-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.pk-mcp-raw-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.pk-mcp-raw-block.is-wide {
+  grid-column: 1 / -1;
+}
+.pk-mcp-raw-block .code-block {
+  max-height: 170px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pk-mcp-port {
+  width: 96px;
+}
+
+/* ---------------------------------------------------------------- daily workspace */
+.pk-mcp-work {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+.pk-mcp-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pk-mcp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#mcp-activity-list {
+  max-height: 250px;
+  overflow-y: auto;
+}
+.pk-mcp-prompt,
+.pk-mcp-event {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+.pk-mcp-prompt > span,
+.pk-mcp-event > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pk-mcp-prompt small {
+  display: block;
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+.pk-mcp-event time {
+  flex: none;
+  width: 68px;
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+}
+.pk-mcp-empty {
+  padding: 18px 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* ---------------------------------------------------------------- tool permissions */
+.pk-mcp-tier {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  gap: 4px 18px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-hairline);
+}
+.pk-mcp-tier strong {
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+.pk-mcp-tier-tools {
+  display: none;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.pk-mcp-tiers.is-inspecting .pk-mcp-tier-tools {
+  display: grid;
+}
+.mcp-tool-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+.mcp-tool-tile code {
+  overflow-wrap: anywhere;
+  color: var(--ai);
+}
+
+@container pkmcp (max-width: 780px) {
+  .pk-mcp-control,
+  .pk-mcp-work,
+  .pk-mcp-raw-grid,
+  .pk-mcp-tier {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pk-mcp-connect {
+    margin-top: 16px;
+    padding: 16px 0 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--border-hairline);
+  }
+}
+
+/* "Build Addons with AI" (features/mcp/aiSkillCard.js): on this page and at the top of the developer guide. */
+.pk-ai-skill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+}
+.pk-ai-skill-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.pk-ai-skill-head h2 {
+  margin: 0 0 2px;
+  font-size: 15px;
+}
+.pk-ai-skill-head p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.pk-ai-skill-icon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  color: var(--ai);
+  background: var(--ai-soft);
+}
+.pk-ai-skill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pk-ai-skill-status {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+.pk-ai-skill-status:empty {
+  display: none;
+}
+.pk-ai-skill-status[data-tone="good"] {
+  color: var(--green);
+}
+.pk-ai-skill-status[data-tone="bad"] {
+  color: var(--red-fg);
+}
+.pk-doc-aiskill {
+  margin: 4px 0 18px;
+}

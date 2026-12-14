@@ -1,0 +1,85 @@
+/* ================================================================
+   PolyNotebooks: linked course materials (chips and picker)
+   ================================================================ */
+
+@scope (.pk-notebook) {
+  .pk-nb-materials {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pk-nb-materials.hidden {
+    display: none;
+  }
+  .pk-nb-material {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    background: var(--bg-card-subtle);
+  }
+  .pk-nb-material button {
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .pk-nb-material button:hover {
+    background: var(--bg-hover);
+  }
+  .pk-nb-material-open {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 4px 6px 4px 8px;
+    border-radius: 7px 0 0 7px;
+  }
+  .pk-nb-material-name {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk-nb-material-side {
+    align-self: stretch;
+    padding: 0 6px;
+    color: var(--text-secondary);
+  }
+  .pk-nb-material-side:last-child {
+    border-radius: 0 7px 7px 0;
+  }
+}
+
+/* The picker lives in a sheet appended to <body>. */
+.pk-material-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.pk-material-files {
+  max-height: min(46vh, 360px);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.pk-material-files label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 2px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.pk-material-section {
+  padding: 8px 2px 2px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+}

@@ -1,0 +1,93 @@
+/* Today timetable card: fills its bento cell, and each class shows only what its box has room for. */
+#dash-university-schedule .uni-timetable-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+#dash-university-schedule .uni-timetable-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+}
+.pk-tt-empty {
+  padding: 8px 0;
+  color: var(--text-tertiary);
+}
+.uni-tt-block {
+  container-type: size;
+  min-height: 20px;
+}
+.uni-tt-block .uni-tt-email-btn {
+  opacity: 0;
+}
+.uni-tt-block:hover .uni-tt-email-btn,
+.uni-tt-block .uni-tt-email-btn:focus-visible {
+  opacity: 1;
+}
+@container (max-height: 26px) {
+  .uni-tt-block-title {
+    display: none;
+  }
+}
+@container (max-height: 44px) {
+  .uni-tt-block-meta {
+    display: none;
+  }
+}
+@container (max-width: 84px) {
+  .uni-tt-block-meta.mono,
+  .uni-tt-email-btn {
+    display: none;
+  }
+  .uni-tt-block-code {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+@container (max-width: 64px) {
+  .uni-tt-block-title,
+  .uni-tt-block-meta {
+    display: none;
+  }
+}
+
+/* Narrow card: a slimmer time column leaves the days more room. */
+@container (max-width: 420px) {
+  #dash-university-schedule .uni-tt-header {
+    grid-template-columns: 36px repeat(var(--tt-days, 5), minmax(0, 1fr));
+  }
+  #dash-university-schedule .uni-tt-body {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  #dash-university-schedule .uni-tt-header > div {
+    padding-inline: 1px;
+    letter-spacing: 0;
+  }
+}
+
+.pk-tt-menu {
+  position: relative;
+  flex: none;
+}
+.pk-tt-menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.pk-tt-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.pk-tt-menu-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 160px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sheet);
+}

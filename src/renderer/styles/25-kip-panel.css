@@ -1,0 +1,182 @@
+/* Desktop Kip's panel window (kipPanel.html): a transparent window holding one card, sized to its content. */
+html:has(> body.pk-kip-panel),
+body.pk-kip-panel {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+/* Global / Kip Spotlight floats cleanly over the desktop with no dimmed screen backdrop. */
+body.pk-kip-panel #spotlight-sheet {
+  background: transparent;
+  backdrop-filter: none;
+  padding: 44px 16px 16px;
+}
+
+body.pk-kip-panel .spotlight-results {
+  max-height: min(400px, calc(100vh - 196px));
+}
+
+body.pk-kip-panel .toast {
+  top: 44px;
+  bottom: auto;
+  left: 50%;
+  right: auto;
+  transform: translate(-50%, -6px);
+}
+
+body.pk-kip-panel .toast.show {
+  transform: translate(-50%, 0);
+}
+
+@scope (.pk-kip-panel-card) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 8px;
+    padding: 12px;
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font: 13px/1.4 var(--font-sans);
+    box-shadow: 0 6px 16px color-mix(in srgb, black 30%, transparent);
+  }
+  :scope[hidden],
+  :scope [hidden] { display: none; }
+  /* Children keep their natural height, or the card could never report that it needs more room. */
+  :scope > * { flex-shrink: 0; }
+
+  .panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .panel-head h1 {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .panel-close {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .panel-close:hover { background: var(--bg-hover); }
+
+  input,
+  textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+  }
+  textarea { resize: vertical; }
+  input:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
+  .panel-pomo,
+  .panel-capture {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+  }
+  .panel-presets,
+  .panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .panel-chip {
+    padding: 4px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: 600 11px/1.4 var(--font-mono);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .panel-chip:hover { border-color: var(--accent); }
+
+  .panel-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+  .panel-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .panel-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: 600 12.5px var(--font-sans);
+    cursor: pointer;
+  }
+  .panel-btn:hover { border-color: var(--accent); }
+  .panel-btn.is-primary {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--bg-app);
+  }
+  .panel-running {
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--bg-hover);
+  }
+  .panel-running p { margin: 0 0 8px; }
+  .panel-running strong { font: 700 18px var(--font-mono); }
+
+  .panel-capture img {
+    align-self: center;
+    max-width: 100%;
+    max-height: 150px;
+    border-radius: 9px;
+    object-fit: contain;
+  }
+  .panel-capture blockquote {
+    margin: 0;
+    max-height: 72px;
+    overflow: auto;
+    padding: 6px 10px;
+    border-left: 3px solid var(--accent);
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  .panel-status {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 600;
+  }
+}

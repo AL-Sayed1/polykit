@@ -1,0 +1,102 @@
+/* ==========================================================================
+   CARDS, PILLS, BANNERS & TABLES
+   ========================================================================== */
+.card {
+  background: var(--bg-card);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: var(--shadow-card);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2.5px 9px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.pill-neutral { background: var(--bg-segment); color: var(--text-secondary); }
+.pill-urgent, .pill-critical { background: var(--red-soft); color: var(--red-fg); }
+.pill-upcoming { background: var(--blue-soft); color: var(--blue); }
+.pill-submitted, .pill-ok { background: var(--green-soft); color: var(--green); }
+.pill-draft, .pill-warning { background: var(--amber-soft); color: var(--amber); }
+
+.cta-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--bg-card);
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.mac-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.mac-table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-tertiary);
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-strong);
+}
+.mac-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--border-hairline);
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.mac-table tr:last-child td { border-bottom: none; }
+.mac-table tbody tr:hover td { background: var(--bg-hover); }
+
+.progress-track {
+  position: relative;
+  width: 100%;
+  height: 7px;
+  border-radius: 99px;
+  background: var(--bg-segment);
+  overflow: hidden;
+  margin-top: 6px;
+}
+.progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 360ms var(--ease-spring);
+}
+.progress-fill.ok { background: var(--green); }
+.progress-fill.warning { background: var(--amber); }
+.progress-fill.critical { background: var(--red); }
+
+.progress-threshold-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--red);
+  opacity: 0.7;
+}
+

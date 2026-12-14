@@ -1,0 +1,2576 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PolyKit</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' polykit-addon:; worker-src 'self'; style-src 'self' 'unsafe-inline' polykit-addon:; img-src 'self' data: blob: https: polykit-asset: polykit-addon:; font-src 'self' data:; media-src 'self' data: blob: polykit-asset:; connect-src 'self'; frame-src 'self' https: polykit-widget: polykit-asset:; object-src 'none'; base-uri 'none'" />
+  <script src="./boot/theme.js"></script>
+  <script src="./boot/addonThemes.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles/01-app-shell.css" />
+  <link rel="stylesheet" href="./styles/02-main-toolbar.css" />
+  <link rel="stylesheet" href="./styles/03-controls.css" />
+  <link rel="stylesheet" href="./styles/04-cards-tables.css" />
+  <link rel="stylesheet" href="./styles/05-today.css" />
+  <link rel="stylesheet" href="./styles/06-tasks-calendar.css" />
+  <link rel="stylesheet" href="./styles/07-moodle-hub.css" />
+  <link rel="stylesheet" href="./styles/08-academics-settings.css" />
+  <link rel="stylesheet" href="./styles/09-calendar-page.css" />
+  <link rel="stylesheet" href="./styles/10-modals-spotlight.css" />
+  <link rel="stylesheet" href="./styles/11-moodle-workspace.css" />
+  <link rel="stylesheet" href="./styles/12-responsive.css" />
+  <link rel="stylesheet" href="./styles/13-sidebar-help-widgets.css" />
+  <link rel="stylesheet" href="./styles/14-today-companion.css" />
+  <link rel="stylesheet" href="./styles/15-study-hub.css" />
+  <link rel="stylesheet" href="./styles/16-exam-review.css" />
+  <link rel="stylesheet" href="./styles/17-question-types.css" />
+  <link rel="stylesheet" href="./styles/18-v202-study-moodle.css" />
+  <link rel="stylesheet" href="./styles/19-topbar-pomodoro.css" />
+  <link rel="stylesheet" href="./styles/20-arcade.css" />
+  <link rel="stylesheet" href="./styles/21-moodle-activities-vault.css" />
+  <link rel="stylesheet" href="./styles/22-inline-extracted.css" />
+  <link rel="stylesheet" href="./styles/23-coderunner.css" />
+  <link rel="stylesheet" href="./styles/24-kip-pet.css" />
+  <link rel="stylesheet" href="./styles/25-kip-panel.css" />
+  <link rel="stylesheet" href="./styles/50-bento.css" />
+  <link rel="stylesheet" href="./styles/51-bento-widgets.css" />
+  <link rel="stylesheet" href="./styles/52-bento-dock.css" />
+  <link rel="stylesheet" href="./styles/53-timetable.css" />
+  <link rel="stylesheet" href="./styles/54-notebook.css" /><link rel="stylesheet" href="./styles/55-study-ribbon.css" /><link rel="stylesheet" href="./styles/56-study-overview.css" /><link rel="stylesheet" href="./styles/57-notebook-materials.css" /><link rel="stylesheet" href="./styles/58-mcp-hub.css" /><link rel="stylesheet" href="./styles/59-study-side.css" /><link rel="stylesheet" href="./styles/60-pk-menu.css" /><link rel="stylesheet" href="./styles/61-notebook-editor.css" /><link rel="stylesheet" href="./styles/62-pomodoro-widget.css" /><link rel="stylesheet" href="./styles/63-notebook-links.css" /><link rel="stylesheet" href="./styles/64-shortcuts.css" /><link rel="stylesheet" href="./styles/65-settings.css" />
+  <link rel="stylesheet" href="./styles/66-help-docs.css" /><link rel="stylesheet" href="./styles/67-help-blocks.css" /><link rel="stylesheet" href="./styles/68-help-showcase.css" />
+  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" />
+  <link rel="stylesheet" href="./styles/90-overflow.css" />
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <script src="./boot/sidebar.js"></script>
+
+    <!-- ================================================================= -->
+    <!-- DYNAMIC MOUSE-RESIZABLE & COLLAPSIBLE SIDEBAR                     -->
+    <!-- ================================================================= -->
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="sidebar-top-bar">
+          <span class="win-platform-badge">PolyKit</span>
+          <div class="sidebar-top-actions">
+            <button class="sidebar-toggle-btn" id="btn-sidebar-toggle" title="Collapse / Expand Sidebar (Ctrl+\)" data-title-tpl="Collapse / Expand Sidebar ({KBD:Mod+\})" aria-label="Toggle Sidebar">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="brand-mark" title="PolyKit — Student Toolkit">
+          <div class="brand-icon">
+            <img src="../../assets/icon.png" alt="PolyKit" class="brand-logo-img" />
+          </div>
+          <div class="brand-text">
+            <div class="brand-name" id="brand-name">PolyKit</div>
+            <div class="brand-sub" id="brand-sub">Student Toolkit</div>
+          </div>
+        </div>
+
+        <nav class="sidebar-nav">
+          <div class="nav-section-label">Workspace</div>
+
+          <button class="nav-btn active" data-nav="dashboard" data-view="dashboard" title="Today (Ctrl+1)" data-title-tpl="Today ({KBD:Mod+1})">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+              </span>
+              <span class="nav-label">Today</span>
+            </span>
+          </button>
+
+          <button class="nav-btn" data-nav="tasks" data-view="tasks" title="Tasks (Ctrl+2)" data-title-tpl="Tasks ({KBD:Mod+2})">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+              </span>
+              <span class="nav-label">Tasks</span>
+            </span>
+            <span class="nav-badge hidden ix-1" id="nav-tasks-badge">0</span>
+          </button>
+
+          <button class="nav-btn" data-nav="calendar" data-view="calendar" title="Calendar (Ctrl+3)" data-title-tpl="Calendar ({KBD:Mod+3})">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+              </span>
+              <span class="nav-label">Calendar</span>
+            </span>
+          </button>
+
+          <button class="nav-btn" data-nav="moodle" data-view="moodle" title="Moodle Hub (Ctrl+4)" data-title-tpl="Moodle Hub ({KBD:Mod+4})">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+              </span>
+              <span class="nav-label">Moodle</span>
+            </span>
+            <span class="nav-badge hidden" id="nav-due-badge">0</span>
+          </button>
+
+          <button class="nav-btn" data-nav="study" data-view="study" title="Study Hub &amp; Question Banks (Ctrl+5)" data-title-tpl="Study Hub &amp; Question Banks ({KBD:Mod+5})">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </span>
+              <span class="nav-label">Study Hub</span>
+            </span>
+          </button>
+
+          <button class="nav-btn" data-nav="ide" data-view="ide" title="AI Integration &amp; MCP (Ctrl+6)" data-title-tpl="AI Integration &amp; MCP ({KBD:Mod+6})">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              </span>
+              <span class="nav-label">AI Integration &amp; MCP</span>
+            </span>
+          </button>
+          <div id="addon-nav-slot" class="addon-nav-slot"></div>
+
+          <div class="nav-section-label">Web Links</div>
+          <button class="nav-btn hidden" id="nav-moodle-web" data-open-url="" title="Moodle Web">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </span>
+              <span class="nav-label">Moodle Web</span>
+            </span>
+          </button>
+          <button class="nav-btn" data-open-url="https://outlook.office.com/calendar/" title="Outlook Calendar Web">
+            <span class="nav-btn-left">
+              <span class="nav-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              </span>
+              <span class="nav-label">Outlook Web</span>
+            </span>
+          </button>
+          <div id="addon-links-slot" class="addon-nav-slot"></div>
+        </nav>
+      </div>
+
+      <!-- Sidebar Footer: Student Account Dock & Settings -->
+      <div class="sidebar-footer">
+        <div class="account-dock-card" id="sidebar-account-card">
+          <div class="account-dock-profile" data-jump="settings" role="button" tabindex="0" title="Manage student accounts &amp; settings">
+            <div class="account-avatar" id="sidebar-avatar">PK</div>
+            <div class="account-identity">
+              <div class="account-name" id="sidebar-account-name">Student Account</div>
+              <div class="account-meta" id="sidebar-account-meta">Click to connect portals</div>
+            </div>
+          </div>
+          <div class="account-portal-chips" id="account-portal-chips">
+            <button type="button" class="portal-chip" id="btn-sidebar-moodle-action" title="Moodle status — click to sign in or manage">
+              <span class="status-dot" id="dot-moodle"></span>
+              <span id="sidebar-moodle-label">Moodle Offline</span>
+            </button>
+          </div>
+        </div>
+        <div class="portal-dots-rail" id="portal-dots-rail" data-jump="settings" role="button" tabindex="0" title="Portal Connections (Click to manage)" aria-label="Manage portal connections">
+          <span class="status-dot" id="dot-moodle-rail" title="Moodle connection status"></span>
+        </div>
+        <button type="button" class="sidebar-update-btn" id="sidebar-update-btn" hidden></button>
+        <div class="sidebar-footer-actions">
+          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="settings" data-view="settings" title="Settings (Ctrl+,)" data-title-tpl="Settings ({KBD:Mod+,})" aria-label="Settings">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="nav-label">Settings</span>
+          </button>
+          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="help" data-view="help" title="Help &amp; Guide (Ctrl+/)" data-title-tpl="Help &amp; Guide ({KBD:Mod+/})" aria-label="Help &amp; Guide">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </span>
+            <span class="nav-label">Help</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="sidebar-resizer" id="sidebar-resizer" role="separator" aria-orientation="vertical" title="Drag to resize · Double-click to collapse"></div>
+    </aside>
+
+    <!-- ================================================================= -->
+    <!-- MAIN WORKSPACE COLUMN                                             -->
+    <!-- ================================================================= -->
+    <div class="main-column">
+      <header class="toolbar">
+        <div class="toolbar-left">
+          <span class="toolbar-title" id="toolbar-title">Today</span>
+        </div>
+
+        <div class="toolbar-center"></div>
+
+        <div class="toolbar-right">
+          <div class="toolbar-search-wrap" id="toolbar-search-wrap">
+            <button type="button" class="btn btn-sm toolbar-search-btn" id="btn-spotlight" aria-label="Quick search"><svg class="toolbar-search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span class="toolbar-search-label">Search</span><span class="kbd" id="toolbar-cmd-k">Ctrl+K</span></button>
+            <div class="toolbar-hover-card" id="search-hover-detail" role="tooltip"><div class="toolbar-hover-head"><span class="toolbar-hover-title">Quick Search</span><kbd class="kbd" data-shortcut="nav.spotlight">Ctrl+K</kbd></div><div class="toolbar-hover-desc">Jump to views, courses, synced files, or run +task, +note, and +pomo commands.</div><div class="toolbar-hover-meta mono">Tip: use files: or materials: to search inside slides</div></div>
+          </div>
+          <div class="toolbar-pomo-wrap" id="toolbar-pomo-wrap">
+            <div class="toolbar-pomo-group" id="toolbar-pomo-group">
+              <button type="button" class="btn-toolbar-pomo" id="btn-pomodoro" aria-label="Pomodoro Focus Timer">
+                <svg class="pomo-border-ring" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                  <rect class="pomo-border-track" x="1" y="1" width="98" height="30" rx="8" pathLength="100"></rect>
+                  <rect class="pomo-border-progress" id="pomo-toolbar-ring" x="1" y="1" width="98" height="30" rx="8" pathLength="100"></rect>
+                </svg>
+                <svg class="pomo-logo-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 4.5C12 3.2 13 2 14.5 2" stroke="#6FB07F" stroke-width="2" stroke-linecap="round"/>
+                  <path d="M9.5 6.2C10.5 5 13.5 5 14.5 6.2" stroke="#6FB07F" stroke-width="1.8" stroke-linecap="round"/>
+                  <circle cx="12" cy="13.5" r="7.5" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.8"/>
+                  <path d="M12 9.5V13.5L14.8 15.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+                <span class="pomo-toolbar-time mono hidden" id="pomo-toolbar-time">25:00</span>
+              </button>
+              <button type="button" class="btn-toolbar-break-game hidden" id="btn-topbar-break-game" aria-label="Play Kip Break Game" title="Play Kip's Break Game">
+                <svg class="pomo-game-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="6" width="20" height="12" rx="4"/>
+                  <path d="M6 12h4M8 10v4"/>
+                  <circle cx="15.5" cy="11" r="0.9" fill="currentColor"/>
+                  <circle cx="17.8" cy="13" r="0.9" fill="currentColor"/>
+                </svg>
+                <span class="pomo-break-game-label">Game</span>
+              </button>
+            </div>
+            <div class="toolbar-hover-card" id="pomo-hover-detail" role="tooltip">
+              <div class="toolbar-hover-head">
+                <span class="toolbar-hover-title" id="pomo-hover-title">Pomodoro Timer</span>
+                <kbd class="kbd" data-kbd="Mod+Shift+P">Ctrl+Shift+P</kbd>
+              </div>
+              <div class="toolbar-hover-desc" id="pomo-hover-desc">Click to set focus length, breaks &amp; alert sound.</div>
+              <div class="toolbar-hover-meta mono" id="pomo-hover-meta">Ready · 25m focus / 5m break</div>
+            </div>
+          </div>
+          <div class="toolbar-sync-wrap" id="toolbar-sync-wrap">
+            <button type="button" class="btn-toolbar-icon" id="btn-sync-all" aria-label="Refresh and sync all portals and feeds">
+              <svg class="sync-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <polyline points="1 20 1 14 7 14"></polyline>
+                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+              </svg>
+            </button>
+            <div class="toolbar-hover-card" id="sync-hover-detail" role="tooltip">
+              <div class="toolbar-hover-head">
+                <span class="toolbar-hover-title">Sync All Portals</span>
+                <kbd class="kbd" data-kbd="Mod+Shift+S">Ctrl+Shift+S</kbd>
+              </div>
+              <div class="toolbar-hover-desc">Refreshes Moodle, your class timetable, Tasks, Calendar feeds and anything your addons sync.</div>
+              <div class="toolbar-hover-meta mono" id="sync-hover-meta">Last synced: Just now</div>
+            </div>
+          </div>
+          <div class="win-controls" id="win-controls">
+            <button class="win-ctrl-btn" id="win-min" title="Minimize" aria-label="Minimize">
+              <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+            <button class="win-ctrl-btn" id="win-max" title="Maximize" aria-label="Maximize">
+              <svg width="10" height="10" viewBox="0 0 10 10"><rect x="1.5" y="1.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+            </button>
+            <button class="win-ctrl-btn win-ctrl-close" id="win-close" title="Close" aria-label="Close">
+              <svg width="10" height="10" viewBox="0 0 10 10"><line x1="1.5" y1="1.5" x2="8.5" y2="8.5" stroke="currentColor" stroke-width="1.2"/><line x1="8.5" y1="1.5" x2="1.5" y2="8.5" stroke="currentColor" stroke-width="1.2"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Scrollable Workspace for non-split views -->
+      <main class="workspace" id="workspace-scroll">
+        <!-- =============================================================== -->
+        <!-- VIEW 1: TODAY (DASHBOARD)                                       -->
+        <!-- =============================================================== -->
+        <section id="view-dashboard" class="view pk-bento">
+          <div class="dash-header">
+            <div>
+              <div class="dash-date" id="dash-date">Today</div>
+              <div class="dash-title-row">
+                <h1 class="dash-title" id="dash-greeting">Good morning</h1>
+                <span class="dash-arabic-greeting hidden" id="dash-greeting-ar"></span>
+              </div>
+            </div>
+            <div class="wrap-flex"></div>
+          </div>
+
+          <!-- Non-blocking connection prompts -->
+          <div id="dash-connect-banners" class="ix-2">
+            <div class="cta-banner hidden" id="dash-moodle-cta">
+              <div>
+                <div class="ix-3">Connect Moodle</div>
+                <div class="ix-4">Link your Moodle account to track assignment deadlines, submit work in-app, and enable AI MCP tools.</div>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-dash-moodle-connect">Connect Moodle</button>
+            </div>
+          </div>
+
+          <div class="pk-bento-grid" id="pk-bento-grid">
+          <!-- Up Next Spotlight Hero -->
+          <div class="spotlight-card" id="dash-spotlight">
+            <div>
+              <div class="ix-5">Welcome to PolyKit</div>
+              <div class="ix-6">Connect Moodle in Settings and add your class timetable to plan your week.</div>
+            </div>
+          </div>
+
+          <!-- Pinned Assignments Strip (auto-hidden if 0 pinned) -->
+          <div class="pinned-strip hidden" id="dash-pinned-strip">
+            <div class="section-heading ix-7">
+              <span>Pinned Assignments</span>
+              <button class="btn btn-ghost btn-xs" data-jump="moodle">Open Moodle Hub →</button>
+            </div>
+            <div class="pinned-cards-row" id="dash-pinned-cards"></div>
+          </div>
+
+          <div class="stats-grid" id="dash-stats-grid"></div>
+
+          <!-- Weekly Timetable -->
+            <div class="card" id="dash-university-schedule">
+              <div class="section-heading">
+                <span>Class Schedule</span>
+                <details class="pk-tt-menu" id="dash-sched-menu">
+                  <summary class="btn btn-ghost btn-xs" aria-label="Timetable options">•••</summary>
+                  <div class="pk-tt-menu-list">
+                    <button class="btn btn-ghost btn-xs hidden" id="btn-dash-instructors-toggle" title="View instructor emails &amp; quick Outlook compose">Instructors</button>
+                    <button class="btn btn-ghost btn-xs" id="btn-export-timetable-png" title="Export clean timetable PNG image">Export PNG</button>
+                    <button class="btn btn-ghost btn-xs" id="btn-friend-overlap" title="Compare breaks &amp; courses with a friend">Compare Friend</button>
+                    <button class="btn btn-ghost btn-xs" id="btn-dash-refresh-timetable" title="Reload your class timetable">Refresh Timetable</button>
+                    <button class="btn btn-ghost btn-xs" data-jump="settings" data-jump-target="set-timetable-card">Edit Timetable</button>
+                  </div>
+                </details>
+              </div>
+              <div id="dash-instructors-strip" class="dash-instructors-strip hidden"></div>
+              <div id="dash-friend-overlap-bar" class="friend-overlap-bar hidden"></div>
+              <div id="dash-weekly-courses" class="uni-timetable-wrap"></div>
+            </div>
+
+          <!-- Moodle What's New Digest + Desk Companion & Study Pulse -->
+            <div class="card" id="dash-updates-card">
+              <div class="section-heading">
+                <span>What's New in Moodle</span>
+                <div class="wrap-flex">
+                  <button class="btn btn-ghost btn-xs" id="btn-updates-mark-seen" title="Mark current updates as seen">Mark Seen</button>
+                  <button class="btn btn-ghost btn-xs" id="btn-updates-refresh" title="Check Moodle updates since last check">Refresh</button>
+                </div>
+              </div>
+              <div id="dash-updates-list" class="ix-10">Connect Moodle to see newly uploaded slides, posted grades, and recent course activity.</div>
+            </div>
+
+            <div class="card dash-companion-card" id="dash-companion-card">
+              <div id="dash-companion-body" class="dash-companion-layout">
+                <div class="companion-scene-pane">
+                  <div class="kip-celebration-layer" id="kip-celebration-layer" aria-hidden="true"></div>
+                  <div class="companion-top-pills">
+                    <span class="pill pill-accent mono companion-glass-pill" id="dash-companion-level-pill">Lv. 1 · Hatchling</span>
+                    <span class="pill pill-neutral mono companion-glass-pill" id="dash-companion-vibe-pill">Study Mode</span>
+                    <span class="pill pill-neutral mono companion-glass-pill" id="dash-companion-mood-pill">Warm Studio</span>
+                  </div>
+                  <div class="companion-scene-stage" id="dash-companion-avatar">
+                    <div class="companion-svg-wrap" id="dash-companion-svg-wrap"></div>
+                  </div>
+                  <div class="companion-speech-bubble" id="dash-companion-speech" role="button" tabindex="0" title="Click to hear another note">Systems warm and ready on today's desk.</div>
+                  <button type="button" class="btn btn-primary btn-xs companion-break-game-btn hidden" id="btn-kip-play-break-game">Play Break Game</button>
+                  <div class="companion-xp-wrap">
+                    <div class="companion-xp-row">
+                      <div class="companion-xp-stats">
+                        <span class="companion-xp-label" id="dash-companion-rank">0 XP total</span>
+                        <span class="mono companion-xp-meta" id="dash-companion-xp-meta">0 / 80 XP</span>
+                      </div>
+                      <button type="button" class="btn btn-ghost btn-xs companion-customize-btn" id="btn-kip-customize" title="Customize Kip phosphor, accessories &amp; unlocks">
+                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        <span>Customize</span>
+                      </button>
+                    </div>
+                    <div class="companion-xp-track">
+                      <div class="companion-xp-fill ix-11" id="dash-companion-xp-fill"></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="companion-pulse-panel">
+                  <div class="companion-pulse-tile" id="dash-pulse-next-class">
+                    <div class="companion-pulse-top">
+                      <span class="companion-pulse-kicker">Next Class</span>
+                      <span class="pill pill-neutral mono" id="dash-pulse-class-cd">Idle</span>
+                    </div>
+                    <div class="companion-pulse-main" id="dash-pulse-class-title">No classes loaded</div>
+                    <div class="companion-pulse-sub" id="dash-pulse-class-sub">Add your timetable for room &amp; countdown</div>
+                  </div>
+                  <div class="companion-pulse-tile" id="dash-pulse-next-exam">
+                    <div class="companion-pulse-top">
+                      <span class="companion-pulse-kicker">Nearest Exam</span>
+                      <span class="pill pill-neutral mono" id="dash-pulse-exam-cd">Clear</span>
+                    </div>
+                    <div class="companion-pulse-main" id="dash-pulse-exam-title">No upcoming exams</div>
+                    <div class="companion-pulse-sub" id="dash-pulse-exam-sub">Mark a task as an exam to see its countdown</div>
+                  </div>
+                  <div class="companion-pulse-tile companion-pulse-study" id="dash-pulse-study">
+                    <div class="companion-pulse-top">
+                      <span class="companion-pulse-kicker">Study Hub Pulse</span>
+                      <span class="mono companion-pulse-reviewed" id="dash-pulse-study-reviewed">0 today</span>
+                    </div>
+                    <div class="companion-pulse-study-row">
+                      <div class="ix-12">
+                        <div class="companion-pulse-main" id="dash-pulse-study-main">0 cards due</div>
+                        <div class="companion-pulse-sub" id="dash-pulse-study-sub">Daily spaced-repetition queue</div>
+                      </div>
+                      <button type="button" class="btn btn-primary btn-xs" id="btn-dash-start-review">Start Review</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          <!-- Quick Tasks + Upcoming Deadlines + Recent Announcements -->
+            <div class="card">
+              <div class="section-heading">
+                <span>Quick Tasks</span>
+                <button class="btn btn-ghost btn-sm" data-jump="tasks">Open All →</button>
+              </div>
+              <form id="dash-todo-form" class="row-flex ix-13">
+                <input type="text" id="dash-todo-input" class="input" placeholder="Add a quick task..." />
+                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+              </form>
+              <div id="dash-todo-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-heading">
+                <span>Upcoming Deadlines &amp; Quizzes</span>
+                <button class="btn btn-ghost btn-sm" data-jump="moodle">View All →</button>
+              </div>
+              <div id="dash-upcoming-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="section-heading">
+                <span>Recent Announcements</span>
+                <button class="btn btn-ghost btn-sm" id="btn-dash-open-anns">Moodle →</button>
+              </div>
+              <div id="dash-anns-list"></div>
+            </div>
+          </div>
+          <div class="hidden" id="pk-bento-parking"></div>
+
+          <div class="poly-footer-note" id="poly-footer-note">Made by students, for students</div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2: TASKS                                                   -->
+        <!-- =============================================================== -->
+        <section id="view-tasks" class="view hidden">
+          <div class="dash-header">
+            <div>
+              <div class="dash-date">Personal Planner &amp; Deadlines</div>
+              <h1 class="dash-title ix-14">Tasks</h1>
+            </div>
+            <div class="wrap-flex">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-tasks-open-add" data-title-tpl="Add a new task ({KBD:Mod+Shift+N})">+ Add Task</button>
+              <div class="segmented" id="tasks-filter-tabs">
+                <button data-tfilter="active" class="active">Active</button>
+                <button data-tfilter="completed">Completed</button>
+                <button data-tfilter="all">All</button>
+              </div>
+              <button class="btn btn-sm" id="btn-tasks-sync-all-outlook">Export to Outlook</button>
+              <button class="btn btn-sm" id="btn-tasks-download-ics">Download .ics</button>
+            </div>
+          </div>
+
+          <div class="tasks-layout">
+            <!-- Left: Search/Filtering & Interactive Checklist -->
+            <div class="ix-15">
+              <div class="card ix-16">
+                <div class="section-heading ix-7">
+                  <span>Your Tasks</span>
+                  <span class="pill pill-neutral mono" id="tasks-count-pill">0 active</span>
+                </div>
+
+                <!-- Real-Time Search & Multi-Filter Controls -->
+                <div class="tasks-filter-bar">
+                  <input type="text" id="tasks-search-input" class="input" placeholder="Search tasks by title, notes, or course..." />
+                  <select id="tasks-due-filter" class="select" title="Filter by Due Date">
+                    <option value="all">Any Due Date</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="today">Due Today</option>
+                    <option value="week">Due Within 7 Days</option>
+                    <option value="nodate">No Due Date</option>
+                  </select>
+                  <select id="tasks-priority-filter" class="select" title="Filter by Priority">
+                    <option value="all">All Priorities</option>
+                    <option value="high">High</option>
+                    <option value="normal">Normal</option>
+                    <option value="low">Low</option>
+                  </select>
+                  <select id="tasks-source-filter" class="select" title="Filter by Source or Course">
+                    <option value="all">All Sources / Courses</option>
+                    <option value="moodle">From Moodle</option>
+                    <option value="personal">Personal Only</option>
+                  </select>
+                  <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-tasks-clear-filters">Clear</button>
+                </div>
+
+                <div id="tasks-main-list" class="ix-17"></div>
+              </div>
+            </div>
+
+            <!-- Right: Clean Read-Only Upcoming Calendar Feed -->
+            <div class="ix-15">
+              <div class="card ix-2">
+                <div class="section-heading ix-7">
+                  <span>Upcoming Calendar</span>
+                  <div class="row-flex">
+                    <button class="btn btn-ghost btn-xs" id="btn-refresh-calendar-events">Refresh</button>
+                    <button class="btn btn-ghost btn-xs" data-jump="calendar">Open Calendar →</button>
+                  </div>
+                </div>
+                <div id="calendar-events-list" class="ix-17">
+                  <div class="ix-18">Import an Outlook or Google Calendar .ics feed/file in Settings to see upcoming events here.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 2B: INTERACTIVE CALENDAR                                   -->
+        <!-- =============================================================== -->
+        <section id="view-calendar" class="view hidden">
+          <div class="cal-toolbar">
+            <div class="row-flex ix-19">
+              <button type="button" class="btn btn-sm" id="cal-prev-btn" aria-label="Previous period">←</button>
+              <button type="button" class="btn btn-sm" id="cal-today-btn">Today</button>
+              <button type="button" class="btn btn-sm" id="cal-next-btn" aria-label="Next period">→</button>
+              <h2 class="cal-period-title" id="cal-period-title">Month Year</h2>
+            </div>
+
+            <div class="row-flex ix-19">
+              <div class="segmented" id="cal-view-mode">
+                <button type="button" data-cal-mode="month" class="active">Month</button>
+                <button type="button" data-cal-mode="week">Week</button>
+                <button type="button" data-cal-mode="agenda">Agenda</button>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-cal-new-task">+ New Task</button>
+              <button type="button" class="btn btn-sm" id="btn-cal-open-sub-form">+ Add ICS Feed</button>
+              <button type="button" class="btn btn-sm" id="btn-cal-import-ics">Import .ics</button>
+              <button type="button" class="btn btn-sm" id="btn-cal-refresh">Refresh</button>
+            </div>
+          </div>
+
+          <!-- Collapsible Add ICS Subscription Form -->
+          <div class="card hidden ix-20" id="cal-sub-form-card">
+            <div class="section-heading ix-13">
+              <span>Add ICS Calendar Subscription</span>
+              <button type="button" class="btn btn-ghost btn-xs" id="btn-cal-cancel-sub" aria-label="Close ICS subscription form">✕</button>
+            </div>
+            <div class="cal-sub-form-grid">
+              <div>
+                <span class="field-label">Calendar Name</span>
+                <input type="text" id="cal-sub-name" class="input" placeholder="e.g. Personal Google Calendar, Exams, Club" />
+              </div>
+              <div>
+                <span class="field-label">ICS Feed URL (Google / Outlook / Apple / webcal://)</span>
+                <input type="url" id="cal-sub-url" class="input mono" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
+              </div>
+              <div>
+                <span class="field-label">Color</span>
+                <div class="row-flex ix-21" id="cal-sub-colors">
+                  <button type="button" class="cal-color-dot active ix-22" data-sub-color="#58B2BA" title="Teal" aria-label="Teal color"></button>
+                  <button type="button" class="cal-color-dot ix-23" data-sub-color="#E09132" title="Amber" aria-label="Amber color"></button>
+                  <button type="button" class="cal-color-dot ix-24" data-sub-color="#6FB07F" title="Green" aria-label="Green color"></button>
+                  <button type="button" class="cal-color-dot ix-25" data-sub-color="#A984C9" title="Violet" aria-label="Violet color"></button>
+                  <button type="button" class="cal-color-dot ix-26" data-sub-color="#DF6449" title="Coral" aria-label="Coral color"></button>
+                  <button type="button" class="cal-color-dot ix-27" data-sub-color="#C78A5B" title="Bronze" aria-label="Bronze color"></button>
+                </div>
+              </div>
+              <div class="row-flex ix-28">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-cal-save-sub">Save Subscription</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Customizable Layer & Subscription Filter Bar -->
+          <div class="cal-filter-bar" id="cal-filter-bar">
+            <div class="row-flex ix-29">
+              <span class="field-label ix-30">Layers:</span>
+              <button type="button" class="cal-layer-pill active" data-cal-layer="tasks">
+                <span class="cal-layer-swatch ix-31"></span>
+                <span>Tasks</span>
+              </button>
+              <button type="button" class="cal-layer-pill active" data-cal-layer="schedule">
+                <span class="cal-layer-swatch ix-32"></span>
+                <span>University Schedule</span>
+              </button>
+              <button type="button" class="cal-layer-pill active" data-cal-layer="moodle">
+                <span class="cal-layer-swatch ix-33"></span>
+                <span>Moodle Deadlines</span>
+              </button>
+              <button type="button" class="cal-layer-pill active" data-cal-layer="ics">
+                <span class="cal-layer-swatch ix-34"></span>
+                <span>ICS Subscriptions</span>
+              </button>
+            </div>
+            <div class="row-flex ix-29" id="cal-sub-chips"></div>
+          </div>
+
+          <!-- Responsive Calendar + Day Inspector Layout -->
+          <div class="cal-workspace-layout">
+            <div class="card cal-stage-card" id="cal-main-stage"></div>
+
+            <aside class="card cal-inspector-card" id="cal-day-inspector">
+              <div class="section-heading ix-35">
+                <span id="cal-inspector-date">Selected Day</span>
+                <span class="pill pill-neutral mono" id="cal-inspector-count">0 items</span>
+              </div>
+              <form id="cal-quick-task-form" class="row-flex ix-36">
+                <input type="text" id="cal-quick-task-input" class="input ix-37" placeholder="Quick add task for this day..." />
+                <button type="submit" class="btn btn-primary btn-sm" id="btn-cal-quick-task" aria-label="Add quick task">+</button>
+              </form>
+              <div id="cal-inspector-list" class="cal-inspector-list"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Views added by addons are inserted here. -->
+        <div id="addon-views-slot" class="addon-views-slot"></div>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 5: AI INTEGRATION & MCP                                    -->
+        <!-- =============================================================== -->
+        <section id="view-ide" class="view hidden">
+          <div class="pk-mcp">
+            <header>
+              <h1>AI Integration &amp; MCP</h1>
+              <p>Connect an assistant to your coursework, see what it changed, and decide what it may do.</p>
+            </header>
+
+            <div class="card pk-mcp-control">
+              <div class="pk-mcp-bridge">
+                <div class="pk-mcp-row is-split">
+                  <h2>Local Bridge</h2>
+                  <input type="checkbox" class="toggle-switch" id="mcp-enabled" aria-label="Local MCP server" checked />
+                </div>
+                <div class="pk-mcp-row">
+                  <span class="pill pill-neutral" id="mcp-server-status">Checking...</span>
+                  <code class="selectable mono" id="mcp-endpoint-label">http://127.0.0.1:7799/mcp</code>
+                </div>
+                <div class="pk-mcp-alert hidden" id="mcp-port-alert" role="alert">
+                  <span id="mcp-port-alert-text"></span>
+                  <button type="button" class="btn btn-sm btn-primary" id="btn-mcp-free-port">Use Free Port</button>
+                </div>
+                <div class="pk-mcp-row">
+                  <button type="button" class="btn btn-sm" id="btn-test-mcp">Test MCP Server</button>
+                  <span class="pill pill-neutral" id="mcp-test-status">Not tested</span>
+                </div>
+                <div id="mcp-turbo-row">
+                  <div>
+                    <div class="pk-mcp-row"><h2>Turbo Mode</h2><span class="pill pill-urgent">Not Recommended</span></div>
+                    <p>File downloads, widgets and note edits happen without your assistant asking first. Deck changes still ask. Reconnect your assistant after switching.</p>
+                  </div>
+                  <input type="checkbox" class="toggle-switch" id="mcp-turbo-mode" aria-label="Turbo Mode" />
+                </div>
+              </div>
+
+              <div class="pk-mcp-connect">
+                <h2>Connect a Client</h2>
+                <div class="segmented pk-mcp-clients" id="mcp-client-pills">
+                  <button type="button" class="active" data-client="claude">Claude Desktop</button>
+                  <button type="button" data-client="gemini">Gemini</button>
+                  <button type="button" data-client="antigravity">Antigravity / VS Code</button>
+                  <button type="button" data-client="other">Any</button>
+                </div>
+                <p id="mcp-client-hint"></p>
+                <code class="selectable mono" id="mcp-client-path"></code>
+                <div class="pk-mcp-row">
+                  <button type="button" class="btn btn-primary" id="btn-mcp-copy-config">Copy Config</button>
+                  <button type="button" class="btn btn-ghost hidden" id="btn-mcp-copy-vscode-quick">Copy for VS Code</button>
+                </div>
+              </div>
+
+              <details class="pk-mcp-raw" id="mcp-manual-details">
+                <summary>Show Raw Config &amp; Token &#9662;</summary>
+                <div class="pk-mcp-raw-grid">
+                  <div class="pk-mcp-raw-block is-wide">
+                    <div class="pk-mcp-row">
+                      <label for="mcp-port">Port</label>
+                      <input type="number" id="mcp-port" min="1024" max="65535" value="7799" class="input mono pk-mcp-port" />
+                      <button type="button" class="btn btn-sm" id="btn-save-mcp-port">Save Port</button>
+                      <button type="button" class="btn btn-sm" id="btn-regen-mcp-token">Regenerate Token</button>
+                    </div>
+                    <div>Bearer token: <code class="selectable mono" id="mcp-token-value"></code></div>
+                  </div>
+                <div class="pk-mcp-raw-block">
+                  <div class="pk-mcp-row is-split">
+                    <span><strong>Claude Desktop</strong> (<code class="mono">mcp-remote</code>): <code class="selectable mono" id="claude-config-path">claude_desktop_config.json</code></span>
+                    <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-mcp-remote">Copy JSON</button></span>
+                  </div>
+                  <pre class="code-block selectable" id="mcp-remote-pre">Loading...</pre>
+                </div>
+                <div class="pk-mcp-raw-block">
+                  <div class="pk-mcp-row is-split">
+                    <span><strong>Direct stdio</strong>: <code class="selectable mono" id="agy-config-path">mcp_config.json</code>, Cursor, Windsurf, LM Studio</span>
+                    <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-mcp-path">Copy Script Path</button><button type="button" class="btn btn-xs" id="btn-copy-agy">Copy JSON</button></span>
+                  </div>
+                  <pre class="code-block selectable" id="agy-mcp-pre">Loading...</pre>
+                </div>
+                <div class="pk-mcp-raw-block">
+                  <div class="pk-mcp-row is-split">
+                    <span><strong>VS Code</strong>: <code class="selectable mono" id="vscode-config-path">mcp.json</code> or <code class="mono">.vscode/mcp.json</code></span>
+                    <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-vscode">Copy JSON</button></span>
+                  </div>
+                  <pre class="code-block selectable" id="vscode-mcp-pre">Loading...</pre>
+                </div>
+                <div class="pk-mcp-raw-block">
+                  <div class="pk-mcp-row is-split">
+                    <span><strong>Launch command</strong> (<code class="mono">npx</code>)</span>
+                    <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-npx-cmd">Copy Command</button></span>
+                  </div>
+                  <pre class="code-block selectable" id="mcp-npx-cmd-pre">Loading...</pre>
+                </div>
+                <div class="pk-mcp-raw-block">
+                  <div class="pk-mcp-row is-split">
+                    <span><strong>Direct stdio command</strong> (<code class="mono">node</code>)</span>
+                    <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-stdio-cmd">Copy Command</button></span>
+                  </div>
+                  <pre class="code-block selectable" id="mcp-stdio-cmd-pre">Loading...</pre>
+                </div>
+                <div class="pk-mcp-raw-block is-wide">
+                  <div class="pk-mcp-row is-split">
+                    <span><strong>Setup prompt</strong> for any assistant</span>
+                    <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-mcp-url">Copy Endpoint</button><button type="button" class="btn btn-xs" id="btn-copy-agent-prompt">Copy Agent Prompt</button></span>
+                  </div>
+                  <pre class="code-block selectable" id="agent-prompt-pre">Loading...</pre>
+                </div>
+                </div>
+              </details>
+            </div>
+
+            <div class="pk-ai-skill-slot" data-ai-skill-slot></div>
+
+            <div class="pk-mcp-work">
+              <section class="card pk-mcp-panel">
+                <h2>Quick Prompt Launcher</h2>
+                <p>Copy one, then paste it into your assistant.</p>
+                <ul class="pk-mcp-list" id="mcp-prompt-list"></ul>
+              </section>
+              <section class="card pk-mcp-panel">
+                <h2>Live AI Activity</h2>
+                <p>Changes and downloads made by assistants. Reading is not logged.</p>
+                <ul class="pk-mcp-list" id="mcp-activity-list" aria-live="polite"></ul>
+              </section>
+            </div>
+
+            <section class="card pk-mcp-tiers" id="mcp-tiers"><!-- m21 checks every tool is listed -->
+              <div class="pk-mcp-row is-split">
+                <h2>10 Built-In MCP Tools</h2>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-mcp-inspect" aria-expanded="false">Inspect Tools &#9662;</button>
+              </div>
+            <div class="pk-mcp-tier">
+              <strong>Read-Only Moodle &amp; Timetable</strong>
+              <p>Courses, deadlines, grades, files and your class timetable. Nothing is ever submitted or changed there; downloads are saved to this computer.</p>
+              <div class="pk-mcp-tier-tools">
+                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_courses</code><span>Courses, dashboard, announcements &amp; messages</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_assignments</code><span>Deadlines, briefs &amp; starter files</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_materials</code><span>Search, read &amp; download course files</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_assessments</code><span>Quiz windows &amp; grades</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_timetable</code><span>Your weekly class timetable</span></div>
+              </div>
+            </div>
+            <div class="pk-mcp-tier">
+              <strong>ID-Scoped PolyNotebooks</strong>
+              <p>Creates new notebooks and pages. Reads or edits an existing one only by the ID you give with <strong>Copy ID &#9662;</strong>. No browsing, searching or deleting of notes.</p>
+              <div class="pk-mcp-tier-tools">
+                <div class="mcp-tool-tile"><code class="mono">polykit_notes_read</code><span>Read the one page whose ID you copied</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_notes_write</code><span>Add notebooks &amp; pages; edit a page by its ID</span></div>
+              </div>
+            </div>
+            <div class="pk-mcp-tier">
+              <strong>Decks &amp; Bento Widgets</strong>
+              <p>Creates Study Hub decks; reads or edits an existing deck only by its ID. New Today widgets wait for your approval.</p>
+              <div class="pk-mcp-tier-tools">
+                <div class="mcp-tool-tile"><code class="mono">polykit_study_decks</code><span>Create decks; read &amp; edit a deck by its ID</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_dashboard_widgets</code><span>Build Today widgets; you add &amp; approve them</span></div>
+                <div class="mcp-tool-tile"><code class="mono">polykit_schema_guide</code><span>How to write notes, cards &amp; widgets</span></div>
+              </div>
+            </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 6: SETTINGS                                                -->
+        <!-- =============================================================== -->
+        <section id="view-settings" class="view hidden pk-settings">
+          <section class="pk-set-section" id="set-sec-accounts" data-title="Accounts">
+          <div class="settings-grid">
+            <div class="card ix-16">
+              <div class="section-heading ix-7">
+                <span>Moodle Account</span>
+                <span class="pill pill-neutral" id="set-moodle-badge">Disconnected</span>
+              </div>
+              <div>
+                <span class="field-label">Moodle URL</span>
+                <input type="url" id="set-moodle-url" class="input" placeholder="https://moodle.youruniversity.edu" />
+              </div>
+              <div class="ix-92">
+                <div>
+                  <span class="field-label">Username</span>
+                  <input type="text" id="set-moodle-user" class="input" placeholder="Username or student ID" />
+                </div>
+                <div>
+                  <span class="field-label">Password</span>
+                  <input type="password" id="set-moodle-pass" class="input" placeholder="••••••••" />
+                </div>
+              </div>
+              <div>
+                <span class="field-label">Or Security Token</span>
+                <input type="password" id="set-moodle-token" class="input mono" placeholder="Moodle Mobile Token" />
+              </div>
+              <div class="wrap-flex">
+                <button class="btn btn-primary btn-sm" id="btn-set-moodle-save">Connect &amp; Save Moodle</button>
+                <button class="btn btn-danger btn-sm" id="btn-set-moodle-clear">Clear Moodle</button>
+              </div>
+              <div id="set-moodle-meta" class="ix-8"></div>
+            </div>
+            <div class="card ix-16" id="set-timetable-card">
+              <div class="section-heading ix-7">
+                <span>Class Timetable</span>
+                <span class="pill pill-neutral" id="set-timetable-badge">Not set up</span>
+              </div>
+              <div class="ix-4" id="set-timetable-intro">
+                Add the classes you take each week. Today, Calendar, Kip and your class alerts all read this timetable.
+              </div>
+              <div id="set-timetable-editor" class="pk-tt-editor"></div>
+              <div class="wrap-flex">
+                <button type="button" class="btn btn-sm" id="btn-set-timetable-add">+ Add Class</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-set-timetable-save">Save Timetable</button>
+                <button type="button" class="btn btn-danger btn-sm" id="btn-set-timetable-clear">Clear</button>
+              </div>
+              <div class="row-flex ix-94">
+                <span class="field-label ix-7">Weekend</span>
+                <select id="set-timetable-weekend" class="select ix-95">
+                  <option value="SAT,SUN">Saturday &amp; Sunday</option>
+                  <option value="FRI,SAT">Friday &amp; Saturday</option>
+                  <option value="THU,FRI">Thursday &amp; Friday</option>
+                  <option value="FRI">Friday only</option>
+                  <option value="SUN">Sunday only</option>
+                </select>
+              </div>
+              <div class="row-flex ix-94">
+                <span class="field-label ix-7">Week starts on</span>
+                <select id="set-week-start" class="select ix-95">
+                  <option value="">Automatic</option>
+                  <option value="SUN">Sunday</option>
+                  <option value="MON">Monday</option>
+                  <option value="SAT">Saturday</option>
+                </select>
+              </div>
+              <div id="set-timetable-meta" class="ix-8"></div>
+            </div>
+          </div>
+          </section>
+          <section class="pk-set-section" id="set-sec-addons" data-title="Addons">
+          <div class="card ix-16" id="set-addons-card">
+            <div class="section-heading ix-7">
+              <span>Addons</span>
+              <span class="pill pill-neutral" id="set-addons-badge">None installed</span>
+            </div>
+            <div class="ix-4">
+              Add pages, cards, sign-ins and more with a <code class="mono">.pkaddon</code> file. Only install addons from people you trust: an addon runs with the same access as PolyKit.
+            </div>
+            <div class="wrap-flex">
+              <label class="btn btn-primary btn-sm" for="set-addon-file">Install Addon File…</label>
+              <input type="file" id="set-addon-file" accept=".pkaddon" class="hidden" />
+              <button type="button" class="btn btn-sm hidden" id="btn-set-addons-restart">Restart PolyKit Now</button>
+              <span class="pk-hint-wrap is-left" id="set-addons-build-wrap">
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-build" data-jump="help" data-help-page="addon-guide" aria-describedby="set-addons-build-hint">Build Your Own</button>
+                <span class="toolbar-hover-card" id="set-addons-build-hint" role="tooltip">
+                  <span class="toolbar-hover-head"><span class="toolbar-hover-title">No coding needed</span></span>
+                  <span class="toolbar-hover-desc">Can't code? Neither can Kip. Describe the addon you want, and your AI builds it for you.</span>
+                  <span class="toolbar-hover-meta">Opens the guide</span>
+                </span>
+              </span>
+            </div>
+            <div id="set-addons-list" class="ix-16"></div>
+            <div id="set-addons-meta" class="ix-8"></div>
+          </div>
+          <div id="addon-settings-slot" class="ix-16"></div>
+          </section>
+          <section class="pk-set-section" id="set-sec-calendar" data-title="Calendar">
+          <div class="card ix-16">
+            <div class="section-heading ix-7">
+              <span>Calendar Sync &amp; Export (Google, Outlook &amp; Apple)</span>
+              <span class="pill pill-neutral" id="set-outlook-feed-badge">No feed</span>
+            </div>
+            <div class="ix-4">
+              No app registration or OAuth needed. Add your Google Calendar <em>Secret address in iCal format</em> or an Outlook <code class="mono">.ics</code> link as a subscription, and choose where exported tasks open.
+            </div>
+            <div>
+              <div class="row-flex ix-98">
+                <span class="field-label ix-7">ICS Subscriptions</span>
+                <button type="button" class="btn btn-sm" data-jump="calendar">Add or Manage in Calendar</button>
+              </div>
+              <div id="set-ics-subscriptions-list" class="ix-99"></div>
+            </div>
+            <div class="row-flex ix-94">
+              <div class="row-flex">
+                <span class="field-label ix-7">Auto-sync</span>
+                <select id="set-outlook-feed-interval" class="select ix-95">
+                  <option value="15">Every 15 min</option>
+                  <option value="30" selected>Every 30 min</option>
+                  <option value="60">Every 60 min</option>
+                  <option value="180">Every 3 hours</option>
+                  <option value="0">Manual only</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-sm" id="btn-refresh-outlook-feed">Refresh Feeds</button>
+            </div>
+            <div id="set-outlook-feed-meta" class="ix-96"></div>
+            <div class="ix-97">
+              <div class="row-flex ix-98">
+                <span class="field-label ix-7">Imported .ics Calendar Files</span>
+                <button type="button" class="btn btn-sm" id="btn-import-ics-file">Import .ics File</button>
+              </div>
+              <div id="set-imported-ics-list" class="ix-99"></div>
+            </div>
+            <div class="ix-100">
+              <div class="row-flex ix-101">
+                <span class="field-label ix-7">Task Export Target</span>
+              </div>
+              <div class="segmented" id="set-outlook-mode-switch">
+                <button type="button" data-omode="desktop" class="active">Outlook Desktop (.ics)</button>
+                <button type="button" data-omode="web">Outlook Web (O365)</button>
+                <button type="button" data-omode="google">Google Calendar Web</button>
+              </div>
+            </div>
+          </div>
+          </section>
+          <section class="pk-set-section" id="set-sec-appearance" data-title="Appearance">
+          <div class="settings-group">
+            <div class="settings-row">
+              <div>
+                <div class="ix-85">Appearance Theme</div>
+                <div class="ix-4">Choose Light (Warm Paper), Dark (Warm Obsidian), or System (matches OS appearance).</div>
+              </div>
+              <div class="theme-preview-pair" id="settings-theme-cards">
+                <button type="button" class="theme-swatch-card theme-swatch-light" data-theme-val="light">
+                  <div class="theme-swatch-bars">
+                    <span class="theme-swatch-dot ix-102"></span>
+                    <span class="theme-swatch-dot ix-103"></span>
+                    <span class="theme-swatch-dot ix-104"></span>
+                  </div>
+                  <span class="ix-105">Light · Paper</span>
+                </button>
+                <button type="button" class="theme-swatch-card theme-swatch-dark" data-theme-val="dark">
+                  <div class="theme-swatch-bars">
+                    <span class="theme-swatch-dot ix-23"></span>
+                    <span class="theme-swatch-dot ix-22"></span>
+                    <span class="theme-swatch-dot ix-24"></span>
+                  </div>
+                  <span class="ix-105">Dark · Obsidian</span>
+                </button>
+                <button type="button" class="theme-swatch-card theme-swatch-system active" data-theme-val="system">
+                  <div class="theme-swatch-split" aria-hidden="true">
+                    <span class="theme-swatch-split-half is-light">
+                      <span class="theme-swatch-dot ix-102"></span>
+                      <span class="theme-swatch-dot ix-103"></span>
+                    </span>
+                    <span class="theme-swatch-split-half is-dark">
+                      <span class="theme-swatch-dot ix-23"></span>
+                      <span class="theme-swatch-dot ix-22"></span>
+                    </span>
+                  </div>
+                  <span class="ix-105">System · Auto</span>
+                </button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85">Interface Zoom</div>
+                <div id="settings-zoom-desc" class="ix-4">Scale the entire PolyKit workspace (70%–150%), or use <code class="mono">Ctrl +</code> / <code class="mono">Ctrl -</code> and <code class="mono">Ctrl 0</code> to reset.</div>
+              </div>
+              <div class="wrap-flex ix-106" id="settings-zoom-controls">
+                <button type="button" class="btn btn-sm" id="btn-set-zoom-out" title="Zoom out (Ctrl+-)" data-title-tpl="Zoom out ({KBD:Mod+-})" aria-label="Zoom out">−</button>
+                <span class="pill pill-neutral mono ix-107" id="set-zoom-pct">100%</span>
+                <button type="button" class="btn btn-sm" id="btn-set-zoom-in" title="Zoom in (Ctrl++)" data-title-tpl="Zoom in ({KBD:Mod++})" aria-label="Zoom in">+</button>
+                <button type="button" class="btn btn-sm" id="btn-set-zoom-reset" title="Reset zoom to 100% (Ctrl+0)" data-title-tpl="Reset zoom to 100% ({KBD:Mod+0})">Reset</button>
+              </div>
+            </div>
+          </div>
+          </section>
+          <section class="pk-set-section" id="set-sec-general" data-title="General">
+          <div class="settings-group">
+            <div class="settings-row" id="settings-updates-row">
+              <div>
+                <div class="ix-85">Updates</div>
+                <div class="ix-4" id="settings-updates-desc">PolyKit looks for new versions on its GitHub releases page.</div>
+                <div class="ix-4 pk-update-notes" id="settings-updates-notes" hidden></div>
+              </div>
+              <div class="wrap-flex">
+                <label class="row-flex ix-109" title="Look for a new version at start-up and every 6 hours"><input type="checkbox" class="toggle-switch" id="set-auto-update" checked /><span>Check Automatically</span></label>
+                <button type="button" class="btn btn-sm" id="btn-check-updates">Check for Updates</button>
+                <button type="button" class="btn btn-sm btn-primary" id="btn-update-action" hidden>Restart to Update</button>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <div class="ix-85">Start PolyKit Automatically</div>
+                <div class="ix-4" id="settings-autostart-desc">Launch PolyKit automatically when you log in to Windows.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-autostart-enabled" checked />
+                <span id="set-autostart-label">On</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-win-bg-row">
+              <div>
+                <div class="ix-85">Keep Running in Background</div>
+                <div id="settings-bg-desc" class="ix-4">Keep PolyKit running in the Windows system tray when closing the window so timers, MCP, and notifications continue working.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-close-to-tray" checked />
+                <span id="set-close-to-tray-label">On</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-topbar-row">
+              <div>
+                <div class="ix-85">Menu Bar Item</div>
+                <div class="ix-4">Show PolyKit icon and next class / deadline countdown in the macOS menu bar.</div>
+              </div>
+              <div class="wrap-flex">
+                <label class="row-flex ix-108"><input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-topbar-enabled" checked /> Enabled</label>
+                <label class="row-flex ix-108"><input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-topbar-next" checked /> Next Event</label>
+                <button class="btn btn-sm" id="btn-set-topbar-save">Save</button>
+              </div>
+            </div>
+            <div class="settings-row" id="settings-arcade-fs-row">
+              <div>
+                <div class="ix-85">Launch Break Arcade in Full Screen</div>
+                <div class="ix-4">Start Kip's Pomodoro mini-games in full screen by default. Turn off to open games in a window instead.</div>
+              </div>
+              <label class="row-flex ix-109">
+                <input type="checkbox" class="toggle-switch" id="set-arcade-fullscreen" checked />
+                <span id="set-arcade-fullscreen-label">Full Screen</span>
+              </label>
+            </div>
+            <div class="settings-row" id="settings-shortcuts-card"></div>
+          </div>
+          </section>
+          <section class="pk-set-section" id="set-sec-notifications" data-title="Notifications">
+          <div class="card ix-16" id="settings-notifications-card">
+            <div class="ix-111">
+              <div>
+                <div class="section-heading ix-112"><span>Desktop Push Notifications</span></div>
+                <div class="ix-4">Choose which native OS alerts PolyKit sends automatically for classes, tasks, attendance, and Moodle deadlines.</div>
+              </div>
+              <div class="wrap-flex ix-116">
+                <label class="row-flex ix-117">
+                  <input type="checkbox" class="toggle-switch" id="set-notif-enabled" checked />
+                  <span>Enabled</span>
+                </label>
+                <button type="button" class="btn btn-sm" id="btn-set-notif-test">Send Test Alert</button>
+              </div>
+            </div>
+            <div class="notif-cat-grid">
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-tasks" checked />
+                <div>
+                  <div class="ix-118">Tasks &amp; Exam Dates</div>
+                  <div class="ix-96">Alerts before your personal tasks and linked exams</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-classes" checked />
+                <div>
+                  <div class="ix-118">Upcoming Classes</div>
+                  <div class="ix-96">Room &amp; start reminders before each scheduled class</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-attendance" checked />
+                <div>
+                  <div class="ix-118">Attendance Warnings</div>
+                  <div class="ix-96">When an addon reports attendance: alerts at 15% and at the 25% cap</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-assignments" />
+                <div>
+                  <div class="ix-118">Moodle Assignment Deadlines</div>
+                  <div class="ix-96">Reminders for unsubmitted Moodle assignments</div>
+                </div>
+              </label>
+              <label class="notif-cat-tile">
+                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-quizzes" />
+                <div>
+                  <div class="ix-118">Moodle Quizzes Closing Soon</div>
+                  <div class="ix-96">Alerts before open Moodle quizzes close</div>
+                </div>
+              </label>
+            </div>
+            <div class="ix-119">
+              <div>
+                <span class="field-label">Class Reminder Lead Time</span>
+                <select id="set-notif-class-lead" class="select">
+                  <option value="5">5 minutes before</option>
+                  <option value="10">10 minutes before</option>
+                  <option value="15" selected>15 minutes before</option>
+                  <option value="30">30 minutes before</option>
+                  <option value="45">45 minutes before</option>
+                </select>
+              </div>
+              <div>
+                <span class="field-label">Task Reminder Window (hours)</span>
+                <input type="number" id="set-notif-task-lead" class="input mono" min="1" max="168" value="24" />
+              </div>
+              <div>
+                <span class="field-label">Moodle Check Interval (min)</span>
+                <input type="number" id="set-notif-interval" class="input mono" min="15" max="720" value="45" />
+              </div>
+              <div>
+                <span class="field-label">Deadline Windows (hours)</span>
+                <input type="text" id="set-notif-thresholds" class="input mono" value="48, 24, 6, 2" placeholder="48, 24, 6, 2" />
+              </div>
+            </div>
+            <div class="ix-120">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-set-notif-save">Save Notification Settings</button>
+            </div>
+          </div>
+          </section>
+          <section class="pk-set-section" id="set-sec-study" data-title="Study">
+          <div class="card ix-16" id="settings-study-card">
+            <div class="section-heading ix-7">
+              <span>Study &amp; Spaced Repetition</span>
+              <span class="pill pill-accent mono" id="set-fsrs-badge">Target 90% Memory</span>
+            </div>
+            <div class="ix-4">
+              Fine-tune how PolyKit schedules your flashcard &amp; quiz reviews, daily study goals, default decks, and Moodle quiz imports.
+            </div>
+            <div class="ix-121">
+              <div>
+                <span class="field-label field-label-with-tip">Target Memory Rate (%) <span class="info-tip" tabindex="0" aria-label="Target Memory Rate help" data-tip="How likely you want to remember each card when it comes due (70–99%). Higher means more frequent reviews; 90% is ideal for most courses.">?</span></span>
+                <input type="number" id="set-fsrs-retention" class="input mono" min="70" max="99" step="1" value="90" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">New Cards Per Day <span class="info-tip" tabindex="0" aria-label="New Cards Per Day help" data-tip="Maximum unseen cards introduced each day in Due Today mode (0–500). You can still practice all cards anytime.">?</span></span>
+                <input type="number" id="set-study-new-limit" class="input mono" min="0" max="500" step="1" value="20" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Daily Review Goal <span class="info-tip" tabindex="0" aria-label="Daily Review Goal help" data-tip="Maximum total scheduled reviews shown per day in Due Today mode (1–2000).">?</span></span>
+                <input type="number" id="set-study-rev-limit" class="input mono" min="1" max="2000" step="1" value="200" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Longest Wait Between Reviews <span class="info-tip" tabindex="0" aria-label="Max interval help" data-tip="The maximum number of days a card can be pushed into the future (1–36500 days). Lower this before finals if you want tighter caps.">?</span></span>
+                <input type="number" id="set-fsrs-max-interval" class="input mono" min="1" max="36500" step="1" value="36500" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Default Study Scope <span class="info-tip" tabindex="0" aria-label="Default Scope help" data-tip="Which decks load automatically when you open Study Hub: all subjects combined, one course, or a custom deck selection.">?</span></span>
+                <select id="set-study-default-scope" class="select">
+                  <option value="all">All Subjects (Daily Review)</option>
+                  <option value="course">One Course Only</option>
+                  <option value="decks">Selected Decks</option>
+                </select>
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Default Course <span class="info-tip" tabindex="0" aria-label="Default Course help" data-tip="Course code (such as IT7001) used when Default Study Scope is set to One Course Only.">?</span></span>
+                <input type="text" id="set-study-default-course" class="input mono" list="task-course-suggestions" placeholder="e.g. IT7001" maxlength="16" />
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Default Mode <span class="info-tip" tabindex="0" aria-label="Default Mode help" data-tip="Practice gives instant feedback and review rating buttons; Exam Mode simulates a timed test until you submit.">?</span></span>
+                <select id="set-study-default-mode" class="select">
+                  <option value="practice">Practice (Instant Feedback)</option>
+                  <option value="exam">Exam Mode (Timed Test)</option>
+                </select>
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Default Queue <span class="info-tip" tabindex="0" aria-label="Default Queue help" data-tip="Due Today shows only cards scheduled for today (plus your daily new card limit); All Cards opens every card in the deck.">?</span></span>
+                <select id="set-study-default-queue" class="select">
+                  <option value="due">Due Today (Recommended)</option>
+                  <option value="all">All Cards</option>
+                </select>
+              </div>
+              <div>
+                <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling Moodle quiz questions: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
+                <select id="set-study-quiz-target" class="select">
+                  <option value="existing_or_new">Match Existing or Create New</option>
+                  <option value="existing">Always Prefer Existing Deck</option>
+                  <option value="new">Always Create New Deck</option>
+                </select>
+              </div>
+            </div>
+            <div id="set-study-default-decks-wrap" class="hidden">
+              <span class="field-label">Default Custom Multi-Deck Selection</span>
+              <div id="set-study-default-decks-list" class="settings-default-decks-list"></div>
+            </div>
+            <div class="wrap-flex ix-122">
+              <div class="wrap-flex ix-123">
+                <label class="row-flex ix-108">
+                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-fsrs-fuzz" checked />
+                  <span>Slightly vary review dates</span>
+                  <span class="info-tip" tabindex="0" aria-label="Vary review dates help" data-tip="Adds small random variation to review dates so cards studied together don't all pile up on the exact same future day.">?</span>
+                </label>
+                <label class="row-flex ix-108">
+                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-fsrs-shortterm" checked />
+                  <span>Same-day retry steps</span>
+                  <span class="info-tip" tabindex="0" aria-label="Same-day steps help" data-tip="Shows missed or newly learned cards again a few minutes later during the same session before scheduling them days out.">?</span>
+                </label>
+                <label class="row-flex ix-108">
+                  <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-study-quiz-dedupe" checked />
+                  <span>Auto-remove duplicate quiz questions</span>
+                  <span class="info-tip" tabindex="0" aria-label="Deduplicate help" data-tip="Skips identical questions when importing multiple Moodle quiz attempts and fills in missing answers once graded.">?</span>
+                </label>
+              </div>
+              <div class="wrap-flex">
+                <button type="button" class="btn btn-sm" id="btn-set-fsrs-reset">Reset Defaults</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-set-study-save">Save Study Settings</button>
+              </div>
+            </div>
+            <details class="study-advanced-details">
+              <summary class="study-advanced-summary">
+                <span>Advanced Scheduling Weights (Optional)</span>
+                <span class="info-tip" tabindex="0" aria-label="Advanced weights help" data-tip="Custom memory curve weights (17, 19, or 21 comma-separated numbers). Leave blank to use the built-in FSRS defaults.">?</span>
+              </summary>
+              <div class="ix-124">
+                <input type="text" id="set-fsrs-weights" class="input mono" placeholder="Leave blank for recommended default weights..." />
+                <div id="set-fsrs-weights-hint" class="ix-125">
+                  Blank = built-in default curve (21 numbers) · Custom = 17, 19, or 21 comma-separated numbers
+                </div>
+              </div>
+            </details>
+            <div id="settings-coderunner-root" class="card pk-cr-settings"></div>
+          </div>
+          </section>
+          <section class="pk-set-section" id="set-sec-data" data-title="Storage &amp; Data">
+          <div class="card ix-16" id="settings-offline-card">
+            <div class="ix-111">
+              <div>
+                <div class="section-heading ix-112"><span>Offline Course Storage &amp; Spotlight Index</span></div>
+                <div class="ix-4">Courses toggled <strong>Keep Offline</strong> stay neatly organized by subject &amp; week on this computer and unlock full-text <code class="mono" data-kbd="Mod+K">Ctrl+K</code> Spotlight search inside slides and PDFs.</div>
+              </div>
+              <span class="pill pill-neutral mono" id="set-vault-summary-pill">0 subjects · 0 B</span>
+            </div>
+            <div class="vault-dir-box">
+              <div class="ix-113">
+                <div class="field-label ix-112">Offline Storage Folder</div>
+                <div class="mono ix-114" id="set-vault-dir-label">Default PolyKit Vault</div>
+              </div>
+              <div class="wrap-flex ix-115">
+                <button type="button" class="btn btn-sm" id="btn-set-vault-pick-dir">Choose Folder…</button>
+                <button type="button" class="btn btn-sm" id="btn-set-vault-open-dir">Open Folder</button>
+                <button type="button" class="btn btn-sm hidden" id="btn-set-vault-reset-dir">Reset Default</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-set-vault-sync-all">Sync All Now</button>
+              </div>
+            </div>
+            <div>
+              <div class="field-label ix-35">Downloaded Subjects (Active &amp; Past Semesters)</div>
+              <div id="settings-vault-courses-list" class="ix-17">
+                <div class="ix-18">No courses synced offline yet. Toggle Keep Offline inside any Moodle course to save and index its slides and PDFs.</div>
+              </div>
+            </div>
+          </div>
+          <div class="settings-group">
+            <div class="settings-row">
+              <div>
+                <div class="ix-85">Local Data &amp; Saved Sign-ins</div>
+                <div class="mono ix-4" id="set-paths-label">Loading paths...</div>
+              </div>
+              <button class="btn btn-danger btn-sm" id="btn-set-clear-all">Clear All Credentials</button>
+            </div>
+          </div>
+          </section>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 7: POLYKIT DOCS (HELP): one page per feature, live demos    -->
+        <!-- =============================================================== -->
+        <section id="view-help" class="view hidden">
+          <div class="pk-docs">
+            <aside class="pk-docs-rail" aria-label="PolyKit Docs">
+              <div class="pk-docs-brand">
+                <img src="../../assets/icon.png" alt="" class="pk-docs-brand-logo" />
+                <div><strong>PolyKit Docs</strong><span>Every feature, explained</span></div>
+              </div>
+              <div class="pk-docs-search">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+                <input type="search" id="help-search-input" class="pk-docs-search-input" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
+                <button type="button" class="pk-docs-search-clear hidden" id="btn-help-search-clear" aria-label="Clear search">&times;</button>
+              </div>
+              <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages"></nav>
+              <div class="pk-docs-results hidden" id="help-search-results" role="list"></div>
+            </aside>
+            <article class="pk-docs-article" id="help-doc-article"></article>
+            <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"></aside>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- VIEW 8: STUDY HUB & QUESTION BANKS                              -->
+        <!-- =============================================================== -->
+        <section id="view-study" class="view hidden">
+          <div class="study-hub-layout">
+            <!-- Left Deck Library -->
+            <div class="card study-sidebar-card">
+              <div class="pk-side-create">
+                <button type="button" class="pk-side-create-btn is-primary" id="btn-study-new-deck" title="New deck"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg><span>New Deck</span></button>
+                <button type="button" class="pk-side-create-btn" id="btn-study-from-quizzes" title="Pull quiz questions from Moodle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg><span>Pull Quiz</span></button>
+              </div>
+
+              <!-- Daily Review Launcher (Subject-Agnostic Due Queue) -->
+              <button type="button" class="study-daily-hero-btn" id="btn-study-daily-review">
+                <div class="ix-130">
+                  <span class="ix-131">Daily Review</span>
+                  <div class="study-anki-counts">
+                    <span class="study-cnt-pill is-new mono" id="study-global-new-pill" title="New cards ready today">0</span>
+                    <span class="study-cnt-pill is-learn mono" id="study-global-learn-pill" title="Learning cards due">0</span>
+                    <span class="study-cnt-pill is-due mono" id="study-global-due-pill" title="Review cards due">0</span>
+                  </div>
+                </div>
+                <div class="ix-132">
+                  <span id="study-today-meta">All subjects · 0 reviewed · 0d streak</span>
+                  <span class="ix-133">Study Due →</span>
+                </div>
+              </button>
+
+              <div class="section-heading ix-134">
+                <span class="ix-135">Decks</span>
+                <span class="pill pill-neutral mono" id="study-deck-count">0</span>
+              </div>
+              <input type="text" id="study-deck-search" class="input" placeholder="Search decks, course codes, or #tags..." />
+              <div class="ix-49">
+                <select id="study-course-filter" class="select">
+                  <option value="">All Courses</option>
+                </select>
+                <select id="study-tag-filter" class="select">
+                  <option value="">All Tags</option>
+                </select>
+              </div>
+              <button type="button" class="btn btn-sm hidden ix-136" id="btn-study-scope-filtered" aria-label="Study filtered decks"></button>
+
+              <div class="study-deck-list-bar">
+                <span class="mono ix-96" id="study-deck-list-summary">0 decks</span>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-study-select-toggle" title="Select multiple decks to study together, merge, or move to Trash" data-title-tpl="Select multiple decks to study together, merge, or move to Trash ({MOD}+Click decks)">Select</button>
+              </div>
+
+              <div id="study-multi-bar" class="study-multi-bar hidden">
+                <div class="row-flex ix-137">
+                  <span class="mono ix-138" id="study-multi-count">0 selected</span>
+                  <div class="wrap-flex ix-139">
+                    <button type="button" class="btn btn-ghost btn-xs" id="btn-study-select-visible">All Visible</button>
+                    <button type="button" class="btn btn-ghost btn-xs" id="btn-study-multi-clear">Clear</button>
+                  </div>
+                </div>
+                <div class="wrap-flex ix-140">
+                  <button type="button" class="btn btn-primary btn-xs ix-141" id="btn-study-multi-go">Study Selected</button>
+                  <button type="button" class="btn btn-xs" id="btn-study-multi-merge">Merge</button>
+                  <button type="button" class="btn btn-danger btn-xs" id="btn-study-multi-delete">Delete</button>
+                </div>
+              </div>
+
+              <div id="study-deck-list" class="study-deck-list">
+                <div class="ix-18">No study decks yet. Use New Deck above, or Import under Transfer.</div>
+              </div>
+
+              <div class="ix-142">
+                <button type="button" class="btn btn-sm ix-141" id="btn-study-import">Import</button>
+              </div>
+            </div>
+
+            <!-- Right Focus Study Workspace -->
+            <div class="ix-143">
+              <div class="card ix-144" id="study-empty-state">
+                <div class="field-label ix-145">Active Recall · Spaced Repetition</div>
+                <h2 class="ix-146">Start Studying or Build a Deck</h2>
+                <p class="ix-147">
+                  Review flashcards, MCQs, matching pairs, and short-answer questions with automatic spaced repetition, or simulate a timed exam across one or more courses.
+                </p>
+                <div class="wrap-flex ix-148">
+                  <button type="button" class="btn btn-primary" id="btn-study-empty-daily">Start Daily Review</button>
+                  <button type="button" class="btn" id="btn-study-empty-quizzes">+ Pull Moodle Quizzes</button>
+                  <button type="button" class="btn" id="btn-study-empty-create">+ Create Blank Deck</button>
+                </div>
+              </div>
+
+              <div id="study-workspace" class="hidden ix-16">
+                <div id="study-focus-bar" class="study-focus-bar hidden">
+                  <div class="row-flex ix-149">
+                    <span class="pill pill-accent mono" id="study-focus-mode-pill">PRACTICE</span>
+                    <strong id="study-focus-title" class="ix-150">Study Hub</strong>
+                  </div>
+                  <div class="wrap-flex ix-106">
+                    <button type="button" class="btn btn-sm hidden" id="btn-exam-focus-history" title="Review saved exam attempts">Review History</button>
+                    <button type="button" class="btn btn-sm" id="btn-study-exit-fullscreen" title="Exit Full Screen (Esc)">✕ Exit Full Screen</button>
+                  </div>
+                </div>
+
+                <div class="card study-header-card">
+                  <div class="study-header-top">
+                    <div class="study-header-info">
+                      <div class="wrap-flex ix-151">
+                        <span class="pill pill-accent mono" id="study-deck-course-pill">ALL SUBJECTS</span>
+                        <span class="pill pill-neutral mono" id="study-deck-stats-pill">0 cards</span>
+                        <span class="pill pill-neutral mono" id="study-daily-limits-pill">0/20 new · 0/200 rev</span>
+                      </div>
+                      <h2 id="study-deck-title" class="ix-152">Daily Review</h2>
+                      <div id="study-deck-meta" class="ix-4"></div>
+                    </div>
+                    <div class="study-header-actions">
+                      <button type="button" class="btn btn-ghost btn-sm" id="btn-study-open-settings" title="Configure daily limits, retention &amp; scheduling">⚙ Study Settings</button>
+                      <div id="study-single-deck-actions" class="wrap-flex ix-153">
+                        <select id="study-deck-priority-select" class="select study-prio-select" title="Deck scheduling priority">
+                          <option value="exam">Priority: Exam</option>
+                          <option value="studying">Priority: Studying</option>
+                          <option value="maintaining">Priority: Maintaining</option>
+                          <option value="paused">Priority: Paused</option>
+                        </select>
+                        <button type="button" class="btn btn-sm btn-study-ai-prompt" id="btn-study-ai-prompt" title="Copy an AI prompt with this deck's ID and context to populate it via PolyKit MCP">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/></svg>
+                          <span>AI Populate Prompt</span>
+                        </button>
+                        <button type="button" class="btn btn-sm" id="btn-study-edit-deck">Edit</button>
+                        <button type="button" class="btn btn-sm" id="btn-study-remind-task">+ Reminder</button>
+                        <button type="button" class="btn btn-sm" id="btn-study-export" aria-haspopup="menu" aria-expanded="false">Export ▾</button>
+                        <button type="button" class="btn btn-danger btn-sm" id="btn-study-delete-deck">Delete</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div id="study-exam-pacing-banner" class="study-exam-pacing-banner hidden"></div>
+                  <div id="study-active-decks-chips" class="study-active-decks-chips hidden"></div>
+                  <div class="study-header-controls">
+                    <div class="wrap-flex ix-116">
+                      <div class="segmented" id="study-mode-segmented">
+                        <button type="button" data-smode="practice" class="active" id="btn-study-mode-practice">Practice</button>
+                        <button type="button" data-smode="exam" id="btn-study-mode-exam">Exam Mode</button>
+                        <button type="button" data-smode="bank" id="btn-study-mode-bank">Question Bank</button>
+                      </div>
+                      <div class="segmented" id="study-queue-segmented">
+                        <button type="button" data-squeue="due" class="active" id="btn-study-queue-due">Due Today</button>
+                        <button type="button" data-squeue="all" id="btn-study-queue-all">All Cards</button>
+                      </div>
+                      <div class="study-type-dropdown" id="study-type-filters">
+                        <button type="button" class="btn btn-sm study-type-dd-btn" id="btn-study-type-dropdown">
+                          <span id="study-type-dropdown-label">All Question Types</span>
+                          <span class="ix-154">▾</span>
+                        </button>
+                        <div class="study-type-menu hidden" id="study-type-menu"></div>
+                      </div>
+                    </div>
+                    <div class="wrap-flex ix-106">
+                      <button type="button" class="btn btn-sm hidden" id="btn-study-exam-history" title="Review recent saved exam attempts">Review History</button>
+                      <button type="button" class="btn btn-sm" id="btn-study-fullscreen" title="Focus Mode: hide sidebars &amp; clutter">⛶ Full Screen</button>
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-study-add-card">+ Add Card</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Mode 1: Unified Practice Arena (with Built-in Spaced Repetition Scheduling) -->
+                <div id="study-practice-pane" class="ix-16">
+                  <div class="ix-155">
+                    <div class="study-progress-track ix-156">
+                      <div class="study-progress-fill ix-11" id="study-progress-bar"></div>
+                    </div>
+                    <span class="mono ix-61" id="study-practice-stats">0 due · 0 new</span>
+                    <span class="mono ix-61" id="study-progress-label">0 / 0</span>
+                  </div>
+                  <div class="study-arena-card selectable" id="study-practice-stage"></div>
+                  <div id="study-practice-rating-bar" class="study-fsrs-rating-bar hidden"></div>
+                  <div id="study-practice-key-hints" class="study-fsrs-key-hints">
+                    <span><kbd class="kbd">Space</kbd> Reveal / Check</span>
+                    <span><kbd class="kbd">1</kbd> Again</span>
+                    <span><kbd class="kbd">2</kbd> Hard</span>
+                    <span><kbd class="kbd">3</kbd> Good</span>
+                    <span><kbd class="kbd">4</kbd> Easy</span>
+                    <span><kbd class="kbd">←</kbd> <kbd class="kbd">→</kbd> Browse</span>
+                  </div>
+                  <div id="study-practice-nav-row" class="ix-157">
+                    <button type="button" class="btn btn-sm" id="btn-study-prev">← Previous</button>
+                    <button type="button" class="btn btn-sm" id="btn-study-shuffle">Shuffle Queue</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-study-next">Next Question →</button>
+                  </div>
+                </div>
+
+                <!-- Mode 2: Exam Mode (Timed, Zero Spoilers Until Submit) -->
+                <div id="study-exam-pane" class="hidden ix-16">
+                  <div id="study-exam-history-bar" class="study-exam-history-bar hidden"></div>
+                  <div id="study-exam-runner" class="ix-16">
+                    <div class="card study-exam-bar">
+                      <div class="wrap-flex ix-153">
+                        <span class="pill pill-accent mono" id="study-exam-timer">00:00</span>
+                        <span class="mono ix-4" id="study-exam-answered">0 / 0 answered</span>
+                        <button type="button" class="btn btn-xs study-exam-flagged-pill hidden" id="study-exam-flagged-pill" title="Click to jump to next flagged question">⚑ 0 flagged</button>
+                      </div>
+                      <div class="wrap-flex ix-153">
+                        <label class="row-flex ix-108" title="Automatically schedule reviewed cards based on your exam answers">
+                          <input type="checkbox" class="toggle-switch toggle-switch-sm" id="study-exam-sync-schedule" checked />
+                          <span>Update review schedule</span>
+                        </label>
+                        <button type="button" class="btn btn-sm" id="btn-exam-restart">Restart Exam</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btn-exam-submit">Finish &amp; Submit</button>
+                      </div>
+                    </div>
+                    <div class="study-exam-nav" id="study-exam-nav"></div>
+                    <div class="study-arena-card selectable" id="study-exam-stage"></div>
+                    <div class="ix-157">
+                      <button type="button" class="btn btn-sm" id="btn-exam-prev">← Previous</button>
+                      <button type="button" class="btn btn-primary btn-sm" id="btn-exam-next">Next Question →</button>
+                    </div>
+                  </div>
+                  <div id="study-exam-results" class="hidden ix-16"></div>
+                </div>
+
+                <!-- Mode 3: Question Bank Table/List -->
+                <div id="study-bank-pane" class="hidden ix-2">
+                  <div class="row-flex ix-19">
+                    <input type="text" id="study-bank-search" class="input ix-158" placeholder="Search prompts, answers, source decks, or quiz names..." />
+                    <label class="row-flex ix-159">
+                      <input type="checkbox" id="study-bank-select-all" />
+                      <span>Select All Visible</span>
+                    </label>
+                  </div>
+                  <div id="study-bank-bulk-bar" class="study-bank-bulk-bar hidden">
+                    <span class="mono ix-160" id="study-bank-sel-count">0 selected</span>
+                    <div class="wrap-flex ix-161">
+                      <button type="button" class="btn btn-xs" id="btn-bank-bulk-reset">Reset Progress</button>
+                      <button type="button" class="btn btn-danger btn-xs" id="btn-bank-bulk-del">Delete Selected</button>
+                      <button type="button" class="btn btn-ghost btn-xs" id="btn-bank-bulk-clear">Clear</button>
+                    </div>
+                  </div>
+                  <div id="study-bank-list" class="ix-17"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- =============================================================== -->
+      <!-- VIEW 3: MOODLE HUB (FULL-BLEED SPLIT VIEW)                      -->
+      <!-- =============================================================== -->
+      <div class="workspace no-pad hidden" id="view-moodle">
+        <div class="moodle-subbar hidden" id="moodle-subbar">
+          <div class="segmented" id="moodle-segmented">
+            <button data-mtab="courses" class="active">Courses</button>
+            <button data-mtab="assignments">Assignments</button>
+            <button data-mtab="quizzes">Quizzes</button>
+            <button data-mtab="grades">Grades</button>
+            <button data-mtab="announcements">Announcements</button>
+            <button data-mtab="inbox">Inbox</button>
+          </div>
+        </div>
+
+        <div id="moodle-disconnected-pane" class="ix-162">
+          <div class="card ix-163">
+            <h2 class="ix-164">Sign in to Moodle</h2>
+            <p class="ix-165">Connect your university's Moodle account to pin assignments, browse course workspaces, join forums, message instructors, and export calendars.</p>
+            <div class="wrap-flex ix-148">
+              <button class="btn btn-primary" id="btn-moodle-pane-login">Connect Moodle Account</button>
+              <button class="btn" data-jump="settings">Open Settings</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="mtab-assignments" class="split-view hidden">
+          <div class="split-list" id="moodle-assignments-sidebar">
+            <div class="split-list-controls">
+              <div class="row-flex ix-161">
+                <input type="text" id="assign-search" class="input ix-141" placeholder="Filter assignments..." />
+                <button type="button" class="btn btn-ghost btn-xs moodle-collapse-btn" id="btn-moodle-assignments-collapse" title="Collapse assignments sidebar" aria-label="Collapse assignments sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg></button>
+              </div>
+              <div class="row-flex">
+                <select id="assign-course-filter" class="select"><option value="">All Courses</option></select>
+                <select id="assign-status-filter" class="select">
+                  <option value="all">All</option>
+                  <option value="pinned">Pinned Only</option>
+                  <option value="unsubmitted">Not Submitted</option>
+                  <option value="draft">Draft</option>
+                  <option value="submitted">Submitted</option>
+                </select>
+              </div>
+            </div>
+            <div class="split-list-scroll" id="assign-master-list"></div>
+            <div class="split-resizer" id="moodle-assignments-resizer" title="Drag to resize · Double-click to reset"></div>
+          </div>
+          <button type="button" class="btn btn-xs moodle-courses-expand-btn hidden" id="btn-moodle-assignments-expand" title="Expand assignments sidebar">Assignments ⟩</button>
+          <div class="split-detail selectable" id="assign-detail-pane">
+            <div class="ix-166">Select an assignment on the left to inspect its brief, pin it, stage files, or submit directly.</div>
+          </div>
+        </div>
+
+        <div id="mtab-courses" class="split-view hidden">
+          <div class="split-list" id="moodle-courses-sidebar">
+            <div class="split-list-controls">
+              <div class="row-flex ix-161">
+                <input type="text" id="courses-search-input" class="input ix-141" placeholder="Filter courses or code..." />
+                <button type="button" class="btn btn-ghost btn-xs moodle-collapse-btn" id="btn-moodle-courses-collapse" title="Collapse course sidebar" aria-label="Collapse course sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg></button>
+              </div>
+              <div class="row-flex ix-98">
+                <select id="courses-term-filter" class="select">
+                  <option value="active">Current Courses</option>
+                  <option value="starred">Starred Courses</option>
+                  <option value="all">All Enrolled</option>
+                </select>
+                <button type="button" class="btn btn-sm" id="btn-refresh-courses-list" title="Refresh courses">Refresh</button>
+              </div>
+            </div>
+            <div class="split-list-scroll" id="courses-master-list"></div>
+            <div class="split-resizer" id="moodle-courses-resizer" title="Drag to resize · Double-click to reset"></div>
+          </div>
+          <button type="button" class="btn btn-xs moodle-courses-expand-btn hidden" id="btn-moodle-courses-expand" title="Expand courses sidebar">Courses ⟩</button>
+          <div class="split-detail selectable" id="course-materials-detail">
+            <div class="ix-166">Select a course to open its full Moodle workspace: content, files, forums, participants, and grades.</div>
+          </div>
+        </div>
+
+        <div id="mtab-quizzes" class="split-view hidden">
+          <div class="split-list" id="moodle-quizzes-sidebar">
+            <div class="split-list-controls">
+              <div class="row-flex ix-161">
+                <input type="text" id="quiz-search" class="input ix-141" placeholder="Search quizzes..." />
+                <button type="button" class="btn btn-ghost btn-xs moodle-collapse-btn" id="btn-moodle-quizzes-collapse" title="Collapse quizzes sidebar" aria-label="Collapse quizzes sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg></button>
+              </div>
+              <div class="row-flex ix-167">
+                <select id="quiz-status-filter" class="select">
+                  <option value="all">All Quizzes</option>
+                  <option value="active">Open &amp; Upcoming</option>
+                  <option value="closed">Closed</option>
+                </select>
+                <button type="button" class="btn btn-sm" id="btn-refresh-quizzes" title="Refresh quizzes">Refresh</button>
+              </div>
+              <select id="quiz-course-filter" class="select hidden">
+                <option value="">All Courses</option>
+              </select>
+            </div>
+            <div class="split-list-scroll" id="quizzes-course-master-list"></div>
+            <div class="split-resizer" id="moodle-quizzes-resizer" title="Drag to resize · Double-click to reset"></div>
+          </div>
+          <button type="button" class="btn btn-xs moodle-courses-expand-btn hidden" id="btn-moodle-quizzes-expand" title="Expand quizzes sidebar">Quizzes ⟩</button>
+          <div class="split-detail selectable" id="quizzes-detail-pane">
+            <div class="quizzes-toolbar ix-20">
+              <div class="wrap-flex" id="quizzes-stats-pills">
+                <span class="pill pill-neutral mono" id="quiz-stat-total">0 Quizzes</span>
+                <span class="pill pill-submitted mono" id="quiz-stat-open">0 Open</span>
+                <span class="pill pill-upcoming mono" id="quiz-stat-upcoming">0 Upcoming</span>
+              </div>
+            </div>
+            <div id="quizzes-container" class="quizzes-grid"></div>
+          </div>
+        </div>
+
+        <div id="mtab-grades" class="split-view hidden">
+          <div class="split-list" id="moodle-grades-sidebar">
+            <div class="split-list-controls">
+              <div class="row-flex ix-161">
+                <input type="text" id="grades-course-search" class="input ix-141" placeholder="Filter courses..." />
+                <button type="button" class="btn btn-ghost btn-xs moodle-collapse-btn" id="btn-moodle-grades-collapse" title="Collapse grades sidebar" aria-label="Collapse grades sidebar"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/><polyline points="15 9 12 12 15 15"/></svg></button>
+              </div>
+              <div class="row-flex ix-168">
+                <button type="button" class="btn btn-sm" id="btn-refresh-grades" title="Refresh grades">Refresh</button>
+              </div>
+            </div>
+            <div class="split-list-scroll" id="grades-course-master-list"></div>
+            <div class="split-resizer" id="moodle-grades-resizer" title="Drag to resize · Double-click to reset"></div>
+          </div>
+          <button type="button" class="btn btn-xs moodle-courses-expand-btn hidden" id="btn-moodle-grades-expand" title="Expand grades sidebar">Grades ⟩</button>
+          <div class="split-detail selectable" id="grades-detail-pane">
+            <div id="grades-container" class="ix-169"></div>
+          </div>
+        </div>
+
+        <div id="mtab-announcements" class="hidden ix-170">
+          <div id="announcements-container" class="ix-171"></div>
+        </div>
+
+        <div id="mtab-inbox" class="hidden ix-172">
+          <div id="inbox-container" class="ix-173"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOODLE SIGN-IN SHEET -->
+  <div class="sheet-backdrop hidden" id="login-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Connect Moodle">
+      <div class="ix-174">
+        <div>
+          <h2 class="ix-152">Connect Moodle</h2>
+          <p class="ix-18" id="login-site-label">Your university&rsquo;s Moodle</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-login" aria-label="Close Moodle sign-in">✕</button>
+      </div>
+      <div id="login-error" class="hidden ix-175"></div>
+      <form id="login-form" class="ix-176">
+        <div id="login-provider-wrap" class="hidden">
+          <span class="field-label">Sign in with</span>
+          <select id="login-provider" class="select"></select>
+        </div>
+        <div id="login-provider-note" class="ix-4 hidden"></div>
+        <div id="login-url-wrap">
+          <span class="field-label">Moodle site address</span>
+          <input type="url" id="login-url" class="input" placeholder="https://moodle.youruniversity.edu" autocomplete="url" />
+        </div>
+        <div id="login-user-wrap">
+          <span class="field-label">Username</span>
+          <input type="text" id="login-user" class="input" placeholder="Username or student ID" />
+        </div>
+        <div id="login-pass-wrap">
+          <span class="field-label">Password</span>
+          <input type="password" id="login-pass" class="input" placeholder="••••••••" />
+        </div>
+        <div id="login-token-wrap">
+          <span class="field-label">Or Security Token (Optional)</span>
+          <input type="password" id="login-token" class="input mono" placeholder="Moodle Mobile Token" />
+        </div>
+        <div class="row-flex ix-177">
+          <button type="button" class="btn" id="btn-cancel-login">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btn-submit-login">Connect</button>
+        </div>
+      </form>
+      <p class="ix-178">
+        Your password is never stored — PolyKit exchanges it once for an official Moodle Mobile API token saved locally.
+      </p>
+    </div>
+  </div>
+
+  <!-- SUBMIT ASSIGNMENT FOR GRADING CONFIRMATION SHEET -->
+  <div class="sheet-backdrop hidden" id="submit-confirm-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-180">Final Submission</div>
+          <h2 id="submit-confirm-title" class="ix-152">Submit for Grading?</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-submit-confirm" aria-label="Close submission confirmation">✕</button>
+      </div>
+      <div id="submit-confirm-summary" class="ix-181"></div>
+      <label class="row-flex ix-182">
+        <input type="checkbox" class="task-check" id="submit-confirm-checkbox" />
+        <span class="ix-183">I confirm this submission is my own work and ready for final grading on Moodle.</span>
+      </label>
+      <div class="row-flex ix-168">
+        <button type="button" class="btn" id="btn-cancel-submit-confirm">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-submit-final" disabled>Submit Assignment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- IN-APP DOCUMENT PREVIEW & PAGE READER MODAL -->
+  <div class="sheet-backdrop hidden" id="doc-preview-sheet">
+    <div class="sheet doc-preview-sheet selectable" role="dialog" aria-modal="true" aria-labelledby="doc-preview-title">
+      <div class="doc-preview-header">
+        <div class="ix-113">
+          <div class="field-label ix-112" id="doc-preview-meta">Document Preview</div>
+          <h2 id="doc-preview-title" class="ix-184">Preview</h2>
+        </div>
+        <div class="row-flex ix-185">
+          <button type="button" class="btn btn-sm hidden" id="btn-doc-preview-action">Open Externally ↗</button>
+          <button type="button" class="btn btn-sm hidden" id="btn-doc-preview-download">Download</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-close-doc-preview" title="Close" aria-label="Close document preview">✕</button>
+        </div>
+      </div>
+      <div class="doc-preview-body" id="doc-preview-body"></div>
+    </div>
+  </div>
+
+  <!-- DIRECT MESSAGE USER SHEET (PARTICIPANTS / INBOX) -->
+  <div class="sheet-backdrop hidden" id="message-user-sheet">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="msg-user-recipient">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Moodle Direct Message</div>
+          <h2 id="msg-user-recipient" class="ix-186">Message</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-msg-user" aria-label="Close direct message">✕</button>
+      </div>
+      <div id="msg-user-meta" class="mono ix-187"></div>
+      <textarea id="msg-user-text" class="textarea ix-9" rows="4" placeholder="Write your Moodle message..."></textarea>
+      <div id="msg-user-error" class="hidden ix-188"></div>
+      <div class="row-flex ix-168">
+        <button type="button" class="btn" id="btn-cancel-msg-user">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-send-direct-msg">Send Message</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FRIEND TIMETABLE OVERLAP & EXPORT MODAL -->
+  <div class="sheet-backdrop hidden" id="friend-overlap-sheet">
+    <div class="sheet ix-189" role="dialog" aria-modal="true" aria-label="Share or Compare Timetable">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Privacy-Clean Timetable Sharing</div>
+          <h2 class="ix-186">Share or Compare Timetable</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-friend-overlap" aria-label="Close timetable sharing">✕</button>
+      </div>
+      <div class="ix-190">
+        <div class="ix-191">1. Share Your Schedule (<code class="mono">.polysched</code>)</div>
+        <div class="ix-192">Exports only your course times &amp; rooms — zero student ID, grades, or attendance data.</div>
+        <div class="wrap-flex">
+          <button type="button" class="btn btn-sm" id="btn-polysched-copy">Copy .polysched JSON</button>
+          <button type="button" class="btn btn-sm" id="btn-polysched-download">Save .polysched File</button>
+        </div>
+      </div>
+      <div class="ix-2">
+        <div class="ix-118">2. Overlay a Friend's Schedule</div>
+        <div>
+          <span class="field-label">Friend Name</span>
+          <input type="text" id="friend-overlap-name" class="input" placeholder="e.g. Sara" />
+        </div>
+        <div>
+          <div class="row-flex ix-193">
+            <span class="field-label ix-58">Paste .polysched JSON</span>
+            <label class="btn btn-ghost btn-xs ix-52">Load File<input type="file" id="friend-overlap-file" accept=".polysched,.json" class="hidden" /></label>
+          </div>
+          <textarea id="friend-overlap-json" class="textarea mono" rows="4" placeholder='{"version":1,"blocks":[...]}'></textarea>
+        </div>
+        <div id="friend-overlap-error" class="hidden ix-194"></div>
+        <div class="row-flex ix-195">
+          <button type="button" class="btn btn-sm" id="btn-friend-clear">Clear Overlay</button>
+          <div class="row-flex">
+            <button type="button" class="btn" id="btn-cancel-friend-overlap">Cancel</button>
+            <button type="button" class="btn btn-primary" id="btn-friend-apply">Compare on Grid</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sheets and drawers added by addons are inserted here. -->
+  <div id="addon-overlays-slot"></div>
+
+  <!-- QUIZ & ATTEMPT QUESTION BANK PICKER MODAL -->
+  <div class="sheet-backdrop hidden" id="quiz-bank-picker-sheet">
+    <div class="sheet ix-197" role="dialog" aria-modal="true" aria-label="Build Question Bank from Quizzes">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Customizable Quiz Aggregator</div>
+          <h2 class="ix-186">Build Question Bank from Quizzes</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-qbank" aria-label="Close quiz bank picker">✕</button>
+      </div>
+      <div class="wrap-flex ix-64">
+        <div class="ix-158">
+          <span class="field-label">Moodle Course</span>
+          <select id="qbank-course-select" class="select"></select>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-qbank-load">Load Quizzes &amp; Attempts</button>
+      </div>
+      <div class="ix-198">
+        <div>
+          <span class="field-label">Import Destination</span>
+          <select id="qbank-dest-mode" class="select">
+            <option value="existing">Add to Existing Deck</option>
+            <option value="new">Create New Deck</option>
+          </select>
+        </div>
+        <div id="qbank-target-deck-wrap">
+          <span class="field-label">Select Existing Deck</span>
+          <select id="qbank-target-deck" class="select"></select>
+        </div>
+        <div id="qbank-new-title-wrap" class="hidden">
+          <span class="field-label">New Deck Title</span>
+          <input type="text" id="qbank-deck-title" class="input" placeholder="e.g. IT6011 Quiz Question Bank" />
+        </div>
+      </div>
+      <div class="ix-199">
+        <label class="row-flex ix-108">
+          <input type="checkbox" id="qbank-dedupe" checked />
+          <span>Skip duplicates &amp; enrich ungraded questions automatically</span>
+        </label>
+        <div class="wrap-flex ix-139">
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-qbank-select-all">Select All</button>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-qbank-clear-all">Clear</button>
+        </div>
+      </div>
+      <div id="qbank-attempts-list" class="ix-200">
+        <div class="ix-18">Select a course and click Load Quizzes &amp; Attempts to pick exact quizzes and attempts.</div>
+      </div>
+      <div id="qbank-status" class="hidden ix-201"></div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-qbank">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-qbank-import">Import Selected Attempts</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT QUESTION MODAL -->
+  <div class="sheet-backdrop hidden" id="study-card-sheet">
+    <div class="sheet ix-203" role="dialog" aria-modal="true" aria-labelledby="scard-modal-title">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112" id="scard-modal-eyebrow">Multi-Type Question Editor</div>
+          <h2 id="scard-modal-title" class="ix-186">Add Study Item</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-scard" aria-label="Close question editor">✕</button>
+      </div>
+      <div class="ix-2">
+        <div id="scard-target-deck-wrap" class="hidden">
+          <span class="field-label">Target Study Deck</span>
+          <select id="scard-target-deck" class="select"></select>
+        </div>
+        <div>
+          <span class="field-label">Question Type</span>
+          <select id="scard-type" class="select">
+            <optgroup label="Core Recall & Choice">
+              <option value="flashcard">Flashcard (Front / Back)</option>
+              <option value="mcq">Multiple Choice (Single / Multi-Select)</option>
+              <option value="truefalse">True / False</option>
+              <option value="shortanswer">Short Answer</option>
+              <option value="essay">Essay / Open Rubric</option>
+              <option value="coderunner">CodeRunner (Programming + Test Cases)</option>
+            </optgroup>
+            <optgroup label="Numeric & Formula">
+              <option value="numerical">Numerical (Exact ± Tolerance)</option>
+              <option value="calculated">Calculated (Dynamic Formula Variables)</option>
+            </optgroup>
+            <optgroup label="Fill-in & Ordering">
+              <option value="match">Matching Pairs</option>
+              <option value="cloze">Embedded Answers (Cloze)</option>
+              <option value="gapselect">Select Missing Words (Gap Select)</option>
+              <option value="ddwtos">Drag & Drop into Text</option>
+              <option value="ordering">Ordering (Sequence Steps)</option>
+            </optgroup>
+            <optgroup label="Visual Diagrams">
+              <option value="ddimageortext">Drag &amp; Drop onto Image</option>
+              <option value="ddmarker">Drag &amp; Drop Markers onto Image</option>
+            </optgroup>
+          </select>
+        </div>
+        <div>
+          <span class="field-label">Question / Prompt</span>
+          <textarea id="scard-prompt" class="textarea" rows="3" placeholder="Enter question prompt or flashcard front..."></textarea>
+        </div>
+        <div id="scard-prompt-image-host"></div>
+        <div id="scard-answer-wrap">
+          <span class="field-label">Answer / Model Solution</span>
+          <textarea id="scard-answer" class="textarea" rows="2" placeholder="Enter back of card or rubric solution..."></textarea>
+        </div>
+        <div id="scard-mcq-wrap" class="hidden ix-17">
+          <div class="ix-196">
+            <span class="field-label ix-7">MCQ Options (check all correct options)</span>
+            <button type="button" class="btn btn-sm" id="btn-scard-add-mcq-opt">+ Add Option</button>
+          </div>
+          <div id="scard-mcq-rows" class="ix-99"></div>
+        </div>
+        <div id="scard-tf-wrap" class="hidden">
+          <span class="field-label">Correct Answer</span>
+          <select id="scard-tf-val" class="select">
+            <option value="True">True</option>
+            <option value="False">False</option>
+          </select>
+        </div>
+        <div id="scard-match-wrap" class="hidden ix-17">
+          <div class="ix-196">
+            <span class="field-label ix-7">Matching Pairs (Left Term → Right Answer)</span>
+            <button type="button" class="btn btn-sm" id="btn-scard-add-pair">+ Add Pair</button>
+          </div>
+          <div id="scard-match-rows" class="ix-99"></div>
+        </div>
+        <div id="scard-short-wrap" class="hidden">
+          <span class="field-label">Accepted Answers (comma-separated for exact match)</span>
+          <input type="text" id="scard-short-accepted" class="input" placeholder="e.g. O(log n), binary search" />
+        </div>
+        <div id="scard-extra-builder"></div>
+        <div>
+          <span class="field-label">Explanation / Feedback (optional)</span>
+          <textarea id="scard-explanation" class="textarea" rows="2" placeholder="Why is this the answer?"></textarea>
+        </div>
+      </div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-scard">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-scard-save">Save Question</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CREATE / EDIT STUDY DECK MODAL -->
+  <div class="sheet-backdrop hidden" id="study-deck-sheet">
+    <div class="sheet ix-204" role="dialog" aria-modal="true" aria-labelledby="sdeck-modal-title">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Study Hub Deck</div>
+          <h2 id="sdeck-modal-title" class="ix-186">Create Study Deck</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sdeck" aria-label="Close study deck modal">✕</button>
+      </div>
+      <div class="ix-2">
+        <div>
+          <span class="field-label">Deck Title</span>
+          <input type="text" id="sdeck-title" class="input" placeholder="e.g. Midterm 1 Revision" />
+        </div>
+        <div>
+          <span class="field-label">Associated Course</span>
+          <select id="sdeck-course-select" class="select"></select>
+        </div>
+        <div id="sdeck-course-custom-wrap" class="hidden">
+          <span class="field-label">Custom Course Code</span>
+          <input type="text" id="sdeck-course-custom" class="input mono" placeholder="e.g. IT6011" maxlength="16" />
+        </div>
+        <div>
+          <span class="field-label">Scheduling Priority</span>
+          <select id="sdeck-priority" class="select">
+            <option value="exam">Exam — Intensive pacing &amp; coverage before linked exam dates</option>
+            <option value="studying" selected>Currently Studying — Standard daily new + review cadence</option>
+            <option value="maintaining">Maintaining — Light retention reviews only (no new cards in Daily Review)</option>
+            <option value="paused">Paused — Excluded from Daily Review queue</option>
+          </select>
+        </div>
+        <div>
+          <span class="field-label">Tags (comma-separated, e.g. <code class="mono">midterm, week1-4</code>)</span>
+          <input type="text" id="sdeck-tags" class="input mono" placeholder="midterm, labs, revision" />
+        </div>
+        <div>
+          <span class="field-label">Description (optional)</span>
+          <textarea id="sdeck-desc" class="textarea" rows="2" placeholder="What topics or weeks does this deck cover?"></textarea>
+        </div>
+      </div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-sdeck">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-sdeck-save">Save Deck</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MERGE SELECTED STUDY DECKS MODAL -->
+  <div class="sheet-backdrop hidden" id="study-merge-sheet">
+    <div class="sheet ix-205" role="dialog" aria-modal="true" aria-label="Merge Selected Decks">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Combine Deck Library</div>
+          <h2 class="ix-186">Merge Selected Decks</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-smerge" aria-label="Close merge decks modal">✕</button>
+      </div>
+      <div class="ix-2">
+        <div id="smerge-summary" class="ix-4"></div>
+        <div>
+          <span class="field-label">Merged Deck Title</span>
+          <input type="text" id="smerge-title" class="input" placeholder="Combined Revision Deck" />
+        </div>
+        <div>
+          <span class="field-label">Course Code</span>
+          <input type="text" id="smerge-course" class="input mono" placeholder="GENERAL" maxlength="16" />
+        </div>
+        <label class="row-flex ix-108">
+          <input type="checkbox" class="toggle-switch toggle-switch-sm" id="smerge-del-sources" checked />
+          <span>Delete original source decks after merging</span>
+        </label>
+        <label class="row-flex ix-108">
+          <input type="checkbox" class="toggle-switch toggle-switch-sm" id="smerge-dedupe" checked />
+          <span>Deduplicate overlapping questions while preserving FSRS history</span>
+        </label>
+      </div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-smerge">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-smerge">Merge Decks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TYPE-TO-CONFIRM DELETE STUDY DECK MODAL -->
+  <div class="sheet-backdrop hidden" id="study-delete-confirm-sheet">
+    <div class="sheet ix-206" role="dialog" aria-modal="true" aria-labelledby="sdel-modal-title">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-207">Permanent Action</div>
+          <h2 id="sdel-modal-title" class="ix-186">Delete Study Deck</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sdel" aria-label="Close delete deck confirmation">✕</button>
+      </div>
+      <div class="ix-176">
+        <div id="sdel-summary" class="ix-208"></div>
+        <div>
+          <span class="field-label">Type <strong class="mono ix-209">DELETE</strong> to confirm permanent deletion</span>
+          <input type="text" id="sdel-confirm-input" class="input mono" placeholder="Type DELETE" autocomplete="off" spellcheck="false" />
+        </div>
+      </div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-sdel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btn-confirm-sdel" disabled>Delete Permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDY EXAM HISTORY MODAL -->
+  <div class="sheet-backdrop hidden" id="study-exam-history-sheet">
+    <div class="sheet ix-210" role="dialog" aria-modal="true" aria-labelledby="sexhist-title">
+      <div class="row-flex ix-211">
+        <div>
+          <div class="field-label mono ix-212">SAVED EXAM ATTEMPTS</div>
+          <h2 id="sexhist-title" class="ix-186">Review History</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sexhist" aria-label="Close review history">✕</button>
+      </div>
+      <div id="sexhist-list" class="study-exam-history-modal-list"></div>
+      <div class="row-flex ix-213">
+        <button type="button" class="btn btn-sm hidden" id="btn-sexhist-new-exam">+ Start New Exam</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-sexhist-done">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDY EXAM SUBMIT / RESTART CONFIRMATION MODAL -->
+  <div class="sheet-backdrop hidden" id="study-exam-confirm-sheet">
+    <div class="sheet ix-214" role="dialog" aria-modal="true" aria-labelledby="sexconf-title">
+      <div class="row-flex ix-211">
+        <div>
+          <div id="sexconf-eyebrow" class="field-label mono ix-212">EXAM CHECKPOINT</div>
+          <h2 id="sexconf-title" class="ix-186">Confirm Action</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sexconf" aria-label="Close exam confirmation">✕</button>
+      </div>
+      <div id="sexconf-stats" class="study-exam-confirm-stats"></div>
+      <div id="sexconf-message" class="ix-215"></div>
+      <div class="row-flex ix-216">
+        <button type="button" class="btn btn-sm" id="btn-cancel-sexconf">Cancel</button>
+        <button type="button" class="btn btn-sm btn-primary" id="btn-ok-sexconf">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REQUIRE LINKED EXAM TASK FOR EXAM PRIORITY MODAL -->
+  <div class="sheet-backdrop hidden" id="study-exam-link-sheet">
+    <div class="sheet ix-217" role="dialog" aria-modal="true" aria-label="Link an Exam Task">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Exam Priority Requirement</div>
+          <h2 class="ix-186">Link an Exam Task</h2>
+          <div id="sexam-deck-label" class="ix-74"></div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sexam" aria-label="Close link exam modal">✕</button>
+      </div>
+      <div class="ix-218">
+        Decks in <strong>Exam</strong> priority must be linked to an active exam task so Study Hub can pace reviews toward your test date.
+      </div>
+      <div class="segmented ix-219">
+        <button type="button" id="btn-sexam-mode-existing" class="active ix-141">Link Existing Exam</button>
+        <button type="button" id="btn-sexam-mode-create" class="ix-141">Create New Exam</button>
+      </div>
+      <div id="sexam-existing-panel" class="ix-17">
+        <div>
+          <span class="field-label">Select Upcoming Exam Task</span>
+          <select id="sexam-existing-select" class="select"></select>
+        </div>
+        <div id="sexam-existing-empty" class="hidden ix-220">
+          No active exam tasks found in Tasks yet. Switch to <strong>Create New Exam</strong> to add one now.
+        </div>
+      </div>
+      <div id="sexam-create-panel" class="hidden ix-2">
+        <div>
+          <span class="field-label">Exam Title *</span>
+          <input type="text" id="sexam-title" class="input" placeholder="e.g. IT6012 Final Exam" />
+        </div>
+        <div class="ix-92">
+          <div>
+            <span class="field-label">Exam Date *</span>
+            <input type="date" id="sexam-date" class="input mono" />
+          </div>
+          <div>
+            <span class="field-label">Time (optional)</span>
+            <input type="time" id="sexam-time" class="input mono" />
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Course Code</span>
+          <input type="text" id="sexam-course" class="input mono" placeholder="GENERAL" maxlength="16" />
+        </div>
+      </div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-sexam">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-sexam">Link &amp; Set Exam Priority</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD TASK MODAL -->
+  <div class="sheet-backdrop hidden" id="task-create-sheet">
+    <div class="sheet task-create-modal ix-221" role="dialog" aria-modal="true" aria-label="New Task">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Personal Planner &amp; Deadlines</div>
+          <h2 class="ix-186">New Task</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-task-create" aria-label="Close New Task modal">✕</button>
+      </div>
+      <form id="task-create-form" class="task-add-form">
+        <div class="task-add-full">
+          <span class="field-label">Task Title</span>
+          <input type="text" id="task-title-input" class="input" placeholder="What do you need to finish?" required />
+        </div>
+        <div>
+          <span class="field-label">Due Date</span>
+          <input type="date" id="task-date-input" class="input" title="Due Date" />
+        </div>
+        <div>
+          <span class="field-label">Due Time</span>
+          <input type="time" id="task-time-input" class="input" title="Due Time" />
+        </div>
+        <div>
+          <span class="field-label">Course Code</span>
+          <input type="text" id="task-course-input" class="input mono" placeholder="IT6011" list="task-course-suggestions" title="Course code" />
+          <datalist id="task-course-suggestions"></datalist>
+        </div>
+        <div>
+          <span class="field-label">Priority</span>
+          <select id="task-priority-input" class="select" title="Priority">
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="task-add-full"><span class="field-label">Notes (optional)</span><input type="text" id="task-notes-input" class="input" placeholder="Extra details, room, or links..." /></div>
+        <div class="task-add-full ix-222">
+          <label class="row-flex task-exam-check" title="Mark as Exam and link Study Hub decks to pace learning before the exam date">
+            <input type="checkbox" id="task-is-exam-input" />
+            <span>Exam (auto-pace linked Study Hub decks)</span>
+          </label>
+        </div>
+        <div id="task-linked-decks-wrap" class="task-linked-decks-wrap task-add-full hidden">
+          <div class="task-deck-picker-row">
+            <span class="field-label ix-58">Linked Study Decks</span>
+            <div id="task-linked-decks-dropdown-host" class="task-deck-dropdown-host"></div>
+            <span class="mono ix-96" id="task-linked-decks-count">0 linked</span>
+          </div>
+          <div id="task-linked-decks-chips" class="task-linked-decks-selected hidden"></div>
+        </div>
+        <div class="task-add-full row-flex ix-223">
+          <button type="button" class="btn btn-sm" id="btn-cancel-task-create">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Add Task</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD PRACTICE REMINDER TO TASKS MODAL -->
+  <div class="sheet-backdrop hidden" id="study-remind-sheet">
+    <div class="sheet ix-205" role="dialog" aria-modal="true" aria-label="Schedule Practice Reminder">
+      <div class="ix-179">
+        <div>
+          <div class="field-label ix-112">Tasks &amp; Calendar Integration</div>
+          <h2 class="ix-186">Schedule Practice Reminder</h2>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-sremind" aria-label="Close practice reminder modal">✕</button>
+      </div>
+      <div class="ix-2">
+        <div>
+          <span class="field-label">Task Title</span>
+          <input type="text" id="sremind-title" class="input" />
+        </div>
+        <div class="ix-92">
+          <div>
+            <span class="field-label">Due Date</span>
+            <input type="date" id="sremind-date" class="input mono" />
+          </div>
+          <div>
+            <span class="field-label">Priority</span>
+            <select id="sremind-priority" class="select">
+              <option value="normal">Normal</option>
+              <option value="high">High</option>
+              <option value="low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <span class="field-label">Course Tag</span>
+          <input type="text" id="sremind-course" class="input mono" />
+        </div>
+        <div>
+          <span class="field-label">Notes</span>
+          <textarea id="sremind-notes" class="textarea" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="row-flex ix-202">
+        <button type="button" class="btn" id="btn-cancel-sremind">Cancel</button>
+        <button type="button" class="btn btn-primary" id="btn-sremind-save">Add to Tasks</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POMODORO FOCUS TIMER MODAL -->
+  <div class="sheet-backdrop hidden" id="pomodoro-sheet">
+    <div class="sheet pomodoro-modal ix-224" role="dialog" aria-modal="true" aria-label="Pomodoro Timer">
+      <div class="pomo-modal-head">
+        <div>
+          <div class="field-label ix-112">Study Focus Session</div>
+          <div class="row-flex ix-116">
+            <h2 class="ix-152">Pomodoro Timer</h2>
+            <span class="pill pill-neutral mono" id="pomo-phase-pill">Idle</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-pomo" aria-label="Close Pomodoro modal">✕</button>
+      </div>
+
+      <div class="pomo-hero-panel" id="pomo-hero-panel">
+        <div class="pomo-dial-wrap">
+          <svg class="pomo-dial-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="pomo-dial-track" cx="60" cy="60" r="52"></circle>
+            <circle class="pomo-dial-progress" id="pomo-ring-progress" cx="60" cy="60" r="52" pathLength="100"></circle>
+          </svg>
+          <div class="pomo-dial-center">
+            <div class="pomo-display-time mono" id="pomo-display-time">25:00</div>
+            <div class="pomo-cycle-label mono" id="pomo-cycle-label">Round 1 of 4</div>
+          </div>
+        </div>
+
+        <div class="pomo-hero-controls">
+          <div class="pomo-btn-row pomo-btn-row-top">
+            <button type="button" class="btn btn-primary btn-sm hidden" id="btn-pomo-start">Start Focus</button>
+            <button type="button" class="btn btn-sm hidden" id="btn-pomo-pause">Pause</button>
+            <button type="button" class="btn btn-sm" id="btn-pomo-skip">Skip Phase</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-pomo-reset">Reset</button>
+          </div>
+          <input type="text" id="pomo-session-label" class="input" placeholder="Focus goal (e.g. IT7001 Revision)" maxlength="60" />
+          <div class="pomo-presets-row">
+            <button type="button" class="btn btn-xs" data-pomo-preset="15:3:10">15 / 3 Sprint</button>
+            <button type="button" class="btn btn-xs" data-pomo-preset="25:5:15">25 / 5 Classic</button>
+            <button type="button" class="btn btn-xs" data-pomo-preset="50:10:20">50 / 10 Deep</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pomo-break-arcade-banner hidden" id="pomo-break-arcade-banner">
+        <div class="ix-12">
+          <div class="ix-225">Break Reward Unlocked</div>
+          <div class="ix-61">Focus sprint complete! Kip queued a random CRT break mini-game for you.</div>
+        </div>
+        <button type="button" class="btn btn-primary btn-xs" id="btn-pomo-play-break-game">Play Break Game</button>
+      </div>
+
+      <details class="pomo-config-section">
+        <summary class="field-label ix-7">Customize Timer &amp; Alerts ▾</summary>
+        <div class="pomo-config-grid">
+          <div>
+            <span class="field-label">Study Time (min)</span>
+            <input type="number" id="pomo-focus-min" class="input mono" min="1" max="180" value="25" />
+          </div>
+          <div>
+            <span class="field-label">Break Time (min)</span>
+            <input type="number" id="pomo-short-break-min" class="input mono" min="1" max="60" value="5" />
+          </div>
+          <div>
+            <span class="field-label">Long Break (min)</span>
+            <input type="number" id="pomo-long-break-min" class="input mono" min="1" max="90" value="15" />
+          </div>
+          <div>
+            <span class="field-label">Rounds to Long Break</span>
+            <input type="number" id="pomo-cycles-count" class="input mono" min="1" max="12" value="4" />
+          </div>
+        </div>
+
+        <div class="pomo-alert-row">
+          <div class="ix-226">
+            <span class="field-label">Phase Alert Sound</span>
+            <div class="row-flex ix-161">
+              <select id="pomo-alert-sound" class="select ix-141">
+                <option value="marimba">Warm Marimba Triad</option>
+                <option value="crystal">Crystal Bell Arpeggio</option>
+                <option value="rhodes">Lo-Fi Rhodes Chord</option>
+                <option value="chime">Bright Studio Chime</option>
+                <option value="gong">Classic Studio Gong</option>
+                <option value="bowl">Resonant Singing Bowl</option>
+                <option value="none">Silent</option>
+              </select>
+              <button type="button" class="btn btn-sm" id="btn-pomo-test-sound">Preview</button>
+            </div>
+            <label class="pomo-volume-row" for="pomo-alert-volume">
+              <span>Alarm Volume</span>
+              <input type="range" id="pomo-alert-volume" min="0" max="100" step="5" value="80" />
+              <output id="pomo-alert-volume-out" class="mono" for="pomo-alert-volume">80%</output>
+            </label>
+          </div>
+        </div>
+
+        <div class="pomo-toggles-row">
+          <label class="row-flex ix-108">
+            <input type="checkbox" class="toggle-switch toggle-switch-sm" id="pomo-desktop-notif" checked />
+            <span>OS Push Alert</span>
+          </label>
+          <label class="row-flex ix-108">
+            <input type="checkbox" class="toggle-switch toggle-switch-sm" id="pomo-auto-break" checked />
+            <span>Auto-start Break</span>
+          </label>
+          <label class="row-flex ix-108">
+            <input type="checkbox" class="toggle-switch toggle-switch-sm" id="pomo-auto-focus" />
+            <span>Auto-start Focus</span>
+          </label>
+        </div>
+      </details>
+
+      <div class="row-flex ix-227">
+        <span class="mono ix-96" id="pomo-stats-label">0 sessions completed today</span>
+        <div class="row-flex ix-116">
+          <button type="button" class="btn btn-sm" id="btn-pomo-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-pomo-footer-start">Start Focus</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- KIP'S POMODORO BREAK ARCADE MODAL -->
+  <div class="sheet-backdrop hidden" id="arcade-sheet">
+    <div class="sheet arcade-modal" role="dialog" aria-modal="true" aria-label="Kip Arcade">
+      <div id="arcade-cabinet-host"></div>
+    </div>
+  </div>
+
+  <!-- KIP CUSTOMIZATION & LEVEL UNLOCKS MODAL -->
+  <div class="sheet-backdrop hidden" id="kip-customize-sheet">
+    <div class="sheet kip-custom-modal ix-228" role="dialog" aria-modal="true" aria-label="Customize Kip">
+      <div class="row-flex ix-229">
+        <div>
+          <div class="field-label mono ix-212">STUDIO DRESSING ROOM &amp; PERKS</div>
+          <h3 class="ix-186">Customize Kip</h3>
+        </div>
+        <div class="row-flex ix-116">
+          <span class="pill pill-accent mono" id="kip-custom-level-badge">Lv. 1</span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-kip-custom-reset" title="Restore Warm Amber default &amp; clear accessories">Reset</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-kip-custom-close">Done</button>
+        </div>
+      </div>
+      <div id="kip-customize-body" class="kip-customize-body"></div>
+    </div>
+  </div>
+
+  <!-- SPOTLIGHT COMMAND PALETTE (Cmd/Ctrl + K) -->
+  <div class="sheet-backdrop hidden" id="spotlight-sheet">
+    <div class="spotlight-modal" role="dialog" aria-modal="true" aria-label="Quick search">
+      <div class="spotlight-input-row">
+        <svg class="spotlight-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="spotlight-input" class="spotlight-input" placeholder="Search PolyKit, or type +task / +note / +pomo..." />
+        <div class="spotlight-filter-anchor">
+          <button type="button" class="btn btn-xs spotlight-filter-btn" id="btn-spotlight-filter" aria-expanded="false" aria-controls="spotlight-filter-menu" title="Browse search filters &amp; quick commands">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+            <span>Filter</span>
+          </button>
+          <div class="spotlight-filter-menu hidden" id="spotlight-filter-menu" role="menu"></div>
+        </div>
+      </div>
+      <div class="spotlight-results" id="spotlight-results"></div>
+    </div>
+  </div>
+
+  <!-- BIGBLUEBUTTON RECORDED LECTURES & LIVE ROOMS MODAL -->
+  <div class="sheet-backdrop hidden" id="bbb-recordings-sheet">
+    <div class="sheet ix-230" role="dialog" aria-modal="true" aria-label="Live Classes and Recorded Lectures">
+      <div class="row-flex ix-211">
+        <div>
+          <div class="field-label mono ix-212">ONLINE &amp; BIGBLUEBUTTON</div>
+          <h3 class="ix-231">Live Classes &amp; Recorded Lectures</h3>
+        </div>
+        <button type="button" class="btn btn-sm" id="btn-close-bbb-sheet">Close</button>
+      </div>
+      <div id="bbb-recordings-list" class="ix-232"></div>
+    </div>
+  </div>
+
+  <!-- INSTRUCTOR CARD FLOATING POPOVER -->
+  <div class="instructor-popover hidden" id="instructor-card-popover" role="dialog" aria-label="Instructor contact card">
+    <div id="instructor-popover-body"></div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Script order (Stage 8): shared/* → core/* → existing modules → features/* → app.js -->
+  <script src="../shared/escape.js"></script>
+  <script src="../shared/views.js"></script>
+  <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script>
+  <script src="../shared/codeLanguages.js"></script><script src="../shared/helpDocs.js"></script>
+  <script src="../shared/codeHighlight.js"></script>
+  <script src="../shared/codeEditKit.js"></script>
+  <script src="../shared/bentoGrid.js"></script>
+  <script src="../shared/widgetPackage.js"></script>
+  <script src="../shared/widgetShare.js"></script>
+  <script src="../shared/widgetScopes.js"></script>
+  <script src="../shared/frameUrl.js"></script>
+  <script src="../shared/webEmbed.js"></script>
+  <script src="../shared/classSchedule.js"></script>
+  <script src="./core/dom.js"></script>
+  <script src="./core/menu.js"></script>
+  <script src="./core/timers.js"></script>
+  <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
+  <script src="./core/companionStorage.js"></script>
+  <script src="./core/viewRegistry.js"></script>
+  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/addons.js"></script>
+  <script src="./studyQuestionWidgets.js"></script>
+  <script src="./features/study/questionTypes/addonTypes.js"></script>
+  <script src="./features/study/questionTypes/flashcard.js"></script>
+  <script src="./features/study/questionTypes/shortanswer.js"></script>
+  <script src="./features/study/questionTypes/numerical.js"></script>
+  <script src="./features/study/questionTypes/codeEditor.js"></script>
+  <script src="./features/study/questionTypes/coderunner.js"></script>
+  <script src="./features/study/questionTypes/coderunnerCardEditor.js"></script>
+  <script src="./features/study/questionTypes/coderunnerSettings.js"></script>
+  <script src="./kip/data.js"></script>
+  <script src="./kip/levels.js"></script>
+  <script src="./kip/screenFace.js"></script>
+  <script src="./kip/petFaces.js"></script><script src="./kip/pomodoroScreen.js"></script><script src="./kip/scene.js"></script><script src="./kip/deadlineMemory.js"></script><script src="./kip/cardFit.js"></script>
+  <script src="./kipPet/poses.js"></script><script src="./kipPet/petals.js"></script>
+  <script src="./deskCompanion.js"></script>
+  <script src="./arcade/catalog.js"></script><script src="./arcade/registry.js"></script><script src="./arcade/stats.js"></script><script src="./arcade/audio.js"></script><script src="./arcade/art.js"></script><script src="./arcade/kipSprites.js"></script>
+  <script src="./arcade/games/coffeeDrop.js"></script><script src="./arcade/games/cupShuffle.js"></script><script src="./arcade/games/signalUntangle.js"></script><script src="./arcade/games/lateLecture.js"></script><script src="./arcade/lofiMusic.js"></script><script src="./arcade/games/lofiTapper.js"></script>
+  <script src="./arcade/menuHero.js"></script><script src="./arcade/core.js"></script>
+  <script src="./kipArcade.js"></script>
+  <script src="./spotlightParser.js"></script>
+  <!-- features:begin -->
+  <script src="./features/today/widgetRegistry.js"></script>
+  <script src="./features/help/icons.js"></script>
+  <script src="./features/help/pages/start.js"></script><script src="./features/help/pages/day.js"></script><script src="./features/help/pages/study.js"></script><script src="./features/help/pages/notebooks.js"></script><script src="./features/help/pages/coursework.js"></script><script src="./features/help/pages/power.js"></script><script src="./features/help/pages/trust.js"></script><script src="./features/help/pages/addons.js"></script><script src="./features/help/pages/addonHooks.js"></script>
+  <script src="./features/help/showcase/stage.js"></script><script src="./features/help/showcase/kip.js"></script><script src="./features/help/showcase/day.js"></script><script src="./features/help/showcase/study.js"></script><script src="./features/help/showcase/notebooks.js"></script><script src="./features/help/showcase/coursework.js"></script><script src="./features/help/showcase/power.js"></script><script src="./features/help/showcase/extra.js"></script><script src="./features/help/sandbox.js"></script><script src="./features/help/sandboxes/basics.js"></script>
+  <script src="./features/mcp/aiSkillCard.js"></script>
+  <script src="./features/help.js"></script>
+  <script src="./features/mcp/workspace.js"></script>
+  <script src="./features/ide.js"></script>
+  <script src="./features/tasks.js"></script>
+  <script src="./features/calendar.js"></script>
+  <script src="./features/pomodoro.js"></script>
+  <script src="./features/arcadeGlue.js"></script>
+  <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
+  <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
+  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script>
+  <script src="./features/shell.js"></script>
+  <script src="./features/dataLoaders.js"></script>
+  <script src="./features/moodle/layout.js"></script>
+  <script src="./features/moodle/content.js"></script>
+  <script src="./features/moodle/inbox.js"></script>
+  <script src="./features/moodle/assignments.js"></script>
+  <script src="./features/moodle/offlineButton.js"></script>
+  <script src="./features/moodle/courses.js"></script>
+  <script src="./features/moodle/activities.js"></script>
+  <script src="./features/moodle/announcements.js"></script>
+  <script src="./features/moodle/quizzes.js"></script>
+  <script src="./features/moodle/grades.js"></script>
+  <script src="./features/study/hub.js"></script>
+  <script src="./features/study/practice.js"></script>
+  <script src="./features/study/exam.js"></script>
+  <script src="./features/study/examHistory.js"></script>
+  <script src="./features/study/decks.js"></script>
+  <script src="./features/study/quizImport.js"></script>
+  <script src="./features/study/cardEditor.js"></script>
+  <script src="./features/study/guards.js"></script><script src="./features/study/deckMenu.js"></script>
+  <script src="./features/notebook/markup.js"></script><script src="./features/notebook/index.js"></script><script src="./features/notebook/tree.js"></script><script src="./features/notebook/marks.js"></script><script src="./features/notebook/page.js"></script><script src="./features/notebook/panels.js"></script><script src="./features/notebook/overview.js"></script><script src="./features/notebook/capture.js"></script><script src="./features/notebook/ribbon.js"></script><script src="./features/notebook/focus.js"></script><script src="./features/notebook/materials.js"></script><script src="./features/notebook/preview.js"></script><script src="./features/notebook/pagePicker.js"></script><script src="./features/notebook/editor/embed.js"></script><script src="./features/notebook/editor/blockMenu.js"></script><script src="./features/notebook/editor/loader.js"></script><script src="./features/notebook/editor/createEditor.js"></script><script src="./features/notebook/editor/commands.js"></script><script src="./features/notebook/editor/suggest.js"></script><script src="./features/notebook/editor/mathCallout.js"></script><script src="./features/notebook/editor/toolbar.js"></script><script src="./features/notebook/editor/image.js"></script><script src="./features/notebook/editor/bubble.js"></script><script src="./features/notebook/editor/fold.js"></script><script src="./features/notebook/editor/recall/badges.js"></script><script src="./features/notebook/editor/recall/question.js"></script>
+  <script src="./features/today/index.js"></script>
+  <script src="./features/today/widgets/greeting.js"></script>
+  <script src="./features/today/widgets/connectBanners.js"></script>
+  <script src="./features/today/widgets/statCards.js"></script>
+  <script src="./features/today/widgets/spotlightHero.js"></script>
+  <script src="./features/today/widgets/pinnedStrip.js"></script>
+  <script src="./features/today/instructors.js"></script>
+  <script src="./features/today/widgets/timetable.js"></script>
+  <script src="./features/today/widgets/quickTasks.js"></script>
+  <script src="./features/today/widgets/deadlines.js"></script>
+  <script src="./features/today/widgets/announcements.js"></script>
+  <script src="./features/today/widgets/moodleUpdates.js"></script>
+  <script src="./features/today/widgets/kipCompanion.js"></script>
+  <script src="./features/today/kipCustomize.js"></script><script src="./features/today/kipPetUtilities.js"></script><script src="./features/today/kipPanelRequests.js"></script><script src="./features/today/kipPetBridge.js"></script>
+  <script src="./features/today/widgets/milestones.js"></script>
+  <script src="./features/today/widgets/stickyNote.js"></script>
+  <script src="./features/today/widgets/calendarFull.js"></script>
+  <script src="./features/today/widgets/starred.js"></script>
+  <script src="./features/today/widgets/courseLinks.js"></script>
+  <script src="./features/today/widgets/iframe.js"></script><script src="./features/today/widgets/pomodoro.js"></script><script src="./features/today/widgets/studyHub.js"></script><script src="./features/today/widgets/quickChat.js"></script>
+  <script src="./features/today/widgets/custom/bridge.js"></script>
+  <script src="./features/today/widgets/custom/watchdog.js"></script>
+  <script src="./features/today/widgets/custom/consent.js"></script>
+  <script src="./features/today/widgets/custom/host.js"></script>
+  <script src="./features/today/bento/sheet.js"></script>
+  <script src="./features/today/bento/persistence.js"></script>
+  <script src="./features/today/bento/editMode.js"></script>
+  <script src="./features/today/bento/drag.js"></script><script src="./features/today/bento/dock.js"></script>
+  <script src="./features/today/bento/grid.js"></script>
+  <!-- features:end -->
+  <script src="./app.js"></script>
+</body>
+</html>

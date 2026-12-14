@@ -1,0 +1,1226 @@
+{
+  "features": {
+    "help": {
+      "file": "src/renderer/features/help.js",
+      "stage": "9",
+      "sections": [
+        "HELP & GUIDE: PRODUCT SHOWCASE, PLAYBOOKS & FEATURE DIRECTORY"
+      ],
+      "imports": [
+        "$",
+        "MOD_KEY",
+        "applyPlatformShortcutLabels",
+        "esc",
+        "extractDisplayName",
+        "fmtShortcut",
+        "openPomodoroSheet",
+        "openSpotlight",
+        "openTaskCreateSheet",
+        "polykit",
+        "setSidebarCollapsed",
+        "state",
+        "switchView",
+        "syncBackgroundSettingRow",
+        "toggleQuickTheme",
+        "triggerManualSync"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "ide": {
+      "file": "src/renderer/features/ide.js",
+      "stage": "9",
+      "sections": [
+        "IDE (MCP) & NOTIFICATIONS"
+      ],
+      "imports": [
+        "$",
+        "copyText",
+        "polykit",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "tasks": {
+      "file": "src/renderer/features/tasks.js",
+      "stage": "10",
+      "sections": [
+        "TASKS VIEW (SEARCH, MULTI-FILTERS & READ-ONLY CALENDAR PREVIEW)"
+      ],
+      "imports": [
+        "$",
+        "courseColor",
+        "esc",
+        "findAssignmentById",
+        "openStudyScope",
+        "polykit",
+        "renderCalendarView",
+        "renderDashboardTodos",
+        "renderDeskCompanionCard",
+        "renderFriendOverlapBar",
+        "renderSettingsCalendarIntegrations",
+        "renderUpdatesList",
+        "state",
+        "switchView",
+        "toast",
+        "updateTasksBadge",
+        "wireDynamicTriggers"
+      ],
+      "exports": {
+        "functions": [
+          "refreshCourseDatalist",
+          "toggleTodoCompleted",
+          "sendTodoToOutlook",
+          "renderTasksView",
+          "loadCalendarEvents",
+          "openTaskCreateSheet",
+          "closeTaskCreateSheet"
+        ],
+        "values": []
+      }
+    },
+    "calendar": {
+      "file": "src/renderer/features/calendar.js",
+      "stage": "10",
+      "sections": [
+        "INTERACTIVE CALENDAR PAGE"
+      ],
+      "imports": [
+        "$",
+        "APP_TIMERS",
+        "esc",
+        "formatHhmm",
+        "loadAssignments",
+        "loadCalendarEvents",
+        "polykit",
+        "renderDashboardTodos",
+        "safeText",
+        "selectAssignment",
+        "state",
+        "switchMoodleTab",
+        "switchView",
+        "toast",
+        "updateTasksBadge"
+      ],
+      "exports": {
+        "functions": [
+          "renderCalendarView",
+          "armOutlookFeedAutoSync"
+        ],
+        "values": []
+      }
+    },
+    "pomodoro": {
+      "file": "src/renderer/features/pomodoro.js",
+      "stage": "11",
+      "sections": [
+        "CUSTOMIZABLE POMODORO FOCUS TIMER & TOPBAR RING"
+      ],
+      "imports": [
+        "$",
+        "APP_TIMERS",
+        "arcadeController",
+        "polykit",
+        "renderDeskCompanionCard",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "syncPomodoroFromSettings",
+          "formatPomoTime",
+          "applyPomodoroSettings",
+          "savePomodoroConfig",
+          "startPomodoroPhase",
+          "pausePomodoroTimer",
+          "resumePomodoroTimer",
+          "skipPomodoroPhase",
+          "resetPomodoroTimer",
+          "openPomodoroSheet",
+          "closePomodoroSheet"
+        ],
+        "values": []
+      }
+    },
+    "arcadeGlue": {
+      "file": "src/renderer/features/arcadeGlue.js",
+      "stage": "11",
+      "sections": [
+        "KIP'S POMODORO BREAK ARCADE & FREE PLAY MENU"
+      ],
+      "imports": [
+        "$",
+        "closePomodoroSheet",
+        "computeCompanionProgress",
+        "polykit",
+        "renderDeskCompanionCard",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "setArcadeFullscreen",
+          "closeArcadeSheet",
+          "openArcadeMenu"
+        ],
+        "values": [
+          {
+            "name": "arcadeController",
+            "writable": true
+          }
+        ]
+      }
+    },
+    "spotlight": {
+      "file": "src/renderer/features/spotlight.js",
+      "stage": "11",
+      "sections": [
+        "SPOTLIGHT COMMAND PALETTE (Cmd/Ctrl + K) & SIDEBAR SHORTCUT (Cmd/Ctrl + \\)"
+      ],
+      "imports": [
+        "$",
+        "VIEW_REGISTRY",
+        "appZoomFactor",
+        "applyAppZoom",
+        "closeArcadeSheet",
+        "closeBbbRecordingsSheet",
+        "closeDocPreview",
+        "closeExamConfirmModal",
+        "closeExamHistoryModal",
+        "closeFriendOverlapSheet",
+        "closeInstructorPopover",
+        "closeKipCustomizeModal",
+        "closeLoginSheet",
+        "closeMessageUserSheet",
+        "closePomodoroSheet",
+        "closeSectionDrawer",
+        "closeStudyDeleteConfirmModal",
+        "closeStudyExamLinkModal",
+        "closeSubmitConfirmSheet",
+        "closeTaskCreateSheet",
+        "esc",
+        "formatPomoTime",
+        "isPinned",
+        "loadAssignments",
+        "loadCalendarEvents",
+        "loadCourseMaterials",
+        "openDocPreview",
+        "openPomodoroSheet",
+        "openArcadeMenu",
+        "openTaskCreateSheet",
+        "pausePomodoroTimer",
+        "polykit",
+        "renderDashboardTodos",
+        "renderTasksView",
+        "resetPomodoroTimer",
+        "resumePomodoroTimer",
+        "safeText",
+        "savePomodoroConfig",
+        "selectAssignment",
+        "setStudyFullscreen",
+        "setTheme",
+        "skipPomodoroPhase",
+        "startPomodoroPhase",
+        "state",
+        "switchMoodleTab",
+        "switchView",
+        "toast",
+        "toggleSidebar",
+        "triggerManualSync",
+        "updateTasksBadge"
+      ],
+      "exports": {
+        "functions": [
+          "openSpotlight",
+          "isEditableTarget",
+          "isAnyModalOpen",
+          "toggleQuickTheme"
+        ],
+        "values": []
+      }
+    },
+    "settings": {
+      "file": "src/renderer/features/settings.js",
+      "stage": "12",
+      "sections": [
+        "SETTINGS VIEW"
+      ],
+      "imports": [
+        "$",
+        "IS_MAC",
+        "appZoomFactor",
+        "armOutlookFeedAutoSync",
+        "courseColor",
+        "esc",
+        "formatBytes",
+        "loadCalendarEvents",
+        "loadCourseMaterials",
+        "loadStudyHub",
+        "polykit",
+        "pushTopbarSummary",
+        "refreshCourseDatalist",
+        "renderDashboard",
+        "setArcadeFullscreen",
+        "state",
+        "syncAllPortals",
+        "syncBackgroundSettingRow",
+        "toast",
+        "updateZoomUiLabel"
+      ],
+      "exports": {
+        "functions": [
+          "renderSettingsCalendarIntegrations",
+          "loadSettingsView",
+          "renderSettingsOfflineVault"
+        ],
+        "values": []
+      }
+    },
+    "shell": {
+      "file": "src/renderer/features/shell.js",
+      "stage": "12",
+      "sections": [
+        "DYNAMIC MOUSE-RESIZABLE & COLLAPSIBLE SIDEBAR",
+        "INTERFACE ZOOM CONTROL (ELECTRON ZOOM + SETTINGS)",
+        "THEME & WINDOW CONTROLS",
+        "NAVIGATION"
+      ],
+      "imports": [
+        "$",
+        "VIEW_REGISTRY",
+        "checkPendingKipCelebration",
+        "loadSettingsView",
+        "loadStudyHub",
+        "openPomodoroSheet",
+        "polykit",
+        "setArcadeFullscreen",
+        "setStudyFullscreen",
+        "state",
+        "switchMoodleTab",
+        "toast",
+        "triggerManualSync"
+      ],
+      "exports": {
+        "functions": [
+          "setSidebarCollapsed",
+          "toggleSidebar",
+          "updateZoomUiLabel",
+          "applyAppZoom",
+          "applyThemeDom",
+          "setTheme",
+          "switchView"
+        ],
+        "values": [
+          {
+            "name": "appZoomFactor",
+            "writable": true
+          }
+        ]
+      }
+    },
+    "dataLoaders": {
+      "file": "src/renderer/features/dataLoaders.js",
+      "stage": "12",
+      "sections": [
+        "AUTH & PORTAL HYDRATION",
+        "DATA LOADERS (MOODLE & CAMPUS)"
+      ],
+      "imports": [
+        "$",
+        "APP_TIMERS",
+        "applyThemeDom",
+        "armOutlookFeedAutoSync",
+        "formatHhmm",
+        "loadAssignments",
+        "loadCalendarEvents",
+        "loadRecentUpdates",
+        "loadSettingsView",
+        "loadUserBadges",
+        "polykit",
+        "refreshCourseDatalist",
+        "refreshHubStatsOnly",
+        "renderAcademicsView",
+        "renderCalendarView",
+        "renderDashboard",
+        "renderDeskCompanionCard",
+        "renderTasksView",
+        "safeText",
+        "state",
+        "switchView",
+        "syncPomodoroFromSettings",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "closeLoginSheet",
+          "extractDisplayName",
+          "updateGreeting",
+          "loadTasksState",
+          "updateTasksBadge",
+          "armHourlyAutoSync",
+          "triggerManualSync",
+          "syncAllPortals",
+          "loadMoodleDashboard",
+          "loadMoodleQuizzes",
+          "findNextUniversityClass",
+          "pushTopbarSummary",
+          "formatCountdownMs",
+          "formatPulseCountdown"
+        ],
+        "values": [
+          {
+            "name": "countdownTargetMs",
+            "writable": true
+          }
+        ]
+      }
+    },
+    "moodleLayout": {
+      "file": "src/renderer/features/moodle/layout.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB (PINNING + DIRECT IN-APP SUBMISSION + 6 TABS)"
+      ],
+      "imports": [
+        "$",
+        "loadAnnouncements",
+        "loadAssignments",
+        "loadGrades",
+        "loadInboxTab",
+        "renderCoursesList",
+        "renderQuizzesTab",
+        "state"
+      ],
+      "exports": {
+        "functions": [
+          "wireMoodleSplitSidebar",
+          "switchMoodleTab"
+        ],
+        "values": []
+      }
+    },
+    "moodleContent": {
+      "file": "src/renderer/features/moodle/content.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: RICH CONTENT (SANITIZER, VIDEO EMBEDS, LINKS, IMAGES) & DOCUMENT PREVIEW"
+      ],
+      "imports": [
+        "$",
+        "esc",
+        "formatBytes",
+        "polykit",
+        "safeText",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "formatPlainTextAsHtml",
+          "sanitizeMoodleHtml",
+          "bindMoodleLinks",
+          "hydrateMoodleImages",
+          "closeDocPreview",
+          "openDocPreview"
+        ],
+        "values": []
+      }
+    },
+    "moodleInbox": {
+      "file": "src/renderer/features/moodle/inbox.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: DIRECT MESSAGES, INBOX & COURSE PARTICIPANTS"
+      ],
+      "imports": [
+        "$",
+        "esc",
+        "polykit",
+        "safeText",
+        "state",
+        "toast",
+        "wireMoodleSplitSidebar"
+      ],
+      "exports": {
+        "functions": [
+          "closeMessageUserSheet",
+          "loadInboxTab",
+          "renderCourseParticipantsTab"
+        ],
+        "values": []
+      }
+    },
+    "moodleAssignments": {
+      "file": "src/renderer/features/moodle/assignments.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: ASSIGNMENTS & GUARDED DIRECT SUBMISSION"
+      ],
+      "imports": [
+        "$",
+        "copyText",
+        "courseColor",
+        "esc",
+        "formatBytes",
+        "humanStatusLabel",
+        "isPinned",
+        "loadMoodleDashboard",
+        "polykit",
+        "renderDashboard",
+        "renderDashboardTodos",
+        "renderDeskCompanionCard",
+        "safeText",
+        "state",
+        "statusPill",
+        "toast",
+        "togglePinAssignment",
+        "updateTasksBadge"
+      ],
+      "exports": {
+        "functions": [
+          "copyAssignmentAiPrompt",
+          "loadAssignments",
+          "renderAssignMasterList",
+          "closeSubmitConfirmSheet",
+          "selectAssignment"
+        ],
+        "values": []
+      }
+    },
+    "moodleCourses": {
+      "file": "src/renderer/features/moodle/courses.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: COURSES, STARRING & COURSE WORKSPACE"
+      ],
+      "imports": [
+        "$",
+        "bindMoodleLinks",
+        "courseColor",
+        "esc",
+        "formatBytes",
+        "formatPlainTextAsHtml",
+        "hydrateMoodleImages",
+        "instructorInitials",
+        "loadAssignments",
+        "loadChecklistPanel",
+        "loadChoicePanel",
+        "loadFeedbackPanel",
+        "loadOublogPanel",
+        "openDocPreview",
+        "openQuizBankPicker",
+        "polykit",
+        "renderCourseForumsTab",
+        "renderCourseGradesTab",
+        "renderCourseParticipantsTab",
+        "renderQuestionnairePanel",
+        "resolveCourseInstructors",
+        "safeText",
+        "sanitizeMoodleHtml",
+        "selectAssignment",
+        "state",
+        "switchMoodleTab",
+        "toast",
+        "wireDynamicTriggers"
+      ],
+      "exports": {
+        "functions": [
+          "renderCoursesList",
+          "loadCourseMaterials"
+        ],
+        "values": []
+      }
+    },
+    "moodleActivities": {
+      "file": "src/renderer/features/moodle/activities.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: INLINE ACTIVITY PANELS (CHOICE, FEEDBACK, QUESTIONNAIRE, CHECKLIST, OU BLOG)"
+      ],
+      "imports": [
+        "$",
+        "bindMoodleLinks",
+        "esc",
+        "hydrateMoodleImages",
+        "polykit",
+        "sanitizeMoodleHtml",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "loadChoicePanel",
+          "loadFeedbackPanel",
+          "renderQuestionnairePanel",
+          "loadChecklistPanel",
+          "loadOublogPanel"
+        ],
+        "values": []
+      }
+    },
+    "moodleAnnouncements": {
+      "file": "src/renderer/features/moodle/announcements.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: COURSE FORUMS & ANNOUNCEMENTS"
+      ],
+      "imports": [
+        "$",
+        "bindMoodleLinks",
+        "courseColor",
+        "esc",
+        "hydrateMoodleImages",
+        "polykit",
+        "safeText",
+        "sanitizeMoodleHtml",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "loadAnnouncements",
+          "renderCourseForumsTab"
+        ],
+        "values": []
+      }
+    },
+    "moodleQuizzes": {
+      "file": "src/renderer/features/moodle/quizzes.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: QUIZZES"
+      ],
+      "imports": [
+        "$",
+        "courseColor",
+        "esc",
+        "formatEpoch",
+        "loadMoodleQuizzes",
+        "loadTasksState",
+        "openQuizBankPicker",
+        "polykit",
+        "safeText",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "renderQuizzesTab"
+        ],
+        "values": []
+      }
+    },
+    "moodleGrades": {
+      "file": "src/renderer/features/moodle/grades.js",
+      "stage": "13",
+      "sections": [
+        "MOODLE HUB: GRADES"
+      ],
+      "imports": [
+        "$",
+        "courseColor",
+        "esc",
+        "polykit",
+        "safeText",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "loadGrades",
+          "renderCourseGradesTab"
+        ],
+        "values": []
+      }
+    },
+    "studyHub": {
+      "file": "src/renderer/features/study/hub.js",
+      "stage": "14",
+      "sections": [
+        "PHASE B: STUDY HUB & MULTI-TYPE QUESTION BANKS"
+      ],
+      "imports": [
+        "$",
+        "esc",
+        "initOrRenderExamMode",
+        "polykit",
+        "renderDeskCompanionCard",
+        "renderStudyBankList",
+        "renderStudyPractice",
+        "resetStudySessionStats",
+        "state",
+        "stopExamTimer",
+        "switchView",
+        "syncExamHistoryButtons"
+      ],
+      "exports": {
+        "functions": [
+          "getFilteredStudyCards",
+          "refreshHubStatsOnly",
+          "loadStudyHub",
+          "refreshActiveStudyScope",
+          "openStudyScope",
+          "setStudyFullscreen",
+          "renderStudyMode"
+        ],
+        "values": [
+          {
+            "name": "QTYPE_LABELS",
+            "writable": false
+          }
+        ]
+      }
+    },
+    "studyPractice": {
+      "file": "src/renderer/features/study/practice.js",
+      "stage": "14",
+      "sections": [
+        "STUDY HUB: PRACTICE QUEUE & FSRS RATINGS"
+      ],
+      "imports": [
+        "$",
+        "FEAT",
+        "esc",
+        "getExamCards",
+        "getFilteredStudyCards",
+        "isAnyModalOpen",
+        "isEditableTarget",
+        "openStudyCardModal",
+        "openStudyScope",
+        "polykit",
+        "refreshActiveStudyScope",
+        "refreshHubStatsOnly",
+        "renderExamQuestion",
+        "setStudyFullscreen",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "resetStudySessionStats",
+          "renderStudyPractice"
+        ],
+        "values": []
+      }
+    },
+    "studyExam": {
+      "file": "src/renderer/features/study/exam.js",
+      "stage": "14",
+      "sections": [
+        "EXAM MODE (TIMED, NO FEEDBACK UNTIL FINAL SUBMIT)"
+      ],
+      "imports": [
+        "$",
+        "APP_TIMERS",
+        "FEAT",
+        "esc",
+        "getDeckExamHistoryList",
+        "getFilteredStudyCards",
+        "openExamHistoryModal",
+        "openStudyScope",
+        "polykit",
+        "refreshHubStatsOnly",
+        "renderExamHistoryBar",
+        "renderStudyMode",
+        "state"
+      ],
+      "exports": {
+        "functions": [
+          "stopExamTimer",
+          "getExamCards",
+          "formatExamDuration",
+          "formatExamSubmittedAt",
+          "closeExamConfirmModal",
+          "startExamSession",
+          "initOrRenderExamMode",
+          "renderExamQuestion",
+          "renderExamResults"
+        ],
+        "values": []
+      }
+    },
+    "studyExamHistory": {
+      "file": "src/renderer/features/study/examHistory.js",
+      "stage": "14",
+      "sections": [
+        "EXAM MODE: 3-ATTEMPT HISTORY BAR & MODAL"
+      ],
+      "imports": [
+        "$",
+        "esc",
+        "formatExamDuration",
+        "formatExamSubmittedAt",
+        "renderExamResults",
+        "startExamSession",
+        "state",
+        "stopExamTimer"
+      ],
+      "exports": {
+        "functions": [
+          "getDeckExamHistoryList",
+          "syncExamHistoryButtons",
+          "renderExamHistoryBar",
+          "closeExamHistoryModal",
+          "openExamHistoryModal"
+        ],
+        "values": []
+      }
+    },
+    "studyDecks": {
+      "file": "src/renderer/features/study/decks.js",
+      "stage": "14",
+      "sections": [
+        "STUDY HUB: DECKS, MERGE, REMINDERS, QUESTION BANK & AI POPULATE PROMPT"
+      ],
+      "imports": [
+        "$",
+        "FEAT",
+        "copyText",
+        "esc",
+        "getLinkedActiveExamsForDeck",
+        "loadStudyHub",
+        "openQuizBankPicker",
+        "openStudyCardModal",
+        "openStudyDeleteConfirmModal",
+        "openStudyExamLinkModal",
+        "polykit",
+        "refreshActiveStudyScope",
+        "refreshHubStatsOnly",
+        "renderCalendarView",
+        "renderDashboardTodos",
+        "renderTasksView",
+        "state",
+        "toast",
+        "updateTasksBadge"
+      ],
+      "exports": {
+        "functions": [
+          "renderStudyBankList"
+        ],
+        "values": []
+      }
+    },
+    "studyQuizImport": {
+      "file": "src/renderer/features/study/quizImport.js",
+      "stage": "14",
+      "sections": [
+        "STUDY HUB: QUIZ BANK PICKER (MOODLE QUIZ IMPORT)"
+      ],
+      "imports": [
+        "$",
+        "esc",
+        "loadStudyHub",
+        "polykit",
+        "state",
+        "switchView",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "openQuizBankPicker"
+        ],
+        "values": []
+      }
+    },
+    "studyCardEditor": {
+      "file": "src/renderer/features/study/cardEditor.js",
+      "stage": "14",
+      "sections": [
+        "STUDY HUB: CARD EDITOR (MULTI-TYPE CARD CREATOR)"
+      ],
+      "imports": [
+        "$",
+        "FEAT",
+        "esc",
+        "polykit",
+        "refreshActiveStudyScope",
+        "refreshHubStatsOnly",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "openStudyCardModal"
+        ],
+        "values": []
+      }
+    },
+    "studyGuards": {
+      "file": "src/renderer/features/study/guards.js",
+      "stage": "14",
+      "sections": [
+        "STUDY HUB: TYPE-TO-CONFIRM DELETE & EXAM PRIORITY LINK FLOW"
+      ],
+      "imports": [
+        "$",
+        "esc",
+        "loadStudyHub",
+        "loadTasksState",
+        "polykit",
+        "renderCalendarView",
+        "renderDashboardTodos",
+        "renderDeskCompanionCard",
+        "renderTasksView",
+        "state",
+        "toast",
+        "updateTasksBadge"
+      ],
+      "exports": {
+        "functions": [
+          "closeStudyDeleteConfirmModal",
+          "openStudyDeleteConfirmModal",
+          "getLinkedActiveExamsForDeck",
+          "closeStudyExamLinkModal",
+          "openStudyExamLinkModal"
+        ],
+        "values": []
+      }
+    },
+    "todayCore": {
+      "file": "src/renderer/features/today/index.js",
+      "stage": "15",
+      "sections": [
+        "TODAY: DASHBOARD CORE (WIDGET LOOP, PINNING HELPERS, DYNAMIC TRIGGERS)"
+      ],
+      "imports": [
+        "TODAY_WIDGETS",
+        "VIEW_REGISTRY",
+        "buildOutlookMailComposeUrl",
+        "copyAssignmentAiPrompt",
+        "copyText",
+        "loadAssignments",
+        "openInstructorPopover",
+        "polykit",
+        "renderAssignMasterList",
+        "selectAssignment",
+        "state",
+        "switchMoodleTab",
+        "switchView",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "isPinned",
+          "togglePinAssignment",
+          "findAssignmentById",
+          "renderDashboard",
+          "wireDynamicTriggers"
+        ],
+        "values": []
+      }
+    },
+    "todayGreeting": {
+      "file": "src/renderer/features/today/widgets/greeting.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: GREETING & DATE"
+      ],
+      "imports": [
+        "TODAY_WIDGETS"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todayConnectBanners": {
+      "file": "src/renderer/features/today/widgets/connectBanners.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: CONNECT BANNERS"
+      ],
+      "imports": [
+        "TODAY_WIDGETS"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todayStatCards": {
+      "file": "src/renderer/features/today/widgets/statCards.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: STAT CARDS"
+      ],
+      "imports": [
+        "$",
+        "TODAY_WIDGETS",
+        "safeText",
+        "state"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todaySpotlightHero": {
+      "file": "src/renderer/features/today/widgets/spotlightHero.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: UP NEXT SPOTLIGHT HERO"
+      ],
+      "imports": [
+        "$",
+        "FEAT",
+        "TODAY_WIDGETS",
+        "esc",
+        "findNextUniversityClass",
+        "formatCountdownMs",
+        "formatHours",
+        "safeText",
+        "state",
+        "statusPill"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todayPinnedStrip": {
+      "file": "src/renderer/features/today/widgets/pinnedStrip.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: PINNED ASSIGNMENTS STRIP"
+      ],
+      "imports": [
+        "$",
+        "TODAY_WIDGETS",
+        "courseColor",
+        "esc",
+        "findAssignmentById",
+        "safeText",
+        "state",
+        "statusPill"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todayInstructors": {
+      "file": "src/renderer/features/today/instructors.js",
+      "stage": "15",
+      "sections": [
+        "TODAY: INSTRUCTOR CARDS, OUTLOOK COMPOSE & LIVE CLASS / RECORDINGS DRAWER"
+      ],
+      "imports": [
+        "$",
+        "copyText",
+        "esc",
+        "polykit",
+        "safeText",
+        "state",
+        "wireDynamicTriggers"
+      ],
+      "exports": {
+        "functions": [
+          "buildOutlookMailComposeUrl",
+          "instructorInitials",
+          "resolveCourseInstructors",
+          "closeInstructorPopover",
+          "openInstructorPopover",
+          "closeBbbRecordingsSheet",
+          "renderDashboardInstructors"
+        ],
+        "values": []
+      }
+    },
+    "todayTimetable": {
+      "file": "src/renderer/features/today/widgets/timetable.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: UNIVERSITY TIMETABLE (PNG EXPORT, FRIEND OVERLAP, INSTRUCTORS STRIP)"
+      ],
+      "imports": [
+        "$",
+        "CAL_PALETTE",
+        "TODAY_WIDGETS",
+        "copyText",
+        "courseColor",
+        "esc",
+        "formatHhmm",
+        "renderDashboard",
+        "renderDashboardInstructors",
+        "safeText",
+        "state",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "renderFriendOverlapBar",
+          "closeFriendOverlapSheet"
+        ],
+        "values": []
+      }
+    },
+    "todayQuickTasks": {
+      "file": "src/renderer/features/today/widgets/quickTasks.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: QUICK TASKS"
+      ],
+      "imports": [
+        "$",
+        "TODAY_WIDGETS",
+        "esc",
+        "polykit",
+        "renderDeskCompanionCard",
+        "sendTodoToOutlook",
+        "state",
+        "toast",
+        "toggleTodoCompleted",
+        "updateTasksBadge"
+      ],
+      "exports": {
+        "functions": [
+          "renderDashboardTodos"
+        ],
+        "values": []
+      }
+    },
+    "todayDeadlines": {
+      "file": "src/renderer/features/today/widgets/deadlines.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: UPCOMING DEADLINES & QUIZZES"
+      ],
+      "imports": [
+        "$",
+        "TODAY_WIDGETS",
+        "courseColor",
+        "esc",
+        "formatEpoch",
+        "isPinned",
+        "safeText",
+        "state",
+        "statusPill"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todayAnnouncements": {
+      "file": "src/renderer/features/today/widgets/announcements.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: ANNOUNCEMENTS"
+      ],
+      "imports": [
+        "$",
+        "TODAY_WIDGETS",
+        "courseColor",
+        "esc",
+        "safeText",
+        "state",
+        "switchMoodleTab",
+        "switchView"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    },
+    "todayMoodleUpdates": {
+      "file": "src/renderer/features/today/widgets/moodleUpdates.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: MOODLE UPDATES"
+      ],
+      "imports": [
+        "$",
+        "TODAY_WIDGETS",
+        "courseColor",
+        "esc",
+        "loadCourseMaterials",
+        "polykit",
+        "state",
+        "switchMoodleTab",
+        "switchView",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "loadRecentUpdates",
+          "renderUpdatesList"
+        ],
+        "values": []
+      }
+    },
+    "todayKipCompanion": {
+      "file": "src/renderer/features/today/widgets/kipCompanion.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: KIP COMPANION (SCENE, SPEECH, XP ROW, CELEBRATIONS, PULSE TILES)"
+      ],
+      "imports": [
+        "$",
+        "APP_TIMERS",
+        "TODAY_WIDGETS",
+        "findNextUniversityClass",
+        "formatEpoch",
+        "formatHhmm",
+        "formatPomoTime",
+        "formatPulseCountdown",
+        "loadStudyHub",
+        "openKipCustomizeModal",
+        "openStudyScope",
+        "polykit",
+        "safeText",
+        "state",
+        "switchView",
+        "toast"
+      ],
+      "exports": {
+        "functions": [
+          "loadUserBadges",
+          "computeCompanionProgress",
+          "checkPendingKipCelebration",
+          "renderDeskCompanionCard"
+        ],
+        "values": []
+      }
+    },
+    "todayKipCustomize": {
+      "file": "src/renderer/features/today/kipCustomize.js",
+      "stage": "15",
+      "sections": [
+        "TODAY: KIP CUSTOMIZE SHEET (PHOSPHOR, ACCESSORIES, WINDOW SCENE)"
+      ],
+      "imports": [
+        "$",
+        "computeCompanionProgress",
+        "esc",
+        "renderDeskCompanionCard",
+        "state"
+      ],
+      "exports": {
+        "functions": [
+          "openKipCustomizeModal",
+          "closeKipCustomizeModal"
+        ],
+        "values": []
+      }
+    },
+    "todayMilestones": {
+      "file": "src/renderer/features/today/widgets/milestones.js",
+      "stage": "15",
+      "sections": [
+        "TODAY WIDGET: MILESTONES"
+      ],
+      "imports": [
+        "TODAY_WIDGETS",
+        "renderDeskCompanionCard"
+      ],
+      "exports": {
+        "functions": [],
+        "values": []
+      }
+    }
+  }
+}

@@ -1,0 +1,146 @@
+'use strict';
+
+// Structural dedup helpers for study cards. Moved verbatim from studyDeckStore.js (Stage R4, move only).
+// New question types extend cardFingerprint/cardHasAnswerKey here instead of growing studyDeckStore.js.
+const { coderunnerFingerprintSignature, coderunnerHasAnswerKey, mergeCoderunnerFields } = require('./coderunner');
+
+function normalizePromptForFp(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[‘’]/g, "'")
+    .replace(/[“”]/g, '"')
+    .replace(/[–—]/g, '-')
+    .replace(/^(?:question|q)\s*\d+\s*[:.)-]?\s*/i, '')
+    .replace(/[^a-z0-9\u0600-\u06ff\s]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cardFingerprint(card) {
+  const core = normalizePromptForFp(card.prompt || card.template);
+  const typeFam = card.type === 'truefalse' ? 'tf' : String(card.type || 'flashcard');
+  if (card.type === 'coderunner') return `${typeFam}::${core}::${coderunnerFingerprintSignature(card)}`;
+  if (String(card.type || '').includes(':')) return `${typeFam}::${core}::${JSON.stringify(card.data || {})}`;
+  const isGenericPrompt =
+    core.length < 24 ||
+    /^(?:match|choose|select|fill in|identify|complete|which of|what is|drag|order)\b/i.test(core);
+
+  if (isGenericPrompt) {
+    if (card.type === 'match' && Array.isArray(card.pairs) && card.pairs.length) {
+      const pairSig = card.pairs
+        .map((p) => normalizePromptForFp(p.prompt))
+        .filter(Boolean)
+        .sort()
+        .join('|');
+      return `${typeFam}::${core}::pairs=${pairSig}`;
+    }
+    if (card.type === 'ordering' && Array.isArray(card.items) && card.items.length) {
+      const itemSig = card.items.map((x) => normalizePromptForFp(x)).filter(Boolean).sort().join('|');
+      return `${typeFam}::${core}::items=${itemSig}`;
+    }
+    if ((card.type === 'ddimageortext' || card.type === 'ddmarker') && card.backgroundImage) {
+      return `${typeFam}::${core}::bg=${card.backgroundImage}`;
+    }
+    if (Array.isArray(card.options) && card.options.length) {
+      const optSig = card.options
+        .map((o) => normalizePromptForFp(o))
+        .filter(Boolean)
+        .sort()
+        .join('|');
+      return `${typeFam}::${core}::opts=${optSig}`;
+    }
+  }
+  return `${typeFam}::${core}`;
+}
+
+function cardHasAnswerKey(c) {
+  return Boolean(
+    String(c.answerText || '').trim() ||
+      (c.correctIndices || []).length ||
+      (c.pairs || []).some((p) => String(p.match || '').trim()) ||
+      (c.acceptedAnswers || []).length ||
+      c.numericAnswer !== null && c.numericAnswer !== undefined ||
+      (c.blanks || []).some((b) => String(b.answer || '').trim()) ||
+      (c.gaps || []).some((g) => String(g.answer || '').trim()) ||
+      (c.dropzones || []).some((z) => z.correctItemId || z.markerId) ||
+      (c.type === 'coderunner' && coderunnerHasAnswerKey(c))
+  );
+}
+
+function mergeIntoExistingCard(existing, incoming) {
+  let enriched = false;
+  if (!existing.promptHtml && incoming.promptHtml) {
+    existing.promptHtml = incoming.promptHtml;
+    enriched = true;
+  }
+  if (!existing.templateHtml && incoming.templateHtml) {
+    existing.templateHtml = incoming.templateHtml;
+    enriched = true;
+  }
+  if (!existing.promptImage && incoming.promptImage) {
+    existing.promptImage = incoming.promptImage;
+    if (incoming.promptImageAlt) existing.promptImageAlt = incoming.promptImageAlt;
+    enriched = true;
+  }
+  if (!existing.backgroundImage && incoming.backgroundImage) {
+    existing.backgroundImage = incoming.backgroundImage;
+    if (incoming.backgroundWidth) existing.backgroundWidth = incoming.backgroundWidth;
+    if (incoming.backgroundHeight) existing.backgroundHeight = incoming.backgroundHeight;
+    enriched = true;
+  }
+  if (Array.isArray(incoming.dragItems) && incoming.dragItems.length) {
+    if (!Array.isArray(existing.dragItems) || !existing.dragItems.length) {
+      existing.dragItems = incoming.dragItems;
+      enriched = true;
+    } else if (existing.dragItems.some((d, i) => !d.image && incoming.dragItems[i]?.image)) {
+      existing.dragItems = existing.dragItems.map((d, i) => ({
+        ...d,
+        ...(!d.image && incoming.dragItems[i]?.image ? { image: incoming.dragItems[i].image } : {}),
+      }));
+      enriched = true;
+    }
+  }
+  if (Array.isArray(incoming.markers) && incoming.markers.length && (!Array.isArray(existing.markers) || !existing.markers.length)) {
+    existing.markers = incoming.markers;
+    enriched = true;
+  }
+  if (!cardHasAnswerKey(existing) && cardHasAnswerKey(incoming)) {
+    existing.answerText = incoming.answerText || existing.answerText;
+    if (incoming.options?.length) existing.options = incoming.options;
+    if (incoming.correctIndices?.length) existing.correctIndices = incoming.correctIndices;
+    if (incoming.pairs?.length) existing.pairs = incoming.pairs;
+    if (incoming.acceptedAnswers?.length) existing.acceptedAnswers = incoming.acceptedAnswers;
+    if (incoming.numericAnswer !== undefined && incoming.numericAnswer !== null) existing.numericAnswer = incoming.numericAnswer;
+    if (incoming.tolerance !== undefined) existing.tolerance = incoming.tolerance;
+    if (incoming.formula) existing.formula = incoming.formula;
+    if (incoming.variables?.length) existing.variables = incoming.variables;
+    if (incoming.blanks?.length) existing.blanks = incoming.blanks;
+    if (incoming.gaps?.length) existing.gaps = incoming.gaps;
+    if (incoming.choices?.length) existing.choices = incoming.choices;
+    if (incoming.items?.length) existing.items = incoming.items;
+    if (incoming.dropzones?.length) existing.dropzones = incoming.dropzones;
+    if (incoming.explanation && !existing.explanation) existing.explanation = incoming.explanation;
+    enriched = true;
+  } else if (incoming.explanation && !existing.explanation) {
+    existing.explanation = incoming.explanation;
+  }
+  if (mergeCoderunnerFields(existing, incoming)) enriched = true;
+  if (incoming.source && typeof incoming.source === 'object') {
+    const prevAttempts = Array.isArray(existing.source?.attempts)
+      ? existing.source.attempts
+      : existing.source?.attemptNumber
+        ? [existing.source.attemptNumber]
+        : [];
+    const nextAttempts = incoming.source.attemptNumber
+      ? [...new Set([...prevAttempts, incoming.source.attemptNumber])]
+      : prevAttempts;
+    existing.source = {
+      ...(existing.source || {}),
+      ...incoming.source,
+      attempts: nextAttempts,
+    };
+  }
+  return enriched;
+}
+
+module.exports = { normalizePromptForFp, cardFingerprint, cardHasAnswerKey, mergeIntoExistingCard };

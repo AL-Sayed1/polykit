@@ -1,0 +1,264 @@
+/* ================================================================
+   PHASE B: STUDY HUB, MULTI-TYPE QUESTIONS, SIMULATORS & WATCHER
+   ================================================================ */
+
+#view-study {
+  container-type: inline-size;
+  container-name: studyview;
+}
+
+/* Decks is full-bleed like PolyNotebooks: a flush sidebar and a stage that each scroll on their own. */
+.workspace:has(> #view-study.pk-decks-open:not(.hidden)) {
+  overflow: hidden;
+}
+#view-study.pk-decks-open:not(.hidden) {
+  height: 100%;
+  min-height: 0;
+}
+body:not(.study-fullscreen) #study-section-practice:not(.hidden) {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.study-hub-layout {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  align-items: stretch;
+}
+
+.study-sidebar-card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.study-sidebar-card.split-list {
+  min-width: 200px;
+  padding: 12px 10px;
+  overflow: hidden auto;
+}
+/* Inside a scrolling sidebar the handle must not overhang its edge. */
+.study-sidebar-card > .split-resizer {
+  right: 0;
+}
+
+.study-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+body:not(.study-fullscreen) .study-main {
+  overflow-y: auto;
+  padding: 16px 22px 32px;
+  background: var(--bg-card);
+}
+.study-main > * {
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.study-deck-list-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 0;
+}
+
+.study-deck-item {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.study-deck-item:hover {
+  border-color: var(--border-strong);
+}
+
+.study-deck-item.active {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 10%, var(--bg-card));
+}
+
+.study-arena-card {
+  padding: clamp(14px, 2.2vw, 24px);
+  border-radius: 14px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.study-flashcard-box {
+  min-height: 170px;
+  padding: 22px;
+  border-radius: 12px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-card-subtle);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: text;
+}
+
+.study-mcq-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-primary);
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+
+.study-mcq-opt:hover {
+  border-color: var(--accent);
+}
+
+.study-mcq-opt.is-selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
+}
+
+.study-mcq-opt.is-correct {
+  border-color: var(--green);
+  background: color-mix(in srgb, var(--green) 14%, var(--bg-card));
+}
+
+.study-mcq-opt.is-wrong {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 12%, var(--bg-card));
+}
+
+.study-match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 240px);
+  gap: 10px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+.study-type-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+}
+
+.study-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-card-subtle);
+  overflow: hidden;
+}
+
+.study-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.gpa-sim-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(44px, 68px) minmax(0, 116px) 28px;
+  gap: 8px;
+  align-items: center;
+}
+
+.roadmap-pill-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.watcher-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: var(--bg-card-subtle);
+  border: 1px solid var(--border-hairline);
+}
+
+/* Narrow windows: the sidebar floats over the stage and View → Sidebar opens it. */
+@container studyview (max-width: 720px) {
+  .study-sidebar-card.split-list {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: var(--z-dropdown);
+    width: min(80%, 280px);
+    max-height: none;
+    box-shadow: var(--shadow-card);
+  }
+}
+
+@container studyview (max-width: 860px) {
+  .study-match-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container studyview (max-width: 600px) {
+  .study-fsrs-rating-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .study-bank-row {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .study-match-row {
+    grid-template-columns: 1fr;
+  }
+  .study-fsrs-rating-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.scard-mcq-builder-row {
+  display: grid;
+  grid-template-columns: 20px 24px minmax(0, 1fr) 28px;
+  gap: 8px;
+  align-items: center;
+}
+
+.study-match-builder-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 28px;
+  gap: 8px;
+  align-items: center;
+}
+

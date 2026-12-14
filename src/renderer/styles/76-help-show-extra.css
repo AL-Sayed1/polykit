@@ -1,0 +1,170 @@
+/* ================================================================
+   More docs demos (features/help/showcase/extra.js). Each demo also
+   carries .pk-sd, so the window, pointer and sparkle come from
+   69-help-show-day.css; the rules here are scoped per demo.
+   ================================================================ */
+
+/* ------------------------------------------------ kip-unlock
+   Kip's card (as #dash-companion-card, 14-today-companion.css), the
+   level-up toast (as .toast) and the Customize sheet's Wardrobe tab. */
+@scope (.pk-sx-ku) {
+  .pk-sx-ku-card {
+    --glow: 0;
+    position: absolute; left: 160px; top: 30px; display: flex; flex-direction: column; gap: 8px; width: 400px;
+    height: 372px; padding: 13px 14px; overflow: hidden; border: 1px solid var(--kip-card-border); border-radius: 16px;
+    background: var(--kip-card-glow), var(--kip-card-bg); color: var(--kip-card-fg);
+    box-shadow: var(--kip-card-shadow), 0 0 0 calc(var(--glow) * 3px) var(--accent), 0 0 calc(var(--glow) * 34px) var(--accent);
+  }
+  .pk-sx-ku-pills { display: flex; gap: 4px; }
+  .pk-sx-ku-pill {
+    padding: 2px 7px; border: 1px solid var(--kip-card-pill-border); border-radius: 999px; background: var(--kip-card-pill-bg);
+    color: var(--kip-card-pill-fg); font: 600 10px var(--font-mono); white-space: nowrap; transform-origin: 0 50%;
+  }
+  .pk-sx-ku-pill.is-accent { border-color: var(--kip-card-accent-pill-border); background: var(--kip-card-accent-pill-bg); color: var(--kip-card-accent-pill-fg); }
+  .pk-sx-ku-scene { flex: none; height: 214px; }
+  .pk-sx-ku-scene svg,
+  .pk-sx-ku-stage svg { display: block; width: 100%; height: 100%; }
+  .pk-sx-ku-scene svg { filter: drop-shadow(0 8px 16px color-mix(in srgb, black 34%, transparent)); }
+  .pk-sx-ku-bubble {
+    padding: 7px 11px; border: 1px solid var(--kip-card-bubble-border); border-radius: 10px; background: var(--kip-card-bubble-bg);
+    box-shadow: var(--kip-card-bubble-shadow); font-size: 11.5px; line-height: 1.4; text-align: center;
+  }
+  .pk-sx-ku-xp { display: flex; flex-direction: column; gap: 5px; margin-top: auto; }
+  .pk-sx-ku-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; }
+  .pk-sx-ku-row > span:first-child { display: flex; align-items: baseline; gap: 10px; }
+  .pk-sx-ku-total { color: var(--kip-card-muted); font-weight: 600; }
+  .pk-sx-ku-meta { color: var(--kip-card-subtle); font: 10.5px var(--font-mono); font-style: normal; }
+  .pk-sx-ku-custom {
+    padding: 3px 9px; border: 1px solid transparent; border-radius: 6px; color: var(--kip-card-muted); font-size: 10.5px; font-weight: 600;
+  }
+  .pk-sx-ku-custom.is-hot { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--accent); }
+  .pk-sx-ku-track { height: 7px; overflow: hidden; border: 1px solid var(--kip-card-track-border); border-radius: 999px; background: var(--kip-card-track-bg); }
+  .pk-sx-ku-fill { display: block; width: 0; height: 100%; border-radius: 999px; background: var(--kip-card-fill); box-shadow: 0 0 8px var(--kip-card-fill); }
+  .pk-sx-ku-gain {
+    position: absolute; left: 568px; top: 372px; display: flex; transform-origin: 0 50%; gap: 6px; align-items: baseline; padding: 4px 10px;
+    border: 1px solid var(--kip-card-accent-pill-border); border-radius: 999px; background: var(--kip-card-accent-pill-bg);
+    color: var(--kip-card-accent-pill-fg); font-size: 10.5px; white-space: nowrap; opacity: 0;
+  }
+  .pk-sx-ku-gain b { font: 700 10.5px var(--font-mono); }
+  .pk-sx-ku-confetti { position: absolute; inset: 0; pointer-events: none; }
+  .pk-sx-ku-confetti i { position: absolute; left: 0; top: 0; width: 7px; height: 11px; border-radius: 2px; background: var(--accent); opacity: 0; }
+  .pk-sx-ku-confetti i.c1 { background: var(--kip-c-ffbe55); }
+  .pk-sx-ku-confetti i.c2 { width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+  .pk-sx-ku-confetti i.c3 { background: var(--blue); }
+
+  .pk-sx-ku-toast {
+    position: absolute; right: 22px; bottom: 18px; z-index: var(--z-toast); padding: 10px 16px; border-radius: 10px;
+    background: var(--bg-elevated); box-shadow: var(--shadow-sheet); color: var(--text-primary); font-size: 12.5px; font-weight: 500; opacity: 0;
+  }
+  .pk-sx-ku-back { position: absolute; inset: 0; background: color-mix(in srgb, black 100%, transparent); opacity: 0; }
+
+  /* the Customize sheet */
+  .pk-sx-ku-sheet {
+    position: absolute; left: 40px; top: 46px; display: flex; flex-direction: column; gap: 12px; width: 640px; height: 382px;
+    padding: 14px 16px; border: 1px solid var(--border-medium); border-radius: 16px; background: var(--bg-elevated);
+    box-shadow: var(--shadow-sheet); color: var(--text-primary); visibility: hidden;
+  }
+  .pk-sx-ku-head { display: flex; align-items: center; justify-content: space-between; font-family: var(--font-display); font-size: 15px; }
+  .pk-sx-ku-x { color: var(--text-tertiary); font-size: 12px; }
+  .pk-sx-ku-body { display: grid; flex: 1; grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.95fr); gap: 14px; min-height: 0; }
+  .pk-sx-ku-controls { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pk-sx-ku-tabs { display: flex; gap: 4px; padding: 3px; border: 1px solid var(--border-hairline); border-radius: 9px; background: var(--bg-card-subtle); }
+  .pk-sx-ku-tabs span { flex: 1; padding: 5px 6px; border-radius: 6px; color: var(--text-secondary); font-size: 10.5px; font-weight: 600; text-align: center; white-space: nowrap; }
+  .pk-sx-ku-tabs span.is-on { background: var(--bg-surface); color: var(--accent); box-shadow: 0 1px 4px color-mix(in srgb, black 20%, transparent); }
+  .pk-sx-ku-label { margin-top: 2px; color: var(--text-tertiary); font: 700 9px var(--font-mono); letter-spacing: 0.1em; }
+  .pk-sx-ku-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pk-sx-ku-chip {
+    display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border-medium); border-radius: 8px;
+    background: var(--bg-card-subtle); font-size: 10.5px; font-weight: 600;
+  }
+  .pk-sx-ku-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--kip-c-ffbe55); }
+  .pk-sx-ku-chip:nth-child(2) i { background: var(--green); }
+  .pk-sx-ku-chip:nth-child(3) i { background: var(--red); }
+  .pk-sx-ku-chip:nth-child(4) i { background: var(--blue); }
+  .pk-sx-ku-chip.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--bg-card-subtle)); }
+  .pk-sx-ku-chip.is-locked,
+  .pk-sx-ku-acc.is-locked { opacity: 0.6; }
+  .pk-sx-ku-acc {
+    --fresh: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 11px; border: 1px solid var(--border-medium);
+    border-radius: 10px; background: var(--bg-card-subtle);
+    box-shadow: 0 0 0 calc(var(--fresh) * 2px) var(--accent), 0 0 calc(var(--fresh) * 16px) var(--accent-soft);
+  }
+  .pk-sx-ku-acc.is-active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, var(--bg-card-subtle)); }
+  .pk-sx-ku-acc > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .pk-sx-ku-acc b { font-size: 11.5px; }
+  .pk-sx-ku-acc span { overflow: hidden; color: var(--text-secondary); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+  .pk-sx-ku-lock,
+  .pk-sx-ku-equip { flex: none; padding: 1px 5px; border-radius: 4px; background: var(--bg-surface); color: var(--text-secondary); font: 9.5px var(--font-mono); font-style: normal; }
+  .pk-sx-ku-equip { padding: 2px 7px; border: 1px solid var(--border-medium); border-radius: 999px; background: var(--bg-card); font-weight: 700; }
+  .pk-sx-ku-equip.is-hot { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pk-sx-ku-equip.is-on { border-color: var(--accent); background: var(--accent); color: var(--accent-on); }
+  .pk-sx-ku-preview {
+    display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 11px; border: 1px solid var(--border-hairline);
+    border-radius: 13px; background: var(--bg-card-subtle);
+  }
+  .pk-sx-ku-stage {
+    position: relative; aspect-ratio: 360 / 214; overflow: hidden; border: 1px solid var(--border-hairline); border-radius: 11px;
+    background: linear-gradient(180deg, var(--kip-c-132226) 0%, var(--kip-c-261814) 100%);
+  }
+  .pk-sx-ku-stage > div { position: absolute; inset: 0; }
+  .pk-sx-ku-worn { opacity: 0; }
+  .pk-sx-ku-says {
+    display: flex; flex-direction: column; gap: 3px; min-height: 58px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border-hairline));
+    border-radius: 10px; background: var(--bg-surface); font-size: 11px; line-height: 1.4;
+  }
+  .pk-sx-ku-says b { color: var(--accent); font: 700 9px var(--font-mono); }
+  .pk-sx-ku-fit { display: flex; flex-wrap: wrap; gap: 5px; }
+  .pk-sx-ku-fit span { padding: 1px 7px; border-radius: 999px; background: var(--bg-card); color: var(--text-secondary); font: 9.5px var(--font-mono); }
+  .pk-sx-ku-fit span.is-accent { background: var(--accent-soft); color: var(--accent); }
+  .pk-sx-ku-sparks { position: absolute; inset: 0; pointer-events: none; }
+}
+
+/* ------------------------------------------------ task-filter
+   The Tasks page (06-tasks-calendar.css): the header, the Your Tasks
+   card with its filter bar and rows, and the due-date list opening. */
+@scope (.pk-sx-tk) {
+  .pk-sx-tk-head { position: absolute; left: 28px; right: 112px; top: 14px; display: flex; align-items: flex-end; justify-content: space-between; }
+  .pk-sx-tk-kicker { color: var(--text-tertiary); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+  .pk-sx-tk-title { color: var(--text-primary); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+  .pk-sx-tk-tools { display: flex; align-items: center; gap: 8px; }
+  .pk-sx-tk-tools .segmented button { padding: 4px 10px; font-size: 11.5px; }
+  .pk-sx-tk-card {
+    position: absolute; left: 28px; right: 28px; top: 66px; height: 372px; display: flex; flex-direction: column; gap: 10px;
+    padding: 14px; overflow: hidden;
+  }
+  .pk-sx-tk-cardhead { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-size: 13px; font-weight: 700; }
+  .pk-sx-tk-count { transition: none; }
+  .pk-sx-tk-count.is-bump { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pk-sx-tk-filters { gap: 7px; }
+  .pk-sx-tk-search,
+  .pk-sx-tk-select { display: flex; align-items: center; min-width: 0; height: 30px; overflow: hidden; font-size: 11.5px; white-space: nowrap; }
+  .pk-sx-tk-search { grid-column: 1 / -1; color: var(--text-tertiary); }
+  .pk-sx-tk-select { color: var(--text-primary); }
+  .pk-sx-tk-due-sel.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pk-sx-tk-due-sel.is-on { border-color: color-mix(in srgb, var(--accent) 60%, var(--border-hairline)); color: var(--accent); font-weight: 600; }
+  .pk-sx-tk-clear { opacity: 0; }
+  /* Rows that run past the card fade out at its foot rather than being cut through (any opaque token works as a mask). */
+  .pk-sx-tk-list {
+    display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden;
+    mask-image: linear-gradient(to bottom, var(--text-primary) calc(100% - 30px), transparent);
+  }
+  .pk-sx-tk-slot { flex: none; overflow: hidden; }
+  .pk-sx-tk-row { margin-bottom: 7px; padding: 9px 12px; transition: none; transform-origin: 50% 50%; }
+  .pk-sx-tk-main { display: flex; flex: 1; align-items: flex-start; gap: 10px; min-width: 0; }
+  .pk-sx-tk-body { flex: 1; min-width: 0; }
+  .pk-sx-tk-row .task-title { color: var(--text-primary); font-size: 13px; font-weight: 600; }
+  .pk-sx-tk-row.completed .task-title { color: var(--text-tertiary); }
+  .pk-sx-tk-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
+  .pk-sx-tk-due { color: var(--text-secondary); font-size: 11px; }
+  .pk-sx-tk-acts { display: flex; flex: none; align-items: center; gap: 6px; }
+  .pk-sx-tk-check { transition: none; }
+  .pk-sx-tk-check.is-on { border-color: var(--green); background: var(--green); }
+  .pk-sx-tk-check.is-on::after { content: "✓"; color: var(--green-on); font-size: 11px; font-weight: 700; }
+  .pk-sx-tk-menu {
+    position: absolute; z-index: var(--z-dropdown); display: flex; flex-direction: column; padding: 4px; visibility: hidden; transform-origin: 50% 0;
+    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-elevated); box-shadow: var(--shadow-lg);
+  }
+  .pk-sx-tk-menu > div { height: 26px; padding: 0 9px; border-radius: 5px; color: var(--text-primary); font-size: 11.5px; line-height: 26px; white-space: nowrap; }
+  .pk-sx-tk-menu > div.is-hot { background: var(--accent); color: var(--accent-on); }
+}

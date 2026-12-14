@@ -1,0 +1,146 @@
+---
+name: polykit-addon
+description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKit student app. Use whenever someone wants to make, change, fix or package a PolyKit addon or extension, add something to PolyKit (a page, Today card, Moodle Hub tab, calendar layer, theme, setting, shortcut, sign-in method, question type, AI tool, Kip lines), or change how PolyKit gets Moodle data. Includes exact API references generated from PolyKit's code, a checker, a test harness that runs the addon without PolyKit, a mock Moodle, live reload in PolyKit and a packer.
+---
+
+# PolyKit addons
+
+PolyKit is an Electron desktop app for students (Moodle courses, assignments, timetable, tasks, calendar, study tools, and an MCP server for AI assistants). An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Addons can add almost anything and change much of how PolyKit works.
+
+This skill describes PolyKit **3.0.0** (references/api.json `polykit`).
+
+## You decide how to build it
+
+Everything here is a fact about PolyKit or a tool that checks facts. Nothing here is a required style.
+
+- Use any APIs, in any combination, from any number of files and folders. Name and organise files however you like; `addon.json` only needs the paths.
+- Write plain JavaScript, or build it from TypeScript or anything else, as long as the files PolyKit loads are the JavaScript described below.
+- Use npm packages in the main and MCP modules (see Dependencies). Bring your own UI code in app scripts if you want, or use PolyKit's classes (references/ui-kit.md).
+- The starter parts (`pkaddon parts`) and the workflow below are a quick default, not a template you must follow. Delete or rewrite anything they make.
+
+The one bar: `pkaddon check` reports no errors and `pkaddon test` passes. Check only flags real bugs and API misuse (things PolyKit would refuse or that would fail at run time), never style.
+
+## Tools
+
+One zero-dependency command line, Node 18 or newer. `<skill>` is the folder this file is in.
+
+```
+node <skill>/scripts/pkaddon.js <command>
+```
+
+| Command | What it does |
+| --- | --- |
+| `new <id> [--name "..."] [--parts view,widget,...]` | A new addon folder that already passes check and test. `parts` lists the starters. |
+| `parts` | Lists the starter parts for `new` and `snippet`, with what each adds. |
+| `snippet <part>` | One starter part as code to paste into an existing addon. |
+| `check [--json]` | Exact problems with file, line, fix and docs link: manifest values, missing files, API members that do not exist (with "did you mean"), `api.invoke` names with no handler, id clashes, shortcut clashes, code that cannot run where it is. `--explain PK020` explains a code (all codes: references/checks.md). |
+| `test [--json]` | Runs the addon without PolyKit against strict stand-ins of every API: loads the main module, app scripts, Kip window scripts and MCP module, then opens every view, Today card, Moodle Hub tab, shortcut, calendar layer, task action, Spotlight provider, sync hook, question type, sign-in method, settings row and AI tool. Then runs `test/*.test.js`. |
+| `dev` | Loads the addon in the real PolyKit straight from the folder and reloads on every save that passes check. `--once`, `--stop`, `--list`. |
+| `mock-moodle [--port 8765]` | A fake Moodle PolyKit can sign in to (student / student), with the same data the harness uses. |
+| `pack` | Checks, then writes `dist/<id>-<version>.pkaddon` (the file people install). |
+| `install` | Packs if needed and hands the file to PolyKit on this computer (installed at its next start). |
+| `api [main\|app\|window\|mcp\|<path>\|search <words>]` | Looks up the exact API. |
+| `docs [name]` | Lists or prints the reference files. |
+| `types` | Writes `.pkaddon/` (TypeScript types, manifest schema) and `jsconfig.json` for editor autocomplete. |
+| `doctor` | Node version, PolyKit's data folder, installed and linked addons. The data folder is PolyKit's usual one unless the environment variable `POLYKIT_DATA_DIR` names another (PolyKit reads it too). |
+
+Every command ends with a `Next step:` line. Exit code 1 means there is something to fix.
+
+## Recommended workflow (a default, change it freely)
+
+1. Pick what to build with the table below, then read the matching references.
+2. `pkaddon new <id> --parts <the parts that fit>` (or write the files yourself).
+3. Write the addon. Look things up with `pkaddon api …` instead of guessing a member name.
+4. `pkaddon check`, fix, repeat until no errors. Read every warning once.
+5. `pkaddon test`, fix, repeat. Add your own tests in `test/*.test.js` for real logic (references/testing.md).
+6. If PolyKit is on this computer: `pkaddon dev` and look at it (layout, colours, light and dark theme), because the harness has no layout or CSS.
+7. `pkaddon pack`. Give the person the `.pkaddon` path and tell them to install it in Settings > Addons, or run `pkaddon install` if they asked you to.
+
+## Where things go
+
+An addon has up to four kinds of code, in different processes. They share nothing but messages and files.
+
+| Code | Runs in | Entry | Can | Reference |
+| --- | --- | --- | --- | --- |
+| Main module (`main`) | Node.js, PolyKit's main process | `exports.activate = async (api) => {}` | Network, files, Moodle client, secrets, settings, notifications, menus, Electron, npm packages | references/api-main.md |
+| App scripts (`renderer.scripts`, `renderer.styles`) | The PolyKit window (browser) | `PolyKitAddons.register('<id>', async (api) => {})` | Pages, cards, tabs, settings rows, themes, shortcuts, calendar, tasks, Spotlight, help, sign-in methods, question types | references/api-app.md |
+| Window scripts (`windows.kipPet`, `windows.kipPanel`) | Kip's own windows | `PolyKitAddonWindow.register('<id>', async (api) => {})` | Kip lines and names, small UI in those windows | references/api-window.md |
+| MCP module (`mcp`) | PolyKit's MCP server (often another process) | `exports.register = (opts) => {}` | Tools for AI assistants | references/api-mcp.md |
+
+App and window scripts reach the main module with `api.invoke('<name>', ...args)`, answered by `api.ipc.handle('<name>', fn)` in the main module. The main module pushes events with `api.emit(name, payload)`, received with `api.on(name, fn)`. The MCP module reads what the main module saved with `api.campusData.update` through `ctx.readCampusSnapshot()`, or files in `api.dataDir`.
+
+## What to use for what
+
+| They want | Use | Read |
+| --- | --- | --- |
+| A page with a sidebar button | `api.views.add` (app) + `manifest.shortcuts` with `view` | api-app.md, guide/addon-app-api.md |
+| A card on Today | `api.widgets.register` (app) | guide/addon-places.md |
+| A tab in Moodle Hub | `api.moodleHub.addTab` (app) + `api.moodle` (main) | guide/addon-places.md, moodle-client.md |
+| Events in the Calendar | `api.calendar.addLayer` (app) | guide/addon-places.md |
+| A button on each task | `api.tasks.addAction` (app) | guide/addon-places.md |
+| Read tasks (for a card, a reminder or an AI tool) | `api.tasks.list()` (app, main), `opts.tasks.list()` (mcp) | api-main.md, api-mcp.md |
+| A setting | `api.settings.addRow` / `addSection` (app) + `api.settings.get/set` (main) | guide/addon-fit.md |
+| A colour theme | `api.themes.register` (app) | ui-kit.md |
+| A keyboard shortcut | `manifest.shortcuts` + `api.shortcuts.on` (app) | shortcuts.md |
+| Spotlight results | `api.spotlight.addProvider` (app) | api-app.md |
+| Help pages | `api.help.addPages` (app) | help-format.md |
+| A sign-in method or campus preset | `api.login.registerProvider` (app) + `api.completeMoodleLogin` (main) | guide/addon-login.md |
+| Read the person's decks and cards | `api.study.decks()`, `api.study.deck(id)` (main), `opts.study.decks()`, `opts.study.deck(id)` (mcp) | api-main.md, api-mcp.md |
+| A Study Hub question type | `api.study.registerQuestionType` (app), `api.study.registerMoodleParser` (main) | api-app.md, api-main.md |
+| Different Moodle data (older portal, scraping, cache) | `api.moodle.provide` (main) | guide/addon-moodle-data.md |
+| Any Moodle web service call, file upload or download | `api.moodle.call`, `api.moodle.upload`, `api.moodle.download` (main) | moodle-client.md |
+| The shared timetable | `api.campusData.update('schedule', …)` (main), `api.schedule.get/set` (app) | guide/addon-mcp.md |
+| Refresh with PolyKit's sync | `api.sync.register` (app) | api-app.md |
+| Tools for AI assistants | `registerTool` (mcp) | api-mcp.md, guide/addon-mcp.md |
+| Passwords or tokens | `api.secrets` (main, encrypted) | api-main.md |
+| Desktop notifications, tray or app menu items | `api.notify`, `api.menu.add` (main) | api-main.md |
+| Kip's lines and names | `api.kip` (window scripts) | api-window.md |
+
+## Facts that cause most bugs
+
+- **Only listed members exist.** Every member is in references/api-*.md; `api` objects are frozen. Check reports unknown members with the closest real one.
+- **The window has no network.** App and window scripts cannot `fetch`, `XMLHttpRequest` or `WebSocket` anything. Do network work in the main module and `api.invoke` it.
+- **No inline code in HTML.** `<script>` tags and `onclick="…"` attributes in HTML you insert never run. Attach listeners in code.
+- **App scripts are classic scripts.** No `import`, `export` or `require`; files load in manifest order and share one global scope with PolyKit, so wrap your code (the register callback does this).
+- **One register call** with exactly your manifest id, in app scripts (and one per Kip window). Init gets 8 seconds; start slow work without awaiting it.
+- **Only JSON crosses processes.** `api.invoke` arguments and handler results are structured-cloned: no functions, DOM nodes or class instances. Return `{ success: true, … }` or `{ success: false, message }`.
+- **Handler names** match `^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$`. Each addon has its own names (PolyKit routes `api.invoke` by addon id), so `load` is fine. The scaffold names them `<id>:...` only to make them easy to find in logs; either style works. A missing handler answers `{ success: false, message }`.
+- **`api.settings` is two different things.** In the main module it is your saved values (`get`, `set`). In app scripts it is the Settings page (`addRow`, `addSection`). A row reads and saves its value through `api.invoke` to the main module.
+- **Today cards draw synchronously.** `update(data, w)` runs on every Today redraw and cannot wait. For data from the main module, keep the latest copy in a variable: fill it from `mount` with `api.invoke(...).then(...)` and from `api.on('<event>', ...)` when the main module calls `api.emit`, then redraw the card's own elements.
+- **Question types draw three modes.** `render(q, deps)` is called for practice, Exam Mode and the exam review (`q.mode`). In Exam Mode save the answer with `q.examAnswers.set(q.card.id, value)` (a Map) and call `q.updateExamProgress()`; PolyKit passes that value to `isAnswered` and `grade`, which must return right away. In practice PolyKit never calls `grade`: check the answer yourself, then call `q.helpers.recordSessionAccuracy(right)` and `q.helpers.revealPracticeCard(q.card, right ? 3 : 1)`. Test each mode with `h.app.question`.
+- **Decks:** read the person's Study Hub decks with `api.study.decks()` and `api.study.deck(id)` (main) or `opts.study` (mcp). App scripts ask through their own main handler.
+- **Tasks:** read them with `api.tasks.list()` in any context (`opts.tasks.list()` in the MCP module). Dates are `dueDate: 'YYYY-MM-DD'` (local, or `''`) and `dueTime: 'HH:MM'` (or `''`). Add buttons to tasks with `api.tasks.addAction` (app).
+- **Prefix your ids and classes.** View, card, tab and help ids, element ids and CSS classes start with your addon id, so they never clash with PolyKit or another addon. Scope every CSS rule to your classes.
+- **Use theme variables, not fixed colours** (`var(--text-primary)`, `var(--accent)`, …; references/ui-kit.md), so the light and dark themes both work.
+- **`electron` only in the main module**, through `api.electron`. Never in app, window or MCP code.
+- **Moodle changes need a person's click.** Methods that change Moodle (marked in moodle-client.md) only from a clear button press, never on load or a timer.
+- **MCP tools**: name them `<id with _ for ->_<what>`, describe when to use them, prefer `READ_ONLY_ANNOTATIONS`, and expect unknown parameters to be rejected.
+- **Never change the id** after people install the addon. Raise `version` for every release.
+
+## Dependencies
+
+- Node built-ins work in the main and MCP modules (`require('fs')`, …).
+- npm packages: add a `package.json` with `dependencies`, run `npm install` in the addon folder, and `require` them from the main or MCP module. `pkaddon pack` includes the installed production dependencies (not devDependencies). Prefer pure-JavaScript packages: native modules (`.node` files) only work if built for PolyKit's Electron version on each platform, so avoid them.
+- App scripts get no `require`. Bundle a browser library into one classic script yourself (for example with esbuild `--format=iife`), or copy a UMD build into the addon and list it before your own script.
+- Packages count toward the limits: 20 MB packed, 60 MB unpacked, 2000 files.
+
+## Testing
+
+`pkaddon test` already exercises everything the addon registers. For real logic, write `test/*.test.js` with `node:test`; `pkaddon test` runs them with the harness. references/testing.md has the harness API (invoke handlers, click buttons in your view, mount cards, call AI tools, fake Moodle answers).
+
+## References
+
+| File | What |
+| --- | --- |
+| references/api-main.md, api-app.md, api-window.md, api-mcp.md | Every API member, exactly, with types, errors it throws and notes. Generated from PolyKit's code. |
+| references/polykit-addon.d.ts | The same as TypeScript types. |
+| references/api.json | The same as data (what `pkaddon api` reads). |
+| references/manifest.md, manifest.schema.json | Every addon.json field and its exact rule. |
+| references/checks.md | Every check code. |
+| references/testing.md | The test harness. |
+| references/moodle-client.md | Every Moodle client method; references/moodle-samples.json has a real answer for each. |
+| references/shortcuts.md | Key syntax and how shortcuts fit with PolyKit's. |
+| references/ui-kit.md | PolyKit's CSS variables and classes. |
+| references/help-format.md | The block format of Help pages. |
+| references/builtins.json | PolyKit's built-in view, card, tab, shortcut and settings section ids. |
+| references/guide/*.md | PolyKit's own developer guide (the one in the app's Help), with worked examples. |

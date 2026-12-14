@@ -1,0 +1,548 @@
+/* PolyKit Docs: study demos (features/help/showcase/study.js), "review-rate" and "exam-mode".
+   They reuse the app's own study classes (study-arena-card, study-fsrs-rate-btn, study-mcq-opt, …); these rules
+   lay them out on the 720 x 450 stage and stand in for hover and press, since the stage takes no pointer events. */
+
+@scope (.pk-sds) {
+  :scope {
+    font-family: var(--font-sans);
+    color: var(--text-primary);
+  }
+  .pk-sds-app {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px 24px;
+    background:
+      radial-gradient(ellipse 60% 50% at 100% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
+      var(--bg-app);
+  }
+  .pk-sds-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pk-sds-grow { flex: 1; }
+  .pk-sds-meta {
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  .study-arena-card {
+    padding: 14px 16px;
+    gap: 10px;
+  }
+  .study-prompt-text {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  /* Stand-ins for :hover and :active */
+  .btn.is-hot { background: var(--bg-hover); }
+  .btn-primary.is-hot {
+    background: var(--accent);
+    filter: brightness(1.08);
+  }
+  .btn.is-pressed { transform: translateY(1px) scale(0.97); }
+
+  /* The pointer */
+  .pk-sds-cursor {
+    position: absolute;
+    left: -4px;
+    top: -2px;
+    width: 22px;
+    height: 22px;
+    transform-origin: 4px 2px;
+    will-change: transform;
+  }
+  .pk-sds-cursor svg {
+    position: relative;
+    display: block;
+    fill: var(--kip-card-fg);
+    stroke: color-mix(in srgb, black 85%, transparent);
+    stroke-width: 1.3;
+    stroke-linejoin: round;
+    filter: drop-shadow(0 2px 3px color-mix(in srgb, black 40%, transparent));
+  }
+  .pk-sds-ring {
+    position: absolute;
+    left: -10px;
+    top: -12px;
+    width: 28px;
+    height: 28px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+  }
+
+  /* Sparkles for the payoff */
+  .pk-sds-spark {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    translate: -50% -50%;
+    opacity: 0;
+    background: var(--pk-sds-c, var(--accent));
+    box-shadow: 0 0 8px color-mix(in srgb, var(--pk-sds-c, var(--accent)) 70%, transparent);
+  }
+  .pk-sds-spark[data-k="1"] { --pk-sds-c: var(--green); }
+  .pk-sds-spark[data-k="2"] { --pk-sds-c: var(--amber); width: 5px; height: 5px; }
+  .pk-sds-spark[data-k="3"] { --pk-sds-c: var(--ai); }
+}
+
+/* ---------------------------------------------------------- review-rate */
+@scope (.pk-sds-rr) {
+  .pk-sds-head { padding: 12px 16px; }
+  .pk-sds-title {
+    margin: 6px 0 0;
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .pk-sds-limits { transition: background 300ms ease, color 300ms ease; }
+  .pk-sds-limits.is-bump {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .pk-sds-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .study-progress-track { flex: 1; }
+  .study-progress-fill { transition: none; }
+  .study-progress-fill.is-glow {
+    background: var(--green);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--green) 60%, transparent);
+    transition: background 400ms ease, box-shadow 400ms ease;
+  }
+  .pk-sds-count {
+    display: inline-block;
+    min-width: 34px;
+    text-align: right;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .pk-sds-arena {
+    position: relative;
+    height: 200px;
+  }
+  .pk-sds-card {
+    position: absolute;
+    inset: 0;
+    transform-origin: 50% 90%;
+    will-change: transform, opacity;
+  }
+  .pk-sds-flip {
+    position: relative;
+    flex: 1;
+    perspective: 1100px;
+  }
+  .pk-sds-face {
+    position: absolute;
+    inset: 0;
+    min-height: 0;
+    padding: 12px 18px;
+    gap: 6px;
+    backface-visibility: hidden;
+  }
+  .pk-sds-face.is-back {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border-hairline));
+    background: color-mix(in srgb, var(--accent) 6%, var(--bg-card-subtle));
+  }
+  .pk-sds-hint {
+    font-size: 12px;
+    color: var(--text-tertiary);
+  }
+  .pk-sds-ans {
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .pk-sds-expl {
+    padding-top: 6px;
+    border-top: 1px solid var(--border-hairline);
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .pk-sds-done {
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    text-align: center;
+    opacity: 0;
+  }
+  .pk-sds-done h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .pk-sds-done p {
+    max-width: 460px;
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+  .pk-sds-center {
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .pk-sds-under {
+    position: relative;
+    height: 54px;
+  }
+  .pk-sds-reveal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 200ms ease, transform 260ms var(--ease-spring);
+  }
+  .pk-sds-reveal.is-on {
+    opacity: 1;
+    transform: none;
+  }
+  .pk-sds-reveal .mono {
+    margin-left: 4px;
+    opacity: 0.75;
+  }
+  .pk-sds-rates {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+  }
+  .study-fsrs-rate-btn b {
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .study-fsrs-rate-btn b .mono { opacity: 0.65; }
+  .pk-sds-ivl {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  .study-fsrs-rate-btn.is-hot { transform: translateY(-1px); }
+  .study-fsrs-rate-btn[data-rating="3"].is-hot { background: color-mix(in srgb, var(--green) 14%, var(--bg-card)); }
+  .study-fsrs-rate-btn[data-rating="4"].is-hot { background: color-mix(in srgb, var(--ai) 14%, var(--bg-card)); }
+  .study-fsrs-rate-btn.is-pressed { transform: translateY(1px) scale(0.96); }
+
+  .pk-sds-hints { margin-top: -2px; }
+  .pk-sds-hints .kbd {
+    display: inline-block;
+    transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+  }
+  .pk-sds-hints .kbd.is-down {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-on);
+    transform: scale(0.92);
+  }
+
+  .pk-sds-keycap {
+    position: absolute;
+    left: 0;
+    top: 0;
+    translate: -50% -50%;
+    opacity: 0;
+  }
+  .pk-sds-keycap .kbd {
+    display: block;
+    padding: 7px 26px;
+    border-color: var(--border-strong);
+    border-bottom-width: 3px;
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 13px;
+    box-shadow: var(--shadow-lg);
+    transition: transform 90ms ease, border-bottom-width 90ms ease;
+  }
+  .pk-sds-keycap.is-down .kbd {
+    border-color: var(--accent);
+    border-bottom-width: 1px;
+    transform: translateY(2px);
+  }
+
+  .pk-sds-float {
+    position: absolute;
+    left: 0;
+    top: 0;
+    translate: -50% 0;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: var(--shadow-sm);
+    opacity: 0;
+  }
+  .pk-sds-float.is-easy {
+    background: color-mix(in srgb, var(--ai) 16%, var(--bg-card));
+    color: var(--ai);
+  }
+}
+
+/* ---------------------------------------------------------- exam-mode */
+@scope (.pk-sds-ex) {
+  .pk-sds-app { padding: 14px 22px; }
+  /* Deck title and mode switch; the player's buttons sit over its right end */
+  .pk-sds-top {
+    gap: 8px;
+    height: 30px;
+    font-size: 14px;
+  }
+  .pk-sds-top b {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .segmented { margin-left: 6px; }
+  .segmented span {
+    padding: 4px 10px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .segmented span.active {
+    background: var(--bg-segment-active);
+    color: var(--text-primary);
+    font-weight: 600;
+    box-shadow: var(--shadow-sm);
+  }
+  .pk-sds-runner,
+  .pk-sds-results {
+    position: absolute;
+    inset: 54px 22px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pk-sds-bar {
+    flex-wrap: nowrap;
+    padding: 9px 14px;
+  }
+  .pk-sds-sync {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-right: 4px;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  .pk-sds-sync i {
+    position: relative;
+    width: 26px;
+    height: 15px;
+    border-radius: 99px;
+    background: var(--accent);
+  }
+  .pk-sds-sync i::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--accent-on);
+  }
+  .study-exam-dot {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  .pk-sds-qs {
+    position: relative;
+    height: 246px;
+  }
+  .pk-sds-q {
+    position: absolute;
+    inset: 0;
+    gap: 8px;
+    will-change: transform, opacity;
+  }
+  .pk-sds-opts {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .study-mcq-opt {
+    align-items: center;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+  .study-mcq-opt.is-hot { border-color: var(--accent); }
+  .pk-sds-letter {
+    min-width: 22px;
+    font-weight: 700;
+  }
+  .pk-sds-nav {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Results */
+  .pk-sds-results { visibility: hidden; }
+  .study-exam-score-hero {
+    flex-wrap: nowrap;
+    padding: 14px 18px;
+  }
+  .pk-sds-scorebox {
+    min-width: 0;
+    flex: 1;
+  }
+  .pk-sds-score {
+    margin: 6px 0 6px;
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+  .pk-sds-grade {
+    display: inline-block;
+    transform-origin: 0 60%;
+  }
+  .pk-sds-filters {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 280px;
+  }
+  .pk-sds-list {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .study-review-card {
+    flex: none;
+    gap: 8px;
+    padding: 12px 16px;
+    transform-origin: 50% 0;
+  }
+  .pk-sds-two {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .pk-sds-tag {
+    margin-left: auto;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--red-fg);
+  }
+  .pk-sds-missed.is-marked { box-shadow: 0 0 0 calc(var(--pk-sds-pulse, 0) * 6px) color-mix(in srgb, var(--red) 28%, transparent); }
+  .study-review-correct-box { font-size: 12.5px; }
+  .study-review-correct-box .field-label { margin-bottom: 3px; }
+
+  /* The checkpoint sheet */
+  .pk-sds-veil {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, black 50%, transparent);
+    opacity: 0;
+  }
+  .pk-sds-sheet {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 390px;
+    padding: 18px 20px;
+    border-radius: 14px;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-sheet);
+    opacity: 0;
+    transform: translate(-50%, -50%);
+  }
+  .pk-sds-eyebrow { color: var(--accent); }
+  .pk-sds-sheet h2 {
+    margin: -4px 0 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+  }
+  .pk-sds-sheet p {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .pk-sds-end { justify-content: flex-end; }
+}
+
+/* ---------------------------------------------- deck-merge: the Decks sidebar (as 15-study-hub, 16-exam-review and
+   59-study-side), the merge sheet and its toast. Rows are placed from JS so the fold can animate. */
+@scope (.pk-sdm) {
+  .pk-sdm-side {
+    position: absolute; left: 24px; top: 18px; bottom: 18px; display: flex; flex-direction: column; gap: 8px; width: 286px;
+    padding: 12px; overflow: hidden;
+  }
+  .pk-sdm-head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .pk-sdm-search { display: flex; align-items: center; height: 28px; color: var(--text-tertiary); font-size: 11px; }
+  .pk-sdm-bar { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; color: var(--text-tertiary); }
+  .pk-sdm-fold { flex: none; height: 0; overflow: hidden; }
+  .pk-sdm-multi { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 5px; padding: 6px 8px; opacity: 0; }
+  .pk-sdm-count { flex: 1; min-width: 0; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+  .pk-sdm-multi .btn { flex: none; }
+  .pk-sdm-row[data-dm="a"],
+  .pk-sdm-row[data-dm="m"] { z-index: var(--z-raised); }
+  .pk-sdm-merge.is-off { opacity: 0.45; }
+  .pk-sdm-list { position: relative; flex: 1; isolation: isolate; } /* rows stack among themselves, under the sheet */
+  .pk-sdm-row { position: absolute; left: 0; right: 0; top: 0; transform-origin: 50% 0; }
+  .pk-sdm-row .study-deck-item { --glow: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; box-shadow: 0 0 0 calc(var(--glow) * 2px) var(--accent), 0 0 calc(var(--glow) * 20px) var(--accent-soft); }
+  .study-deck-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .study-deck-right-meta { display: flex; align-items: center; gap: 5px; }
+  .study-deck-item-title { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .pk-sdm-code { display: flex; align-items: center; gap: 5px; }
+  .pk-sdm-code > .mono { color: var(--accent); font-size: 10.5px; font-weight: 700; }
+  .pk-sdm-cards { color: var(--text-tertiary); font-size: 10px; }
+  .study-deck-check-badge { display: none; }
+  :scope.is-combine .study-deck-check-badge { display: inline-flex; }
+  .pk-sdm-main {
+    position: absolute; left: 330px; right: 24px; top: 18px; display: flex; flex-direction: column; gap: 8px; padding: 18px 20px;
+  }
+  .pk-sdm-main h2 { margin: 0; font-family: var(--font-display); font-size: 18px; }
+  .pk-sdm-main p { margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+  .pk-sdm-back { position: absolute; inset: 0; background: color-mix(in srgb, black 100%, transparent); opacity: 0; }
+  .pk-sdm-sheet {
+    position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; gap: 6px; width: 380px; padding: 16px 18px;
+    border: 1px solid var(--border-medium); border-radius: 16px; background: var(--bg-surface); box-shadow: var(--shadow-sheet);
+    visibility: hidden; opacity: 0;
+  }
+  .pk-sdm-sheet h2 { margin: -2px 0 2px; font-family: var(--font-display); font-size: 17px; }
+  .pk-sdm-sheet .input { display: flex; align-items: center; height: 28px; overflow: hidden; font-size: 11px; white-space: nowrap; }
+  .pk-sdm-summary { padding: 7px 9px; border-radius: 8px; background: var(--bg-card-subtle); color: var(--text-secondary); font-size: 10.5px; line-height: 1.4; }
+  .pk-sdm-toggle { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+  .pk-sdm-toggle i { position: relative; flex: none; width: 26px; height: 15px; border-radius: 999px; background: var(--accent); }
+  .pk-sdm-toggle i::after { position: absolute; right: 2px; top: 2px; width: 11px; height: 11px; border-radius: 50%; background: var(--accent-on); content: ''; }
+  .pk-sdm-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+  .pk-sdm-toast {
+    position: absolute; right: 22px; bottom: 18px; max-width: 360px; padding: 10px 16px; border-radius: 10px; background: var(--bg-elevated);
+    box-shadow: var(--shadow-sheet); font-size: 12px; font-weight: 500; line-height: 1.4; opacity: 0;
+  }
+  .pk-sdm-sparks { position: absolute; inset: 0; pointer-events: none; }
+}

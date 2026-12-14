@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Pick a colour</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'" />
+  <link rel="stylesheet" href="./colorPicker.css" />
+</head>
+<body class="pk-color-picker">
+  <canvas id="shot" aria-label="Screen. Click to copy the colour under the pointer, or press Escape"></canvas>
+  <div id="loupe" class="loupe" hidden>
+    <canvas id="zoom" width="132" height="132"></canvas>
+    <output id="hex"></output>
+  </div>
+  <script src="./colorPicker.js"></script>
+</body>
+</html>

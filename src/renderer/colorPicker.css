@@ -1,0 +1,39 @@
+/* Screen colour picker window (colorPicker.html). It does not load the app theme: it only shows the screen. */
+:root {
+  --pick-panel: rgb(24 20 18);
+  --pick-text: rgb(255 243 224);
+}
+.pk-color-picker {
+  margin: 0;
+  overflow: hidden;
+  cursor: crosshair;
+  user-select: none;
+}
+.pk-color-picker #shot {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+.pk-color-picker .loupe {
+  position: fixed;
+  top: 0;
+  left: 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: var(--pick-panel);
+  pointer-events: none;
+}
+.pk-color-picker .loupe[hidden] { display: none; }
+.pk-color-picker #zoom {
+  display: block;
+  border-radius: 12px;
+}
+.pk-color-picker #hex {
+  display: block;
+  margin-top: 4px;
+  padding: 4px 0;
+  border-bottom: 5px solid;
+  color: var(--pick-text);
+  font: 700 14px ui-monospace, monospace;
+  text-align: center;
+}

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#EB6336"/>
+      <stop offset="55%" stop-color="#D74423"/>
+      <stop offset="100%" stop-color="#AA2B14"/>
+    </linearGradient>
+    <radialGradient id="glowG" cx="0.38" cy="0.28" r="0.68">
+      <stop offset="0%" stop-color="#FFA768" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ivoryG" x1="0" y1="0" x2="0.2" y2="1">
+      <stop offset="0%" stop-color="#FFFDF9"/>
+      <stop offset="100%" stop-color="#EFE4D3"/>
+    </linearGradient>
+    <linearGradient id="goldG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFD46B"/>
+      <stop offset="100%" stop-color="#E59528"/>
+    </linearGradient>
+    <filter id="shG" x="-15%" y="-15%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#4A0F04" flood-opacity="0.38"/>
+    </filter>
+  </defs>
+
+  <rect x="0" y="0" width="512" height="512" fill="url(#bgG)"/>
+  <rect x="0" y="0" width="512" height="512" fill="url(#glowG)"/>
+
+  <!-- Bold sculpted P monogram -->
+  <g filter="url(#shG)">
+    <path d="M148 164 H276 C348 164 396 208 396 270 C396 332 348 376 276 376 H220 V414 C220 429 208 440 193 440 H175 C160 440 148 429 148 414 Z M220 226 V314 H272 C308 314 328 297 328 270 C328 243 308 226 272 226 Z" fill="url(#ivoryG)"/>
+
+    <!-- Graduation mortarboard cap seated cleanly as a proud crown atop P -->
+    <g transform="translate(232, 142) rotate(-10)">
+      <!-- Cap base -->
+      <path d="M-56 14 L56 14 L46 44 C20 56 -20 56 -46 44 Z" fill="#DFD1BE"/>
+      <!-- Mortarboard diamond crown -->
+      <path d="M0 -42 L116 4 L0 50 L-116 4 Z" fill="#FFFDF9" stroke="#F4E7D5" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Golden tassel button + cord draping right -->
+      <circle cx="0" cy="4" r="9" fill="url(#goldG)"/>
+      <path d="M4 4 Q62 14 78 58 L80 96" fill="none" stroke="url(#goldG)" stroke-width="10" stroke-linecap="round"/>
+      <path d="M70 94 L90 94 L96 126 C88 132 72 132 64 126 Z" fill="url(#goldG)"/>
+    </g>
+  </g>
+
+  <!-- Crisp AI Sparkle accent -->
+  <path d="M412 88 L421 111 L444 120 L421 129 L412 152 L403 129 L380 120 L403 111 Z" fill="url(#goldG)" filter="url(#shG)"/>
+</svg>

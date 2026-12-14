@@ -1,0 +1,243 @@
+name: Publish Release (Windows, macOS & Linux)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (leave blank to use v<package.json version>, e.g. v2.0.0)'
+        required: false
+        default: ''
+        type: string
+      release_name:
+        description: 'Release title (leave blank to use PolyKit <tag>)'
+        required: false
+        default: ''
+        type: string
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: 'Save as draft release instead of publishing immediately'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  # Installers go straight into the release (draft until both builds succeed). Release assets do not
+  # count against the Actions artifact storage quota.
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      title: ${{ steps.meta.outputs.title }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag & title
+        id: meta
+        shell: bash
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          RAW_TAG="${{ inputs.tag || '' }}"
+          TAG=$(echo "$RAW_TAG" | xargs)
+          if [ -z "$TAG" ] && [ "${{ github.event_name }}" = "push" ] && [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          fi
+          if [ -z "$TAG" ]; then
+            TAG="v${PKG_VERSION}"
+          fi
+          if ! [[ "$TAG" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::Invalid release tag '$TAG'. Allowed characters: letters, numbers, '.', '_', '-'."
+            exit 1
+          fi
+
+          RAW_TITLE="${{ inputs.release_name || '' }}"
+          TITLE=$(echo "$RAW_TITLE" | xargs)
+          if [ -z "$TITLE" ]; then
+            TITLE="PolyKit ${TAG}"
+          fi
+
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "title=${TITLE}" >> "$GITHUB_OUTPUT"
+
+      - name: Create draft release if missing
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          TITLE: ${{ steps.meta.outputs.title }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; builds will replace its assets."
+          elif [ -f ".github/release-notes/${TAG}.md" ]; then
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes-file ".github/release-notes/${TAG}.md"
+          else
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TITLE" --generate-notes
+          fi
+
+  build-windows:
+    needs: prepare
+    permissions:
+      contents: write
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit & service tests
+        run: npm test
+
+      - name: Build Windows NSIS installer
+        run: npm run build:win -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload Windows installer to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" dist/*.exe --clobber
+
+  build-macos:
+    needs: prepare
+    permissions:
+      contents: write
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit & service tests
+        run: npm test
+
+      - name: Import macOS signing certificate
+        env:
+          P12_BASE64: ${{ secrets.MAC_SIGNING_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MAC_SIGNING_P12_PASSWORD }}
+        run: |
+          if [ -z "$P12_BASE64" ]; then
+            echo "::warning::No signing certificate secret; the macOS build will be ad-hoc signed."
+            exit 0
+          fi
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD=$(openssl rand -hex 24)
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/signing.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/signing.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN" >/dev/null
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/signing.p12"
+
+      - name: Build macOS DMG and ZIP
+        run: npm run build:mac -- --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Upload macOS DMG and ZIP to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" dist/*.dmg dist/*.zip --clobber
+
+  build-linux:
+    needs: prepare
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit & service tests
+        run: npm test
+
+      - name: Build Linux AppImage and tar.gz
+        run: npm run build:linux -- --publish never
+
+      - name: Upload Linux AppImage and tar.gz to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+        run: gh release upload "$TAG" dist/*.AppImage dist/*.tar.gz --clobber
+
+  publish-release:
+    needs: [prepare, build-windows, build-macos, build-linux]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          TITLE: ${{ needs.prepare.outputs.title }}
+          IS_PRERELEASE: ${{ inputs.prerelease || false }}
+          IS_DRAFT: ${{ inputs.draft || false }}
+        run: |
+          DOWNLOADS_SECTION=$(cat <<'EOF'
+          ### Downloads
+          - **Windows (x64):** `PolyKit-*-Windows-x64-Setup.exe`
+          - **macOS (Apple Silicon):** `PolyKit-*-macOS-arm64.dmg` (recommended) or `.zip`
+          - **Linux (x64):** `PolyKit-*-Linux-x86_64.AppImage` (run `chmod +x` on it, then open it) or `PolyKit-*-Linux-x64.tar.gz`. Less tested than Windows and macOS.
+
+          ### Why your computer warns you
+          PolyKit is a free student project without a paid signing certificate or Apple notarization. macOS says Apple could not verify it is free of malware because Apple has not checked it, not because it found anything. Download only from this page.
+
+          - **Windows:** run the installer, then on **Windows protected your PC** click **More info → Run anyway**.
+          - **macOS:** drag PolyKit into Applications and open it once, click **Done**, then **System Settings → Privacy & Security → Open Anyway**.
+          EOF
+          )
+
+          NOTES_FILE=".github/release-notes/${TAG}.md"
+          if [ -f "$NOTES_FILE" ]; then
+            NOTES="$(cat "$NOTES_FILE")"$'\n\n'"$DOWNLOADS_SECTION"
+          else
+            NOTES="$DOWNLOADS_SECTION"
+          fi
+
+          gh release edit "$TAG" --title "$TITLE" --notes "$NOTES" --prerelease="$IS_PRERELEASE" --draft="$IS_DRAFT"

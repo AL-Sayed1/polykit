@@ -1,0 +1,454 @@
+/* CodeRunner questions + IDE-style code editor (Stages K2/K4). Tokens only; theme colours live in styles.css. */
+
+/* ---------- Code editor ---------- */
+.pk-code-editor {
+  --pk-code-lines: 8;
+  --pk-code-line-h: 20px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--code-bg);
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: var(--pk-code-line-h);
+  tab-size: 4;
+}
+
+.pk-code-editor:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.pk-code-gutter {
+  margin: 0;
+  padding: 10px 10px 10px 12px;
+  min-width: 2.6em;
+  text-align: right;
+  color: var(--code-gutter);
+  user-select: none;
+  overflow: hidden;
+  border-right: 1px solid var(--border-hairline);
+  height: calc(var(--pk-code-lines) * var(--pk-code-line-h) + 20px);
+  font: inherit;
+  line-height: inherit;
+}
+
+.pk-code-body {
+  position: relative;
+  overflow: hidden;
+  height: calc(var(--pk-code-lines) * var(--pk-code-line-h) + 20px);
+}
+
+.pk-code-highlight,
+.pk-code-input {
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  line-height: inherit;
+  letter-spacing: normal;
+  white-space: pre;
+  tab-size: 4;
+  border: 0;
+}
+
+.pk-code-highlight {
+  position: absolute;
+  inset: 0 auto auto 0;
+  min-width: 100%;
+  pointer-events: none;
+  color: var(--text-primary);
+  will-change: transform;
+}
+
+.pk-code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  resize: none;
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--code-caret);
+  outline: none;
+}
+
+.pk-code-input::selection {
+  background: var(--code-selection);
+  color: transparent;
+}
+
+.pk-code-editor.is-readonly .pk-code-input {
+  cursor: default;
+}
+
+.pk-code-static {
+  margin: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  background: var(--code-bg);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-x: auto;
+}
+
+.pk-tok-kw { color: var(--code-kw); font-weight: 600; }
+.pk-tok-type { color: var(--code-type); }
+.pk-tok-lit { color: var(--code-lit); }
+.pk-tok-str { color: var(--code-str); }
+.pk-tok-com { color: var(--code-com); font-style: italic; }
+.pk-tok-num { color: var(--code-num); }
+.pk-tok-fn { color: var(--code-fn); }
+.pk-tok-op { color: var(--code-op); }
+
+.pk-code-bracket {
+  background: var(--code-bracket-bg);
+  border-radius: 2px;
+  outline: 1px solid var(--accent-soft);
+}
+
+/* ---------- Question widget ---------- */
+.pk-coderunner {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.pk-cr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pk-cr-lang {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.pk-cr-section-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+}
+
+.pk-cr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.pk-cr-table th,
+.pk-cr-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+
+.pk-cr-table th {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.pk-cr-results-table tr.is-bad td {
+  background: var(--red-soft);
+}
+
+.pk-cr-results-table tr.is-ok td {
+  background: var(--green-soft);
+}
+
+.pk-cr-pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pk-cr-stderr {
+  margin-top: 4px;
+  color: var(--red);
+}
+
+.pk-cr-badge {
+  display: inline-block;
+  min-width: 1.4em;
+  text-align: center;
+  font-weight: 800;
+}
+
+.pk-cr-badge.is-ok { color: var(--green); }
+.pk-cr-badge.is-bad { color: var(--red); }
+
+.pk-cr-banner {
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.pk-cr-banner.is-ok { background: var(--green-soft); color: var(--green); }
+.pk-cr-banner.is-bad { background: var(--red-soft); color: var(--red); }
+
+.pk-cr-toolbar {
+  align-items: center;
+}
+
+.pk-cr-kbd-hint {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+.pk-cr-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--amber-soft);
+}
+
+.pk-cr-hint-title {
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.pk-cr-hint-body,
+.pk-cr-status,
+.pk-cr-explanation {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.pk-cr-hint-cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--code-bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  overflow-x: auto;
+}
+
+.pk-cr-hint-cmd code {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.pk-cr-hint-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.pk-cr-empty {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.pk-cr-fallback {
+  width: 100%;
+  font-family: var(--font-mono);
+}
+
+/* ---------- Card editor + settings ---------- */
+.pk-cr-editor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pk-cr-ed-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.pk-cr-ed-tests-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.pk-cr-editor-form .pk-cr-ed-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pk-cr-ed-hint {
+  margin-bottom: 6px;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+}
+
+.pk-cr-ed-tests {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pk-cr-ed-test {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-card-subtle);
+}
+
+.pk-cr-ed-test-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.pk-cr-ed-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.pk-cr-ed-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px;
+}
+
+.pk-cr-ed-field {
+  min-width: 0;
+}
+
+.pk-cr-ed-field.is-extra {
+  grid-column: 1 / -1;
+}
+
+/* Vertical resize only: a dragged width would spill over the neighbouring field. */
+.pk-cr-ed-grid textarea {
+  display: block;
+  width: 100%;
+  resize: vertical;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.pk-cr-ed-test-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-size: 12.5px;
+}
+
+.pk-cr-ed-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--text-secondary);
+}
+
+.pk-cr-ed-test-foot .pk-cr-ed-mark {
+  width: 68px;
+  padding: 4px 8px;
+}
+
+.pk-cr-ed-more {
+  margin-left: auto;
+}
+
+.pk-cr-ed-add {
+  width: 100%;
+  justify-content: center;
+}
+
+.pk-cr-settings {
+  grid-column: 1 / -1;
+}
+
+.pk-cr-summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.pk-cr-summary-sub {
+  margin-left: 10px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+
+.pk-cr-panel-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.pk-cr-custom-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pk-cr-custom-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+}
+
+.pk-cr-custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+.pk-cr-custom-form input,
+.pk-cr-custom-form textarea {
+  width: 100%;
+}
+
+.pk-cr-tag {
+  font-size: 10.5px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ai-soft);
+  color: var(--text-secondary);
+}
+
+.pk-cr-cmd {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.pk-cr-settings .pk-cr-cmd {
+  overflow-wrap: anywhere;
+}

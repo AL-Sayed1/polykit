@@ -1,0 +1,66 @@
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (780px – 2560px+)
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .tasks-layout,
+  .sched-grid {
+    grid-template-columns: 1fr;
+  }
+  .results-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 920px) {
+  :root {
+    --workspace-pad-top: 16px;
+  }
+  .workspace {
+    padding: 16px 16px 26px;
+  }
+  .moodle-subbar {
+    padding: 10px 14px;
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+  .dash-columns,
+  .acad-grid,
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+  .split-detail {
+    padding: 16px;
+  }
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 820px) {
+  .split-view,
+  .inbox-split {
+    flex-direction: column;
+  }
+  /* The Decks sidebar is a drawer instead (15-study-hub.css). */
+  .split-list:not(.study-sidebar-card) {
+    width: 100% !important;
+    max-width: 100%;
+    max-height: 250px;
+    border-right: none;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .split-resizer {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto;
+  }
+}
+

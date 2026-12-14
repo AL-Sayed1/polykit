@@ -1,0 +1,292 @@
+/* Today bento grid and edit mode (B2). */
+.pk-bento-grid {
+  --pk-cols: 12;
+  --pk-row: 40px;
+  --pk-gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(var(--pk-cols), minmax(0, 1fr));
+  /* Fixed rows: a card's size is exactly its grid span, so one card can never stretch another. */
+  grid-auto-rows: var(--pk-row);
+  gap: var(--pk-gap);
+  min-width: 0;
+}
+
+.pk-bento-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: calc(var(--pk-h, 4) * var(--pk-row) + (var(--pk-h, 4) - 1) * var(--pk-gap));
+  align-self: start;
+  container-type: size;
+}
+/* Content taller than the card scrolls inside it. */
+.pk-bento-cell > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* Widgets that lay themselves out to the card's height (they scroll their own parts). */
+.pk-bento-cell.pk-fill > :first-child {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@container (max-width: 620px) {
+  .stats-grid {
+    gap: 8px;
+  }
+  .stat-card {
+    padding: 11px 12px;
+  }
+  .stat-value {
+    font-size: 20px;
+  }
+}
+@container (max-width: 400px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Up Next follows its card's size, not the window's: zooming in must not stack a wide card. */
+@container (max-width: 620px) {
+  .spotlight-card {
+    flex-wrap: wrap;
+    align-content: safe center;
+    gap: 8px 12px;
+    padding: 14px 16px;
+  }
+  .spotlight-main {
+    flex-basis: 100%;
+  }
+  .spotlight-countdown {
+    padding: 3px 10px;
+  }
+  .spotlight-countdown > div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .spotlight-countdown-digits {
+    font-size: 17px;
+  }
+}
+@container (max-width: 480px) {
+  .spotlight-countdown-label {
+    display: none;
+  }
+}
+/* Short cards: one line each, and only the pills that fit whole. */
+@container (max-height: 170px) {
+  .spotlight-card {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .spotlight-meta {
+    height: 24px;
+    overflow: hidden;
+    align-content: flex-start;
+    margin-bottom: 4px;
+  }
+  .spotlight-title,
+  .spotlight-sub {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .spotlight-sub {
+    margin-top: 2px;
+  }
+}
+/* Short and very narrow: the buttons take a third row, so the due line makes room. */
+@container (max-width: 360px) and (max-height: 170px) {
+  .spotlight-sub {
+    display: none;
+  }
+}
+/* The two-row minimum. */
+@container (max-height: 110px) {
+  .spotlight-card {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    row-gap: 4px;
+  }
+  .spotlight-meta {
+    height: 22px;
+    margin-bottom: 0;
+  }
+  .spotlight-title {
+    font-size: 16px;
+  }
+  .spotlight-sub,
+  .spotlight-countdown-label {
+    display: none;
+  }
+}
+
+/* Narrow cards: a row's status moves under its text instead of squeezing it. */
+@container (max-width: 380px) {
+  .list-row {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .list-row .deadline-row-left {
+    flex-basis: 100%;
+  }
+  .list-row > .deadline-row-left ~ * {
+    margin-left: 18px;
+  }
+}
+
+/* Edit mode: an overlay per cell takes the pointer, so card content cannot be clicked by accident. */
+.pk-labeled-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pk-ai-ready-pill {
+  border-color: var(--ai);
+  background: color-mix(in srgb, var(--ai) 14%, var(--bg-card));
+  color: var(--text-primary);
+}
+.pk-ai-ready-pill:hover {
+  background: color-mix(in srgb, var(--ai) 22%, var(--bg-card));
+}
+
+.pk-bento-edit {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-raised);
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px dashed var(--accent);
+  border-radius: 14px;
+  background: var(--accent-soft);
+  cursor: grab;
+  touch-action: none;
+  overflow: hidden;
+}
+.pk-bento-edit:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.pk-bento-edit-title {
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  font-size: 12px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-bento-edit-actions {
+  display: flex;
+  gap: 6px;
+}
+.pk-bento-edit-actions .btn {
+  background: var(--bg-elevated);
+}
+.pk-bento-resize {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 18px;
+  height: 18px;
+  border-right: 3px solid var(--accent);
+  border-bottom: 3px solid var(--accent);
+  border-radius: 0 0 8px 0;
+  cursor: nwse-resize;
+}
+.pk-bento-cell.is-dragging {
+  z-index: var(--z-sticky);
+  opacity: 0.88;
+}
+.pk-bento-cell.is-dragging .pk-bento-edit {
+  cursor: grabbing;
+  border-style: solid;
+}
+/* Where the dragged card will land. Nothing else moves until it is released. */
+.pk-bento-landing {
+  z-index: var(--z-raised);
+  min-width: 0;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 4px var(--accent-soft);
+  pointer-events: none;
+}
+.pk-bento.is-editing .pk-bento-cell > .hidden:first-child {
+  display: block;
+}
+
+/* Bento sheets (widget settings, confirmations). */
+.pk-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 84vh;
+  overflow-y: auto;
+}
+.pk-sheet-wide {
+  width: min(560px, 92vw);
+}
+.pk-sheet-title {
+  margin: 0;
+  font-size: 17px;
+}
+.pk-sheet-text {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.pk-sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.pk-btn-danger {
+  color: var(--red);
+  border-color: var(--red);
+}
+.pk-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pk-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pk-form-error {
+  color: var(--red);
+  font-size: 12px;
+  min-height: 1em;
+}
+.pk-check-list {
+  max-height: 46vh;
+  overflow-y: auto;
+  gap: 6px;
+}
+.pk-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+}
+

@@ -1,0 +1,772 @@
+/* ================================================================
+   PolyKit Docs: what goes inside a page. The header, sections and
+   every block kind in src/shared/helpDocs.js (steps, callouts, keys,
+   tables, cards, the feature map), plus related pages and the pager.
+   ================================================================ */
+
+@scope (.pk-docs-article) {
+  /* Running text keeps a reading measure of about 75 characters; tables, cards, demos and sandboxes take the full
+     column width beside it. */
+  :scope {
+    --pk-doc-prose: 512px;
+  }
+
+  /* ---------------------------------------------------------- header */
+  .pk-doc-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 6px 0 8px;
+  }
+  .pk-doc-kicker {
+    color: var(--accent);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .pk-doc-title {
+    margin: 0;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: clamp(32px, 3.6vw, 46px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.04;
+    text-wrap: balance;
+  }
+  /* Focused by script only (after the first-run tour or closing Kip's tip), so a keyboard user knows where they are. */
+  .pk-doc-title:focus-visible {
+    border-radius: 6px;
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  .pk-doc-lead {
+    max-width: 34em;
+    margin: 2px 0 4px;
+    color: var(--text-secondary);
+    font-size: 16px;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+  .pk-doc-open,
+  .pk-doc-open-inline {
+    gap: 7px;
+  }
+  .pk-doc-open svg,
+  .pk-doc-open-inline svg {
+    transition: transform 160ms var(--ease-spring);
+  }
+  .pk-doc-open:hover svg,
+  .pk-doc-open-inline:hover svg {
+    transform: translateX(2px);
+  }
+
+  /* The welcome page opens on the warm hero panel Today uses. */
+  .pk-doc-head.is-home {
+    position: relative;
+    gap: 12px;
+    padding: 34px 36px 32px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--bg-hero);
+    box-shadow: var(--shadow-card);
+    color: var(--hero-text);
+  }
+  .pk-doc-head.is-home::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -80px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--hero-accent) 30%, transparent), transparent 68%);
+    pointer-events: none;
+  }
+  .pk-doc-head.is-home .pk-doc-kicker {
+    color: var(--hero-accent);
+  }
+  .pk-doc-head.is-home .pk-doc-title {
+    color: var(--hero-text);
+    font-size: clamp(36px, 4.2vw, 54px);
+  }
+  .pk-doc-head.is-home .pk-doc-lead {
+    color: var(--hero-muted);
+    font-size: 16.5px;
+  }
+
+  /* ---------------------------------------------------------- hero demo */
+  .pk-doc-hero,
+  .pk-doc-figure {
+    margin: 26px 0 6px;
+  }
+  .pk-doc-hero figcaption,
+  .pk-doc-figure figcaption {
+    margin-top: 10px;
+    color: var(--text-tertiary);
+    font-size: 12.5px;
+    line-height: 1.5;
+    text-align: center;
+  }
+  .pk-doc-figure img {
+    display: block;
+    max-width: 100%;
+    margin: 0 auto;
+    border-radius: 12px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* ---------------------------------------------------------- sections */
+  .pk-doc-sec {
+    margin-top: 44px;
+    scroll-margin-top: 16px;
+  }
+  .pk-doc-sec > h2,
+  .pk-doc-related > h2 {
+    margin: 0 0 12px;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  .pk-doc-sec > * + * {
+    margin-top: 14px;
+  }
+  .pk-doc-sec p,
+  .pk-doc-list li,
+  .pk-doc-steps li {
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1.72;
+    text-wrap: pretty;
+  }
+  .pk-doc-sec p {
+    margin-bottom: 0;
+  }
+  .pk-doc-sec > :is(p, .pk-doc-list, .pk-doc-steps, .pk-doc-callout) {
+    max-width: var(--pk-doc-prose);
+  }
+  /* A boxed block (table, keys, cards, a demo) gets a little more air than one paragraph from the next. */
+  .pk-doc-sec > :is(.pk-doc-table-wrap, .pk-doc-keys, .pk-doc-cards, .pk-doc-sc, .pk-doc-facts, .pk-doc-launch, .pk-doc-figure) + *,
+  .pk-doc-sec > * + :is(.pk-doc-table-wrap, .pk-doc-keys, .pk-doc-cards, .pk-doc-sc, .pk-doc-facts, .pk-doc-launch) {
+    margin-top: 20px;
+  }
+  .pk-doc-sec > * + .pk-doc-map {
+    margin-top: 26px;
+  }
+  strong {
+    color: var(--text-primary);
+    font-weight: 650;
+  }
+
+  /* Inline pieces from Docs.inline(). */
+  code {
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--code-bg);
+    color: var(--text-primary);
+    font: 500 0.88em var(--font-mono);
+  }
+  .pk-doc-kbd,
+  .pk-doc-key kbd,
+  .pk-doc-sc kbd {
+    display: inline-block;
+    min-width: 22px;
+    padding: 2px 7px 3px;
+    border: 1px solid var(--border-medium);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font: 600 11.5px var(--font-mono);
+    line-height: 1.3;
+    text-align: center;
+    white-space: nowrap;
+    vertical-align: 1px;
+  }
+  .pk-doc-ui {
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--bg-segment);
+    color: var(--text-primary);
+    font-size: 0.92em;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pk-doc-link {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 35%, transparent);
+    text-underline-offset: 3px;
+  }
+  .pk-doc-link:hover {
+    text-decoration-color: var(--accent);
+  }
+  .pk-doc-link:focus-visible {
+    border-radius: 3px;
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------------------------------------------------------- lists and steps */
+  .pk-doc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pk-doc-list li {
+    position: relative;
+    padding-left: 20px;
+  }
+  .pk-doc-list li::before {
+    content: '';
+    position: absolute;
+    left: 4px;
+    top: 0.72em;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: rotate(45deg);
+  }
+  .pk-doc-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: pkstep;
+  }
+  .pk-doc-steps li {
+    position: relative;
+    padding: 4px 0 14px 44px;
+    counter-increment: pkstep;
+  }
+  .pk-doc-steps li::before {
+    content: counter(pkstep);
+    position: absolute;
+    left: 0;
+    top: 2px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: 700 13px var(--font-mono);
+  }
+  .pk-doc-steps li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 13.5px;
+    top: 34px;
+    bottom: 2px;
+    width: 1px;
+    background: var(--border-medium);
+  }
+
+  /* ---------------------------------------------------------- callouts */
+  .pk-doc-callout {
+    --tone: var(--accent);
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--tone) 8%, var(--bg-card));
+  }
+  .pk-doc-callout.is-note {
+    --tone: var(--blue);
+  }
+  .pk-doc-callout.is-warn {
+    --tone: var(--red);
+  }
+  .pk-doc-callout-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--tone) 16%, transparent);
+    color: var(--tone);
+  }
+  .pk-doc-callout > div > strong {
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-primary);
+    font-size: 13.5px;
+  }
+  .pk-doc-callout p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.6;
+  }
+  .pk-doc-draft {
+    margin-top: 40px;
+  }
+
+  /* ---------------------------------------------------------- keys */
+  .pk-doc-keys {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+    gap: 8px;
+  }
+  .pk-doc-key {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+    padding: 11px 12px 11px 14px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 11px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font: 500 13px var(--font-sans);
+    text-align: left;
+  }
+  .pk-doc-key > span {
+    min-width: 0;
+  }
+  .pk-doc-key kbd {
+    flex-shrink: 0;
+  }
+  button.pk-doc-key {
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 160ms var(--ease-spring), box-shadow 150ms ease;
+  }
+  button.pk-doc-key:hover {
+    border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+    box-shadow: var(--shadow-sm);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+  button.pk-doc-key:active {
+    transform: translateY(0) scale(0.99);
+  }
+  button.pk-doc-key:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------------------------------------------------------- Spotlight launchers */
+  .pk-doc-launch {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .pk-doc-launch-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--border-medium));
+    border-radius: 11px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font: 500 13px var(--font-sans);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 150ms ease, transform 160ms var(--ease-spring), box-shadow 150ms ease;
+  }
+  .pk-doc-launch-btn span {
+    flex: 1;
+    min-width: 0;
+  }
+  .pk-doc-launch-btn code {
+    flex-shrink: 0;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 650;
+  }
+  .pk-doc-launch-btn svg {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
+    transition: transform 160ms var(--ease-spring), color 150ms ease;
+  }
+  .pk-doc-launch-btn:hover {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: var(--shadow-sm);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+  .pk-doc-launch-btn:hover svg {
+    color: var(--accent);
+    transform: translateX(2px);
+  }
+  .pk-doc-launch-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------------------------------------------------------- the live shortcut list */
+  .pk-doc-sc {
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: var(--bg-card);
+  }
+  .pk-doc-sc-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-top: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    font: 500 13.5px var(--font-sans);
+  }
+  .pk-doc-sc-row:first-child {
+    border-top: 0;
+  }
+  .pk-doc-sc-name {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    color: var(--text-primary);
+  }
+  .pk-doc-sc-name small {
+    color: var(--text-tertiary);
+    font-size: 12px;
+  }
+  .pk-doc-sc-keys {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .pk-doc-sc kbd {
+    flex-shrink: 0;
+  }
+  .pk-doc-sc-tag {
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .pk-doc-sc-tag.is-on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-doc-muted {
+    color: var(--text-secondary);
+  }
+
+  .pk-doc-sc-group {
+    padding: 14px 14px 6px;
+    border-top: 1px solid var(--border-hairline);
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .pk-doc-sc-group + .pk-doc-sc-row {
+    border-top: 0;
+  }
+
+  /* ---------------------------------------------------------- code samples (developer pages) */
+  .pk-doc-code {
+    position: relative;
+    margin: 0;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: var(--bg-card-subtle);
+    overflow: hidden;
+  }
+  .pk-doc-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px 6px 14px;
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.06em;
+  }
+  .pk-doc-code pre {
+    margin: 0;
+    padding: 12px 14px;
+    overflow-x: auto;
+    color: var(--text-primary);
+    font: 12.5px/1.6 var(--font-mono);
+    white-space: pre;
+    tab-size: 2;
+  }
+
+  /* ---------------------------------------------------------- tables and facts */
+  .pk-doc-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: var(--bg-card);
+  }
+  .pk-doc-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .pk-doc-table th {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-medium);
+    background: var(--bg-card-subtle);
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.08em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .pk-doc-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    line-height: 1.55;
+    vertical-align: top;
+  }
+  .pk-doc-table tr:last-child td {
+    border-bottom: 0;
+  }
+  .pk-doc-table td:first-child {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .pk-doc-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
+    gap: 8px;
+    margin: 14px 0;
+  }
+  .pk-doc-facts > div {
+    padding: 12px 14px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    background: var(--bg-card);
+  }
+  .pk-doc-facts dt {
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .pk-doc-facts dd {
+    margin: 4px 0 0;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+  }
+  .pk-doc-facts dd code {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+
+  /* ---------------------------------------------------------- cards */
+  .pk-doc-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+    gap: 10px;
+  }
+  /* Four cards sit two by two rather than three and one left over. */
+  .pk-doc-cards:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pk-doc-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+  }
+  .pk-doc-card strong {
+    font-size: 14px;
+  }
+  .pk-doc-sec .pk-doc-card p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .pk-doc-card-icon,
+  .pk-doc-map-icon {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-doc-card-icon {
+    margin-bottom: 4px;
+  }
+
+  /* ---------------------------------------------------------- the feature map */
+  .pk-doc-map {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .pk-doc-map-group h3 {
+    margin: 0 0 10px;
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+  .pk-doc-map-grid,
+  .pk-doc-related-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr));
+    gap: 8px;
+  }
+  .pk-doc-map-card,
+  .pk-doc-related-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-width: 0;
+    padding: 13px 14px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 13px;
+    background: var(--bg-card);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 180ms var(--ease-spring);
+  }
+  .pk-doc-map-card:hover,
+  .pk-doc-related-card:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    box-shadow: var(--shadow-card);
+    transform: translateY(-2px);
+  }
+  .pk-doc-map-card:focus-visible,
+  .pk-doc-related-card:focus-visible,
+  .pk-doc-pager-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .pk-doc-map-text,
+  .pk-doc-related-card > span:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .pk-doc-map-text strong,
+  .pk-doc-related-card strong {
+    color: var(--text-primary);
+    font-size: 13.5px;
+    font-weight: 650;
+  }
+  .pk-doc-map-text span,
+  .pk-doc-related-card strong + span {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    font-size: 12px;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  .pk-doc-related-card {
+    align-items: center;
+    padding: 11px 12px;
+  }
+  .pk-doc-related-card .pk-doc-map-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+
+  /* ---------------------------------------------------------- related and pager */
+  .pk-doc-related {
+    margin-top: 56px;
+    padding-top: 26px;
+    border-top: 1px solid var(--border-hairline);
+  }
+  .pk-doc-related > h2 {
+    font-size: 20px;
+  }
+  .pk-doc-pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 28px;
+  }
+  .pk-doc-pager-link {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 13px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 160ms ease, background 160ms ease;
+  }
+  .pk-doc-pager-link:hover {
+    border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    background: var(--bg-hover);
+  }
+  .pk-doc-pager-link.is-next {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .pk-doc-pager-link span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--text-tertiary);
+    font: 600 11px var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .pk-doc-pager-link strong {
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 17px;
+  }
+
+  /* Very narrow (zoomed in): one card a row, the icon beside its words instead of above them. */
+  @container pkdocs (max-width: 440px) {
+    .pk-doc-ui {
+      white-space: normal;
+      box-decoration-break: clone;
+    }
+    .pk-doc-cards,
+    .pk-doc-cards:has(> :nth-child(4):last-child) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pk-doc-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 2px 12px;
+    }
+    .pk-doc-card-icon {
+      grid-row: span 2;
+      margin-bottom: 0;
+    }
+  }
+}

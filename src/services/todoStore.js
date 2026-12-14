@@ -1,0 +1,459 @@
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { getUserDataDir } = require('./configStore');
+const { writeJsonAtomic, readJsonStrict } = require('./storage/atomicJson');
+
+function ensurePrivateDir(dirPath) {
+  fs.mkdirSync(dirPath, { recursive: true, mode: 0o700 });
+  if (process.platform !== 'win32') {
+    try {
+      fs.chmodSync(dirPath, 0o700);
+    } catch {
+      // ignore on unsupported filesystems
+    }
+  }
+}
+
+function writeJsonPrivate(filePath, data) {
+  ensurePrivateDir(path.dirname(filePath));
+  writeJsonAtomic(filePath, data, { mode: 0o600, pretty: true });
+}
+
+function getDefaultState() {
+  return {
+    pinnedAssignmentIds: [],
+    todos: [],
+    outlook: {
+      mode: 'desktop',
+      icsFeedUrl: '',
+      feedIntervalMinutes: 30,
+      lastFeedSyncAt: null,
+    },
+    importedCalendars: [],
+    icsSubscriptions: [],
+  };
+}
+
+function normalizePriority(val) {
+  const s = String(val || 'normal').toLowerCase();
+  if (s === 'high' || s === 'low' || s === 'normal') return s;
+  return 'normal';
+}
+
+function normalizeOutlookMode(val) {
+  const s = String(val || 'desktop').toLowerCase();
+  if (s === 'web' || s === 'google') return s;
+  return 'desktop';
+}
+
+function normalizeFeedInterval(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.max(5, Math.min(1440, Math.round(n)));
+}
+
+function sanitizeFeedUrl(url) {
+  const raw = String(url || '').trim();
+  if (!raw) return '';
+  if (/^webcal:\/\//i.test(raw)) return raw.replace(/^webcal:\/\//i, 'https://');
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return '';
+}
+
+function createTodoStore(opts = {}) {
+  const configStore = opts.configStore;
+  const resolvePath = () => {
+    const dir = configStore && typeof configStore.getUserDataDir === 'function'
+      ? configStore.getUserDataDir()
+      : getUserDataDir();
+    return path.join(dir, 'todos.json');
+  };
+
+  let loadCache = null;
+
+  function load() {
+    const filePath = resolvePath();
+    let stamp = null;
+    try {
+      const st = fs.statSync(filePath);
+      stamp = `${filePath}:${st.mtimeMs}:${st.size}:${st.ino}`;
+    } catch {
+      stamp = null;
+    }
+    if (stamp && loadCache && loadCache.stamp === stamp) {
+      return structuredClone(loadCache.value);
+    }
+    const base = getDefaultState();
+    // Throws StoreReadError (after saving a .bak copy) if the file is corrupt, so mutators never overwrite it.
+    const parsed = readJsonStrict(filePath, { fallback: null });
+    if (parsed === null) {
+      loadCache = null;
+      return base;
+    }
+    try {
+      if (!parsed || typeof parsed !== 'object') return base;
+      const pinned = Array.isArray(parsed.pinnedAssignmentIds)
+        ? Array.from(new Set(parsed.pinnedAssignmentIds.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0)))
+        : [];
+      const todos = Array.isArray(parsed.todos)
+        ? parsed.todos
+            .filter((t) => t && typeof t === 'object' && t.id && t.title)
+            .map((t) => ({
+              ...t,
+              isExam: Boolean(t.isExam),
+              linkedDeckIds: Array.isArray(t.linkedDeckIds)
+                ? [...new Set(t.linkedDeckIds.map((x) => String(x || '').trim()).filter(Boolean))]
+                : [],
+            }))
+        : [];
+      const outlook = {
+        mode: normalizeOutlookMode(parsed.outlook?.mode),
+        icsFeedUrl: sanitizeFeedUrl(parsed.outlook?.icsFeedUrl),
+        feedIntervalMinutes:
+          parsed.outlook?.feedIntervalMinutes !== undefined
+            ? normalizeFeedInterval(parsed.outlook.feedIntervalMinutes)
+            : 30,
+        lastFeedSyncAt: parsed.outlook?.lastFeedSyncAt || null,
+      };
+      const importedCalendars = Array.isArray(parsed.importedCalendars)
+        ? parsed.importedCalendars
+            .filter((c) => c && typeof c === 'object' && c.id && c.name && Array.isArray(c.events))
+            .map((c) => ({ ...c, enabled: c.enabled !== false, color: c.color || '#A984C9' }))
+        : [];
+      let icsSubscriptions = Array.isArray(parsed.icsSubscriptions)
+        ? parsed.icsSubscriptions
+            .filter((s) => s && typeof s === 'object' && s.id && sanitizeFeedUrl(s.url))
+            .map((s) => ({
+              id: s.id,
+              name: String(s.name || 'Calendar Feed').trim(),
+              url: sanitizeFeedUrl(s.url),
+              color: s.color || '#58B2BA',
+              enabled: s.enabled !== false,
+              lastSyncedAt: s.lastSyncedAt || null,
+              createdAt: s.createdAt || new Date().toISOString(),
+            }))
+        : [];
+      // The single "Calendar Subscription URL" setting (until 2.1.0) is now an ordinary subscription.
+      if (outlook.icsFeedUrl) {
+        if (!icsSubscriptions.some((s) => s.url === outlook.icsFeedUrl)) {
+          const taken = icsSubscriptions.some((s) => s.id === 'sub_default_feed');
+          icsSubscriptions.push({
+            id: taken ? `sub_${crypto.createHash('sha1').update(outlook.icsFeedUrl).digest('hex').slice(0, 10)}` : 'sub_default_feed',
+            name: 'My Calendar',
+            url: outlook.icsFeedUrl,
+            color: '#58B2BA',
+            enabled: true,
+            lastSyncedAt: outlook.lastFeedSyncAt || null,
+            createdAt: new Date().toISOString(),
+          });
+        }
+        outlook.icsFeedUrl = '';
+      }
+      const result = { pinnedAssignmentIds: pinned, todos, outlook, importedCalendars, icsSubscriptions };
+      if (stamp) loadCache = { stamp, value: structuredClone(result) };
+      return result;
+    } catch {
+      return base;
+    }
+  }
+
+  function save(state) {
+    loadCache = null;
+    writeJsonPrivate(resolvePath(), state);
+    return state;
+  }
+
+  function getState() {
+    return load();
+  }
+
+  function getPinnedIds() {
+    return load().pinnedAssignmentIds;
+  }
+
+  function togglePin(assignId) {
+    const id = Number(assignId);
+    if (!Number.isFinite(id) || id <= 0) {
+      throw new Error('Invalid assignment ID');
+    }
+    const state = load();
+    const idx = state.pinnedAssignmentIds.indexOf(id);
+    let pinned = false;
+    if (idx >= 0) {
+      state.pinnedAssignmentIds.splice(idx, 1);
+      pinned = false;
+    } else {
+      state.pinnedAssignmentIds.unshift(id);
+      pinned = true;
+    }
+    save(state);
+    return { pinned, pinnedAssignmentIds: state.pinnedAssignmentIds };
+  }
+
+  function listTodos() {
+    return load().todos;
+  }
+
+  function createTodo({
+    title,
+    notes = '',
+    dueDate = '',
+    dueTime = '',
+    courseCode = '',
+    priority = 'normal',
+    assignmentId = null,
+    isExam = false,
+    linkedDeckIds = [],
+  } = {}) {
+    const cleanTitle = String(title || '').trim();
+    if (!cleanTitle) {
+      throw new Error('Task title is required.');
+    }
+    const state = load();
+    const now = new Date().toISOString();
+    const cleanDeckIds = Array.isArray(linkedDeckIds)
+      ? [...new Set(linkedDeckIds.map((x) => String(x || '').trim()).filter(Boolean))]
+      : [];
+    const todo = {
+      id: `todo_${crypto.randomBytes(6).toString('hex')}`,
+      title: cleanTitle,
+      notes: String(notes || '').trim(),
+      dueDate: String(dueDate || '').trim(),
+      dueTime: String(dueTime || '').trim(),
+      courseCode: String(courseCode || '').trim().toUpperCase(),
+      priority: normalizePriority(priority),
+      assignmentId: assignmentId ? Number(assignmentId) : null,
+      isExam: Boolean(isExam),
+      linkedDeckIds: cleanDeckIds,
+      completed: false,
+      googleEventId: null,
+      googleSyncedAt: null,
+      outlookEventId: null,
+      outlookSyncedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.todos.unshift(todo);
+    save(state);
+    return { todo, todos: state.todos };
+  }
+
+  function updateTodo(id, patch = {}) {
+    const state = load();
+    const idx = state.todos.findIndex((t) => t.id === id);
+    if (idx < 0) {
+      throw new Error('Task not found.');
+    }
+    const cur = state.todos[idx];
+    const next = { ...cur };
+    if (patch.title !== undefined) {
+      const t = String(patch.title || '').trim();
+      if (!t) throw new Error('Task title cannot be empty.');
+      next.title = t;
+    }
+    if (patch.notes !== undefined) next.notes = String(patch.notes || '').trim();
+    if (patch.dueDate !== undefined) next.dueDate = String(patch.dueDate || '').trim();
+    if (patch.dueTime !== undefined) next.dueTime = String(patch.dueTime || '').trim();
+    if (patch.courseCode !== undefined) next.courseCode = String(patch.courseCode || '').trim().toUpperCase();
+    if (patch.priority !== undefined) next.priority = normalizePriority(patch.priority);
+    if (patch.isExam !== undefined) next.isExam = Boolean(patch.isExam);
+    if (patch.linkedDeckIds !== undefined) {
+      next.linkedDeckIds = Array.isArray(patch.linkedDeckIds)
+        ? [...new Set(patch.linkedDeckIds.map((x) => String(x || '').trim()).filter(Boolean))]
+        : [];
+    }
+    if (patch.completed !== undefined) next.completed = Boolean(patch.completed);
+    if (patch.googleEventId !== undefined) next.googleEventId = patch.googleEventId || null;
+    if (patch.googleSyncedAt !== undefined) next.googleSyncedAt = patch.googleSyncedAt;
+    if (patch.outlookEventId !== undefined) next.outlookEventId = patch.outlookEventId || null;
+    if (patch.outlookSyncedAt !== undefined) next.outlookSyncedAt = patch.outlookSyncedAt;
+    next.updatedAt = new Date().toISOString();
+    state.todos[idx] = next;
+    save(state);
+    return { todo: next, todos: state.todos };
+  }
+
+  function deleteTodo(id) {
+    const state = load();
+    const before = state.todos.length;
+    state.todos = state.todos.filter((t) => t.id !== id);
+    if (state.todos.length !== before) {
+      save(state);
+    }
+    return { todos: state.todos };
+  }
+
+  function pruneLinkedDeckIds(deckIds = [], remapToId = null) {
+    const idSet = new Set((Array.isArray(deckIds) ? deckIds : []).map((x) => String(x || '').trim()).filter(Boolean));
+    if (!idSet.size) return { updated: 0 };
+    const replacement = remapToId ? String(remapToId).trim() : '';
+    const state = load();
+    let updated = 0;
+    for (const todo of state.todos || []) {
+      if (!Array.isArray(todo.linkedDeckIds) || !todo.linkedDeckIds.length) continue;
+      if (!todo.linkedDeckIds.some((d) => idSet.has(String(d)))) continue;
+      const next = [];
+      for (const d of todo.linkedDeckIds) {
+        if (idSet.has(String(d))) {
+          if (replacement && !next.includes(replacement)) next.push(replacement);
+        } else if (!next.includes(d)) {
+          next.push(d);
+        }
+      }
+      todo.linkedDeckIds = next;
+      updated += 1;
+    }
+    if (updated) save(state);
+    return { updated };
+  }
+
+  function markOutlookSynced(id, eventId = null) {
+    const patch = { outlookSyncedAt: new Date().toISOString() };
+    if (eventId) patch.outlookEventId = String(eventId);
+    return updateTodo(id, patch);
+  }
+
+  function setOutlookSettings({ mode, icsFeedUrl, feedIntervalMinutes, lastFeedSyncAt } = {}) {
+    const state = load();
+    if (mode !== undefined) {
+      state.outlook.mode = normalizeOutlookMode(mode);
+    }
+    if (icsFeedUrl !== undefined) {
+      const trimmed = String(icsFeedUrl || '').trim();
+      if (trimmed && !sanitizeFeedUrl(trimmed)) {
+        throw new Error('ICS feed URL must use https://, http://, or webcal://.');
+      }
+      state.outlook.icsFeedUrl = sanitizeFeedUrl(trimmed);
+      if (!state.outlook.icsFeedUrl) {
+        state.outlook.lastFeedSyncAt = null;
+      }
+    }
+    if (feedIntervalMinutes !== undefined) {
+      state.outlook.feedIntervalMinutes = normalizeFeedInterval(feedIntervalMinutes);
+    }
+    if (lastFeedSyncAt !== undefined) {
+      state.outlook.lastFeedSyncAt = lastFeedSyncAt || null;
+    }
+    save(state);
+    return { outlook: state.outlook };
+  }
+
+  function addImportedCalendar({ name, events = [] } = {}) {
+    const cleanName = String(name || 'Imported Calendar').trim();
+    const state = load();
+    const cleanEvents = (Array.isArray(events) ? events : []).filter((e) => e && e.title && e.startIso);
+    const cal = {
+      id: `ics_${crypto.randomBytes(5).toString('hex')}`,
+      name: cleanName,
+      importedAt: new Date().toISOString(),
+      events: cleanEvents,
+    };
+    state.importedCalendars.unshift(cal);
+    save(state);
+    return { calendar: cal, importedCalendars: state.importedCalendars };
+  }
+
+  function removeImportedCalendar(id) {
+    const state = load();
+    state.importedCalendars = state.importedCalendars.filter((c) => c.id !== id);
+    save(state);
+    return { importedCalendars: state.importedCalendars };
+  }
+
+  function updateImportedCalendar(id, patch = {}) {
+    const state = load();
+    const idx = state.importedCalendars.findIndex((c) => c.id === id);
+    if (idx < 0) throw new Error('Imported calendar not found.');
+    const cur = state.importedCalendars[idx];
+    const next = { ...cur };
+    if (patch.name !== undefined) next.name = String(patch.name || cur.name).trim();
+    if (patch.color !== undefined) next.color = String(patch.color || '#A984C9').trim();
+    if (patch.enabled !== undefined) next.enabled = Boolean(patch.enabled);
+    state.importedCalendars[idx] = next;
+    save(state);
+    return { calendar: next, importedCalendars: state.importedCalendars };
+  }
+
+  function addIcsSubscription({ name, url, color = '#58B2BA' } = {}) {
+    const cleanUrl = sanitizeFeedUrl(url);
+    if (!cleanUrl) {
+      throw new Error('ICS subscription URL must use https://, http://, or webcal://.');
+    }
+    const cleanName = String(name || 'Calendar Feed').trim() || 'Calendar Feed';
+    const state = load();
+    const now = new Date().toISOString();
+    const subscription = {
+      id: `sub_${crypto.randomBytes(5).toString('hex')}`,
+      name: cleanName,
+      url: cleanUrl,
+      color: String(color || '#58B2BA').trim() || '#58B2BA',
+      enabled: true,
+      lastSyncedAt: null,
+      createdAt: now,
+    };
+    state.icsSubscriptions.unshift(subscription);
+    save(state);
+    return { subscription, icsSubscriptions: state.icsSubscriptions };
+  }
+
+  function updateIcsSubscription(id, patch = {}) {
+    const state = load();
+    const idx = state.icsSubscriptions.findIndex((s) => s.id === id);
+    if (idx < 0) {
+      throw new Error('ICS subscription not found.');
+    }
+    const cur = state.icsSubscriptions[idx];
+    const next = { ...cur };
+    if (patch.name !== undefined) {
+      const n = String(patch.name || '').trim();
+      if (!n) throw new Error('Subscription name cannot be empty.');
+      next.name = n;
+    }
+    if (patch.url !== undefined) {
+      const cleanUrl = sanitizeFeedUrl(patch.url);
+      if (!cleanUrl) {
+        throw new Error('ICS subscription URL must use https://, http://, or webcal://.');
+      }
+      next.url = cleanUrl;
+    }
+    if (patch.color !== undefined) next.color = String(patch.color || '#58B2BA').trim();
+    if (patch.enabled !== undefined) next.enabled = Boolean(patch.enabled);
+    if (patch.lastSyncedAt !== undefined) next.lastSyncedAt = patch.lastSyncedAt || null;
+    state.icsSubscriptions[idx] = next;
+    save(state);
+    return { subscription: next, icsSubscriptions: state.icsSubscriptions };
+  }
+
+  function removeIcsSubscription(id) {
+    const state = load();
+    state.icsSubscriptions = state.icsSubscriptions.filter((s) => s.id !== id);
+    save(state);
+    return { icsSubscriptions: state.icsSubscriptions };
+  }
+
+  return {
+    getPath: resolvePath,
+    getState,
+    getPinnedIds,
+    togglePin,
+    listTodos,
+    createTodo,
+    updateTodo,
+    deleteTodo,
+    pruneLinkedDeckIds,
+    markOutlookSynced,
+    setOutlookSettings,
+    addImportedCalendar,
+    updateImportedCalendar,
+    removeImportedCalendar,
+    addIcsSubscription,
+    updateIcsSubscription,
+    removeIcsSubscription,
+  };
+}
+
+module.exports = {
+  createTodoStore,
+  sanitizeFeedUrl,
+};

@@ -1,0 +1,34 @@
+name: Bug report
+description: Something in PolyKit doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PolyKit version
+      description: Shown in Settings.
+      placeholder: "3.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options: [Windows, macOS (Apple Silicon), macOS (Intel), Linux]
+    validations:
+      required: true
+  - type: input
+    id: addons
+    attributes:
+      label: Addons installed
+      description: Names only, or "none".
+  - type: markdown
+    attributes:
+      value: Please leave out your Moodle address, passwords, tokens and anything else private.

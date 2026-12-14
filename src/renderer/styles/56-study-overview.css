@@ -1,0 +1,495 @@
+/* ================================================================
+   Study Hub Overview: today's review on top, then what is ahead
+   ================================================================ */
+
+@scope (.pk-nb-overview) {
+  :scope:not(.hidden) {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    align-items: start;
+    align-content: start;
+    gap: 14px;
+    padding-bottom: 16px;
+  }
+  .card {
+    min-width: 0;
+    margin: 0;
+  }
+  .pk-ov-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pk-ov-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 8px;
+  }
+  .pk-ov-meta {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+  .pk-ov-deck-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .pk-ov-deck-title {
+    overflow: hidden;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk-ov-empty {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Rings: the circle's radius makes its length 100, so a dash is a percentage. */
+  .pk-ov-ring {
+    position: relative;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .pk-ov-ring svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .pk-ov-ring circle {
+    fill: none;
+    stroke-width: 3.2;
+  }
+  .pk-ov-ring .pk-ov-ring-track {
+    stroke: var(--border-hairline);
+  }
+  .pk-ov-ring .pk-ov-ring-fill {
+    stroke: var(--accent);
+    stroke-linecap: round;
+    transition: stroke-dasharray 0.6s ease;
+  }
+  .pk-ov-ring .pk-ov-ring-fill[stroke-dasharray='0 100'] {
+    visibility: hidden;
+  }
+  .pk-ov-ring-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+  }
+  .pk-ov-ring.is-goal {
+    flex-basis: 132px;
+    width: 132px;
+    height: 132px;
+  }
+  .pk-ov-ring.is-goal circle {
+    stroke-width: 3;
+  }
+  .is-goal strong {
+    font-size: 30px;
+  }
+  .is-goal span {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+
+  /* Hero */
+  .pk-ov-hero {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 28px;
+  }
+  .pk-ov-today {
+    display: flex;
+    flex: 1 1 280px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+    min-width: 0;
+  }
+  .pk-ov-today > * {
+    margin: 0;
+  }
+  .pk-ov-bar {
+    display: flex;
+    align-self: stretch;
+    gap: 2px;
+    height: 9px;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--border-hairline);
+  }
+  .pk-ov-bar span {
+    flex: 0 1 0;
+    transition: flex-grow 0.5s ease;
+  }
+  .pk-ov-bar .is-new {
+    background: var(--ai);
+  }
+  .pk-ov-bar .is-learn {
+    background: var(--amber);
+  }
+  .pk-ov-bar .is-due {
+    background: var(--green);
+  }
+  .pk-ov-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+  .pk-ov-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .pk-ov-stat::before {
+    content: '';
+    align-self: center;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+  }
+  .pk-ov-stat.is-new::before {
+    background: var(--ai);
+  }
+  .pk-ov-stat.is-learn::before {
+    background: var(--amber);
+  }
+  .pk-ov-stat strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+  }
+  .pk-ov-stat span {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+  .pk-ov-habit {
+    display: flex;
+    flex: 0 1 240px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+  .pk-ov-streak {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    background: var(--bg-card-subtle);
+  }
+  .pk-ov-streak strong {
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+    font-size: 22px;
+  }
+  .pk-ov-streak div {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .pk-ov-streak-name {
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .pk-ov-streak.is-earned {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .pk-ov-spark {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .pk-ov-day {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .pk-ov-day-track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    height: 46px;
+  }
+  .pk-ov-day-fill {
+    width: 100%;
+    height: calc(3px + var(--share, 0) * 43px);
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--accent) 45%, var(--bg-card));
+  }
+  .pk-ov-day.is-today .pk-ov-day-fill {
+    background: var(--accent);
+  }
+  .pk-ov-day-name {
+    color: var(--text-secondary);
+    font-size: 10.5px;
+  }
+  .pk-ov-day.is-today .pk-ov-day-name {
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+
+  /* What is ahead (7 columns) beside the journal and recent pages (5) */
+  .pk-ov-radar-card {
+    grid-column: span 7;
+  }
+  .pk-ov-side {
+    grid-column: span 5;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .pk-ov-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pk-ov-group {
+    margin: 4px 0 0;
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  /* Nothing queued: the card takes the height of the column beside it, with the message in it. */
+  .pk-ov-radar-card:has(.pk-ov-none) {
+    align-self: stretch;
+  }
+  .pk-ov-radar-card:has(.pk-ov-none) .pk-ov-list {
+    flex: 1;
+  }
+  .pk-ov-none {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 28px 20px;
+    border: 1px dashed var(--border-strong);
+    border-radius: 10px;
+    text-align: center;
+  }
+  .pk-ov-none strong {
+    color: var(--text-primary);
+    font-size: 14px;
+  }
+  .pk-ov-none p {
+    margin: 0;
+  }
+  .pk-ov-none-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-ov-none-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+  }
+  /* A date rail, then the event; the buttons drop below the title in a narrow column. */
+  .pk-ov-event {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 9px 10px;
+    border: 1px solid var(--border-hairline);
+    border-inline-start: 3px solid var(--border-strong);
+    border-radius: 9px;
+    background: var(--bg-card-subtle);
+  }
+  .pk-ov-event.is-soon {
+    border-inline-start-color: var(--accent);
+  }
+  .pk-ov-when {
+    flex: 0 0 66px;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  .is-soon .pk-ov-when {
+    color: var(--text-primary);
+  }
+  .pk-ov-event .pk-ov-deck-main {
+    flex: 1 1 150px;
+  }
+  .pk-ov-event .pk-ov-deck-title {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+  .pk-ov-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-inline-start: auto;
+  }
+
+  /* Journal */
+  .pk-ov-capture {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .pk-ov-capture .input {
+    flex: 1 1 150px;
+    min-width: 0;
+  }
+  .pk-ov-journal {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    min-height: 120px;
+    max-height: 180px;
+    padding: 10px 12px;
+    overflow: hidden auto;
+    border: 1px solid var(--border-hairline);
+    border-radius: 9px;
+    background: var(--bg-card-subtle);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: start;
+    cursor: pointer;
+  }
+  .pk-ov-journal:hover {
+    border-color: var(--border-strong);
+  }
+  .pk-ov-line {
+    overflow-wrap: anywhere;
+  }
+
+  /* Recent pages as chips */
+  .pk-ov-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pk-ov-chips li {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+  .pk-ov-chips .pk-nb-ref {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 2px;
+    height: 100%;
+    border-color: var(--border-hairline);
+  }
+  .pk-ov-chips .pk-nb-ref strong {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .pk-ov-chips .pk-nb-ref span {
+    font-size: 11px;
+  }
+
+  /* Mastery by course */
+  .pk-ov-mastery-card {
+    grid-column: 1 / -1;
+  }
+  .pk-ov-courses {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    align-items: start;
+    gap: 10px;
+  }
+  .pk-ov-courses > .pk-ov-empty {
+    grid-column: 1 / -1;
+  }
+  .pk-ov-course {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 10px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    background: var(--bg-card-subtle);
+  }
+  .pk-ov-course-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pk-ov-deck {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 7px;
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .pk-ov-deck:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+  .pk-ov-deck:disabled {
+    cursor: default;
+    opacity: 0.6;
+  }
+  .pk-ov-deck .pk-ov-deck-title {
+    min-width: 0;
+    font-weight: 500;
+  }
+}
+
+@container studyview (max-width: 980px) {
+  .pk-nb-overview .pk-ov-radar-card,
+  .pk-nb-overview .pk-ov-side {
+    grid-column: span 6;
+  }
+}
+@container studyview (max-width: 620px) {
+  .pk-nb-overview .pk-ov-radar-card,
+  .pk-nb-overview .pk-ov-side {
+    grid-column: 1 / -1;
+  }
+  .pk-nb-overview .pk-ov-habit {
+    flex-basis: 100%;
+  }
+  .pk-nb-overview .pk-ov-goal {
+    margin-inline: auto;
+  }
+}

@@ -1,0 +1,549 @@
+/* Docs demos for the power pages (features/help/showcase/power.js): spotlight-plus reuses Spotlight's own classes
+   (10-modals-spotlight.css); mcp-connect is a generic AI app linked to PolyKit's AI Integration & MCP page. */
+
+/* ---------------------------------------------------------- shared: pointer and sparks */
+:is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-cursor {
+  position: absolute;
+  left: -4px;
+  top: -2px;
+  width: 22px;
+  height: 22px;
+  transform-origin: 4px 2px;
+  will-change: transform;
+}
+:is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-cursor svg {
+  position: relative;
+  display: block;
+  fill: var(--kip-card-fg);
+  stroke: color-mix(in srgb, black 85%, transparent);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, black 40%, transparent));
+}
+:is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-ring {
+  position: absolute;
+  left: -10px;
+  top: -12px;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  opacity: 0;
+}
+:is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-spark {
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+  opacity: 0;
+}
+:is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  background: var(--accent);
+}
+:is(.pk-sdp-spot, .pk-sdp-mcp) .is-blink .pk-sdp-caret { opacity: 0; }
+:is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-ph { color: var(--text-tertiary); }
+:is(.pk-sdp-spot, .pk-sdp-mcp) .has-text .pk-sdp-ph { display: none; }
+
+/* ---------------------------------------------------------- spotlight-plus */
+@scope (.pk-sdp-spot) {
+  :scope { font-family: var(--font-sans); background: var(--bg-canvas); }
+  .pk-sdp-app { position: absolute; inset: 0; }
+  .pk-sdp-side {
+    position: absolute;
+    inset: 0 auto 0 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 58px;
+    padding-top: 12px;
+    border-right: 1px solid var(--border-hairline);
+    background: var(--bg-sidebar);
+  }
+  .pk-sdp-side img { width: 26px; height: 26px; margin-bottom: 8px; border-radius: 7px; }
+  .pk-sdp-side i {
+    width: 30px;
+    height: 9px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--text-primary) 12%, transparent);
+  }
+  .pk-sdp-side i.is-on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+  .pk-sdp-top {
+    position: absolute;
+    left: 58px;
+    right: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 46px;
+    padding: 0 18px;
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--bg-toolbar);
+    color: var(--text-primary);
+    font-size: 14px;
+  }
+  .pk-sdp-top > i {
+    width: 26px;
+    height: 26px;
+    margin-left: 8px;
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--text-primary) 8%, transparent);
+  }
+  .pk-sdp-search { margin-left: auto; min-width: 170px; justify-content: flex-start; }
+  .pk-sdp-search .kbd { margin-left: auto; }
+  .pk-sdp-main {
+    position: absolute;
+    left: 58px;
+    right: 0;
+    top: 46px;
+    bottom: 0;
+    padding: 18px 26px;
+  }
+  .pk-sdp-kicker { color: var(--text-tertiary); font: 600 9.5px var(--font-mono); letter-spacing: 0.12em; }
+  .pk-sdp-hello {
+    margin: 4px 0 14px;
+    color: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .pk-sdp-tiles { display: flex; gap: 10px; }
+  .pk-sdp-tiles > div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 140px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-sdp-tiles span { color: var(--text-tertiary); font: 600 8.5px var(--font-mono); letter-spacing: 0.1em; }
+  .pk-sdp-tiles b { color: var(--text-primary); font-family: var(--font-display); font-size: 22px; line-height: 1; }
+  .pk-sdp-tiles b.is-red { color: var(--red); }
+  .pk-sdp-due { display: inline-block; width: max-content; transform-origin: 0 70%; }
+  .pk-sdp-card {
+    width: 440px;
+    margin-top: 14px;
+    padding: 10px 12px 6px;
+    border-radius: 12px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-sdp-card-h { margin-bottom: 4px; color: var(--text-secondary); font-size: 12px; font-weight: 700; }
+  .pk-sdp-row {
+    --glow: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--accent) calc(var(--glow) * 14%), transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) calc(var(--glow) * 45%), transparent);
+    color: var(--text-primary);
+    font-size: 12.5px;
+  }
+  .pk-sdp-row i {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: 50%;
+  }
+  .pk-sdp-row span { flex: 1; min-width: 0; white-space: nowrap; }
+  .pk-sdp-row em { font-style: normal; font-size: 10px; }
+  .pk-sdp-row small {
+    width: 72px;
+    white-space: nowrap;
+    color: var(--text-tertiary);
+    font-size: 11px;
+    text-align: right;
+  }
+  .pk-sdp-row small.is-red { color: var(--red); }
+  .pk-sdp-row.is-new { height: 0; opacity: 0; }
+
+  /* Spotlight itself: the real sheet's classes, hung from a fixed line */
+  .pk-sdp-dim { position: absolute; inset: 0; background: color-mix(in srgb, black 40%, transparent); opacity: 0; }
+  .pk-sdp-sheet {
+    position: absolute;
+    left: 80px;
+    top: 64px;
+    width: 560px;
+    opacity: 0;
+  }
+  .spotlight-modal { width: 100%; max-width: none; transform-origin: 50% 0; transition: none; }
+  .spotlight-input-row { border-bottom-color: var(--accent); }
+  .pk-sdp-input { display: flex; align-items: center; white-space: pre; }
+  .pk-sdp-results:not(.has-rows) { padding: 0; }
+  .spotlight-item { transition: none; }
+  .spotlight-item.is-cmd-preview { transition: box-shadow 200ms ease, border-color 200ms ease; }
+  .spotlight-item.is-cmd-preview.pk-sdp-go { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .spotlight-cmd-chips .pill { transition: box-shadow 220ms ease; }
+  .spotlight-cmd-chips .pill.pk-sdp-lit {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 0 14px color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+
+  /* The key being pressed, and the toast */
+  .pk-sdp-keycap { position: absolute; left: 50%; bottom: 30px; opacity: 0; }
+  .pk-sdp-keycap .kbd {
+    display: inline-block;
+    padding: 7px 14px;
+    border-color: var(--border-medium);
+    border-radius: 9px;
+    background: var(--bg-elevated);
+    box-shadow: 0 3px 0 var(--border-strong), var(--shadow-lg);
+    color: var(--text-primary);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .pk-sdp-keycap.is-down .kbd { box-shadow: 0 1px 0 var(--border-strong), var(--shadow-sm); }
+  .pk-sdp-toast {
+    position: absolute;
+    right: 22px;
+    bottom: 20px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-sheet);
+    color: var(--text-primary);
+    font-size: 12.5px;
+    font-weight: 500;
+    opacity: 0;
+  }
+}
+
+/* ---------------------------------------------------------- mcp-connect */
+@scope (.pk-sdp-mcp) {
+  :scope { font-family: var(--font-sans); color: var(--text-primary); }
+  .pk-sdp-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 70% at 0% 0%, color-mix(in srgb, var(--ai) 28%, transparent), transparent 70%),
+      radial-gradient(ellipse 60% 70% at 100% 100%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+      var(--bg-app);
+  }
+  .pk-sdp-spark { background: var(--green); box-shadow: 0 0 8px color-mix(in srgb, var(--green) 60%, transparent); }
+
+  /* The wire */
+  .pk-sdp-wire {
+    position: absolute;
+    inset: 0;
+    width: 720px;
+    height: 450px;
+    overflow: visible;
+  }
+  .pk-sdp-wire path { fill: none; stroke-linecap: round; }
+  .pk-sdp-wire-base { stroke: var(--border-strong); stroke-width: 2; stroke-dasharray: 3 5; }
+  .pk-sdp-wire-live {
+    stroke: var(--ai);
+    stroke-width: 2.5;
+    stroke-dasharray: 100;
+    stroke-dashoffset: 100;
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ai) 60%, transparent));
+  }
+  .pk-sdp-wire-tag {
+    position: absolute;
+    left: 392px;
+    top: 84px;
+    padding: 2px 7px;
+    border: 1px solid color-mix(in srgb, var(--ai) 45%, transparent);
+    border-radius: 99px;
+    background: var(--bg-surface);
+    color: var(--ai);
+    font: 700 9.5px var(--font-mono);
+    letter-spacing: 0.08em;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+  }
+  .pk-sdp-pulse {
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--ai);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ai) 25%, transparent), 0 0 16px var(--ai);
+    opacity: 0;
+  }
+  .pk-sdp-pulse.is-back {
+    background: var(--green);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--green) 25%, transparent), 0 0 16px var(--green);
+  }
+
+  /* A generic AI app */
+  .pk-sdp-ai {
+    position: absolute;
+    left: 20px;
+    top: 28px;
+    display: flex;
+    flex-direction: column;
+    width: 332px;
+    height: 394px;
+    overflow: hidden;
+    border: 1px solid var(--border-medium);
+    border-radius: 14px;
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-lg);
+  }
+  .pk-sdp-ai-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    font-size: 13px;
+  }
+  .pk-sdp-ai-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5px;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px 8px 8px 3px;
+    background: var(--ai);
+  }
+  .pk-sdp-ai-logo i { width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--ai-on); }
+  .pk-sdp-conn {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    padding: 3px 9px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 99px;
+    background: var(--bg-card-subtle);
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .pk-sdp-conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-tertiary); }
+  .pk-sdp-conn em { color: var(--text-tertiary); font-style: normal; font-weight: 500; }
+  .pk-sdp-conn.is-on i { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .pk-sdp-conn.is-on em { color: var(--green); }
+  .pk-sdp-chat {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    overflow: hidden;
+  }
+  .pk-sdp-msg {
+    align-self: flex-end;
+    padding: 8px 12px;
+    border-radius: 14px 14px 4px 14px;
+    background: color-mix(in srgb, var(--ai) 18%, var(--bg-card));
+    font-size: 12.5px;
+    transform-origin: 100% 100%;
+    opacity: 0;
+  }
+  .pk-sdp-call {
+    padding: 8px 10px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    background: var(--bg-card-subtle);
+    opacity: 0;
+    transition: border-color 200ms ease;
+  }
+  .pk-sdp-call.is-busy { border-color: color-mix(in srgb, var(--ai) 50%, transparent); }
+  .pk-sdp-call-h,
+  .pk-sdp-call-args { display: flex; align-items: center; gap: 6px; }
+  .pk-sdp-call-h svg { color: var(--ai); }
+  .pk-sdp-call code,
+  .pk-sdp-tool code { padding: 0; border: 0; background: none; font: 600 11px var(--font-mono); }
+  .pk-sdp-call-state { margin-left: auto; color: var(--ai); font-size: 10.5px; font-weight: 600; }
+  .pk-sdp-call.is-done .pk-sdp-call-state { color: var(--green); }
+  .pk-sdp-call-args { justify-content: space-between; margin-top: 5px; }
+  .pk-sdp-call-args code { color: var(--text-secondary); font-weight: 400; font-size: 10.5px; }
+  .pk-sdp-call-args span {
+    padding: 1px 7px;
+    border-radius: 99px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+  .pk-sdp-answer { font-size: 12.5px; line-height: 1.45; opacity: 0; }
+  .pk-sdp-answer p { min-height: 1.45em; margin: 0; }
+  .pk-sdp-answer ul { margin: 5px 0; padding: 0; list-style: none; }
+  .pk-sdp-answer li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 25px;
+    opacity: 0;
+  }
+  .pk-sdp-answer li em { font-style: normal; font-size: 10px; }
+  .pk-sdp-answer li span { flex: 1; }
+  .pk-sdp-answer li small { color: var(--text-tertiary); font: 500 10.5px var(--font-mono); }
+  .pk-sdp-source {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    color: var(--text-tertiary);
+    font-size: 10.5px;
+    opacity: 0;
+  }
+  .pk-sdp-compose {
+    display: flex;
+    align-items: center;
+    height: 40px;
+    margin: 0 12px 12px;
+    padding: 0 6px 0 12px;
+    border: 1px solid var(--border-medium);
+    border-radius: 12px;
+    background: var(--bg-input);
+    font-size: 12.5px;
+    white-space: pre;
+  }
+  .pk-sdp-compose .pk-sdp-caret { background: var(--ai); }
+  .pk-sdp-send {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--bg-segment);
+    color: var(--text-tertiary);
+  }
+  .pk-sdp-send.is-ready { background: var(--ai); color: var(--ai-on); }
+
+  /* PolyKit's AI Integration & MCP page */
+  .pk-sdp-pk {
+    position: absolute;
+    left: 432px;
+    top: 62px;
+    width: 268px;
+    padding-bottom: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border-medium);
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    box-shadow: var(--shadow-lg);
+    font-size: 12px;
+  }
+  .pk-sdp-pk-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 40px;
+    padding: 0 12px;
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--bg-toolbar);
+    font-size: 12.5px;
+  }
+  .pk-sdp-pk-head img { width: 18px; height: 18px; border-radius: 5px; }
+  .pk-sdp-pk-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 14px 0;
+    color: var(--text-secondary);
+  }
+  .pk-sdp-pk-row.is-stack { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .pk-sdp-pk-row small { color: var(--text-tertiary); font-size: 10px; }
+  .pk-sdp-last { color: var(--text-secondary); transform-origin: 0 50%; }
+  .pk-sdp-last.is-fresh { color: var(--green); }
+  .pk-sdp-switch {
+    position: relative;
+    width: 30px;
+    height: 17px;
+    border-radius: 99px;
+    background: var(--green);
+  }
+  .pk-sdp-switch::after {
+    content: "";
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--green-on);
+  }
+  .pk-sdp-pk-tools { display: flex; flex-direction: column; gap: 3px; margin: 12px 10px 0; }
+  .pk-sdp-pk-tools small {
+    margin: 0 0 2px 4px;
+    color: var(--text-tertiary);
+    font: 600 9px var(--font-mono);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+  .pk-sdp-tool {
+    --glow: 0;
+    padding: 5px 8px;
+    border: 1px solid color-mix(in srgb, var(--ai) calc(var(--glow) * 60%), var(--border-hairline));
+    border-radius: 7px;
+    background: color-mix(in srgb, var(--ai) calc(var(--glow) * 16%), var(--bg-card));
+    box-shadow: 0 0 calc(var(--glow) * 16px) color-mix(in srgb, var(--ai) 45%, transparent);
+  }
+  .pk-sdp-tool code { color: var(--text-secondary); font: 500 10.5px var(--font-mono); }
+  .pk-sdp-tool.is-target code { color: color-mix(in srgb, var(--ai) calc(var(--glow) * 100%), var(--text-secondary)); }
+  .pk-sdp-tool.is-more { border-style: dashed; color: var(--text-tertiary); font-size: 10.5px; }
+}
+
+/* ---------------------------------------------------------- shortcut-rebind
+   The Keyboard Shortcuts sheet, drawn with its own classes (64-shortcuts.css applies through .pk-shortcuts);
+   these rules place it on the stage and add the pointer, the pressed keys and the conflict highlight. */
+@scope (.pk-sdk) {
+  :scope { font-family: var(--font-sans); color: var(--text-primary); }
+  .pk-sdk-world {
+    position: absolute; inset: 0; overflow: hidden;
+    background:
+      radial-gradient(ellipse 60% 55% at 100% 100%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+      radial-gradient(ellipse 55% 60% at 0% 0%, color-mix(in srgb, var(--ai) 16%, transparent), transparent 72%),
+      var(--bg-app);
+  }
+  .pk-sc-sheet.pk-sdk-sheet {
+    /* Left of centre and high, so the player's buttons never sit on its close button and the held keys clear its foot. */
+    position: absolute; left: 50px; top: 4px; gap: 2px; width: 580px; max-height: none; padding: 12px 18px; animation: none;
+  }
+  .pk-sc-title { font-family: var(--font-display); font-size: 16px; }
+  .pk-sc-sub { font-size: 11px; }
+  .pk-sc-title { margin: 0; }
+  .pk-sdk-filter { display: flex; align-items: center; height: 30px; margin: 8px 0 2px; color: var(--text-tertiary); font-size: 12px; }
+  .pk-sdk-sec { padding: 8px 0 3px; color: var(--text-tertiary); font: 600 10px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+  .pk-sdk-list ul { margin: 0 0 2px; }
+  .pk-sc-row { --pulse: 0; padding: 5px 8px; box-shadow: inset 0 0 0 calc(var(--pulse) * 1.5px) var(--accent); }
+  .pk-sc-row.is-owner { background: color-mix(in srgb, var(--accent) calc(var(--pulse) * 10%), transparent); }
+  .pk-sc-name { font-size: 12.5px; }
+  .pk-sc-desc { font-size: 11px; }
+  .pk-sc-binding { --glow: 0; min-height: 28px; box-shadow: 0 0 0 calc(var(--glow) * 3px) var(--accent-soft), 0 0 calc(var(--glow) * 16px) var(--accent); }
+  .pk-sc-binding.is-recording { box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pk-sc-note { padding: 2px 0 1px; font-size: 11.5px; }
+  .pk-sdk-reset { width: 24px; padding: 0; opacity: 0; }
+  .pk-sdk-replace.is-hot { filter: brightness(1.08); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pk-sc-foot { margin-top: 6px; padding-top: 10px; }
+  .pk-sdk-keys { position: absolute; left: 50px; right: 90px; bottom: 3px; display: flex; justify-content: center; gap: 8px; z-index: var(--z-toast); }
+  .pk-sdk-cap {
+    min-width: 42px; padding: 6px 12px; border-bottom-width: 3px; border-radius: 9px; background: var(--bg-elevated);
+    box-shadow: var(--shadow-lg); font-size: 18px; font-weight: 600; text-align: center; opacity: 0;
+  }
+  .pk-sdp-cursor { position: absolute; left: -4px; top: -2px; z-index: var(--z-toast); width: 22px; height: 22px; transform-origin: 4px 2px; will-change: transform; }
+  .pk-sdp-cursor svg {
+    position: relative; display: block; fill: var(--kip-card-fg); stroke: color-mix(in srgb, black 85%, transparent); stroke-width: 1.3;
+    stroke-linejoin: round; filter: drop-shadow(0 2px 3px color-mix(in srgb, black 40%, transparent));
+  }
+  .pk-sdp-ring { position: absolute; left: -10px; top: -12px; width: 28px; height: 28px; border: 2px solid var(--accent); border-radius: 50%; opacity: 0; }
+  .pk-sdp-spark {
+    position: absolute; left: -3.5px; top: -3.5px; width: 7px; height: 7px; border-radius: 2px; background: var(--accent);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent); opacity: 0;
+  }
+}

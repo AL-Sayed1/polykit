@@ -1,0 +1,699 @@
+{
+  "getSiteInfo": {
+    "sitename": "Example University Moodle",
+    "username": "student",
+    "firstname": "Sam",
+    "lastname": "Student",
+    "fullname": "Sam Student",
+    "lang": "en",
+    "userid": 42,
+    "siteurl": "https://moodle.example.edu",
+    "userpictureurl": "",
+    "release": "4.3 (Build: 20231009)",
+    "version": "2023100900",
+    "functions": []
+  },
+  "getCourses": [
+    {
+      "id": 103,
+      "shortname": "EN1001",
+      "fullname": "Academic Writing",
+      "summary": "Essays and reports.",
+      "startdate": 1785315600,
+      "enddate": 1793955600,
+      "progress": 20,
+      "completed": false,
+      "isfavourite": false,
+      "is_active": true,
+      "url": "https://moodle.example.edu/course/view.php?id=103"
+    },
+    {
+      "id": 101,
+      "shortname": "CS2110",
+      "fullname": "Data Structures",
+      "summary": "Lists, trees, graphs.",
+      "startdate": 1785315600,
+      "enddate": 1793955600,
+      "progress": 45,
+      "completed": false,
+      "isfavourite": false,
+      "is_active": true,
+      "url": "https://moodle.example.edu/course/view.php?id=101"
+    },
+    {
+      "id": 102,
+      "shortname": "MA2201",
+      "fullname": "Linear Algebra",
+      "summary": "Vectors and matrices.",
+      "startdate": 1785315600,
+      "enddate": 1793955600,
+      "progress": 60,
+      "completed": false,
+      "isfavourite": false,
+      "is_active": true,
+      "url": "https://moodle.example.edu/course/view.php?id=102"
+    }
+  ],
+  "getEnrolledCoursesOverview": [
+    {
+      "id": 101,
+      "shortname": "CS2110",
+      "fullname": "Data Structures",
+      "startdate": 1785315600,
+      "enddate": 1793955600,
+      "progress": 45,
+      "hasprogress": false,
+      "isfavourite": false,
+      "coursecategory": "Computing",
+      "viewurl": "https://moodle.example.edu/course/view.php?id=101",
+      "courseimage": ""
+    },
+    {
+      "id": 102,
+      "shortname": "MA2201",
+      "fullname": "Linear Algebra",
+      "startdate": 1785315600,
+      "enddate": 1793955600,
+      "progress": 60,
+      "hasprogress": false,
+      "isfavourite": false,
+      "coursecategory": "Mathematics",
+      "viewurl": "https://moodle.example.edu/course/view.php?id=102",
+      "courseimage": ""
+    },
+    {
+      "id": 103,
+      "shortname": "EN1001",
+      "fullname": "Academic Writing",
+      "startdate": 1785315600,
+      "enddate": 1793955600,
+      "progress": 20,
+      "hasprogress": false,
+      "isfavourite": false,
+      "coursecategory": "Languages",
+      "viewurl": "https://moodle.example.edu/course/view.php?id=103",
+      "courseimage": ""
+    }
+  ],
+  "getAssignments": [
+    {
+      "id": 503,
+      "cmid": 9003,
+      "course_id": 103,
+      "course_name": "Academic Writing",
+      "course_shortname": "EN1001",
+      "name": "Essay draft",
+      "intro_html": "<p>1500 words.</p>",
+      "intro_text": "1500 words.",
+      "duedate": 1789549200,
+      "duedate_formatted": "2026-09-16 09:00",
+      "cutoffdate": 0,
+      "allowsubmissionsfromdate": 1788685200,
+      "hours_left": -2136,
+      "is_overdue": true,
+      "nosubmissions": false,
+      "attachments": [],
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9003",
+      "submission_status": {
+        "status": "new",
+        "grading_status": "notgraded",
+        "is_team": false,
+        "can_edit": false,
+        "can_submit": false,
+        "locked": false,
+        "timemodified": 0,
+        "timemodified_formatted": "",
+        "grade": "",
+        "feedback_text": "",
+        "submitted_files": [],
+        "online_text": ""
+      }
+    },
+    {
+      "id": 502,
+      "cmid": 9002,
+      "course_id": 102,
+      "course_name": "Linear Algebra",
+      "course_shortname": "MA2201",
+      "name": "Problem set 4",
+      "intro_html": "<p>Questions 1 to 12.</p>",
+      "intro_text": "Questions 1 to 12.",
+      "duedate": 1789203600,
+      "duedate_formatted": "2026-09-12 09:00",
+      "cutoffdate": 0,
+      "allowsubmissionsfromdate": 1788512400,
+      "hours_left": -2232,
+      "is_overdue": true,
+      "nosubmissions": false,
+      "attachments": [],
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9002",
+      "submission_status": {
+        "status": "new",
+        "grading_status": "notgraded",
+        "is_team": false,
+        "can_edit": false,
+        "can_submit": false,
+        "locked": false,
+        "timemodified": 0,
+        "timemodified_formatted": "",
+        "grade": "",
+        "feedback_text": "",
+        "submitted_files": [],
+        "online_text": ""
+      }
+    },
+    {
+      "id": 501,
+      "cmid": 9001,
+      "course_id": 101,
+      "course_name": "Data Structures",
+      "course_shortname": "CS2110",
+      "name": "Linked list lab",
+      "intro_html": "<p>Implement a doubly linked list.</p>",
+      "intro_text": "Implement a doubly linked list.",
+      "duedate": 1788944400,
+      "duedate_formatted": "2026-09-09 09:00",
+      "cutoffdate": 0,
+      "allowsubmissionsfromdate": 1788339600,
+      "hours_left": -2304,
+      "is_overdue": true,
+      "nosubmissions": false,
+      "attachments": [],
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9001",
+      "submission_status": {
+        "status": "new",
+        "grading_status": "notgraded",
+        "is_team": false,
+        "can_edit": false,
+        "can_submit": false,
+        "locked": false,
+        "timemodified": 0,
+        "timemodified_formatted": "",
+        "grade": "",
+        "feedback_text": "",
+        "submitted_files": [],
+        "online_text": ""
+      }
+    }
+  ],
+  "getSubmissionStatus": {
+    "status": "new",
+    "grading_status": "notgraded",
+    "is_team": false,
+    "can_edit": false,
+    "can_submit": false,
+    "locked": false,
+    "timemodified": 0,
+    "timemodified_formatted": "",
+    "grade": "",
+    "feedback_text": "",
+    "submitted_files": [],
+    "online_text": ""
+  },
+  "getUpcomingEvents": [
+    {
+      "id": 7001,
+      "instance": 501,
+      "name": "Linked list lab is due",
+      "description": "",
+      "modulename": "assign",
+      "eventtype": "due",
+      "course_id": 101,
+      "course_name": "Data Structures",
+      "course_shortname": "CS2110",
+      "timesort": 1788944400,
+      "due_formatted": "2026-09-09 09:00",
+      "hours_left": -2304,
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9001"
+    },
+    {
+      "id": 7002,
+      "instance": 502,
+      "name": "Problem set 4 is due",
+      "description": "",
+      "modulename": "assign",
+      "eventtype": "due",
+      "course_id": 102,
+      "course_name": "Linear Algebra",
+      "course_shortname": "MA2201",
+      "timesort": 1789203600,
+      "due_formatted": "2026-09-12 09:00",
+      "hours_left": -2232,
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9002"
+    },
+    {
+      "id": 7003,
+      "instance": 503,
+      "name": "Essay draft is due",
+      "description": "",
+      "modulename": "assign",
+      "eventtype": "due",
+      "course_id": 103,
+      "course_name": "Academic Writing",
+      "course_shortname": "EN1001",
+      "timesort": 1789549200,
+      "due_formatted": "2026-09-16 09:00",
+      "hours_left": -2136,
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9003"
+    }
+  ],
+  "getCourseContents": [
+    {
+      "id": 1010,
+      "name": "General",
+      "summary": "",
+      "summary_html": "",
+      "modules": [
+        {
+          "id": 10101,
+          "instance": 707,
+          "name": "Announcements",
+          "modname": "forum",
+          "description": "",
+          "description_html": "",
+          "url": "https://moodle.example.edu/mod/forum/view.php?id=10101",
+          "externalurl": "",
+          "urlMeta": null,
+          "uservisible": true,
+          "availabilityinfo": "",
+          "dates": [],
+          "customdata": "",
+          "completion": 0,
+          "completiondata": null,
+          "book_chapters": [],
+          "files": []
+        },
+        {
+          "id": 10102,
+          "instance": 808,
+          "name": "Course outline",
+          "modname": "resource",
+          "description": "",
+          "description_html": "",
+          "url": "https://moodle.example.edu/mod/resource/view.php?id=10102",
+          "externalurl": "",
+          "urlMeta": null,
+          "uservisible": true,
+          "availabilityinfo": "",
+          "dates": [],
+          "customdata": "",
+          "completion": 0,
+          "completiondata": null,
+          "book_chapters": [],
+          "files": [
+            {
+              "type": "file",
+              "filename": "outline.pdf",
+              "filepath": "/",
+              "filesize": 2048,
+              "timemodified": 1786179600,
+              "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/101/mod_resource/content/1/outline.pdf",
+              "mimetype": "application/pdf"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1011,
+      "name": "Week 1",
+      "summary": "Getting started",
+      "summary_html": "<p>Getting started</p>",
+      "modules": [
+        {
+          "id": 10103,
+          "instance": 909,
+          "name": "Week 1 slides",
+          "modname": "resource",
+          "description": "",
+          "description_html": "",
+          "url": "https://moodle.example.edu/mod/resource/view.php?id=10103",
+          "externalurl": "",
+          "urlMeta": null,
+          "uservisible": true,
+          "availabilityinfo": "",
+          "dates": [],
+          "customdata": "",
+          "completion": 0,
+          "completiondata": null,
+          "book_chapters": [],
+          "files": [
+            {
+              "type": "file",
+              "filename": "week1.pdf",
+              "filepath": "/",
+              "filesize": 4096,
+              "timemodified": 1787043600,
+              "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/101/mod_resource/content/1/week1.pdf",
+              "mimetype": "application/pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "getGrades": [],
+  "getGradeOverview": [
+    {
+      "course_id": 101,
+      "course_shortname": "CS2110",
+      "course_name": "Data Structures",
+      "grade": "82.00",
+      "raw_grade": "82",
+      "rank": null
+    },
+    {
+      "course_id": 102,
+      "course_shortname": "MA2201",
+      "course_name": "Linear Algebra",
+      "grade": "74.50",
+      "raw_grade": "74.5",
+      "rank": null
+    },
+    {
+      "course_id": 103,
+      "course_shortname": "EN1001",
+      "course_name": "Academic Writing",
+      "grade": "-",
+      "raw_grade": null,
+      "rank": null
+    }
+  ],
+  "getNotificationsAndMessages": {
+    "unread_notifications_count": 1,
+    "unread_conversations_count": 0,
+    "notifications": [
+      {
+        "id": 801,
+        "subject": "New grade",
+        "text": "Your grade for Problem set 3 is ready.",
+        "smallmessage": "",
+        "timecreated": 1788768000,
+        "date_formatted": "2026-09-07 08:00",
+        "read": false,
+        "contexturl": "https://moodle.example.edu/grade/report/user/index.php?id=102"
+      }
+    ],
+    "conversations": []
+  },
+  "getAnnouncements": [],
+  "getDashboardSummary": {
+    "user": {},
+    "stats": {
+      "active_courses": 3,
+      "total_courses": 3,
+      "due_48h": 0,
+      "due_this_week": 0,
+      "upcoming_unsubmitted": 0,
+      "announcements_count": 0
+    },
+    "next_up": {
+      "id": 7001,
+      "instance": 501,
+      "name": "Linked list lab is due",
+      "description": "",
+      "modulename": "assign",
+      "eventtype": "due",
+      "course_id": 101,
+      "course_name": "Data Structures",
+      "course_shortname": "CS2110",
+      "timesort": 1788944400,
+      "due_formatted": "2026-09-09 09:00",
+      "hours_left": -2304,
+      "url": "https://moodle.example.edu/mod/assign/view.php?id=9001"
+    },
+    "upcoming_assignments": [],
+    "upcoming_events": [
+      {
+        "id": 7001,
+        "instance": 501,
+        "name": "Linked list lab is due",
+        "description": "",
+        "modulename": "assign",
+        "eventtype": "due",
+        "course_id": 101,
+        "course_name": "Data Structures",
+        "course_shortname": "CS2110",
+        "timesort": 1788944400,
+        "due_formatted": "2026-09-09 09:00",
+        "hours_left": -2304,
+        "url": "https://moodle.example.edu/mod/assign/view.php?id=9001"
+      },
+      {
+        "id": 7002,
+        "instance": 502,
+        "name": "Problem set 4 is due",
+        "description": "",
+        "modulename": "assign",
+        "eventtype": "due",
+        "course_id": 102,
+        "course_name": "Linear Algebra",
+        "course_shortname": "MA2201",
+        "timesort": 1789203600,
+        "due_formatted": "2026-09-12 09:00",
+        "hours_left": -2232,
+        "url": "https://moodle.example.edu/mod/assign/view.php?id=9002"
+      },
+      {
+        "id": 7003,
+        "instance": 503,
+        "name": "Essay draft is due",
+        "description": "",
+        "modulename": "assign",
+        "eventtype": "due",
+        "course_id": 103,
+        "course_name": "Academic Writing",
+        "course_shortname": "EN1001",
+        "timesort": 1789549200,
+        "due_formatted": "2026-09-16 09:00",
+        "hours_left": -2136,
+        "url": "https://moodle.example.edu/mod/assign/view.php?id=9003"
+      }
+    ],
+    "recent_announcements": [],
+    "active_courses": [
+      {
+        "id": 103,
+        "shortname": "EN1001",
+        "fullname": "Academic Writing",
+        "summary": "Essays and reports.",
+        "startdate": 1785315600,
+        "enddate": 1793955600,
+        "progress": 20,
+        "completed": false,
+        "isfavourite": false,
+        "is_active": true,
+        "url": "https://moodle.example.edu/course/view.php?id=103"
+      },
+      {
+        "id": 101,
+        "shortname": "CS2110",
+        "fullname": "Data Structures",
+        "summary": "Lists, trees, graphs.",
+        "startdate": 1785315600,
+        "enddate": 1793955600,
+        "progress": 45,
+        "completed": false,
+        "isfavourite": false,
+        "is_active": true,
+        "url": "https://moodle.example.edu/course/view.php?id=101"
+      },
+      {
+        "id": 102,
+        "shortname": "MA2201",
+        "fullname": "Linear Algebra",
+        "summary": "Vectors and matrices.",
+        "startdate": 1785315600,
+        "enddate": 1793955600,
+        "progress": 60,
+        "completed": false,
+        "isfavourite": false,
+        "is_active": true,
+        "url": "https://moodle.example.edu/course/view.php?id=102"
+      }
+    ]
+  },
+  "getQuizzes": [],
+  "getUserBadges": [],
+  "getRecentUpdates": {
+    "since": 1796634164,
+    "checked_at": "2026-12-14T09:02:44.802Z",
+    "updates": []
+  },
+  "getCourseCompletion": {
+    "statuses": [],
+    "byCmid": {}
+  },
+  "getCourseForums": [],
+  "searchMaterials": {
+    "query": "week",
+    "course_code": null,
+    "count": 3,
+    "matches": [
+      {
+        "course_id": 101,
+        "course_shortname": "CS2110",
+        "course_name": "Data Structures",
+        "section": "Week 1",
+        "module_name": "Week 1 slides",
+        "modname": "resource",
+        "url": "https://moodle.example.edu/mod/resource/view.php?id=10103",
+        "files": [
+          {
+            "type": "file",
+            "filename": "week1.pdf",
+            "filepath": "/",
+            "filesize": 4096,
+            "timemodified": 1787043600,
+            "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/101/mod_resource/content/1/week1.pdf",
+            "mimetype": "application/pdf"
+          }
+        ]
+      },
+      {
+        "course_id": 103,
+        "course_shortname": "EN1001",
+        "course_name": "Academic Writing",
+        "section": "Week 1",
+        "module_name": "Week 1 slides",
+        "modname": "resource",
+        "url": "https://moodle.example.edu/mod/resource/view.php?id=10303",
+        "files": [
+          {
+            "type": "file",
+            "filename": "week1.pdf",
+            "filepath": "/",
+            "filesize": 4096,
+            "timemodified": 1787043600,
+            "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/103/mod_resource/content/1/week1.pdf",
+            "mimetype": "application/pdf"
+          }
+        ]
+      },
+      {
+        "course_id": 102,
+        "course_shortname": "MA2201",
+        "course_name": "Linear Algebra",
+        "section": "Week 1",
+        "module_name": "Week 1 slides",
+        "modname": "resource",
+        "url": "https://moodle.example.edu/mod/resource/view.php?id=10203",
+        "files": [
+          {
+            "type": "file",
+            "filename": "week1.pdf",
+            "filepath": "/",
+            "filesize": 4096,
+            "timemodified": 1787043600,
+            "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/102/mod_resource/content/1/week1.pdf",
+            "mimetype": "application/pdf"
+          }
+        ]
+      }
+    ]
+  },
+  "searchFiles": [
+    {
+      "course_id": 103,
+      "course_shortname": "EN1001",
+      "course_name": "Academic Writing",
+      "section": "General",
+      "module_id": 10302,
+      "module_name": "Course outline",
+      "modname": "resource",
+      "source_type": "resource",
+      "filename": "outline.pdf",
+      "filepath": "/",
+      "filesize": 2048,
+      "timemodified": 1786179600,
+      "mimetype": "application/pdf",
+      "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/103/mod_resource/content/1/outline.pdf",
+      "url": "https://moodle.example.edu/mod/resource/view.php?id=10302"
+    },
+    {
+      "course_id": 103,
+      "course_shortname": "EN1001",
+      "course_name": "Academic Writing",
+      "section": "Week 1",
+      "module_id": 10303,
+      "module_name": "Week 1 slides",
+      "modname": "resource",
+      "source_type": "resource",
+      "filename": "week1.pdf",
+      "filepath": "/",
+      "filesize": 4096,
+      "timemodified": 1787043600,
+      "mimetype": "application/pdf",
+      "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/103/mod_resource/content/1/week1.pdf",
+      "url": "https://moodle.example.edu/mod/resource/view.php?id=10303"
+    },
+    {
+      "course_id": 101,
+      "course_shortname": "CS2110",
+      "course_name": "Data Structures",
+      "section": "General",
+      "module_id": 10102,
+      "module_name": "Course outline",
+      "modname": "resource",
+      "source_type": "resource",
+      "filename": "outline.pdf",
+      "filepath": "/",
+      "filesize": 2048,
+      "timemodified": 1786179600,
+      "mimetype": "application/pdf",
+      "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/101/mod_resource/content/1/outline.pdf",
+      "url": "https://moodle.example.edu/mod/resource/view.php?id=10102"
+    },
+    {
+      "course_id": 101,
+      "course_shortname": "CS2110",
+      "course_name": "Data Structures",
+      "section": "Week 1",
+      "module_id": 10103,
+      "module_name": "Week 1 slides",
+      "modname": "resource",
+      "source_type": "resource",
+      "filename": "week1.pdf",
+      "filepath": "/",
+      "filesize": 4096,
+      "timemodified": 1787043600,
+      "mimetype": "application/pdf",
+      "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/101/mod_resource/content/1/week1.pdf",
+      "url": "https://moodle.example.edu/mod/resource/view.php?id=10103"
+    },
+    {
+      "course_id": 102,
+      "course_shortname": "MA2201",
+      "course_name": "Linear Algebra",
+      "section": "General",
+      "module_id": 10202,
+      "module_name": "Course outline",
+      "modname": "resource",
+      "source_type": "resource",
+      "filename": "outline.pdf",
+      "filepath": "/",
+      "filesize": 2048,
+      "timemodified": 1786179600,
+      "mimetype": "application/pdf",
+      "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/102/mod_resource/content/1/outline.pdf",
+      "url": "https://moodle.example.edu/mod/resource/view.php?id=10202"
+    },
+    {
+      "course_id": 102,
+      "course_shortname": "MA2201",
+      "course_name": "Linear Algebra",
+      "section": "Week 1",
+      "module_id": 10203,
+      "module_name": "Week 1 slides",
+      "modname": "resource",
+      "source_type": "resource",
+      "filename": "week1.pdf",
+      "filepath": "/",
+      "filesize": 4096,
+      "timemodified": 1787043600,
+      "mimetype": "application/pdf",
+      "fileurl": "https://moodle.example.edu/webservice/pluginfile.php/102/mod_resource/content/1/week1.pdf",
+      "url": "https://moodle.example.edu/mod/resource/view.php?id=10203"
+    }
+  ]
+}

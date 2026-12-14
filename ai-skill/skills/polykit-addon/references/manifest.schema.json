@@ -1,0 +1,294 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/AL-Sayed1/polykit/ai-skill/skills/polykit-addon/references/manifest.schema.json",
+  "title": "PolyKit addon manifest (addon.json)",
+  "description": "PolyKit 3.0.0. Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "name",
+    "version"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,39}$",
+      "description": "2 to 40 lower-case letters, digits or dashes, starting with a letter. Never change it after people install the addon: it is the folder name, the settings key and the prefix of your ids."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60,
+      "description": "Shown in Settings → Addons."
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
+      "description": "Like 1.0.0. Raise it for every release."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 300
+    },
+    "author": {
+      "type": "string",
+      "maxLength": 100
+    },
+    "homepage": {
+      "type": "string",
+      "pattern": "^[hH][tT][tT][pP][sS]://",
+      "description": "https:// only (anything else is dropped)."
+    },
+    "polykit": {
+      "type": "string",
+      "pattern": "^(?:>=\\s*)?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
+      "description": "The oldest PolyKit that runs the addon, like \">=3.0.0\". Older PolyKit versions refuse to install it."
+    },
+    "main": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+      "description": "Node.js module run in PolyKit's main process: exports.activate = async (api) => {…}. references/api-main.md"
+    },
+    "mcp": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+      "description": "Module that adds AI tools to PolyKit's MCP server: exports.register = (opts) => {…}. references/api-mcp.md"
+    },
+    "renderer": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scripts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+            "description": "A path inside the addon folder, with forward slashes."
+          },
+          "description": "Classic scripts loaded in order into the PolyKit window."
+        },
+        "styles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
+            "description": "A path inside the addon folder, with forward slashes."
+          },
+          "description": "Stylesheets for the PolyKit window."
+        }
+      },
+      "description": "App scripts call PolyKitAddons.register(id, async (api) => {…}). references/api-app.md"
+    },
+    "windows": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Scripts for Kip's own windows. Most addons need none. references/api-window.md",
+      "properties": {
+        "kipPet": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scripts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+                "description": "A path inside the addon folder, with forward slashes."
+              },
+              "description": "Classic scripts loaded in order into the desktop Kip window."
+            },
+            "styles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
+                "description": "A path inside the addon folder, with forward slashes."
+              },
+              "description": "Stylesheets for the desktop Kip window."
+            }
+          }
+        },
+        "kipPanel": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scripts": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+                "description": "A path inside the addon folder, with forward slashes."
+              },
+              "description": "Classic scripts loaded in order into the Kip panel."
+            },
+            "styles": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
+                "description": "A path inside the addon folder, with forward slashes."
+              },
+              "description": "Stylesheets for the Kip panel."
+            }
+          }
+        }
+      }
+    },
+    "shortcuts": {
+      "type": "array",
+      "maxItems": 30,
+      "description": "Keyboard shortcuts. They appear in Settings → Shortcuts and Help, can be changed, and never share keys with another action. references/shortcuts.md",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "label"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,39}$",
+            "description": "Used in api.shortcuts.on(name, fn)."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "keys": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
+                "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "win": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
+                    "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
+                  },
+                  "mac": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
+                    "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
+                  }
+                },
+                "description": "Different keys per platform. \"win\" is also used on Linux."
+              }
+            ]
+          },
+          "view": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$",
+            "description": "A view id to open. Without it, handle the shortcut with api.shortcuts.on."
+          },
+          "after": {
+            "type": "string",
+            "enum": [
+              "nav.spotlight",
+              "view.dashboard",
+              "view.tasks",
+              "view.calendar",
+              "view.moodle",
+              "view.study",
+              "view.ide",
+              "view.settings",
+              "view.help",
+              "nav.prevTab",
+              "nav.nextTab",
+              "nav.sidebar",
+              "nav.zoomIn",
+              "nav.zoomOut",
+              "nav.zoomReset",
+              "study.dailyReview",
+              "study.fullscreen",
+              "study.pomodoro",
+              "notebook.quickCapture",
+              "general.newTask",
+              "general.sync",
+              "general.refresh",
+              "general.theme",
+              "kip.toggle",
+              "kip.menu",
+              "kip.tuck"
+            ],
+            "description": "With view: where the shortcut sits among the \"Open …\" ones."
+          }
+        }
+      }
+    },
+    "shortcutDefaults": {
+      "type": "object",
+      "description": "New default keys for built-in shortcuts (the person's own choices still win).",
+      "propertyNames": {
+        "enum": [
+          "nav.spotlight",
+          "view.dashboard",
+          "view.tasks",
+          "view.calendar",
+          "view.moodle",
+          "view.study",
+          "view.ide",
+          "view.settings",
+          "view.help",
+          "nav.prevTab",
+          "nav.nextTab",
+          "nav.sidebar",
+          "nav.zoomIn",
+          "nav.zoomOut",
+          "nav.zoomReset",
+          "study.dailyReview",
+          "study.fullscreen",
+          "study.pomodoro",
+          "notebook.quickCapture",
+          "general.newTask",
+          "general.sync",
+          "general.refresh",
+          "general.theme",
+          "kip.toggle",
+          "kip.menu",
+          "kip.tuck"
+        ]
+      },
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
+            "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "win": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
+                "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
+              },
+              "mac": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
+                "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
+              }
+            },
+            "description": "Different keys per platform. \"win\" is also used on Linux."
+          }
+        ]
+      }
+    }
+  }
+}

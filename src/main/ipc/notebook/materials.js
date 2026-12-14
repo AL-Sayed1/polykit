@@ -1,0 +1,124 @@
+'use strict';
+
+// Linked course materials of a page or journal day. The renderer names an entry by its key; the file
+// always comes from the stored list, and every path is confined before it is opened or served.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { createFileConfinement } = require('../../fileConfinement');
+const noteMaterials = require('../../../shared/noteMaterials');
+const { check, reply, createNotify } = require('./common');
+
+const ATTACH_EXTS = ['pdf', 'pptx', 'docx', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
+
+const targetOf = (value) => {
+  if (value && value.date !== undefined) return { date: check.date(value.date) };
+  return { pageId: check.id(value?.pageId, 'pageId') };
+};
+const idOf = (target) => target.pageId || target.date;
+
+/** Where each linked material is on this computer. */
+function createMaterialFiles({ notebookStore, offlineVault, downloadManager, moodleClient }) {
+  /** The local file of an entry, downloading a course file that is not on this computer yet. */
+  async function localFile(entry) {
+    if (entry.kind === 'attachment') {
+      const file = notebookStore.attachmentPath(entry.ref.slice('assets/'.length));
+      if (!file) throw new Error('This file is no longer in your notes folder.');
+      return file;
+    }
+    // The download adds the Moodle token, so it may only go to the connected Moodle site.
+    if (new URL(entry.fileurl).origin !== new URL(moodleClient.baseUrl).origin) {
+      throw new Error('This link is not on your Moodle site.');
+    }
+    const request = { fileurl: entry.fileurl, filename: entry.name, courseId: entry.courseId || null, timemodified: entry.timemodified || 0 };
+    const hit = offlineVault.findLocalFile(request);
+    return hit?.localPath || (await downloadManager.fetchToCache(moodleClient, request)).localPath;
+  }
+
+  return { localFile };
+}
+
+function register(ctx) {
+  const { app, ipcMain, dialog, shell, notebookStore, getMainWindow } = ctx;
+  const { localFile } = createMaterialFiles(ctx);
+  const confinement = createFileConfinement(ctx);
+  const notify = createNotify(ctx);
+
+  const describe = (list) => list.map((m) => ({ ...m, key: noteMaterials.keyOf(m), previewable: noteMaterials.canPreview(m) }));
+  const changed = (target, list) => {
+    notify({ kind: 'materials', id: idOf(target) });
+    return { materials: describe(list) };
+  };
+
+  ipcMain.handle('notebook:materials', reply(({ target }) => ({ materials: describe(notebookStore.materials(targetOf(target))) })));
+
+  ipcMain.handle('notebook:linkMaterial', reply(({ target, add, remove }) => {
+    const where = targetOf(target);
+    if (remove !== undefined) return changed(where, notebookStore.removeMaterial(where, check.text(remove, 'remove', 2100)));
+    if (!Array.isArray(add) || !add.length || add.length > noteMaterials.MAX_MATERIALS) throw new Error('Invalid add');
+    if (add.some((m) => m?.kind !== 'moodle')) throw new Error('Only Moodle files are linked this way');
+    return changed(where, notebookStore.addMaterials(where, add));
+  }));
+
+  ipcMain.handle('notebook:attachMaterial', async (_event, payload) => {
+    try {
+      const where = targetOf(payload?.target);
+      const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
+        title: 'Attach course materials',
+        properties: ['openFile', 'multiSelections'],
+        filters: [{ name: 'Documents and images', extensions: ATTACH_EXTS }],
+      });
+      if (canceled || !filePaths?.length) return { success: false, canceled: true };
+      const entries = filePaths.slice(0, 20).map((filePath) => {
+        const saved = notebookStore.attach({ filePath });
+        return { kind: 'attachment', ref: saved.ref, name: path.basename(filePath) };
+      });
+      return { success: true, ...changed(where, notebookStore.addMaterials(where, entries)) };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  });
+
+  /** A copy under its real name, so another app never edits the content-addressed original. */
+  function namedCopy(source, name) {
+    const ext = path.extname(source);
+    const base = path.basename(name, path.extname(name)).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 100) || 'document';
+    const dir = path.join(app.getPath('userData'), 'preview_cache', crypto.createHash('sha1').update(source).digest('hex').slice(0, 12));
+    fs.mkdirSync(dir, { recursive: true });
+    const copy = path.join(dir, `${base}${ext}`);
+    if (!fs.existsSync(copy)) fs.copyFileSync(source, copy);
+    return copy;
+  }
+
+  ipcMain.handle('notebook:openMaterial', async (_event, payload) => {
+    try {
+      const where = targetOf(payload?.target);
+      const entry = notebookStore.materials(where).find((m) => noteMaterials.keyOf(m) === payload?.key);
+      if (!entry) throw new Error('That material is no longer linked.');
+      let file = await localFile(entry);
+      if (!confinement.isPathInsideAllowedRoots(file)) throw new Error('Access denied: file is outside PolyKit folders.');
+      if (entry.kind === 'attachment') file = namedCopy(file, entry.name);
+      if (payload.mode === 'external') {
+        if (noteMaterials.isRunnable(file)) shell.showItemInFolder(file);
+        else {
+          const problem = await shell.openPath(file);
+          if (problem) throw new Error(problem);
+        }
+        return { success: true };
+      }
+      return {
+        success: true,
+        localPath: file,
+        previewUrl: confinement.toAssetUrl(file),
+        filename: entry.name,
+        ext: path.extname(file).toLowerCase(),
+        mimetype: entry.mimetype || '',
+        size: fs.statSync(file).size,
+      };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  });
+}
+
+module.exports = { register, createMaterialFiles };

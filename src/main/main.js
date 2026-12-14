@@ -1,0 +1,707 @@
+const path = require('path');
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Notification,
+  dialog,
+  shell,
+  Tray,
+  Menu,
+  nativeImage,
+  nativeTheme,
+  session,
+  protocol,
+  screen,
+  desktopCapturer,
+  clipboard,
+  globalShortcut,
+  powerMonitor,
+  net,
+} = require('electron');
+
+if (process.env.POLYKIT_DATA_DIR && app && typeof app.setPath === 'function') {
+  try {
+    app.setPath('userData', process.env.POLYKIT_DATA_DIR);
+  } catch {
+    // ignore userData path override errors in restricted environments
+  }
+}
+
+const shouldEnforceSingleInstance =
+  Boolean(app && typeof app.requestSingleInstanceLock === 'function') &&
+  process.env.POLYKIT_SMOKE_MODE !== '1';
+const gotSingleInstanceLock = shouldEnforceSingleInstance ? app.requestSingleInstanceLock() : true;
+if (!gotSingleInstanceLock) {
+  if (app && typeof app.quit === 'function') app.quit();
+  module.exports = { gotSingleInstanceLock: false };
+  return;
+}
+
+const { DeadlineNotifier } = require('../services/notifier');
+const { createTopbarManager } = require('./topbar');
+const { createGlobalShortcutManager } = require('./globalShortcuts');
+const { createShortcutService } = require('./shortcutService');
+const { createShortcutRouter } = require('./shortcutRouter');
+const { registerAllIpc } = require('./ipc');
+const { installNavigationGuards, installRendererDiagnostics } = require('./window');
+const { pathToFileURL } = require('url');
+const { APP_ID } = require('../services/osIntegration');
+const { createMainContext } = require('./context');
+const { createCampusData } = require('./campusData');
+const { createAddonHost } = require('./addonHost');
+const { createEmbeddedMcp, buildMcpRemoteJson, buildUnifiedAgentPrompt, getIdeConfigPaths } = require('./mcpEmbedded');
+const { createNotifications } = require('./notifications');
+const { createTray, shouldMinimizeToTrayOnClose, quitKeepsRunning, quitToMenuBar } = require('./tray');
+const { createAppSettings, normalizeTheme, redactSecret } = require('./appSettings');
+const { createVaultSync } = require('./vaultSync');
+const { installFrameGuards } = require('./frameGuards');
+const { createEmbedChecker } = require('../services/embedCheck');
+const { handleWidgetProtocol } = require('./widgetProtocol');
+const { registerAppSchemes, handleAssetProtocol } = require('./assetProtocol');
+const { createFileConfinement } = require('./fileConfinement');
+const { createDashboardWatch } = require('./dashboardWatch');
+const { createMcpActivityWatch } = require('./mcpActivityWatch');
+const { createNotify } = require('./ipc/notebook/common');
+const { createKipPet } = require('./kipPet');
+const { createKipPanel } = require('./kipPanel');
+const { createColorPicker } = require('./colorPicker');
+const { createUpdateManager } = require('./updates');
+
+registerAppSchemes(protocol);
+
+// Service singletons and the main-window reference live in context.js; lifecycle helpers live in sibling modules.
+const ctx = createMainContext({ app });
+const {
+  ROOT_DIR,
+  store,
+  todoStore,
+  studyDeckStore,
+  offlineVault,
+  downloadManager,
+  moodleClient,
+  log,
+  getMainWindow,
+  setMainWindow,
+} = ctx;
+
+const notifyNotebookChanged = createNotify({ getMainWindow });
+const notifyDashboardChanged = (payload) => {
+  const win = getMainWindow();
+  if (win && !win.isDestroyed?.() && win.webContents) win.webContents.send('dashboard:changed', payload);
+};
+const dashboardWatch = createDashboardWatch({ dataDir: store.getUserDataDir(), notify: notifyDashboardChanged, log });
+// Desktop Kip tells the user what an MCP tool just did (from the embedded server or a stdio process).
+const mcpActivityWatch = createMcpActivityWatch({
+  dataDir: store.getUserDataDir(),
+  log,
+  onActivity: ({ text, open, opens, refs, more }) => {
+    const win = getMainWindow();
+    // A stdio process has no other way to say the decks or a note changed.
+    if (opens.includes('study') && win && !win.isDestroyed?.()) win.webContents?.send('study:changed', { action: 'mcp' });
+    for (const id of refs) notifyNotebookChanged({ kind: 'content', id });
+    if (win && !win.isDestroyed?.()) win.webContents?.send('mcp:activity'); // the AI Integration feed rereads
+    kipPet.say(more ? `${text} Plus ${more} more change${more === 1 ? '' : 's'}.` : text, open ? { kind: open } : null, { title: 'PolyKit' });
+  },
+});
+
+let topbarManager = null;
+let isQuitting = false;
+let ipcRegistered = false;
+
+const campusData = createCampusData({ store });
+
+// Addons: unpack staged installs and removals before anything else reads them (src/main/addonHost.js).
+const addonHost = createAddonHost({
+  store,
+  appVersion: app?.getVersion?.() || require('../../package.json').version,
+  electron: { app, BrowserWindow, session, shell, Notification, dialog },
+  moodleClient,
+  downloadManager,
+  campusData,
+  notify: (title, body) => showNativeNotification?.(title, body),
+  getMainWindow,
+  onMenuChanged: () => topbarManager?.refreshMenu?.(),
+  relaunch: () => {
+    isQuitting = true;
+    app.relaunch();
+    app.quit();
+  },
+  log,
+});
+addonHost.applyPending();
+let stopAddonDevWatch = () => {};
+addonHost.loadAll();
+
+// Update checks against this app's GitHub releases (src/main/updates.js).
+const updates = createUpdateManager({
+  app,
+  shell,
+  store,
+  log,
+  notify: (title, body) => showNativeNotification?.(title, body),
+  getMainWindow,
+  quitForUpdate: ({ relaunch, execPath } = {}) => {
+    isQuitting = true;
+    if (relaunch) app.relaunch(execPath ? { execPath, args: process.argv.slice(1) } : undefined);
+    app.quit();
+  },
+});
+addonHost.setUpdates?.(updates);
+
+const mcp = createEmbeddedMcp({
+  app,
+  rootDir: ROOT_DIR,
+  store,
+  moodleClient,
+  offlineVault,
+  downloadManager,
+  studyDeckStore,
+  readCampusSnapshot: campusData.readSnapshot,
+  addonMcpModules: () => addonHost.mcpModules(),
+  // Embedded MCP shares the desktop StudyDeckStore; tell the renderer when an MCP tool changed it.
+  onStudyChanged: (payload) => {
+    const win = getMainWindow();
+    if (win && !win.isDestroyed?.() && win.webContents) win.webContents.send('study:changed', payload);
+  },
+  dashboardWidgetStore: ctx.dashboardWidgetStore,
+  onDashboardChanged: notifyDashboardChanged,
+  notebookStore: ctx.notebookStore,
+  notebookCardSync: ctx.notebookCardSync,
+  onNotebookChanged: notifyNotebookChanged,
+});
+const { mcpRuntime, stopEmbeddedMcpServer, syncEmbeddedMcpServer, resolveMcpScriptPath } = mcp;
+
+const { showNativeNotification, showNativeNotificationAsync } = createNotifications({
+  Notification,
+  nativeImage,
+  rootDir: ROOT_DIR,
+  focusMainWindow: () => focusMainWindow(),
+});
+
+const { applyNativeTheme, applyAutostartSetting, getSafeSettings } = createAppSettings({
+  app,
+  nativeTheme,
+  store,
+  rootDir: ROOT_DIR,
+  readCampusSnapshot: campusData.readSnapshot,
+});
+
+const { runVaultSyncAll, startAutoSync: startVaultAutoSync, stopAutoSync: stopVaultAutoSync } = createVaultSync({
+  moodleClient,
+  offlineVault,
+  downloadManager,
+  getMainWindow,
+});
+
+const notifier = new DeadlineNotifier(moodleClient, {
+  statePath: store.getNotifiedPath(),
+  notifyFn: showNativeNotification,
+  todoStore,
+  getCampusSnapshot: campusData.readAlertSnapshot,
+  desktopMode: true,
+});
+
+function focusMainWindow() {
+  app?.dock?.show?.(); // gone after quitting to the menu bar
+  let win = getMainWindow();
+  if (!win || win.isDestroyed?.()) {
+    createWindow();
+    win = getMainWindow();
+  }
+  if (win) {
+    if (typeof win.isMinimized === 'function' && win.isMinimized()) {
+      win.restore();
+    }
+    if (typeof win.setSkipTaskbar === 'function') {
+      win.setSkipTaskbar(false);
+    }
+    if (typeof win.show === 'function') win.show();
+    if (typeof win.moveTop === 'function') win.moveTop();
+    if (typeof win.focus === 'function') win.focus();
+  }
+}
+
+// Desktop Kip (B6): his own always-on-top window; the main renderer stays the source of truth.
+const colorPicker = createColorPicker({
+  BrowserWindow,
+  screen,
+  desktopCapturer,
+  clipboard,
+  globalShortcut,
+  rootDir: ROOT_DIR,
+  preloadPath: path.join(__dirname, 'preload.js'),
+  installNavigationGuards,
+  shell,
+  log,
+});
+// Desktop Kip's panel (Spotlight, quick task and note, Pomodoro setup, capture) beside him on the desktop.
+const kipPanel = createKipPanel({
+  BrowserWindow,
+  screen,
+  getMainWindow,
+  focusMainWindow: () => focusMainWindow(),
+  getKip: () => kipPet.getState(),
+  onMode: (mode) => kipPet.setPanel(mode),
+  // The panel knows only light and dark, so "system" is resolved here.
+  getTheme: () => {
+    const theme = store.loadConfig().theme;
+    if (theme !== 'system') return theme;
+    return nativeTheme?.shouldUseDarkColors === false ? 'light' : 'dark';
+  },
+  rootDir: ROOT_DIR,
+  preloadPath: path.join(__dirname, 'preload.js'),
+  installNavigationGuards,
+  shell,
+  log,
+});
+const kipPet = createKipPet({
+  panel: kipPanel,
+  pickColor: () => colorPicker.start(),
+  onPoppedChange: () => {
+    refreshWindowsTray?.();
+    topbarManager?.refreshMenu?.();
+  },
+  BrowserWindow,
+  screen,
+  getMainWindow,
+  focusMainWindow: () => focusMainWindow(),
+  companionStore: ctx.companionStore,
+  rootDir: ROOT_DIR,
+  preloadPath: path.join(__dirname, 'preload.js'),
+  installNavigationGuards,
+  shell,
+  log,
+});
+
+// A window that was just recreated is not listening until it has loaded.
+function withMainContents(deliver) {
+  const contents = getMainWindow()?.webContents;
+  if (typeof contents?.send !== 'function') return;
+  if (contents.isLoading?.()) contents.once('did-finish-load', () => setTimeout(() => deliver(contents), 800));
+  else deliver(contents);
+}
+
+// An action chosen from a global key or the macOS menu.
+const runShortcut = createShortcutRouter({
+  kipPet,
+  kipPanel,
+  getMainWindow,
+  focusMainWindow: () => focusMainWindow(),
+  withMainContents,
+});
+
+function handleTopbarAction(action, payload) {
+  if (action === 'runShortcut') {
+    runShortcut(payload);
+    return;
+  }
+  if (action === 'kipMenu') {
+    kipPet.openMenu();
+    return;
+  }
+  if (action === 'tuckKip') {
+    kipPet.tuck();
+    return;
+  }
+  if (action === 'toggleKip') {
+    kipPet.toggle();
+    return;
+  }
+  if (action === 'toggleGlobalShortcutsPaused') {
+    shortcutService.setGlobalPaused(!shortcutService.state().globalPaused);
+    return;
+  }
+  if (action === 'quit') {
+    isQuitting = true;
+    return;
+  }
+  if (action === 'openApp') {
+    focusMainWindow();
+    return;
+  }
+  if (action === 'navigate') {
+    focusMainWindow();
+    withMainContents((wc) => wc.send('topbar:navigate', payload));
+    return;
+  }
+  if (action === 'refreshPortals') {
+    focusMainWindow();
+    withMainContents((wc) => wc.send('topbar:refresh'));
+    return;
+  }
+  if (action === 'openPomodoro') {
+    focusMainWindow();
+    withMainContents((wc) => wc.send('topbar:pomodoro'));
+    return;
+  }
+  if (action === 'openExternalLink') {
+    if (typeof payload === 'string' && /^https:\/\//i.test(payload)) shell.openExternal(payload);
+  }
+}
+
+const { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray } = createTray({
+  app,
+  Tray,
+  Menu,
+  nativeImage,
+  rootDir: ROOT_DIR,
+  focusMainWindow: () => focusMainWindow(),
+  handleTopbarAction: (action, payload) => handleTopbarAction(action, payload),
+  markQuitting: () => {
+    isQuitting = true;
+  },
+  isKipOut: () => kipPet.getState().popped,
+  isGlobalShortcutsPaused: () => Boolean(shortcutService?.state?.().globalPaused),
+});
+
+const shortcutService = createShortcutService({
+  store,
+  manager: createGlobalShortcutManager({ globalShortcut, run: (id) => runShortcut(id), log }),
+  onChange: (state) => {
+    topbarManager?.refreshMenu?.();
+    refreshWindowsTray?.();
+    withMainContents((contents) => contents.send('shortcuts:changed', state));
+  },
+  onRecording: (on) => topbarManager?.setRecording?.(on),
+});
+
+function ensureTopbarManager() {
+  if (topbarManager) return topbarManager;
+  const cfg = store.loadConfig();
+  const iconPath = path.join(ROOT_DIR, 'assets', 'trayTemplate.png');
+  topbarManager = createTopbarManager({
+    app,
+    Tray,
+    Menu,
+    nativeImage,
+    iconPath,
+    enabled: cfg.topbar?.enabled !== false,
+    onAction: handleTopbarAction,
+    getBindings: () => shortcutService.bindings(),
+    isKipOut: () => kipPet.getState().popped,
+    isGlobalShortcutsPaused: () => Boolean(shortcutService?.state?.().globalPaused),
+    getAddonMenuItems: () => addonHost.menuItems(),
+  });
+  return topbarManager;
+}
+
+function createWindow() {
+  const isMac = process.platform === 'darwin';
+  const cfg = store.loadConfig();
+  const theme = applyNativeTheme(cfg.theme);
+
+  setMainWindow(new BrowserWindow({
+    width: 1320,
+    height: 860,
+    minWidth: 780,
+    minHeight: 620,
+    title: 'PolyKit',
+    ...(process.platform === 'linux' ? { icon: path.join(ROOT_DIR, 'assets', 'icon.png') } : {}),
+    backgroundColor: isMac
+      ? '#00000000'
+      : theme === 'light' || (theme === 'system' && !nativeTheme?.shouldUseDarkColors)
+      ? '#F6F2EB'
+      : '#141210',
+    ...(isMac
+      ? {
+          titleBarStyle: 'hiddenInset',
+          trafficLightPosition: { x: 16, y: 18 },
+          vibrancy: 'under-window',
+          visualEffectState: 'followWindow',
+        }
+      : {
+          frame: false,
+        }),
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: false,
+    },
+  }));
+
+  const appIndexPath = path.join(__dirname, '..', 'renderer', 'index.html');
+  installNavigationGuards(getMainWindow(), { appIndexUrl: pathToFileURL(appIndexPath).href, shell, log });
+  installRendererDiagnostics(getMainWindow(), { log });
+  const mainContents = getMainWindow().webContents;
+  mainContents.setWebRTCIPHandlingPolicy?.('disable_non_proxied_udp'); // PolyKit uses no WebRTC
+  installFrameGuards({
+    webContents: mainContents,
+    session: session?.defaultSession,
+    getWebContentsId: () => mainContents.id,
+    getApprovedOrigins: () => store.loadConfig().dashboard?.iframe_origins || [],
+    onFrameRefused: (url) => {
+      if (!mainContents.isDestroyed?.()) mainContents.send('dashboard:frameRefused', { url });
+    },
+    log,
+  });
+  getMainWindow().loadFile(appIndexPath);
+
+  getMainWindow().on('enter-full-screen', () => {
+    getMainWindow()?.webContents?.send('window:fullscreenChanged', true);
+  });
+  getMainWindow().on('leave-full-screen', () => {
+    getMainWindow()?.webContents?.send('window:fullscreenChanged', false);
+  });
+  getMainWindow().webContents.on('zoom-changed', (_, direction) => {
+    const cur = getMainWindow()?.webContents?.getZoomFactor?.() ?? 1;
+    const delta = direction === 'in' ? 0.1 : -0.1;
+    const next = Math.round(Math.max(0.7, Math.min(1.5, cur + delta)) * 100) / 100;
+    getMainWindow()?.webContents?.setZoomFactor(next);
+    getMainWindow()?.webContents?.send('window:zoomChanged', next);
+  });
+
+  getMainWindow().on('close', (e) => {
+    if (isQuitting || process.env.POLYKIT_SMOKE_MODE === '1') return;
+    const cfg = store.loadConfig();
+    if (shouldMinimizeToTrayOnClose(cfg, process.platform)) {
+      e?.preventDefault?.();
+      ensureWindowsTray();
+      const win = getMainWindow();
+      let hideAfterFullScreen = false;
+      try {
+        if (win?.isFullScreen?.()) {
+          // macOS leaves a black Space behind if the window is hidden before the full-screen exit finishes.
+          hideAfterFullScreen = process.platform === 'darwin';
+          if (hideAfterFullScreen) win.once('leave-full-screen', () => win.hide());
+          win.setFullScreen(false);
+        }
+      } catch {}
+      if (!isQuitting && !hideAfterFullScreen) win?.hide?.();
+      if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
+        syncEmbeddedMcpServer().catch(() => {});
+      }
+      if (cfg.notifier?.enabled !== false && !notifier.timer && !notifier._initTimer && process.env.POLYKIT_SMOKE_MODE !== '1') {
+        notifier.start();
+      }
+    }
+  });
+
+  getMainWindow().on('closed', () => {
+    setMainWindow(null);
+    kipPet.mainClosed(); // Kip keeps his saved spot and returns on the next launch
+  });
+
+  return getMainWindow();
+}
+
+// ============================================================================
+// IPC Handlers
+// ============================================================================
+function registerIpc() {
+  if (ipcRegistered) return;
+  ipcRegistered = true;
+  registerAllIpc({
+    ipcMain,
+    BrowserWindow,
+    Menu,
+    Notification,
+    ROOT_DIR,
+    Tray,
+    app,
+    applyAutostartSetting,
+    applyNativeTheme,
+    addonHost,
+    campusData,
+    buildMcpRemoteJson,
+    buildUnifiedAgentPrompt,
+    destroyWindowsTray,
+    dialog,
+    downloadManager,
+    ensureTopbarManager,
+    ensureWindowsTray,
+    getIdeConfigPaths,
+    getSafeSettings,
+    mcpRuntime,
+    moodleClient,
+    normalizeTheme,
+    notifier,
+    offlineVault,
+    redactSecret,
+    resolveMcpScriptPath,
+    runVaultSyncAll,
+    session,
+    shell,
+    showNativeNotification,
+    showNativeNotificationAsync,
+    store,
+    studyDeckStore,
+    codeRunner: ctx.codeRunner,
+    companionStore: ctx.companionStore,
+    kipPet,
+    kipPanel,
+    shortcutService,
+    colorPicker,
+    updates,
+    dashboardLayoutStore: ctx.dashboardLayoutStore,
+    dashboardWidgetStore: ctx.dashboardWidgetStore,
+    dashboardNoteStore: ctx.dashboardNoteStore,
+    notebookStore: ctx.notebookStore,
+    notebookCardSync: ctx.notebookCardSync,
+    widgetFetcher: ctx.widgetFetcher,
+    checkEmbed: createEmbedChecker({ fetch: (url, options) => net.fetch(url, options) }),
+    syncEmbeddedMcpServer,
+    todoStore,
+    log,
+    onHandlerError: (channel, err) => log.error('ipc', channel, err),
+    getMainWindow,
+    getTopbarManager: () => topbarManager,
+  });
+}
+
+if (app && typeof app.setAppUserModelId === 'function') {
+  app.setAppUserModelId(APP_ID);
+}
+
+if (app && typeof app.whenReady === 'function') {
+  app.whenReady().then(async () => {
+    // Provide Moodle Referer on embedded Vimeo/YouTube player requests from local file:// SPA
+    if (session?.defaultSession?.webRequest?.onBeforeSendHeaders) {
+      try {
+        session.defaultSession.webRequest.onBeforeSendHeaders(
+          {
+            urls: [
+              'https://player.vimeo.com/*',
+              'https://www.youtube-nocookie.com/embed/*',
+              'https://www.youtube.com/embed/*',
+            ],
+          },
+          (details, callback) => {
+            const headers = { ...(details.requestHeaders || {}) };
+            if (!headers.Referer && !headers.referer) {
+              const base = String(moodleClient.baseUrl || '').replace(/\/+$/, '');
+              if (/^https?:\/\//i.test(base)) headers.Referer = `${base}/`;
+            }
+            callback({ requestHeaders: headers });
+          }
+        );
+      } catch {
+        // non-fatal
+      }
+    }
+    registerIpc();
+    handleWidgetProtocol({ protocol, widgetStore: ctx.dashboardWidgetStore, rootDir: ROOT_DIR });
+    handleAssetProtocol({ protocol, confinement: createFileConfinement({ app, offlineVault, downloadManager, notebookStore: ctx.notebookStore }) });
+    addonHost.handleProtocol(protocol);
+    // A slow addon must not hold the window back for long.
+    await Promise.race([addonHost.activateAll(), new Promise((resolve) => setTimeout(resolve, 8000))]).catch((err) =>
+      log.error('addons', 'activate', err)
+    );
+    stopAddonDevWatch = addonHost.watchDev();
+    try {
+      const purgedNotes = ctx.notebookStore.purgeTrash();
+      if (purgedNotes?.pageIds?.length) {
+        ctx.studyDeckStore?.dropArchivedNotebookCards?.(purgedNotes.pageIds);
+      }
+      const purgedDecks = ctx.studyDeckStore?.purgeDeckTrash?.();
+      if (purgedDecks?.deletedIds?.length) {
+        ctx.notebookStore?.unlinkDeckIds?.(purgedDecks.deletedIds);
+        ctx.todoStore?.pruneLinkedDeckIds?.(purgedDecks.deletedIds);
+      }
+    } catch (err) {
+      log.error('notes', 'trash purge failed', err);
+    }
+    if (process.env.POLYKIT_SMOKE_MODE !== '1') for (const watch of [dashboardWatch, mcpActivityWatch]) watch.start();
+    ensureTopbarManager();
+    syncEmbeddedMcpServer().catch(() => {});
+    updates.schedule();
+    const initCfg = store.loadConfig();
+    const skipAutoInitOsRegistration =
+      process.env.POLYKIT_SMOKE_MODE === '1' ||
+      (!app?.isPackaged && Boolean(process.env.POLYKIT_DATA_DIR));
+    if (initCfg.autostart !== undefined && !skipAutoInitOsRegistration) {
+      applyAutostartSetting(Boolean(initCfg.autostart));
+    }
+    if (process.platform === 'win32' && shouldMinimizeToTrayOnClose(initCfg, process.platform) && process.env.POLYKIT_SMOKE_MODE !== '1') {
+      ensureWindowsTray();
+    }
+    if (initCfg.notifier?.enabled !== false && process.env.POLYKIT_SMOKE_MODE !== '1') {
+      notifier.start();
+    }
+    createWindow();
+    kipPet.restore();
+    // Logging out, restarting and shutting down must never be held up.
+    powerMonitor?.on?.('shutdown', () => {
+      isQuitting = true;
+    });
+    shortcutService.start();
+
+    startVaultAutoSync();
+
+    app.on('activate', () => {
+      const cfg = store.loadConfig();
+      if (cfg.mcp?.enabled !== false && !mcpRuntime.running) {
+        syncEmbeddedMcpServer().catch(() => {});
+      }
+      if (cfg.notifier?.enabled !== false && !notifier.timer && !notifier._initTimer && process.env.POLYKIT_SMOKE_MODE !== '1') {
+        notifier.start();
+      }
+      if (getMainWindow() && !getMainWindow().isDestroyed?.()) {
+        focusMainWindow();
+      } else if (!getMainWindow()) {
+        createWindow();
+      }
+    });
+  });
+}
+
+if (app && typeof app.on === 'function') {
+  app.on('second-instance', () => {
+    if (app && typeof app.isReady === 'function' && !app.isReady()) return;
+    const cfg = store.loadConfig();
+    if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
+      syncEmbeddedMcpServer().catch(() => {});
+    }
+    if (cfg.notifier?.enabled !== false && !notifier.timer && !notifier._initTimer && process.env.POLYKIT_SMOKE_MODE !== '1') {
+      notifier.start();
+    }
+    focusMainWindow();
+  });
+  app.on('before-quit', (e) => {
+    // Command+Q, the Dock and the app menu all arrive here. Only the menu bar's Quit has set isQuitting.
+    if (!isQuitting && quitKeepsRunning(store.loadConfig())) {
+      e.preventDefault();
+      quitToMenuBar({ app, win: getMainWindow(), kipPanel });
+      return;
+    }
+    isQuitting = true;
+    moodleClient.flushDiskCache?.();
+    kipPet.destroy();
+    colorPicker.destroy();
+  });
+  app.on('will-quit', () => {
+    shortcutService.dispose();
+    notifier.stop();
+    stopVaultAutoSync();
+    dashboardWatch.stop();
+    mcpActivityWatch.stop();
+    stopEmbeddedMcpServer().catch(() => {});
+    destroyWindowsTray();
+    stopAddonDevWatch();
+    addonHost.deactivateAll().catch(() => {});
+  });
+  app.on('window-all-closed', () => {
+    if (process.platform !== 'darwin') {
+      notifier.stop();
+      stopEmbeddedMcpServer().catch(() => {});
+      topbarManager?.destroy?.();
+      destroyWindowsTray();
+      app.quit();
+    }
+  });
+}
+
+module.exports = {
+  gotSingleInstanceLock,
+  registerIpc,
+  createWindow,
+  focusMainWindow,
+  resolveMcpScriptPath,
+  ensureTopbarManager,
+  shouldMinimizeToTrayOnClose,
+  syncEmbeddedMcpServer,
+  stopEmbeddedMcpServer,
+  runVaultSyncAll,
+  getMcpRuntimeStatus: () => ({ ...mcpRuntime, httpServer: Boolean(mcpRuntime.httpServer) }),
+};

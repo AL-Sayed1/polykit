@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "featureCards": [
+    {
+      "title": "Today page & desktop Kip",
+      "body": "Lay out your own dashboard, and pull Kip out onto your desktop",
+      "accent": "orange"
+    },
+    {
+      "title": "Study Hub & PolyNotebooks",
+      "body": "Notes that turn into flashcards, study decks and PDF export",
+      "accent": "amber"
+    },
+    {
+      "title": "Moodle Hub, timetable & attendance",
+      "body": "Courses, assignments, weekly grid and the 25% absence guard",
+      "accent": "green"
+    }
+  ],
+  "tips": [
+    {
+      "title": "POLYNOTEBOOKS",
+      "body": "Write notes with pages, links and tags, then turn them into flashcards that quiz you back."
+    },
+    {
+      "title": "SAVE TO PDF",
+      "body": "Export your notes and study decks to PDF. The file is made on your own computer."
+    },
+    {
+      "title": "DESKTOP KIP",
+      "body": "Pull Kip onto your desktop to search, add tasks and notes or start a focus round. Drop text or a picture on him to keep it."
+    },
+    {
+      "title": "YOUR OWN SHORTCUTS",
+      "body": "Change any key under Settings → General → Manage Shortcuts…, and set system-wide keys for Spotlight, quick note and quick task."
+    },
+    {
+      "title": "SPOTLIGHT · CTRL+K",
+      "body": "Jump to any course, assignment, note, file or setting from one search box."
+    },
+    {
+      "title": "POMODORO ALARMS",
+      "body": "Choose your alarm tone, set its volume and preview it in the Pomodoro timer."
+    },
+    {
+      "title": "OFFLINE VAULT",
+      "body": "Keep course files on your computer and search inside them, even without internet."
+    },
+    {
+      "title": "AI ASSISTANTS (MCP)",
+      "body": "Connect Claude, Cursor, VS Code Copilot or Gemini to read your course files, check your schedule and draft notes and decks."
+    },
+    {
+      "title": "LOCAL-FIRST & PRIVATE",
+      "body": "Your sign-in details stay encrypted on your computer, and nothing is submitted to Moodle unless you confirm it."
+    }
+  ],
+  "readyTip": "Tip: press Ctrl+K for Spotlight. Set your own system-wide shortcuts under Settings → General → Manage Shortcuts…"
+}

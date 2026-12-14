@@ -1,0 +1,168 @@
+/* The floating widget dock shown while arranging Today. */
+.pk-dock {
+  position: sticky;
+  bottom: 12px;
+  z-index: var(--z-sticky);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 16px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sheet);
+}
+.pk-dock.hidden {
+  display: none;
+}
+.pk-dock-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pk-dock-title {
+  font-size: 13px;
+  font-weight: 700;
+}
+.pk-dock-hint {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-dock-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.pk-dock-tabs .btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pk-dock-list {
+  display: flex;
+  gap: 18px;
+  min-width: 0;
+  padding-bottom: 4px;
+  overflow-x: auto;
+}
+.pk-dock.is-collapsed .pk-dock-list,
+.pk-dock.is-collapsed .pk-dock-tabs {
+  display: none;
+}
+.pk-dock-section {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+}
+.pk-dock-section.hidden {
+  display: none;
+}
+.pk-dock-section-title {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pk-dock-row {
+  display: flex;
+  flex: 1;
+  gap: 10px;
+}
+.pk-dock-empty {
+  align-self: center;
+  max-width: 220px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.pk-dock-card {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 132px;
+  padding: 8px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 11px;
+  background: var(--bg-card);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.pk-dock-card:hover,
+.pk-dock-card:focus-within {
+  border-color: var(--accent);
+}
+.pk-dock-card.is-dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+.pk-dock-preview {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 7px;
+  background: var(--bg-card-subtle);
+}
+.pk-dock-shape {
+  fill: var(--border-strong);
+}
+.pk-dock-accent {
+  fill: var(--accent);
+}
+.pk-dock-name {
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-dock-actions {
+  display: flex;
+  gap: 6px;
+}
+.pk-dock-actions .btn:first-child {
+  flex: 1;
+}
+.pk-dock-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+/* Edit, Reset and Done: icon buttons with the toolbar's hover card. */
+.pk-hint-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.pk-hint-wrap:hover .toolbar-hover-card,
+.pk-hint-wrap:has(:focus-visible) .toolbar-hover-card {
+  opacity: 1;
+  transform: translateY(0);
+}
+.pk-hint-wrap.is-up .toolbar-hover-card {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+.pk-hint-wrap .btn-toolbar-icon[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+}

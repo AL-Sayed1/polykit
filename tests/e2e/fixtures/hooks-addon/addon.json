@@ -1,0 +1,16 @@
+{
+  "id": "hooks-demo",
+  "name": "Hooks Demo",
+  "version": "1.0.0",
+  "description": "Test addon that uses every extension point.",
+  "polykit": ">=3.0.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app.js"] },
+  "windows": { "kipPet": { "scripts": ["kip.js"] } },
+  "shortcuts": [
+    { "name": "open", "label": "Open Hooks Demo", "keys": "Mod+Shift+Y", "view": "hooks-demo" },
+    { "name": "clash", "label": "Clashing shortcut", "keys": "Mod+K" },
+    { "name": "ping", "label": "Ping", "keys": "Mod+Alt+Shift+P" }
+  ],
+  "shortcutDefaults": { "view.ide": "Mod+Alt+Shift+8" }
+}

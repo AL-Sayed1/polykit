@@ -1,0 +1,17 @@
+{
+  "name": "polykit-addon",
+  "version": "3.0.0",
+  "description": "Build, test and pack PolyKit addons (.pkaddon): exact API references, a checker, a test harness, a mock Moodle, live reload and a packer.",
+  "author": {
+    "name": "PolyKit"
+  },
+  "homepage": "https://github.com/AL-Sayed1/polykit",
+  "repository": "https://github.com/AL-Sayed1/polykit",
+  "license": "GPL-3.0-only",
+  "keywords": [
+    "polykit",
+    "addon",
+    "moodle",
+    "pkaddon"
+  ]
+}

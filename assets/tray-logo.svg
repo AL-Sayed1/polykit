@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <!-- Monochrome Swiss-Knife P Silhouette for macOS Tray Template -->
+  <!-- Secondary small blade/screwdriver above -->
+  <path d="M402 222 L668 158 C684 154 696 168 688 182 L646 218 L412 272 Z" fill="#000000" fill-opacity="0.72"/>
+  <!-- Curved steel lower P-arc -->
+  <path d="M424 380 L610 380 C708 380 760 442 742 528 C722 624 636 672 518 672 L424 672 L424 562 L516 562 C578 562 620 538 626 498 C632 456 600 434 542 434 L424 434 Z" fill="#000000" fill-opacity="0.82"/>
+  <!-- Main horizontal pocket-knife blade -->
+  <path d="M420 264 L760 330 C802 340 832 368 836 396 C788 424 720 430 644 416 L420 374 Z" fill="#000000"/>
+  <!-- Rounded capsule pocket-knife handle forming P spine -->
+  <rect x="272" y="180" width="176" height="676" rx="88" fill="#000000"/>
+  <!-- Cutout pivot pins -->
+  <circle cx="360" cy="264" r="24" fill="#FFFFFF"/>
+  <circle cx="360" cy="772" r="24" fill="#FFFFFF"/>
+</svg>

@@ -1,0 +1,12 @@
+{
+  "name": "polykit",
+  "owner": { "name": "PolyKit" },
+  "metadata": { "description": "PolyKit's plugins for AI coding tools." },
+  "plugins": [
+    {
+      "name": "polykit-addon",
+      "source": "./ai-skill",
+      "description": "Build, test and pack PolyKit addons (.pkaddon) with exact API references and tools that check your work."
+    }
+  ]
+}

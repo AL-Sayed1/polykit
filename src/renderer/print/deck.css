@@ -1,0 +1,56 @@
+/* A study deck on paper. The page, fonts and palette come from note.css. */
+.deck-header { margin-bottom: 1.2em; padding-bottom: 0.6em; border-bottom: 2px solid var(--ink); }
+.deck-header h1 { margin: 0 0 0.2em; }
+.deck-header p { margin: 0; }
+.deck-facts, .deck-note { color: var(--muted); }
+.deck-text { white-space: pre-wrap; }
+
+.deck-question { margin: 0 0 1.3em; break-inside: avoid; }
+.deck-question h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0 0 0.35em; font-size: 1.05em; }
+.deck-question h3 small { color: var(--muted); font-weight: 400; font-size: 0.82em; }
+
+.deck-options { list-style: none; margin: 0 0 0.65em; padding: 0; }
+.deck-options li { display: flex; gap: 10px; align-items: baseline; break-inside: avoid; }
+.deck-options b { min-width: 2.2em; }
+.deck-options span { min-width: 0; white-space: pre-wrap; }
+.deck-match { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.deck-match > * { min-width: 0; }
+
+.deck-lines { margin: 0.4em 0 0.65em; }
+.deck-lines span { display: block; height: 1.9em; border-bottom: 1px solid var(--line); }
+
+.deck-bank { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 0.65em; }
+.deck-bank strong { margin-inline-end: 4px; font-size: 0.9em; }
+.deck-chip { display: inline-flex; flex-direction: column; align-items: center; border: 1px solid var(--line); border-radius: 6px; padding: 1px 9px; }
+.deck-chip img { max-height: 70px; }
+
+.deck-rows { width: auto; min-width: 55%; table-layout: auto; }
+.deck-code { margin: 0 0 0.65em; }
+.deck-code figcaption { color: var(--muted); font-size: 0.85em; }
+.deck-code pre { margin: 0.15em 0 0; }
+
+.deck-figure { position: relative; display: table; max-width: 100%; margin: 0 0 0.65em; break-inside: avoid; }
+.deck-figure img { display: block; max-height: 260px; max-width: 100%; }
+.deck-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 1.5em;
+  padding: 0 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: #fff;
+  text-align: center;
+  font-size: 0.85em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.deck-rich img { max-height: 260px; }
+
+.deck-key { break-before: page; }
+.deck-key h2 { margin-top: 0; padding-bottom: 0.3em; border-bottom: 1px solid var(--line); }
+.deck-answer { display: flex; gap: 10px; margin: 0 0 0.7em; break-inside: avoid; }
+.deck-answer h3 { margin: 0; min-width: 2.2em; font-size: 1em; }
+.deck-answer > div { flex: 1; min-width: 0; }
+.deck-answer p { margin: 0 0 0.3em; white-space: pre-wrap; }
+.deck-answer .deck-note { color: var(--ink); }
+.deck-explanation { color: var(--muted); font-size: 0.92em; }

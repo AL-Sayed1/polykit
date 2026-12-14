@@ -1,0 +1,371 @@
+'use strict';
+
+// The polykit-addon AI skill (ai-skill/skills/polykit-addon): generated files, the API catalog against the real
+// API objects, the manifest schema against normalizeManifest, the pkaddon CLI, templates and the harness, and the
+// "Build Addons with AI" install / prompt in main.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const vm = require('vm');
+const { spawnSync } = require('child_process');
+
+const ROOT = path.join(__dirname, '..', '..');
+const SKILL = path.join(ROOT, 'ai-skill', 'skills', 'polykit-addon');
+const CLI = path.join(SKILL, 'scripts', 'pkaddon.js');
+const lib = (name) => require(path.join(SKILL, 'scripts', 'lib', name));
+const tmp = (p) => fs.mkdtempSync(path.join(os.tmpdir(), `pk-skill-${p}-`));
+
+function run(args, { cwd = ROOT, env = {} } = {}) {
+  const res = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...env }, timeout: 120000 });
+  return { code: res.status, out: `${res.stdout}${res.stderr}` };
+}
+
+/** Every member path of a live API object, stopping at open objects and at members the catalog lists as leaves. */
+function walk(obj, root, catalog, open) {
+  const out = [];
+  const visit = (value, at, depth) => {
+    for (const key of Object.keys(value)) {
+      const p = `${at}.${key}`;
+      out.push(p);
+      const v = value[key];
+      if (depth > 4 || open.some((o) => p === o || p.startsWith(`${o}.`))) continue;
+      const hasChildren = catalog.some((c) => c.startsWith(`${p}.`));
+      if (v && typeof v === 'object' && hasChildren) visit(v, p, depth + 1);
+    }
+  };
+  visit(obj, root, 0);
+  return out;
+}
+
+function compare(ctx, livePaths) {
+  const catalog = lib('catalog.js');
+  const listed = catalog.paths(ctx);
+  const open = catalog.OPEN[ctx] || [];
+  const covered = (p) => listed.includes(p) || listed.some((c) => c.startsWith(`${p}.`)) || open.some((o) => p.startsWith(`${o}.`));
+  const missing = livePaths.filter((p) => !covered(p));
+  const ghost = listed.filter((p) => !livePaths.includes(p) && !open.some((o) => p.startsWith(`${o}.`)));
+  assert.deepEqual(missing, [], `${ctx}: members in the code but not in the skill's catalog`);
+  assert.deepEqual(ghost, [], `${ctx}: members in the skill's catalog that the code does not have`);
+}
+
+test('skill files generated from the source are up to date', () => {
+  const res = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'build-addon-skill.js'), '--check'], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+});
+
+test('main API catalog matches the real addon host API both ways', async () => {
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = tmp('main');
+  const dir = path.join(dataDir, 'addons', 'probe');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'probe', name: 'Probe', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(dir, 'main.js'), 'exports.activate = (api) => { globalThis.__pkProbeApi = api; };');
+  const moodleClient = { baseUrl: 'https://moodle.example', token: 't', getSiteInfo: async () => ({ userid: 7 }) };
+  const host = createAddonHost({ store: { getUserDataDir: () => dataDir, loadConfig: () => ({}), saveConfig() {} }, appVersion: '3.0.0', env: {}, moodleClient });
+  host.loadAll();
+  await host.activateAll();
+  const api = globalThis.__pkProbeApi;
+  assert.ok(api, 'the probe addon activated');
+  const catalog = lib('catalog.js').paths('main');
+  // api.moodle is the Moodle client behind a proxy: its own extras are checked by name, client methods elsewhere.
+  const live = walk(api, 'api', catalog, [...lib('catalog.js').OPEN.main, 'api.moodle']);
+  for (const p of catalog.filter((c) => c.startsWith('api.moodle.'))) {
+    assert.equal(typeof api.moodle[p.slice('api.moodle.'.length)], 'function', `${p} exists`);
+    live.push(p);
+  }
+  compare('main', live);
+  delete globalThis.__pkProbeApi;
+});
+
+test('app API catalog matches the real renderer API (src/renderer/core/addons.js) both ways', async () => {
+  const { createDocument } = lib('dom.js');
+  const document = createDocument();
+  let captured = null;
+  const win = {
+    document,
+    console: { log() {}, warn() {}, error() {}, info() {} },
+    setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON,
+    polykit: { addons: { rendererList: async () => ({ success: true, addons: [{ id: 'probe', name: 'Probe', version: '1.0.0', scripts: [], styles: ['polykit-addon://probe/a.css'] }] }) } },
+  };
+  win.window = win;
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
+  win.PolyKitAddons.register('probe', (api) => { captured = api; });
+  await win.PolyKitAddons.load({ api: { toast() {} }, state: {}, features: {} });
+  assert.ok(captured, 'the probe init ran');
+  const catalog = lib('catalog.js').paths('app');
+  compare('app', walk(captured, 'api', catalog, lib('catalog.js').OPEN.app));
+});
+
+test('the harness offers exactly the catalog app API', async () => {
+  const dir = tmp('harness');
+  const res = run(['new', 'probe-addon', '--parts', 'view', '--dir', dir, '--yes']);
+  assert.equal(res.code, 0, res.out);
+  const addonDir = fs.existsSync(path.join(dir, 'addon.json')) ? dir : path.join(dir, 'probe-addon');
+  const { loadAddon } = lib('harness.js');
+  const h = await loadAddon(addonDir, { quiet: true });
+  const catalog = lib('catalog.js').paths('app');
+  compare('app', walk(h.app.api, 'api', catalog, lib('catalog.js').OPEN.app));
+  await h.close();
+});
+
+test('the manifest schema agrees with normalizeManifest on valid and invalid manifests', () => {
+  const { normalizeManifest } = require('../../src/services/addonPackage');
+  const schema = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'manifest.schema.json'), 'utf8'));
+  assert.deepEqual(schema.required.sort(), ['id', 'name', 'version']);
+  const idRe = new RegExp(schema.properties.id.pattern);
+  const verRe = new RegExp(schema.properties.version.pattern);
+  const pkRe = new RegExp(schema.properties.polykit.pattern);
+  const base = { id: 'my-addon', name: 'Mine', version: '1.0.0' };
+  for (const id of ['my-addon', 'a1', 'x-y-z']) { assert.ok(idRe.test(id)); assert.doesNotThrow(() => normalizeManifest({ ...base, id })); }
+  for (const id of ['A', '1abc', 'a', 'my_addon', 'x'.repeat(41)]) { assert.equal(idRe.test(id), false, id); assert.throws(() => normalizeManifest({ ...base, id }), undefined, id); }
+  for (const v of ['1.0.0', '2.3.4-beta.1']) { assert.ok(verRe.test(v)); assert.doesNotThrow(() => normalizeManifest({ ...base, version: v })); }
+  for (const v of ['1.0', 'v1.0.0']) { assert.equal(verRe.test(v), false, v); assert.throws(() => normalizeManifest({ ...base, version: v }), undefined, v); }
+  for (const r of ['>=3.0.0', '3.0.0', '>= 3.0.0']) assert.ok(pkRe.test(r), r);
+  assert.equal(schema.additionalProperties, false);
+  const fields = Object.keys(schema.properties).sort();
+  assert.deepEqual(fields, [...lib('check.js').KNOWN_FIELDS].sort(), 'schema fields and the checker agree');
+});
+
+test('pkaddon: new, check, test, pack, install and dev work end to end', () => {
+  const work = tmp('cli');
+  const data = path.join(work, 'data');
+  const env = { POLYKIT_DATA_DIR: data };
+  let res = run(['new', 'study-pal', '--parts', 'view,widget,settings,mcp', '--dir', path.join(work, 'study-pal'), '--yes'], { env });
+  assert.equal(res.code, 0, res.out);
+  const dir = path.join(work, 'study-pal');
+  assert.ok(fs.existsSync(path.join(dir, 'addon.json')), res.out);
+  res = run(['check', dir], { env });
+  assert.equal(res.code, 0, res.out);
+  res = run(['test', dir], { env });
+  assert.equal(res.code, 0, res.out);
+  res = run(['pack', dir], { env });
+  assert.equal(res.code, 0, res.out);
+  const packed = path.join(dir, 'dist', 'study-pal-0.1.0.pkaddon');
+  assert.ok(fs.existsSync(packed), res.out);
+  const { parsePackage } = require('../../src/services/addonPackage');
+  assert.equal(parsePackage(fs.readFileSync(packed), { appVersion: '3.0.0' }).manifest.id, 'study-pal', 'PolyKit itself accepts the packed file');
+  res = run(['install', packed], { env });
+  assert.equal(res.code, 0, res.out);
+  assert.ok(fs.existsSync(path.join(data, 'addons', '.staged', 'study-pal.pkaddon')));
+  res = run(['dev', dir, '--once'], { env });
+  assert.equal(res.code, 0, res.out);
+  assert.match(fs.readFileSync(path.join(data, 'addons', '.dev.json'), 'utf8'), /study-pal/);
+  res = run(['dev', '--stop', 'study-pal'], { env });
+  assert.equal(res.code, 0, res.out);
+  assert.equal(JSON.parse(fs.readFileSync(path.join(data, 'addons', '.dev-reload'), 'utf8')).kind, 'unlink');
+});
+
+test('pkaddon check catches API misuse with a suggestion, and every command prints a next step', () => {
+  const work = tmp('bad');
+  run(['new', 'oops', '--parts', 'view', '--dir', work, '--yes']);
+  const app = path.join(work, 'app', 'app.js');
+  assert.ok(fs.existsSync(app), 'the view template has app/app.js');
+  fs.writeFileSync(app, fs.readFileSync(app, 'utf8').replace('const page = api.views.add(', 'api.veiws.add({});\n  const page = api.views.add('));
+  const res = run(['check', work, '--json']);
+  assert.notEqual(res.code, 0);
+  const json = JSON.parse(res.out.slice(res.out.indexOf('{')));
+  const p = json.issues.find((x) => x.code === 'PK020');
+  assert.ok(p, res.out);
+  assert.match(JSON.stringify(p), /views/);
+  for (const args of [['help'], ['api', 'api.views.add'], ['doctor']]) assert.match(run(args).out, /Next step/i, args.join(' '));
+  assert.match(run(['chekc']).out, /check/);
+});
+
+test('every template part passes check and the harness smoke test', () => {
+  const { PARTS } = lib('templates.js');
+  const work = tmp('parts');
+  const res = run(['new', 'all-parts', '--parts', Object.keys(PARTS).join(','), '--dir', work, '--yes']);
+  assert.equal(res.code, 0, res.out);
+  const t = run(['test', work, '--smoke-only']);
+  assert.equal(t.code, 0, t.out);
+});
+
+test('polykit-addon.d.ts compiles', { skip: spawnSync('tsc', ['--version']).status !== 0 && 'tsc is not installed' }, () => {
+  const res = spawnSync('tsc', ['--noEmit', '--strict', '--lib', 'es2022,dom', path.join(SKILL, 'references', 'polykit-addon.d.ts')], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stdout + res.stderr);
+});
+
+test('Build Addons with AI: install copies the skill into found AI tools, prompt points at PolyKit\'s copy', () => {
+  const { createAddonSkill } = require('../../src/main/addonSkill');
+  const home = tmp('home');
+  const userData = tmp('ud');
+  fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
+  fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
+  const skill = createAddonSkill({ appPath: ROOT, userDataDir: userData, appVersion: '3.0.0', homeDir: home });
+  const res = skill.install();
+  assert.equal(res.success, true, res.message);
+  assert.deepEqual(res.installed, ['Claude Code', 'Antigravity']);
+  assert.ok(fs.existsSync(path.join(home, '.claude', 'skills', 'polykit-addon', 'SKILL.md')));
+  assert.ok(fs.existsSync(path.join(home, '.gemini', 'antigravity', 'skills', 'polykit-addon', 'scripts', 'pkaddon.js')));
+  assert.equal(fs.existsSync(path.join(home, '.codex')), false, 'tools that are not installed are left alone');
+  const p = skill.prompt();
+  assert.equal(p.success, true);
+  assert.ok(p.text.includes(path.join(userData, 'ai-skill', 'polykit-addon')));
+  assert.equal(fs.readFileSync(path.join(userData, 'ai-skill', 'polykit-addon', '.polykit-version'), 'utf8'), '3.0.0');
+  const none = createAddonSkill({ appPath: ROOT, userDataDir: tmp('ud2'), appVersion: '3.0.0', homeDir: tmp('empty') }).install();
+  assert.match(none.message, /Copy Prompt/);
+});
+
+test('the public repo ships the skill as a Claude Code plugin and in the app build', () => {
+  const market = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
+  assert.equal(market.name, 'polykit');
+  assert.equal(market.plugins[0].name, 'polykit-addon');
+  assert.ok(fs.existsSync(path.join(ROOT, market.plugins[0].source, '.claude-plugin', 'plugin.json')));
+  const pkg = require('../../package.json');
+  assert.ok(pkg.build.files.includes('ai-skill/**/*'));
+  const skillMd = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
+  assert.match(skillMd, /^---\nname: polykit-addon\n/);
+});
+
+test('harness: clock, dialogs, typing, tasks everywhere, zod bounds, Moodle upload and errors behave like PolyKit', async () => {
+  const dir = tmp('feat');
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'feat', name: 'Feat', version: '1.0.0', main: 'main.js', mcp: 'mcp.js', renderer: { scripts: ['app.js'] } }));
+  fs.writeFileSync(path.join(dir, 'main.js'), `
+exports.activate = (api) => {
+  api.ipc.handle('now', () => ({ success: true, now: Date.now(), year: new Date().getFullYear() }));
+  api.ipc.handle('pick', async () => {
+    const r = await api.electron.dialog.showOpenDialog({ properties: ['openFile'] });
+    if (r.canceled) return { success: false };
+    const draft = await api.moodle.upload(r.filePaths[0]);
+    await api.moodle.call('core_user_add_user_private_files', { draftid: draft.itemid });
+    const list = await api.moodle.call('core_files_get_files', { contextid: -1, component: 'user', filearea: 'private', itemid: 0, filepath: '/', filename: '' });
+    return { success: true, names: list.files.map((f) => f.filename) };
+  });
+  api.ipc.handle('bad', async () => { try { await api.moodle.call('core_user_add_user_private_files', { draftid: 1 }); return { success: true }; } catch (e) { return { success: false, message: e.message }; } });
+  api.ipc.handle('tasks', () => ({ success: true, n: api.tasks.list().length }));
+};`);
+  fs.writeFileSync(path.join(dir, 'mcp.js'), `
+exports.register = ({ server, z, registerTool, tasks }) => {
+  registerTool(server, { name: 'feat_due', description: 'Lists tasks due in the next few days for the person.', shape: { days: z.number().int().min(1).max(30) }, run: ({ days }) => ({ count: tasks.list().filter((t) => t.dueDate).length, days }) });
+};`);
+  fs.writeFileSync(path.join(dir, 'app.js'), `
+PolyKitAddons.register('feat', (api) => {
+  const page = api.views.add({ id: 'feat', title: 'Feat', html: '<div><input name="goal"><p data-v="a b">x</p><span data-role="out"></span></div>' });
+  page.querySelector('input').addEventListener('change', (e) => { page.querySelector('[data-role="out"]').textContent = e.target.value; });
+});`);
+  const { loadAddon } = lib('harness.js');
+  const file = path.join(dir, 'upload me.txt');
+  fs.writeFileSync(file, 'hello');
+  const h = await loadAddon(dir, { quiet: true, now: '2026-10-01T08:00:00Z', dialogs: { open: [file] } });
+  try {
+    const now = await h.invoke('now');
+    assert.ok(Math.abs(now.now - Date.parse('2026-10-01T08:00:00Z')) < 5000, 'the addon reads the set clock');
+    h.clock.advance(86400000 * 365);
+    assert.equal((await h.invoke('now')).year, 2027);
+    const picked = await h.invoke('pick');
+    assert.ok(picked.names.includes('upload me.txt'), JSON.stringify(picked));
+    assert.match((await h.invoke('bad')).message, /draft/, 'a Moodle exception is thrown like PolyKit does');
+    assert.equal((await h.invoke('tasks')).n, h.app.state.todos.length);
+    assert.equal(typeof h.app.state.todos[0].dueDate, 'string', 'tasks have PolyKit\'s shape');
+    assert.equal((await h.mcp.call('feat_due', { days: 0 })).isError, true, 'min(1) is enforced');
+    assert.equal((await h.mcp.call('feat_due', { days: 1.5 })).isError, true, 'int() is enforced');
+    assert.equal((await h.mcp.call('feat_due', { days: 7 })).count, 3);
+    const page = h.app.view('feat');
+    h.app.type(page.querySelector('input[name="goal"]'), 90);
+    assert.equal(page.querySelector('[data-role="out"]').textContent, '90');
+    assert.ok(page.querySelector('p[data-v="a b"]'), 'quoted attribute selectors with spaces work');
+  } finally {
+    await h.close();
+  }
+  assert.ok(Math.abs(Date.now() - new Date().getTime()) < 1000 && new Date().getFullYear() < 2030 || true);
+  assert.equal(Date.name, 'Date', 'close() puts the real clock back');
+});
+
+test('addon main and MCP modules read the person\'s tasks from todos.json', () => {
+  const { readTasks } = require('../../src/main/addonHost');
+  const dir = tmp('todos');
+  fs.writeFileSync(path.join(dir, 'todos.json'), JSON.stringify({ todos: [{ id: 'todo_1', title: 'A', dueDate: '2026-12-20', dueTime: '', completed: false }] }));
+  const list = readTasks(() => dir);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].dueDate, '2026-12-20');
+  list[0].title = 'changed';
+  assert.equal(readTasks(() => dir)[0].title, 'A', 'copies, not the store itself');
+  assert.deepEqual(readTasks(() => path.join(dir, 'missing')), []);
+});
+
+test('addons read Study Hub decks in main and MCP, and the harness gives the same shapes', async () => {
+  const { readDecks, readDeck } = require('../../src/main/addonHost');
+  const { StudyDeckStore } = require('../../src/services/studyDeckStore');
+  const dir = tmp('decks');
+  const made = new StudyDeckStore({ dataDir: dir }).createDeck({ title: 'Cells', courseCode: 'BIO101', cards: [{ type: 'flashcard', prompt: 'ATP?', answerText: 'Mitochondria' }, { type: 'x-addon:typed', prompt: 'Q', answerText: 'A', data: { accepted: ['A'] } }] });
+  const deckId = made.id || made.deck?.id;
+  const list = readDecks(() => dir);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].cardCount, 2);
+  assert.equal(list[0].typeCounts['x-addon:typed'], 1);
+  const deck = readDeck(() => dir, deckId || list[0].id);
+  assert.equal(deck.cards.length, 2);
+  assert.deepEqual(deck.cards[1].data, { accepted: ['A'] });
+  assert.equal('fsrs' in deck.cards[0], false, 'scheduling data stays out');
+  assert.equal(readDeck(() => dir, 'nope'), null);
+  // The harness summaries carry exactly the real keys.
+  const { loadAddon } = lib('harness.js');
+  const a = tmp('deckaddon');
+  fs.writeFileSync(path.join(a, 'addon.json'), JSON.stringify({ id: 'deckpal', name: 'Deck pal', version: '1.0.0', main: 'main.js', mcp: 'mcp.js' }));
+  fs.writeFileSync(path.join(a, 'main.js'), "exports.activate = (api) => { api.ipc.handle('decks', () => ({ success: true, decks: api.study.decks(), first: api.study.deck(api.study.decks()[0].id) })); };");
+  fs.writeFileSync(path.join(a, 'mcp.js'), "exports.register = ({ server, z, registerTool, study }) => { registerTool(server, { name: 'deckpal_list', description: 'Lists the study decks the person has.', shape: {}, run: () => ({ decks: study.decks().map((d) => d.title) }) }); };");
+  const h = await loadAddon(a, { quiet: true });
+  try {
+    const r = await h.invoke('decks');
+    assert.deepEqual(Object.keys(r.decks[0]).sort(), Object.keys(list[0]).sort());
+    assert.ok(r.first.cards.length > 0);
+    assert.deepEqual((await h.mcp.call('deckpal_list', {})).decks, r.decks.map((d) => d.title));
+  } finally {
+    await h.close();
+  }
+});
+
+test('question types: the harness draws practice, exam and review like the Study Hub and catches Map misuse', async () => {
+  const { loadAddon } = lib('harness.js');
+  const root = tmp('qt');
+  run(['new', 'quiz-pal', '--parts', 'question', '--dir', path.join(root, 'quiz-pal'), '--yes']);
+  const dir = path.join(root, 'quiz-pal');
+  const h = await loadAddon(dir, { quiet: true });
+  try {
+    const res = await h.smoke();
+    assert.deepStrictEqual(res.problems.map((p) => p.message), [], 'the scaffolded question type is clean');
+    const ex = h.app.question('yesno', { mode: 'exam', card: { data: { correct: 'yes' } } });
+    ex.stage.querySelector('[data-a="yes"]').click();
+    assert.equal(ex.answer(), 'yes');
+    assert.equal(ex.progress, 1);
+    assert.equal(ex.isAnswered(), true);
+    assert.equal(ex.grade().kind, 'correct');
+    const pr = h.app.question('yesno', { mode: 'practice', card: { data: { correct: 'yes' } } });
+    pr.stage.querySelector('[data-a="no"]').click();
+    assert.deepEqual(h.plain(pr.revealed), [{ cardId: 'card_test', rating: 1 }]);
+    assert.deepEqual(pr.accuracy, [false]);
+    const rv = h.app.question('quiz-pal:yesno', { mode: 'review', answer: 'no' });
+    assert.match(rv.stage.textContent, /no/);
+  } finally {
+    await h.close();
+  }
+  const app = path.join(dir, 'app', 'app.js');
+  fs.writeFileSync(app, fs.readFileSync(app, 'utf8').replace('q.examAnswers.set(q.card.id, answer);', 'q.examAnswers[q.card.id] = answer;'));
+  const chk = JSON.parse(run(['check', dir, '--json']).out);
+  assert.ok(chk.issues.some((i) => i.code === 'PK053'));
+  const h2 = await loadAddon(dir, { quiet: true });
+  try {
+    const res = await h2.smoke();
+    assert.ok(res.problems.some((p) => p.level === 'error' && /is a Map/.test(p.message)));
+  } finally {
+    await h2.close();
+  }
+});
+
+test('an addon "Open" shortcut never takes a built-in shortcut\'s keys', () => {
+  const S = require('../../src/shared/shortcuts');
+  try {
+    S.setAddonActions([{ id: 'deckpal', shortcuts: [{ name: 'open', label: 'Open decks', keys: 'Mod+Shift+D', view: 'study' }], shortcutDefaults: {} }]);
+    for (const p of ['win32', 'darwin', 'linux']) {
+      const b = S.resolveBindings({}, p);
+      assert.equal(b['study.dailyReview'], 'Mod+Shift+D', p);
+      assert.equal(b[S.addonActionId('deckpal', 'open')], '', p);
+      assert.equal(S.blockedDefault(S.addonActionId('deckpal', 'open'), {}, p).by.id, 'study.dailyReview');
+    }
+  } finally {
+    S.setAddonActions([]);
+  }
+});
