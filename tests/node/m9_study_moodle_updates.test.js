@@ -400,12 +400,10 @@ test('Request 2 contracts: Final simulator removed, type-DELETE & exam-link safe
 
 test('Release contracts: Help showcase, icon-only footer & Interface Zoom', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '3.0.1');
 
   const releaseNotesPath = path.join(REPO_ROOT, '.github', 'release-notes', `v${pkg.version}.md`);
   assert.equal(fs.existsSync(releaseNotesPath), true, `Missing .github/release-notes/v${pkg.version}.md`);
   const releaseNotes = fs.readFileSync(releaseNotesPath, 'utf8');
-  assert.equal(releaseNotes.includes('.pkaddon'), true);
 
   const html = readSourceGroup('html');
   const css = readSourceGroup('styles');

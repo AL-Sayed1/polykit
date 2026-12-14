@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/AL-Sayed1/polykit/ai-skill/skills/polykit-addon/references/manifest.schema.json",
   "title": "PolyKit addon manifest (addon.json)",
-  "description": "PolyKit 3.0.1. Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
+  "description": "PolyKit 3.0.0. Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -46,7 +46,7 @@
     "polykit": {
       "type": "string",
       "pattern": "^(?:>=\\s*)?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
-      "description": "The oldest PolyKit that runs the addon, like \">=3.0.1\". Older PolyKit versions refuse to install it."
+      "description": "The oldest PolyKit that runs the addon, like \">=3.0.0\". Older PolyKit versions refuse to install it."
     },
     "main": {
       "type": "string",

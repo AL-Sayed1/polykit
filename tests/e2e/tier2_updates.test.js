@@ -20,16 +20,21 @@ function releasesServer(releases) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, hits, url: `http://127.0.0.1:${server.address().port}/releases` })));
 }
 
+// Versions are worked out from package.json, so a version bump never breaks these tests: the real
+// release is one patch ahead of the app, and the pre-release and draft are further ahead still.
+const [MAJOR, MINOR, PATCH] = require('../../package.json').version.split(/[.+-]/).map(Number);
+const NEXT = `${MAJOR}.${MINOR}.${PATCH + 1}`;
+
 const RELEASES = [
-  { tag_name: 'v3.9.0', draft: false, prerelease: true, assets: [] },
-  { tag_name: 'v4.0.0', draft: true, prerelease: false, assets: [] },
+  { tag_name: `v${MAJOR}.${MINOR + 9}.0`, draft: false, prerelease: true, assets: [] },
+  { tag_name: `v${MAJOR + 1}.0.0`, draft: true, prerelease: false, assets: [] },
   { tag_name: 'trailer-assets', draft: false, prerelease: false, assets: [] },
   {
-    tag_name: 'v3.0.1',
-    name: 'PolyKit 3.0.1',
+    tag_name: `v${NEXT}`,
+    name: `PolyKit ${NEXT}`,
     draft: false,
     prerelease: false,
-    html_url: 'https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.1',
+    html_url: `https://github.com/AL-Sayed1/polykit/releases/tag/v${NEXT}`,
     body: 'Small fixes.\n\n### Downloads\n- files',
     assets: [],
   },
@@ -82,12 +87,12 @@ describe('Tier 2: automatic update checks', () => {
     const r = smoke.report.customResult;
     assert.ok(hits.length >= 2, 'one automatic check and one manual check');
     assert.equal(r.sidebarShown, true);
-    assert.match(r.sidebarText, /3\.0\.1/);
+    assert.ok(r.sidebarText.includes(NEXT), r.sidebarText);
     assert.equal(r.toggle, true);
-    assert.match(r.desc, /PolyKit 3\.0\.1 is available/);
+    assert.ok(r.desc.includes(`PolyKit ${NEXT} is available`), r.desc);
     assert.equal(r.action, 'Download');
     assert.equal(r.manualStatus, 'available');
-    assert.equal(r.manualVersion, '3.0.1');
+    assert.equal(r.manualVersion, NEXT);
     assert.equal(r.hasFile, false);
   });
 
