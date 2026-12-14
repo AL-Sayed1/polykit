@@ -2,7 +2,7 @@
 
 // Update checks against the app's own GitHub releases. Pure helpers here; src/main/updates.js runs them.
 // A release counts when it is published (not a draft), not a pre-release, and its tag is a plain version
-// such as v3.0.1. Other releases (like one that only holds the trailer) are ignored.
+// such as v3.0.1. Other releases, such as one that only holds extra files, are ignored.
 
 const VERSION_RE = /^v?(\d+)\.(\d+)\.(\d+)$/;
 

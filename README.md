@@ -23,8 +23,6 @@ A free, open-source desktop app for students at any school, college or universit
 
 https://github.com/user-attachments/assets/ae890236-1041-4a64-90c5-e457251c9cea
 
-**[▶ Watch the full 2K video](https://github.com/AL-Sayed1/polykit/releases/download/trailer-assets/polykit-trailer-2k.mp4)** (167 MB)
-
 <sub>A guided tour of PolyKit, with Kip showing the way. Music: "Lofi Gaming" by Zephiramusic (Pixabay).</sub>
 
 </div>
