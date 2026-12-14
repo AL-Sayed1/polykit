@@ -7,8 +7,10 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 
 const HEX = /^#[0-9A-F]{6}$/;
+const MAC_SCREEN_SETTINGS = 'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture';
 const LINUX_CAPTURE = 'Your desktop would not let me read the screen. On Wayland, allow screen sharing when asked, or sign in to an X11 session, then try again.';
-const MAC_PERMISSION = 'Allow PolyKit in System Settings > Privacy & Security > Screen Recording, then try again.';
+// Builds without a signing certificate change identity on every update: the switch stays on but no longer counts.
+const MAC_PERMISSION = 'Allow PolyKit under Privacy & Security > Screen Recording, then reopen it. Already on? Remove it with − and add it again.';
 
 function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, rootDir, preloadPath, installNavigationGuards, shell, log, macPanel = null, platform = process.platform }) {
   let win = null;
@@ -53,7 +55,11 @@ function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, 
       log?.warn?.('colorPicker', err?.message);
       image = null;
     }
-    if (!image) return failed;
+    if (!image) {
+      // macOS asks only once: after that, take them to the switch.
+      if (platform === 'darwin') Promise.resolve(shell?.openExternal?.(MAC_SCREEN_SETTINGS)).catch((err) => log?.warn?.('colorPicker', err?.message));
+      return failed;
+    }
     return new Promise((resolve) => {
       settle = resolve;
       win = new BrowserWindow({

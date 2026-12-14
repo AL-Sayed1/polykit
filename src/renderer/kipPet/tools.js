@@ -4,6 +4,8 @@
   'use strict';
   const Reminders = root.PolyKitKipReminders;
   const CENTRE_X = 230;
+  const WINDOW_WIDTH = 460; // his window, in the same units
+  const BUBBLE_MAX = 250; // as in 24-kip-pet.css
   const BUBBLE_TOP = 142; // where the card's lower edge sits: just above his head
   const BUBBLE_BELOW = 286; // or, with no room there, its upper edge: just under his body
   const ACT_LABELS = { tasks: 'Open tasks', pomodoro: 'Start round', course: 'Open course', timetable: 'See timetable', arcade: 'Play a game', study: 'Open Study Hub', today: 'Open Today' };
@@ -13,17 +15,20 @@
 
   function create({ bubble, input, sparks, onAct, onMinutes, onCapture, onChange, onInputClose, scale }) {
     let bubbleTimer = null;
+    let follow = null;
     const timers = new Set();
 
-    /** Slides a box sideways (and the card under him) so it stays on screen when Kip is near an edge. */
+    /** Fits a box inside the part of his window that is on screen: near an edge it slides, and tucked it narrows. */
     function keepOnScreen(el) {
       if (el.hidden) return;
       const k = scale();
-      const half = el.offsetWidth / 2;
       const left = window.screen.availLeft || 0;
-      const min = (left - window.screenX) / k + half + 4;
-      const max = (left + window.screen.availWidth - window.screenX) / k - half - 4;
-      const x = Math.round(Math.min(Math.max(CENTRE_X, min), max));
+      // Never past the window either: anything outside it is cut off.
+      const lo = Math.max(0, (left - window.screenX) / k);
+      const hi = Math.min(WINDOW_WIDTH, (left + window.screen.availWidth - window.screenX) / k);
+      if (el === bubble) el.style.maxWidth = `${Math.min(BUBBLE_MAX, Math.floor(hi - lo) - 8)}px`;
+      const half = el.offsetWidth / 2;
+      const x = Math.round(Math.min(Math.max(CENTRE_X, lo + half + 4), hi - half - 4));
       el.style.left = `${x}px`;
       el.style.setProperty('--tail', `${Math.round(Math.min(Math.max(CENTRE_X - x + half, 16), half * 2 - 16))}px`);
       const room = window.screenY + (BUBBLE_TOP - el.offsetHeight) * k >= (window.screen.availTop || 0);
@@ -32,7 +37,8 @@
 
     function hide() {
       if (bubbleTimer) clearTimeout(bubbleTimer);
-      bubbleTimer = null;
+      if (follow) clearInterval(follow);
+      bubbleTimer = follow = null;
       if (bubble.hidden) return;
       bubble.hidden = true;
       bubble.classList.remove('is-below');
@@ -41,15 +47,21 @@
     }
 
     function show(nodes, ttlMs) {
-      // He may still be moving: settle the card again once he has stopped.
-      const settle = setTimeout(() => { timers.delete(settle); keepOnScreen(bubble); onChange(); }, 400);
-      timers.add(settle);
       if (!input.hidden) return;
       bubble.replaceChildren(...nodes);
       bubble.hidden = false;
       keepOnScreen(bubble);
       if (bubbleTimer) clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(hide, ttlMs);
+      // He may move under it (sliding out, or back to his edge): fit it again whenever he has.
+      let at = null;
+      if (follow) clearInterval(follow);
+      follow = setInterval(() => {
+        if (window.screenX === at) return;
+        at = window.screenX;
+        keepOnScreen(bubble);
+        onChange();
+      }, 200);
       onChange();
     }
 
@@ -157,6 +169,7 @@
       rects: () => [...rect(input), ...(bubble.querySelector('button') ? rect(bubble) : [])],
       destroy: () => {
         if (bubbleTimer) clearTimeout(bubbleTimer);
+        if (follow) clearInterval(follow);
         timers.forEach(clearTimeout);
         timers.clear();
       },

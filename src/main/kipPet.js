@@ -401,6 +401,12 @@ function createKipPet({
   function reclamp() {
     if (!alive()) return;
     motion.stop();
+    // Still saying something: he stays all the way out on the new screen until it is done.
+    if (noticing && !menuOpen) {
+      const bounds = boundsAt(pos);
+      setBody(Geometry.clampBody({ x: edge === 'left' ? bounds.minX : bounds.maxX, y: pos.y }, bounds));
+      return persist();
+    }
     stopNotice();
     // Open petals stay fully on screen: a tucked Kip goes back only when they close.
     if (menuOpen) {
