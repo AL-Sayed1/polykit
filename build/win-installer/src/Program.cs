@@ -141,17 +141,6 @@ namespace PolyKitInstaller
                     opts.SilentTestDir = args[++i];
                 }
             }
-            // The copy installed as "Uninstall PolyKit.exe" is only ever the uninstaller, whatever it is
-            // started with: an old Installed apps entry may start it with NSIS switches like /currentuser.
-            if (!opts.ElevatedInstall && string.IsNullOrEmpty(opts.PreviewDir) && string.IsNullOrEmpty(opts.SilentTestDir))
-            {
-                try
-                {
-                    string self = System.IO.Path.GetFileName(Assembly.GetExecutingAssembly().Location);
-                    if (string.Equals(self, "Uninstall PolyKit.exe", StringComparison.OrdinalIgnoreCase)) opts.UninstallMode = true;
-                }
-                catch { }
-            }
             return opts;
         }
 

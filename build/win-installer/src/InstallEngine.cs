@@ -223,7 +223,6 @@ namespace PolyKitInstaller
                     RegisterFileTypes(installDir, systemWide);
 
                     report(97, "Registering with Windows Installed Apps...");
-                    RemoveOldInstallEntries(installDir, systemWide);
                     long totalBytes = ComputeDirectorySize(installDir);
                     int sizeKb = (int)Math.Max(1024, totalBytes / 1024);
                     RegistryKey regRoot = systemWide ? Registry.LocalMachine : Registry.CurrentUser;
@@ -292,7 +291,6 @@ namespace PolyKitInstaller
 
             report(50, "Removing Windows registry entry...");
             UnregisterFileTypes(systemWide);
-            RemoveOldInstallEntries(installDir, systemWide);
             try
             {
                 if (systemWide)

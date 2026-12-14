@@ -92,7 +92,6 @@ test('the Windows installer writes the same file types, with icons it can find o
   const engine = src('InstallEngine.cs');
   assert.match(engine, /RegisterFileTypes\(installDir, systemWide\)/, 'install registers them');
   assert.match(engine, /UnregisterFileTypes\(systemWide\)/, 'uninstall takes them out');
-  assert.match(engine, /RemoveOldInstallEntries\(installDir, systemWide\)/, 'old "PolyKit 2.0.0" entries go');
 });
 
 test('on Linux, the file types, icons and a hidden launcher go into the user data folder once per version', async () => {
