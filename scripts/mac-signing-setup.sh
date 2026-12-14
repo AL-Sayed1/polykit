@@ -8,8 +8,8 @@
 #
 # Usage, once, on the Mac you build on, from the repo folder:
 #   bash scripts/mac-signing-setup.sh
-# It creates the certificate, adds it to your login keychain, trusts it for code signing, and saves a
-# password-protected .p12 copy in ~/PolyKit-signing for backups and for GitHub Actions release builds.
+# It creates the certificate, adds it to your login keychain, saves a password-protected .p12 copy in
+# ~/PolyKit-signing for backups and for GitHub Actions release builds, and trusts it for code signing.
 #
 # macOS asks for your login password once, to trust the certificate for code signing.
 set -euo pipefail
@@ -25,10 +25,20 @@ fi
 
 has_identity() { security find-identity -p codesigning "$KEYCHAIN" 2>/dev/null | grep -q "\"$NAME\""; }
 
+# Done only when both exist: GitHub's release builds need the backup, not just this keychain.
 if has_identity; then
-  echo "The \"$NAME\" certificate is already in your login keychain, so there is nothing to do."
-  echo "Need a .p12 copy? In Keychain Access, find \"$NAME\" under My Certificates, right-click it,"
-  echo "choose Export, and save it as a .p12 with a password."
+  if [ -f "$OUT_DIR/polykit-signing.p12" ]; then
+    echo "The \"$NAME\" certificate is in your login keychain and backed up in $OUT_DIR."
+    exit 0
+  fi
+  echo "\"$NAME\" is in your login keychain but there is no backup in $OUT_DIR, so release" >&2
+  echo "builds cannot use it. In Keychain Access, export it from My Certificates as that .p12 and put" >&2
+  echo "its password in $OUT_DIR/p12-password.txt, or delete it there and run this again." >&2
+  exit 1
+fi
+if [ -f "$OUT_DIR/polykit-signing.p12" ]; then
+  echo "Adding the backed-up certificate to your login keychain…"
+  security import "$OUT_DIR/polykit-signing.p12" -k "$KEYCHAIN" -P "$(cat "$OUT_DIR/p12-password.txt")" -T /usr/bin/codesign >/dev/null
   exit 0
 fi
 
@@ -68,9 +78,6 @@ P12_PASSWORD="$("$OPENSSL" rand -hex 16)"
 echo "Adding it to your login keychain…"
 security import "$WORK/polykit-signing.p12" -k "$KEYCHAIN" -P "$P12_PASSWORD" -T /usr/bin/codesign >/dev/null
 
-echo "Trusting it for code signing (macOS asks for your login password)…"
-security add-trusted-cert -r trustRoot -p codeSign -k "$KEYCHAIN" "$WORK/cert.pem"
-
 if ! has_identity; then
   echo "The certificate was imported but codesign cannot see it. Open Keychain Access and check" >&2
   echo "that \"$NAME\" is under My Certificates with its private key." >&2
@@ -82,6 +89,11 @@ chmod 700 "$OUT_DIR"
 cp "$WORK/polykit-signing.p12" "$OUT_DIR/polykit-signing.p12"
 printf '%s\n' "$P12_PASSWORD" > "$OUT_DIR/p12-password.txt"
 chmod 600 "$OUT_DIR/polykit-signing.p12" "$OUT_DIR/p12-password.txt"
+# After the backup, so that cancelling the password prompt cannot leave a setup without one.
+echo "Trusting it for code signing (macOS asks for your login password)…"
+security add-trusted-cert -r trustRoot -p codeSign -k "$KEYCHAIN" "$WORK/cert.pem" ||
+  echo "Not trusted. The certificate and its backup are saved; release builds do not need the trust." >&2
+
 echo
 echo "Saved a backup in $OUT_DIR (polykit-signing.p12 and p12-password.txt). Keep it private and safe:"
 echo "a new certificate means every Mac user sees the Keychain prompt one more time."
