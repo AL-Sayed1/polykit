@@ -146,7 +146,7 @@ test('pkaddon: new, check, test, pack, install and dev work end to end', () => {
   const packed = path.join(dir, 'dist', 'study-pal-0.1.0.pkaddon');
   assert.ok(fs.existsSync(packed), res.out);
   const { parsePackage } = require('../../src/services/addonPackage');
-  assert.equal(parsePackage(fs.readFileSync(packed), { appVersion: '3.0.0' }).manifest.id, 'study-pal', 'PolyKit itself accepts the packed file');
+  assert.equal(parsePackage(fs.readFileSync(packed), { appVersion: require('../../package.json').version }).manifest.id, 'study-pal', 'PolyKit itself accepts the packed file');
   res = run(['install', packed], { env });
   assert.equal(res.code, 0, res.out);
   assert.ok(fs.existsSync(path.join(data, 'addons', '.staged', 'study-pal.pkaddon')));
