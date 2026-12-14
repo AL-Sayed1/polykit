@@ -9,7 +9,7 @@
 Classes, Moodle, deadlines, notes, revision and a tiny CRT companion called Kip.<br />
 A free, open-source desktop app for students at any school, college or university that uses Moodle.
 
-![Version 3.0.1](https://img.shields.io/badge/version-3.0.1-D9872F?style=for-the-badge)
+![Version 3.0.2](https://img.shields.io/badge/version-3.0.2-D9872F?style=for-the-badge)
 ![Windows, macOS and Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-315E51?style=for-the-badge)
 ![GPL-3.0-only License](https://img.shields.io/badge/license-GPL--3.0--only-7A6E65?style=for-the-badge)
 
@@ -213,6 +213,8 @@ npm run build:mac         # macOS DMG and ZIP for this Mac's chip, on a Mac
 npm run build:mac:intel   # macOS DMG and ZIP for Intel Macs, on a Mac
 npm run build:linux       # Linux AppImage and .tar.gz (x64), on Linux
 ```
+
+Building on a Mac also needs the Xcode Command Line Tools (`xcode-select --install`), which compile the small file that keeps desktop Kip from pulling you into PolyKit.
 
 On an Intel Mac, `npm run build:mac` already makes an Intel build. Builds are not notarized or signed with a paid certificate, so macOS and Windows will show the warnings described in [Install](#-install).
 
