@@ -332,6 +332,35 @@
           "summary": "Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled."
         },
         {
+          "path": "api.storage.get",
+          "ts": "get<T = Json>(key: string, fallback?: T): T;",
+          "summary": "A value you saved with api.storage.set, or fallback (null) when there is none.",
+          "details": "api.storage is your addon's own small JSON storage in PolyKit's windows. The app window and your Kip window scripts see the same values. Removing the addon wipes it at the next start, so keep a page's lists and choices here, not in localStorage under a key you made up. Synchronous. Keys are 1 to 100 characters.",
+          "guide": "guide/addon-app-api.md#storage"
+        },
+        {
+          "path": "api.storage.set",
+          "ts": "set(key: string, value: Json): boolean;",
+          "summary": "Saves a JSON value under key; null or undefined removes it. Returns true when saved.",
+          "details": "One value can be 512 KB of JSON and all your values 2 MB together. Bigger data belongs in a file in your main module (api.data.writeJson), which is also wiped on removal.",
+          "throws": "api.storage keys are 1 to 100 characters | api.storage.set(\"<key>\"): the value must be JSON | api.storage.set(\"<key>\"): the value is <n> characters of JSON; one value can be 524288 | api.storage.set(\"<key>\"): your addon's storage would pass 2097152 characters"
+        },
+        {
+          "path": "api.storage.remove",
+          "ts": "remove(key: string): boolean;",
+          "summary": "Removes key. Returns true when it was there."
+        },
+        {
+          "path": "api.storage.keys",
+          "ts": "keys(): string[];",
+          "summary": "Your saved keys, sorted."
+        },
+        {
+          "path": "api.storage.clear",
+          "ts": "clear(): void;",
+          "summary": "Removes all your keys."
+        },
+        {
           "path": "api.invoke",
           "ts": "invoke(name: string, ...args: Json[]): Promise<any>;",
           "summary": "Calls the handler your main module registered with api.ipc.handle(name, fn).",
@@ -672,6 +701,11 @@
           "path": "api.on",
           "ts": "on(name: string, fn: (payload: any) => void): () => void;",
           "summary": "Hears api.emit from your main module."
+        },
+        {
+          "path": "api.storage",
+          "ts": "readonly storage: AddonStorage;",
+          "summary": "Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see."
         },
         {
           "path": "api.themes",

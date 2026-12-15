@@ -32,6 +32,21 @@ PolyKitAddons.register('my-addon', async (api) => {
 | `api.toast(text)` | Shows a short message at the bottom of the window. |
 | `api.render()` | Redraws Today, the menu bar summary and the status chips. |
 
+<a id="storage"></a>
+## Your own storage
+
+`api.storage` keeps small JSON values for your page scripts: lists, choices, what the person typed. `api.storage.get(key, fallback)` reads one, `set(key, value)` saves one (`null` removes it), and `remove(key)`, `keys()` and `clear()` do what they say. Your Kip window scripts see the same values.
+
+When the person removes your addon, PolyKit wipes its storage at the next start, along with its settings, secrets and data folder. So keep your page data here, not in `localStorage` under a key you made up, which would stay behind. One value can be 512 KB of JSON and all of them 2 MB; bigger data belongs in a file from your main module (`api.data.writeJson`).
+
+`JavaScript`:
+
+```js
+const courses = api.storage.get('courses', []);
+courses.push({ code: 'CS101' });
+api.storage.set('courses', courses);
+```
+
 <a id="views"></a>
 ## Pages in the sidebar
 

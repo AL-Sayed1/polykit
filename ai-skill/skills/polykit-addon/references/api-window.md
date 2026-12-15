@@ -44,6 +44,14 @@ on(name: string, fn: (payload: any) => void): () => void;
 
 Hears api.emit from your main module.
 
+### `api.storage`
+
+```ts
+readonly storage: AddonStorage;
+```
+
+Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see.
+
 ### `api.themes`
 
 ```ts

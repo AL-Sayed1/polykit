@@ -51,6 +51,8 @@
           if ((evt?.id ?? evt?.addonId) === id && evt?.name === name) fn(evt.payload);
         });
       },
+      /** Your own small JSON storage: the same values your app scripts see (shared/addonStorage.js). */
+      storage: pkRoot.PolyKitAddonStorage ? pkRoot.PolyKitAddonStorage.create(id, pkRoot.localStorage) : null,
       /** The theme the app is using (the same PolyKitThemes the app page has). */
       themes: pkRoot.PolyKitThemes || null,
       kip: Object.freeze({

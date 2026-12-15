@@ -195,6 +195,12 @@ function createAddonHost({
     fs.mkdirSync(addonsDir, { recursive: true });
     writeJsonAtomic(pendingPath, { remove: [...new Set(p.remove)] }, { mode: 0o600, pretty: true });
   }
+  // Removed addons whose page storage (api.storage, kept in the window's localStorage) the app window still has to forget.
+  const forgetFile = () => path.join(addonsDir, '.forget-storage.json');
+  const readForget = () => {
+    const ids = readJson(forgetFile(), []);
+    return Array.isArray(ids) ? ids.filter((id) => ADDON_ID_RE.test(String(id))) : [];
+  };
   function stagedFile(id) {
     return path.join(stagedDir, `${id}.pkaddon`);
   }
@@ -246,7 +252,10 @@ function createAddonHost({
       }
       const off = readDisabled();
       if (pending.remove.filter((id) => off.delete(id)).length) writeJsonAtomic(disabledFile(), [...off].sort(), { mode: 0o600 });
-      if (pending.remove.length) writePending({ remove: [] });
+      if (pending.remove.length) {
+        writeJsonAtomic(forgetFile(), [...new Set([...readForget(), ...pending.remove])].sort(), { mode: 0o600 });
+        writePending({ remove: [] });
+      }
       if (fs.existsSync(stagedDir)) {
         for (const name of fs.readdirSync(stagedDir)) {
           if (!name.endsWith('.pkaddon')) continue;
@@ -882,7 +891,11 @@ function createAddonHost({
     });
     ipcMain.handle('addons:renderer', (_e, windowName) => {
       const name = ADDON_WINDOWS.includes(String(windowName || '')) ? String(windowName) : '';
-      return { success: true, addons: rendererAddons(name) };
+      if (name) return { success: true, addons: rendererAddons(name) };
+      // The app window forgets removed addons' page storage before any addon script runs; it asks once per start.
+      const forgetStorage = readForget();
+      if (forgetStorage.length) fs.rmSync(forgetFile(), { force: true });
+      return { success: true, addons: rendererAddons(''), forgetStorage };
     });
     ipcMain.handle('addons:invoke', async (_e, id, name, args) => {
       try {

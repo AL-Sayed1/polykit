@@ -617,6 +617,60 @@ test('uninstall cleanup removes addon-data and owned campus_data sections while 
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
+test('api.storage keeps JSON per addon and removal wipes it at the next start', () => {
+  const Store = require('../../src/shared/addonStorage.js');
+  const m = new Map();
+  const ls = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } };
+  const a = Store.create('myuni', ls);
+  const b = Store.create('myuni-two', ls);
+  assert.equal(a.get('courses', []).length, 0, 'fallback when nothing is saved');
+  assert.equal(a.set('courses', [{ code: 'CS101' }]), true);
+  b.set('courses', ['other']);
+  assert.deepEqual(a.get('courses'), [{ code: 'CS101' }]);
+  assert.deepEqual(b.get('courses'), ['other'], 'one addon never sees another\'s keys, even with a similar id');
+  assert.deepEqual(a.keys(), ['courses']);
+  assert.throws(() => a.set('x', () => 1), /must be JSON/);
+  assert.throws(() => a.set('', 1), /keys are 1 to/);
+  assert.throws(() => a.set('big', 'x'.repeat(Store.MAX_VALUE + 1)), /one value can be/);
+  a.set('gone', 1);
+  a.set('gone', null);
+  assert.equal(a.get('gone', 'none'), 'none', 'null removes a key');
+  m.set('pk-addon:myuni:broken', '{');
+  assert.equal(a.get('broken', 'fb'), 'fb', 'an unreadable value gives the fallback');
+  assert.equal(Store.forget(['myuni', 'Bad Id'], ls) > 0, true);
+  assert.deepEqual(a.keys(), [], 'forget wipes the removed addon');
+  assert.deepEqual(b.keys(), ['courses'], 'and leaves the others');
+
+  // The host tells the app window which addons were removed, once.
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-storage-'));
+  try {
+    const dir = path.join(dataDir, 'addons', 'myuni');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'myuni', name: 'My Uni', version: '1.0.0' }));
+    const store = { getUserDataDir: () => dataDir, loadConfig: () => ({}), saveConfig() {} };
+    const host = createAddonHost({ store, appVersion: '3.0.3', env: {} });
+    host.loadAll();
+    host.markRemove('myuni');
+    host.applyPending();
+    const handlers = new Map();
+    host.registerIpc({ handle: (name, fn) => handlers.set(name, fn) });
+    const renderer = handlers.get('addons:renderer');
+    assert.deepEqual(renderer({}, 'kipPet').forgetStorage, undefined, 'only the app window forgets');
+    assert.deepEqual(renderer({}, '').forgetStorage, ['myuni']);
+    assert.deepEqual(renderer({}, '').forgetStorage, [], 'asked once per start');
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+
+  const html = fs.readFileSync(path.join(ROOT, 'src/renderer/index.html'), 'utf8');
+  assert.ok(html.indexOf('shared/addonStorage.js') < html.indexOf('core/addons.js'), 'storage loads before the addon loader');
+  for (const page of ['kipPet.html', 'kipPanel.html']) {
+    const w = fs.readFileSync(path.join(ROOT, 'src/renderer', page), 'utf8');
+    assert.ok(w.indexOf('shared/addonStorage.js') > 0 && w.indexOf('shared/addonStorage.js') < w.indexOf('boot/addonWindow.js'), `${page} loads storage before addon scripts`);
+  }
+});
+
 test('Moodle question-parser clash detection: first addon wins and second gets a notice', async () => {
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-qparser-clash-'));

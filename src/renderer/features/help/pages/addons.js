@@ -105,7 +105,7 @@
             ],
             [
               "p",
-              "Removing an addon deletes its files. Its saved settings stay in `config.json` until you choose {ui:Clear All Credentials}, so reinstalling it later picks up where you left off."
+              "Removing an addon deletes its files and everything it saved: its settings and passwords, its data folder, its own storage and its shared sections. Reinstalling it later starts fresh. To keep its data, switch it off instead."
             ]
           ]
         },
@@ -936,6 +936,25 @@
                   "Redraws Today, the menu bar summary and the status chips."
                 ]
               ]
+            ]
+          ]
+        },
+        {
+          "id": "storage",
+          "title": "Your own storage",
+          "blocks": [
+            [
+              "p",
+              "`api.storage` keeps small JSON values for your page scripts: lists, choices, what the person typed. `api.storage.get(key, fallback)` reads one, `set(key, value)` saves one (`null` removes it), and `remove(key)`, `keys()` and `clear()` do what they say. Your Kip window scripts see the same values."
+            ],
+            [
+              "p",
+              "When the person removes your addon, PolyKit wipes its storage at the next start, along with its settings, secrets and data folder. So keep your page data here, not in `localStorage` under a key you made up, which would stay behind. One value can be 512 KB of JSON and all of them 2 MB; bigger data belongs in a file from your main module (`api.data.writeJson`)."
+            ],
+            [
+              "code",
+              "JavaScript",
+              "const courses = api.storage.get('courses', []);\ncourses.push({ code: 'CS101' });\napi.storage.set('courses', courses);"
             ]
           ]
         },

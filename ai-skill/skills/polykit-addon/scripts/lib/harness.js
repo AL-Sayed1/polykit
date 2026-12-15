@@ -25,6 +25,7 @@ const Catalog = require('./catalog');
 const { normalizeManifest } = require('./addonPackage');
 const mockMoodle = require('./mockMoodle');
 const ClassSchedule = require('./shared/classSchedule');
+const AddonStorage = require('./shared/addonStorage');
 const { SKILL_DIR, shortcuts: Shortcuts } = require('./paths');
 
 const REF = (f) => path.join(SKILL_DIR, 'references', f);
@@ -708,6 +709,8 @@ function appWindow(h, opts) {
     name: m.name,
     version: m.version,
     toast: (msg) => { app.toasts.push(String(msg ?? '')); },
+    // api.storage: the same store for app and window scripts (h.addonStorage), as in PolyKit.
+    storage: AddonStorage.create(m.id, h.addonStorage || (h.addonStorage = makeStorage())),
     ui: {
       async confirm(opts = {}) {
         optionKeys(h, 'api.ui.confirm', 'ConfirmOptions', opts);
@@ -1491,6 +1494,7 @@ async function loadAddon(dir, opts = {}) {
       window: win,
       invoke: (name, ...args) => h.invoke(name, ...args),
       on(name, fn) { if (typeof fn !== 'function') return () => {}; const l = { name: String(name), fn }; h.listeners.push(l); return () => { h.listeners = h.listeners.filter((x) => x !== l); }; },
+      storage: AddonStorage.create(manifest.id, h.addonStorage || (h.addonStorage = makeStorage())),
       themes: { current: () => null, onChange: () => () => {} },
       kip: {
         addLines(bank, lines) {

@@ -403,6 +403,7 @@ function vendored() {
     'scripts/lib/shared/views.js': copy('src/shared/views.js'),
     'scripts/lib/shared/kipData.js': copy('src/renderer/kip/data.js'),
     'scripts/lib/shared/classSchedule.js': copy('src/shared/classSchedule.js'),
+    'scripts/lib/shared/addonStorage.js': copy('src/shared/addonStorage.js'),
     'scripts/lib/userDataDir.js': `${GENERATED_JS('getUserDataDir from src/services/configStore.js')}'use strict';\nconst os = require('os');\nconst path = require('path');\n\n${cfg.getUserDataDir.toString()}\n\nmodule.exports = { getUserDataDir };\n`,
   };
 }

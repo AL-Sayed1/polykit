@@ -91,6 +91,9 @@ test('app API catalog matches the real renderer API (src/renderer/core/addons.js
   };
   win.window = win;
   vm.createContext(win);
+  const ls = new Map();
+  win.localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k), key: (i) => [...ls.keys()][i] ?? null, get length() { return ls.size; } };
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/shared/addonStorage.js'), 'utf8'), win, { filename: 'addonStorage.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
   win.PolyKitAddons.register('probe', (api) => { captured = api; });
   await win.PolyKitAddons.load({ api: { toast() {} }, state: {}, features: {} });

@@ -158,6 +158,15 @@ interface WidgetScopeDef {
 }
 
 /** Confirmation dialog options for api.ui.confirm(). */
+/** api.storage in app and window scripts: your addon's own JSON values, wiped when the addon is removed. */
+interface AddonStorage {
+  get<T = Json>(key: string, fallback?: T): T;
+  set(key: string, value: Json): boolean;
+  remove(key: string): boolean;
+  keys(): string[];
+  clear(): void;
+}
+
 interface ConfirmOptions {
   title?: string;
   text?: string;
@@ -599,6 +608,17 @@ const APP = [
   M('api.version', 'readonly version: string;', 'Your addon version.'),
   M('api.toast', 'toast(text: string): void;', 'Shows a short message at the bottom of the window.'),
   M('api.ui.confirm', 'confirm(opts: ConfirmOptions): Promise<boolean>;', "Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled."),
+  M('api.storage.get', 'get<T = Json>(key: string, fallback?: T): T;', 'A value you saved with api.storage.set, or fallback (null) when there is none.', {
+    details: "api.storage is your addon's own small JSON storage in PolyKit's windows. The app window and your Kip window scripts see the same values. Removing the addon wipes it at the next start, so keep a page's lists and choices here, not in localStorage under a key you made up. Synchronous. Keys are 1 to 100 characters.",
+    guide: 'guide/addon-app-api.md#storage',
+  }),
+  M('api.storage.set', 'set(key: string, value: Json): boolean;', 'Saves a JSON value under key; null or undefined removes it. Returns true when saved.', {
+    details: 'One value can be 512 KB of JSON and all your values 2 MB together. Bigger data belongs in a file in your main module (api.data.writeJson), which is also wiped on removal.',
+    throws: 'api.storage keys are 1 to 100 characters | api.storage.set("<key>"): the value must be JSON | api.storage.set("<key>"): the value is <n> characters of JSON; one value can be 524288 | api.storage.set("<key>"): your addon\'s storage would pass 2097152 characters',
+  }),
+  M('api.storage.remove', 'remove(key: string): boolean;', 'Removes key. Returns true when it was there.'),
+  M('api.storage.keys', 'keys(): string[];', 'Your saved keys, sorted.'),
+  M('api.storage.clear', 'clear(): void;', 'Removes all your keys.'),
   M('api.invoke', 'invoke(name: string, ...args: Json[]): Promise<any>;', 'Calls the handler your main module registered with api.ipc.handle(name, fn).', { details: "Resolves with the handler's return value. If the handler throws, or there is no handler with that name, it resolves { success: false, message } (it does not reject)." }),
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Listens for api.emit(name, payload) from your main module. Returns a function that stops listening.'),
   M('api.views.add', 'add(def: ViewDef): HTMLElement;', 'Adds a page with a button under Addons in the sidebar. Returns its <section> element.', {
@@ -698,6 +718,7 @@ const WINDOW = [
   M('api.window', "readonly window: 'kipPet' | 'kipPanel';", 'Which window this is.'),
   M('api.invoke', 'invoke(name: string, ...args: Json[]): Promise<any>;', 'Calls your main module (api.ipc.handle), as in the app window.'),
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Hears api.emit from your main module.'),
+  M('api.storage', 'readonly storage: AddonStorage;', 'Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see.'),
   M('api.themes', 'readonly themes: any;', 'The theme registry (the same PolyKitThemes the app page has).'),
   M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic')."),
 ];

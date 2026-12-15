@@ -62,6 +62,56 @@ confirm(opts: ConfirmOptions): Promise<boolean>;
 
 Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled.
 
+## api.storage
+
+### `api.storage.get`
+
+```ts
+get<T = Json>(key: string, fallback?: T): T;
+```
+
+A value you saved with api.storage.set, or fallback (null) when there is none.
+
+api.storage is your addon's own small JSON storage in PolyKit's windows. The app window and your Kip window scripts see the same values. Removing the addon wipes it at the next start, so keep a page's lists and choices here, not in localStorage under a key you made up. Synchronous. Keys are 1 to 100 characters.
+
+Example: guide/addon-app-api.md#storage
+
+### `api.storage.set`
+
+```ts
+set(key: string, value: Json): boolean;
+```
+
+Saves a JSON value under key; null or undefined removes it. Returns true when saved.
+
+One value can be 512 KB of JSON and all your values 2 MB together. Bigger data belongs in a file in your main module (api.data.writeJson), which is also wiped on removal.
+
+Throws: api.storage keys are 1 to 100 characters | api.storage.set("<key>"): the value must be JSON | api.storage.set("<key>"): the value is <n> characters of JSON; one value can be 524288 | api.storage.set("<key>"): your addon's storage would pass 2097152 characters
+
+### `api.storage.remove`
+
+```ts
+remove(key: string): boolean;
+```
+
+Removes key. Returns true when it was there.
+
+### `api.storage.keys`
+
+```ts
+keys(): string[];
+```
+
+Your saved keys, sorted.
+
+### `api.storage.clear`
+
+```ts
+clear(): void;
+```
+
+Removes all your keys.
+
 ## api
 
 ### `api.invoke`

@@ -198,6 +198,9 @@
         },
       },
 
+      /** Your own small JSON storage in PolyKit's windows (shared/addonStorage.js). Removing the addon wipes it. */
+      storage: pkRoot.PolyKitAddonStorage ? pkRoot.PolyKitAddonStorage.create(id, pkRoot.localStorage) : null,
+
       /** Calls a handler your main module registered with api.ipc.handle(name, fn). */
       invoke: (name, ...args) => polykit.addons.invoke(id, name, args),
       /** Listens for api.emit(name, payload) from your main module. Returns an unsubscribe function. */
@@ -901,6 +904,14 @@
       const polykit = pkRoot.polykit;
       const res = await polykit?.addons?.rendererList?.().catch(() => null);
       const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
+      // Addons removed at this start: their api.storage goes with them, before any addon script runs.
+      if (Array.isArray(res?.forgetStorage) && res.forgetStorage.length) {
+        try {
+          pkRoot.PolyKitAddonStorage?.forget(res.forgetStorage, pkRoot.localStorage);
+        } catch (err) {
+          console.warn('[addons] could not forget removed addons\' storage:', err);
+        }
+      }
       registerShortcuts(list);
       addNotificationTypes(list);
       for (const addon of list) {
