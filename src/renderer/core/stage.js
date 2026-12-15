@@ -115,9 +115,11 @@
     function onKey(e) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (!stage.contains(e.target) && e.target !== doc.body) return;
+      // The owner kept it open: the key goes on to the owner's own handlers (a game pauses).
+      if (tell(opts.onDismiss, 'escape') === false) return;
       e.preventDefault();
       e.stopPropagation();
-      dismiss('escape');
+      close('escape');
     }
     doc.addEventListener('keydown', onKey, true);
     stage.addEventListener('pointerdown', (e) => {
