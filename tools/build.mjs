@@ -680,7 +680,7 @@ const fill = (s) => s
   .replace(/\{\{ACTION:([^}]+)\}\}/g, (_, id) => kbdForAction(id));
 
 const PAGES = [
-  { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students on Moodle: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
+  { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. It connects to Moodle too. For Windows, macOS and Linux.', rel: '', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
   { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
   { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },
 ];

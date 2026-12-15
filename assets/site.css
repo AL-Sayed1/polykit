@@ -771,6 +771,9 @@ body { padding-top: var(--nav-h); }
   position: relative;
   overflow: hidden;
   aspect-ratio: 16 / 9;
+  /* the whole film, captions and controls fit on the screen at once */
+  max-width: max(560px, calc((100svh - var(--nav-h) - 48px) * 16 / 9));
+  margin-inline: auto;
   border-radius: 22px;
   background: #0E0B09;
   box-shadow: 0 50px 100px -40px rgba(0, 0, 0, .8), 0 0 0 1px var(--border-hairline);
@@ -1010,6 +1013,8 @@ body { padding-top: var(--nav-h); }
 .demo-frame .pk-show { margin: 0; }
 .demo-frame .pk-show-viewport { border-radius: 14px; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .7), 0 0 0 1px var(--border-medium); overflow: hidden; }
 .demo-slot { position: relative; aspect-ratio: 720 / 450; border-radius: 14px; background: var(--bg-canvas); box-shadow: 0 0 0 1px var(--border-medium); }
+/* room for the pause and replay buttons that come in under the picture, so nothing below jumps when a demo loads */
+.demo-slot:empty { margin-bottom: 44px; }
 .demo-slot:empty::after {
   content: '';
   position: absolute;
