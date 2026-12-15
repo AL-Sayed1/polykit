@@ -407,15 +407,27 @@
     mute.addEventListener('click', () => { setMuted(!video.muted); showUi(); });
 
     // Full screen: the whole player, with its own controls; iPhone only lets the video itself go full screen.
+    // On a phone, turn to landscape while full screen; browsers that refuse simply stay as they are.
+    const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+    const turn = () => {
+      if (!window.matchMedia('(pointer: coarse)').matches) return;
+      try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch { /* not allowed */ }
+    };
     const goFull = () => {
-      if (document.fullscreenElement) return document.exitFullscreen();
-      if (film.requestFullscreen) return film.requestFullscreen().catch(() => {});
-      if (film.webkitRequestFullscreen) return film.webkitRequestFullscreen();
+      if (fsEl()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      if (film.requestFullscreen) return film.requestFullscreen({ navigationUI: 'hide' }).then(turn).catch(() => { ensureSrc(); video.webkitEnterFullscreen?.(); });
+      if (film.webkitRequestFullscreen) { film.webkitRequestFullscreen(); return turn(); }
       ensureSrc();
       if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
     };
     full.addEventListener('click', () => { goFull(); showUi(); });
-    document.addEventListener('fullscreenchange', () => full.setAttribute('aria-label', document.fullscreenElement === film ? 'Exit full screen' : 'Full screen'));
+    const onFs = () => {
+      const on = fsEl() === film;
+      full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
+      if (!on) { try { screen.orientation?.unlock?.(); } catch { /* fine */ } }
+    };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
 
     // The scrubber: drag, click, or the arrow keys.
     const at = (x) => {
@@ -480,7 +492,7 @@
 
     // Scrolled away while playing: it pauses, so the sound does not follow you down the page.
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting && !video.paused && document.fullscreenElement !== film) pause();
+      if (!e.isIntersecting && !video.paused && fsEl() !== film) pause();
     }, { threshold: .15 }).observe(film);
     draw();
   }
