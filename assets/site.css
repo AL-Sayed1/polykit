@@ -387,10 +387,10 @@ body { padding-top: var(--nav-h); }
 .hero-kip {
   /* Kip and his round menu, the way he sits on your desktop */
   position: absolute;
-  left: -40px;
-  bottom: -6px;
+  left: -104px;
+  bottom: -34px;
   z-index: 3;
-  width: 300px;
+  width: 236px;
   height: auto;
   filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .45));
   pointer-events: none;
