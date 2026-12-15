@@ -1,61 +1,312 @@
 /* PolyKit docs demos, built from the PolyKit app (GPL-3.0-only). Source: https://github.com/AL-Sayed1/polykit */
 var PK_ASSETS = (function () { try { return new URL('img', document.currentScript.src).href; } catch (e) { return 'assets/app/img'; } })();
-/* shared/platform.js */
-// Shared OS detection + shortcut/label formatting (UMD). UI text is OS-aware, never hedged
-// ("Ctrl/Cmd"). The renderer passes `window.polykit.platform` (from preload); Node callers pass process.platform.
-(function attachPolyKitPlatform(global) {
+/* shared/escape.js */
+// Shared HTML escaping (UMD: <script> in the renderer, require() in Node tests).
+// Single source for the esc() helper used by app.js, features/*, and studyQuestionWidgets.js.
+(function attachPolyKitEscape(global) {
   'use strict';
 
-  function currentPlatform() {
-    if (global && global.polykit && typeof global.polykit.platform === 'string') return global.polykit.platform;
-    if (typeof process !== 'undefined' && process && process.platform) return process.platform;
-    return 'win32';
+  function esc(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
-  function isMac(platform = currentPlatform()) {
-    return platform === 'darwin';
-  }
+  const api = { esc, escAttr: esc };
 
-  const MAC_GLYPHS = { Mod: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩', Backspace: '⌫', Tab: '⇥', Escape: '⎋' };
-  const MAC_ORDER = ['Ctrl', 'Alt', 'Shift', 'Mod'];
-
-  // Formats an accelerator such as 'Mod+Shift+Z' for one platform: 'Ctrl+Shift+Z' on Windows, '⇧⌘Z' on macOS.
-  function formatShortcut(accel, platform = currentPlatform()) {
-    const parts = String(accel || '').split('+').filter(Boolean);
-    if (!isMac(platform)) {
-      return parts.map((p) => (p === 'Mod' ? 'Ctrl' : p)).join('+');
-    }
-    const mods = parts.filter((p) => MAC_ORDER.includes(p)).sort((a, b) => MAC_ORDER.indexOf(a) - MAC_ORDER.indexOf(b));
-    const keys = parts.filter((p) => !MAC_ORDER.includes(p));
-    return mods.map((m) => MAC_GLYPHS[m]).join('') + keys.map((k) => MAC_GLYPHS[k] || k).join('');
-  }
-
-  // True when the platform's primary modifier is held on a keyboard event (⌘ on macOS, Ctrl elsewhere).
-  function isModKey(ev, platform = currentPlatform()) {
-    return isMac(platform) ? Boolean(ev.metaKey) : Boolean(ev.ctrlKey);
-  }
-
-  function fileManagerName(platform = currentPlatform()) {
-    if (platform === 'darwin') return 'Finder';
-    if (platform === 'linux') return 'Files';
-    return 'File Explorer';
-  }
-
-  function revealInFolderLabel(platform = currentPlatform()) {
-    if (platform === 'darwin') return 'Reveal in Finder';
-    if (platform === 'linux') return 'Show in Files';
-    return 'Show in File Explorer';
-  }
-
-  function deleteKeyName(platform = currentPlatform()) {
-    return isMac(platform) ? 'Delete' : 'Backspace';
-  }
-
-  const api = { currentPlatform, isMac, formatShortcut, isModKey, fileManagerName, revealInFolderLabel, deleteKeyName };
-  global.PolyKitPlatform = api;
+  global.PolyKitEscape = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/projectMeta.js */
+// Single source of truth for PolyKit's cross-layer project constants (UMD: browser <script> + Node require()).
+// Verified against package.json by tests/node/m105_ssot_and_drift.test.js.
+(function attachPolyKitProjectMeta(global) {
+  'use strict';
+
+  const REPO = Object.freeze({
+    owner: 'AL-Sayed1',
+    name: 'polykit',
+    slug: 'AL-Sayed1/polykit',
+    url: 'https://github.com/AL-Sayed1/polykit',
+    siteUrl: 'https://al-sayed1.github.io/polykit/',
+  });
+
+  const LICENSE = 'GPL-3.0-only';
+  const DEFAULT_MCP_PORT = 7799;
+  const ADDON_LIMITS = Object.freeze({
+    maxPackageMb: 20,
+    maxUnpackedMb: 60,
+    maxFiles: 2000,
+    maxShortcuts: 30,
+    maxNotifications: 10,
+  });
+
+  const SETTINGS_SECTIONS = Object.freeze([
+    'accounts',
+    'addons',
+    'calendar',
+    'appearance',
+    'general',
+    'notifications',
+    'study',
+    'data',
+    'about',
+  ]);
+
+  const BUILT_IN_MOODLE_TABS = Object.freeze([
+    'courses',
+    'assignments',
+    'quizzes',
+    'grades',
+    'announcements',
+    'inbox',
+  ]);
+
+  const AI_SKILL_TOOLS = Object.freeze([
+    Object.freeze({ id: 'claude', name: 'Claude Code', home: Object.freeze(['.claude']), skills: Object.freeze(['.claude', 'skills']) }),
+    Object.freeze({ id: 'codex', name: 'Codex', home: Object.freeze(['.codex']), skills: Object.freeze(['.codex', 'skills']) }),
+    Object.freeze({ id: 'antigravity', name: 'Antigravity', home: Object.freeze(['.gemini', 'antigravity']), skills: Object.freeze(['.gemini', 'antigravity', 'skills']) }),
+    Object.freeze({ id: 'copilot', name: 'GitHub Copilot', home: Object.freeze(['.copilot']), skills: Object.freeze(['.copilot', 'skills']) }),
+    Object.freeze({ id: 'cursor', name: 'Cursor', home: Object.freeze(['.cursor']), skills: Object.freeze(['.cursor', 'skills']) }),
+  ]);
+
+  const RELEASE_ARTIFACTS = Object.freeze({
+    windowsSetup: (version) => `PolyKit-${version}-Windows-x64-Setup.exe`,
+    macDmg: (version, arch = 'arm64') => `PolyKit-${version}-macOS-${arch}.dmg`,
+    macZip: (version, arch = 'arm64') => `PolyKit-${version}-macOS-${arch}.zip`,
+    linuxAppImage: (version, arch = 'x86_64') => `PolyKit-${version}-Linux-${arch}.AppImage`,
+    linuxTarGz: (version, arch = 'x64') => `PolyKit-${version}-Linux-${arch}.tar.gz`,
+    ASSET_PATTERNS: Object.freeze({
+      'win32-x64': /-Windows-x64-Setup\.exe$/i,
+      'darwin-arm64': /-macOS-arm64\.dmg$/i,
+      'darwin-x64': /-macOS-x64\.dmg$/i,
+      'linux-x64-appimage': /-Linux-x86_64\.AppImage$/i,
+      'linux-arm64-appimage': /-Linux-arm64\.AppImage$/i,
+    }),
+  });
+
+  function formatAiToolList(tools = AI_SKILL_TOOLS) {
+    const names = tools.map((t) => t.name);
+    if (names.length <= 1) return names[0] || '';
+    return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  }
+
+  const api = Object.freeze({
+    REPO,
+    LICENSE,
+    DEFAULT_MCP_PORT,
+    ADDON_LIMITS,
+    SETTINGS_SECTIONS,
+    BUILT_IN_MOODLE_TABS,
+    AI_SKILL_TOOLS,
+    RELEASE_ARTIFACTS,
+    formatAiToolList,
+  });
+
+  global.PolyKitProjectMeta = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/questionTypes.js */
+// Single source of truth for PolyKit's 15 built-in Study Hub question types, labels, and aliases (UMD).
+// Consumed by services/study/questionTypes, studyQuestionWidgets.js, features/study/hub.js, mcp/tools/study.js,
+// Help docs, website build, and scripts/build-addon-skill.js.
+(function attachPolyKitQuestionTypes(global) {
+  'use strict';
+
+  const QUESTION_TYPES = Object.freeze([
+    Object.freeze({ id: 'flashcard', label: 'Flashcard', coreMoodle: true }),
+    Object.freeze({ id: 'mcq', label: 'MCQ', coreMoodle: true }),
+    Object.freeze({ id: 'truefalse', label: 'True / False', coreMoodle: true }),
+    Object.freeze({ id: 'shortanswer', label: 'Short Answer', coreMoodle: true }),
+    Object.freeze({ id: 'numerical', label: 'Numerical', coreMoodle: true }),
+    Object.freeze({ id: 'calculated', label: 'Calculated', coreMoodle: true }),
+    Object.freeze({ id: 'match', label: 'Matching', coreMoodle: true }),
+    Object.freeze({ id: 'cloze', label: 'Cloze (Blanks)', coreMoodle: true }),
+    Object.freeze({ id: 'gapselect', label: 'Select Missing Words', coreMoodle: true }),
+    Object.freeze({ id: 'ddwtos', label: 'Drag Words into Text', coreMoodle: true }),
+    Object.freeze({ id: 'ordering', label: 'Ordering', coreMoodle: true }),
+    Object.freeze({ id: 'ddimageortext', label: 'Drag onto Image', coreMoodle: true }),
+    Object.freeze({ id: 'ddmarker', label: 'Drag Markers', coreMoodle: true }),
+    Object.freeze({ id: 'essay', label: 'Essay', coreMoodle: true }),
+    Object.freeze({ id: 'coderunner', label: 'CodeRunner', coreMoodle: false }),
+  ]);
+
+  const VALID_TYPES = new Set(QUESTION_TYPES.map((t) => t.id));
+  const QTYPE_LABELS = Object.freeze(Object.fromEntries(QUESTION_TYPES.map((t) => [t.id, t.label])));
+  const QUESTION_TYPE_COUNT = QUESTION_TYPES.length;
+  const CORE_MOODLE_TYPE_COUNT = QUESTION_TYPES.filter((t) => t.coreMoodle).length;
+
+  // Addon question types are named "<addon id>:<type>" (Help → Addons). They are kept as they are, with their
+  // card's `data`, even while the addon is off, so turning an addon off or on never loses its cards.
+  const ADDON_TYPE_RE = /^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{0,39}$/;
+  const isAddonQuestionType = (type) => ADDON_TYPE_RE.test(String(type || ''));
+
+  function normalizeQuestionType(rawType) {
+    const t = String(rawType || 'flashcard').trim().toLowerCase();
+    if (isAddonQuestionType(t)) return t;
+    if (['multichoice', 'multiple_choice', 'choice', 'multichoiceset', 'calculatedmulti'].includes(t)) return 'mcq';
+    if (t === 'true_false' || t === 'tf') return 'truefalse';
+    if (t === 'short_answer' || t === 'fill') return 'shortanswer';
+    if (t === 'numeric' || t === 'number') return 'numerical';
+    if (['calculatedsimple', 'calculated_simple', 'formula'].includes(t)) return 'calculated';
+    if (t === 'matching' || t === 'randomsamatch') return 'match';
+    if (['multianswer', 'embedded', 'embedded_answers'].includes(t)) return 'cloze';
+    if (['select_missing_words', 'missing_words', 'selectwords'].includes(t)) return 'gapselect';
+    if (['drag_text', 'dragdrop_text', 'drag_and_drop_into_text'].includes(t)) return 'ddwtos';
+    if (['order', 'sequence', 'sort'].includes(t)) return 'ordering';
+    if (['drag_image', 'dragdrop_image', 'dd_image'].includes(t)) return 'ddimageortext';
+    if (['drag_markers', 'dragdrop_markers', 'markers'].includes(t)) return 'ddmarker';
+    if (t === 'open' || t === 'free_response') return 'essay';
+    if (['code', 'programming', 'code_runner', 'coderunner_question'].includes(t)) return 'coderunner';
+    return VALID_TYPES.has(t) ? t : 'flashcard';
+  }
+
+  const api = Object.freeze({
+    QUESTION_TYPES,
+    VALID_TYPES,
+    QTYPE_LABELS,
+    QUESTION_TYPE_COUNT,
+    CORE_MOODLE_TYPE_COUNT,
+    ADDON_TYPE_RE,
+    isAddonQuestionType,
+    normalizeQuestionType,
+  });
+
+  global.PolyKitQuestionTypes = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/mcpCatalog.js */
+// Single source of truth for PolyKit's built-in MCP tools (UMD: browser <script> + Node require()).
+// Consumed by features/mcp/workspace.js, Help docs, showcase demos, and tests/shared/contracts.js.
+(function attachPolyKitMcpCatalog(global) {
+  'use strict';
+
+  const MCP_TIERS = Object.freeze([
+    Object.freeze({
+      id: 'readOnly',
+      title: 'Read-Only Moodle & Timetable',
+      description: 'Courses, deadlines, grades, files and your class timetable. Nothing is ever submitted or changed there; downloads are saved to this computer.',
+    }),
+    Object.freeze({
+      id: 'notes',
+      title: 'ID-Scoped PolyNotebooks',
+      description: 'Creates new notebooks and pages. Reads or edits an existing one only by the ID you give with Copy ID ▾. No browsing, searching or deleting of notes.',
+    }),
+    Object.freeze({
+      id: 'build',
+      title: 'Decks & Bento Widgets',
+      description: 'Creates Study Hub decks; reads or edits an existing deck only by its ID. New Today widgets wait for your approval.',
+    }),
+  ]);
+
+  const MCP_TOOLS = Object.freeze([
+    Object.freeze({
+      name: 'polykit_moodle_courses',
+      tier: 'readOnly',
+      safety: 'readOnly',
+      tileDesc: 'Courses, dashboard, announcements & messages',
+      helpDesc: 'Your courses, upcoming deadlines, announcements and unread notifications.',
+      changes: 'Nothing',
+    }),
+    Object.freeze({
+      name: 'polykit_moodle_assignments',
+      tier: 'readOnly',
+      safety: 'write',
+      tileDesc: 'Deadlines, briefs & starter files',
+      helpDesc: 'Assignments with due dates and submission status. Opening one also downloads its starter files.',
+      changes: 'Files on your computer',
+    }),
+    Object.freeze({
+      name: 'polykit_moodle_materials',
+      tier: 'readOnly',
+      safety: 'write',
+      tileDesc: 'Search, read & download course files',
+      helpDesc: 'Lists, searches, reads and downloads course files.',
+      changes: 'Files on your computer',
+    }),
+    Object.freeze({
+      name: 'polykit_moodle_assessments',
+      tier: 'readOnly',
+      safety: 'readOnly',
+      tileDesc: 'Quiz windows & grades',
+      helpDesc: 'Quiz dates and attempts, and your Moodle grades.',
+      changes: 'Nothing',
+    }),
+    Object.freeze({
+      name: 'polykit_timetable',
+      tier: 'readOnly',
+      safety: 'readOnly',
+      tileDesc: 'Your weekly class timetable',
+      helpDesc: 'Your class timetable for the week or one day, from Settings or an addon.',
+      changes: 'Nothing',
+    }),
+    Object.freeze({
+      name: 'polykit_notes_read',
+      tier: 'notes',
+      safety: 'readOnly',
+      tileDesc: 'Read the one page whose ID you copied',
+      helpDesc: 'Reads one notebook page by its ID.',
+      changes: 'Nothing',
+    }),
+    Object.freeze({
+      name: 'polykit_notes_write',
+      tier: 'notes',
+      safety: 'write',
+      tileDesc: 'Add notebooks & pages; edit a page by its ID',
+      helpDesc: 'Makes notebooks and pages, and edits a page by its ID.',
+      changes: 'Your notes',
+    }),
+    Object.freeze({
+      name: 'polykit_study_decks',
+      tier: 'build',
+      safety: 'destructive',
+      tileDesc: 'Create decks; read & edit a deck by its ID',
+      helpDesc: 'Makes decks, and reads, edits or deletes a deck by its ID.',
+      changes: 'Your decks',
+    }),
+    Object.freeze({
+      name: 'polykit_dashboard_widgets',
+      tier: 'build',
+      safety: 'write',
+      tileDesc: 'Build Today widgets; you add & approve them',
+      helpDesc: 'Lists and saves Today widgets.',
+      changes: 'Your widgets',
+    }),
+    Object.freeze({
+      name: 'polykit_schema_guide',
+      tier: 'build',
+      safety: 'readOnly',
+      tileDesc: 'How to write notes, cards & widgets',
+      helpDesc: 'A how-to for writing notes, cards and widgets. Holds none of your data.',
+      changes: 'Nothing',
+    }),
+  ]);
+
+  const MCP_TOOL_NAMES = Object.freeze(MCP_TOOLS.map((t) => t.name).sort());
+  const MCP_TOOL_COUNT = MCP_TOOLS.length;
+  const SAFETY_CRITICAL_TOOLS = Object.freeze({
+    destructive: Object.freeze(MCP_TOOLS.filter((t) => t.safety === 'destructive').map((t) => t.name)),
+    readOnly: Object.freeze(MCP_TOOLS.filter((t) => t.safety === 'readOnly').map((t) => t.name)),
+  });
+
+  const api = Object.freeze({
+    MCP_TIERS,
+    MCP_TOOLS,
+    MCP_TOOL_NAMES,
+    MCP_TOOL_COUNT,
+    SAFETY_CRITICAL_TOOLS,
+  });
+
+  global.PolyKitMcpCatalog = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* shared/views.js */
@@ -131,6 +382,64 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   };
 
   global.PolyKitViews = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/platform.js */
+// Shared OS detection + shortcut/label formatting (UMD). UI text is OS-aware, never hedged
+// ("Ctrl/Cmd"). The renderer passes `window.polykit.platform` (from preload); Node callers pass process.platform.
+(function attachPolyKitPlatform(global) {
+  'use strict';
+
+  function currentPlatform() {
+    if (global && global.polykit && typeof global.polykit.platform === 'string') return global.polykit.platform;
+    if (typeof process !== 'undefined' && process && process.platform) return process.platform;
+    return 'win32';
+  }
+
+  function isMac(platform = currentPlatform()) {
+    return platform === 'darwin';
+  }
+
+  const MAC_GLYPHS = { Mod: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩', Backspace: '⌫', Tab: '⇥', Escape: '⎋' };
+  const MAC_ORDER = ['Ctrl', 'Alt', 'Shift', 'Mod'];
+
+  // Formats an accelerator such as 'Mod+Shift+Z' for one platform: 'Ctrl+Shift+Z' on Windows, '⇧⌘Z' on macOS.
+  function formatShortcut(accel, platform = currentPlatform()) {
+    const parts = String(accel || '').split('+').filter(Boolean);
+    if (!isMac(platform)) {
+      return parts.map((p) => (p === 'Mod' ? 'Ctrl' : p)).join('+');
+    }
+    const mods = parts.filter((p) => MAC_ORDER.includes(p)).sort((a, b) => MAC_ORDER.indexOf(a) - MAC_ORDER.indexOf(b));
+    const keys = parts.filter((p) => !MAC_ORDER.includes(p));
+    return mods.map((m) => MAC_GLYPHS[m]).join('') + keys.map((k) => MAC_GLYPHS[k] || k).join('');
+  }
+
+  // True when the platform's primary modifier is held on a keyboard event (⌘ on macOS, Ctrl elsewhere).
+  function isModKey(ev, platform = currentPlatform()) {
+    return isMac(platform) ? Boolean(ev.metaKey) : Boolean(ev.ctrlKey);
+  }
+
+  function fileManagerName(platform = currentPlatform()) {
+    if (platform === 'darwin') return 'Finder';
+    if (platform === 'linux') return 'Files';
+    return 'File Explorer';
+  }
+
+  function revealInFolderLabel(platform = currentPlatform()) {
+    if (platform === 'darwin') return 'Reveal in Finder';
+    if (platform === 'linux') return 'Show in Files';
+    return 'Show in File Explorer';
+  }
+
+  function deleteKeyName(platform = currentPlatform()) {
+    return isMac(platform) ? 'Delete' : 'Backspace';
+  }
+
+  const api = { currentPlatform, isMac, formatShortcut, isModKey, fileManagerName, revealInFolderLabel, deleteKeyName };
+  global.PolyKitPlatform = api;
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   }
@@ -980,104 +1289,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* renderer/core/companionStorage.js */
-// Kip's state adapter (UMD). Callers read and write synchronously against an in-memory copy; the
-// main process owns the data (<userData>/companion.json). Without a bridge (Node tests, mock preload)
-// it stays in memory.
-(function attachPolyKitCompanionStorage(global) {
-  'use strict';
-
-  const LEGACY_KEYS = Object.freeze({
-    custom: 'polykit_kip_custom_v1',
-    ui: 'polykit_companion_ui_v1',
-    celebratedLevel: 'polykit_kip_celebrated_level_v1',
-    arcadeStats: 'polykit_arcade_stats_v1',
-    deadlines: 'polykit_kip_deadline_mentions_v1',
-  });
-  // Fields that moved here after companion.json first shipped: imported when the file lacks them.
-  const LATE_FIELDS = Object.freeze(['deadlines']);
-  const SAVE_DELAY_MS = 250;
-
-  let cache = {};
-  let dirty = new Set();
-  let bridge = null;
-  let saveTimer = null;
-
-  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
-
-  function get(field) {
-    return cache[field] === undefined ? null : clone(cache[field]);
-  }
-
-  function flush() {
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = null;
-    if (!bridge || !dirty.size) return Promise.resolve();
-    const patch = {};
-    for (const field of dirty) patch[field] = cache[field];
-    dirty = new Set();
-    return Promise.resolve(bridge.save(patch)).catch(() => {});
-  }
-
-  function set(field, value) {
-    if (JSON.stringify(cache[field]) === JSON.stringify(value)) return;
-    cache[field] = clone(value);
-    dirty.add(field);
-    if (bridge && !saveTimer) saveTimer = setTimeout(flush, SAVE_DELAY_MS);
-  }
-
-  // One-time import of the values earlier versions kept in localStorage (they are left untouched).
-  function readLegacy() {
-    const out = {};
-    for (const [field, key] of Object.entries(LEGACY_KEYS)) {
-      try {
-        const raw = global.localStorage.getItem(key);
-        if (raw === null || raw === '') continue;
-        const value = field === 'celebratedLevel' ? Number(raw) : JSON.parse(raw);
-        if (value) out[field] = value;
-      } catch { /* unreadable legacy value: skip */ }
-    }
-    return out;
-  }
-
-  /** Loads the stored state. If loading fails nothing is ever written back. */
-  async function hydrate(api) {
-    if (!api?.get || !api?.save) {
-      cache = { ...readLegacy(), ...cache };
-      return false;
-    }
-    let res = await api.get();
-    if (!res?.success) return false;
-    if (!res.exists) res = await api.save(readLegacy(), { migrate: true });
-    else {
-      const legacy = readLegacy();
-      const late = Object.fromEntries(LATE_FIELDS.filter((f) => legacy[f] && !res.state[f]).map((f) => [f, legacy[f]]));
-      if (Object.keys(late).length) res = await api.save(late);
-    }
-    if (!res?.success) return false;
-    const pending = {};
-    for (const field of dirty) pending[field] = cache[field];
-    cache = { ...res.state, ...pending };
-    bridge = api;
-    await flush();
-    return true;
-  }
-
-  function reset() {
-    cache = {};
-    dirty = new Set();
-    bridge = null;
-    if (saveTimer) clearTimeout(saveTimer);
-    saveTimer = null;
-  }
-
-  const api = { LEGACY_KEYS, get, set, flush, hydrate, reset };
-
-  global.PolyKitCompanionStorage = api;
-  global.addEventListener?.('pagehide', () => { flush(); });
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
 /* renderer/core/shortcutState.js */
 // The window's copy of the shortcut bindings. Starts from the registry defaults, then follows the main process.
 (function attachPolyKitShortcutState(global) {
@@ -1187,6 +1398,104 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   };
   global.PolyKitShortcutState = api;
   if (inNode) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/core/companionStorage.js */
+// Kip's state adapter (UMD). Callers read and write synchronously against an in-memory copy; the
+// main process owns the data (<userData>/companion.json). Without a bridge (Node tests, mock preload)
+// it stays in memory.
+(function attachPolyKitCompanionStorage(global) {
+  'use strict';
+
+  const LEGACY_KEYS = Object.freeze({
+    custom: 'polykit_kip_custom_v1',
+    ui: 'polykit_companion_ui_v1',
+    celebratedLevel: 'polykit_kip_celebrated_level_v1',
+    arcadeStats: 'polykit_arcade_stats_v1',
+    deadlines: 'polykit_kip_deadline_mentions_v1',
+  });
+  // Fields that moved here after companion.json first shipped: imported when the file lacks them.
+  const LATE_FIELDS = Object.freeze(['deadlines']);
+  const SAVE_DELAY_MS = 250;
+
+  let cache = {};
+  let dirty = new Set();
+  let bridge = null;
+  let saveTimer = null;
+
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  function get(field) {
+    return cache[field] === undefined ? null : clone(cache[field]);
+  }
+
+  function flush() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!bridge || !dirty.size) return Promise.resolve();
+    const patch = {};
+    for (const field of dirty) patch[field] = cache[field];
+    dirty = new Set();
+    return Promise.resolve(bridge.save(patch)).catch(() => {});
+  }
+
+  function set(field, value) {
+    if (JSON.stringify(cache[field]) === JSON.stringify(value)) return;
+    cache[field] = clone(value);
+    dirty.add(field);
+    if (bridge && !saveTimer) saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+  }
+
+  // One-time import of the values earlier versions kept in localStorage (they are left untouched).
+  function readLegacy() {
+    const out = {};
+    for (const [field, key] of Object.entries(LEGACY_KEYS)) {
+      try {
+        const raw = global.localStorage.getItem(key);
+        if (raw === null || raw === '') continue;
+        const value = field === 'celebratedLevel' ? Number(raw) : JSON.parse(raw);
+        if (value) out[field] = value;
+      } catch { /* unreadable legacy value: skip */ }
+    }
+    return out;
+  }
+
+  /** Loads the stored state. If loading fails nothing is ever written back. */
+  async function hydrate(api) {
+    if (!api?.get || !api?.save) {
+      cache = { ...readLegacy(), ...cache };
+      return false;
+    }
+    let res = await api.get();
+    if (!res?.success) return false;
+    if (!res.exists) res = await api.save(readLegacy(), { migrate: true });
+    else {
+      const legacy = readLegacy();
+      const late = Object.fromEntries(LATE_FIELDS.filter((f) => legacy[f] && !res.state[f]).map((f) => [f, legacy[f]]));
+      if (Object.keys(late).length) res = await api.save(late);
+    }
+    if (!res?.success) return false;
+    const pending = {};
+    for (const field of dirty) pending[field] = cache[field];
+    cache = { ...res.state, ...pending };
+    bridge = api;
+    await flush();
+    return true;
+  }
+
+  function reset() {
+    cache = {};
+    dirty = new Set();
+    bridge = null;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+
+  const api = { LEGACY_KEYS, get, set, flush, hydrate, reset };
+
+  global.PolyKitCompanionStorage = api;
+  global.addEventListener?.('pagehide', () => { flush(); });
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* renderer/kip/data.js */
@@ -4844,128 +5153,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* renderer/features/spotlight/view.js */
-// What Spotlight draws: its result rows and filter menu. The app's sheet and desktop Kip's Spotlight window both
-// call this, so the two cannot drift apart. Every value is escaped here.
-(function (root) {
-  'use strict';
-
-  function highlightSnippet(esc, text, terms = []) {
-    const clean = String(text || '').trim();
-    if (!clean) return '';
-    const escaped = esc(clean);
-    const validTerms = (Array.isArray(terms) ? terms : [])
-      .map((t) => String(t || '').trim())
-      .filter((t) => t.length >= 2)
-      .sort((a, b) => b.length - a.length);
-    if (!validTerms.length) return escaped;
-    const pattern = validTerms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    if (!pattern) return escaped;
-    return escaped.replace(new RegExp(`(${pattern})`, 'gi'), '<mark class="spotlight-mark">$1</mark>');
-  }
-
-  function resultsHtml({ items, activeIdx, emptyMessage, esc }) {
-    if (!items.length) {
-      return `<div style="padding:18px; text-align:center; color:var(--text-tertiary); font-size:12.5px;">${esc(emptyMessage)}</div>`;
-    }
-    return items
-      .map((it, i) => {
-        const activeCls = i === activeIdx ? 'spotlight-active selected' : '';
-        if (it.kind === 'cmd-preview') {
-          return `
-            <div class="master-item spotlight-item is-cmd-preview ${activeCls}" data-sp-idx="${i}">
-              <div class="spotlight-cmd-head">
-                <div class="wrap-flex" style="gap:6px; align-items:center;">
-                  <span class="pill ${esc(it.badgeClass || 'pill-accent')} mono">${esc(it.badge || 'Action')}</span>
-                  ${it.subBadge ? `<span class="pill pill-neutral mono">${esc(it.subBadge)}</span>` : ''}
-                </div>
-                <div class="wrap-flex">
-                  <span class="spotlight-cmd-hint mono">${esc(it.enterHint || 'Press Enter')}</span>
-                  ${it.edit ? `<button type="button" class="btn btn-sm" data-sp-edit>Edit <kbd class="kbd">${esc(root.PolyKitPlatform.formatShortcut('Mod+E'))}</kbd></button>` : ''}
-                </div>
-              </div>
-              <div class="spotlight-cmd-title">${esc(it.title || it.label)}</div>
-              ${Array.isArray(it.chips) && it.chips.length ? `
-                <div class="spotlight-cmd-chips">
-                  ${it.chips.map((c) => `<span class="pill ${esc(c.cls || 'pill-neutral')} mono">${esc(c.text)}</span>`).join('')}
-                </div>
-              ` : ''}
-              ${it.footer ? `<div style="font-size:11.5px; color:var(--text-secondary);">${esc(it.footer)}</div>` : ''}
-            </div>
-          `;
-        }
-        if (it.kind === 'vault-hit') {
-          const loc = [it.courseShortname, it.locationLabel].filter(Boolean).join(' · ');
-          const metaBits = [it.moduleName, it.matchCount > 1 ? `${it.matchCount} matches` : '1 match'].filter(Boolean);
-          const snippetHtml = it.snippet ? highlightSnippet(esc, it.snippet, it.matchedTerms) : '';
-          return `
-            <div class="master-item spotlight-item is-vault-hit ${activeCls}" data-sp-idx="${i}">
-              <div class="spotlight-hit-head">
-                <span class="spotlight-hit-ext">${esc(it.ext || 'FILE')}</span>
-                <span class="spotlight-hit-file">${esc(it.filename || it.label)}</span>
-                ${loc ? `<span class="spotlight-hit-loc">${esc(loc)}</span>` : ''}
-              </div>
-              ${snippetHtml ? `<div class="spotlight-hit-snippet">${snippetHtml}</div>` : ''}
-              <div class="spotlight-hit-meta">${esc(metaBits.join(' · '))}</div>
-            </div>
-          `;
-        }
-        const showSub = it.sub && (!it.badge || String(it.sub).toLowerCase() !== String(it.badge).toLowerCase());
-        return `
-          <div class="master-item spotlight-item spotlight-item-std ${activeCls}" data-sp-idx="${i}">
-            <span class="spotlight-item-main">${it.badge ? `<span class="spotlight-badge">${esc(it.badge)}</span>` : ''}${esc(it.label)}</span>
-            ${showSub ? `<span class="spotlight-item-sub">${esc(it.sub)}</span>` : ''}
-          </div>
-        `;
-      })
-      .join('');
-  }
-
-  function filterMenuHtml(defs, esc) {
-    return defs
-      .map((grp) => `
-        <div>
-          <div class="spotlight-filter-group-title">${esc(grp.section)}</div>
-          <div class="spotlight-filter-list">
-            ${grp.items.map((it) => `
-              <button type="button" class="spotlight-filter-opt" data-sp-filter="${esc(it.token)}" role="menuitem">
-                <span class="spotlight-filter-tok">${esc(it.label)}</span>
-                <span class="spotlight-filter-copy">
-                  <span class="spotlight-filter-title">${esc(it.title)}</span>
-                  <span class="spotlight-filter-desc">${esc(it.desc)}</span>
-                </span>
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `)
-      .join('');
-  }
-
-  const RESIZE = { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
-
-  /**
-   * Draws the rows and glides the list to its new height. While a search is `pending` the height is held, so
-   * the list only resizes once results have settled.
-   */
-  function applyResults(box, html, pending) {
-    const from = box.firstElementChild ? box.offsetHeight : 0;
-    box.getAnimations?.().forEach((a) => a.cancel());
-    box.style.height = '';
-    box.innerHTML = html;
-    if (!from) return;
-    if (pending) {
-      box.style.height = `${from}px`;
-      return;
-    }
-    const to = box.offsetHeight;
-    if (!to || to === from || root.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    box.animate?.([{ height: `${from}px` }, { height: `${to}px` }], RESIZE);
-  }
-
-  root.PolyKitSpotlightView = { resultsHtml, filterMenuHtml, highlightSnippet, applyResults };
-})(typeof window !== 'undefined' ? window : globalThis);
-
 /* renderer/features/help/icons.js */
 // Line icons for the docs (24 px grid, drawn with the text colour). Fixed strings, never user text.
 (function attachPolyKitHelpIcons(pkRoot) {
@@ -6784,8 +6971,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const QS = [
     { type: 'MCQ', prompt: 'Which OSI layer does a switch work at?', opts: ['Physical', 'Data link', 'Network', 'Transport'], pick: 1 },
     { type: 'True / False', prompt: 'A /26 subnet has 64 usable host addresses.', opts: ['True', 'False'], pick: 0 },
-    { type: 'Short answer', prompt: 'Which protocol gives a host its IP address automatically?', typed: 'DHCP', pick: 0 },
-    { type: 'Numerical', prompt: 'How many usable host addresses does a /27 subnet have?', typed: '30', pick: 0 },
+    { type: 'MCQ', prompt: 'Which port does HTTPS use by default?', opts: ['21', '80', '443', '3389'], pick: 2 },
+    { type: 'MCQ', prompt: 'Which protocol gives a host its IP address automatically?', opts: ['DNS', 'DHCP', 'ARP', 'NAT'], pick: 1 },
   ];
   const E = {
     picks: [950, 2650, 4350, 6050], nexts: [1650, 3350, 5050], submit: 6850, sheet: 6900, confirm: 7750,
@@ -6809,9 +6996,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           <span class="btn btn-xs">⚐ Flag</span>
         </div>
         <div class="study-prompt-text">${q.prompt}</div>
-        <div class="pk-sds-meta">${q.typed ? (q.type === 'Numerical' ? 'Enter a number.' : 'Type your answer.') : 'Select one answer.'}</div>
+        <div class="pk-sds-meta">Select one answer.</div>
         <div class="pk-sds-opts">
-          ${q.typed ? '<span class="study-mcq-opt pk-sds-input" data-o="0"><span class="mono pk-sds-typed"></span><span class="pk-sds-caret"></span></span>' : q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
+          ${q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
         </div>
       </div>`;
     const finalSec = elapsedAt(E.confirm);
@@ -6944,8 +7131,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           cls(o, 'is-selected', j === QS[i].pick && t >= E.picks[i]);
           cls(o, 'is-hot', j === QS[i].pick && t >= E.picks[i] - 260 && t < E.picks[i]);
         });
-        // Typed answers appear a key at a time after the click
-        if (QS[i].typed) txt(el.querySelector('.pk-sds-typed'), QS[i].typed.slice(0, Math.max(0, Math.floor((t - E.picks[i]) / 110) + 1)));
         const inAt = i === 0 ? null : E.nexts[i - 1] + 60;
         const outAt = i < E.nexts.length ? E.nexts[i] + 60 : null;
         let x = 0;
@@ -9961,4 +10146,126 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     reset();
     return { destroy() { if (frame) ctx.clear(frame); frame = 0; } };
   });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/spotlight/view.js */
+// What Spotlight draws: its result rows and filter menu. The app's sheet and desktop Kip's Spotlight window both
+// call this, so the two cannot drift apart. Every value is escaped here.
+(function (root) {
+  'use strict';
+
+  function highlightSnippet(esc, text, terms = []) {
+    const clean = String(text || '').trim();
+    if (!clean) return '';
+    const escaped = esc(clean);
+    const validTerms = (Array.isArray(terms) ? terms : [])
+      .map((t) => String(t || '').trim())
+      .filter((t) => t.length >= 2)
+      .sort((a, b) => b.length - a.length);
+    if (!validTerms.length) return escaped;
+    const pattern = validTerms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (!pattern) return escaped;
+    return escaped.replace(new RegExp(`(${pattern})`, 'gi'), '<mark class="spotlight-mark">$1</mark>');
+  }
+
+  function resultsHtml({ items, activeIdx, emptyMessage, esc }) {
+    if (!items.length) {
+      return `<div style="padding:18px; text-align:center; color:var(--text-tertiary); font-size:12.5px;">${esc(emptyMessage)}</div>`;
+    }
+    return items
+      .map((it, i) => {
+        const activeCls = i === activeIdx ? 'spotlight-active selected' : '';
+        if (it.kind === 'cmd-preview') {
+          return `
+            <div class="master-item spotlight-item is-cmd-preview ${activeCls}" data-sp-idx="${i}">
+              <div class="spotlight-cmd-head">
+                <div class="wrap-flex" style="gap:6px; align-items:center;">
+                  <span class="pill ${esc(it.badgeClass || 'pill-accent')} mono">${esc(it.badge || 'Action')}</span>
+                  ${it.subBadge ? `<span class="pill pill-neutral mono">${esc(it.subBadge)}</span>` : ''}
+                </div>
+                <div class="wrap-flex">
+                  <span class="spotlight-cmd-hint mono">${esc(it.enterHint || 'Press Enter')}</span>
+                  ${it.edit ? `<button type="button" class="btn btn-sm" data-sp-edit>Edit <kbd class="kbd">${esc(root.PolyKitPlatform.formatShortcut('Mod+E'))}</kbd></button>` : ''}
+                </div>
+              </div>
+              <div class="spotlight-cmd-title">${esc(it.title || it.label)}</div>
+              ${Array.isArray(it.chips) && it.chips.length ? `
+                <div class="spotlight-cmd-chips">
+                  ${it.chips.map((c) => `<span class="pill ${esc(c.cls || 'pill-neutral')} mono">${esc(c.text)}</span>`).join('')}
+                </div>
+              ` : ''}
+              ${it.footer ? `<div style="font-size:11.5px; color:var(--text-secondary);">${esc(it.footer)}</div>` : ''}
+            </div>
+          `;
+        }
+        if (it.kind === 'vault-hit') {
+          const loc = [it.courseShortname, it.locationLabel].filter(Boolean).join(' · ');
+          const metaBits = [it.moduleName, it.matchCount > 1 ? `${it.matchCount} matches` : '1 match'].filter(Boolean);
+          const snippetHtml = it.snippet ? highlightSnippet(esc, it.snippet, it.matchedTerms) : '';
+          return `
+            <div class="master-item spotlight-item is-vault-hit ${activeCls}" data-sp-idx="${i}">
+              <div class="spotlight-hit-head">
+                <span class="spotlight-hit-ext">${esc(it.ext || 'FILE')}</span>
+                <span class="spotlight-hit-file">${esc(it.filename || it.label)}</span>
+                ${loc ? `<span class="spotlight-hit-loc">${esc(loc)}</span>` : ''}
+              </div>
+              ${snippetHtml ? `<div class="spotlight-hit-snippet">${snippetHtml}</div>` : ''}
+              <div class="spotlight-hit-meta">${esc(metaBits.join(' · '))}</div>
+            </div>
+          `;
+        }
+        const showSub = it.sub && (!it.badge || String(it.sub).toLowerCase() !== String(it.badge).toLowerCase());
+        return `
+          <div class="master-item spotlight-item spotlight-item-std ${activeCls}" data-sp-idx="${i}">
+            <span class="spotlight-item-main">${it.badge ? `<span class="spotlight-badge">${esc(it.badge)}</span>` : ''}${esc(it.label)}</span>
+            ${showSub ? `<span class="spotlight-item-sub">${esc(it.sub)}</span>` : ''}
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function filterMenuHtml(defs, esc) {
+    return defs
+      .map((grp) => `
+        <div>
+          <div class="spotlight-filter-group-title">${esc(grp.section)}</div>
+          <div class="spotlight-filter-list">
+            ${grp.items.map((it) => `
+              <button type="button" class="spotlight-filter-opt" data-sp-filter="${esc(it.token)}" role="menuitem">
+                <span class="spotlight-filter-tok">${esc(it.label)}</span>
+                <span class="spotlight-filter-copy">
+                  <span class="spotlight-filter-title">${esc(it.title)}</span>
+                  <span class="spotlight-filter-desc">${esc(it.desc)}</span>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `)
+      .join('');
+  }
+
+  const RESIZE = { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+
+  /**
+   * Draws the rows and glides the list to its new height. While a search is `pending` the height is held, so
+   * the list only resizes once results have settled.
+   */
+  function applyResults(box, html, pending) {
+    const from = box.firstElementChild ? box.offsetHeight : 0;
+    box.getAnimations?.().forEach((a) => a.cancel());
+    box.style.height = '';
+    box.innerHTML = html;
+    if (!from) return;
+    if (pending) {
+      box.style.height = `${from}px`;
+      return;
+    }
+    const to = box.offsetHeight;
+    if (!to || to === from || root.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    box.animate?.([{ height: `${from}px` }, { height: `${to}px` }], RESIZE);
+  }
+
+  root.PolyKitSpotlightView = { resultsHtml, filterMenuHtml, highlightSnippet, applyResults };
 })(typeof window !== 'undefined' ? window : globalThis);
