@@ -194,7 +194,7 @@
     $('dash-greeting').textContent = `${g}${first}`;
     // An addon may add a second greeting (another language, a campus motto) and its own date line.
     const second = pkRoot.PolyKitAddons?.greetingSecondary?.(h) || null;
-    const secondEl = $('dash-greeting-ar');
+    const secondEl = $('dash-greeting-second');
     if (secondEl) {
       secondEl.textContent = second?.text || '';
       if (second?.lang) secondEl.setAttribute('lang', second.lang);
