@@ -70,7 +70,13 @@
     ],
     "files": [
       "src/**/*",
-      "ai-skill/**/*",
+      {
+        "from": "ai-skill",
+        "to": "ai-skill",
+        "filter": [
+          "**/*"
+        ]
+      },
       "assets/**/*",
       "package.json",
       "!**/*.py",

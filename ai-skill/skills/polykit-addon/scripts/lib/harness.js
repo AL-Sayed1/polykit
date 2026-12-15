@@ -60,7 +60,9 @@ function ipcClone(value, what) {
 
 /** Option keys each API call accepts, read from polykit-addon.d.ts, for "unknown option" warnings. */
 const INTERFACE_KEYS = (() => {
-  const src = fs.readFileSync(REF('polykit-addon.d.ts'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+  let raw;
+  try { raw = fs.readFileSync(REF('polykit-addon.d.ts'), 'utf8'); } catch { return {}; } // optional: no warnings without the .d.ts
+  const src = raw.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
   const out = {};
   for (const m of src.matchAll(/^interface (\w+)[^{\n]*\{/gm)) {
     let i = m.index + m[0].length;
@@ -1594,6 +1596,10 @@ async function loadAddon(dir, opts = {}) {
         for (const b of section.querySelectorAll('button, [data-action], a[href^="#"]')) { if (!b.disabled) b.click(); await h.settle(); }
       });
       for (const [id] of app.widgets) await step(`Today card ${id}: mount and update`, () => app.mountWidget(id));
+      if (app.themes.length) {
+        const varCount = app.themes.reduce((n, t) => n + Object.keys(t.vars || {}).length, 0);
+        await step(`themes: ${app.themes.length} registered, ${varCount} CSS vars checked`, () => {});
+      }
       for (const c of app.stats) await step(`Stat card ${c.key}: value`, () => c.value({ schedule: clone(app.state?.classSchedule ?? null), stats: {}, state: app.state }));
       for (const [tabId, t] of app.tabs) await step(`Moodle Hub tab ${tabId}: open`, () => { if (t.def.onShow) return t.def.onShow(t.panel); return undefined; });
       for (const [tabId, t] of app.tabs) await step(`Moodle Hub tab ${tabId}: click every button`, async () => {

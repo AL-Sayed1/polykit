@@ -67,7 +67,10 @@ function readManifest(dir) {
 function writeTypes(dir) {
   const target = path.join(dir, '.pkaddon');
   fs.mkdirSync(target, { recursive: true });
-  for (const f of ['manifest.schema.json', 'polykit-addon.d.ts']) fs.copyFileSync(path.join(REF, f), path.join(target, f));
+  for (const f of ['manifest.schema.json', 'polykit-addon.d.ts']) {
+    const src = path.join(REF, f);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(target, f));
+  }
   const jsconfig = path.join(dir, 'jsconfig.json');
   let wroteJsconfig = false;
   if (!fs.existsSync(jsconfig)) {
@@ -382,6 +385,19 @@ function cmdApi(args) {
     for (const h of hits.slice(0, 40)) say(`  ${h.path.padEnd(44)} ${h.context.padEnd(6)} ${h.summary || ''}`);
     if (hits.length > 40) say(`  … ${hits.length - 40} more. Add words to narrow it.`);
     next(`${SELF} api <path> for one member in full`);
+    return;
+  }
+  if (C.API.contexts[first] && rest.length) {
+    const q = rest.join('.').replace(/^api\./, '');
+    const exact = C.member(first, `api.${q}`);
+    if (exact) { show(exact, first); next(`use it, then run ${SELF} check`); return; }
+    const hits = C.API.contexts[first].members.filter((m) => m.path.startsWith(`api.${q}.`));
+    if (!hits.length) {
+      const hint = C.suggest(`api.${q}`, C.paths(first));
+      return fail(`No member api.${q} in ${first}.${hint.length ? ` Did you mean ${hint.slice(0, 4).join(', ')}?` : ''}`, `${SELF} api ${first} or ${SELF} api search <words>`);
+    }
+    for (const m of hits) say(`  ${m.path.padEnd(44)} ${m.summary || ''}`);
+    next(`${SELF} api ${first} <path> for one member in full`);
     return;
   }
   if (C.API.contexts[first]) {

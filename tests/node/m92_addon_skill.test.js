@@ -246,7 +246,25 @@ test('the public repo ships the skill as a Claude Code plugin and in the app bui
   assert.equal(market.plugins[0].name, 'polykit-addon');
   assert.ok(fs.existsSync(path.join(ROOT, market.plugins[0].source, '.claude-plugin', 'plugin.json')));
   const pkg = require('../../package.json');
-  assert.ok(pkg.build.files.includes('ai-skill/**/*'));
+  const aiSkillMatcher = pkg.build.files.find((f) => f && typeof f === 'object' && f.from === 'ai-skill' && f.to === 'ai-skill');
+  assert.ok(aiSkillMatcher && Array.isArray(aiSkillMatcher.filter) && aiSkillMatcher.filter.includes('**/*'), 'package.json build.files keeps ai-skill in a dedicated matcher so .d.ts files are not stripped');
+  try {
+    const { getMainFileMatchers } = require('app-builder-lib/out/fileMatcher');
+    const matchers = getMainFileMatchers(
+      ROOT,
+      path.join(ROOT, 'dist', 'app'),
+      (s) => s,
+      {},
+      { info: { config: pkg.build, projectDir: ROOT, debugLogger: { isEnabled: false }, buildResourcesDir: 'build', isPrepackedAppAsar: false } },
+      path.join(ROOT, 'dist'),
+      false
+    );
+    const dtsPath = path.join(SKILL, 'references', 'polykit-addon.d.ts');
+    const dtsStat = fs.statSync(dtsPath);
+    assert.ok(matchers.some((m) => m.createFilter()(dtsPath, dtsStat)), 'electron-builder includes polykit-addon.d.ts in packaged app');
+  } catch (err) {
+    if (err?.code !== 'MODULE_NOT_FOUND') throw err;
+  }
   const skillMd = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
   assert.match(skillMd, /^---\nname: polykit-addon\n/);
 });
@@ -427,4 +445,52 @@ test('an addon "Open" shortcut never takes a built-in shortcut\'s keys', () => {
   } finally {
     S.setAddonActions([]);
   }
+});
+
+test('pkaddon api <context> <member> looks inside that context instead of ignoring the extra words', () => {
+  const list = run(['api', 'app', 'themes']);
+  assert.equal(list.code, 0, list.out);
+  for (const p of ['api.themes.register', 'api.themes.use', 'api.themes.current']) assert.ok(list.out.includes(p), `${p} listed:\n${list.out}`);
+  assert.doesNotMatch(list.out, /api\.widgets\./, 'only api.themes.* is listed');
+  for (const q of ['themes.register', 'api.themes.register']) {
+    const one = run(['api', 'app', q]);
+    assert.equal(one.code, 0, one.out);
+    assert.match(one.out, /api\.themes\.register {2}\(app\)/);
+    assert.match(one.out, /register\(def: ThemeDef\): string;/);
+    assert.match(one.out, /base \('light' or 'dark'\)/);
+  }
+  const miss = run(['api', 'app', 'nothemes.nope']);
+  assert.notEqual(miss.code, 0, miss.out);
+  assert.match(miss.out, /No member api\.nothemes\.nope in app/);
+});
+
+test('harness smoke test counts a theme-only addon\'s themes as a step', async () => {
+  const dir = tmp('theme');
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'tidepool', name: 'Tidepool', version: '1.0.0', renderer: { scripts: ['app.js'] } }));
+  fs.writeFileSync(path.join(dir, 'app.js'), `
+PolyKitAddons.register('tidepool', (api) => {
+  api.themes.register({ id: 'tide-dark', label: 'Tide dark', base: 'dark', vars: { '--accent': '#3fb6a8', '--bg-canvas': '#0e1a1f' } });
+  api.themes.register({ id: 'tide-light', label: 'Tide light', base: 'light', vars: { '--accent': '#1f7a70' } });
+});`);
+  const { loadAddon, formatSmoke } = lib('harness.js');
+  const h = await loadAddon(dir, { quiet: true });
+  try {
+    const res = await h.smoke();
+    assert.ok(res.ok, JSON.stringify(res.problems));
+    assert.ok(res.steps.length > 0, 'a theme-only addon has smoke steps');
+    assert.ok(res.steps.some((s) => s.ok && s.name === 'themes: 2 registered, 3 CSS vars checked'), JSON.stringify(res.steps));
+    assert.doesNotMatch(formatSmoke('tidepool', res), /\(0 steps\)/);
+  } finally {
+    await h.close();
+  }
+});
+
+test('the harness loads without references/polykit-addon.d.ts (no "unknown option" warnings, no crash)', () => {
+  const copy = path.join(tmp('nodts'), 'polykit-addon');
+  fs.cpSync(SKILL, copy, { recursive: true });
+  fs.rmSync(path.join(copy, 'references', 'polykit-addon.d.ts'));
+  const harness = path.join(copy, 'scripts', 'lib', 'harness.js');
+  const res = spawnSync(process.execPath, ['-e', 'const h = require(process.argv[1]); process.stdout.write(JSON.stringify(h.INTERFACE_KEYS));', harness], { encoding: 'utf8' });
+  assert.equal(res.status, 0, res.stderr);
+  assert.equal(res.stdout, '{}');
 });

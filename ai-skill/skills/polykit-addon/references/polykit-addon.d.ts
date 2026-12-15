@@ -1015,7 +1015,7 @@ interface AppApi {
   readonly themes: {
     /**
      * Adds a theme card to Settings > Appearance. Returns the theme id "<addon id>:<id>".
-     * Reaches every PolyKit window. Only CSS variables are kept.
+     * ThemeDef: id (unique in your addon), label (the card's name), base ('light' or 'dark'), vars (CSS variables only, names starting with --, no url()) and an optional swatch { background, text } for the card. A theme sits on one base mode, so register two themes for a light and a dark version; vars layer over that base theme's own values, so set only the ones you change. Picking Light, Dark or System in Settings switches the addon theme off. Reaches every PolyKit window.
      * See references/guide/addon-fit.md#settings
      */
     register(def: ThemeDef): string;

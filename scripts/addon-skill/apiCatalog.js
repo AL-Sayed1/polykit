@@ -677,7 +677,7 @@ const APP = [
   }),
   M('api.settings.addSection', "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;", 'Adds a card to Settings > Addons (or another section, at start or end). Returns the card.'),
   M('api.settings.onShow', 'onShow(fn: () => void | Promise<void>): void;', 'Runs fn whenever Settings opens or refreshes.', { throws: 'settings.onShow needs a function' }),
-  M('api.themes.register', 'register(def: ThemeDef): string;', 'Adds a theme card to Settings > Appearance. Returns the theme id "<addon id>:<id>".', { details: 'Reaches every PolyKit window. Only CSS variables are kept.', guide: 'guide/addon-fit.md#settings' }),
+  M('api.themes.register', 'register(def: ThemeDef): string;', 'Adds a theme card to Settings > Appearance. Returns the theme id "<addon id>:<id>".', { details: "ThemeDef: id (unique in your addon), label (the card's name), base ('light' or 'dark'), vars (CSS variables only, names starting with --, no url()) and an optional swatch { background, text } for the card. A theme sits on one base mode, so register two themes for a light and a dark version; vars layer over that base theme's own values, so set only the ones you change. Picking Light, Dark or System in Settings switches the addon theme off. Reaches every PolyKit window.", guide: 'guide/addon-fit.md#settings' }),
   M('api.themes.use', 'use(themeId: string | null): void;', "Switches to a theme; null goes back to PolyKit's own."),
   M('api.themes.current', 'current(): string | null;', 'The theme in use.'),
   M('api.notice', 'notice(text: string): void;', 'Shows a note under your addon in Settings > Addons (for example, a setting to look at).'),
