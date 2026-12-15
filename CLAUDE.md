@@ -77,7 +77,7 @@ All persistent state lives under `getUserDataDir()` (`src/services/configStore.j
 2. Complete `.strict()` `inputSchema` with `.describe()` on every field, enums for closed sets, `snake_case` inputs.
 3. Actionable validation errors showing the offending path and expected keys.
 4. Explicit annotations (`READ_ONLY_ANNOTATIONS`, `downloadAnnotations`, `DESTRUCTIVE_WRITE_ANNOTATIONS`).
-5. Reuse injected `ctx.deps.*` stores; update `EXPECTED_MCP_TOOL_NAMES` + `tests/shared/snapshots/mcp_tools.json` when changed.
+5. Reuse injected `ctx.deps.*` stores; update `src/shared/mcpCatalog.js` + `tests/shared/snapshots/mcp_tools.json` when changed.
 
 ---
 
