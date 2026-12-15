@@ -106,7 +106,23 @@
     drag: dragLayer,
     landingFor,
     onAdd: (key, options) => addWidget(key, options),
+    // Removed sidebar pages go back where they are dropped in the sidebar.
+    pageDrag: pages && {
+      over: (key, x, y) => pages.dragIn(key.slice(PAGE_KEY.length), x, y),
+      drop: (key, rect) => pages.dropIn(key.slice(PAGE_KEY.length), rect),
+      cancel: () => pages.dragOut(),
+    },
   });
+  // A page dragged out of the sidebar onto the dock is taken out of the sidebar.
+  pages?.setRemoveZone(
+    (x, y) => {
+      const el = dock?.element;
+      if (!el || el.classList.contains('hidden')) return false;
+      const r = el.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    },
+    (over) => dock?.element.classList.toggle('is-page-drop', over),
+  );
 
   function scheduleRelayout() {
     if (relayoutQueued) return;

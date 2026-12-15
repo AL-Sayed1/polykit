@@ -181,6 +181,15 @@
   width: 26px;
   height: 26px;
 }
+/* A removed sidebar page: drag it to a place in the sidebar, or press Add. */
 .pk-dock-card.is-page {
-  cursor: default;
+  cursor: grab;
+}
+/* A sidebar page dragged over the dock is taken out of the sidebar when it is let go. */
+.pk-dock.is-page-drop {
+  outline: 2px solid var(--badge-danger-fg);
+  outline-offset: 2px;
+}
+.pk-dock-ghost.is-over-sidebar {
+  border-color: var(--ok, var(--accent));
 }

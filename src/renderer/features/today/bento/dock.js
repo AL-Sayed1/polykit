@@ -119,9 +119,11 @@
    * `host` receives the dock. `drag` is the bento drag layer; `landingFor(key, cell)` says where a
    * card dragged there would land; `onAdd(key, { at, keyboard })` adds it.
    * entries: [{ key, title, description, category?, preview?, custom?, onDelete?, page?, icon? }]. A `page` entry is
-   * a sidebar page that was removed: it shows its own `icon` (an svg element) and goes back with Add, not by dragging.
+   * a sidebar page that was removed: it shows its own `icon` (an svg element) and goes back with Add, or by dragging
+   * it to a place in the sidebar through `pageDrag`: { over(key, x, y) -> true over the sidebar, drop(key, rect),
+   * cancel() }.
    */
-  function createDock({ host, drag, landingFor, onAdd, onDone, onReset, onImport }) {
+  function createDock({ host, drag, landingFor, onAdd, onDone, onReset, onImport, pageDrag }) {
     const doc = host.ownerDocument;
     const dock = el(doc, 'section', 'pk-dock hidden');
     dock.id = 'pk-dock';
@@ -130,7 +132,7 @@
     const toggle = el(doc, 'button', 'btn btn-ghost btn-xs pk-dock-toggle', 'Hide');
     toggle.type = 'button';
     toggle.setAttribute('aria-expanded', 'true');
-    head.append(el(doc, 'span', 'pk-dock-title', 'Widgets'), el(doc, 'span', 'pk-dock-hint', 'Drag onto the page, or press Add. Drag sidebar pages to move them.'), toggle);
+    head.append(el(doc, 'span', 'pk-dock-title', 'Widgets'), el(doc, 'span', 'pk-dock-hint', 'Drag onto the page, or press Add. Drag sidebar pages to move them, or here to take them out.'), toggle);
     const reset = iconButton(doc, { id: 'btn-bento-reset', icon: 'reset', title: 'Reset layout', text: 'Put Today back to its default cards and places.', up: true });
     const done = iconButton(doc, { id: 'btn-bento-done', icon: 'done', title: 'Done', text: 'Keep this layout and stop editing.', up: true, label: 'Done', primary: true });
     const open = iconButton(doc, { id: 'btn-bento-import', icon: 'open', title: 'Add a shared widget', text: 'Open a .pkwidget file a classmate sent you. You can also drop it on Today.', up: true });
@@ -189,6 +191,38 @@
       toggle.setAttribute('aria-expanded', String(!collapsed));
     });
 
+    // A removed sidebar page dragged back into the sidebar: the sidebar shows where it would go.
+    function startPageDrag(down, card, entry) {
+      let ghost = null;
+      let over = false;
+      const clear = () => {
+        ghost?.remove();
+        card.classList.remove('is-dragging');
+      };
+      drag.track(card, down, {
+        start() {
+          card.classList.add('is-dragging');
+          ghost = el(doc, 'div', 'pk-dock-ghost', entry.title);
+          doc.body.appendChild(ghost);
+        },
+        move(x, y) {
+          ghost.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
+          over = Boolean(pageDrag.over(entry.key, x, y));
+          ghost.classList.toggle('is-over-sidebar', over);
+        },
+        drop() {
+          const rect = ghost?.getBoundingClientRect();
+          clear();
+          if (over) pageDrag.drop(entry.key, rect);
+          else pageDrag.cancel();
+        },
+        cancel() {
+          clear();
+          pageDrag.cancel();
+        },
+      });
+    }
+
     function startDrag(down, card, entry) {
       let ghost = null;
       let at = null;
@@ -242,9 +276,11 @@
       }
       item.appendChild(actions);
       item.addEventListener('pointerdown', (e) => {
-        if (entry.page || e.button !== 0 || e.target.closest('button')) return;
+        if (e.button !== 0 || e.target.closest('button')) return;
+        if (entry.page && !pageDrag) return;
         e.preventDefault();
-        startDrag(e, item, entry);
+        if (entry.page) startPageDrag(e, item, entry);
+        else startDrag(e, item, entry);
       });
       return item;
     }

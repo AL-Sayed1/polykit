@@ -179,7 +179,9 @@
       const next = move(order, id, order.indexOf(target) - order.indexOf(id));
       if (next === order) return false;
       const pos = next.filter((p) => !hidden.includes(p)).indexOf(id) + 1;
+      const before = snapshot();
       commit(next, hidden, `${titleOf(byId(id))} moved to place ${pos} of ${shown.length}.`);
+      glideAll(before);
       byId(id)?.focus();
       return true;
     }
@@ -195,7 +197,10 @@
       arranging = Boolean(on);
       container.classList.toggle('is-arranging', arranging);
       container.closest('.sidebar')?.classList.toggle('is-arranging-pages', arranging);
-      if (!arranging) dragging?.cancel();
+      if (!arranging) {
+        dragging?.cancel();
+        dragOut();
+      }
       refreshTitles();
     }
 
@@ -227,58 +232,304 @@
       }
     });
 
-    // Drag a page up or down. The button follows the pointer; the others make room as it passes them.
+    // ---- dragging: the same feel as moving a card on Today -------------------------------------------------------
+    // The page follows the pointer, the others glide aside, a landing slot shows where it will go, and on release it
+    // glides into that slot. Escape puts everything back. Dropped on Today's dock it is removed; a removed page can be
+    // dragged from the dock back to any place (dragIn / dropIn below).
+    const GLIDE_MS = 200;
+    const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+    const START_PX = 4;
+    const EDGE = 36;
+    const reducedMotion = () => Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+    let removeZone = null; // (x, y) -> true over the place a dropped page is removed (Today's dock)
+    let onRemoveHover = null; // (over) -> the dock shows it will take the page
+    const scroller = () => container.closest('.sidebar-nav') || container.parentElement;
+
+    /** Moves `btn` from where it is drawn now (`from`, a rect) to its place, smoothly. */
+    function glideIn(btn, from) {
+      if (!btn || !from || reducedMotion()) return;
+      const to = btn.getBoundingClientRect();
+      const dx = from.left - to.left;
+      const dy = from.top - to.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      btn.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: GLIDE_MS, easing: EASE });
+    }
+
+    /** Every shown page glides from where it was drawn (`before`: Map id -> rect) to its new place. */
+    function glideAll(before) {
+      for (const b of buttons()) if (!b.hidden) glideIn(b, before.get(b.dataset.nav));
+    }
+    const snapshot = () => new Map(buttons().filter((b) => !b.hidden).map((b) => [b.dataset.nav, b.getBoundingClientRect()]));
+
+    /**
+     * One drag over the sidebar. `btn` is the page being moved (null for a removed page coming back from the dock,
+     * `height` then says how tall it will be). Returns { update(y), target(), finish(), clear() }.
+     */
+    function layoutSession(btn, height) {
+      const others = buttons().filter((b) => !b.hidden && b !== btn);
+      const box = scroller();
+      const scroll0 = box?.scrollTop || 0;
+      const rects = others.map((b) => b.getBoundingClientRect());
+      const gap = parseFloat(win.getComputedStyle(container).rowGap) || 0;
+      const shown = buttons().filter((b) => !b.hidden);
+      const from = btn ? shown.indexOf(btn) : Infinity; // its place among the shown pages
+      const h = btn ? btn.getBoundingClientRect().height : height || rects[0]?.height || 32;
+      const step = h + gap;
+      const pinnedCount = others.filter((b) => PINNED.includes(b.dataset.nav)).length;
+      const top0 = container.getBoundingClientRect().top;
+      const slot = doc.createElement('div');
+      slot.className = 'sidebar-page-landing';
+      slot.setAttribute('aria-hidden', 'true');
+      slot.style.height = `${h}px`;
+      container.appendChild(slot);
+      if (!btn) container.style.paddingBottom = `${step}px`; // room for one more page
+      for (const b of others) b.style.transition = reducedMotion() ? 'none' : `transform ${GLIDE_MS}ms ${EASE}`;
+      let target = Number.isFinite(from) ? from : others.length;
+      let away = false; // over the dock: the page will be removed
+
+      // Top of others[i] with the moving page out of the list, in the coordinates the session started with.
+      const baseTop = (i) => rects[i].top - (i >= from ? step : 0);
+
+      function place() {
+        others.forEach((b, i) => {
+          const shift = away ? 0 : (i >= target ? step : 0) - (i >= from ? step : 0);
+          b.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
+        slot.hidden = away;
+        if (away) return;
+        const n = others.length;
+        const top = target < n ? baseTop(target) : n ? baseTop(n - 1) + rects[n - 1].height + gap : top0;
+        slot.style.transform = `translateY(${top - top0}px)`;
+      }
+
+      function update(y, isAway = false) {
+        away = Boolean(isAway);
+        const scrolled = (box?.scrollTop || 0) - scroll0;
+        const at = y + scrolled;
+        let t = 0;
+        others.forEach((b, i) => {
+          if (at > baseTop(i) + rects[i].height / 2) t = i + 1;
+        });
+        target = Math.max(pinnedCount, t);
+        place();
+      }
+
+      function clear() {
+        slot.remove();
+        container.style.paddingBottom = '';
+        for (const b of others) {
+          b.style.transition = '';
+          b.style.transform = '';
+        }
+      }
+
+      // Puts the moving page's id at the landing slot: the new order of every page, removed ones included.
+      function order(id) {
+        const shownIds = others.map((b) => b.dataset.nav);
+        shownIds.splice(target, 0, id);
+        const all = current().order.filter((p) => p !== id);
+        const hidden = current().hidden.filter((p) => p !== id);
+        // Removed pages keep their places between the shown ones.
+        const out = [];
+        let k = 0;
+        for (const p of all) {
+          if (hidden.includes(p)) out.push(p);
+          else out.push(shownIds[k++]);
+        }
+        while (k < shownIds.length) out.push(shownIds[k++]);
+        return out.filter(Boolean);
+      }
+
+      place();
+      return { update, clear, order, target: () => target, isAway: () => away, slotRect: () => slot.getBoundingClientRect() };
+    }
+
+    /** Scrolls the sidebar while the pointer rests near its top or bottom edge. */
+    function edgeScroll(getY, onScroll) {
+      let frame = 0;
+      const box = scroller();
+      const tick = () => {
+        if (box && box.scrollHeight > box.clientHeight) {
+          const r = box.getBoundingClientRect();
+          const y = getY();
+          const delta = y < r.top + EDGE ? -8 : y > r.bottom - EDGE && y < r.bottom ? 8 : 0;
+          const was = box.scrollTop;
+          if (delta) box.scrollTop += delta;
+          if (box.scrollTop !== was) onScroll?.();
+        }
+        frame = win.requestAnimationFrame(tick);
+      };
+      frame = win.requestAnimationFrame(tick);
+      return () => win.cancelAnimationFrame(frame);
+    }
+
+    /** A small card with the page's name that follows the pointer outside the sidebar (as cards from the dock do). */
+    function ghostOf(btn) {
+      const ghost = doc.createElement('div');
+      ghost.className = 'sidebar-page-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
+      ghost.textContent = titleOf(btn);
+      ghost.hidden = true;
+      doc.body.appendChild(ghost);
+      return ghost;
+    }
+
     container.addEventListener('pointerdown', (e) => {
-      if (!arranging || e.button !== 0) return;
+      if (!arranging || e.button !== 0 || dragging) return;
       const btn = e.target.closest(PAGE_SELECTOR);
       if (!btn || btn.parentNode !== container || PINNED.includes(btn.dataset.nav) || e.target.closest('.nav-remove')) return;
+      const id = btn.dataset.nav;
+      const pointerId = e.pointerId;
+      const startX = e.clientX;
       const startY = e.clientY;
-      let started = false;
-      const finish = (keep) => {
-        win.removeEventListener('pointermove', onMove);
-        win.removeEventListener('pointerup', onUp);
-        win.removeEventListener('pointercancel', onCancel);
-        btn.classList.remove('is-dragging');
-        btn.style.transform = '';
-        const wasDragging = started;
+      const box = scroller();
+      const scroll0 = box?.scrollTop || 0;
+      let x = startX;
+      let y = startY;
+      let session = null;
+      let ghost = null;
+      let stopScroll = null;
+      let outside = false;
+
+      const end = () => {
+        btn.removeEventListener('pointermove', onMove);
+        btn.removeEventListener('pointerup', onUp);
+        btn.removeEventListener('pointercancel', onCancel);
+        doc.removeEventListener('keydown', onKey, true);
+        stopScroll?.();
+        onRemoveHover?.(false);
+        ghost?.remove();
         dragging = null;
-        if (!wasDragging) return;
-        if (keep) {
-          const order = buttons().map((b) => b.dataset.nav);
-          const { hidden } = current();
-          const pos = order.filter((p) => !hidden.includes(p)).indexOf(btn.dataset.nav) + 1;
-          commit(order, hidden, `${titleOf(btn)} moved to place ${pos}.`);
-        } else render();
       };
-      const onMove = (ev) => {
-        if (!started) {
-          if (Math.abs(ev.clientY - startY) < 4) return;
-          started = true;
+      function follow() {
+        const scrolled = (box?.scrollTop || 0) - scroll0;
+        const side = (box || container).getBoundingClientRect();
+        outside = x < side.left - 16 || x > side.right + 16;
+        const away = outside && Boolean(removeZone?.(x, y));
+        // Inside the sidebar the page moves up and down with the pointer; outside it waits in its place and a small
+        // card follows the pointer, to drop on the dock (removed) or anywhere else (nothing changes).
+        btn.style.transform = outside ? '' : `translateY(${y - startY + scrolled}px)`;
+        btn.classList.toggle('is-leaving', outside);
+        ghost.hidden = !outside;
+        ghost.classList.toggle('is-removing', away);
+        ghost.style.transform = `translate(${x + 12}px, ${y + 12}px)`;
+        onRemoveHover?.(away);
+        session.update(y, outside);
+      }
+      function onMove(ev) {
+        if (ev.pointerId !== pointerId) return;
+        x = ev.clientX;
+        y = ev.clientY;
+        if (!session) {
+          if (Math.hypot(x - startX, y - startY) < START_PX) return;
+          session = layoutSession(btn);
+          ghost = ghostOf(btn);
           btn.classList.add('is-dragging');
+          container.classList.add('is-dragging-page');
+          stopScroll = edgeScroll(() => y, follow);
         }
-        const shown = buttons().filter((b) => !b.hidden && b !== btn);
-        let before = null;
-        for (const other of shown) {
-          const r = other.getBoundingClientRect();
-          if (ev.clientY < r.top + r.height / 2) { before = other; break; }
+        follow();
+      }
+      // Everything glides from where it is drawn now to where it belongs after `change`.
+      function settle(change) {
+        const before = snapshot();
+        btn.classList.remove('is-dragging', 'is-leaving');
+        container.classList.remove('is-dragging-page');
+        btn.style.transform = '';
+        const keep = session;
+        session = null;
+        keep.clear();
+        change();
+        glideAll(before);
+      }
+      function onUp(ev) {
+        if (ev.pointerId !== pointerId) return;
+        const wasOutside = outside;
+        const away = wasOutside && Boolean(removeZone?.(ev.clientX, ev.clientY));
+        end();
+        if (!session) return; // a click
+        if (away) {
+          settle(() => removePage(id));
+          return;
         }
-        // Nothing goes in front of a pinned page.
-        const firstFree = shown.find((b) => !PINNED.includes(b.dataset.nav));
-        if (before && PINNED.includes(before.dataset.nav)) before = firstFree || null;
-        if (btn.nextSibling !== before) container.insertBefore(btn, before);
-      };
-      const onUp = () => finish(true);
-      const onCancel = () => finish(false);
-      win.addEventListener('pointermove', onMove);
-      win.addEventListener('pointerup', onUp);
-      win.addEventListener('pointercancel', onCancel);
-      dragging = { cancel: () => finish(false) };
+        if (wasOutside) {
+          settle(() => render());
+          return;
+        }
+        const next = session.order(id);
+        settle(() => {
+          const { hidden } = current();
+          const pos = next.filter((p) => !hidden.includes(p)).indexOf(id) + 1;
+          commit(next, hidden, `${titleOf(btn)} moved to place ${pos}.`);
+        });
+      }
+      function onCancel() {
+        end();
+        if (!session) return;
+        settle(() => render()); // glides back to where it started
+      }
+      function onKey(ev) {
+        if (ev.key !== 'Escape') return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        onCancel();
+      }
+      try {
+        btn.setPointerCapture?.(pointerId);
+      } catch {
+        // The pointer is already gone; the events on the button still end the drag.
+      }
+      btn.addEventListener('pointermove', onMove);
+      btn.addEventListener('pointerup', onUp);
+      btn.addEventListener('pointercancel', onCancel);
+      doc.addEventListener('keydown', onKey, true);
+      dragging = { cancel: onCancel };
     });
+
+    // A removed page dragged back from Today's dock: dragIn while it moves, dropIn on release, dragOut to stop.
+    let incoming = null; // { id, session }
+    function isOver(x, y) {
+      const r = (scroller() || container).getBoundingClientRect();
+      return x >= r.left - 12 && x <= r.right + 24 && y >= r.top - 12 && y <= r.bottom + 12;
+    }
+    /** Shows where removed page `id` would go with the pointer at (x, y). Returns true over the sidebar. */
+    function dragIn(id, x, y) {
+      if (!arranging || !current().hidden.includes(id)) return false;
+      if (!isOver(x, y)) {
+        dragOut();
+        return false;
+      }
+      if (!incoming || incoming.id !== id) {
+        dragOut();
+        incoming = { id, session: layoutSession(null) };
+        container.classList.add('is-dragging-page');
+      }
+      incoming.session.update(y);
+      return true;
+    }
+    /** Puts removed page `id` back at the landing slot. `from` is where its ghost was (a rect), to glide from there. */
+    function dropIn(id, from) {
+      if (!incoming || incoming.id !== id) return false;
+      const next = incoming.session.order(id);
+      const before = snapshot();
+      dragOut();
+      const { hidden } = current();
+      commit(next, hidden.filter((h) => h !== id), `${titleOf(byId(id))} is back in the sidebar.`);
+      glideAll(before);
+      glideIn(byId(id), from);
+      return true;
+    }
+    function dragOut() {
+      if (!incoming) return;
+      incoming.session.clear();
+      incoming = null;
+      container.classList.remove('is-dragging-page');
+    }
 
     // Pages that arrive later (addons load after the window) take their saved places.
     if (typeof win.MutationObserver === 'function') {
       new win.MutationObserver(() => {
-        if (dragging) return;
+        if (dragging || incoming) return;
         render();
         listeners.forEach((fn) => fn());
       }).observe(container, { childList: true });
@@ -300,6 +551,14 @@
       reset,
       setArranging,
       isArranging: () => arranging,
+      dragIn,
+      dropIn,
+      dragOut,
+      /** Where a page dragged out of the sidebar is removed: zone(x, y) -> true, hover(over) shows it. */
+      setRemoveZone(zone, hover) {
+        removeZone = typeof zone === 'function' ? zone : null;
+        onRemoveHover = typeof hover === 'function' ? hover : null;
+      },
       refreshTitles,
       onChange(fn) {
         listeners.add(fn);

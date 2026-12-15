@@ -503,9 +503,11 @@ body.resizing-sidebar * {
 }
 
 
-/* ── Sidebar pages (core/sidebarPages.js). While Today is being customized, pages move, and the ones that can go
-   show a remove badge. Today, Settings and Help are pinned. ─────────────────────────────────────────────────── */
+/* ── Sidebar pages (core/sidebarPages.js). While Today is being customized each page that can move looks like a
+   card on Today in Customize: a soft outline, grab cursor and a remove badge. A dragged page follows the pointer,
+   the others glide aside and a landing slot shows where it goes. Today, Settings and Help are pinned. ────────── */
 .sidebar-pages {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -525,24 +527,71 @@ body.resizing-sidebar * {
 .nav-remove {
   display: none;
 }
-.sidebar-pages.is-arranging {
-  padding: 4px;
-  margin: 0 -4px;
-  border: 1.5px dashed var(--accent);
-  border-radius: 10px;
-  background: var(--accent-soft);
-}
 .sidebar-pages.is-arranging .nav-btn:not([data-pinned="true"]) {
   cursor: grab;
   touch-action: none;
-  animation: pk-nav-wiggle 2.4s ease-in-out infinite;
+  user-select: none;
+  outline: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1.5px;
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
 }
-.sidebar-pages.is-arranging .nav-btn.is-dragging {
+.sidebar-pages.is-arranging .nav-btn:not([data-pinned="true"]):hover {
+  outline-color: var(--accent);
+  background: var(--accent-soft);
+}
+/* The page being dragged: solid, so the pages it passes over never show through it (hover would tint it). */
+.sidebar-pages.is-arranging .nav-btn.is-dragging:not([data-pinned="true"]),
+.sidebar-pages.is-arranging .nav-btn.is-dragging:not([data-pinned="true"]):hover {
   cursor: grabbing;
-  animation: none;
-  background: var(--bg-card);
-  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  outline-style: solid;
+  outline-color: var(--accent);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-elevated);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 22%);
+  opacity: 1;
+  z-index: var(--z-sticky);
+}
+.sidebar-pages.is-arranging .nav-btn.is-dragging.is-leaving:not([data-pinned="true"]) {
+  opacity: 0.4;
+  box-shadow: none;
+}
+/* Where the dragged page will land (the same look as a card's landing on Today). */
+.sidebar-page-landing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: var(--z-base);
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sidebar-pages.is-dragging-page {
+  transition: padding-bottom 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.sidebar-pages.is-dragging-page .nav-btn {
+  position: relative;
   z-index: var(--z-raised);
+}
+/* A page dragged out of the sidebar: a small card follows the pointer, red over the dock where it is removed. */
+.sidebar-page-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-toast);
+  padding: 6px 12px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.sidebar-page-ghost.is-removing {
+  border-color: var(--badge-danger-fg);
+  color: var(--badge-danger-fg);
 }
 .sidebar-pages.is-arranging .nav-remove {
   position: absolute;
@@ -595,11 +644,7 @@ body.resizing-sidebar * {
   width: 9px;
   height: 9px;
 }
-@keyframes pk-nav-wiggle {
-  0%, 100% { transform: rotate(0deg); }
-  25% { transform: rotate(-0.6deg); }
-  75% { transform: rotate(0.6deg); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .sidebar-pages.is-arranging .nav-btn { animation: none; }
+  .sidebar-page-landing,
+  .sidebar-pages.is-dragging-page { transition: none; }
 }
