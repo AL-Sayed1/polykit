@@ -1,4 +1,4 @@
-/* PolyKit website, home page: the hero's live window, the trailer's player, the app's own demos, Kip's iris. */
+/* PolyKit website, home page: the trailer's player, the app's own demos, Kip's iris. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -25,98 +25,6 @@
     });
     // Your computer's card goes first.
     card.parentElement.prepend(card);
-  }
-
-  // ---------------------------------------------------------------- the hero's window: scaled to its frame, alive
-  const stage = $('.hero-stage');
-  const win = $('[data-hero-window]');
-  const fit = () => {
-    if (!stage || !win) return;
-    const w = stage.clientWidth;
-    const s = w < 520 ? clamp(w / 640, .5, 1) : clamp(w / 660, .62, 1);
-    win.style.transform = `scale(${s.toFixed(3)})`;
-  };
-  fit();
-  new ResizeObserver(fit).observe(stage || document.body);
-
-  let heroOn = true;
-  if (stage && 'IntersectionObserver' in window) {
-    new IntersectionObserver(([e]) => { heroOn = e.isIntersecting; }).observe(stage);
-  }
-
-  const now = new Date();
-  const hour = now.getHours();
-  const hello = hour < 5 ? 'Up late?' : hour < 12 ? 'Good morning.' : hour < 18 ? 'Good afternoon.' : 'Good evening.';
-  const setText = (sel, t) => { const el = $(sel); if (el) el.textContent = t; };
-  setText('[data-live-hello]', hello);
-  setText('[data-live-date]', new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }).format(now).toUpperCase());
-
-  const classAt = Date.now() + (42 * 60 + 10) * 1000;
-  const FOCUS = 25 * 60;
-  let focusLeft = 18 * 60 + 24;
-  const dial = $('[data-live-dial]');
-  const kipLines = ['Two decks are due. Want to start?', 'Lab 5 report is due Friday.', 'Nice focus today. Keep going!', 'Class starts soon. Bring your charger.'];
-  let kipAt = 0;
-  let tick = 0;
-  const live = () => {
-    const left = Math.max(0, Math.round((classAt - Date.now()) / 1000));
-    setText('[data-live-count]', `${pad(Math.floor(left / 3600))}:${pad(Math.floor(left / 60) % 60)}:${pad(left % 60)}`);
-    const mmss = `${pad(Math.floor(focusLeft / 60))}:${pad(focusLeft % 60)}`;
-    setText('[data-live-timer]', mmss);
-    setText('[data-live-dial-text]', mmss);
-    if (dial) dial.style.strokeDashoffset = String(276.46 * (1 - focusLeft / FOCUS));
-  };
-  live();
-  if (!reduced()) {
-    setInterval(() => {
-      if (!heroOn || document.hidden) return;
-      focusLeft = focusLeft <= 0 ? FOCUS : focusLeft - 1;
-      tick += 1;
-      if (tick % 7 === 0) {
-        kipAt = (kipAt + 1) % kipLines.length;
-        setText('[data-live-kip]', kipLines[kipAt]);
-      }
-      live();
-    }, 1000);
-  }
-
-  // ---------------------------------------------------------------- the small card: a task typed into Spotlight
-  const spot = $('[data-spot]');
-  if (spot) {
-    const text = $('[data-spot-text]', spot);
-    const chips = $$('[data-chip]', spot);
-    const done = $('[data-spot-done]', spot);
-    const CMD = '+task Lab 5 report IT6012 fri 5pm !high';
-    const marks = [['+task ', 0], ['IT6012', 1], ['5pm', 2], ['!high', 3]];
-    const show = (n) => {
-      text.textContent = CMD.slice(0, n);
-      const typed = CMD.slice(0, n);
-      marks.forEach(([m, i]) => chips[i].classList.toggle('is-in', typed.includes(m)));
-    };
-    if (reduced()) {
-      show(CMD.length);
-      done.classList.add('is-in');
-    } else {
-      chips[1].textContent = 'IT6012 Web Development';
-      let n = 0;
-      let phase = 'type';
-      let wait = 0;
-      const step = () => {
-        if (heroOn && !document.hidden) {
-          if (phase === 'type') {
-            n += 1;
-            show(n);
-            if (n >= CMD.length) { phase = 'hold'; wait = 12; }
-          } else if (phase === 'hold') {
-            if (--wait <= 0) { done.classList.add('is-in'); phase = 'done'; wait = 34; }
-          } else if (phase === 'done') {
-            if (--wait <= 0) { done.classList.remove('is-in'); n = 0; show(0); phase = 'pause'; wait = 8; }
-          } else if (--wait <= 0) phase = 'type';
-        }
-        setTimeout(step, phase === 'type' ? 62 + Math.random() * 50 : 70);
-      };
-      setTimeout(step, 1400);
-    }
   }
 
   // ---------------------------------------------------------------- the app's own demos, loaded when needed

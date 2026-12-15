@@ -23,88 +23,11 @@
         <p class="hero-meta"><span>Free and open source</span><span>Version {{VERSION}}</span><span>Windows, macOS and Linux</span></p>
       </div>
 
-      <div class="hero-stage" aria-hidden="true">
+      <div class="hero-stage">
         <div class="hero-frame">
-          <div class="hero-window" data-hero-window>
-            <div class="pkw">
-              <aside class="pkw-side">
-                <div class="pkw-dots"><i></i><i></i><i></i></div>
-                <div class="pkw-brand"><img src="assets/app/img/icon-96.png" alt="" width="30" height="30" /><span><b>PolyKit</b><small>Your semester</small></span></div>
-                <div class="pkw-label">YOUR DAY</div>
-                <div class="pkw-nav is-on">{{ICON:grid:14}}Today</div>
-                <div class="pkw-nav">{{ICON:check:14}}Tasks<em>5</em></div>
-                <div class="pkw-nav">{{ICON:calendar:14}}Calendar</div>
-                <div class="pkw-label">COURSES</div>
-                <div class="pkw-nav">{{ICON:cap:14}}Moodle<em class="is-red">2</em></div>
-                <div class="pkw-nav">{{ICON:vault:14}}Offline files</div>
-                <div class="pkw-label">STUDY</div>
-                <div class="pkw-nav">{{ICON:book:14}}Study Hub</div>
-                <div class="pkw-nav">{{ICON:repeat:14}}Daily Review</div>
-                <div class="pkw-nav">{{ICON:bridge:14}}AI and MCP</div>
-              </aside>
-              <div class="pkw-top">
-                <b>Today</b>
-                <span class="pkw-search">{{ICON:search:12}}Search<kbd>Ctrl K</kbd></span>
-                <span class="pkw-timer" data-live-timer>25:00</span>
-              </div>
-              <div class="pkw-main">
-                <div class="pkw-head">
-                  <div>
-                    <div class="pkw-date" data-live-date>TODAY</div>
-                    <div class="pkw-hello" data-live-hello>Good morning.</div>
-                  </div>
-                  <span class="pkw-btn is-primary">+ New task</span>
-                </div>
-                <div class="pkw-upnext">
-                  <div class="pkw-upnext-text">
-                    <div class="pkw-pills"><span class="pkw-pill">UP NEXT</span><span class="pkw-pill is-chip">Lecture</span>Room 2.14</div>
-                    <div class="pkw-title">Web Development</div>
-                    <p>Lab 5 report is due <b>Friday at 5 PM</b>. Two flashcard decks are due today.</p>
-                  </div>
-                  <div class="pkw-count"><span>CLASS STARTS IN</span><b data-live-count>00:42:10</b></div>
-                </div>
-                <div class="pkw-row">
-                  <div class="pkw-card pkw-kip">
-                    {{KIP_SCENE:hero_kip_:happy:6}}
-                    <div class="pkw-kip-tags"><span class="is-accent">Kip</span><span>Level 6</span></div>
-                    <div class="pkw-kip-say" data-live-kip>Two decks are due. Want to start?</div>
-                  </div>
-                  <div class="pkw-card">
-                    <div class="pkw-h">Due soon</div>
-                    <div class="pkw-list">
-                      <div class="pkw-item"><small>ASSIGNMENT <em>FRI</em></small><b>Lab 5 report</b><span>Web Development</span></div>
-                      <div class="pkw-item"><small>QUIZ <em>MON</em></small><b>Week 9 quiz</b><span>Data Security</span></div>
-                    </div>
-                    <div class="pkw-checks">
-                      <div class="pkw-check is-done"><i></i>Read chapter 6</div>
-                      <div class="pkw-check"><i></i>Email lab partner</div>
-                    </div>
-                  </div>
-                  <div class="pkw-card pkw-focus">
-                    <div class="pkw-h">Focus</div>
-                    <div class="pkw-dial">
-                      <svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="44"/><circle class="fill" cx="50" cy="50" r="44" stroke-dasharray="276.46" stroke-dashoffset="0" data-live-dial/></svg>
-                      <b data-live-dial-text>25:00</b>
-                    </div>
-                    <small>Round 2 of 4</small>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <img class="hero-shot" src="assets/img/app-today.webp" srcset="assets/img/app-today-1100.webp 1100w, assets/img/app-today.webp 1800w" sizes="(max-width: 1023px) 100vw, 940px" width="1800" height="1128" alt="PolyKit's Today page with the next class, Kip's desk, the nearest exam and the focus timer" fetchpriority="high" decoding="async" />
         </div>
-        <div class="hero-card">
-          <div class="spot-card" data-spot>
-            <div class="spot-input">{{ICON:search:15}}<span data-spot-text></span><span class="spot-caret"></span></div>
-            <div class="spot-chips">
-              <span class="spot-chip is-accent" data-chip="0">Task</span>
-              <span class="spot-chip" data-chip="1">Web Development</span>
-              <span class="spot-chip" data-chip="2">Fri 5 PM</span>
-              <span class="spot-chip is-red" data-chip="3">High</span>
-            </div>
-            <div class="spot-done" data-spot-done><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Added to Tasks</div>
-          </div>
-        </div>
+        <img class="hero-kip" src="assets/img/kip-desktop.webp" width="454" height="301" alt="" loading="lazy" decoding="async" />
       </div>
     </div>
   </section>
@@ -276,7 +199,7 @@
           <div class="addon-file">
             <img src="assets/app/img/icon-96.png" alt="" width="38" height="38" loading="lazy" />
             <span><b>my-campus.pkaddon</b><small>A page and two Today cards</small></span>
-            <span class="pkw-btn is-primary">Install</span>
+            <span class="pkw-btn is-primary">Install Addon File…</span>
           </div>
           <a class="text-link" href="docs/addons.html">Learn about addons {{ICON:arrowRight:14}}</a>
         </article>
