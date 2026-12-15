@@ -13,9 +13,10 @@
   });
   // Fields that moved here after companion.json first shipped: imported when the file lacks them.
   const LATE_FIELDS = Object.freeze(['deadlines']);
-  // Fields an older PolyKit wrote for features that have since left it (arcadeStats: 3.0.4 and older). PolyKit no
-  // longer writes them; an addon may read one (api.kip.retiredData) to carry it over.
-  const RETIRED_FIELDS = Object.freeze(['arcadeStats']);
+  // Data an older PolyKit wrote for features that have since left it (the arcade of 3.0.4 and older: its scores and
+  // the cabinet frame picked in Kip's Customize). PolyKit no longer writes them; an addon may read one
+  // (api.kip.retiredData) to carry it over. A dotted name is a field inside a field.
+  const RETIRED_FIELDS = Object.freeze(['arcadeStats', 'custom.arcadeFlair']);
   const SAVE_DELAY_MS = 250;
 
   let cache = {};

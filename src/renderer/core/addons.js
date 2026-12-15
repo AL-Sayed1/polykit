@@ -982,7 +982,11 @@
         retiredData(name) {
           const store = pkRoot.PolyKitCompanionStorage;
           if (!store?.RETIRED_FIELDS?.includes(String(name))) return null;
-          return store.get(String(name));
+          const [field, ...inner] = String(name).split('.');
+          let value = store.get(field);
+          for (const key of inner) value = value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, key) ? value[key] : undefined;
+          if (value === undefined || value === null) return null;
+          try { return JSON.parse(JSON.stringify(value)); } catch { return null; }
         },
       },
 

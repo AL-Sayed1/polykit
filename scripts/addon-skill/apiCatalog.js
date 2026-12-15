@@ -840,7 +840,7 @@ const APP = [
     guide: 'guide/addon-places.md#kip',
   }),
   M('api.kip.retiredData', 'retiredData(name: string): Json | null;', 'A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit, or null.', {
-    details: "Names: 'arcadeStats' (the scores and settings of the break arcade that shipped inside PolyKit up to 3.0.4). Read it once and carry it over into your own storage; PolyKit never changes it.",
+    details: "Names: 'arcadeStats' (the scores and settings of the break arcade that shipped inside PolyKit up to 3.0.4) and 'custom.arcadeFlair' (the cabinet frame picked for it in Kip's Customize). Read it once and carry it over into your own storage; PolyKit never changes it.",
   }),
   M('api.mcp.addToolCard', 'addToolCard(def: { name: string; description?: string }): unknown;', 'Lists one of your addon\'s MCP tools on the AI Integration & MCP page.', {
     throws: 'mcp.addToolCard needs a snake_case tool name',

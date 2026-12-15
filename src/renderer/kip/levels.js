@@ -88,7 +88,11 @@
 
   function saveKipCustomization(patch = {}, level = 99) {
     const current = loadKipCustomization(level);
+    // Fields this PolyKit does not know (written by an older or newer one) are kept as they are.
+    let stored = null;
+    try { stored = storage.get('custom'); } catch {}
     const merged = {
+      ...(stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}),
       phosphorTheme: patch.phosphorTheme !== undefined ? patch.phosphorTheme : current.phosphorTheme,
       accessories: {
         ...current.accessories,

@@ -127,6 +127,13 @@ test('Kip companion level-up unlocks, zero-em-dash level-up dialogue, customizat
     assert.equal(lv18.phosphorTheme, 'ice');
     assert.equal(lv18.accessories.glasses, true);
     assert.equal(lv18.accessories.grad_cap, true);
+
+    // Fields Kip's customization does not know (an older PolyKit's arcade frame) are kept on save.
+    const companionStorage = require('../../src/renderer/core/companionStorage.js');
+    companionStorage.set('custom', { ...companionStorage.get('custom'), arcadeFlair: 'starlight' });
+    deskCompanion.saveKipCustomization({ windowScene: 'auto' }, 18);
+    assert.equal(companionStorage.get('custom').arcadeFlair, 'starlight');
+    assert.equal(companionStorage.get('custom').phosphorTheme, 'ice');
   } finally {
     if (prevLS === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevLS;
