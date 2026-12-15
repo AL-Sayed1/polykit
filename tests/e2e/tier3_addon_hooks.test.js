@@ -141,6 +141,39 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.kipPetFiles = (await window.polykit.addons.rendererList('kipPet')).addons;
         out.kipPanelFiles = (await window.polykit.addons.rendererList('kipPanel')).addons;
         out.files = await demo.api.invoke('files:list');
+
+        // Pomodoro: no break action before a finished focus session; after one, on the topbar, and it opens a stage.
+        demo.api.views.show('dashboard');
+        await sleep(300);
+        const top = $('btn-topbar-break-action');
+        out.breakBefore = top.classList.contains('hidden');
+        $('btn-pomodoro').click();
+        await sleep(300);
+        $('btn-pomo-start').click();
+        await sleep(300);
+        const realNow = Date.now;
+        Date.now = () => realNow() + 2 * 60 * 60 * 1000;
+        await sleep(1600);
+        Date.now = realNow;
+        out.pomo = demo.pomo.slice();
+        out.breakAfter = !top.classList.contains('hidden') && top.textContent.trim();
+        out.split = $('toolbar-pomo-group').classList.contains('is-split');
+        out.kipBreakBtn = !$('btn-kip-break-action').classList.contains('hidden') && $('btn-kip-break-action').textContent.trim();
+        top.click();
+        await sleep(300);
+        out.stageOpen = demo.api.stage.isOpen() && Boolean(document.querySelector('.pk-stage #hooks-demo-stage-btn'));
+        out.stageModal = document.querySelector('.pk-stage')?.getAttribute('aria-modal');
+        press('K', 'KeyK', mod);
+        await sleep(300);
+        out.spotlightUnderStage = !($('spotlight-sheet')?.classList.contains('hidden') ?? true);
+        out.focusInStage = Boolean(document.activeElement?.closest('.pk-stage'));
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }));
+        await sleep(300);
+        out.stageClosed = demo.stageClosed;
+        out.focusBack = !document.querySelector('.pk-stage');
+        out.unlock = window.PolyKitKipLevels?.allUnlocks?.().some((u) => u.name === 'Demo Stretch Mat');
+        out.xp = demo.api.kip.awardXp(10);
+        out.progress = demo.api.kip.progress().xp > 0;
         return out;
       })()`;
 
@@ -215,6 +248,21 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.files.res.via, 'provider');
       assert.equal(out.files.res.asked.filearea, 'private');
       assert.deepEqual(out.files.providers.map((p) => p.name), ['core_files_get_files']);
+
+      assert.equal(out.breakBefore, true, 'no break action outside an earned break');
+      assert.ok(out.pomo.includes('focus>short_break:true'), JSON.stringify(out.pomo));
+      assert.equal(out.breakAfter, 'Stretch');
+      assert.equal(out.split, true);
+      assert.equal(out.kipBreakBtn, 'Demo Stretch');
+      assert.equal(out.stageOpen, true);
+      assert.equal(out.stageModal, 'true');
+      assert.equal(out.spotlightUnderStage, false, 'PolyKit shortcuts wait while a stage is open');
+      assert.equal(out.focusInStage, true, 'focus moves into the stage');
+      assert.equal(out.stageClosed, 'escape');
+      assert.equal(out.focusBack, true);
+      assert.equal(out.unlock, true);
+      assert.equal(out.xp, 10);
+      assert.equal(out.progress, true);
       assert.deepEqual([...(smoke.report.pageErrors || [])], []);
     } finally {
       restoreFetch();

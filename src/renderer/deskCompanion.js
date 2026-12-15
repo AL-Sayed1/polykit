@@ -32,6 +32,7 @@
   } = data;
   const {
     getProgressionTitle,
+    allUnlocks,
     getUnlockedPerks,
     getNewlyUnlockedPerks,
     getEffectiveVibes,
@@ -47,7 +48,7 @@
     const rankTitle = getProgressionTitle(lv);
     const perks = Array.isArray(newlyUnlockedPerks) && newlyUnlockedPerks.length
       ? newlyUnlockedPerks
-      : LEVEL_UNLOCKS.filter((p) => p.level === lv);
+      : allUnlocks().filter((p) => p.level === lv);
     const unlockedText = perks.length
       ? perks.map((p) => p.name).join(' and ')
       : `fresh ${rankTitle} studio polish`;
@@ -528,6 +529,7 @@
     getMessageCatalogStats,
     getExpressionCatalog,
     getProgressionTitle,
+    allUnlocks,
     getUnlockedPerks,
     getNewlyUnlockedPerks,
     getEffectiveVibes,

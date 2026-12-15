@@ -1,0 +1,138 @@
+/* ==========================================================================
+   The stage (core/stage.js): one layer over the whole window, over a dimmed page or filling the screen.
+   Break actions (core/breakActions.js): what an addon offers in a break earned by a finished focus session,
+   on the topbar's Pomodoro button, in the Pomodoro sheet, on Today's Pomodoro card and on Kip's card.
+   ========================================================================== */
+.pk-stage {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(12, 10, 8, 0.56);
+  backdrop-filter: blur(8px);
+  animation: pk-stage-in 180ms ease-out;
+}
+
+.pk-stage-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  max-height: 100%;
+  min-width: 0;
+  min-height: 0;
+  outline: none;
+}
+
+.pk-stage.is-full-screen {
+  padding: 0;
+  background: var(--bg-app);
+  backdrop-filter: none;
+}
+
+.pk-stage.is-full-screen .pk-stage-body {
+  width: 100vw;
+  height: 100vh;
+}
+
+body.pk-stage-open {
+  overflow: hidden;
+}
+
+@keyframes pk-stage-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Topbar: the Pomodoro button splits to show the first break action. */
+.toolbar-pomo-group.is-split .btn-toolbar-pomo {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.btn-toolbar-break-action {
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 0 8px 8px 0;
+  border: 1px solid var(--break-action-border);
+  border-left: none;
+  background: var(--break-action-bg);
+  color: var(--break-action-fg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  animation: pk-break-split-in 200ms var(--ease-spring);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.btn-toolbar-break-action:hover {
+  background: var(--break-action-bg-hover);
+  border-color: var(--break-action-border-hover);
+}
+
+.btn-toolbar-break-action svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+@keyframes pk-break-split-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* Pomodoro sheet: a banner under the timer. */
+.pomo-break-actions-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent-soft) 0%, var(--break-action-bg) 100%);
+  border: 1px solid var(--break-action-border);
+}
+
+.pomo-break-actions-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.pomo-break-actions-text {
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.pomo-break-actions-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.pomo-break-actions-buttons .btn {
+  white-space: nowrap;
+}
+
+/* Kip's card on Today. */
+.companion-break-action-btn {
+  align-self: center;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px var(--accent-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-stage,
+  .btn-toolbar-break-action {
+    animation: none;
+  }
+}

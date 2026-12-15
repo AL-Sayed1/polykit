@@ -128,6 +128,11 @@
   --btn-ai-border: rgba(212, 165, 92, 0.42);
   --btn-ai-bg: rgba(212, 165, 92, 0.12);
   --btn-ai-bg-hover: rgba(212, 165, 92, 0.22);
+  --break-action-fg: #7AE099;
+  --break-action-bg: rgba(88, 184, 124, 0.16);
+  --break-action-border: rgba(88, 184, 124, 0.55);
+  --break-action-bg-hover: rgba(88, 184, 124, 0.28);
+  --break-action-border-hover: #7AE099;
   --pomo-focus-fg: #F2746B;
   --pomo-break-fg: #7AE099;
 
@@ -306,6 +311,11 @@
   --btn-ai-border: rgba(154, 98, 22, 0.42);
   --btn-ai-bg: rgba(212, 165, 92, 0.16);
   --btn-ai-bg-hover: rgba(212, 165, 92, 0.26);
+  --break-action-fg: #215734;
+  --break-action-bg: rgba(88, 184, 124, 0.2);
+  --break-action-border: rgba(46, 112, 68, 0.45);
+  --break-action-bg-hover: rgba(88, 184, 124, 0.32);
+  --break-action-border-hover: #215734;
   --pomo-focus-fg: #AE3720;
   --pomo-break-fg: #2B663F;
   --bg-app: #F6F2EB;

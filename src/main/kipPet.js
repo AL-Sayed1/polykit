@@ -12,7 +12,9 @@ const Reminders = require('../shared/kipReminders');
 // These open the desktop panel (kipPanel.js) and leave the main window where it is.
 const PANEL_ACTIONS = { quickTask: 'task', quickNote: 'note', spotlight: 'spotlight', pomodoroSetup: 'pomodoro' };
 const ACTIONS = ['quickTask', 'quickNote', 'togglePomodoro', 'pomodoroSetup', 'timer', 'pickColor', 'spotlight', 'studyHub', 'dockBack', 'bubble'];
-const BUBBLE_KINDS = ['tasks', 'pomodoro', 'course', 'timetable', 'study', 'today'];
+// 'break': an addon's Pomodoro break action, named by its key ("<addon id>:<name>") and its own short label.
+const BUBBLE_KINDS = ['tasks', 'pomodoro', 'course', 'timetable', 'study', 'today', 'break'];
+const BREAK_KEY_RE = /^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9-]{0,39}$/;
 const MAX_SNAPSHOT_CHARS = 32 * 1024;
 const MAX_SPEECH_CHARS = 240;
 const MAX_TITLE_CHARS = 40;
@@ -39,9 +41,15 @@ const stripDashes = (text) => String(text == null ? '' : text).replace(/\s*[\u20
 const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 const inRect = (pt, r) => pt.x >= r.x && pt.x < r.x + r.width && pt.y >= r.y && pt.y < r.y + r.height;
 
-const cleanAct = (act) => (act && BUBBLE_KINDS.includes(act.kind)
-  ? { kind: act.kind, ...(Number.isInteger(act.courseId) ? { courseId: act.courseId } : {}) }
-  : null);
+function cleanAct(act) {
+  if (!act || !BUBBLE_KINDS.includes(act.kind)) return null;
+  if (act.kind === 'break') {
+    if (!BREAK_KEY_RE.test(String(act.key || ''))) return null;
+    const label = stripDashes(act.label).replace(/\s+/g, ' ').trim().slice(0, 30);
+    return { kind: 'break', key: act.key, ...(label ? { label } : {}) };
+  }
+  return { kind: act.kind, ...(Number.isInteger(act.courseId) ? { courseId: act.courseId } : {}) };
+}
 
 /** The payload an action may carry, or null when it is not acceptable. */
 function actionPayload(id, payload) {

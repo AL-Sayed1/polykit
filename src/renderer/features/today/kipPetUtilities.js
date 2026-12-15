@@ -46,6 +46,7 @@
 
     function openFromBubble(act) {
       if (act.kind === 'pomodoro') return togglePomodoro();
+      if (act.kind === 'break') return root.PolyKitBreakActions?.run?.(String(act.key || ''));
       if (act.kind === 'tasks') return appApi.switchView('tasks');
       if (act.kind === 'study') {
         appApi.switchView('study');
@@ -97,7 +98,8 @@
       // Only the ends of a timer: what the user starts or pauses themselves needs no commentary.
       const meta = { title: 'Pomodoro', urgent: true };
       const finishedFocus = prev.active && prev.phase === 'focus' && p.phase !== 'focus';
-      if (finishedFocus) return speak('Focus done. Time for a break.', 15000, null, meta);
+      // An addon's break action (core/breakActions.js) is offered right away, as the main window does.
+      if (finishedFocus) return speak('Focus done. Time for a break.', 15000, root.PolyKitBreakActions?.petOffer?.() || null, meta);
       if (!p.active && !p.paused && prev.active) return speak('Break over. Ready for the next round?', 12000, { kind: 'pomodoro' }, meta);
       return undefined;
     }

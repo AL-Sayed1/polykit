@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./styles/17-question-types.css" />
   <link rel="stylesheet" href="./styles/18-v202-study-moodle.css" />
   <link rel="stylesheet" href="./styles/19-topbar-pomodoro.css" />
+  <link rel="stylesheet" href="./styles/20-stage-breaks.css" />
   <link rel="stylesheet" href="./styles/21-moodle-activities-vault.css" />
   <link rel="stylesheet" href="./styles/22-inline-extracted.css" />
   <link rel="stylesheet" href="./styles/23-coderunner.css" />
@@ -216,6 +217,8 @@
                 </svg>
                 <span class="pomo-toolbar-time mono hidden" id="pomo-toolbar-time">25:00</span>
               </button>
+              <!-- A break action an addon offers (core/breakActions.js), shown in a break after a finished focus session. -->
+              <button type="button" class="btn-toolbar-break-action hidden" id="btn-topbar-break-action"></button>
             </div>
             <div class="toolbar-hover-card" id="pomo-hover-detail" role="tooltip">
               <div class="toolbar-hover-head">
@@ -351,6 +354,7 @@
                     <span class="companion-speech-head" aria-hidden="true"><span class="companion-speech-led"></span><span class="companion-speech-name mono">KIP</span></span>
                     <span class="companion-speech-text" id="dash-companion-speech-text" aria-live="polite">Systems warm and ready on today's desk.</span>
                   </div>
+                  <button type="button" class="btn btn-primary btn-xs companion-break-action-btn hidden" id="btn-kip-break-action"></button>
                   <div class="companion-xp-wrap">
                     <div class="companion-xp-row">
                       <div class="companion-xp-stats">
@@ -2403,6 +2407,13 @@
           </div>
         </div>
       </div>
+      <div class="pomo-break-actions-banner hidden" id="pomo-break-actions-banner">
+        <div>
+          <div class="pomo-break-actions-title">Break time</div>
+          <div class="pomo-break-actions-text">Focus session done. Something for your break:</div>
+        </div>
+        <div class="pomo-break-actions-buttons" id="pomo-break-actions-buttons"></div>
+      </div>
 
       <details class="pomo-config-section">
         <summary class="field-label ix-7">Customize Timer &amp; Alerts ▾</summary>
@@ -2555,7 +2566,7 @@
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
   <script src="./core/companionStorage.js"></script>
   <script src="./core/viewRegistry.js"></script>
-  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/addons.js"></script>
+  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/stage.js"></script><script src="./core/breakActions.js"></script><script src="./core/addons.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>

@@ -1152,6 +1152,22 @@
                   "Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today."
                 ],
                 [
+                  "`api.kip.progress()` / `.appearance()` / `.awardXp(n, { reason })` / `.say(text)`",
+                  "Reads Kip's level and looks, gives him XP for real effort (removed with the addon), and makes him speak on Today. See [[addon-places#kip]]."
+                ],
+                [
+                  "`api.kip.addUnlocks(list)` / `.addChoice(def)` / `.retiredData(name)`",
+                  "Lists rewards on Kip's level roadmap, adds a choice to his Customize sheet, and reads data an older PolyKit kept for a feature that has since left it."
+                ],
+                [
+                  "`api.stage.open(def)`",
+                  "Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See [[addon-places#stage]]."
+                ],
+                [
+                  "`api.pomodoro.state()` / `.onChange(fn)` / `.addBreakAction(def)`",
+                  "Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See [[addon-places#pomodoro]]."
+                ],
+                [
                   "`api.mcp.addToolCard({ name, description })`",
                   "Lists your addon's MCP tools on the **AI Integration & MCP** page."
                 ]

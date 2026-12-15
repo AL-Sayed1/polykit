@@ -280,7 +280,7 @@
       "title": "Moodle Hub, Calendar, Tasks and Today",
       "kicker": "Developer guide",
       "icon": "grid",
-      "summary": "Add a tab to Moodle Hub, a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, or your own kind of alert. Each one follows the order, hiding and layout rules of the built-in ones.",
+      "summary": "Add a tab to Moodle Hub, a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, your own kind of alert, a stage over the whole window, something to do in a Pomodoro break, or rewards and XP for Kip. Each one follows the order, hiding and layout rules of the built-in ones.",
       "keywords": [
         "moodle hub",
         "tab",
@@ -294,7 +294,15 @@
         "stat cards",
         "up next",
         "notifications",
-        "alerts"
+        "alerts",
+        "stage",
+        "full screen",
+        "game",
+        "pomodoro",
+        "break",
+        "kip",
+        "xp",
+        "rewards"
       ],
       "related": [
         "addon-fit",
@@ -404,6 +412,63 @@
             [
               "p",
               "A `category` that isn't in addon.json throws, so a typo can't slip past the person's switch. Every addon notification—with or without a category—obeys PolyKit's master **Desktop alerts** switch."
+            ]
+          ]
+        },
+        {
+          "id": "stage",
+          "title": "The stage: the whole window",
+          "blocks": [
+            [
+              "p",
+              "For something that wants the whole window, such as a game, a focus mode or a slideshow, open a **stage**. It lies over a dimmed page, or fills the screen and puts the window in full screen. Only one is open at a time. While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath it, and focus goes back where it was when it closes."
+            ],
+            [
+              "code",
+              "app.js",
+              "const stage = api.stage.open({\n  label: 'Breathing exercise',\n  html: '<div class=\"myaddon-breathe\"><button type=\"button\" id=\"myaddon-done\">Done</button></div>',\n  fullScreen: api.storage.get('fullScreen', true),\n  // Escape or a click beside it: return false to keep it open (a game would pause instead).\n  onDismiss: () => !running,\n  onClose: (reason) => stopTimers(),\n  onFullScreenChange: (on) => api.storage.set('fullScreen', on),\n});\nstage.element.querySelector('#myaddon-done').addEventListener('click', () => stage.close());\nstage.setFullScreen(false); // back to a layer over the page"
+            ],
+            [
+              "p",
+              "The stage has no frame of its own: style your markup with your own classes, and use `.pk-stage.is-full-screen` (or `stage.isFullScreen()`) for the full-screen look. When the person leaves full screen with the system's own key, `onFullScreenChange(false)` tells you. Disabling or removing the addon closes it."
+            ]
+          ]
+        },
+        {
+          "id": "pomodoro",
+          "title": "Pomodoro breaks",
+          "blocks": [
+            [
+              "p",
+              "Read the Pomodoro timer, hear when it changes, and offer something to do in a break that a finished focus session earned: a game, a stretch, a breathing exercise. A skipped focus session earns no break."
+            ],
+            [
+              "code",
+              "app.js",
+              "api.pomodoro.addBreakAction({\n  id: 'stretch',\n  label: 'Stretch With Kip',   // on buttons\n  shortLabel: 'Stretch',       // on the topbar's Pomodoro button, beside the icon\n  icon: '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v7m-5-4 5 2 5-2M9 21l3-7 3 7\"/></svg>',\n  run: () => openStretches(),\n});\n\napi.pomodoro.onChange((now, before) => {\n  if (before.phase !== 'focus' && now.phase === 'focus') endStretchesSoon(); // the break is over\n});\nconst { phase, remainingSec, earnedBreak } = api.pomodoro.state();"
+            ],
+            [
+              "p",
+              "The first break action splits off the topbar's Pomodoro button and sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card, and desktop Kip offers the first one when focus ends. They show only during an earned break, so outside one PolyKit looks just as it does without your addon."
+            ]
+          ]
+        },
+        {
+          "id": "kip",
+          "title": "Kip: level, looks, XP and rewards",
+          "blocks": [
+            [
+              "p",
+              "Your addon can read Kip's level and looks, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet."
+            ],
+            [
+              "code",
+              "app.js",
+              "const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }\nconst look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene }: draw him the same way\n\napi.kip.addUnlocks([\n  { id: 'hard-mode', level: 6, name: 'Hard Stretches', description: 'A tougher routine for your breaks.' },\n]);\nconst hardUnlocked = () => api.kip.progress().level >= 6;\n\napi.kip.addChoice({\n  id: 'mat', tab: 'studio', title: 'Stretch Mat',\n  options: [\n    { id: 'plain', label: 'Plain Mat' },\n    { id: 'gold', label: 'Gold Mat', level: 10, line: 'Fancy. My stretches feel richer already.' },\n  ],\n  value: () => api.storage.get('mat', 'plain'),\n  choose: (id) => api.storage.set('mat', id),\n});\n\n// After a finished routine:\napi.kip.awardXp(20, { reason: 'Stretch routine' });  // 1 to 1000; a level-up celebrates on Today\napi.kip.say('Nice stretch. Back to it!');"
+            ],
+            [
+              "p",
+              "XP from your addon counts toward Kip's level like PolyKit's own and is removed with the addon. Rewards are listed with Kip's own in level order; unlock what they name yourself with `kip.progress().level`. `api.kip.retiredData(name)` gives a copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit (`'arcadeStats'`), to carry over once."
             ]
           ]
         }

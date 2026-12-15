@@ -1,7 +1,8 @@
 // Places in PolyKit's own pages where addons add things (src/renderer/core/addons.js fills them).
 // Each feature reads its slot when it draws, so addon additions follow the same order, hiding and layout as the
 // built-in ones: Moodle Hub tabs, Calendar layers, task actions, Today's stat cards, Up Next buttons, Kip signals,
-// timetable course badges, sidebar account metadata, Settings hooks, MCP tool cards, and custom AI widget scopes.
+// timetable course badges, sidebar account metadata, Settings hooks, MCP tool cards, custom AI widget scopes, Pomodoro
+// break actions, and Kip's level rewards and Customize choices.
 (function attachPolyKitAddonSlots(global) {
   'use strict';
 
@@ -16,6 +17,9 @@
   const settingsOnShowHooks = []; // { addonId, fn() }
   const mcpToolCards = []; // { key, addonId, name, description, group }
   const widgetScopes = new Map(); // "<addonId>:<name>" -> { name, addonId, label, description, personal, sensitive, read }
+  const breakActions = []; // { key, addonId, label, shortLabel, title, icon, run() }
+  const kipUnlocks = []; // { key, addonId, id, level, category, name, desc }
+  const kipChoices = []; // { key, addonId, tab, title, options: [{ id, label, level }], value(), choose(id) }
   const listeners = new Set();
   const changed = (what) => listeners.forEach((fn) => {
     try {
@@ -202,6 +206,27 @@
     return def;
   }
 
+  function addBreakAction(def) {
+    if (breakActions.some((a) => a.key === def.key)) throw new Error(`Pomodoro already has a break action called "${def.key}"`);
+    breakActions.push(def);
+    changed('breakActions');
+    return def;
+  }
+
+  function addKipUnlock(def) {
+    if (kipUnlocks.some((u) => u.key === def.key)) throw new Error(`Kip already has a reward called "${def.key}"`);
+    kipUnlocks.push(def);
+    changed('kipUnlocks');
+    return def;
+  }
+
+  function addKipChoice(def) {
+    if (kipChoices.some((c) => c.key === def.key)) throw new Error(`Kip's Customize already has a choice called "${def.key}"`);
+    kipChoices.push(def);
+    changed('kipChoices');
+    return def;
+  }
+
   /** Calendar items from one addon layer for a date range, in the shape calendar.js draws. Bad items are skipped. */
   function calendarItems(layer, start, end, toDateKey) {
     let raw = [];
@@ -262,6 +287,12 @@
     calendarLayers: () => calendarLayers.slice(),
     taskActions: () => taskActions.slice(),
     kipSignals: () => kipSignals.slice(),
+    addBreakAction,
+    breakActions: () => breakActions.slice(),
+    addKipUnlock,
+    kipUnlocks: () => kipUnlocks.slice(),
+    addKipChoice,
+    kipChoices: () => kipChoices.slice(),
     calendarItems,
     onChange(fn) {
       listeners.add(fn);
@@ -282,6 +313,9 @@
       strip(courseDecorators);
       strip(settingsOnShowHooks);
       strip(mcpToolCards);
+      strip(breakActions);
+      strip(kipUnlocks);
+      strip(kipChoices);
       accountMetaByAddon.delete(addonId);
       for (const [k, v] of widgetScopes.entries()) {
         if (v?.addonId === addonId) widgetScopes.delete(k);

@@ -448,6 +448,40 @@
           "summary": "Adds markup (sheets, drawers, menus) at the end of the page. Returns its container."
         },
         {
+          "path": "api.stage.open",
+          "ts": "open(def: StageDef): StageHandle;",
+          "summary": "Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.",
+          "details": "Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it.",
+          "throws": "This PolyKit has no stage | stage.open needs a label (what the stage is, for screen readers)",
+          "guide": "guide/addon-places.md#stage"
+        },
+        {
+          "path": "api.stage.isOpen",
+          "ts": "isOpen(): boolean;",
+          "summary": "True while any stage is open (yours or another addon's)."
+        },
+        {
+          "path": "api.pomodoro.state",
+          "ts": "state(): PomodoroState;",
+          "summary": "A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break was earned."
+        },
+        {
+          "path": "api.pomodoro.onChange",
+          "ts": "onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => void;",
+          "summary": "Runs fn when the timer starts, pauses, stops or changes phase (not every second). Returns a function that stops listening.",
+          "details": "A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.earnedBreak turns true.",
+          "throws": "pomodoro.onChange needs a function",
+          "guide": "guide/addon-places.md#pomodoro"
+        },
+        {
+          "path": "api.pomodoro.addBreakAction",
+          "ts": "addBreakAction(def: BreakActionDef): string;",
+          "summary": "Adds something to do in a break that a finished focus session earned (a game, a stretch, a breathing exercise). Returns its key \"<addon id>:<id>\".",
+          "details": "It shows only during such a break: the first break action splits off the topbar's Pomodoro button (icon + shortLabel) and sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card; desktop Kip offers the first one when focus ends. A skipped focus session earns no break. run() is called after the Pomodoro sheet closes.",
+          "throws": "pomodoro.addBreakAction needs run() | pomodoro.addBreakAction needs a label | Break action id must be lower-case letters, digits and dashes | Pomodoro already has a break action called \"<key>\"",
+          "guide": "guide/addon-places.md#pomodoro"
+        },
+        {
           "path": "api.widgets.register",
           "ts": "register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;",
           "summary": "Adds a Today card.",
@@ -636,6 +670,55 @@
           "ts": "addSignal(def: KipSignalDef): unknown;",
           "summary": "Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Today.",
           "throws": "kip.addSignal needs when() | Kip already has a signal called \"<key>\""
+        },
+        {
+          "path": "api.kip.progress",
+          "ts": "progress(): KipProgress;",
+          "summary": "Kip's level, rank title and XP now.",
+          "details": "Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).",
+          "guide": "guide/addon-places.md#kip"
+        },
+        {
+          "path": "api.kip.appearance",
+          "ts": "appearance(): KipAppearance;",
+          "summary": "How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.",
+          "details": "Draw Kip the same way in your own pages so he looks like himself."
+        },
+        {
+          "path": "api.kip.awardXp",
+          "ts": "awardXp(points: number, opts?: { reason?: string }): number;",
+          "summary": "Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.",
+          "details": "It counts toward Kip's level like PolyKit's own XP (a level-up celebrates on Today) and is removed with the addon. With a reason, a short message says so (\"+20 Kip XP: Coffee Drop\"). Give XP for real effort, such as a finished break, not for every click.",
+          "throws": "kip.awardXp takes 1 to 1000 points",
+          "guide": "guide/addon-places.md#kip"
+        },
+        {
+          "path": "api.kip.say",
+          "ts": "say(text: string, opts?: { seconds?: number }): void;",
+          "summary": "Kip says this on his Today card now, for 2 to 15 seconds (default 7).",
+          "details": "Up to 220 characters; dashes are turned into commas, as in all of his lines."
+        },
+        {
+          "path": "api.kip.addUnlocks",
+          "ts": "addUnlocks(list: KipUnlockDef[]): void;",
+          "summary": "Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines.",
+          "details": "Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.",
+          "throws": "kip.addUnlocks needs a list of rewards | A Kip reward needs a level from 2 to 50 | A Kip reward needs a name | Kip already has a reward called \"<key>\"",
+          "guide": "guide/addon-places.md#kip"
+        },
+        {
+          "path": "api.kip.addChoice",
+          "ts": "addChoice(def: KipChoiceDef): void;",
+          "summary": "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own.",
+          "details": "Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().",
+          "throws": "kip.addChoice needs value() and choose(id) | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip's Customize already has a choice called \"<key>\"",
+          "guide": "guide/addon-places.md#kip"
+        },
+        {
+          "path": "api.kip.retiredData",
+          "ts": "retiredData(name: string): Json | null;",
+          "summary": "A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit, or null.",
+          "details": "Names: 'arcadeStats' (the scores and settings of the break arcade that shipped inside PolyKit up to 3.0.4). Read it once and carry it over into your own storage; PolyKit never changes it."
         },
         {
           "path": "api.mcp.addToolCard",

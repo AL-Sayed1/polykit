@@ -126,8 +126,11 @@
     const pomoSessions = Number(state.pomodoro?.completedToday || 0);
     // XP won in the arcade that shipped inside PolyKit before 3.0.5 stays banked, so no level is lost.
     const bankedGameXp = Number(window.PolyKitCompanionStorage?.get?.('arcadeStats')?.totalXpEarned || 0);
+    // XP addons gave Kip (api.kip.awardXp), kept per addon and removed with it.
+    const addonXp = Object.values(window.PolyKitCompanionStorage?.get?.('addonXp') || {})
+      .reduce((sum, n) => sum + (Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0), 0);
 
-    const totalXp = totalReviews * 10 + completedTodos * 25 + submittedAssigns * 35 + streakDays * 15 + pomoSessions * 25 + bankedGameXp;
+    const totalXp = totalReviews * 10 + completedTodos * 25 + submittedAssigns * 35 + streakDays * 15 + pomoSessions * 25 + bankedGameXp + addonXp;
     let level = 1;
     while (totalXp >= 40 * (level + 1) * level && level < 50) {
       level += 1;

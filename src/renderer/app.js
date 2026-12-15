@@ -166,6 +166,7 @@
       endTs: 0,
       label: '',
       justCompletedUntil: 0,
+      earnedBreak: false, // a break that follows a finished focus session (core/breakActions.js)
       config: {
         focus_minutes: 25,
         short_break_minutes: 5,
@@ -1136,6 +1137,7 @@
     window.PolyKitSettingsMaintenance?.attach(appCtx);
     window.PolyKitSettingsBackup?.attach(appCtx);
     window.PolyKitOpenFiles?.attach(appCtx);
+    window.PolyKitBreakActions?.attach(appCtx);
     // Addons load before the Today grid so their widgets, views and login methods are in place.
     if (window.PolyKitAddons) await window.PolyKitAddons.load(appCtx).catch(() => null);
     await FEAT.todayBento.init();

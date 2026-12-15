@@ -24,4 +24,12 @@ PolyKitAddons.register('hooks-demo', (api) => {
   api.widgets.addStat({ id: 'gpa', label: 'Demo GPA', value: () => '3.90' });
   api.widgets.addStat({ id: 'classes', label: 'Demo classes', replaces: 'classes', value: () => '7' });
   api.widgets.addUpNextAction({ id: 'open', label: 'Demo page', view: 'hooks-demo' });
+  // A break action that opens a stage, and Kip rewards, a Customize choice and XP.
+  window.__hooksDemo.pomo = [];
+  api.pomodoro.onChange((now, before) => window.__hooksDemo.pomo.push(`${before.phase}>${now.phase}:${now.earnedBreak}`));
+  api.pomodoro.addBreakAction({ id: 'stretch', label: 'Demo Stretch', shortLabel: 'Stretch', title: 'Stretch', icon: '<svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>',
+    run: () => { window.__hooksDemo.stage = api.stage.open({ label: 'Demo stretch', html: '<button type="button" id="hooks-demo-stage-btn">Done</button>', onClose: (r) => { window.__hooksDemo.stageClosed = r; } }); } });
+  api.kip.addUnlocks([{ id: 'stretch', level: 3, name: 'Demo Stretch Mat', description: 'From the demo.' }]);
+  let mat = 'plain';
+  api.kip.addChoice({ id: 'mat', tab: 'studio', title: 'Demo Mat', options: [{ id: 'plain', label: 'Plain Mat' }, { id: 'gold', label: 'Gold Mat', level: 40 }], value: () => mat, choose: (id) => { mat = id; } });
 });

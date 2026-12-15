@@ -654,6 +654,8 @@ function appWindow(h, opts) {
     classSchedule: clone(opts.schedule || null),
     dashboard: { stats: {} },
     scheduleLinked: false,
+    // The Pomodoro timer (h.finishFocus() and h.endBreak() move it on, as the real timer does).
+    pomodoro: { phase: 'focus', running: false, paused: false, remainingSec: 1500, totalSec: 1500, cycle: 1, completedToday: 0, label: '', earnedBreak: false },
   };
   const app = {
     views: new Map(), // id -> { def, section, shown }
@@ -688,6 +690,16 @@ function appWindow(h, opts) {
     notices: [],
     brand: {},
     overlays: [],
+    stage: null, // the open stage: { def, element, full, closed }
+    stages: [], // every stage opened
+    breakActions: [],
+    pomodoroListeners: [],
+    kipUnlocks: [],
+    kipChoices: [],
+    kipXp: 0, // XP this addon gave Kip (api.kip.awardXp)
+    kipSaid: [],
+    kipLevel: Math.max(1, Math.min(50, Number(opts.kipLevel) || 1)),
+    kipAppearance: clone(opts.kipAppearance || { phosphorTheme: 'amber', accessories: { glasses: false, headphones: false, grad_cap: false }, windowScene: 'auto' }),
     shownView: 'dashboard',
     theme: null,
     document: doc,
@@ -821,6 +833,67 @@ function appWindow(h, opts) {
         doc.getElementById('addon-overlays-slot').appendChild(wrap);
         app.overlays.push(wrap);
         return wrap;
+      },
+    },
+    stage: {
+      open(def = {}) {
+        optionKeys(h, 'api.stage.open', 'StageDef', def);
+        if (!String(def.label || '').trim()) throw new AddonApiError('stage.open needs a label (what the stage is, for screen readers)');
+        if (app.stage && !app.stage.closed) app.stage.close('replaced');
+        const element = doc.createElement('div');
+        element.className = `pk-stage-body${def.className ? ` ${def.className}` : ''}`;
+        const content = doc.createElement('div');
+        content.className = 'pk-stage-content';
+        content.appendChild(fromHtml(def.html || ''));
+        element.appendChild(content);
+        doc.getElementById('addon-overlays-slot').appendChild(element);
+        const rec = { def, element, full: false, closed: false };
+        const tell = (name, fn, ...args) => (typeof fn === 'function' ? h.call(`stage ${name}`, () => fn(...args)) : undefined);
+        rec.close = (reason = 'closed') => {
+          if (rec.closed) return;
+          rec.closed = true;
+          element.remove();
+          if (app.stage === rec) app.stage = null;
+          tell('onClose', def.onClose, reason);
+        };
+        rec.setFullScreen = (on) => {
+          if (rec.closed) return false;
+          if (Boolean(on) === rec.full) return rec.full;
+          rec.full = Boolean(on);
+          tell('onFullScreenChange', def.onFullScreenChange, rec.full);
+          return rec.full;
+        };
+        // What Escape or a click beside it does (h.app.stage.dismiss('escape')).
+        rec.dismiss = (reason = 'escape') => {
+          if (tell('onDismiss', def.onDismiss, reason) === false) return false;
+          rec.close(reason);
+          return true;
+        };
+        app.stage = rec;
+        app.stages.push(rec);
+        if (def.fullScreen) rec.setFullScreen(true);
+        return Object.freeze({ element, close: () => rec.close('closed'), setFullScreen: rec.setFullScreen, isFullScreen: () => rec.full, isOpen: () => !rec.closed });
+      },
+      isOpen: () => Boolean(app.stage && !app.stage.closed),
+    },
+    pomodoro: {
+      state: () => clone(state.pomodoro),
+      onChange(fn) {
+        if (typeof fn !== 'function') throw new AddonApiError('pomodoro.onChange needs a function');
+        const l = { fn };
+        app.pomodoroListeners.push(l);
+        return () => { app.pomodoroListeners = app.pomodoroListeners.filter((x) => x !== l); };
+      },
+      addBreakAction(def = {}) {
+        optionKeys(h, 'api.pomodoro.addBreakAction', 'BreakActionDef', def);
+        if (typeof def.run !== 'function') throw new AddonApiError('pomodoro.addBreakAction needs run()');
+        if (!String(def.label || '').trim()) throw new AddonApiError('pomodoro.addBreakAction needs a label');
+        const key = `${m.id}:${ownIds(def.id, 'Break action')}`;
+        if (app.breakActions.some((a) => a.key === key)) throw new AddonApiError(`Pomodoro already has a break action called "${key}"`);
+        if (String(def.label).length > 30) h.warn('api.pomodoro.addBreakAction', `Break action "${def.id}": the label is cut at 30 characters.`);
+        if (def.icon && !/^\s*<svg[\s>]/i.test(String(def.icon))) h.warn('api.pomodoro.addBreakAction', `Break action "${def.id}": icon must be svg markup; it is left out.`);
+        app.breakActions.push({ ...def, key });
+        return key;
       },
     },
     widgets: {
@@ -1046,6 +1119,44 @@ function appWindow(h, opts) {
         app.kipSignals.push({ ...def, key });
         return { ...def, key };
       },
+      progress: () => {
+        const level = app.kipLevel;
+        const floor = 40 * level * (level - 1);
+        return { level, rankTitle: 'Student', xp: floor + app.kipXp, levelXp: 0, nextLevelXp: 80 * level };
+      },
+      appearance: () => clone(app.kipAppearance),
+      awardXp(points, { reason = '' } = {}) {
+        const n = Math.round(Number(points));
+        if (!Number.isFinite(n) || n < 1 || n > 1000) throw new AddonApiError('kip.awardXp takes 1 to 1000 points');
+        app.kipXp += n;
+        if (reason) app.toasts.push(`+${n} Kip XP: ${reason}`);
+        return app.kipXp;
+      },
+      say(text) { app.kipSaid.push(String(text ?? '')); },
+      addUnlocks(list) {
+        if (!Array.isArray(list) || !list.length) throw new AddonApiError('kip.addUnlocks needs a list of rewards');
+        for (const u of list) {
+          optionKeys(h, 'api.kip.addUnlocks', 'KipUnlockDef', u);
+          const level = Math.round(Number(u && u.level));
+          if (!Number.isFinite(level) || level < 2 || level > 50) throw new AddonApiError('A Kip reward needs a level from 2 to 50');
+          if (!String(u.name || '').trim()) throw new AddonApiError('A Kip reward needs a name');
+          const key = `${m.id}:${ownIds(u.id, 'Kip reward')}`;
+          if (app.kipUnlocks.some((x) => x.key === key)) throw new AddonApiError(`Kip already has a reward called "${key}"`);
+          app.kipUnlocks.push({ ...u, key, level });
+        }
+        if (list.length > 30) h.warn('api.kip.addUnlocks', 'Only the first 30 Kip rewards are listed.');
+      },
+      addChoice(def = {}) {
+        optionKeys(h, 'api.kip.addChoice', 'KipChoiceDef', def);
+        if (typeof def.value !== 'function' || typeof def.choose !== 'function') throw new AddonApiError('kip.addChoice needs value() and choose(id)');
+        const options = Array.isArray(def.options) ? def.options : [];
+        for (const o of options) ownIds(o && o.id, 'Choice option');
+        if (options.length < 2) throw new AddonApiError('kip.addChoice needs at least two options');
+        const key = `${m.id}:${ownIds(def.id, 'Choice')}`;
+        if (app.kipChoices.some((c) => c.key === key)) throw new AddonApiError(`Kip's Customize already has a choice called "${key}"`);
+        app.kipChoices.push({ ...def, key, options });
+      },
+      retiredData: (name) => (Object.prototype.hasOwnProperty.call(opts.retiredData || {}, String(name)) ? clone(opts.retiredData[String(name)]) : null),
     },
     mcp: {
       addToolCard({ name, description = '' } = {}) {
@@ -1514,6 +1625,44 @@ async function loadAddon(dir, opts = {}) {
     return { success: true };
   };
 
+  // The Pomodoro timer moves on, as PolyKit's does: listeners hear it, break actions show in an earned break.
+  const pomodoroStep = (patch) => {
+    if (!h.app) return null;
+    const before = clone(h.app.state.pomodoro);
+    Object.assign(h.app.state.pomodoro, patch);
+    const now = clone(h.app.state.pomodoro);
+    for (const l of h.app.pomodoroListeners.slice()) h.call('pomodoro.onChange', () => l.fn(clone(now), clone(before)));
+    return now;
+  };
+  /** A focus session ends: the break that follows is earned. */
+  h.finishFocus = async () => {
+    const p = h.app && h.app.state.pomodoro;
+    if (!p) return null;
+    pomodoroStep({ phase: p.cycle >= 4 ? 'long_break' : 'short_break', running: false, paused: false, completedToday: p.completedToday + 1, earnedBreak: true, remainingSec: 300, totalSec: 300 });
+    await h.settle();
+    return clone(h.app.state.pomodoro);
+  };
+  /** The break ends: back to focus, and break actions go away. */
+  h.endBreak = async () => {
+    const p = h.app && h.app.state.pomodoro;
+    if (!p) return null;
+    pomodoroStep({ phase: 'focus', running: false, paused: false, cycle: p.phase === 'long_break' ? 1 : p.cycle + 1, earnedBreak: false, remainingSec: 1500, totalSec: 1500 });
+    await h.settle();
+    return clone(h.app.state.pomodoro);
+  };
+  /** Presses a break action (as from the topbar), in an earned break. Without an id, the first one. */
+  h.runBreakAction = async (id) => {
+    const list = (h.app && h.app.breakActions) || [];
+    const a = id ? list.find((x) => x.key === `${manifest.id}:${id}` || x.id === id) : list[0];
+    if (!a) {
+      h.error('break action', `There is no break action "${id}". Break actions: ${list.map((x) => x.id).join(', ') || 'none'}.`);
+      return;
+    }
+    if (!h.app.state.pomodoro.earnedBreak) await h.finishFocus();
+    await h.call(`break action ${a.id}`, () => a.run());
+    await h.settle();
+  };
+
   // 3. Kip windows
   for (const [win, def] of Object.entries(manifest.windows || {})) {
     if (opts.windows && !opts.windows.includes(win)) continue;
@@ -1613,6 +1762,16 @@ async function loadAddon(dir, opts = {}) {
         await a.run({ ...task });
       });
       for (const fn of app.spotlight) await step('spotlight provider: search "a"', () => checkSpotlight(h, fn));
+      for (const a of app.breakActions) await step(`break action ${a.id}: run`, () => h.runBreakAction(a.id));
+      if (app.stage && !app.stage.closed) await step('stage: click every button, then Escape', async () => {
+        const rec = app.stage;
+        for (const b of rec.element.querySelectorAll('button, [data-action]')) { if (!b.disabled && !rec.closed) b.click(); await h.settle(); }
+        if (!rec.closed) rec.dismiss('escape');
+      });
+      for (const c of app.kipChoices) await step(`Kip choice ${c.id}: pick each option`, () => {
+        for (const o of c.options) c.choose(o.id);
+        c.value();
+      });
       if (app.hydrateHooks.length || app.syncHooks.length) await step('sync: run', () => h.runSync(true));
       for (const [type, def] of app.questionTypes) await step(`question type ${type}: render`, () => checkQuestion(h, type, def, manifest));
       for (const p of app.loginProviders) await step(`login method ${p.id}`, () => {

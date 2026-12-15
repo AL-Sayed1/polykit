@@ -174,6 +174,109 @@ interface KipSignalDef {
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
 }
 
+/** api.stage.open(): one layer over the whole window, for a game, a focus mode or a slideshow. */
+interface StageDef {
+  /** What the stage is, for screen readers. */
+  label: string;
+  /** Its markup. Style it with your own classes; the stage itself has no frame. */
+  html?: string;
+  /** Classes for the stage's body element. */
+  className?: string;
+  /** Open it filling the screen (the window goes full screen too). */
+  fullScreen?: boolean;
+  /** After it closed: 'closed' (you called close), 'escape', 'outside' (a click beside it) or 'replaced' (another stage opened). */
+  onClose?: (reason: 'closed' | 'escape' | 'outside' | 'replaced') => void;
+  /** Escape or a click beside it: return false to keep it open (for example, pause a game instead). */
+  onDismiss?: (reason: 'escape' | 'outside') => boolean | void;
+  /** The stage started or stopped filling the screen, including when the person left full screen with the system's own key. */
+  onFullScreenChange?: (on: boolean) => void;
+}
+
+/** An open stage. */
+interface StageHandle {
+  /** The stage's body: your markup is inside it. */
+  readonly element: HTMLElement;
+  close(): void;
+  /** Fills the screen (true) or goes back to a layer over the page. Returns the new state. */
+  setFullScreen(on: boolean): boolean;
+  isFullScreen(): boolean;
+  isOpen(): boolean;
+}
+
+/** A copy of the Pomodoro timer. */
+interface PomodoroState {
+  phase: 'focus' | 'short_break' | 'long_break';
+  running: boolean;
+  paused: boolean;
+  remainingSec: number;
+  totalSec: number;
+  /** Round number, from 1. */
+  cycle: number;
+  completedToday: number;
+  /** The focus goal the person typed. */
+  label: string;
+  /** This break follows a finished focus session (not a skipped one): break actions show. */
+  earnedBreak: boolean;
+}
+
+/** Something to do in a break a finished focus session earned. */
+interface BreakActionDef {
+  id: string;
+  /** Button text, up to 30 characters ("Play Break Game"). */
+  label: string;
+  /** Text beside the icon on the topbar's Pomodoro button, up to 12 characters ("Game"). */
+  shortLabel?: string;
+  /** Tooltip. */
+  title?: string;
+  /** svg markup for the topbar button (14 x 14, use currentColor). */
+  icon?: string;
+  run: () => void | Promise<void>;
+}
+
+/** Kip's level now. */
+interface KipProgress {
+  level: number;
+  rankTitle: string;
+  /** All of Kip's XP. */
+  xp: number;
+  /** XP into this level, and the XP this level spans. */
+  levelXp: number;
+  nextLevelXp: number;
+}
+
+/** How Kip looks, as chosen in Customize. */
+interface KipAppearance {
+  /** 'amber', 'mint', 'coral', 'ice', 'paper', ... */
+  phosphorTheme: string;
+  /** Worn accessories: { glasses: true, headphones: false, grad_cap: false }. */
+  accessories: { [id: string]: boolean };
+  /** 'auto' or a window backdrop id. */
+  windowScene: string;
+}
+
+/** A reward on Kip's level roadmap. */
+interface KipUnlockDef {
+  id: string;
+  /** 2 to 50. */
+  level: number;
+  name: string;
+  description?: string;
+}
+
+/** A choice in Kip's Customize sheet. */
+interface KipChoiceDef {
+  id: string;
+  /** Which tab it is on. Default 'studio'. */
+  tab?: 'wardrobe' | 'studio';
+  title: string;
+  /** 2 to 12 options. Above Kip's level they show locked. line is what Kip says when it is picked. */
+  options: { id: string; label: string; level?: number; line?: string }[];
+  /** The option chosen now. */
+  value: () => string;
+  /** Saves a choice (keep it in api.storage). */
+  choose: (optionId: string) => void;
+}
+
 /** A badge pill added to a course on Today's timetable. */
 interface CourseBadge {
   label: string;
@@ -930,6 +1033,39 @@ interface AppApi {
      */
     add(html: string): HTMLElement;
   };
+  readonly stage: {
+    /**
+     * Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.
+     * Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it.
+     * Throws: This PolyKit has no stage | stage.open needs a label (what the stage is, for screen readers)
+     * See references/guide/addon-places.md#stage
+     */
+    open(def: StageDef): StageHandle;
+    /**
+     * True while any stage is open (yours or another addon's).
+     */
+    isOpen(): boolean;
+  };
+  readonly pomodoro: {
+    /**
+     * A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break was earned.
+     */
+    state(): PomodoroState;
+    /**
+     * Runs fn when the timer starts, pauses, stops or changes phase (not every second). Returns a function that stops listening.
+     * A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.earnedBreak turns true.
+     * Throws: pomodoro.onChange needs a function
+     * See references/guide/addon-places.md#pomodoro
+     */
+    onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => void;
+    /**
+     * Adds something to do in a break that a finished focus session earned (a game, a stretch, a breathing exercise). Returns its key "<addon id>:<id>".
+     * It shows only during such a break: the first break action splits off the topbar's Pomodoro button (icon + shortLabel) and sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card; desktop Kip offers the first one when focus ends. A skipped focus session earns no break. run() is called after the Pomodoro sheet closes.
+     * Throws: pomodoro.addBreakAction needs run() | pomodoro.addBreakAction needs a label | Break action id must be lower-case letters, digits and dashes | Pomodoro already has a break action called "<key>"
+     * See references/guide/addon-places.md#pomodoro
+     */
+    addBreakAction(def: BreakActionDef): string;
+  };
   readonly widgets: {
     /**
      * Adds a Today card.
@@ -1111,6 +1247,48 @@ interface AppApi {
      * Throws: kip.addSignal needs when() | Kip already has a signal called "<key>"
      */
     addSignal(def: KipSignalDef): unknown;
+    /**
+     * Kip's level, rank title and XP now.
+     * Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).
+     * See references/guide/addon-places.md#kip
+     */
+    progress(): KipProgress;
+    /**
+     * How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.
+     * Draw Kip the same way in your own pages so he looks like himself.
+     */
+    appearance(): KipAppearance;
+    /**
+     * Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.
+     * It counts toward Kip's level like PolyKit's own XP (a level-up celebrates on Today) and is removed with the addon. With a reason, a short message says so ("+20 Kip XP: Coffee Drop"). Give XP for real effort, such as a finished break, not for every click.
+     * Throws: kip.awardXp takes 1 to 1000 points
+     * See references/guide/addon-places.md#kip
+     */
+    awardXp(points: number, opts?: { reason?: string }): number;
+    /**
+     * Kip says this on his Today card now, for 2 to 15 seconds (default 7).
+     * Up to 220 characters; dashes are turned into commas, as in all of his lines.
+     */
+    say(text: string, opts?: { seconds?: number }): void;
+    /**
+     * Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines.
+     * Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.
+     * Throws: kip.addUnlocks needs a list of rewards | A Kip reward needs a level from 2 to 50 | A Kip reward needs a name | Kip already has a reward called "<key>"
+     * See references/guide/addon-places.md#kip
+     */
+    addUnlocks(list: KipUnlockDef[]): void;
+    /**
+     * Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own.
+     * Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().
+     * Throws: kip.addChoice needs value() and choose(id) | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip's Customize already has a choice called "<key>"
+     * See references/guide/addon-places.md#kip
+     */
+    addChoice(def: KipChoiceDef): void;
+    /**
+     * A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit, or null.
+     * Names: 'arcadeStats' (the scores and settings of the break arcade that shipped inside PolyKit up to 3.0.4). Read it once and carry it over into your own storage; PolyKit never changes it.
+     */
+    retiredData(name: string): Json | null;
   };
   readonly mcp: {
     /**

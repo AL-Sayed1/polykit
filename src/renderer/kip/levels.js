@@ -15,16 +15,23 @@
     return best;
   }
 
+  /** Every level reward: PolyKit's own, then those addons add (api.kip.addUnlocks), in level order. */
+  function allUnlocks() {
+    const extra = root.PolyKitAddonSlots?.kipUnlocks?.() || [];
+    if (!extra.length) return LEVEL_UNLOCKS;
+    return [...LEVEL_UNLOCKS, ...extra].map((u, i) => [u, i]).sort((a, b) => a[0].level - b[0].level || a[1] - b[1]).map(([u]) => u);
+  }
+
   function getUnlockedPerks(level = 1) {
     const lv = Math.max(1, Number(level) || 1);
-    return LEVEL_UNLOCKS.filter((p) => p.level <= lv);
+    return allUnlocks().filter((p) => p.level <= lv);
   }
 
   function getNewlyUnlockedPerks(fromLevel = 1, toLevel = 1) {
     const a = Math.max(1, Number(fromLevel) || 1);
     const b = Math.max(1, Number(toLevel) || 1);
     if (b <= a) return [];
-    return LEVEL_UNLOCKS.filter((p) => p.level > a && p.level <= b);
+    return allUnlocks().filter((p) => p.level > a && p.level <= b);
   }
 
   function getEffectiveVibes(level = 1) {
@@ -94,7 +101,7 @@
   }
 
 
-  const api = { getProgressionTitle, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
+  const api = { getProgressionTitle, allUnlocks, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);

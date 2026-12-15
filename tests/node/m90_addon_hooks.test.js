@@ -1008,3 +1008,177 @@ test('renderer api: schedule.set keeps the core shape and owner, kip.addLines st
   assert.equal(({}).polluted, undefined);
   assert.deepEqual([...win.PolyKitKipData.MESSAGE_BANK.exam.near], ['Good luck.']);
 });
+
+test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rewards and choices', async () => {
+  const vm = require('vm');
+  const { createDocument, CustomEvent } = require(path.join(ROOT, 'ai-skill/skills/polykit-addon/scripts/lib/dom.js'));
+  const doc = createDocument();
+  const origCreate = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    const node = origCreate(tag);
+    if (String(tag).toLowerCase() === 'template') {
+      Object.defineProperty(node, 'content', { get() { const f = doc.createDocumentFragment(); for (const c of [...node.childNodes]) f.appendChild(c); return f; } });
+    }
+    return node;
+  };
+  doc.body.innerHTML = `
+    <div id="addon-views-slot"></div><div id="sidebar-pages"></div><div id="addon-overlays-slot"></div>
+    <div id="toolbar-pomo-group"><button id="btn-pomodoro"></button><button id="btn-topbar-break-action" class="hidden"></button></div>
+    <button id="btn-kip-break-action" class="hidden"></button>
+    <div id="pomo-break-actions-banner" class="hidden"><div id="pomo-break-actions-buttons"></div></div>
+    <div id="pomo-card"><span data-break-actions-host></span></div>`;
+  const fullScreenCalls = [];
+  let fsListener = null;
+  const win = {
+    document: doc,
+    CustomEvent,
+    console: { log() {}, warn() {}, error() {}, info() {} },
+    setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON, Object, Array,
+    PolyKitKipData: { MESSAGE_BANK: {}, noDashes: (t) => String(t).replace(/\s*[–—]\s*/g, ', ') },
+    PolyKitHelpDocs: { removeByAddon() {} },
+    PolyKitThemes: { dropMissing() {} },
+    polykit: {
+      window: {
+        setFullscreen: async (on) => { fullScreenCalls.push(on); },
+        onFullscreenChanged: (fn) => { fsListener = fn; return () => { fsListener = null; }; },
+      },
+      addons: { rendererList: async () => ({ success: true, forgetStorage: ['gone'], addons: [{ id: 'breaks', name: 'Breaks', version: '1.0.0', scripts: [], styles: ['polykit-addon://breaks/a.css'] }] }) },
+    },
+  };
+  win.window = win;
+  vm.createContext(win);
+  for (const file of ['src/renderer/core/addonSlots.js', 'src/renderer/core/companionStorage.js', 'src/renderer/core/stage.js', 'src/renderer/core/breakActions.js', 'src/renderer/core/addons.js']) {
+    vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), win, { filename: file });
+  }
+  win.PolyKitCompanionStorage.set('addonXp', { gone: 50, breaks: 5 });
+  win.PolyKitCompanionStorage.set('arcadeStats', { highScores: { coffee_drop: 900 } });
+
+  const state = {
+    pomodoro: { active: false, paused: false, phase: 'focus', cycle: 1, completedToday: 0, remainingSec: 1500, totalSec: 1500, label: '', earnedBreak: false },
+    companionActiveSpeech: '',
+    companionSpeechOverrideUntil: 0,
+  };
+  const renders = [];
+  const toasts = [];
+  const progress = { level: 6, rankTitle: 'Reader', totalXp: 1300, inLevelXp: 100, span: 480 };
+  const out = {};
+  let ran = 0;
+  let stageClosed = '';
+  win.PolyKitAddons.register('breaks', (api) => {
+    for (const bad of [{}, { label: 'x' }]) {
+      try { api.stage.open(bad); } catch (err) { out.stageErr = err.message; }
+    }
+    const stage = api.stage.open({ label: 'Stretch', html: '<button id="breaks-done">Done</button>', onDismiss: () => out.allowDismiss, onClose: (r) => { stageClosed = r; } });
+    out.stage = stage;
+    out.key = api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', shortLabel: 'Stretch', icon: '<svg onload="x()"><circle r="2"/></svg>', run: () => { ran += 1; } });
+    try { api.pomodoro.addBreakAction({ id: 'nolabel', run() {} }); } catch (err) { out.breakErr = err.message; }
+    out.changes = [];
+    api.pomodoro.onChange((now, before) => out.changes.push(`${before.phase}>${now.phase}:${now.earnedBreak}`));
+    out.progress = api.kip.progress();
+    out.xp = api.kip.awardXp(20, { reason: 'Stretch routine' });
+    for (const bad of [0, 1001, 'x']) { try { api.kip.awardXp(bad); } catch (err) { out.xpErr = err.message; } }
+    api.kip.say('Nice stretch — back to it!', { seconds: 99 });
+    api.kip.addUnlocks([{ id: 'hard', level: 6, name: 'Hard Stretches', description: 'Tougher.' }]);
+    try { api.kip.addUnlocks([{ id: 'low', level: 1, name: 'Too low' }]); } catch (err) { out.unlockErr = err.message; }
+    let mat = 'plain';
+    api.kip.addChoice({ id: 'mat', title: 'Stretch Mat', options: [{ id: 'plain', label: 'Plain' }, { id: 'gold', label: 'Gold', level: 10 }], value: () => mat, choose: (id) => { mat = id; } });
+    try { api.kip.addChoice({ id: 'one', title: 'One', options: [{ id: 'a', label: 'A' }], value: () => 'a', choose() {} }); } catch (err) { out.choiceErr = err.message; }
+    out.retired = api.kip.retiredData('arcadeStats');
+    out.notRetired = api.kip.retiredData('custom');
+  });
+  const entries = await win.PolyKitAddons.load({
+    api: { toast: (t) => toasts.push(t), switchView() {}, renderDashboard() {}, renderDeskCompanionCard: () => renders.push(1), computeCompanionProgress: () => progress, TODAY_WIDGETS: { registerWidget() {}, mount() {}, unregisterWidget() {} } },
+    state,
+    views: { registerView() {}, unregisterView() {}, has: () => false },
+    features: {},
+  });
+  win.PolyKitBreakActions.attach({ state, features: {} });
+  assert.equal(entries.find((e) => e.id === 'breaks')?.status, 'active', entries.map((e) => e.error).join());
+
+  // The stage: a label is required; it lies over the page, Escape asks its owner, full screen goes to the window.
+  assert.match(out.stageErr, /needs a label/);
+  assert.equal(win.PolyKitStage.isOpen(), true);
+  assert.ok(doc.body.classList.contains('pk-stage-open'));
+  assert.ok(out.stage.element.querySelector('#breaks-done'));
+  out.stage.setFullScreen(true);
+  assert.deepEqual(fullScreenCalls, [true]);
+  fsListener(false); // the person left full screen with the system's key
+  assert.equal(out.stage.isFullScreen(), false);
+  out.allowDismiss = false;
+  doc.body.dispatchEvent(Object.assign(new CustomEvent('keydown', { bubbles: true }), { key: 'Escape', preventDefault() {}, stopPropagation() {} }));
+  assert.equal(out.stage.isOpen(), true, 'onDismiss returning false keeps it open');
+  out.allowDismiss = true;
+  doc.body.dispatchEvent(Object.assign(new CustomEvent('keydown', { bubbles: true }), { key: 'Escape', preventDefault() {}, stopPropagation() {} }));
+  assert.equal(out.stage.isOpen(), false);
+  assert.equal(stageClosed, 'escape');
+  assert.equal(doc.body.classList.contains('pk-stage-open'), false);
+
+  // Break actions: hidden outside an earned break, then on the topbar, Kip's card, the sheet and the Today card.
+  assert.equal(out.key, 'breaks:stretch');
+  assert.match(out.breakErr, /needs a label/);
+  const top = doc.getElementById('btn-topbar-break-action');
+  assert.ok(top.classList.contains('hidden'));
+  state.pomodoro = { ...state.pomodoro, phase: 'short_break', earnedBreak: false };
+  win.PolyKitBreakActions.render();
+  assert.ok(top.classList.contains('hidden'), 'a skipped focus session earns no break actions');
+  state.pomodoro = { ...state.pomodoro, phase: 'short_break', earnedBreak: true, completedToday: 1 };
+  doc.dispatchEvent(new CustomEvent('polykit:pomodoro'));
+  assert.equal(top.classList.contains('hidden'), false);
+  assert.ok(doc.getElementById('toolbar-pomo-group').classList.contains('is-split'));
+  assert.equal(top.textContent, 'Stretch');
+  assert.equal(top.querySelector('svg').getAttribute('onload'), null, 'event handler attributes are dropped from the icon');
+  assert.equal(doc.getElementById('btn-kip-break-action').textContent, 'Stretch With Kip');
+  assert.equal(doc.getElementById('pomo-break-actions-banner').classList.contains('hidden'), false);
+  assert.equal(doc.querySelector('[data-break-actions-host] button').textContent, 'Stretch With Kip');
+  assert.deepEqual(out.changes, ['focus>short_break:true']);
+  assert.deepEqual({ ...win.PolyKitBreakActions.petOffer() }, { kind: 'break', key: 'breaks:stretch', label: 'Stretch With Kip' });
+  top.click();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(ran, 1);
+
+  // Kip: progress is a copy, XP is per addon (and removed addons' XP is gone), speech is cleaned and capped.
+  assert.deepEqual({ ...out.progress }, { level: 6, rankTitle: 'Reader', xp: 1300, levelXp: 100, nextLevelXp: 480 });
+  assert.equal(out.xp, 25);
+  assert.deepEqual({ ...win.PolyKitCompanionStorage.get('addonXp') }, { breaks: 25 });
+  assert.match(out.xpErr, /1 to 1000/);
+  assert.ok(toasts.includes('+20 Kip XP: Stretch routine'));
+  assert.equal(state.companionActiveSpeech, 'Nice stretch, back to it!');
+  assert.ok(state.companionSpeechOverrideUntil - Date.now() <= 15000);
+  const unlocks = win.PolyKitAddonSlots.kipUnlocks();
+  assert.equal(unlocks.length, 1);
+  assert.equal(unlocks[0].level, 6);
+  assert.match(out.unlockErr, /level from 2 to 50/);
+  const choice = win.PolyKitAddonSlots.kipChoices()[0];
+  assert.equal(choice.tab, 'studio');
+  assert.deepEqual(choice.options.map((o) => [o.id, o.level]), [['plain', 1], ['gold', 10]]);
+  assert.match(out.choiceErr, /at least two options/);
+  assert.equal(out.retired.highScores.coffee_drop, 900);
+  assert.equal(out.notRetired, null, 'only fields PolyKit retired can be read');
+
+  // Removing the addon takes its break actions, rewards and choices away.
+  win.PolyKitAddonSlots.removeByAddon('breaks');
+  state.pomodoro = { ...state.pomodoro };
+  win.PolyKitBreakActions.render();
+  assert.ok(top.classList.contains('hidden'));
+  assert.equal(win.PolyKitAddonSlots.kipUnlocks().length, 0);
+  assert.equal(win.PolyKitAddonSlots.kipChoices().length, 0);
+});
+
+test('Kip: addon rewards join his roadmap in level order, and desktop Kip carries a break action safely', () => {
+  const prevSlots = globalThis.PolyKitAddonSlots;
+  try {
+    globalThis.PolyKitAddonSlots = { kipUnlocks: () => [{ id: 'breaks:hard', level: 4, name: 'Hard Stretches', desc: '', category: 'addon' }] };
+    delete require.cache[require.resolve('../../src/renderer/kip/levels.js')];
+    const levels = require('../../src/renderer/kip/levels.js');
+    const all = levels.allUnlocks();
+    const at = all.findIndex((u) => u.id === 'breaks:hard');
+    assert.ok(at > 0 && all[at - 1].level <= 4 && all[at + 1].level >= 4);
+    assert.ok(levels.getNewlyUnlockedPerks(3, 4).some((u) => u.id === 'breaks:hard'));
+  } finally {
+    globalThis.PolyKitAddonSlots = prevSlots;
+    delete require.cache[require.resolve('../../src/renderer/kip/levels.js')];
+  }
+  const pet = require('../../src/main/kipPet.js');
+  assert.deepEqual(pet.actionPayload('bubble', { kind: 'break', key: 'breaks:stretch', label: 'Stretch — now', extra: 1 }), { kind: 'break', key: 'breaks:stretch', label: 'Stretch, now' });
+  assert.equal(pet.actionPayload('bubble', { kind: 'break', key: '../x' }), null);
+});

@@ -494,3 +494,60 @@ test('the harness loads without references/polykit-addon.d.ts (no "unknown optio
   assert.equal(res.status, 0, res.stderr);
   assert.equal(res.stdout, '{}');
 });
+
+test('harness: break actions run in an earned break, the stage opens and closes, and Kip XP, rewards and choices work', async () => {
+  const dir = tmp('breaks');
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'breaks', name: 'Breaks', version: '1.0.0', renderer: { scripts: ['app.js'] } }));
+  fs.writeFileSync(path.join(dir, 'app.js'), `
+PolyKitAddons.register('breaks', (api) => {
+  const seen = [];
+  window.breaksSeen = seen;
+  api.pomodoro.onChange((now, before) => seen.push(before.phase + '>' + now.phase));
+  api.kip.addUnlocks([{ id: 'hard', level: 6, name: 'Hard Stretches' }]);
+  let mat = 'plain';
+  api.kip.addChoice({ id: 'mat', title: 'Mat', options: [{ id: 'plain', label: 'Plain' }, { id: 'gold', label: 'Gold', level: 10 }], value: () => mat, choose: (id) => { mat = id; } });
+  api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', shortLabel: 'Stretch', run: () => {
+    const stage = api.stage.open({ label: 'Stretch', fullScreen: api.kip.progress().level >= 6, html: '<button id="breaks-done">Done</button>' });
+    stage.element.querySelector('#breaks-done').addEventListener('click', () => {
+      api.kip.awardXp(15, { reason: 'Stretch' });
+      api.kip.say('Nice.');
+      stage.close();
+    });
+  } });
+});`);
+  const { loadAddon } = lib('harness.js');
+  const h = await loadAddon(dir, { quiet: true, kipLevel: 7, retiredData: { arcadeStats: { highScores: { a: 1 } } } });
+  try {
+    assert.equal(h.app.breakActions[0].key, 'breaks:stretch');
+    await h.runBreakAction('stretch');
+    assert.equal(h.app.state.pomodoro.earnedBreak, true);
+    assert.equal(h.app.stage.full, true, 'Kip level 7 opens it filling the screen');
+    h.app.stage.element.querySelector('#breaks-done').click();
+    await h.settle();
+    assert.equal(h.app.api.stage.isOpen(), false);
+    assert.equal(h.app.kipXp, 15);
+    assert.deepEqual(h.app.kipSaid, ['Nice.']);
+    assert.ok(h.app.toasts.includes('+15 Kip XP: Stretch'));
+    await h.endBreak();
+    assert.equal(h.app.state.pomodoro.phase, 'focus');
+    assert.equal(h.app.kipUnlocks[0].level, 6);
+    assert.equal(h.app.kipChoices[0].key, 'breaks:mat');
+    const res = await h.smoke();
+    assert.ok(res.ok, JSON.stringify(res.problems));
+    assert.ok(res.steps.some((s) => s.name === 'break action stretch: run' && s.ok));
+    assert.ok(res.steps.some((s) => s.name === 'stage: click every button, then Escape' && s.ok), JSON.stringify(res.steps.map((s) => s.name)));
+    assert.ok(res.steps.some((s) => s.name === 'Kip choice mat: pick each option' && s.ok));
+    assert.equal(h.problems.filter((p) => p.level === 'warning').length, 0, JSON.stringify(h.problems));
+  } finally {
+    await h.close();
+  }
+  const bad = tmp('breaks-bad');
+  fs.writeFileSync(path.join(bad, 'addon.json'), JSON.stringify({ id: 'bad', name: 'Bad', version: '1.0.0', renderer: { scripts: ['app.js'] } }));
+  fs.writeFileSync(path.join(bad, 'app.js'), `PolyKitAddons.register('bad', (api) => { api.kip.awardXp(5000); });`);
+  const hb = await loadAddon(bad, { quiet: true });
+  try {
+    assert.ok(hb.problems.some((p) => /1 to 1000 points/.test(p.message)), JSON.stringify(hb.problems));
+  } finally {
+    await hb.close();
+  }
+});

@@ -47,6 +47,37 @@
 
     const activeTab = ['wardrobe', 'studio', 'rewards'].includes(state.kipCustomTab) ? state.kipCustomTab : 'wardrobe';
     const unlockedPerks = Comp.getUnlockedPerks(lv);
+    // PolyKit's rewards and those addons add (api.kip.addUnlocks), in level order.
+    const allUnlocks = Comp.allUnlocks ? Comp.allUnlocks() : Comp.LEVEL_UNLOCKS;
+    // Choices addons add to a tab (api.kip.addChoice), drawn like the built-in chips.
+    const choiceSections = (tab) => (window.PolyKitAddonSlots?.kipChoices?.() || [])
+      .filter((c) => c.tab === tab)
+      .map((c) => {
+        let current = '';
+        try {
+          current = String(c.value() ?? '');
+        } catch {
+          current = '';
+        }
+        const chips = c.options.map((o) => {
+          const unlocked = lv >= o.level;
+          const active = current === o.id;
+          return `
+            <button type="button" class="kip-custom-chip ${active ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}"
+              data-custom-choice="${esc(c.key)}" data-choice-option="${esc(o.id)}" ${!unlocked ? 'disabled' : ''}>
+              <span>${esc(o.label)}</span>
+              ${!unlocked ? `<span class="kip-lock-tag mono">Lv.${o.level}</span>` : active ? `<span class="kip-state-tag mono">ON</span>` : ''}
+            </button>
+          `;
+        }).join('');
+        return `
+          <div class="kip-custom-section" data-addon-choice="${esc(c.addonId)}">
+            <div class="field-label">${esc(c.title)}</div>
+            <div class="kip-custom-grid">${chips}</div>
+          </div>
+        `;
+      })
+      .join('');
 
     const themesHtml = Object.values(Comp.PHOSPHOR_THEMES)
       .map((t) => {
@@ -96,7 +127,7 @@
       })
       .join('');
 
-    const nextPerk = Comp.LEVEL_UNLOCKS.find((u) => u.level > lv) || null;
+    const nextPerk = allUnlocks.find((u) => u.level > lv) || null;
     const xpRemaining = Math.max(0, prog.span - prog.inLevelXp);
     const nextUnlockHtml = nextPerk
       ? `
@@ -108,15 +139,15 @@
           <div class="row-flex" style="gap:10px; align-items:center;">
             ${kipUnlockArtHtml(nextPerk.id)}
             <div style="min-width:0; flex:1;">
-              <div style="font-weight:700; font-size:13px;">${nextPerk.name}</div>
-              <div style="font-size:11.5px; color:var(--text-secondary);">${nextPerk.desc}</div>
+              <div style="font-weight:700; font-size:13px;">${esc(nextPerk.name)}</div>
+              <div style="font-size:11.5px; color:var(--text-secondary);">${esc(nextPerk.desc)}</div>
             </div>
           </div>
         </div>
       `
       : `<div class="kip-next-unlock-banner"><strong style="font-size:12.5px; color:var(--ok);">All studio unlocks earned!</strong></div>`;
 
-    const roadmapHtml = Comp.LEVEL_UNLOCKS.filter((u) => u.level > 1)
+    const roadmapHtml = allUnlocks.filter((u) => u.level > 1)
       .map((u) => {
         const done = lv >= u.level;
         return `
@@ -124,8 +155,8 @@
             <span class="pill mono ${done ? 'pill-ok' : 'pill-neutral'}" style="font-size:10px;">Lv.${u.level}</span>
             ${kipUnlockArtHtml(u.id)}
             <div style="min-width:0; flex:1;">
-              <div class="kip-unlock-name">${u.name}</div>
-              <div class="kip-unlock-desc">${u.desc}</div>
+              <div class="kip-unlock-name">${esc(u.name)}</div>
+              <div class="kip-unlock-desc">${esc(u.desc)}</div>
             </div>
             <span class="mono" style="font-size:10px; color:${done ? 'var(--ok)' : 'var(--text-tertiary)'};">${done ? 'UNLOCKED' : 'LOCKED'}</span>
           </div>
@@ -144,6 +175,7 @@
             <div class="field-label">Wearable Accessories</div>
             <div class="kip-custom-acc-list">${accHtml}</div>
           </div>
+          ${choiceSections('wardrobe')}
         `
         : activeTab === 'studio'
           ? `
@@ -151,11 +183,12 @@
               <div class="field-label">Window Backdrop</div>
               <div class="kip-custom-grid">${sceneHtml}</div>
             </div>
+            ${choiceSections('studio')}
           `
           : `
             ${nextUnlockHtml}
             <div class="kip-custom-section">
-              <div class="field-label">Level Roadmap (${unlockedPerks.length} / ${Comp.LEVEL_UNLOCKS.length} unlocked)</div>
+              <div class="field-label">Level Roadmap (${unlockedPerks.length} / ${allUnlocks.length} unlocked)</div>
               <div class="kip-unlock-list">${roadmapHtml}</div>
             </div>
           `;
@@ -184,7 +217,7 @@
         <div class="kip-custom-tabs" role="tablist" aria-label="Customization categories">
           <button type="button" class="kip-custom-tab-btn ${activeTab === 'wardrobe' ? 'is-active' : ''}" data-kip-tab="wardrobe">Wardrobe</button>
           <button type="button" class="kip-custom-tab-btn ${activeTab === 'studio' ? 'is-active' : ''}" data-kip-tab="studio">Studio</button>
-          <button type="button" class="kip-custom-tab-btn ${activeTab === 'rewards' ? 'is-active' : ''}" data-kip-tab="rewards">Rewards (${unlockedPerks.length}/${Comp.LEVEL_UNLOCKS.length})</button>
+          <button type="button" class="kip-custom-tab-btn ${activeTab === 'rewards' ? 'is-active' : ''}" data-kip-tab="rewards">Rewards (${unlockedPerks.length}/${allUnlocks.length})</button>
         </div>
         ${leftPaneHtml}
       </div>
@@ -250,6 +283,21 @@
           : '';
         state.companionSceneKey = '';
         renderDeskCompanionCard();
+        renderKipCustomizeModal();
+      });
+    });
+    body.querySelectorAll('[data-custom-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const choice = (window.PolyKitAddonSlots?.kipChoices?.() || []).find((c) => c.key === btn.dataset.customChoice);
+        const option = choice?.options.find((o) => o.id === btn.dataset.choiceOption);
+        if (!choice || !option || lv < option.level) return;
+        try {
+          choice.choose(option.id);
+        } catch (err) {
+          console.error(`[addons] ${choice.addonId} Kip choice:`, err);
+        }
+        state.kipCustomChanged = true;
+        state.kipCustomSpeech = option.line || `${option.label} it is.`;
         renderKipCustomizeModal();
       });
     });

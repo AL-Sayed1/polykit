@@ -380,6 +380,104 @@
         },
       },
 
+      /**
+       * The stage: one layer over the whole window (core/stage.js), for a game, a focus mode or a slideshow.
+       * open({ label, html, className?, fullScreen?, onClose?(reason), onDismiss?(reason) -> false keeps it open,
+       * onFullScreenChange?(on) }) returns { element, close(), setFullScreen(on), isFullScreen(), isOpen() }.
+       */
+      stage: {
+        open(def = {}) {
+          const Stage = pkRoot.PolyKitStage;
+          if (!Stage) throw new Error('This PolyKit has no stage');
+          const label = cleanText(def.label, 80);
+          if (!label) throw new Error('stage.open needs a label (what the stage is, for screen readers)');
+          const content = doc().createElement('div');
+          content.className = 'pk-stage-content';
+          content.dataset.addon = id;
+          content.appendChild(fromHtml(def.html || ''));
+          const className = String(def.className || '').split(/\s+/).filter((c) => /^[a-z][a-z0-9_-]{0,60}$/i.test(c)).join(' ');
+          const handle = Stage.open({
+            owner: id,
+            label,
+            content,
+            className,
+            fullScreen: Boolean(def.fullScreen),
+            onClose: def.onClose,
+            onDismiss: def.onDismiss,
+            onFullScreenChange: def.onFullScreenChange,
+          });
+          if (handle) cleanups.push(() => handle.close());
+          return handle;
+        },
+        /** True while any stage is open. */
+        isOpen: () => Boolean(pkRoot.PolyKitStage?.isOpen()),
+      },
+
+      /** The Pomodoro timer: read it, hear its changes, and add things to do in a break. */
+      pomodoro: {
+        /** A copy of the timer: { phase, running, paused, remainingSec, totalSec, cycle, completedToday, label, earnedBreak }. */
+        state() {
+          const p = appCtx.state.pomodoro || {};
+          return {
+            phase: ['focus', 'short_break', 'long_break'].includes(p.phase) ? p.phase : 'focus',
+            running: Boolean(p.active && !p.paused),
+            paused: Boolean(p.paused),
+            remainingSec: Math.max(0, Math.round(Number(p.remainingSec) || 0)),
+            totalSec: Math.max(1, Math.round(Number(p.totalSec) || 1)),
+            cycle: Math.max(1, Number(p.cycle) || 1),
+            completedToday: Math.max(0, Number(p.completedToday) || 0),
+            label: String(p.label || ''),
+            earnedBreak: Boolean(p.earnedBreak) && p.phase !== 'focus',
+          };
+        },
+        /**
+         * fn(state, previous) runs when the timer starts, pauses, stops or changes phase (not every second).
+         * Returns a function that stops listening.
+         */
+        onChange(fn) {
+          if (typeof fn !== 'function') throw new Error('pomodoro.onChange needs a function');
+          let prev = api.pomodoro.state();
+          const key = (st) => [st.phase, st.running, st.paused, st.cycle, st.earnedBreak].join('|');
+          const listener = () => {
+            const next = api.pomodoro.state();
+            if (key(next) === key(prev)) return;
+            const before = prev;
+            prev = next;
+            try {
+              fn(next, before);
+            } catch (err) {
+              console.error(`[addons] ${id} pomodoro.onChange:`, err);
+            }
+          };
+          doc().addEventListener('polykit:pomodoro', listener);
+          const off = () => doc().removeEventListener('polykit:pomodoro', listener);
+          cleanups.push(off);
+          return off;
+        },
+        /**
+         * Something to do in a break that a finished focus session earned: def { id, label, shortLabel?, title?,
+         * icon? (svg markup), run() }. The first one splits off the topbar's Pomodoro button and sits on Kip's card;
+         * all of them show in the Pomodoro sheet and on Today's Pomodoro card. Desktop Kip offers the first one.
+         */
+        addBreakAction(def = {}) {
+          if (typeof def.run !== 'function') throw new Error('pomodoro.addBreakAction needs run()');
+          const label = cleanText(def.label, 30);
+          if (!label) throw new Error('pomodoro.addBreakAction needs a label');
+          const icon = typeof def.icon === 'string' && /^\s*<svg[\s>]/i.test(def.icon) && def.icon.length <= 4000 ? def.icon : '';
+          const entry = pkRoot.PolyKitAddonSlots.addBreakAction({
+            key: `${id}:${ownIds(def.id, 'Break action')}`,
+            addonId: id,
+            label,
+            shortLabel: cleanText(def.shortLabel, 12) || label.split(' ').slice(-1)[0].slice(0, 12),
+            title: cleanText(def.title || '', 120),
+            icon,
+            run: def.run,
+          });
+          pkRoot.PolyKitBreakActions?.render?.();
+          return entry.key;
+        },
+      },
+
       widgets: {
         /**
          * Adds a Today card. spec is a Today widget spec (id, title, order, defaultSize, minSize, root or
@@ -782,6 +880,110 @@
             when: def.when,
           });
         },
+        /** Kip's level now: { level, rankTitle, xp, levelXp, nextLevelXp }. */
+        progress() {
+          const prog = appApi.computeCompanionProgress?.() || {};
+          return {
+            level: Math.max(1, Number(prog.level) || 1),
+            rankTitle: String(prog.rankTitle || ''),
+            xp: Math.max(0, Number(prog.totalXp) || 0),
+            levelXp: Math.max(0, Number(prog.inLevelXp) || 0),
+            nextLevelXp: Math.max(1, Number(prog.span) || 1),
+          };
+        },
+        /** How Kip looks now, as chosen in Customize: { phosphorTheme, accessories: { id: true }, windowScene }. */
+        appearance() {
+          const Comp = pkRoot.PolyKitCompanion;
+          const level = api.kip.progress().level;
+          const custom = Comp?.loadKipCustomization ? Comp.loadKipCustomization(level) : appCtx.state.companionCustom || {};
+          return JSON.parse(JSON.stringify({
+            phosphorTheme: custom.phosphorTheme || 'amber',
+            accessories: custom.accessories || {},
+            windowScene: custom.windowScene || 'auto',
+          }));
+        },
+        /**
+         * Gives Kip XP for something done in your addon (1 to 1000 points a call). It counts toward his level like
+         * PolyKit's own XP and is removed with the addon. Returns the XP your addon has given in all.
+         */
+        awardXp(points, { reason = '' } = {}) {
+          const n = Math.round(Number(points));
+          if (!Number.isFinite(n) || n < 1 || n > 1000) throw new Error('kip.awardXp takes 1 to 1000 points');
+          const store = pkRoot.PolyKitCompanionStorage;
+          if (!store) return 0;
+          const all = store.get('addonXp') || {};
+          const total = Math.min(1e7, Math.max(0, Number(all[id]) || 0) + n);
+          store.set('addonXp', { ...all, [id]: total });
+          appApi.renderDeskCompanionCard?.();
+          const why = cleanText(reason, 60);
+          if (why) appApi.toast(`+${n} Kip XP: ${why}`);
+          return total;
+        },
+        /** Kip says this on his Today card now, for a few seconds (2 to 15). */
+        say(text, { seconds = 7 } = {}) {
+          const Kip = pkRoot.PolyKitKipData;
+          const line = cleanText(Kip?.noDashes ? Kip.noDashes(String(text ?? '')) : text, 220);
+          if (!line) return;
+          appCtx.state.companionActiveSpeech = line;
+          appCtx.state.companionSpeechOverrideUntil = Date.now() + Math.max(2, Math.min(15, Number(seconds) || 7)) * 1000;
+          appApi.renderDeskCompanionCard?.();
+        },
+        /**
+         * Adds rewards to Kip's level roadmap (Customize > Rewards) and his level-up lines: [{ id, level (2 to 50),
+         * name, description }]. Use your own checks (kip.progress().level) to unlock what the reward names.
+         */
+        addUnlocks(list) {
+          if (!Array.isArray(list) || !list.length) throw new Error('kip.addUnlocks needs a list of rewards');
+          for (const u of list.slice(0, 30)) {
+            const level = Math.round(Number(u?.level));
+            if (!Number.isFinite(level) || level < 2 || level > 50) throw new Error('A Kip reward needs a level from 2 to 50');
+            const name = cleanText(u.name, 60);
+            if (!name) throw new Error('A Kip reward needs a name');
+            pkRoot.PolyKitAddonSlots.addKipUnlock({
+              key: `${id}:${ownIds(u.id, 'Kip reward')}`,
+              addonId: id,
+              id: `${id}:${u.id}`,
+              level,
+              category: 'addon',
+              name,
+              desc: cleanText(u.description, 140),
+            });
+          }
+        },
+        /**
+         * Adds a choice to Kip's Customize sheet, drawn like his own: def { id, tab: 'wardrobe'|'studio', title,
+         * options: [{ id, label, level?, line? }], value() -> option id, choose(optionId) }. Options above Kip's level
+         * show locked. `line` is what Kip says when it is picked.
+         */
+        addChoice(def = {}) {
+          if (typeof def.value !== 'function' || typeof def.choose !== 'function') throw new Error('kip.addChoice needs value() and choose(id)');
+          const options = (Array.isArray(def.options) ? def.options : []).slice(0, 12).map((o) => ({
+            id: ownIds(o?.id, 'Choice option'),
+            label: cleanText(o.label, 40) || o.id,
+            level: Math.max(1, Math.min(50, Math.round(Number(o.level) || 1))),
+            line: cleanText(o.line || '', 160),
+          }));
+          if (options.length < 2) throw new Error('kip.addChoice needs at least two options');
+          pkRoot.PolyKitAddonSlots.addKipChoice({
+            key: `${id}:${ownIds(def.id, 'Choice')}`,
+            addonId: id,
+            tab: def.tab === 'wardrobe' ? 'wardrobe' : 'studio',
+            title: cleanText(def.title, 50) || def.id,
+            options,
+            value: def.value,
+            choose: def.choose,
+          });
+        },
+        /**
+         * A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit (for example
+         * 'arcadeStats', the scores of the arcade that shipped inside PolyKit before 3.0.5), or null. Read it once
+         * to carry it over into your own storage.
+         */
+        retiredData(name) {
+          const store = pkRoot.PolyKitCompanionStorage;
+          if (!store?.RETIRED_FIELDS?.includes(String(name))) return null;
+          return store.get(String(name));
+        },
       },
 
       /** AI Integration & MCP page: list your addon's MCP tools alongside PolyKit's built-in ones. */
@@ -903,6 +1105,12 @@
       if (Array.isArray(res?.forgetStorage) && res.forgetStorage.length) {
         try {
           pkRoot.PolyKitAddonStorage?.forget(res.forgetStorage, pkRoot.localStorage);
+          // So is the XP they gave Kip.
+          const store = pkRoot.PolyKitCompanionStorage;
+          const xp = store?.get?.('addonXp');
+          if (xp && res.forgetStorage.some((gone) => gone in xp)) {
+            store.set('addonXp', Object.fromEntries(Object.entries(xp).filter(([key]) => !res.forgetStorage.includes(key))));
+          }
         } catch (err) {
           console.warn('[addons] could not forget removed addons\' storage:', err);
         }

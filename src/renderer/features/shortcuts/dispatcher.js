@@ -142,6 +142,8 @@
   /** Carries out an action, putting the shortcuts popup away first so nothing opens behind it. */
   function run(id) {
     appCtx.features.settingsShortcuts?.close?.();
+    // Only a system-wide key or the menu gets here while a stage is open (core/stage.js): PolyKit comes back first.
+    pkRoot.PolyKitStage?.close?.();
     if (handlers[id]) handlers[id]();
     else pkRoot.PolyKitAddons?.runShortcut?.(id);
   }
@@ -158,6 +160,8 @@
   }
 
   window.addEventListener('keydown', (e) => {
+    // A stage (core/stage.js) has the keyboard: a game's keys never open a page underneath it.
+    if (pkRoot.PolyKitStage?.isOpen?.()) return;
     if (runBound(e)) return;
     const mod = e.metaKey || e.ctrlKey;
     const code = e.code || '';
