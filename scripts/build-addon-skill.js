@@ -410,6 +410,16 @@ function vendored() {
 
 // ------------------------------------------------------------------ built-in ids (for collision checks)
 
+function mcpToolNames() {
+  const dir = path.join(ROOT, 'src', 'mcp', 'tools');
+  const names = [];
+  for (const file of fs.readdirSync(dir).filter((f) => f.endsWith('.js')).sort()) {
+    const m = fs.readFileSync(path.join(dir, file), 'utf8').match(/const TOOL_NAMES = Object\.freeze\(\[([^\]]*)\]\)/);
+    if (m) names.push(...[...m[1].matchAll(/'([a-z0-9_]+)'/g)].map((x) => x[1]));
+  }
+  return names.sort();
+}
+
 function cssVarNames() {
   const stylesDir = path.join(ROOT, 'src', 'renderer', 'styles');
   const css = [path.join(ROOT, 'src', 'renderer', 'styles.css'), ...fs.readdirSync(stylesDir).filter((f) => f.endsWith('.css')).map((f) => path.join(stylesDir, f))]
@@ -455,7 +465,9 @@ function builtinsData() {
     moodleTabs: tabs,
     kipMessageBanks,
     // PolyKit's own MCP tools: what an addon tool can run with opts.polykit.call(name, args).
-    mcpTools: [...require(path.join(ROOT, 'src', 'mcp', 'toolManifest.js')).ALL_TOOL_NAMES].sort(),
+    // Read from each tool module's TOOL_NAMES line, not by loading the modules: they need zod, and the
+    // website build runs this check without npm install. m17 and m92 keep the list equal to toolManifest.
+    mcpTools: mcpToolNames(),
     // Top-level config.json keys PolyKit owns: api.store.legacyConfig refuses them.
     configKeys: [...require(path.join(ROOT, 'src', 'services', 'configStore.js')).CORE_CONFIG_KEYS].sort(),
     // Every CSS variable PolyKit defines, so a theme or stylesheet with a misspelled name can be flagged.

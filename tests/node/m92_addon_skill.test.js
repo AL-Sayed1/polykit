@@ -55,6 +55,17 @@ test('skill files generated from the source are up to date', () => {
   assert.equal(res.status, 0, res.stdout + res.stderr);
 });
 
+test('builtins.json lists PolyKit\'s MCP tools, and the generator runs without node_modules (the website build has none)', () => {
+  const builtins = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'builtins.json'), 'utf8'));
+  const { ALL_TOOL_NAMES } = require(path.join(ROOT, 'src', 'mcp', 'toolManifest.js'));
+  assert.deepEqual(builtins.mcpTools, [...ALL_TOOL_NAMES].sort());
+  // Copy only what the generator reads into a folder with no node_modules, and run its check there.
+  const dir = tmp('nomods');
+  for (const part of ['scripts', 'src', 'ai-skill', 'package.json']) fs.cpSync(path.join(ROOT, part), path.join(dir, part), { recursive: true });
+  const r = spawnSync(process.execPath, ['scripts/build-addon-skill.js', '--check'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_PATH: '' } });
+  assert.equal(r.status, 0, r.stderr || r.stdout);
+});
+
 test('main API catalog matches the real addon host API both ways', async () => {
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = tmp('main');
