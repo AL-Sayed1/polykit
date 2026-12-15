@@ -1152,8 +1152,8 @@
                   "Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today."
                 ],
                 [
-                  "`api.kip.progress()` / `.appearance()` / `.awardXp(n, { reason })` / `.say(text)`",
-                  "Reads Kip's level and looks, gives him XP for real effort (removed with the addon), and makes him speak on Today. See [[addon-places#kip]]."
+                  "`api.kip.progress()` / `.appearance()` / `.sceneSvg(opts)` / `.awardXp(n, { reason })` / `.say(text)`",
+                  "Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak on Today. See [[addon-places#kip]]."
                 ],
                 [
                   "`api.kip.addUnlocks(list)` / `.addChoice(def)` / `.retiredData(name)`",

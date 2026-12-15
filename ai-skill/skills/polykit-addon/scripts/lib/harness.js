@@ -1125,6 +1125,7 @@ function appWindow(h, opts) {
         return { level, rankTitle: 'Student', xp: floor + app.kipXp, levelXp: 0, nextLevelXp: 80 * level };
       },
       appearance: () => clone(app.kipAppearance),
+      sceneSvg: () => '<svg viewBox="0 0 360 214" class="crt-scene-svg" role="img" aria-label="Kip"></svg>',
       awardXp(points, { reason = '' } = {}) {
         const n = Math.round(Number(points));
         if (!Number.isFinite(n) || n < 1 || n > 1000) throw new AddonApiError('kip.awardXp takes 1 to 1000 points');

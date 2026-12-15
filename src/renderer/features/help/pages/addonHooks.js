@@ -459,12 +459,12 @@
           "blocks": [
             [
               "p",
-              "Your addon can read Kip's level and looks, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet."
+              "Your addon can read Kip's level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet."
             ],
             [
               "code",
               "app.js",
-              "const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }\nconst look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene }: draw him the same way\n\napi.kip.addUnlocks([\n  { id: 'hard-mode', level: 6, name: 'Hard Stretches', description: 'A tougher routine for your breaks.' },\n]);\nconst hardUnlocked = () => api.kip.progress().level >= 6;\n\napi.kip.addChoice({\n  id: 'mat', tab: 'studio', title: 'Stretch Mat',\n  options: [\n    { id: 'plain', label: 'Plain Mat' },\n    { id: 'gold', label: 'Gold Mat', level: 10, line: 'Fancy. My stretches feel richer already.' },\n  ],\n  value: () => api.storage.get('mat', 'plain'),\n  choose: (id) => api.storage.set('mat', id),\n});\n\n// After a finished routine:\napi.kip.awardXp(20, { reason: 'Stretch routine' });  // 1 to 1000; a level-up celebrates on Today\napi.kip.say('Nice stretch. Back to it!');"
+              "const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }\nconst look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene }: draw him the same way\ndocument.getElementById('myaddon-kip').innerHTML = api.kip.sceneSvg({ mood: 'pomodoro_done', vibe: 'lofi' }); // Kip at his desk, as on Today\n\napi.kip.addUnlocks([\n  { id: 'hard-mode', level: 6, name: 'Hard Stretches', description: 'A tougher routine for your breaks.' },\n]);\nconst hardUnlocked = () => api.kip.progress().level >= 6;\n\napi.kip.addChoice({\n  id: 'mat', tab: 'studio', title: 'Stretch Mat',\n  options: [\n    { id: 'plain', label: 'Plain Mat' },\n    { id: 'gold', label: 'Gold Mat', level: 10, line: 'Fancy. My stretches feel richer already.' },\n  ],\n  value: () => api.storage.get('mat', 'plain'),\n  choose: (id) => api.storage.set('mat', id),\n});\n\n// After a finished routine:\napi.kip.awardXp(20, { reason: 'Stretch routine' });  // 1 to 1000; a level-up celebrates on Today\napi.kip.say('Nice stretch. Back to it!');"
             ],
             [
               "p",

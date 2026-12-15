@@ -822,6 +822,9 @@ const APP = [
     throws: 'kip.addSignal needs when() | Kip already has a signal called "<key>"',
   }),
   M('api.kip.progress', 'progress(): KipProgress;', "Kip's level, rank title and XP now.", { details: 'Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).', guide: 'guide/addon-places.md#kip' }),
+  M('api.kip.sceneSvg', "sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;", "Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.", {
+    details: "Moods include 'due_study', 'pomodoro_done', 'victory_stars', 'deep_think'; vibes include 'study', 'lofi', 'caffeine'; weather is a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.",
+  }),
   M('api.kip.appearance', 'appearance(): KipAppearance;', 'How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.', { details: 'Draw Kip the same way in your own pages so he looks like himself.' }),
   M('api.kip.awardXp', 'awardXp(points: number, opts?: { reason?: string }): number;', "Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.", {
     details: "It counts toward Kip's level like PolyKit's own XP (a level-up celebrates on Today) and is removed with the addon. With a reason, a short message says so (\"+20 Kip XP: Coffee Drop\"). Give XP for real effort, such as a finished break, not for every click.",

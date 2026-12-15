@@ -1254,6 +1254,11 @@ interface AppApi {
      */
     progress(): KipProgress;
     /**
+     * Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.
+     * Moods include 'due_study', 'pomodoro_done', 'victory_stars', 'deep_think'; vibes include 'study', 'lofi', 'caffeine'; weather is a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.
+     */
+    sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;
+    /**
      * How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.
      * Draw Kip the same way in your own pages so he looks like himself.
      */

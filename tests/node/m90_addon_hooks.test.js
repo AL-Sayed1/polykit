@@ -1034,6 +1034,7 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
     CustomEvent,
     console: { log() {}, warn() {}, error() {}, info() {} },
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON, Object, Array,
+    PolyKitCompanion: { buildCompanionSceneSvg: (o) => `<svg data-mood="${o.mood}" data-vibe="${o.vibe}" data-level="${o.level}" data-prefix="${o.idPrefix}"></svg>` },
     PolyKitKipData: { MESSAGE_BANK: {}, noDashes: (t) => String(t).replace(/\s*[–—]\s*/g, ', ') },
     PolyKitHelpDocs: { removeByAddon() {} },
     PolyKitThemes: { dropMissing() {} },
@@ -1076,6 +1077,8 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
     out.changes = [];
     api.pomodoro.onChange((now, before) => out.changes.push(`${before.phase}>${now.phase}:${now.earnedBreak}`));
     out.progress = api.kip.progress();
+    out.scene = api.kip.sceneSvg({ mood: 'pomodoro_done', vibe: '<bad>' });
+    out.scene2 = api.kip.sceneSvg();
     out.xp = api.kip.awardXp(20, { reason: 'Stretch routine' });
     for (const bad of [0, 1001, 'x']) { try { api.kip.awardXp(bad); } catch (err) { out.xpErr = err.message; } }
     api.kip.say('Nice stretch — back to it!', { seconds: 99 });
@@ -1141,6 +1144,8 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
 
   // Kip: progress is a copy, XP is per addon (and removed addons' XP is gone), speech is cleaned and capped.
   assert.deepEqual({ ...out.progress }, { level: 6, rankTitle: 'Reader', xp: 1300, levelXp: 100, nextLevelXp: 480 });
+  assert.match(out.scene, /data-mood="pomodoro_done" data-vibe="study" data-level="6" data-prefix="addon_breaks_1_"/);
+  assert.match(out.scene2, /data-prefix="addon_breaks_2_"/, 'each drawing gets its own SVG ids');
   assert.equal(out.xp, 25);
   assert.deepEqual({ ...win.PolyKitCompanionStorage.get('addonXp') }, { breaks: 25 });
   assert.match(out.xpErr, /1 to 1000/);

@@ -177,13 +177,14 @@ The first break action splits off the topbar's Pomodoro button and sits on Kip's
 <a id="kip"></a>
 ## Kip: level, looks, XP and rewards
 
-Your addon can read Kip's level and looks, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet.
+Your addon can read Kip's level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet.
 
 `app.js`:
 
 ```js
 const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }
 const look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene }: draw him the same way
+document.getElementById('myaddon-kip').innerHTML = api.kip.sceneSvg({ mood: 'pomodoro_done', vibe: 'lofi' }); // Kip at his desk, as on Today
 
 api.kip.addUnlocks([
   { id: 'hard-mode', level: 6, name: 'Hard Stretches', description: 'A tougher routine for your breaks.' },

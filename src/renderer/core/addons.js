@@ -169,6 +169,7 @@
   function createApi(addon) {
     const { id } = addon;
     const cleanups = addon.cleanups || (addon.cleanups = []);
+    let sceneCount = 0; // api.kip.sceneSvg: each drawing gets its own SVG ids
     const polykit = pkRoot.polykit;
     const appApi = appCtx.api;
     const VIEWS = appCtx.views;
@@ -892,6 +893,26 @@
           };
         },
         /** How Kip looks now, as chosen in Customize: { phosphorTheme, accessories: { id: true }, windowScene }. */
+        /**
+         * Kip's desk scene as SVG markup, drawn as on his Today card with his current level and look.
+         * sceneSvg({ mood?, vibe?, weather?, lampOn?, speakerOn? }) -> string ('' when PolyKit cannot draw him).
+         */
+        sceneSvg(opts = {}) {
+          const Comp = pkRoot.PolyKitCompanion;
+          if (!Comp?.buildCompanionSceneSvg) return '';
+          const word = (v, fallback) => (/^[a-z][a-z0-9_]{0,31}$/.test(String(v || '')) ? String(v) : fallback);
+          const level = api.kip.progress().level;
+          sceneCount += 1;
+          return String(Comp.buildCompanionSceneSvg({
+            mood: word(opts.mood, 'due_study'),
+            vibe: word(opts.vibe, 'study'),
+            weather: word(opts.weather, 'stars'),
+            lampOn: opts.lampOn !== false,
+            speakerOn: opts.speakerOn !== false,
+            level,
+            idPrefix: `addon_${id}_${sceneCount}_`,
+          }) || '');
+        },
         appearance() {
           const Comp = pkRoot.PolyKitCompanion;
           const level = api.kip.progress().level;
