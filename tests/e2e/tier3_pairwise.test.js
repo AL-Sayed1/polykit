@@ -3810,8 +3810,35 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           document.querySelector('.pk-dock-tabs button[data-category="sidebar"]')?.click(); await wait();
           document.querySelector('.pk-dock-card.is-page [data-catalog-add="page:calendar"]')?.click(); await wait();
           const restored = shown();
+          // Pointer drag: the page follows the pointer, a landing slot shows, and it lands there; Escape cancels.
+          const isArranging = () => $('sidebar-pages').classList.contains('is-arranging');
+          if (isArranging()) { $('btn-bento-edit').click(); await wait(400); }
+          btn('dashboard').click(); await wait(400);
           $('btn-bento-edit').click(); await wait(400);
-          return { before, third, arranging, badges, pinned, stayed, afterRemove, dockCards, afterMove, todayStays, doneArranging, thirdNow, tip, restored };
+          const ptr = (el, type, y) => {
+            const r = el.getBoundingClientRect();
+            el.dispatchEvent(new PointerEvent(type, { pointerId: 7, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + 20, clientY: y, bubbles: true, cancelable: true }));
+          };
+          const mid = (id) => { const r = btn(id).getBoundingClientRect(); return r.top + r.height / 2; };
+          const ide = btn('ide');
+          ptr(ide, 'pointerdown', mid('ide'));
+          for (let y = mid('ide'); y >= mid('tasks') + 2; y -= 6) { ptr(ide, 'pointermove', y); await wait(16); }
+          await wait(120);
+          const midDrag = {
+            dragging: ide.classList.contains('is-dragging'),
+            landing: Boolean(document.querySelector('#sidebar-pages .sidebar-page-landing')),
+            groupOutline: getComputedStyle($('sidebar-pages')).outlineStyle,
+          };
+          ptr(ide, 'pointerup', mid('tasks') + 2); await wait(400);
+          const afterDrag = shown();
+          const ideNow = btn('ide');
+          ptr(ideNow, 'pointerdown', mid('ide'));
+          for (let y = mid('ide'); y <= mid('moodle'); y += 8) { ptr(ideNow, 'pointermove', y); await wait(16); }
+          document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(400);
+          ptr(ideNow, 'pointerup', mid('moodle')); await wait(200);
+          const afterCancel = shown();
+          if (isArranging()) { $('btn-bento-edit').click(); await wait(400); }
+          return { before, third, arranging, badges, pinned, stayed, afterRemove, dockCards, afterMove, todayStays, midDrag, afterDrag, afterCancel, doneArranging, thirdNow, tip, restored };
         })()`,
       });
       assert.ok(smoke.report, smoke.stderr);
@@ -3828,6 +3855,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.deepEqual(r.dockCards, ['page:calendar'], 'the removed page waits in the dock');
       assert.deepEqual(r.afterMove, ['dashboard', 'tasks', 'study', 'moodle', 'ide']);
       assert.equal(r.todayStays, 'dashboard', 'nothing moves in front of Today');
+      assert.deepEqual(r.midDrag, { dragging: true, landing: true, groupOutline: 'none' }, 'the page follows the pointer over a landing slot, with no box around the group');
+      assert.deepEqual(r.afterDrag, ['dashboard', 'tasks', 'ide', 'calendar', 'study', 'moodle'], 'a dragged page lands where it was dropped');
+      assert.deepEqual(r.afterCancel, r.afterDrag, 'Escape cancels a drag');
       assert.equal(r.doneArranging, false);
       assert.equal(r.thirdNow, 'view-study', 'Mod+3 follows the new order');
       assert.match(r.tip, /Study Hub/);
