@@ -10,27 +10,16 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const { pkg } = require('../services/appVersion');
+const { FILE_TYPES } = require('../shared/fileTypes');
 
-const FILE_TYPE_RUNTIME = Object.freeze({
-  pkaddon: { kind: 'addon', maxBytes: 20 * 1024 * 1024 },
-  polydeck: { kind: 'deck', maxBytes: 32 * 1024 * 1024 },
-  polynote: { kind: 'notebook', maxBytes: 200 * 1024 * 1024 },
-  pkwidget: { kind: 'widget', maxBytes: 1024 * 1024 },
-});
-
-/** Every PolyKit file type (derived from package.json build.fileAssociations): what it is called and what opening it does. */
-const TYPES = Object.freeze((pkg.build?.fileAssociations || []).map((assoc) => {
-  const meta = FILE_TYPE_RUNTIME[assoc.ext];
-  if (!meta) throw new Error(`openFiles: missing runtime metadata for .${assoc.ext}`);
-  return Object.freeze({
-    kind: meta.kind,
-    ext: `.${assoc.ext}`,
-    name: assoc.description,
-    mime: assoc.mimeType,
-    maxBytes: meta.maxBytes,
-  });
-}));
+/** Every PolyKit file type: what it is called and what opening it does. */
+const TYPES = Object.freeze(FILE_TYPES.map((t) => Object.freeze({
+  kind: t.kind,
+  ext: `.${t.ext}`,
+  name: t.name,
+  mime: t.mime,
+  maxBytes: t.maxBytes,
+})));
 
 /** The file's type, or null. Decks saved before 3.0.0 end in .polydeck.json and still open. */
 function typeOf(file) {

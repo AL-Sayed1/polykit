@@ -61,7 +61,7 @@ const run = (cmd, args) => new Promise((resolve) => {
  */
 async function registerLinuxFileTypes({ exec, version, stampFile, dataHome, skipCommands = false } = {}) {
   const home = dataHome || process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-  const stamp = JSON.stringify({ exec, version, home });
+  const stamp = JSON.stringify({ exec, version, home, types: TYPES.map((t) => t.ext) });
   if (stampFile) {
     try { if (fs.readFileSync(stampFile, 'utf8') === stamp) return []; } catch { /* first run */ }
   }

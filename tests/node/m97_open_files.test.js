@@ -9,6 +9,7 @@ const os = require('os');
 const path = require('path');
 const { TYPES, typeOf, filesFromArgv, createOpenFiles } = require('../../src/main/openFiles');
 const pkg = require('../../package.json');
+const { FILE_TYPES } = require('../../src/shared/fileTypes');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-open-'));
 const make = (name, text = '{}') => {
@@ -25,6 +26,60 @@ test('every PolyKit file type is known, including decks saved before 3.0.0', () 
   assert.equal(typeOf('timer.pkwidget').kind, 'widget');
   assert.equal(typeOf('plain.json'), null);
   assert.equal(typeOf('photo.png'), null);
+});
+
+test('the installed app knows every file type, though its package.json has no build section', () => {
+  // electron-builder leaves build (and scripts, devDependencies, keywords) out of the packaged package.json.
+  // Load the file-opening code against such a package.json, as the installed app does.
+  const pkgPath = require.resolve('../../package.json');
+  const keep = ['name', 'version', 'description', 'homepage', 'bugs', 'repository', 'license', 'engines', 'main', 'bin', 'dependencies'];
+  const packaged = Object.fromEntries(keep.filter((k) => k in pkg).map((k) => [k, pkg[k]]));
+  const saved = require.cache[pkgPath];
+  const reload = () => {
+    for (const id of Object.keys(require.cache)) if (id.includes(`${path.sep}src${path.sep}`)) delete require.cache[id];
+  };
+  try {
+    reload();
+    require.cache[pkgPath] = { id: pkgPath, filename: pkgPath, loaded: true, exports: packaged };
+    const installed = require('../../src/main/openFiles');
+    assert.equal(installed.TYPES.length, pkg.build.fileAssociations.length);
+    assert.equal(installed.typeOf('C:/Users/me/Downloads/kip-arcade.pkaddon').kind, 'addon');
+    const files = installed.filesFromArgv(['PolyKit.exe', 'C:/Users/me/Downloads/kip-arcade.pkaddon'], 'C:/');
+    assert.equal(files.length, 1, 'a double-clicked addon reaches the app');
+  } finally {
+    reload();
+    if (saved) require.cache[pkgPath] = saved;
+    else delete require.cache[pkgPath];
+  }
+});
+
+test('the app reads nothing from package.json that the installed app does not have', () => {
+  // Only these fields survive packaging; anything else reads as missing once PolyKit is installed.
+  const kept = new Set(['name', 'version', 'description', 'homepage', 'bugs', 'repository', 'license', 'engines', 'main', 'bin', 'dependencies']);
+  const root = path.join(__dirname, '../../src');
+  const walk = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((d) => {
+    const p = path.join(dir, d.name);
+    return d.isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : [];
+  });
+  const bad = [];
+  for (const file of walk(root)) {
+    const text = fs.readFileSync(file, 'utf8');
+    if (!/package\.json/.test(text)) continue;
+    for (const m of text.matchAll(/\bpkg(?:Json)?\??\.([A-Za-z]+)/g)) {
+      if (!kept.has(m[1])) bad.push(`${path.relative(root, file)}: pkg.${m[1]}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the installers register exactly the file types the app opens', () => {
+  const assoc = pkg.build.fileAssociations;
+  assert.deepEqual(
+    assoc.map((a) => ({ ext: a.ext, name: a.description, mime: a.mimeType })),
+    FILE_TYPES.map((t) => ({ ext: t.ext, name: t.name, mime: t.mime })),
+    'package.json build.fileAssociations and src/shared/fileTypes.js list the same types, in the same order'
+  );
+  assert.equal(TYPES.length, assoc.length);
 });
 
 test('a command line gives only PolyKit files, resolved from the working folder', () => {
