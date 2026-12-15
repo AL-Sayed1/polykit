@@ -22,6 +22,7 @@
 11. [Testing Architecture (Unit + 4-Tier Hermetic E2E + Visual Checks)](#11-testing-architecture-unit--4-tier-hermetic-e2e--visual-checks)
 12. [Packaging, Custom Windows SFX Installer & GitHub Actions CI](#12-packaging-custom-windows-sfx-installer--github-actions-ci)
 13. [Critical Gotchas & Operational Checklist](#13-critical-gotchas--operational-checklist)
+14. [Website: the `gh-pages` Branch](#14-website-the-gh-pages-branch)
 
 ---
 
@@ -680,3 +681,28 @@ Whenever changing HTML/CSS/Renderer UX, test visually using a temporary offscree
 | 41 `!important` (allowlisted per file by `m20`, may only shrink); opaque generated `.ix-N` classes in `22-inline-extracted.css` | `src/renderer/styles/` | opportunistic (rename when touching markup) |
 | Dormant 2.x attendance and GPA leftovers that draw nothing without addon data: Kip lines and faces about attendance/GPA, the `attendance` widget data scope, `LEGACY_HEIGHTS` in the bento model, empty state slots, the privacy text naming attendance and a note in the MCP Moodle tool | `kip/`, `shared/widgetScopes.js`, `shared/bentoGrid.js`, `app.js`, help `trust.js`, `features/mcp/workspace.js` | 3.x: left in place on purpose (they keep saved layouts, AI widgets and addon data working); move behind hooks if they ever show something without an addon |
 | No automated Banner POST-target guard since the Banner code left this repo | Polytechnic addon tests | 3.x: add one to the addon's tests |
+
+---
+
+## 14. Website: the `gh-pages` Branch
+
+PolyKit's website lives on the **`gh-pages`** branch of this repo and is served by GitHub Pages at **https://al-sayed1.github.io/polykit/** (Settings → Pages: *Deploy from a branch*, `gh-pages`, `/ (root)`; each push runs the automatic **pages-build-deployment** workflow, about a minute). `gh-pages` is an orphan branch: it shares no history with `main`, so never merge either into the other. Commit to it the same way as `main` (AL-Sayed1 author, a new commit on top, no amend or force-push).
+
+- **What the branch holds:**
+  - `index.html` (home), `whats-new.html`, `404.html`: built from the hand-written sources in `tools/content/` (`home.html`, `whats-new.html`, `404.html`, `_kip.svg`).
+  - `docs/*.html` and `docs/search.json`: PolyKit Docs, one page per Help page in the app, generated from `src/shared/helpDocs.js` and `src/renderer/features/help/pages/`. Links that open places inside the app are rewritten for the web (to the matching docs page or plain text), and the docs show the Windows wording only (no Mac/Windows picker).
+  - `assets/app/`: copied from the app by the build: `app.css` (the app's own stylesheets, so docs and demos look like the app), `demos.js` (the Help showcase demos and try-it sandboxes, with small web patches in `WEB_PATCHES` in `build.mjs`), fonts and pictures.
+  - `assets/site.css`, `site.js`, `home.js`, `docs.js`: the website's own styles and scripts (theme switch, menu, the custom trailer player, demo tabs).
+  - `assets/img/`: `app-today*.webp` (the hero, made from `images/today-v3.0.0.png` on `main`), `kip-desktop.webp` (from `images/kip-desktop-v3.0.0.png`), `trailer-poster*.webp`, and `og.png` (the 1200×630 link preview).
+  - `assets/media/polykit-trailer.mp4`: the trailer (1080p, about 3:17), played in the site's own player.
+  - `googlec92cc55088d81f41.html`: the **Google Search Console verification file. Keep it at the root forever**, byte for byte; removing it un-verifies the site.
+  - `.nojekyll` (serve files as they are), `README.md` (short version of this section), `tools/` (the build).
+- **How it is built (`tools/build.mjs`):** reads a checkout of `main` and writes everything above except `tools/content/`, the site's own `assets/*.css|js` and `assets/img|media`. It fills in the version and download links from `package.json`, and builds What's new from the GitHub releases API, falling back to `tools/releases.json` when the API can't be reached. Run from the `gh-pages` checkout:
+  ```sh
+  cd tools
+  npm install            # once: jsdom
+  POLYKIT_SRC=/path/to/polykit-main node build.mjs
+  ```
+  It prints something like `Built PolyKit 3.0.2: 43 docs pages, 3 releases, 15 demos, 3 sandboxes.` The build never deletes files, so the verification file and anything else at the root stay.
+- **Updating the site after a release:** pull `main` (with the new version and its `.github/release-notes/v<version>.md` published as a release), run the build above against it, check `index.html`, `whats-new.html` and a docs page or two in a browser, then commit and push `gh-pages`. If the Help pages, the app's CSS or the demos changed, the same build picks them up. New app screenshots for the hero go through `images/` on `main` and are re-exported to `assets/img/` as WebP.
+- **Rules for the site's content:** show only what the public app has by default (no addon-only or Polytechnic-specific parts, no hidden menus), never call the app "Unofficial", and describe addons generically. App mock-ups should be real captures or the app's own demo code, not hand-drawn imitations.
