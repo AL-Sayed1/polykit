@@ -2,11 +2,7 @@
    RESPONSIVE BREAKPOINTS (780px – 2560px+)
    ========================================================================== */
 @media (max-width: 1180px) {
-  .tasks-layout,
-  .sched-grid {
-    grid-template-columns: 1fr;
-  }
-  .results-layout {
+  .tasks-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -23,8 +19,6 @@
     justify-content: flex-start;
     overflow-x: auto;
   }
-  .dash-columns,
-  .acad-grid,
   .settings-grid {
     grid-template-columns: 1fr;
   }

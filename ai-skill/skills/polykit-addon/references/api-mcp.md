@@ -3,10 +3,10 @@
 # MCP module (AI tools, PolyKit MCP server)
 
 - **File:** The file named by "mcp" in addon.json
-- **Entry:** `exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) => { ... };`
+- **Entry:** `exports.register = ({ server, z, addon, data, html, tasks, study, campusData, registerTool, describeActions, annotations }) => { ... };`
 - **Guide:** guide/addon-mcp.md
 
-> Runs inside PolyKit's MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data through api.campusData (ctx.readCampusSnapshot()) or files.
+> Runs inside PolyKit's MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data by saving it from your main module (api.campusData.update or api.data) and reading it here (opts.campusData.read() or opts.data.readJson).
 
 > Name every tool with your addon id as a prefix (use _ instead of -). A register() that throws is skipped; the rest of the server keeps working.
 
@@ -29,16 +29,6 @@ z: any;
 ```
 
 The zod library, for input fields: z.string(), z.number().int().optional(), ...
-
-### `opts.ctx`
-
-```ts
-ctx: { readCampusSnapshot(): any; dataDir?: string; [key: string]: any };
-```
-
-Deprecated internal tool context: prefer opts.data, opts.html, opts.tasks, and opts.study.
-
-Deprecated escape hatch for compatibility (readCampusSnapshot() and dataDir remain available).
 
 ### `opts.addon`
 
@@ -75,6 +65,18 @@ parse(html: string): any;
 ```
 
 Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran.
+
+## opts.campusData
+
+### `opts.campusData.read`
+
+```ts
+read(): { schedule?: Schedule; [section: string]: unknown } | null;
+```
+
+A copy of the shared campus snapshot (the timetable and every addon's sections), read fresh on each call (works while the app is closed).
+
+Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.campusData.update.
 
 ## opts.tasks
 

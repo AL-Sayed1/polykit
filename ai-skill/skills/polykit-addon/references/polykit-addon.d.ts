@@ -56,15 +56,14 @@ interface ProviderInfo { name: string; kind: 'function' | 'method'; addonId: str
 interface Schedule {
   term?: string;
   termDescription?: string;
-  totalCredit?: number;
   cachedAt?: string;
   courses: Array<{
-    crn?: string;
+    /** Any stable id for the class. */
+    id?: string;
     subject: string;
     courseNumber: string;
     title: string;
     instructor?: string;
-    instructors?: Array<{ name: string; email?: string; primary?: boolean }>;
     meetings: Array<{
       days: Array<'SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT'>;
       beginTime: string; // "0900"
@@ -72,7 +71,6 @@ interface Schedule {
       building?: string;
       room?: string;
       locationLabel?: string;
-      meetingType?: string;
     }>;
   }>;
 }
@@ -161,7 +159,7 @@ interface ConfirmOptions {
 interface KipSignalDef {
   id: string;
   priority?: 'alert' | 'calm';
-  expression?: 'addon_alert' | 'addon_warn' | 'addon_ok' | 'addon_milestone' | 'addon_honor' | 'urgent_sweat' | 'victory_stars' | 'scholar_wink' | 'deep_think';
+  expression?: 'addon_alert' | 'addon_warn' | 'addon_ok' | 'addon_milestone' | 'urgent_sweat' | 'victory_stars' | 'scholar_wink' | 'deep_think';
   label: string;
   pillTone?: 'pill-urgent' | 'pill-warning' | 'pill-ok' | 'pill-accent' | 'pill-neutral';
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
@@ -188,7 +186,7 @@ interface StatDef {
   /** Up to 40 characters. */
   label: string;
   /** Runs on every Today redraw. Return a short string, or '' / null for a dash. */
-  value: (ctx: { schedule: unknown; stats: unknown; state: unknown }) => string | number | null | undefined;
+  value: (ctx: { schedule: Schedule | null; stats: { [key: string]: unknown } }) => string | number | null | undefined;
   /** Take the place of a built-in figure: 'classes' | 'due-48h' | 'due-week'. */
   replaces?: string;
 }
@@ -739,7 +737,7 @@ interface MainApi {
      * Throws: campusData section "<section>" must be "schedule" or start with "<addon id>:"
      * See references/guide/addon-main-api.md#campus
      */
-    update(section: string, data: Json, meta?: { [key: string]: Json }): boolean;
+    update(section: string, data: Json): boolean;
     /**
      * Removes your own namespaced section (or "schedule" only when your addon owns it).
      * Throws: campusData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".
@@ -768,15 +766,16 @@ interface MainApi {
     getUserDataDir(): string;
     /**
      * A copy of a top-level config.json key PolyKit itself does not use, or null.
-     * For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only. PolyKit drops these keys the next time it saves its settings, so read them in activate().
+     * For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only and best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so read them in activate() and treat null as "nothing to move".
      * Throws: "<key>" is not a legacy config key
      */
     legacyConfig(key: string): any;
     /**
-     * Rewrites config.json through PolyKit's own store, dropping every top-level key PolyKit does not use. Returns the keys it dropped.
-     * Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.
+     * Removes the named top-level keys from config.json through PolyKit's own store. Returns the keys it removed.
+     * Name only the keys you moved, so another tool's keys stay. Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.
+     * Throws: "<key>" is not a legacy config key
      */
-    clearLegacyConfig(): string[];
+    clearLegacyConfig(keys: string[]): string[];
   };
 }
 
@@ -794,29 +793,9 @@ interface AppApi {
    */
   readonly version: string;
   /**
-   * Deprecated internal escape hatch: PolyKit's whole app context (state, features, api).
-   * Deprecated and unstable between PolyKit versions (triggers PK028 warning). Use the typed public helpers on api instead (for example api.views.add({ onShow, onHide }) instead of appCtx.views.registerView).
-   */
-  readonly app: any;
-  /**
-   * Deprecated internal escape hatch: PolyKit's live state object.
-   * Deprecated (triggers PK028 warning). Keep your own addon state locally and use api.schedule.get()/set() or api.tasks.list().
-   */
-  readonly state: any;
-  /**
-   * Deprecated internal escape hatch: raw window.polykit IPC bridge.
-   * Deprecated (triggers PK028 warning). Do OS and network work in your main module via api.invoke().
-   */
-  readonly polykit: any;
-  /**
    * Shows a short message at the bottom of the window.
    */
   toast(text: string): void;
-  /**
-   * Deprecated convenience wrapper for document.getElementById.
-   * Deprecated: use document.getElementById or root.querySelector inside your addon markup.
-   */
-  $(elementId: string): HTMLElement | null;
   /**
    * Calls the handler your main module registered with api.ipc.handle(name, fn).
    * Resolves with the handler's return value. If the handler throws, or there is no handler with that name, it resolves { success: false, message } (it does not reject).
@@ -925,7 +904,7 @@ interface AppApi {
     register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;
     /**
      * Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.
-     * value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
+     * value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
      * Throws: widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the "<name>" stat card
      * See references/guide/addon-places.md#today
      */
@@ -1066,7 +1045,7 @@ interface AppApi {
   };
   readonly sync: {
     /**
-     * Runs fn with every PolyKit sync: start-up, about hourly, and Sync All Portals.
+     * Runs fn with every PolyKit sync: start-up, about hourly, and Sync All.
      * Hooks from different addons run side by side; one error never stops the others.
      * See references/guide/addon-app-api.md#sync
      */
@@ -1149,18 +1128,9 @@ interface WindowApi {
   readonly themes: any;
   readonly kip: {
     /**
-     * Kip's tables in this window (src/renderer/kip/data.js): MESSAGE_BANK, PROGRESSION_TITLES and more. null if not loaded.
-     */
-    readonly data: any;
-    /**
      * Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic').
      */
     addLines(bank: string, lines: string[]): void;
-    /**
-     * Replaces one existing value by dotted path ('PROGRESSION_TITLES.17.title').
-     * Throws: Kip has no "<path>"
-     */
-    set(path: string, value: unknown): void;
   };
 }
 
@@ -1173,11 +1143,6 @@ interface McpRegisterOptions {
    * The zod library, for input fields: z.string(), z.number().int().optional(), ...
    */
   z: any;
-  /**
-   * Deprecated internal tool context: prefer opts.data, opts.html, opts.tasks, and opts.study.
-   * Deprecated escape hatch for compatibility (readCampusSnapshot() and dataDir remain available).
-   */
-  ctx: { readCampusSnapshot(): any; dataDir?: string; [key: string]: any };
   /**
    * Your addon id and name.
    */
@@ -1210,6 +1175,13 @@ interface McpRegisterOptions {
      * Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran.
      */
     parse(html: string): any;
+  };
+  readonly campusData: {
+    /**
+     * A copy of the shared campus snapshot (the timetable and every addon's sections), read fresh on each call (works while the app is closed).
+     * Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.campusData.update.
+     */
+    read(): { schedule?: Schedule; [section: string]: unknown } | null;
   };
   readonly tasks: {
     /**

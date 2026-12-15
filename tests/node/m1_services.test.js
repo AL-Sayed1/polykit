@@ -725,7 +725,7 @@ test('Repository contains zero local config/state artifacts or personal student 
 
   // Structural scrub checks on login inputs
   const rendererHtml = readSourceGroup('html');
-  assert.ok(rendererHtml.includes('placeholder="Username or student ID"'));
+  assert.ok(rendererHtml.includes('placeholder="Moodle username"'));
 
   // Irreversible SHA-256 digests of personal identifiers/credentials (zero plaintext fragments)
   const restrictedDigests = new Set([

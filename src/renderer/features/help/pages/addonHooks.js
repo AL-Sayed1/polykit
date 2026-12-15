@@ -327,7 +327,7 @@
             [
               "code",
               "app.js",
-              "api.widgets.addStat({\n  id: 'credits', label: 'Classes / Credits', replaces: 'classes',\n  value: ({ schedule }) => schedule ? `${schedule.courses.length} / ${schedule.totalCredit}cr` : '',\n});\napi.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash\n\napi.widgets.addUpNextAction({ id: 'room', label: 'Room map', view: 'myuni-map' });\napi.widgets.addUpNextAction({ id: 'notes', label: 'Notes', run: (cls) => openNotesFor(cls.code) });"
+              "api.widgets.addStat({\n  id: 'labs', label: 'Labs this week', replaces: 'classes',\n  value: ({ schedule }) => schedule ? String(schedule.courses.filter((c) => /lab/i.test(c.title)).length) : '',\n});\napi.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash\n\napi.widgets.addUpNextAction({ id: 'room', label: 'Room map', view: 'myuni-map' });\napi.widgets.addUpNextAction({ id: 'notes', label: 'Notes', run: (cls) => openNotesFor(cls.code) });"
             ]
           ]
         },
@@ -544,7 +544,7 @@
             [
               "code",
               "windows/kip.js",
-              "PolyKitAddonWindow.register('myuni', (api) => {\n  api.kip.addLines('mug', ['Clink! Library coffee, the finest on campus.']);\n  api.kip.set('PROGRESSION_TITLES.17.title', 'Campus Legend');\n  api.on('attendance:changed', (data) => { /* … */ });\n});"
+              "PolyKitAddonWindow.register('myuni', (api) => {\n  api.kip.addLines('mug', ['Clink! Library coffee, the finest on campus.']);\n  api.on('attendance:changed', (data) => { /* … */ });\n});"
             ],
             [
               "table",
@@ -558,16 +558,8 @@
                   "`'kipPet'` or `'kipPanel'`."
                 ],
                 [
-                  "`api.kip.data`",
-                  "Kip's tables in this window: lines, level titles, item names (`src/renderer/kip/data.js`)."
-                ],
-                [
                   "`api.kip.addLines(bank, lines)`",
                   "Adds lines to a message bank, such as `mug` or `flair.classic`."
-                ],
-                [
-                  "`api.kip.set(path, value)`",
-                  "Replaces one value by its path."
                 ],
                 [
                   "`api.invoke(name, …args)`, `api.on(name, fn)`",

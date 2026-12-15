@@ -765,11 +765,25 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
       return Object.prototype.hasOwnProperty.call(raw, name) ? structuredClone(raw[name]) : null;
     },
 
-    /** Rewrites config.json through saveConfig (locked, atomic, owner-only), which drops every foreign key. */
-    dropForeignConfig(opts = {}) {
-      const dropped = store.foreignConfigKeys(opts);
-      if (dropped.length) store.saveConfig({}, opts);
-      return dropped;
+    /**
+     * Removes the named foreign keys from config.json (locked, atomic, owner-only) and returns the ones it removed.
+     * Other keys stay; PolyKit's own settings are never touched. Throws for a key PolyKit owns.
+     */
+    dropForeignConfig(keys, opts = {}) {
+      const names = [...new Set((Array.isArray(keys) ? keys : [keys]).map((k) => String(k || '')))];
+      if (!names.length) return [];
+      for (const name of names) {
+        if (!name || CORE_CONFIG_KEYS.has(name)) throw new Error(`"${name}" is not a legacy config key`);
+      }
+      const targetPath = opts.configPath ? path.resolve(opts.configPath) : store.getConfigPath();
+      return withLock(targetPath, () => {
+        const raw = readRawJson(targetPath);
+        const dropped = names.filter((n) => Object.prototype.hasOwnProperty.call(raw, n));
+        if (!dropped.length) return [];
+        for (const n of dropped) delete raw[n];
+        writeConfigFile(targetPath, raw);
+        return dropped;
+      });
     },
 
     clearCredentials(target = 'all', opts = {}) {

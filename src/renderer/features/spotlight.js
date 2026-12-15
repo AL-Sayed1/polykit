@@ -303,7 +303,7 @@
   document.addEventListener('click', (e) => {
     const pop = $('instructor-card-popover');
     if (pop && !pop.classList.contains('hidden')) {
-      if (!pop.contains(e.target) && !e.target.closest('[data-inst-card],[data-email-instructor]')) {
+      if (!pop.contains(e.target) && !e.target.closest('[data-inst-card]')) {
         closeInstructorPopover();
       }
     }
@@ -939,18 +939,23 @@
         searchText: 'pomodoro pomo focus timer break countdown study session alert',
         action: () => openPomodoroSheet(),
       });
-      // Documented core easter egg: typing "iddqd" in Spotlight launches Free Play with cheat banner labels.
       items.push({
         badge: 'Arcade',
         label: "Kip's Break Arcade (Free Play)",
         sub: 'Practice unlocked mini-games (0 XP)',
-        searchText: 'arcade kip break game free play practice mini games coffee drop shuffle signal runner lofi iddqd',
-        action: () => appApi.openArcadeMenu({
-          header: String(q || '').trim().toLowerCase() === 'iddqd' ? 'SECRET CHEAT UNLOCKED (IDDQD)' : "KIP'S BREAK ARCADE (FREE PLAY)",
-          mode: String(q || '').trim().toLowerCase() === 'iddqd' ? 'ARCADE CHEAT MODE' : 'FREE PLAY',
-          note: String(q || '').trim().toLowerCase() === 'iddqd' ? 'IDDQD mode' : 'free play',
-        }),
+        searchText: 'arcade kip break game free play practice mini games coffee drop shuffle signal runner lofi',
+        action: () => appApi.openArcadeMenu({ header: "KIP'S BREAK ARCADE (FREE PLAY)", mode: 'FREE PLAY', note: 'free play' }),
       });
+      // Easter egg: only the whole word "iddqd" shows the cheat entry (never a prefix such as "idd").
+      if (String(q || '').trim().toLowerCase() === 'iddqd') {
+        items.push({
+          badge: 'Arcade',
+          label: 'Secret Cheat Unlocked (IDDQD)',
+          sub: 'Free Play in cheat mode (0 XP)',
+          searchText: 'iddqd',
+          action: () => appApi.openArcadeMenu({ header: 'SECRET CHEAT UNLOCKED (IDDQD)', mode: 'ARCADE CHEAT MODE', note: 'IDDQD mode' }),
+        });
+      }
       if (pomo.active && !pomo.paused) {
         items.push({
           badge: 'Timer',
@@ -1005,9 +1010,9 @@
         },
         {
           badge: 'Action',
-          label: 'Sync All Portals',
+          label: 'Sync All',
           sub: 'Refresh Moodle, timetable, addons & calendar feeds',
-          searchText: 'sync all portals refresh reload moodle timetable addons feeds',
+          searchText: 'sync all refresh reload moodle timetable addons feeds',
           action: () => triggerManualSync(),
         },
         {

@@ -16,7 +16,7 @@
   function toast() { return appApi.toast.apply(this, arguments); }
   function copyText() { return appApi.copyText.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
-  function buildOutlookMailComposeUrl() { return appApi.buildOutlookMailComposeUrl.apply(this, arguments); }
+  function buildMailtoUrl() { return appApi.buildMailtoUrl.apply(this, arguments); }
   function openInstructorPopover() { return appApi.openInstructorPopover.apply(this, arguments); }
   function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
   function copyAssignmentAiPrompt() { return appApi.copyAssignmentAiPrompt.apply(this, arguments); }
@@ -101,12 +101,9 @@
       el.onclick = (e) => {
         e.stopPropagation();
         openInstructorPopover(el, {
-          name: el.dataset.instCard || 'Instructor',
-          email: el.dataset.instEmail || '',
+          courseId: Number(el.dataset.instCourseId) || 0,
           courseCode: el.dataset.instCourse || '',
           courseTitle: el.dataset.instTitle || '',
-          department: el.dataset.instDept || '',
-          campus: el.dataset.instCampus || '',
         });
       };
     });
@@ -117,28 +114,11 @@
         if (email) copyText(email, `Copied ${email}`);
       };
     });
-    document.querySelectorAll('[data-outlook-inst-email]').forEach((el) => {
+    document.querySelectorAll('[data-mail-inst-email]').forEach((el) => {
       el.onclick = (e) => {
         e.stopPropagation();
-        const email = el.dataset.outlookInstEmail;
-        if (email) {
-          polykit.window.openExternal(
-            buildOutlookMailComposeUrl(email, el.dataset.outlookCourse || '', el.dataset.outlookTitle || '')
-          );
-        }
-      };
-    });
-    document.querySelectorAll('[data-email-instructor]').forEach((el) => {
-      el.onclick = (e) => {
-        e.stopPropagation();
-        const email = el.dataset.emailInstructor;
-        const course = el.dataset.emailCourse || 'Course Inquiry';
-        if (!email) return;
-        openInstructorPopover(el, {
-          name: el.dataset.instName || 'Instructor',
-          email,
-          courseCode: course,
-        });
+        const email = el.dataset.mailInstEmail;
+        if (email) polykit.window.openExternal(buildMailtoUrl(email, el.dataset.mailCourse || ''));
       };
     });
   }

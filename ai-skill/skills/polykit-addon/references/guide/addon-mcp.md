@@ -12,7 +12,7 @@ The file named by `mcp` exports `register(opts)`. PolyKit calls it while its MCP
 `mcp.js`:
 
 ```js
-exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) => {
+exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => {
   const ACTIONS = {
     summary: { note: 'attendance per course with the absence percentage' },
   };
@@ -23,8 +23,8 @@ exports.register = ({ server, z, ctx, addon, registerTool, describeActions, anno
     shape: {},                                // extra zod fields: { course: z.string().optional() }
     annotations: annotations.READ_ONLY_ANNOTATIONS,
     run: () => {
-      const snap = ctx.readCampusSnapshot() || {};
-      return snap.attendance || { error: 'Not synced yet. Open PolyKit and sync.' };
+      const snap = campusData.read() || {};
+      return snap['myuni:attendance'] || { error: 'Not synced yet. Open PolyKit and sync.' };
     },
   });
 };
@@ -37,7 +37,7 @@ exports.register = ({ server, z, ctx, addon, registerTool, describeActions, anno
 | `data` | `{ dir, readJson(file, fallback?) }`: reads JSON files from your addon's `api.dataDir` cleanly. |
 | `html` | `{ parse(html) }`: parses HTML with PolyKit's bundled cheerio, even in the stand-alone stdio MCP server. |
 | `tasks`, `study` | Read-only helpers (`tasks.list()`, `study.decks()`, `study.deck(id)`). |
-| `ctx` | Deprecated compatibility context (`readCampusSnapshot()`, the Moodle client, the data folder); prefer `data`, `html`, `tasks` and `study`. |
+| `campusData` | `campusData.read()`: a copy of the shared campus snapshot, with your sections under their full names (`snap['myuni:attendance']`). Read-only: save from your main module with `api.campusData.update`. |
 | `addon` | `{ id, name }` of your addon. |
 | `annotations` | `READ_ONLY_ANNOTATIONS` and the other labels PolyKit's tools use. |
 
@@ -54,19 +54,16 @@ Today, the Calendar, Kip, the class alerts, the menu bar and the `polykit_timeta
 {
   "term": "202620",
   "termDescription": "Spring 2026",
-  "totalCredit": 15,                       // optional
   "cachedAt": "2026-02-01T08:00:00.000Z",
   "courses": [{
-    "crn": "20412",                        // any stable id for the section
+    "id": "20412",                         // any stable id for the section
     "subject": "CS", "courseNumber": "2110",
     "title": "Data Structures",
     "instructor": "Dr. Lee",
-    "instructors": [{ "name": "Dr. Lee", "email": "lee@myuni.edu", "primary": true }],
     "meetings": [{
       "days": ["SUN", "TUE"],              // SUN MON TUE WED THU FRI SAT
       "beginTime": "0900", "endTime": "1015",
-      "building": "B12", "room": "101", "locationLabel": "B12 101",
-      "meetingType": "Lecture"
+      "building": "B12", "room": "101", "locationLabel": "B12 101"
     }]
   }]
 }

@@ -143,7 +143,7 @@
               ['Newsreader, Plus Jakarta Sans, JetBrains Mono, Alexandria', 'The app\'s fonts', 'SIL OFL 1.1'],
               ['ts-fsrs', 'Spaced-repetition scheduling', 'MIT'],
               ['MCP SDK', 'The AI bridge', 'MIT'],
-              ['cheerio', 'Reading portal pages', 'MIT'],
+              ['cheerio', 'Reading web pages', 'MIT'],
               ['zod', 'Checking data', 'MIT'],
               ['Electron', 'The desktop shell', 'MIT'],
             ]],

@@ -29,7 +29,6 @@
   // Today's own stat cards, which an addon card may stand in for with `replaces`.
   const BUILT_IN_STATS = Object.freeze(['classes', 'due-48h', 'due-week']);
   const KIP_EXPRESSIONS = Object.freeze(['addon_alert', 'addon_warn', 'addon_ok', 'addon_milestone', 'urgent_sweat', 'victory_stars', 'scholar_wink', 'deep_think']);
-  const normalizeExpression = (expr) => (expr === 'addon_honor' ? 'addon_milestone' : expr);
   const KIP_TONES = Object.freeze(['pill-urgent', 'pill-warning', 'pill-ok', 'pill-accent', 'pill-neutral']);
   const BADGE_TONES = Object.freeze(['ok', 'warning', 'critical', 'submitted', 'neutral', 'upcoming']);
 
@@ -80,7 +79,7 @@
 
   function addKipSignal(def) {
     if (kipSignals.some((s) => s.key === def.key)) throw new Error(`Kip already has a signal called "${def.key}"`);
-    const norm = normalizeExpression(def.expression);
+    const norm = def.expression;
     const expression = KIP_EXPRESSIONS.includes(norm) ? norm : 'addon_ok';
     const pillTone = KIP_TONES.includes(def.pillTone) ? def.pillTone : (def.priority === 'alert' ? 'pill-warning' : 'pill-ok');
     const entry = {
@@ -105,7 +104,7 @@
         if (!res) continue;
         const obj = typeof res === 'object' ? res : {};
         const lines = Array.isArray(obj.lines) ? obj.lines.map((l) => String(l || '').trim()).filter(Boolean).slice(0, 6) : [];
-        const norm = normalizeExpression(obj.expression);
+        const norm = obj.expression;
         out.push({
           key: sig.key,
           addonId: sig.addonId,

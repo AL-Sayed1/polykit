@@ -123,22 +123,22 @@ const CLASS_SCHEDULE = {
   term: 'Semester 1',
   courses: [
     {
-      crn: '10421', subject: 'IT', courseNumber: '6011', title: 'Software Engineering Studio', instructor: 'Dr. Tariq Al-Zayani',
+      id: '10421', subject: 'IT', courseNumber: '6011', title: 'Software Engineering Studio', instructor: 'Dr. Tariq Al-Zayani',
       meetings: [
         { days: ['SUN', 'TUE'], beginTime: '1000', endTime: '1150', building: 'B25', room: '25.104' },
         { days: ['THU'], beginTime: '1200', endTime: '1350', building: 'B25', room: '25.202' },
       ],
     },
     {
-      crn: '10455', subject: 'IT', courseNumber: '6024', title: 'Cloud Systems Architecture', instructor: 'Ms. Noora Al-Khalifa',
+      id: '10455', subject: 'IT', courseNumber: '6024', title: 'Cloud Systems Architecture', instructor: 'Ms. Noora Al-Khalifa',
       meetings: [{ days: ['MON', 'WED'], beginTime: '0830', endTime: '0950', building: '', room: '', locationLabel: 'Online / TBA' }],
     },
     {
-      crn: '10488', subject: 'IT', courseNumber: '6030', title: 'Applied Data Security', instructor: '',
+      id: '10488', subject: 'IT', courseNumber: '6030', title: 'Applied Data Security', instructor: '',
       meetings: [{ days: ['SUN', 'TUE'], beginTime: '1300', endTime: '1450', building: 'B19', room: '19.012' }],
     },
     {
-      crn: '10512', subject: 'EN', courseNumber: '5010', title: 'Technical Communication', instructor: 'Mr. Adam Vance',
+      id: '10512', subject: 'EN', courseNumber: '5010', title: 'Technical Communication', instructor: 'Mr. Adam Vance',
       meetings: [{ days: ['MON', 'WED'], beginTime: '1030', endTime: '1150', building: 'B12', room: '12.110' }],
     },
   ],

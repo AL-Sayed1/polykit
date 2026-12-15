@@ -19,6 +19,7 @@
   function toast() { return appApi.toast.apply(this, arguments); }
   function instructorInitials() { return appApi.instructorInitials.apply(this, arguments); }
   function resolveCourseInstructors() { return appApi.resolveCourseInstructors.apply(this, arguments); }
+  function loadCourseTeachers() { return appApi.loadCourseTeachers.apply(this, arguments); }
   function wireDynamicTriggers() { return appApi.wireDynamicTriggers.apply(this, arguments); }
   function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
   function formatPlainTextAsHtml() { return appApi.formatPlainTextAsHtml.apply(this, arguments); }
@@ -191,24 +192,26 @@
       if (!instList || !instList.length) return '';
       return `
         <div class="course-instructor-strip" id="course-ws-instructor-strip">
-          <div class="course-instructor-meta">
-            <span class="instructor-avatar">${esc(instructorInitials(instList[0].name))}</span>
-            <div style="min-width: 0;">
-              <div style="font-weight: 600; font-size: 12.5px; color: var(--text-primary);">
-                ${esc(instList.map((i) => i.name).filter(Boolean).join(', '))}
-                ${instList[0].department ? `<span class="pill pill-neutral mono" style="margin-left: 6px; font-size: 10px;">${esc([instList[0].department, instList[0].campus].filter(Boolean).join(' · '))}</span>` : ''}
+          ${instList
+            .map(
+              (t) => `
+            <div class="course-instructor-meta">
+              <span class="instructor-avatar">${esc(instructorInitials(t.name))}</span>
+              <div style="min-width: 0;">
+                <div style="font-weight: 600; font-size: 12.5px; color: var(--text-primary);">${esc(t.name)}</div>
+                ${t.email ? `<div class="mono" style="font-size: 11px; color: var(--text-secondary);">${esc(t.email)}</div>` : ''}
               </div>
-              ${instList[0].email ? `<div class="mono" style="font-size: 11px; color: var(--text-secondary);">${esc(instList[0].email)}</div>` : ''}
-            </div>
-          </div>
-          ${
-            instList[0].email
-              ? `<div class="wrap-flex" style="gap: 6px;">
-                  <button type="button" class="btn btn-xs" data-copy-inst-email="${esc(instList[0].email)}">Copy Email</button>
-                  <button type="button" class="btn btn-xs btn-primary" data-outlook-inst-email="${esc(instList[0].email)}" data-outlook-course="${esc(course.shortname || instList[0].courseCode || '')}" data-outlook-title="${esc(course.fullname || instList[0].courseTitle || '')}">Open Outlook Compose ↗</button>
-                </div>`
-              : ''
-          }
+              ${
+                t.email
+                  ? `<div class="wrap-flex" style="gap: 6px;">
+                      <button type="button" class="btn btn-xs" data-copy-inst-email="${esc(t.email)}">Copy Email</button>
+                      <button type="button" class="btn btn-xs btn-primary" data-mail-inst-email="${esc(t.email)}" data-mail-course="${esc(course.shortname || '')}">Email ↗</button>
+                    </div>`
+                  : ''
+              }
+            </div>`
+            )
+            .join('')}
         </div>
       `;
     };
@@ -240,20 +243,14 @@
 
     wireDynamicTriggers();
 
-    // Lazy Moodle instructor fallback when the timetable has no instructor for this course
-    if (!instructors.length && polykit?.moodle?.courseParticipants) {
-      polykit.moodle.courseParticipants(courseId, false).then((pRes) => {
-        if (!pRes?.success || state.selectedCourseId !== Number(courseId)) return;
-        const teachers = (pRes.participants || []).filter((u) =>
-          (u.roles || []).some((r) => /teacher|lecturer|tutor|instructor|manager/i.test(String(r)))
-        );
-        if (teachers.length) {
-          state.courseTeachersByCourseId.set(Number(courseId), teachers);
-          const host = $('course-ws-instructor-host');
-          if (host) {
-            host.innerHTML = renderInstructorStripHtml(resolveCourseInstructors(course));
-            wireDynamicTriggers();
-          }
+    // Teachers come from Moodle (the course's participants with a teaching role), fetched once per course.
+    if (!instructors.length && state.moodleAuth) {
+      loadCourseTeachers(courseId).then(() => {
+        if (state.selectedCourseId !== Number(courseId)) return;
+        const host = $('course-ws-instructor-host');
+        if (host) {
+          host.innerHTML = renderInstructorStripHtml(resolveCourseInstructors(course));
+          wireDynamicTriggers();
         }
       }).catch(() => {});
     }

@@ -182,14 +182,7 @@
       id,
       name: addon.name,
       version: addon.version,
-      /** Deprecated internal escape hatch: prefer the typed helpers on api. */
-      app: appCtx,
-      /** Deprecated internal escape hatch: keep addon state locally and use api.schedule / api.tasks. */
-      state: appCtx.state,
-      /** Deprecated internal escape hatch: prefer api.invoke() to your own main module. */
-      polykit,
       toast: (msg) => appApi.toast(String(msg ?? '')),
-      $: (domId) => el(domId),
       ui: {
         /** Opens PolyKit's confirmation sheet ({ title, text, confirmLabel?, cancelLabel?, danger? }) -> Promise<boolean>. */
         async confirm({ title = 'Are you sure?', text = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false } = {}) {
@@ -427,7 +420,7 @@
           return out;
         },
         /**
-         * Adds a card to Today's Stat Cards row. def: { id, label, value({ schedule, stats, state }) → text,
+         * Adds a card to Today's Stat Cards row. def: { id, label, value({ schedule, stats }) → text,
          * replaces? }. value runs each time Today draws; nothing (or '') shows a dash. replaces: 'classes',
          * 'due-48h' or 'due-week' puts your card in place of that built-in one.
          */
@@ -744,7 +737,7 @@
         run: (force = true) => appApi.syncAllPortals(Boolean(force)),
       },
 
-      /** Sidebar account card metadata (user subtitle, connected portal status). */
+      /** Sidebar account card metadata: { userLabel, statusLabel, linked }, shown as given. */
       account: {
         setMeta(meta) {
           pkRoot.PolyKitAddonSlots.setAccountMeta(id, meta);

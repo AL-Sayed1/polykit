@@ -54,7 +54,7 @@
   const OBSTACLE_TYPES = Object.freeze({
     books: Object.freeze({ type: 'small', w: 17, h: 35, minGap: 120, minSpeed: 0, multipleSpeed: 4 }),
     tall_stack: Object.freeze({ type: 'large', w: 25, h: 50, minGap: 120, minSpeed: 0, multipleSpeed: 7 }),
-    cap25: Object.freeze({ type: 'large', w: 25, h: 50, minGap: 120, minSpeed: 0, multipleSpeed: 7 }),
+    warn_sign: Object.freeze({ type: 'large', w: 25, h: 50, minGap: 120, minSpeed: 0, multipleSpeed: 7 }),
     paper_plane: Object.freeze({
       type: 'flyer', w: 46, h: 40, minGap: 150, minSpeed: 8.5, multipleSpeed: Infinity, speedOffset: 0.8,
       bases: Object.freeze([0, 25, 50]),
@@ -80,7 +80,7 @@
       (t) => !(recent.length === LATE_TUNING.MAX_DUPLICATION && recent.every((h) => h === t))
     );
     const type = allowed[randInt(0, allowed.length - 1)];
-    const kind = type === 'small' ? 'books' : type === 'flyer' ? 'paper_plane' : rand() < 0.5 ? 'tall_stack' : 'cap25';
+    const kind = type === 'small' ? 'books' : type === 'flyer' ? 'paper_plane' : rand() < 0.5 ? 'tall_stack' : 'warn_sign';
     const spec = OBSTACLE_TYPES[kind];
     let size = randInt(1, LATE_TUNING.MAX_GROUP);
     if (size > 1 && !(speed > spec.multipleSpeed)) size = 1;
@@ -345,7 +345,7 @@
         return;
       }
       const spec = OBSTACLE_TYPES[ob.kind];
-      const cell = ob.kind === 'cap25' ? 2 : ob.type === 'large' ? 1 : 0;
+      const cell = ob.kind === 'warn_sign' ? 2 : ob.type === 'large' ? 1 : 0;
       for (let n = 0; n < ob.size; n++) {
         drawArt(ctx, 'obstacles', cell, ob.x + n * spec.w - (48 - spec.w) / 2, y - (51 - spec.h), 48, 52);
       }

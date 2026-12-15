@@ -45,7 +45,7 @@ const CHECKS = {
   PK025: { severity: 'error', title: 'api.shortcuts.on names a shortcut addon.json does not list', docs: 'references/shortcuts.md' },
   PK026: { severity: 'warning', title: 'A shortcut without "view" that no script handles', docs: 'references/shortcuts.md' },
   PK027: { severity: 'error', title: 'A Moodle client method that is PolyKit\'s own sign-in or storage', docs: 'references/moodle-client.md' },
-  PK028: { severity: 'warning', title: 'Uses deprecated internal API (api.app, api.state, or api.polykit)', docs: 'references/api-app.md' },
+  PK028: { severity: 'error', title: 'Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$)', docs: 'references/api-app.md' },
   PK030: { severity: 'warning', title: 'A shortcut\'s default keys are taken, so it will start without keys', docs: 'references/shortcuts.md' },
   PK031: { severity: 'error', title: 'A shortcut\'s keys can never be used', docs: 'references/shortcuts.md' },
   PK032: { severity: 'error', title: 'A shortcut points at a built-in id that does not exist', docs: 'references/shortcuts.md' },
@@ -422,15 +422,18 @@ function lintChains(r, rel, ctx, src, code) {
       }
     }
     if (ctx === 'app') {
-      const dep = c.chain.match(/^api\.(app|state|polykit)(?:\.|$)/);
+      const dep = c.chain.match(/^api\.(app|state|polykit|\$)(?:\.|$)/);
       if (dep) {
         const root = dep[1];
         const tip = root === 'polykit'
-          ? 'Call your main module with api.invoke instead.'
+          ? 'Do OS and network work in your main module and call it with api.invoke.'
           : root === 'state'
-            ? 'Keep your own addon state and use api.schedule.get()/set() or api.tasks.list() instead.'
-            : 'Use the typed public helpers on api (views.add, ui.confirm, widgets, help, settings) instead.';
-        r.add('PK028', { ...where, message: `api.${root} is a deprecated internal escape hatch and may break in future PolyKit releases.`, fix: tip });
+            ? 'Keep your own state and read PolyKit data with api.schedule.get() or api.tasks.list().'
+            : root === '$'
+              ? 'Use root.querySelector inside your own markup (or document.getElementById for your own ids).'
+              : 'Use the typed helpers on api (views, ui, widgets, help, settings).';
+        r.add('PK028', { ...where, message: `api.${root} is not part of the addon API (removed in PolyKit 3.0.3).`, fix: tip });
+        continue;
       }
     }
     if (!res) continue;
@@ -622,7 +625,7 @@ function check(dir) {
   if (man.files.mcp) {
     const src = readText(path.join(r.dir, man.files.mcp));
     if (src != null && !/exports\.register\s*=|register\s*[:(]|\bregister\s*,|exports\s*=\s*\{[^}]*\bregister\b/.test(Src.blank(src))) {
-      r.add('PK012', { file: man.files.mcp, line: 1, column: 1, message: `${man.files.mcp} does not export register(opts).`, fix: 'Add: exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) => { ... };' });
+      r.add('PK012', { file: man.files.mcp, line: 1, column: 1, message: `${man.files.mcp} does not export register(opts).`, fix: 'Add: exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => { ... };' });
     }
   }
 

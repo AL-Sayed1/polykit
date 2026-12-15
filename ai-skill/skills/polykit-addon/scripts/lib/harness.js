@@ -403,13 +403,14 @@ function mainApi(h, opts) {
     },
     campusData: {
       read: () => clone(campus),
-      update(section, data, meta) {
+      update(section, data, extra) {
         const s = String(section || '');
         if (s !== 'schedule' && (!s.startsWith(`${m.id}:`) || s.length <= m.id.length + 1)) {
           throw new AddonApiError(`campusData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
         }
         if (data === null || data === undefined) return api.campusData.clear(s);
-        campus = { ...(campus || {}), [s]: clone(data), [`${s}Source`]: m.id, ...(meta ? { [`${s}Meta`]: clone(meta) } : {}) };
+        if (extra !== undefined) h.warn('api.campusData.update', 'PolyKit ignores a third argument: it records only which addon wrote the section.');
+        campus = { ...(campus || {}), [s]: clone(data), [`${s}Source`]: m.id };
         return true;
       },
       clear(section) {
@@ -456,9 +457,14 @@ function mainApi(h, opts) {
         if (!name || BUILTINS.configKeys.includes(name)) throw new AddonApiError(`"${name}" is not a legacy config key`);
         return Object.prototype.hasOwnProperty.call(h.legacyConfig, name) ? clone(h.legacyConfig[name]) : null;
       },
-      clearLegacyConfig() {
-        const dropped = Object.keys(h.legacyConfig);
-        h.legacyConfig = {};
+      clearLegacyConfig(keys) {
+        if (!Array.isArray(keys)) throw new AddonApiError('api.store.clearLegacyConfig(keys): name the keys you moved, like clearLegacyConfig([\'oldtool\'])');
+        const dropped = [];
+        for (const key of keys) {
+          const name = String(key || '');
+          if (!name || BUILTINS.configKeys.includes(name)) throw new AddonApiError(`"${name}" is not a legacy config key`);
+          if (Object.prototype.hasOwnProperty.call(h.legacyConfig, name) && !dropped.includes(name)) { delete h.legacyConfig[name]; dropped.push(name); }
+        }
         return dropped;
       },
     },
@@ -698,11 +704,7 @@ function appWindow(h, opts) {
     id: m.id,
     name: m.name,
     version: m.version,
-    app: { state, features: {}, api: { toast: (t) => app.toasts.push(String(t)), switchView }, views: { has: (id) => BUILTINS.views.includes(id) || app.views.has(id) } },
-    state,
-    polykit: { platform: process.platform, addons: {} },
     toast: (msg) => { app.toasts.push(String(msg ?? '')); },
-    $: (domId) => doc.getElementById(String(domId)),
     ui: {
       async confirm(opts = {}) {
         optionKeys(h, 'api.ui.confirm', 'ConfirmOptions', opts);
@@ -1180,7 +1182,7 @@ function mcpRun(h) {
   };
   const describeActions = (actions) => Object.entries(actions || {}).map(([n, s]) => `\`${n}\` (required: ${(s && s.required && s.required.join(', ')) || 'none'})`).join('; ');
   const annotations = { READ_ONLY_ANNOTATIONS: { readOnlyHint: true }, WRITE_ANNOTATIONS: { readOnlyHint: false }, DESTRUCTIVE_WRITE_ANNOTATIONS: { readOnlyHint: false, destructiveHint: true } };
-  const ctx = { readCampusSnapshot: () => h.main.campusData ? h.main.campusData() : null, dataDir: h.userDataDir };
+  const campusData = { read: () => clone(h.main.campusData ? h.main.campusData() : null) };
   const data = {
     dir: h.dataDir,
     readJson: (file, fallback = null) => {
@@ -1201,7 +1203,7 @@ function mcpRun(h) {
       }
     },
   };
-  const opts = strict({ server, z: zStub(), ctx, addon: { id: m.id, name: m.name }, data, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, registerTool, describeActions, annotations }, 'mcp', 'opts');
+  const opts = strict({ server, z: zStub(), addon: { id: m.id, name: m.name }, data, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, campusData, registerTool, describeActions, annotations }, 'mcp', 'opts');
   try {
     const mod = runCommonJs(h, m.mcp);
     if (typeof mod.register !== 'function') h.error(m.mcp, `${m.mcp} must export register(opts): exports.register = ({ server, z, registerTool }) => { ... }`);
@@ -1485,7 +1487,6 @@ async function loadAddon(dir, opts = {}) {
       on(name, fn) { if (typeof fn !== 'function') return () => {}; const l = { name: String(name), fn }; h.listeners.push(l); return () => { h.listeners = h.listeners.filter((x) => x !== l); }; },
       themes: { current: () => null, onChange: () => () => {} },
       kip: {
-        data: kip,
         addLines(bank, lines) {
           const [parent, key] = walk(kip.MESSAGE_BANK, bank);
           if (!Array.isArray(parent[key])) {
@@ -1496,11 +1497,6 @@ async function loadAddon(dir, opts = {}) {
           }
           if (!Array.isArray(lines)) throw new AddonApiError('api.kip.addLines(bank, lines): lines must be an array of strings');
           for (const line of lines) parent[key].push(kip.noDashes ? kip.noDashes(String(line)) : String(line));
-        },
-        set(p, value) {
-          const [parent, key] = walk(kip, p);
-          if (!parent || typeof parent !== 'object' || !(key in parent)) throw new AddonApiError(`Kip has no "${p}"`);
-          parent[key] = value;
         },
       },
     }, 'window', 'api');

@@ -15,7 +15,6 @@ const {
   parseQuestionnaireMobileHtml,
   parseQuestionnaireRespondHtml,
   classifyExternalUrl,
-  detectOnlineClasses,
   parseVideoEmbedUrl,
 } = require('../../src/services/moodleWebActivities');
 const { MoodleClient } = require('../../src/services/moodleClient');
@@ -38,7 +37,7 @@ function parseMcpHttpBody(rawText, contentType = '') {
   return JSON.parse(rawText);
 }
 
-test('moodleWebActivities parses entities, checklist, oublog, questionnaire, external URLs, and online classes', () => {
+test('moodleWebActivities parses entities, checklist, oublog, questionnaire, and external URLs', () => {
   assert.equal(decodeHtmlEntities('Web &amp; AI &#039;2026&#039; &quot;Test&quot;'), 'Web & AI \'2026\' "Test"');
 
   const clLogin = parseChecklistHtml('<form id="login" action="/login/index.php"><input type="password" name="password"/></form>');
@@ -132,17 +131,6 @@ test('moodleWebActivities parses entities, checklist, oublog, questionnaire, ext
   assert.equal(internalUrl.url, 'https://moodle.example.edu/moodle/mod/book/view.php?id=302353&chapterid=49132');
   assert.equal(internalUrl.internalMod?.cmid, 302353);
 
-  const online = detectOnlineClasses(
-    {
-      courses: [
-        { subject: 'IT', courseNumber: '6011', title: 'Security', instructionalMethod: 'Blended', meetings: [{ locationLabel: 'Online / TBA' }] },
-      ],
-    },
-    [{ id: 10, cmid: 90, course: 585, course_shortname: 'IT6011', name: 'Live Lab' }]
-  );
-  assert.equal(online.hasOnlineOrBbb, true);
-  assert.equal(online.onlineScheduleClasses.length, 1);
-  assert.equal(online.onlineScheduleClasses[0].matchingRooms.length, 1);
 });
 
 test('MoodleClient supports choice, feedback, questionnaire, BBB, h5p, url, entity decoding, and has NO quiz submission APIs', async () => {
@@ -474,7 +462,8 @@ test('Renderer index.html & app.js expose Offline Manager, Instructor Cards, laz
   ]) {
     assert.ok(html.includes(`id="${id}"`), `Missing DOM landmark #${id} in index.html`);
   }
-  assert.ok(appJs.includes('buildOutlookMailComposeUrl'), 'Missing Outlook compose URL helper in app.js');
+  assert.ok(appJs.includes('buildMailtoUrl') && !appJs.includes('outlook.office.com'), 'Teacher email opens the mail app (mailto:), not a webmail deeplink');
+  assert.ok(appJs.includes('loadCourseTeachers') && !/instructorEmail/.test(appJs), 'Teachers and their emails come from Moodle only, never from the timetable');
   assert.ok(appJs.includes('renderSettingsOfflineVault'), 'Missing Settings offline vault manager in app.js');
   assert.ok(appJs.includes('mod-inline-checklist-'), 'Missing inline checklist renderer in app.js');
   assert.ok(appJs.includes('mod-inline-oublog-'), 'Missing inline oublog renderer in app.js');

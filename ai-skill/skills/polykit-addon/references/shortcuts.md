@@ -32,8 +32,8 @@ If your default keys are already used, PolyKit leaves your shortcut unbound and 
 | `study.pomodoro` | study | Pomodoro timer | app | `Mod+Shift+P` | `Mod+Shift+P` |
 | `notebook.quickCapture` | notebooks | Capture to journal | app | `Mod+Shift+J` | `Mod+Shift+J` |
 | `general.newTask` | general | New task | app | `Mod+Shift+N` | `Mod+Shift+N` |
-| `general.sync` | general | Sync all portals | app | `Mod+Shift+S` | `Mod+Shift+S` |
-| `general.refresh` | general | Refresh portals | app |  | `Mod+R` |
+| `general.sync` | general | Sync all | app | `Mod+Shift+S` | `Mod+Shift+S` |
+| `general.refresh` | general | Refresh | app |  | `Mod+R` |
 | `general.theme` | general | Toggle light or dark theme | app | `Mod+Shift+L` | `Mod+Shift+L` |
 | `kip.toggle` | kip | Pop Kip out or dock him | global | `Mod+Shift+K` | `Mod+Shift+K` |
 | `kip.menu` | kip | Open Kip’s round menu | global | `Mod+Alt+K` | `Mod+Alt+K` |

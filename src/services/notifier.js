@@ -233,8 +233,8 @@ class DeadlineNotifier {
         const diffMin = startMin - nowMinutes;
         if (diffMin <= 0 || diffMin > leadMin) continue;
 
-        const crn = cls.crn || cls.course_code || cls.course || cls.title || 'cls';
-        const key = `class:${todayIso}:${crn}:${startMin}`;
+        const classId = cls.id || cls.crn || cls.course_code || cls.course || cls.title || 'cls';
+        const key = `class:${todayIso}:${classId}:${startMin}`;
         const courseName = cls.course_code || cls.course || cls.title || 'Class';
         const room = cls.room || cls.location || '';
         this._emitNotification(
@@ -244,7 +244,7 @@ class DeadlineNotifier {
           nowSec,
           sendNotification,
           triggered,
-          { category: 'classes', crn: String(crn) }
+          { category: 'classes', classId: String(classId) }
         );
       }
     }

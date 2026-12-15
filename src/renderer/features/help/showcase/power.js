@@ -543,7 +543,7 @@
             <div class="pk-sdk-sec">General</div>
             <ul>
               ${row('task', 'New task', '', TASK)}
-              ${row('sync', 'Sync all portals', '', keyOf('general.sync', 'Mod+Shift+S'))}
+              ${row('sync', 'Sync all', '', keyOf('general.sync', 'Mod+Shift+S'))}
             </ul>
           </div>
           <div class="pk-sc-foot"><div class="pk-sc-foot-left"><span class="btn btn-sm">Reset All to Defaults</span><span class="btn btn-ghost btn-sm">Pause Global</span></div><span class="btn btn-primary btn-sm">Done</span></div>

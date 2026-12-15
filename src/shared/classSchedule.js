@@ -3,7 +3,7 @@
 //
 //   { term, termDescription, source, cachedAt,
 //     courses: [{ id, subject, courseNumber, title, instructor, meetings: [
-//       { days: ['SUN'…'SAT'], beginTime: 'HHMM', endTime: 'HHMM', room, building, locationLabel, meetingType } ] }] }
+//       { days: ['SUN'…'SAT'], beginTime: 'HHMM', endTime: 'HHMM', room, building, locationLabel } ] }] }
 //
 // The manual timetable editor saves through normalizeClassSchedule(); addons may add more fields.
 (function attachPolyKitClassSchedule(global) {
@@ -51,9 +51,7 @@
       endTime,
       room,
       building,
-      buildingDescription: str(m.buildingDescription, 80) || building,
       locationLabel: str(m.locationLabel, 80) || [building, room].filter(Boolean).join(' '),
-      meetingType: str(m.meetingType, 30) || 'Class',
     };
   }
 
@@ -66,13 +64,12 @@
     const meetings = (Array.isArray(c.meetings) ? c.meetings : []).map(normalizeMeeting).filter(Boolean).slice(0, MAX_MEETINGS);
     const instructor = str(c.instructor, 80);
     return {
-      id: str(c.id, 40) || `c${i + 1}`,
-      crn: str(c.crn || c.id, 40) || `c${i + 1}`,
+      // "crn" is an older name for the id that some saved timetables still carry.
+      id: str(c.id || c.crn, 40) || `c${i + 1}`,
       subject,
       courseNumber,
       title,
       instructor,
-      instructors: instructor ? [{ name: instructor, email: '', primary: true }] : [],
       meetings,
     };
   }
@@ -90,7 +87,7 @@
   }
 
   /** Days shown on the week timetable: every day that is not a weekend day, from the first day of the week. */
-  function weekDays(weekend = ['FRI', 'SAT']) {
+  function weekDays(weekend = getWeekend()) {
     const off = normalizeDays(weekend);
     return orderedDays().filter((d) => !off.includes(d));
   }

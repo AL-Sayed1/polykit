@@ -52,7 +52,7 @@ Runs the main module's `activate`, the MCP module's `register`, the app scripts'
 | `moodle` | sample data | Overrides for Moodle client methods: `{ getCourses: [...] }` (a value) or `{ getCourses: async (...args) => ... }` (a function). Everything else answers from moodle-samples.json. |
 | `settings` | `{}` | The addon's saved settings (`api.settings.get`). |
 | `secrets` | `{}` | Saved secrets (`api.secrets.get`). |
-| `campusData` | `{}` | campus_data.json sections (`api.campusData.read`, `ctx.readCampusSnapshot()`). |
+| `campusData` | `{}` | campus_data.json sections (`api.campusData.read`, `opts.campusData.read()`). |
 | `tasks` | four sample tasks | The tasks behind `api.tasks.list()` in app scripts, the main module and `opts.tasks.list()` in the MCP module (one shared list, as in PolyKit). Same shape as PolyKit's: `{ id, title, notes, dueDate: 'YYYY-MM-DD' or '', dueTime: 'HH:MM' or '', courseCode, priority, completed, isExam, assignmentId, createdAt, updatedAt }`. |
 | `decks` | two sample decks | The Study Hub decks behind `api.study.decks()` / `deck(id)` in the main module and `opts.study` in the MCP module. Give them in the `deck(id)` shape: `{ id, title, courseCode, description, tags, priority, createdAt, updatedAt, cards: [{ id, type, prompt, answerText, ... }] }`; the summaries are worked out from them. |
 | `now` | real time | Sets the clock (a Date, an ISO time or milliseconds): `new Date()` and `Date.now()` in your addon read it, and the Moodle sample data is dated around it. See `h.clock`. |

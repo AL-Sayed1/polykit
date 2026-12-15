@@ -28,6 +28,7 @@
   function walk(rootObj, path) {
     const parts = String(path || '').split('.').filter(Boolean);
     if (!parts.length) throw new Error('A Kip path is empty');
+    if (parts.some((p) => p === '__proto__' || p === 'constructor' || p === 'prototype')) throw new Error(`Kip has no "${path}"`);
     let node = rootObj;
     for (const part of parts.slice(0, -1)) {
       if (!node || typeof node !== 'object' || !(part in node)) throw new Error(`Kip has no "${path}"`);
@@ -53,21 +54,12 @@
       /** The theme the app is using (the same PolyKitThemes the app page has). */
       themes: pkRoot.PolyKitThemes || null,
       kip: Object.freeze({
-        /** Kip's tables in this window (names, titles, lines), as in src/renderer/kip/data.js. */
-        data: Kip,
         /** Adds lines to one of Kip's message banks, e.g. addLines('mug', ['Clink!']). */
         addLines(bank, lines) {
           if (!Kip) return;
           const [parent, key] = walk(Kip.MESSAGE_BANK, bank);
           if (!Array.isArray(parent[key])) parent[key] = [];
           for (const line of lines || []) parent[key].push(Kip.noDashes ? Kip.noDashes(String(line)) : String(line));
-        },
-        /** Replaces one value, e.g. set('PROGRESSION_TITLES.17.title', 'Lab Icon'). */
-        set(path, value) {
-          if (!Kip) return;
-          const [parent, key] = walk(Kip, path);
-          if (!parent || typeof parent !== 'object' || !(key in parent)) throw new Error(`Kip has no "${path}"`);
-          parent[key] = value;
         },
       }),
     });

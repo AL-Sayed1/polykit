@@ -64,7 +64,7 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.pings = demo.pings;
         press('Y', 'KeyY', { ...mod, shiftKey: true });
         await sleep(300);
-        out.viewAfterShortcut = demo.api.state.view;
+        out.viewAfterShortcut = document.querySelector('.nav-btn[data-nav].active')?.dataset.nav || '';
 
         // Settings: the row in Calendar, the theme in Appearance, the shortcut list.
         demo.api.views.show('settings');
@@ -114,9 +114,11 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.calendarText = $('cal-main-stage')?.innerText || '';
 
         // Tasks: a button on each task, before Edit.
-        const created = await window.polykit.tasks.create({ title: 'Demo task' });
-        demo.api.state.todos = created.todos || [];
+        // Added through the New Task sheet, the way a person adds one.
         demo.api.views.show('tasks');
+        await sleep(400);
+        $('task-title-input').value = 'Demo task';
+        $('task-create-form').requestSubmit();
         await sleep(800);
         const btn = document.querySelector('[data-t-addon="hooks-demo:portal"]');
         out.taskButton = Boolean(btn);

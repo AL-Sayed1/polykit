@@ -564,7 +564,7 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
   const menu = require('../../src/main/topbar.js').buildApplicationMenuTemplate().flatMap((m) => m.submenu);
   const views = require('../../src/shared/views.js').VIEWS;
   for (const v of views) assert.ok(menu.some((i) => i.accelerator === v.accelerator), `Missing menu accelerator ${v.accelerator}`);
-  assert.ok(menu.some((i) => i.label === 'Sync All Portals' && i.accelerator === 'CmdOrCtrl+Shift+S'));
+  assert.ok(menu.some((i) => i.label === 'Sync All' && i.accelerator === 'CmdOrCtrl+Shift+S'));
   assert.equal(topbarJs.includes('shortcuts.resolveBindings'), true);
 });
 

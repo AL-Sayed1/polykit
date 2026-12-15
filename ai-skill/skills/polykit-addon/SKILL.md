@@ -67,7 +67,7 @@ An addon has up to four kinds of code, in different processes. They share nothin
 | Window scripts (`windows.kipPet`, `windows.kipPanel`) | Kip's own windows | `PolyKitAddonWindow.register('<id>', async (api) => {})` | Kip lines and names, small UI in those windows | references/api-window.md |
 | MCP module (`mcp`) | PolyKit's MCP server (often another process) | `exports.register = (opts) => {}` | Tools for AI assistants | references/api-mcp.md |
 
-App and window scripts reach the main module with `api.invoke('<name>', ...args)`, answered by `api.ipc.handle('<name>', fn)` in the main module. The main module pushes events with `api.emit(name, payload)`, received with `api.on(name, fn)`. The MCP module reads what the main module saved with `api.campusData.update` through `ctx.readCampusSnapshot()`, or files in `api.dataDir`.
+App and window scripts reach the main module with `api.invoke('<name>', ...args)`, answered by `api.ipc.handle('<name>', fn)` in the main module. The main module pushes events with `api.emit(name, payload)`, received with `api.on(name, fn)`. The MCP module reads what the main module saved with `api.campusData.update` through `opts.campusData.read()`, or files in `api.dataDir` through `opts.data.readJson`.
 
 ## What to use for what
 

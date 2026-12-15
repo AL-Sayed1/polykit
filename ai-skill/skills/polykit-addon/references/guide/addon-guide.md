@@ -38,7 +38,7 @@ The two sides talk through named actions: the main module registers a handler wi
 2. Each addon's `addon.json` is read and checked. An addon that needs a newer PolyKit is marked and skipped.
 3. Main modules are loaded in alphabetical order of their id, and `activate(api)` is awaited for each.
 4. The window opens. Core features start, then each addon's styles and scripts load in manifest order, and the function the scripts passed to `PolyKitAddons.register` runs.
-5. The Today board is drawn, and the first sync runs. Your sync hooks run with it, and again every hour and on **Sync All Portals**.
+5. The Today board is drawn, and the first sync runs. Your sync hooks run with it, and again every hour and on **Sync All**.
 
 > **Note:** Addons are never loaded halfway through a session. Installing, updating and removing all take effect on the next start, so your code never has to clean up after itself while PolyKit runs.
 

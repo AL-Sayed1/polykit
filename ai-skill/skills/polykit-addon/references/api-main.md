@@ -403,7 +403,7 @@ The shared campus snapshot (campus_data.json).
 ### `api.campusData.update`
 
 ```ts
-update(section: string, data: Json, meta?: { [key: string]: Json }): boolean;
+update(section: string, data: Json): boolean;
 ```
 
 Saves one namespaced section (or "schedule"). Returns true on success.
@@ -496,16 +496,18 @@ legacyConfig(key: string): any;
 
 A copy of a top-level config.json key PolyKit itself does not use, or null.
 
-For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only. PolyKit drops these keys the next time it saves its settings, so read them in activate().
+For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only and best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so read them in activate() and treat null as "nothing to move".
 
 Throws: "<key>" is not a legacy config key
 
 ### `api.store.clearLegacyConfig`
 
 ```ts
-clearLegacyConfig(): string[];
+clearLegacyConfig(keys: string[]): string[];
 ```
 
-Rewrites config.json through PolyKit's own store, dropping every top-level key PolyKit does not use. Returns the keys it dropped.
+Removes the named top-level keys from config.json through PolyKit's own store. Returns the keys it removed.
 
-Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.
+Name only the keys you moved, so another tool's keys stay. Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.
+
+Throws: "<key>" is not a legacy config key

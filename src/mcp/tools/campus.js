@@ -23,7 +23,7 @@ function register(server, ctx) {
       if (!snap.schedule || !Array.isArray(snap.schedule.courses)) {
         return {
           error: 'No class timetable yet.',
-          action_required: 'Open the PolyKit desktop app -> Settings -> Class timetable and add your classes (or install your campus addon).',
+          action_required: 'Open the PolyKit desktop app -> Settings -> Class timetable and add your classes.',
         };
       }
       return { source: snap.scheduleSource || 'manual', synced_at: snap.scheduleSyncedAt || null, data: snap.schedule };

@@ -67,15 +67,14 @@ interface ProviderInfo { name: string; kind: 'function' | 'method'; addonId: str
 interface Schedule {
   term?: string;
   termDescription?: string;
-  totalCredit?: number;
   cachedAt?: string;
   courses: Array<{
-    crn?: string;
+    /** Any stable id for the class. */
+    id?: string;
     subject: string;
     courseNumber: string;
     title: string;
     instructor?: string;
-    instructors?: Array<{ name: string; email?: string; primary?: boolean }>;
     meetings: Array<{
       days: Array<'SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT'>;
       beginTime: string; // "0900"
@@ -83,7 +82,6 @@ interface Schedule {
       building?: string;
       room?: string;
       locationLabel?: string;
-      meetingType?: string;
     }>;
   }>;
 }
@@ -172,7 +170,7 @@ interface ConfirmOptions {
 interface KipSignalDef {
   id: string;
   priority?: 'alert' | 'calm';
-  expression?: 'addon_alert' | 'addon_warn' | 'addon_ok' | 'addon_milestone' | 'addon_honor' | 'urgent_sweat' | 'victory_stars' | 'scholar_wink' | 'deep_think';
+  expression?: 'addon_alert' | 'addon_warn' | 'addon_ok' | 'addon_milestone' | 'urgent_sweat' | 'victory_stars' | 'scholar_wink' | 'deep_think';
   label: string;
   pillTone?: 'pill-urgent' | 'pill-warning' | 'pill-ok' | 'pill-accent' | 'pill-neutral';
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
@@ -199,7 +197,7 @@ interface StatDef {
   /** Up to 40 characters. */
   label: string;
   /** Runs on every Today redraw. Return a short string, or '' / null for a dash. */
-  value: (ctx: { schedule: unknown; stats: unknown; state: unknown }) => string | number | null | undefined;
+  value: (ctx: { schedule: Schedule | null; stats: { [key: string]: unknown } }) => string | number | null | undefined;
   /** Take the place of a built-in figure: 'classes' | 'due-48h' | 'due-week'. */
   replaces?: string;
 }
@@ -499,9 +497,9 @@ const ENTRY = {
     title: 'MCP module (AI tools, PolyKit MCP server)',
     file: 'The file named by "mcp" in addon.json',
     root: 'opts',
-    entry: 'exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) => { ... };',
+    entry: 'exports.register = ({ server, z, addon, data, html, tasks, study, campusData, registerTool, describeActions, annotations }) => { ... };',
     notes: [
-      'Runs inside PolyKit\'s MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data through api.campusData (ctx.readCampusSnapshot()) or files.',
+      'Runs inside PolyKit\'s MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data by saving it from your main module (api.campusData.update or api.data) and reading it here (opts.campusData.read() or opts.data.readJson).',
       'Name every tool with your addon id as a prefix (use _ instead of -). A register() that throws is skipped; the rest of the server keeps working.',
     ],
     guide: 'guide/addon-mcp.md',
@@ -565,7 +563,7 @@ const MAIN = [
     guide: 'guide/addon-fit.md#questions',
   }),
   M('api.campusData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'The shared campus snapshot (campus_data.json).'),
-  M('api.campusData.update', 'update(section: string, data: Json, meta?: { [key: string]: Json }): boolean;', 'Saves one namespaced section (or "schedule"). Returns true on success.', {
+  M('api.campusData.update', 'update(section: string, data: Json): boolean;', 'Saves one namespaced section (or "schedule"). Returns true on success.', {
     details: "'schedule' is the shared timetable; every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
     throws: 'campusData section "<section>" must be "schedule" or start with "<addon id>:"',
     guide: 'guide/addon-main-api.md#campus',
@@ -586,11 +584,12 @@ const MAIN = [
   M('api.tasks.list', 'list(): Task[];', "Copies of the person's tasks, read from PolyKit's tasks file. Read-only: change tasks from app scripts.", { details: 'dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty. A task added in the app shows up here once PolyKit has saved it (right away).' }),
   M('api.store.getUserDataDir', 'getUserDataDir(): string;', "PolyKit's data folder."),
   M('api.store.legacyConfig', 'legacyConfig(key: string): any;', 'A copy of a top-level config.json key PolyKit itself does not use, or null.', {
-    details: 'For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only. PolyKit drops these keys the next time it saves its settings, so read them in activate().',
+    details: 'For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only and best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so read them in activate() and treat null as "nothing to move".',
     throws: '"<key>" is not a legacy config key',
   }),
-  M('api.store.clearLegacyConfig', 'clearLegacyConfig(): string[];', "Rewrites config.json through PolyKit's own store, dropping every top-level key PolyKit does not use. Returns the keys it dropped.", {
-    details: 'Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.',
+  M('api.store.clearLegacyConfig', 'clearLegacyConfig(keys: string[]): string[];', "Removes the named top-level keys from config.json through PolyKit's own store. Returns the keys it removed.", {
+    details: 'Name only the keys you moved, so another tool\'s keys stay. Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.',
+    throws: '"<key>" is not a legacy config key',
   }),
 ];
 
@@ -598,11 +597,7 @@ const APP = [
   M('api.id', 'readonly id: string;', 'Your addon id.'),
   M('api.name', 'readonly name: string;', 'Your addon name.'),
   M('api.version', 'readonly version: string;', 'Your addon version.'),
-  M('api.app', 'readonly app: any;', "Deprecated internal escape hatch: PolyKit's whole app context (state, features, api).", { details: 'Deprecated and unstable between PolyKit versions (triggers PK028 warning). Use the typed public helpers on api instead (for example api.views.add({ onShow, onHide }) instead of appCtx.views.registerView).' }),
-  M('api.state', 'readonly state: any;', "Deprecated internal escape hatch: PolyKit's live state object.", { details: 'Deprecated (triggers PK028 warning). Keep your own addon state locally and use api.schedule.get()/set() or api.tasks.list().' }),
-  M('api.polykit', 'readonly polykit: any;', "Deprecated internal escape hatch: raw window.polykit IPC bridge.", { details: 'Deprecated (triggers PK028 warning). Do OS and network work in your main module via api.invoke().' }),
   M('api.toast', 'toast(text: string): void;', 'Shows a short message at the bottom of the window.'),
-  M('api.$', '$(elementId: string): HTMLElement | null;', 'Deprecated convenience wrapper for document.getElementById.', { details: 'Deprecated: use document.getElementById or root.querySelector inside your addon markup.' }),
   M('api.ui.confirm', 'confirm(opts: ConfirmOptions): Promise<boolean>;', "Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled."),
   M('api.invoke', 'invoke(name: string, ...args: Json[]): Promise<any>;', 'Calls the handler your main module registered with api.ipc.handle(name, fn).', { details: "Resolves with the handler's return value. If the handler throws, or there is no handler with that name, it resolves { success: false, message } (it does not reject)." }),
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Listens for api.emit(name, payload) from your main module. Returns a function that stops listening.'),
@@ -633,7 +628,7 @@ const APP = [
     guide: 'guide/addon-app-api.md#widgets',
   }),
   M('api.widgets.addStat', 'addStat(def: StatDef): void;', 'Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.', {
-    details: 'value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.',
+    details: 'value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.',
     throws: 'widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit\'s stat cards: ... | Another addon card already replaces the "<name>" stat card',
     guide: 'guide/addon-places.md#today',
   }),
@@ -678,7 +673,7 @@ const APP = [
   M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url' }),
   M('api.status.add', 'add(chip: StatusChip): void;', 'Adds a connection chip to the sidebar account card.'),
   M('api.status.refresh', 'refresh(): void;', 'Redraws every status chip.'),
-  M('api.sync.register', 'register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;', 'Runs fn with every PolyKit sync: start-up, about hourly, and Sync All Portals.', { details: "Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
+  M('api.sync.register', 'register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;', 'Runs fn with every PolyKit sync: start-up, about hourly, and Sync All.', { details: "Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
   M('api.sync.onHydrate', 'onHydrate(fn: () => void | Promise<void>): void;', 'Runs fn once per sync before anything goes online, to show saved data at once.'),
   M('api.sync.run', 'run(force?: boolean): Promise<unknown>;', 'Starts a full sync (default force = true).'),
   M('api.account.setMeta', 'setMeta(meta: AccountMeta | null): void;', 'Updates the sidebar account card with your addon\'s connected user label and status text.'),
@@ -704,19 +699,17 @@ const WINDOW = [
   M('api.invoke', 'invoke(name: string, ...args: Json[]): Promise<any>;', 'Calls your main module (api.ipc.handle), as in the app window.'),
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Hears api.emit from your main module.'),
   M('api.themes', 'readonly themes: any;', 'The theme registry (the same PolyKitThemes the app page has).'),
-  M('api.kip.data', 'readonly data: any;', "Kip's tables in this window (src/renderer/kip/data.js): MESSAGE_BANK, PROGRESSION_TITLES and more. null if not loaded."),
   M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic')."),
-  M('api.kip.set', 'set(path: string, value: unknown): void;', "Replaces one existing value by dotted path ('PROGRESSION_TITLES.17.title').", { throws: 'Kip has no "<path>"' }),
 ];
 
 const MCP = [
   M('opts.server', 'server: any;', 'The MCP server (McpServer from @modelcontextprotocol/sdk). Prefer registerTool.'),
   M('opts.z', 'z: any;', 'The zod library, for input fields: z.string(), z.number().int().optional(), ...'),
-  M('opts.ctx', 'ctx: { readCampusSnapshot(): any; dataDir?: string; [key: string]: any };', "Deprecated internal tool context: prefer opts.data, opts.html, opts.tasks, and opts.study.", { details: 'Deprecated escape hatch for compatibility (readCampusSnapshot() and dataDir remain available).' }),
   M('opts.addon', 'addon: { id: string; name: string };', 'Your addon id and name.'),
   M('opts.data.dir', 'readonly dir: string;', 'Your addon\'s own data directory (<userData>/addon-data/<id>).'),
   M('opts.data.readJson', 'readJson<T = Json>(file: string, fallback?: T): T;', 'Reads a JSON file from your addon\'s data directory, returning fallback when missing or unreadable.'),
   M('opts.html.parse', 'parse(html: string): any;', "Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran."),
+  M('opts.campusData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'A copy of the shared campus snapshot (the timetable and every addon\'s sections), read fresh on each call (works while the app is closed).', { details: 'Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.campusData.update.' }),
   M('opts.tasks.list', 'list(): Task[];', "Copies of the person's tasks, read fresh from PolyKit's tasks file on each call (works while the app is closed).", { details: 'dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty.' }),
   M('opts.study.decks', 'decks(): DeckSummary[];', "Summaries of the person's Study Hub decks, read fresh on each call (works while the app is closed)."),
   M('opts.study.deck', 'deck(deckId: string): Deck | null;', 'One deck with its cards (without scheduling data), or null.'),

@@ -52,13 +52,13 @@ function createCampusData({ store }) {
       const flatMeetings = [];
       for (const c of rawCourses) {
         const code = c.course_code || c.code || [c.subject, c.courseNumber].filter(Boolean).join(' ') || c.title || 'Class';
-        const crn = c.crn || c.id || code;
+        const id = c.id || c.crn || code;
         const meetings = Array.isArray(c.meetings) && c.meetings.length ? c.meetings : [c];
         for (const m of meetings) {
           const start = m && (m.start_time || m.startTime || m.beginTime);
           if (start) {
             flatMeetings.push({
-              crn,
+              id,
               course_code: code,
               title: c.title || code,
               days: Array.isArray(m.days) ? m.days : [],

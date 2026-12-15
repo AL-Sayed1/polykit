@@ -357,7 +357,7 @@
             ['cards', [
               ['cards', 'Coffee Drop', 'Drop and merge coffee, from a single bean up to the Golden Grad Cap.'],
               ['shapes', 'Espresso Cup Shuffle', 'Follow the Golden Bean as the cups shuffle, from 3 cups up to 5.'],
-              ['puzzle', 'Late to Lecture', 'An endless runner: hop textbooks and 25% signs, duck paper planes.'],
+              ['puzzle', 'Late to Lecture', 'An endless runner: hop textbooks and warning signs, duck paper planes.'],
               ['play', 'Lo-Fi Beat Tapper', 'Tap and hold falling notes in time with lo-fi chimes. Opens at Kip level 4.'],
               ['bridge', 'Untangle Kip\'s Signal', 'Rotate tiles to power Kip back on before the clock runs out. Opens at level 7.'],
             ]],

@@ -54,14 +54,6 @@ The theme registry (the same PolyKitThemes the app page has).
 
 ## api.kip
 
-### `api.kip.data`
-
-```ts
-readonly data: any;
-```
-
-Kip's tables in this window (src/renderer/kip/data.js): MESSAGE_BANK, PROGRESSION_TITLES and more. null if not loaded.
-
 ### `api.kip.addLines`
 
 ```ts
@@ -69,13 +61,3 @@ addLines(bank: string, lines: string[]): void;
 ```
 
 Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic').
-
-### `api.kip.set`
-
-```ts
-set(path: string, value: unknown): void;
-```
-
-Replaces one existing value by dotted path ('PROGRESSION_TITLES.17.title').
-
-Throws: Kip has no "<path>"

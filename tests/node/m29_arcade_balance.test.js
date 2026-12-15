@@ -33,7 +33,7 @@ function canClear(obstacles, speed) {
 function variantsAt(speed) {
   const out = [];
   for (const [kind, spec] of Object.entries(arcade.OBSTACLE_TYPES)) {
-    if (speed < spec.minSpeed || kind === 'cap25') continue;
+    if (speed < spec.minSpeed || kind === 'warn_sign') continue;
     for (let size = 1; size <= 3; size++) {
       if (size > 1 && !(speed > spec.multipleSpeed)) continue;
       for (const base of spec.bases || [0]) {

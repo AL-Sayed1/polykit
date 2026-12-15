@@ -36,9 +36,7 @@
 }
 
 @media (max-width: 1180px) {
-  .tasks-layout,
-  .sched-grid,
-  .results-layout {
+  .tasks-layout {
     grid-template-columns: minmax(0, 1fr);
   }
 }

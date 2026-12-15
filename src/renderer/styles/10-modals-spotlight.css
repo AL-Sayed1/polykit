@@ -28,29 +28,6 @@
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-.drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(12, 10, 8, 0.45);
-  z-index: var(--z-overlay);
-  display: flex;
-  justify-content: flex-end;
-}
-
-.drawer-panel {
-  width: 470px;
-  max-width: 94vw;
-  height: 100%;
-  background: var(--bg-surface);
-  box-shadow: var(--shadow-sheet);
-  padding: 22px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  animation: drawerIn 240ms var(--ease-spring) both;
-}
-
 @keyframes drawerIn {
   from { opacity: 0; transform: translateX(24px); }
   to { opacity: 1; transform: translateX(0); }

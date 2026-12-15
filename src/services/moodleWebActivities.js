@@ -498,57 +498,6 @@ function classifyExternalUrl(rawUrl, moodleBaseUrl = '') {
   return { url, host, displayPath, category: 'web', label: host || 'External Link', icon: '↗', internalMod: null };
 }
 
-function normalizeCourseCodeKey(raw) {
-  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-}
-
-/**
- * Detects Online / TBA / Blended classes in the class timetable and pairs them with Moodle BBB rooms.
- */
-function detectOnlineClasses(classSchedule = null, bbbRooms = [], moodleCourses = []) {
-  const rooms = Array.isArray(bbbRooms) ? bbbRooms : [];
-  const coursesById = new Map((Array.isArray(moodleCourses) ? moodleCourses : []).map((c) => [Number(c.id), c]));
-
-  const enrichedRooms = rooms.map((r) => {
-    const mc = coursesById.get(Number(r.course)) || {};
-    return {
-      ...r,
-      course_shortname: r.course_shortname || mc.shortname || '',
-      course_name: r.course_name || mc.fullname || '',
-      codeKey: normalizeCourseCodeKey(r.course_shortname || mc.shortname || ''),
-    };
-  });
-
-  const onlineScheduleClasses = [];
-  for (const c of classSchedule?.courses || []) {
-    const code = `${c.subject || ''} ${c.courseNumber || ''}`.trim();
-    const codeKey = normalizeCourseCodeKey(code);
-    const meetings = Array.isArray(c.meetings) ? c.meetings : [];
-    const hasOnlineMeeting =
-      meetings.some((m) => /online|virtual|remote|tba|web/i.test(String(m.locationLabel || ''))) ||
-      /online|virtual|blended/i.test(String(c.instructionalMethod || ''));
-    if (!hasOnlineMeeting && meetings.length > 0) continue;
-
-    const matchingRooms = enrichedRooms.filter((r) => r.codeKey && codeKey && (r.codeKey.includes(codeKey) || codeKey.includes(r.codeKey)));
-    onlineScheduleClasses.push({
-      code,
-      crn: c.crn || '',
-      title: c.title || code,
-      instructor: c.instructor || 'TBA',
-      instructorEmail: c.instructorEmail || '',
-      instructionalMethod: c.instructionalMethod || '',
-      meetings,
-      matchingRooms,
-    });
-  }
-
-  return {
-    hasOnlineOrBbb: enrichedRooms.length > 0 || onlineScheduleClasses.length > 0,
-    liveRooms: enrichedRooms,
-    onlineScheduleClasses,
-  };
-}
-
 /**
  * Parses Vimeo (including unlisted privacy hashes) and YouTube URLs into clean embed metadata.
  */
@@ -634,6 +583,5 @@ module.exports = {
   parseQuestionnaireMobileHtml,
   parseQuestionnaireRespondHtml,
   classifyExternalUrl,
-  detectOnlineClasses,
   parseVideoEmbedUrl,
 };

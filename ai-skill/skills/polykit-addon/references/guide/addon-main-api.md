@@ -41,14 +41,14 @@ exports.deactivate = async () => {};
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | PolyKit's update checker. `status()` returns `{ status, current, latest, installable, mode }` (`status` is `idle`, `checking`, `up-to-date`, `available`, `downloading`, `ready` or `error`), `check()` looks for a new version now, and `onStatus(fn)` calls `fn` with each change while your addon is on. Read-only: an addon cannot install an update or change where PolyKit looks for one. |
 | `api.completeMoodleLogin({ baseUrl, token, userInfo? })` | Saves a Moodle sign-in your own login method made. See guide/addon-login.md. |
 | `api.campusData.read()` | The shared campus snapshot: `schedule` and any sections addons save. |
-| `api.campusData.update(section, data, meta?)` | Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. |
+| `api.campusData.update(section, data)` | Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. |
 | `api.campusData.clear(section)` | Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it). |
 | `api.notify(title, body, { category?, once? })` | Shows a desktop notification. With `category` (an id from addon.json `notifications`) it follows that switch in Settings; with `once` each key shows only one time. See guide/addon-places.md. |
 | `api.menu.add({ label, view?, url?, where?, after? })` | Adds an item to the menu bar menu (`where: 'tray'`), the View menu (`'view'`) or both (`'both'`). It opens one of your views or an `https://` link. In the View menu it goes after the page `after` names (`'calendar'`, `'study'`…), or at the end, and shows the keys of your shortcut that opens the same view. |
 | `api.electron` | Electron's `app`, `BrowserWindow`, `session`, `shell`, `Notification` and `dialog`, for things like a sign-in window or a file picker. |
 | `api.store.getUserDataDir()` | PolyKit's data folder. |
-| `api.store.legacyConfig(key)` | A copy of a top-level `config.json` key PolyKit itself does not use (settings an older build or a fork left there), or `null`. Read it in `activate()` to move it into `api.settings` or `api.secrets`. |
-| `api.store.clearLegacyConfig()` | Rewrites `config.json` through PolyKit's own store, which drops every key PolyKit does not use, and returns their names. Call it after moving them so no old plain-text password stays on disk. Never write `config.json` yourself. |
+| `api.store.legacyConfig(key)` | A copy of a top-level `config.json` key PolyKit itself does not use (settings an older build or a fork left there), or `null`. Read it in `activate()` to move it into `api.settings` or `api.secrets`. Best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so `null` just means there is nothing to move. |
+| `api.store.clearLegacyConfig(keys)` | Removes the keys you name (only those) from `config.json` through PolyKit's own store and returns the ones it removed. Call it after moving them so no old plain-text password stays on disk. Never write `config.json` yourself. |
 
 <a id="actions"></a>
 ## Actions and events

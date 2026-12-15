@@ -8,9 +8,9 @@ const API = require(path.join(__dirname, '..', '..', 'references', 'api.json'));
 // Members whose value is an open object: anything below them is allowed (not checked).
 const OPEN = {
   main: ['api.manifest', 'api.electron'],
-  app: ['api.app', 'api.state', 'api.polykit'],
-  window: ['api.themes', 'api.kip.data'],
-  mcp: ['opts.server', 'opts.z', 'opts.ctx', 'opts.annotations', 'opts.addon'],
+  app: [],
+  window: ['api.themes'],
+  mcp: ['opts.server', 'opts.z', 'opts.annotations', 'opts.addon'],
 };
 
 const CONTEXT_FILE = {

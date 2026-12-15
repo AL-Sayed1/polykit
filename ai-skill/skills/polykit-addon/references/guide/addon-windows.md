@@ -30,7 +30,6 @@ Your theme already reaches these windows, so most addons need nothing here.
 ```js
 PolyKitAddonWindow.register('myuni', (api) => {
   api.kip.addLines('mug', ['Clink! Library coffee, the finest on campus.']);
-  api.kip.set('PROGRESSION_TITLES.17.title', 'Campus Legend');
   api.on('attendance:changed', (data) => { /* … */ });
 });
 ```
@@ -38,9 +37,7 @@ PolyKitAddonWindow.register('myuni', (api) => {
 | Member | What it does |
 | --- | --- |
 | `api.window` | `'kipPet'` or `'kipPanel'`. |
-| `api.kip.data` | Kip's tables in this window: lines, level titles, item names (`src/renderer/kip/data.js`). |
 | `api.kip.addLines(bank, lines)` | Adds lines to a message bank, such as `mug` or `flair.classic`. |
-| `api.kip.set(path, value)` | Replaces one value by its path. |
 | `api.invoke(name, …args)`, `api.on(name, fn)` | The same as in the main window: call your main module, and hear its `api.emit`. |
 | `api.themes` | The current theme. |
 

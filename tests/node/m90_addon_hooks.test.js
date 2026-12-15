@@ -459,9 +459,9 @@ test('generic addon slots: Kip signals, course badges, account metadata, MCP too
   const sigs = S.evaluateKipSignals();
   assert.ok(sigs.some((s) => s.key === 'demo:alert' && s.expression === 'addon_alert' && s.lines[0] === 'Watch your cap!'));
 
-  S.addCourseDecorator('demo', (c) => (c.crn === '101' ? { label: '18%', tone: 'warning', title: 'Absence rate' } : null));
-  assert.deepEqual(S.courseBadges({ crn: '101' }), [{ addonId: 'demo', label: '18%', tone: 'warning', title: 'Absence rate' }]);
-  assert.deepEqual(S.courseBadges({ crn: '202' }), []);
+  S.addCourseDecorator('demo', (c) => (c.id === '101' ? { label: '18%', tone: 'warning', title: 'Absence rate' } : null));
+  assert.deepEqual(S.courseBadges({ id: '101' }), [{ addonId: 'demo', label: '18%', tone: 'warning', title: 'Absence rate' }]);
+  assert.deepEqual(S.courseBadges({ id: '202' }), []);
 
   S.setAccountMeta('demo', { userLabel: '20250001', statusLabel: 'Portal Ready', linked: true });
   assert.deepEqual(S.accountMeta(), { linked: true, userLabel: '20250001', statusLabels: ['Portal Ready'] });
@@ -497,6 +497,8 @@ test('campusData namespacing & ownership: addons must prefix sections and cannot
       api.ipc.handle('bad-section', () => api.campusData.update('attendance', { pct: 10 }));
       api.ipc.handle('good-section', () => api.campusData.update('myuni:attendance', { courses: [] }));
       api.ipc.handle('clear-manual', () => api.campusData.clear('schedule'));
+      // A third argument cannot write the snapshot's metadata, another section or the timetable's source.
+      api.ipc.handle('meta-bypass', () => api.campusData.update('myuni:attendance', { courses: [] }, { schedule: null, scheduleSource: 'myuni', 'other:grades': { forged: true } }));
       api.ipc.handle('own-and-clear', () => {
         api.campusData.update('schedule', { courses: [{ subject: 'CS', courseNumber: '202' }] });
         return api.campusData.clear('schedule');
@@ -511,6 +513,12 @@ test('campusData namespacing & ownership: addons must prefix sections and cannot
     await assert.rejects(() => host.invoke('myuni', 'bad-section', []), /start with "myuni:"/);
     assert.equal(await host.invoke('myuni', 'good-section', []), true);
     assert.ok(campusData.readSnapshot()['myuni:attendance']);
+    assert.equal(await host.invoke('myuni', 'meta-bypass', []), true);
+    const snap = campusData.readSnapshot();
+    assert.deepEqual(snap.schedule, { courses: [{ subject: 'CS', courseNumber: '101' }] }, 'the manual timetable is untouched');
+    assert.notEqual(snap.scheduleSource, 'myuni');
+    assert.equal(snap['other:grades'], undefined, 'no other section can be written');
+    assert.equal(snap['myuni:attendanceSource'], 'myuni');
     await assert.rejects(() => host.invoke('myuni', 'clear-manual', []), /scheduleSource|another source|manual/i);
     assert.equal(await host.invoke('myuni', 'own-and-clear', []), true);
     assert.equal(campusData.readSnapshot().schedule, undefined);
@@ -535,7 +543,7 @@ test('api.store legacy config: addons read keys PolyKit does not own and clear t
   fs.writeFileSync(path.join(dir, 'main.js'), `
     exports.activate = (api) => {
       api.ipc.handle('read', (key) => api.store.legacyConfig(key));
-      api.ipc.handle('clear', () => api.store.clearLegacyConfig());
+      api.ipc.handle('clear', (keys) => api.store.clearLegacyConfig(keys));
     };
   `);
   const host = createAddonHost({ store, appVersion: '3.0.3', env: {} });
@@ -545,11 +553,13 @@ test('api.store legacy config: addons read keys PolyKit does not own and clear t
     assert.deepEqual(await host.invoke('myuni', 'read', ['oldtool']), { username: 'u1', password: 'plain' });
     assert.equal(await host.invoke('myuni', 'read', ['missing']), null);
     await assert.rejects(() => host.invoke('myuni', 'read', ['moodle']), /not a legacy config key/);
-    assert.deepEqual((await host.invoke('myuni', 'clear', [])).sort(), ['oldtool', 'other']);
+    await assert.rejects(() => host.invoke('myuni', 'clear', [['theme']]), /not a legacy config key/);
+    assert.deepEqual(await host.invoke('myuni', 'clear', [['oldtool']]), ['oldtool']);
     const after = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
-    assert.equal(after.oldtool, undefined, 'legacy key dropped');
+    assert.equal(after.oldtool, undefined, 'the named key is removed');
+    assert.equal(after.other, 1, 'keys the addon did not name stay');
     assert.equal(after.theme, 'dark', 'core settings kept');
-    assert.deepEqual(await host.invoke('myuni', 'clear', []), [], 'nothing left to drop');
+    assert.deepEqual(await host.invoke('myuni', 'clear', [['oldtool']]), [], 'nothing left to drop');
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
@@ -567,7 +577,7 @@ test('uninstall cleanup removes addon-data and owned campus_data sections while 
   fs.writeFileSync(path.join(addonDir, 'addon.json'), JSON.stringify({ id: 'myuni', name: 'My Uni', version: '1.0.0' }));
   fs.writeFileSync(path.join(addonDataDir, 'cache.json'), '{"x":1}');
 
-  let savedConfig = { addons: { myuni: { flag: true } }, notifier: { addon_categories: { 'myuni:alerts': true, 'other:alerts': true } } };
+  let savedConfig = { addons: { myuni: { flag: true } }, notifier: { addon_categories: { 'myuni:alerts': true, 'other:alerts': true } }, userShortcuts: { 'addon.myuni.sync': { keys: ['Mod+Shift+U'] }, 'addon.myuni-two.go': { keys: ['Mod+Shift+G'] }, 'core.sync': { keys: ['Mod+R'] } } };
   const store = {
     getUserDataDir: () => dataDir,
     loadConfig: () => JSON.parse(JSON.stringify(savedConfig)),
@@ -590,6 +600,7 @@ test('uninstall cleanup removes addon-data and owned campus_data sections while 
   assert.ok(snap.schedule, 'manual schedule preserved');
   assert.equal(savedConfig.notifier.addon_categories['myuni:alerts'], undefined);
   assert.equal(savedConfig.notifier.addon_categories['other:alerts'], true);
+  assert.deepEqual(Object.keys(savedConfig.userShortcuts).sort(), ['addon.myuni-two.go', 'core.sync'], 'only this addon\'s shortcut keys are removed');
 
   // Owned schedule IS removed when scheduleSource === addonId.
   const addonDir2 = path.join(addonsDir, 'myuni2');

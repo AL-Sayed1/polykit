@@ -199,26 +199,6 @@
     "window_stars",
     "window_sunset"
   ],
-  "kipSetPaths": [
-    "VIBE_LABELS.study",
-    "VIBE_LABELS.lofi",
-    "VIBE_LABELS.caffeine",
-    "VIBE_LABELS.synth",
-    "VIBE_LABELS.brew",
-    "PHOSPHOR_THEMES.amber.name",
-    "PHOSPHOR_THEMES.mint.name",
-    "PHOSPHOR_THEMES.coral.name",
-    "PHOSPHOR_THEMES.ice.name",
-    "PHOSPHOR_THEMES.paper.name",
-    "KIP_ACCESSORIES.glasses.name",
-    "KIP_ACCESSORIES.headphones.name",
-    "KIP_ACCESSORIES.grad_cap.name",
-    "WINDOW_SCENES.auto.name",
-    "WINDOW_SCENES.shooting_stars.name",
-    "WINDOW_SCENES.skyline_lights.name",
-    "PROGRESSION_TITLES.<index>.title",
-    "LEVEL_UNLOCKS.<index>.name"
-  ],
   "configKeys": [
     "addons",
     "arcade_fullscreen",

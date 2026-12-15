@@ -60,7 +60,7 @@
       title: 'Late to Lecture',
       shortTitle: 'CRT Runner',
       badge: 'ENDLESS RUNNER',
-      tagline: 'Hop textbooks and 25% signs, duck paper planes.',
+      tagline: 'Hop textbooks and warning signs, duck paper planes.',
       controls: 'Space/Up/W/Click to jump (hold for height), Down/S to duck or drop.',
     },
     {
@@ -278,7 +278,7 @@
     late_lecture: [
       'Class bell rang! Finish this campus dash and head straight back into focus.',
       'Pomodoro break is up! Wrap up your sprint score before the next study block starts.',
-      'Lecturer just opened the slides! Finish dodging those 25% signs and return to focus.',
+      'Lecturer just opened the slides! Finish dodging those warning signs and return to focus.',
       'Break timer finished! Tuck away this runner streak and jump back into today\'s queue.',
       'End of break! Land safely from this run and let us crush the next study sprint.',
     ],

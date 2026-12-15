@@ -59,3 +59,17 @@ test('inline style attributes cut by >= 50% and Today markup has none', () => {
   assert.equal((html.slice(a, b).match(/\sstyle="/g) || []).length, 0);
   assert.ok(partials.includes('22-inline-extracted.css'));
 });
+
+test('every ix-* class in 22-inline-extracted.css is used by PolyKit itself (no styles kept only for an addon)', () => {
+  const walk = (dir, out = []) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (!['vendor', 'styles'].includes(e.name)) walk(p, out); } else if (/\.(js|html)$/.test(e.name)) out.push(p);
+    }
+    return out;
+  };
+  const markup = walk(RENDERER).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+  const classes = [...new Set([...partialText('22-inline-extracted.css').matchAll(/\.(ix-\d+)(?![\w-])/g)].map((m) => m[1]))];
+  const unused = classes.filter((c) => !new RegExp(`["'\`\\s]${c}(?![\\w-])`).test(markup));
+  assert.deepEqual(unused, [], `unused rules in 22-inline-extracted.css: ${unused.join(' ')}`);
+});

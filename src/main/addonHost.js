@@ -231,6 +231,12 @@ function createAddonHost({
               store.saveConfig?.({ notifier: { addon_categories: nextCats } });
             }
           }
+          // Keys the person set for this addon's shortcuts ("addon.<id>.<name>").
+          const keys = cfg.userShortcuts;
+          if (keys && typeof keys === 'object') {
+            const nextKeys = Object.fromEntries(Object.entries(keys).filter(([k]) => !k.startsWith(`addon.${id}.`)));
+            if (Object.keys(nextKeys).length !== Object.keys(keys).length) store.saveConfig?.({ userShortcuts: nextKeys });
+          }
         } catch {
           // best-effort config cleanup
         }
@@ -467,10 +473,11 @@ function createAddonHost({
       /** Timetable and campus data shared with Today, Calendar and the notifier. */
       campusData: {
         read: () => campusData?.readSnapshot?.() || null,
-        update(section, data, meta) {
+        update(section, data) {
           const key = validateCampusSection(id, section);
           if (data === null || data === undefined) return api.campusData.clear(key);
-          return Boolean(campusData?.updateSection?.(key, data, { ...(meta || {}), [`${key}Source`]: id }));
+          // Only PolyKit writes snapshot metadata: an addon names one section, and it is recorded as that section's source.
+          return Boolean(campusData?.updateSection?.(key, data, { [`${key}Source`]: id }));
         },
         clear(section) {
           const key = validateCampusSection(id, section);
@@ -527,7 +534,7 @@ function createAddonHost({
         /** A copy of a top-level config.json key PolyKit does not use (left by an older build or a fork), or null. */
         legacyConfig: (key) => (typeof store.readForeignConfig === 'function' ? store.readForeignConfig(key) : null),
         /** Rewrites config.json through PolyKit's own store, dropping every key it does not use. Returns the dropped keys. */
-        clearLegacyConfig: () => (typeof store.dropForeignConfig === 'function' ? store.dropForeignConfig() : []),
+        clearLegacyConfig: (keys) => (typeof store.dropForeignConfig === 'function' ? store.dropForeignConfig(keys) : []),
       },
     };
     return api;

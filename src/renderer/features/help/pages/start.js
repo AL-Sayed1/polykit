@@ -105,7 +105,7 @@
           title: 'Check that it worked',
           blocks: [
             ['p', 'The chips at the bottom of the sidebar show your connections at a glance: **Moodle Live** or **Moodle Offline**, plus a chip for each addon that signs in somewhere.'],
-            ['p', 'PolyKit refreshes Moodle by itself while you are signed in. To refresh now, choose {ui:Sync All Portals} at the top right or press {kbd:general.sync}. It updates Moodle, your timetable, Tasks, your calendar feeds and any addon that syncs, in one go.'],
+            ['p', 'PolyKit refreshes Moodle by itself while you are signed in. To refresh now, choose {ui:Sync All} at the top right or press {kbd:general.sync}. It updates Moodle, your timetable, Tasks, your calendar feeds and any addon that syncs, in one go.'],
             ['keys', [['general.sync', 'Refresh Moodle, your timetable and your feeds']]],
           ],
         },

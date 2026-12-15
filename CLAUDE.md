@@ -25,7 +25,7 @@ A change that weakens any invariant below is rejected regardless of test results
 
 | # | Invariant | What it means in practice |
 | --- | --- | --- |
-| **I-1** | **Core stays campus- and addon-agnostic.** | Never hardcode campus domains, grading scales, institutional scrapers, or addon-only UI states/wording inside `src/`. All third-party integrations use the documented public addon API (`api.*` / `opts.*`). |
+| **I-1** | **Core stays campus- and addon-agnostic.** | Never hardcode campus domains, grading scales, institutional scrapers, or addon-only UI states/wording inside `src/`. Core features take their data from Moodle or from the user only: never read a field that only an addon or a campus system fills (teachers and emails come from Moodle participants). All third-party integrations use the documented public addon API (`api.*` / `opts.*`). |
 | **I-2** | **Zero personal data in the repo or `dist/`.** | No real student IDs, names, passwords, Moodle tokens, `.env` contents, `config.json`, `moodle_downloads/`, or screenshots of real portals. Fixtures are synthetic (`tests/e2e/fixtures/syntheticData.js`). `tests/e2e/helpers/privacyAudit.js` must stay green. Never commit `.env`. |
 | **I-3** | **Electron security boundary.** | Every `BrowserWindow` keeps `contextIsolation: true`, `nodeIntegration: false`. The renderer reaches the OS only via `window.polykit.*` (`src/main/preload.js`) → explicit `ipcMain.handle()` channels. Never enable `webviewTag`, `nodeIntegrationInSubFrames`, `plugins`, or `sandbox: false` for new windows. Never `eval`, `new Function`, or inject `<script>` (the one exception is `features/notebook/editor/loader.js` loading bundled `./vendor/` files on first use, enforced by `m49`). |
 | **I-3b** | **Path confinement.** | Any IPC/protocol that opens, reveals, reads or serves a local file resolves the target through `src/main/fileConfinement.js` and only accepts paths inside the allowed roots (`preview_cache`, `offline_vault` + custom vault dir, `read_cache`, `notes/assets`), and `addonHost.js` confines `api.data` to `api.dataDir` and resolves `polykit-addon://` paths via `realpathSync`. Never scan or open arbitrary user folders. |
@@ -67,7 +67,7 @@ All persistent state lives under `getUserDataDir()` (`src/services/configStore.j
 - Never recover corrupt user stores silently to empty (`StoreReadError` + quarantine `.corrupt-<ts>.json`).
 - Lock concurrent desktop + stdio MCP writers with `storage/revisionedFile.withLock`.
 - Never write secrets into caches, exports, logs or backups (`safeStorage` `enc:` in `configStore.js`, log redaction in `src/main/log.js`).
-- Addons never write `config.json` or any other core state file. Settings an older build left in `config.json` are read with `api.store.legacyConfig(key)` and removed with `api.store.clearLegacyConfig()`, which rewrites the file through `saveConfig` (locked, atomic, `0o600`). A renamed Today card moves with `api.widgets.register(spec, { formerIds })`, never by editing `dashboard/layout.json`.
+- Addons never write `config.json` or any other core state file. Settings an older build left in `config.json` are read with `api.store.legacyConfig(key)` and removed with `api.store.clearLegacyConfig(keys)`, which removes only the named keys through the config store (locked, atomic, `0o600`). A renamed Today card moves with `api.widgets.register(spec, { formerIds })`, never by editing `dashboard/layout.json`.
 
 ---
 

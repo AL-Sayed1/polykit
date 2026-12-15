@@ -73,21 +73,3 @@
 .mac-table tr:last-child td { border-bottom: none; }
 .mac-table tbody tr:hover td { background: var(--bg-hover); }
 
-.progress-track {
-  position: relative;
-  width: 100%;
-  height: 7px;
-  border-radius: 99px;
-  background: var(--bg-segment);
-  overflow: hidden;
-  margin-top: 6px;
-}
-.progress-fill {
-  height: 100%;
-  border-radius: 99px;
-  transition: width 360ms var(--ease-spring);
-}
-.progress-fill.ok { background: var(--green); }
-.progress-fill.warning { background: var(--amber); }
-.progress-fill.critical { background: var(--red); }
-

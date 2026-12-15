@@ -183,19 +183,20 @@ test('every template part passes check and the harness smoke test', () => {
   assert.equal(t.code, 0, t.out);
 });
 
-test('pkaddon check warns with PK028 on deprecated internal APIs and builtins.json lists Kip banks/paths', () => {
+test('pkaddon check fails with PK028 on PolyKit internals (api.app, api.state, api.polykit, api.$) and builtins.json lists Kip banks/paths', () => {
   const work = tmp('pk028');
   const r = run(['new', 'legacy-warn', '--parts', 'view', '--dir', work, '--yes']);
   assert.equal(r.code, 0, r.out);
   const app = path.join(work, 'app', 'app.js');
-  fs.writeFileSync(app, `${fs.readFileSync(app, 'utf8')}\nPolyKitAddons.register('legacy-warn-2', (api) => { void api.app; void api.state; });`);
+  fs.writeFileSync(app, `${fs.readFileSync(app, 'utf8')}\nPolyKitAddons.register('legacy-warn-2', (api) => { void api.app; void api.state; void api.polykit; void api.$('x'); });`);
   const chk = JSON.parse(run(['check', work, '--json']).out);
   const warns = chk.issues.filter((i) => i.code === 'PK028');
-  assert.ok(warns.length >= 2 && warns.every((w) => w.severity === 'warning'), chk.out);
+  assert.ok(warns.length >= 4 && warns.every((w) => w.severity === 'error'), JSON.stringify(warns));
+  assert.equal(chk.ok, false);
 
   const builtins = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'builtins.json'), 'utf8'));
   assert.ok(Array.isArray(builtins.kipMessageBanks) && builtins.kipMessageBanks.includes('chill'), 'kipMessageBanks listed');
-  assert.ok(Array.isArray(builtins.kipSetPaths) && builtins.kipSetPaths.length > 0, 'kipSetPaths listed');
+  assert.equal(builtins.kipSetPaths, undefined, 'Kip tables are not editable by path');
 });
 
 test('polykit-addon.d.ts compiles', { skip: spawnSync('tsc', ['--version']).status !== 0 && 'tsc is not installed' }, () => {
@@ -295,7 +296,7 @@ test('harness: api.store legacy config and widgets formerIds behave like PolyKit
   fs.writeFileSync(path.join(dir, 'main.js'), `
 exports.activate = (api) => {
   api.ipc.handle('read', (key) => api.store.legacyConfig(key));
-  api.ipc.handle('clear', () => api.store.clearLegacyConfig());
+  api.ipc.handle('clear', (keys) => api.store.clearLegacyConfig(keys));
 };`);
   fs.writeFileSync(path.join(dir, 'app.js'), `
 PolyKitAddons.register('legacy', (api) => {
@@ -307,7 +308,7 @@ PolyKitAddons.register('legacy', (api) => {
     assert.deepEqual(await h.invoke('read', 'oldtool'), { username: 'u' });
     assert.equal(await h.invoke('read', 'nothing'), null);
     assert.match((await h.invoke('read', 'moodle')).message, /not a legacy config key/);
-    assert.deepEqual(await h.invoke('clear'), ['oldtool']);
+    assert.deepEqual(await h.invoke('clear', ['oldtool']), ['oldtool']);
     assert.equal(await h.invoke('read', 'oldtool'), null);
   } finally {
     await h.close();

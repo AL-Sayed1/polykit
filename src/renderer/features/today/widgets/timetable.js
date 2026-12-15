@@ -21,6 +21,13 @@
   function formatHhmm() { return appApi.formatHhmm.apply(this, arguments); }
   function renderDashboard() { return appApi.renderDashboard.apply(this, arguments); }
   function renderDashboardInstructors() { return appApi.renderDashboardInstructors.apply(this, arguments); }
+  function moodleCourseFor() { return appApi.moodleCourseFor.apply(this, arguments); }
+
+  /** ✉ on a class: shows the matching Moodle course's teachers (and their emails), when you are signed in to Moodle. */
+  function teachersBtn(code, title) {
+    if (!state.moodleAuth || !moodleCourseFor(code, title)) return '';
+    return `<button type="button" class="uni-tt-email-btn" data-inst-card data-inst-course="${esc(code)}" data-inst-title="${esc(title || '')}" title="Teachers on Moodle">✉</button>`;
+  }
 
   // =========================================================================
   // TODAY WIDGET: UNIVERSITY TIMETABLE (PNG EXPORT, FRIEND OVERLAP, INSTRUCTORS STRIP)
@@ -96,7 +103,7 @@
           eventsByDay.get(day).push({
             isFriend: true,
             friendName: state.friendSchedule.name || 'Friend',
-            c: { subject: fb.code || 'Friend', courseNumber: '', crn: '', title: fb.title || fb.code || 'Class', instructor: '' },
+            c: { subject: fb.code || 'Friend', courseNumber: '', id: '', title: fb.title || fb.code || 'Class', instructor: '' },
             m: { beginTime: fb.beginTime, endTime: fb.endTime, locationLabel: fb.location || 'Campus' },
             code: fb.code || 'Friend',
             startMin,
@@ -160,18 +167,13 @@
         const addonBadges = (ev.badges || [])
           .map((b) => `<span class="pill pill-${esc(b.tone)}" style="padding:1px 5px; font-size:9px;"${b.title ? ` title="${esc(b.title)}"` : ''}>${esc(b.label)}</span>`)
           .join('');
-        const midBadge = ev.c.gradeMidTerm
-          ? `<span class="pill pill-submitted" style="padding:1px 5px; font-size:9px;" title="Midterm Grade">${esc(ev.c.gradeMidTerm)}</span>`
-          : '';
-        const emailBtn = ev.c.instructorEmail
-          ? `<button type="button" class="uni-tt-email-btn" data-inst-card="${esc(safeText(ev.c.instructor, 'Instructor'))}" data-inst-email="${esc(ev.c.instructorEmail)}" data-inst-course="${esc(ev.code)}" data-inst-title="${esc(ev.c.title || '')}" data-inst-dept="${esc(ev.c.department || ev.c.subject || '')}" data-inst-campus="${esc(ev.c.campus || '')}" title="Instructor card &amp; email (${esc(ev.c.instructorEmail)})">✉</button>`
-          : '';
+        const emailBtn = teachersBtn(ev.code, ev.c.title);
 
         blocksHtml.push(`
-            <div class="uni-tt-block" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc(`${ev.code} · ${ev.c.title}\n${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}\nCRN ${ev.c.crn}\nInstructor: ${safeText(ev.c.instructor, 'TBA')}`)}">
+            <div class="uni-tt-block" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc(`${ev.code} · ${ev.c.title}\n${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}\nInstructor: ${safeText(ev.c.instructor, 'TBA')}`)}">
               <div class="uni-tt-block-top">
                 <span class="uni-tt-block-code">${esc(ev.code)}</span>
-                <div class="row-flex" style="gap:3px;">${midBadge}${addonBadges}${emailBtn}</div>
+                <div class="row-flex" style="gap:3px;">${addonBadges}${emailBtn}</div>
               </div>
               <div class="uni-tt-block-title">${esc(ev.c.title)}</div>
               <div class="uni-tt-block-meta mono">${esc(formatHhmm(ev.m.beginTime))}–${esc(formatHhmm(ev.m.endTime))}</div>
@@ -190,11 +192,10 @@
                 ({ c, code, badges }) => `
                   <div class="class-card" style="--course-color:${courseColor(code)}; padding:10px 12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                      <span class="mono" style="font-size:11px; font-weight:700; color:${courseColor(code)};">${esc(code)}${c.crn && !/^c\d+$/.test(String(c.crn)) ? ` · ${esc(c.crn)}` : ''}</span>
+                      <span class="mono" style="font-size:11px; font-weight:700; color:${courseColor(code)};">${esc(code)}</span>
                       <div class="row-flex" style="gap:4px;">
-                        ${c.gradeMidTerm ? `<span class="pill pill-submitted" title="Midterm Grade">${esc(c.gradeMidTerm)}</span>` : ''}
                         ${(badges || []).map((b) => `<span class="pill pill-${esc(b.tone)}"${b.title ? ` title="${esc(b.title)}"` : ''}>${esc(b.label)}</span>`).join('')}
-                        ${c.instructorEmail ? `<button type="button" class="uni-tt-email-btn" data-inst-card="${esc(safeText(c.instructor, 'Instructor'))}" data-inst-email="${esc(c.instructorEmail)}" data-inst-course="${esc(code)}" data-inst-title="${esc(c.title || '')}" data-inst-dept="${esc(c.department || c.subject || '')}" data-inst-campus="${esc(c.campus || '')}" title="Instructor card &amp; email (${esc(c.instructorEmail)})">✉</button>` : ''}
+                        ${teachersBtn(code, c.title)}
                       </div>
                     </div>
                     <div style="font-weight:600; font-size:12.5px;">${esc(c.title)}</div>
@@ -417,7 +418,7 @@
 
     ctx.fillStyle = isLight ? '#6B5F55' : '#A99B90';
     ctx.font = '14px "Segoe UI", sans-serif';
-    ctx.fillText(`${sched.termDescription || `Term ${sched.term || ''}`} · ${sched.courses.length} courses${sched.totalCredit != null && sched.totalCredit !== '' ? ` (${safeText(sched.totalCredit, '0')} cr)` : ''}`, 40, 76);
+    ctx.fillText(`${sched.termDescription || `Term ${sched.term || ''}`} · ${sched.courses.length} courses`, 40, 76);
 
     const gridX = 96;
     const gridY = 104;
@@ -536,6 +537,7 @@
     }, { signal: w.signal });
     $('btn-dash-instructors-toggle')?.addEventListener('click', () => {
       $('dash-instructors-strip')?.classList.toggle('hidden');
+      renderDashboardInstructors();
     }, { signal: w.signal });
     $('btn-export-timetable-png')?.addEventListener('click', exportTimetablePng, { signal: w.signal });
     $('btn-friend-overlap')?.addEventListener('click', openFriendOverlapSheet, { signal: w.signal });

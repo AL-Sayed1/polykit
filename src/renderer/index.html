@@ -150,7 +150,7 @@
             <div class="account-avatar" id="sidebar-avatar">PK</div>
             <div class="account-identity">
               <div class="account-name" id="sidebar-account-name">Student Account</div>
-              <div class="account-meta" id="sidebar-account-meta">Click to connect portals</div>
+              <div class="account-meta" id="sidebar-account-meta">Click to connect Moodle</div>
             </div>
           </div>
           <div class="account-portal-chips" id="account-portal-chips">
@@ -160,7 +160,7 @@
             </button>
           </div>
         </div>
-        <div class="portal-dots-rail" id="portal-dots-rail" data-jump="settings" role="button" tabindex="0" title="Portal Connections (Click to manage)" aria-label="Manage portal connections">
+        <div class="portal-dots-rail" id="portal-dots-rail" data-jump="settings" role="button" tabindex="0" title="Connections (click to manage)" aria-label="Manage portal connections">
           <span class="status-dot" id="dot-moodle-rail" title="Moodle connection status"></span>
         </div>
         <button type="button" class="sidebar-update-btn" id="sidebar-update-btn" hidden></button>
@@ -234,7 +234,7 @@
             </div>
           </div>
           <div class="toolbar-sync-wrap" id="toolbar-sync-wrap">
-            <button type="button" class="btn-toolbar-icon" id="btn-sync-all" aria-label="Refresh and sync all portals and feeds">
+            <button type="button" class="btn-toolbar-icon" id="btn-sync-all" aria-label="Sync Moodle, your timetable, feeds and addons">
               <svg class="sync-icon-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="23 4 23 10 17 10"></polyline>
                 <polyline points="1 20 1 14 7 14"></polyline>
@@ -243,7 +243,7 @@
             </button>
             <div class="toolbar-hover-card" id="sync-hover-detail" role="tooltip">
               <div class="toolbar-hover-head">
-                <span class="toolbar-hover-title">Sync All Portals</span>
+                <span class="toolbar-hover-title">Sync All</span>
                 <kbd class="kbd" data-kbd="Mod+Shift+S">Ctrl+Shift+S</kbd>
               </div>
               <div class="toolbar-hover-desc">Refreshes Moodle, your class timetable, Tasks, Calendar feeds and anything your addons sync.</div>
@@ -319,7 +319,7 @@
                 <details class="pk-tt-menu" id="dash-sched-menu">
                   <summary class="btn btn-ghost btn-xs" aria-label="Timetable options">•••</summary>
                   <div class="pk-tt-menu-list">
-                    <button class="btn btn-ghost btn-xs hidden" id="btn-dash-instructors-toggle" title="View instructor emails &amp; quick Outlook compose">Instructors</button>
+                    <button class="btn btn-ghost btn-xs hidden" id="btn-dash-instructors-toggle" title="Your Moodle courses' teachers and their emails">Teachers</button>
                     <button class="btn btn-ghost btn-xs" id="btn-export-timetable-png" title="Export clean timetable PNG image">Export PNG</button>
                     <button class="btn btn-ghost btn-xs" id="btn-friend-overlap" title="Compare breaks &amp; courses with a friend">Compare Friend</button>
                     <button class="btn btn-ghost btn-xs hidden" id="btn-dash-refresh-timetable" title="Reload your class timetable">Refresh Timetable</button>
@@ -813,7 +813,7 @@
                 <div class="pk-set-pair">
                   <div>
                     <span class="field-label">Username</span>
-                    <input type="text" id="set-moodle-user" class="input" placeholder="Username or student ID" />
+                    <input type="text" id="set-moodle-user" class="input" placeholder="Moodle username" />
                   </div>
                   <div>
                     <span class="field-label">Password</span>
@@ -1816,7 +1816,7 @@
         </div>
         <div id="login-user-wrap">
           <span class="field-label">Username</span>
-          <input type="text" id="login-user" class="input" placeholder="Username or student ID" />
+          <input type="text" id="login-user" class="input" placeholder="Moodle username" />
         </div>
         <div id="login-pass-wrap">
           <span class="field-label">Password</span>

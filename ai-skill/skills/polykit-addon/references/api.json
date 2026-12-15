@@ -231,7 +231,7 @@
         },
         {
           "path": "api.campusData.update",
-          "ts": "update(section: string, data: Json, meta?: { [key: string]: Json }): boolean;",
+          "ts": "update(section: string, data: Json): boolean;",
           "summary": "Saves one namespaced section (or \"schedule\"). Returns true on success.",
           "details": "'schedule' is the shared timetable; every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
           "throws": "campusData section \"<section>\" must be \"schedule\" or start with \"<addon id>:\"",
@@ -279,14 +279,15 @@
           "path": "api.store.legacyConfig",
           "ts": "legacyConfig(key: string): any;",
           "summary": "A copy of a top-level config.json key PolyKit itself does not use, or null.",
-          "details": "For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only. PolyKit drops these keys the next time it saves its settings, so read them in activate().",
+          "details": "For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only and best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so read them in activate() and treat null as \"nothing to move\".",
           "throws": "\"<key>\" is not a legacy config key"
         },
         {
           "path": "api.store.clearLegacyConfig",
-          "ts": "clearLegacyConfig(): string[];",
-          "summary": "Rewrites config.json through PolyKit's own store, dropping every top-level key PolyKit does not use. Returns the keys it dropped.",
-          "details": "Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself."
+          "ts": "clearLegacyConfig(keys: string[]): string[];",
+          "summary": "Removes the named top-level keys from config.json through PolyKit's own store. Returns the keys it removed.",
+          "details": "Name only the keys you moved, so another tool's keys stay. Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.",
+          "throws": "\"<key>\" is not a legacy config key"
         }
       ]
     },
@@ -320,33 +321,9 @@
           "summary": "Your addon version."
         },
         {
-          "path": "api.app",
-          "ts": "readonly app: any;",
-          "summary": "Deprecated internal escape hatch: PolyKit's whole app context (state, features, api).",
-          "details": "Deprecated and unstable between PolyKit versions (triggers PK028 warning). Use the typed public helpers on api instead (for example api.views.add({ onShow, onHide }) instead of appCtx.views.registerView)."
-        },
-        {
-          "path": "api.state",
-          "ts": "readonly state: any;",
-          "summary": "Deprecated internal escape hatch: PolyKit's live state object.",
-          "details": "Deprecated (triggers PK028 warning). Keep your own addon state locally and use api.schedule.get()/set() or api.tasks.list()."
-        },
-        {
-          "path": "api.polykit",
-          "ts": "readonly polykit: any;",
-          "summary": "Deprecated internal escape hatch: raw window.polykit IPC bridge.",
-          "details": "Deprecated (triggers PK028 warning). Do OS and network work in your main module via api.invoke()."
-        },
-        {
           "path": "api.toast",
           "ts": "toast(text: string): void;",
           "summary": "Shows a short message at the bottom of the window."
-        },
-        {
-          "path": "api.$",
-          "ts": "$(elementId: string): HTMLElement | null;",
-          "summary": "Deprecated convenience wrapper for document.getElementById.",
-          "details": "Deprecated: use document.getElementById or root.querySelector inside your addon markup."
         },
         {
           "path": "api.ui.confirm",
@@ -452,7 +429,7 @@
           "path": "api.widgets.addStat",
           "ts": "addStat(def: StatDef): void;",
           "summary": "Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.",
-          "details": "value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.",
+          "details": "value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.",
           "throws": "widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called \"<key>\" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the \"<name>\" stat card",
           "guide": "guide/addon-places.md#today"
         },
@@ -600,7 +577,7 @@
         {
           "path": "api.sync.register",
           "ts": "register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;",
-          "summary": "Runs fn with every PolyKit sync: start-up, about hourly, and Sync All Portals.",
+          "summary": "Runs fn with every PolyKit sync: start-up, about hourly, and Sync All.",
           "details": "Hooks from different addons run side by side; one error never stops the others.",
           "guide": "guide/addon-app-api.md#sync"
         },
@@ -701,20 +678,9 @@
           "summary": "The theme registry (the same PolyKitThemes the app page has)."
         },
         {
-          "path": "api.kip.data",
-          "ts": "readonly data: any;",
-          "summary": "Kip's tables in this window (src/renderer/kip/data.js): MESSAGE_BANK, PROGRESSION_TITLES and more. null if not loaded."
-        },
-        {
           "path": "api.kip.addLines",
           "ts": "addLines(bank: string, lines: string[]): void;",
           "summary": "Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic')."
-        },
-        {
-          "path": "api.kip.set",
-          "ts": "set(path: string, value: unknown): void;",
-          "summary": "Replaces one existing value by dotted path ('PROGRESSION_TITLES.17.title').",
-          "throws": "Kip has no \"<path>\""
         }
       ]
     },
@@ -722,9 +688,9 @@
       "title": "MCP module (AI tools, PolyKit MCP server)",
       "file": "The file named by \"mcp\" in addon.json",
       "root": "opts",
-      "entry": "exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) => { ... };",
+      "entry": "exports.register = ({ server, z, addon, data, html, tasks, study, campusData, registerTool, describeActions, annotations }) => { ... };",
       "notes": [
-        "Runs inside PolyKit's MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data through api.campusData (ctx.readCampusSnapshot()) or files.",
+        "Runs inside PolyKit's MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data by saving it from your main module (api.campusData.update or api.data) and reading it here (opts.campusData.read() or opts.data.readJson).",
         "Name every tool with your addon id as a prefix (use _ instead of -). A register() that throws is skipped; the rest of the server keeps working."
       ],
       "guide": "guide/addon-mcp.md",
@@ -738,12 +704,6 @@
           "path": "opts.z",
           "ts": "z: any;",
           "summary": "The zod library, for input fields: z.string(), z.number().int().optional(), ..."
-        },
-        {
-          "path": "opts.ctx",
-          "ts": "ctx: { readCampusSnapshot(): any; dataDir?: string; [key: string]: any };",
-          "summary": "Deprecated internal tool context: prefer opts.data, opts.html, opts.tasks, and opts.study.",
-          "details": "Deprecated escape hatch for compatibility (readCampusSnapshot() and dataDir remain available)."
         },
         {
           "path": "opts.addon",
@@ -764,6 +724,12 @@
           "path": "opts.html.parse",
           "ts": "parse(html: string): any;",
           "summary": "Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran."
+        },
+        {
+          "path": "opts.campusData.read",
+          "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
+          "summary": "A copy of the shared campus snapshot (the timetable and every addon's sections), read fresh on each call (works while the app is closed).",
+          "details": "Addon sections are keyed by their full name, like snap[\"myuni:attendance\"]. Changing the copy changes nothing: write from your main module with api.campusData.update."
         },
         {
           "path": "opts.tasks.list",

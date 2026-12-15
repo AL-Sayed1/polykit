@@ -441,14 +441,6 @@ function builtinsData() {
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'kip', 'data.js'), 'utf8'), kipSandbox, { filename: 'src/renderer/kip/data.js' });
   const kip = kipSandbox.PolyKitKipData || {};
   const kipMessageBanks = Object.keys(kip.MESSAGE_BANK || {}).sort();
-  const kipSetPaths = [
-    ...Object.keys(kip.VIBE_LABELS || {}).map((k) => `VIBE_LABELS.${k}`),
-    ...Object.keys(kip.PHOSPHOR_THEMES || {}).map((k) => `PHOSPHOR_THEMES.${k}.name`),
-    ...Object.keys(kip.KIP_ACCESSORIES || {}).map((k) => `KIP_ACCESSORIES.${k}.name`),
-    ...Object.keys(kip.WINDOW_SCENES || {}).map((k) => `WINDOW_SCENES.${k}.name`),
-    'PROGRESSION_TITLES.<index>.title',
-    'LEVEL_UNLOCKS.<index>.name',
-  ];
   return {
     polykit: ADDON_API_VERSION,
     views,
@@ -460,7 +452,6 @@ function builtinsData() {
     settingsSections: sections,
     moodleTabs: tabs,
     kipMessageBanks,
-    kipSetPaths,
     // Top-level config.json keys PolyKit owns: api.store.legacyConfig refuses them.
     configKeys: [...require(path.join(ROOT, 'src', 'services', 'configStore.js')).CORE_CONFIG_KEYS].sort(),
     // Every CSS variable PolyKit defines, so a theme or stylesheet with a misspelled name can be flagged.

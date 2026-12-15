@@ -380,7 +380,7 @@
       'Clean queue, calm schedule, steady momentum. Enjoy the quiet.',
       'Nothing burning on the syllabus today. Try spinning the lo-fi dial.',
       'All caught up! Maybe pull a quick future preview or just relax.',
-      'Coast mode engaged. PolyKit is keeping an eye on your portals.',
+      'Coast mode engaged. PolyKit is keeping an eye on Moodle.',
       'Smooth sailing this evening. Click around the desk props if bored.',
       'Dashboard green across the board. You earned an easy break.',
       'Zero fires on Moodle today. Rare campus unicorn moment.',

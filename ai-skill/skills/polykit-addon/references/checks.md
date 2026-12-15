@@ -34,7 +34,7 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK025 | error | api.shortcuts.on names a shortcut addon.json does not list | references/shortcuts.md |
 | PK026 | warning | A shortcut without "view" that no script handles | references/shortcuts.md |
 | PK027 | error | A Moodle client method that is PolyKit's own sign-in or storage | references/moodle-client.md |
-| PK028 | warning | Uses deprecated internal API (api.app, api.state, or api.polykit) | references/api-app.md |
+| PK028 | error | Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$) | references/api-app.md |
 | PK030 | warning | A shortcut's default keys are taken, so it will start without keys | references/shortcuts.md |
 | PK031 | error | A shortcut's keys can never be used | references/shortcuts.md |
 | PK032 | error | A shortcut points at a built-in id that does not exist | references/shortcuts.md |

@@ -222,7 +222,7 @@
     const spotBtn = $('btn-spotlight');
     if (spotBtn) spotBtn.title = hinted('Quick jump & file search', 'nav.spotlight');
     const syncBtn = $('btn-sync-all');
-    if (syncBtn) syncBtn.title = hinted('Refresh & sync all portals', 'general.sync');
+    if (syncBtn) syncBtn.title = hinted('Sync All: Moodle, your timetable, feeds and addons', 'general.sync');
     const pomoBtn = $('btn-pomodoro');
     if (pomoBtn) pomoBtn.title = hinted('Pomodoro Timer', 'study.pomodoro');
 
@@ -535,7 +535,7 @@
     VIEW_REGISTRY: { get: () => VIEW_REGISTRY, enumerable: true },
     appZoomFactor: { get: () => FEAT.shell.appZoomFactor, set: (v) => { FEAT.shell.appZoomFactor = v; }, enumerable: true },
     arcadeController: { get: () => FEAT.arcadeGlue.arcadeController, set: (v) => { FEAT.arcadeGlue.arcadeController = v; }, enumerable: true },
-    buildOutlookMailComposeUrl: { get: () => FEAT.todayInstructors.buildOutlookMailComposeUrl, enumerable: true },
+    buildMailtoUrl: { get: () => FEAT.todayInstructors.buildMailtoUrl, enumerable: true },
     checkPendingKipCelebration: { get: () => FEAT.todayKipCompanion.checkPendingKipCelebration, enumerable: true },
     closeBbbRecordingsSheet: { get: () => FEAT.todayInstructors.closeBbbRecordingsSheet, enumerable: true },
     closeDocPreview: { get: () => FEAT.moodleContent.closeDocPreview, enumerable: true },
@@ -555,6 +555,8 @@
     getLinkedActiveExamsForDeck: { get: () => FEAT.studyGuards.getLinkedActiveExamsForDeck, enumerable: true },
     initOrRenderExamMode: { get: () => FEAT.studyExam.initOrRenderExamMode, enumerable: true },
     instructorInitials: { get: () => FEAT.todayInstructors.instructorInitials, enumerable: true },
+    loadCourseTeachers: { get: () => FEAT.todayInstructors.loadCourseTeachers, enumerable: true },
+    moodleCourseFor: { get: () => FEAT.todayInstructors.moodleCourseFor, enumerable: true },
     loadAnnouncements: { get: () => FEAT.moodleAnnouncements.loadAnnouncements, enumerable: true },
     loadChecklistPanel: { get: () => FEAT.moodleActivities.loadChecklistPanel, enumerable: true },
     loadChoicePanel: { get: () => FEAT.moodleActivities.loadChoicePanel, enumerable: true },

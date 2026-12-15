@@ -30,11 +30,7 @@ PolyKitAddons.register('my-addon', async (api) => {
 | `api.invoke(name, ...args)` | Calls a handler your main module registered. Returns a promise. |
 | `api.on(name, fn)` | Listens for `api.emit` from your main module. Returns a function that stops listening. |
 | `api.toast(text)` | Shows a short message at the bottom of the window. |
-| `api.$(id)` | `document.getElementById`. |
-| `api.state` | PolyKit's live state (`classSchedule`, `moodleAuth`, `settings`, `todos` and more). Read freely; prefer the dedicated hooks on `api` rather than mutating private fields. |
 | `api.render()` | Redraws Today, the menu bar summary and the status chips. |
-| `api.polykit` | The window's bridge to the main process, the same `window.polykit` PolyKit uses. |
-| `api.app` | PolyKit's whole app context. Powerful but not stable between versions: prefer the helpers on this page. |
 
 <a id="views"></a>
 ## Pages in the sidebar
@@ -71,9 +67,9 @@ api.widgets.register({
   defaultSize: { w: 4, h: 6 },
   minSize: { w: 3, h: 4 },
   html: '<div class="card" id="myuni-sum-card"><div class="section-heading"><span>Campus Summary</span></div><div id="myuni-sum-body"></div></div>',
-  update() {
+  update(_data, { root }) {
     const rows = myRecords?.courses || [];
-    api.$('myuni-sum-body').textContent = rows.length ? `${rows.length} courses` : 'Not synced yet';
+    root.querySelector('#myuni-sum-body').textContent = rows.length ? `${rows.length} courses` : 'Not synced yet';
   },
 }, { autoAdd: true });
 ```
@@ -113,12 +109,11 @@ api.spotlight.addProvider((q) => {
 | `api.account.setMeta({ userLabel?, statusLabel?, linked? })` | Adds your addon's connected user label and status text to the sidebar account card. |
 | `api.kip.addLines(bank, lines)` / `.addSignal(def)` | Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today. |
 | `api.mcp.addToolCard({ name, description })` | Lists your addon's MCP tools on the **AI Integration & MCP** page. |
-| Deprecated internals (`api.app`, `api.state`, `api.polykit`, `api.$`) | Compatibility escape hatches only (`pkaddon check` warns with `PK028`). Prefer typed `api` helpers and addon-local state so updates never break your addon. |
 
 <a id="sync"></a>
 ## Syncing
 
-Sync hooks run with PolyKit's own sync: at start-up, about once an hour, and when the user presses **Sync All Portals**. A hydrate hook runs first, before anything goes online, so saved data shows at once.
+Sync hooks run with PolyKit's own sync: at start-up, about once an hour, and when the user presses **Sync All**. A hydrate hook runs first, before anything goes online, so saved data shows at once.
 
 `app.js`:
 

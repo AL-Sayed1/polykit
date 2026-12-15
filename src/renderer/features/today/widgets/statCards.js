@@ -58,12 +58,14 @@
   function updateStatCardsWidget(data) {
     lastData = data;
     const ctx = { schedule: data?.sched || null, stats: data?.stats || {}, state };
+    // Addon cards get copies of the timetable and the figures, never PolyKit's live state.
+    const addonCtx = () => ({ schedule: ctx.schedule ? structuredClone(ctx.schedule) : null, stats: { ...ctx.stats } });
     for (const card of drawCards()) {
       const node = $(card.id);
       if (!node) continue;
       let value;
       try {
-        value = card.value(ctx);
+        value = card.value(card.addonId ? addonCtx() : ctx);
       } catch (err) {
         console.warn(`[stat card ${card.key}]`, err);
       }

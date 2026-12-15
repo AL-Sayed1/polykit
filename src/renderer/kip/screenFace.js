@@ -211,7 +211,7 @@
         <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALL CLEAR</text>
       `;
     }
-    if (face === 'addon_milestone' || face === 'addon_honor') {
+    if (face === 'addon_milestone') {
       return `
         <polygon points="157,80 176,86 157,92 138,86" fill="#58B2BA" />
         <path d="M131 105 Q139 98 147 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />

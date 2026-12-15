@@ -639,7 +639,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
 
       assert.ok(Array.isArray(tpl));
       const labels = tpl.map((item) => item.label || '').filter(Boolean).join(' | ');
-      for (const expected of ['Open PolyKit', 'Campus Timetable', 'Settings', 'Refresh Portals', 'Campus Portal', 'Quit']) {
+      for (const expected of ['Open PolyKit', 'Campus Timetable', 'Settings', 'Refresh', 'Campus Portal', 'Quit']) {
         assert.match(labels, new RegExp(expected, 'i'));
       }
       const clickables = tpl.filter((item) => typeof item.click === 'function');
@@ -1114,7 +1114,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F13-02: Dashboard class boxes display class number, title, time, instructor and Online / TBA', async () => {
+    it('T1-F13-02: Dashboard class boxes display course code, title, time, instructor and Online / TBA', async () => {
       const env = createHermeticEnv();
       try {
         env.seedCampusData({ schedule: CLASS_SCHEDULE });
@@ -1131,8 +1131,8 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         assert.equal(smoke.exitCode, 0, smoke.stderr);
         const { text, tips } = smoke.report.customResult;
         assert.match(text, /Online \/ TBA/);
-        // A class box shows what fits; CRN and instructor are always in its tooltip.
-        assert.match(`${text}\n${tips}`, /10421|10455/);
+        // A class box shows what fits; the course code, title and instructor are always in its tooltip.
+        assert.match(tips, /IT 6011 · Software Engineering Studio/);
         assert.match(tips, /Instructor: /);
       } finally {
         env.cleanup();

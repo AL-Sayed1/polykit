@@ -186,25 +186,6 @@ body:not(.study-fullscreen) .study-main {
   transition: width 0.2s ease;
 }
 
-.roadmap-pill-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.watcher-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 11px;
-  border-radius: 9px;
-  background: var(--bg-card-subtle);
-  border: 1px solid var(--border-hairline);
-}
-
 /* Narrow windows: the sidebar floats over the stage and View → Sidebar opens it. */
 @container studyview (max-width: 720px) {
   .study-sidebar-card.split-list {

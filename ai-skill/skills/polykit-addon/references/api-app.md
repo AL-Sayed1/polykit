@@ -44,36 +44,6 @@ readonly version: string;
 
 Your addon version.
 
-### `api.app`
-
-```ts
-readonly app: any;
-```
-
-Deprecated internal escape hatch: PolyKit's whole app context (state, features, api).
-
-Deprecated and unstable between PolyKit versions (triggers PK028 warning). Use the typed public helpers on api instead (for example api.views.add({ onShow, onHide }) instead of appCtx.views.registerView).
-
-### `api.state`
-
-```ts
-readonly state: any;
-```
-
-Deprecated internal escape hatch: PolyKit's live state object.
-
-Deprecated (triggers PK028 warning). Keep your own addon state locally and use api.schedule.get()/set() or api.tasks.list().
-
-### `api.polykit`
-
-```ts
-readonly polykit: any;
-```
-
-Deprecated internal escape hatch: raw window.polykit IPC bridge.
-
-Deprecated (triggers PK028 warning). Do OS and network work in your main module via api.invoke().
-
 ### `api.toast`
 
 ```ts
@@ -81,16 +51,6 @@ toast(text: string): void;
 ```
 
 Shows a short message at the bottom of the window.
-
-### `api.$`
-
-```ts
-$(elementId: string): HTMLElement | null;
-```
-
-Deprecated convenience wrapper for document.getElementById.
-
-Deprecated: use document.getElementById or root.querySelector inside your addon markup.
 
 ## api.ui
 
@@ -284,7 +244,7 @@ addStat(def: StatDef): void;
 
 Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.
 
-value(ctx) runs on every Today redraw with { schedule, stats, state }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
+value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
 
 Throws: widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the "<name>" stat card
 
@@ -554,7 +514,7 @@ Redraws every status chip.
 register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;
 ```
 
-Runs fn with every PolyKit sync: start-up, about hourly, and Sync All Portals.
+Runs fn with every PolyKit sync: start-up, about hourly, and Sync All.
 
 Hooks from different addons run side by side; one error never stops the others.
 

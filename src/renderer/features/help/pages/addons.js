@@ -294,7 +294,7 @@
                 "Each addon's `addon.json` is read and checked. An addon that needs a newer PolyKit is marked and skipped.",
                 "Main modules are loaded in alphabetical order of their id, and `activate(api)` is awaited for each.",
                 "The window opens. Core features start, then each addon's styles and scripts load in manifest order, and the function the scripts passed to `PolyKitAddons.register` runs.",
-                "The Today board is drawn, and the first sync runs. Your sync hooks run with it, and again every hour and on {ui:Sync All Portals}."
+                "The Today board is drawn, and the first sync runs. Your sync hooks run with it, and again every hour and on {ui:Sync All}."
               ]
             ],
             [
@@ -719,7 +719,7 @@
                   "The shared campus snapshot: `schedule` and any sections addons save."
                 ],
                 [
-                  "`api.campusData.update(section, data, meta?)`",
+                  "`api.campusData.update(section, data)`",
                   "Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it."
                 ],
                 [
@@ -744,11 +744,11 @@
                 ],
                 [
                   "`api.store.legacyConfig(key)`",
-                  "A copy of a top-level `config.json` key PolyKit itself does not use (settings an older build or a fork left there), or `null`. Read it in `activate()` to move it into `api.settings` or `api.secrets`."
+                  "A copy of a top-level `config.json` key PolyKit itself does not use (settings an older build or a fork left there), or `null`. Read it in `activate()` to move it into `api.settings` or `api.secrets`. Best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so `null` just means there is nothing to move."
                 ],
                 [
-                  "`api.store.clearLegacyConfig()`",
-                  "Rewrites `config.json` through PolyKit's own store, which drops every key PolyKit does not use, and returns their names. Call it after moving them so no old plain-text password stays on disk. Never write `config.json` yourself."
+                  "`api.store.clearLegacyConfig(keys)`",
+                  "Removes the keys you name (only those) from `config.json` through PolyKit's own store and returns the ones it removed. Call it after moving them so no old plain-text password stays on disk. Never write `config.json` yourself."
                 ]
               ]
             ]
@@ -932,24 +932,8 @@
                   "Shows a short message at the bottom of the window."
                 ],
                 [
-                  "`api.$(id)`",
-                  "`document.getElementById`."
-                ],
-                [
-                  "`api.state`",
-                  "PolyKit's live state (`classSchedule`, `moodleAuth`, `settings`, `todos` and more). Read freely; prefer the dedicated hooks on `api` rather than mutating private fields."
-                ],
-                [
                   "`api.render()`",
                   "Redraws Today, the menu bar summary and the status chips."
-                ],
-                [
-                  "`api.polykit`",
-                  "The window's bridge to the main process, the same `window.polykit` PolyKit uses."
-                ],
-                [
-                  "`api.app`",
-                  "PolyKit's whole app context. Powerful but not stable between versions: prefer the helpers on this page."
                 ]
               ]
             ]
@@ -1029,7 +1013,7 @@
             [
               "code",
               "app.js",
-              "api.widgets.register({\n  id: 'myuni-summary',\n  title: 'Campus Summary',\n  defaultSize: { w: 4, h: 6 },\n  minSize: { w: 3, h: 4 },\n  html: '<div class=\"card\" id=\"myuni-sum-card\"><div class=\"section-heading\"><span>Campus Summary</span></div><div id=\"myuni-sum-body\"></div></div>',\n  update() {\n    const rows = myRecords?.courses || [];\n    api.$('myuni-sum-body').textContent = rows.length ? `${rows.length} courses` : 'Not synced yet';\n  },\n}, { autoAdd: true });"
+              "api.widgets.register({\n  id: 'myuni-summary',\n  title: 'Campus Summary',\n  defaultSize: { w: 4, h: 6 },\n  minSize: { w: 3, h: 4 },\n  html: '<div class=\"card\" id=\"myuni-sum-card\"><div class=\"section-heading\"><span>Campus Summary</span></div><div id=\"myuni-sum-body\"></div></div>',\n  update(_data, { root }) {\n    const rows = myRecords?.courses || [];\n    root.querySelector('#myuni-sum-body').textContent = rows.length ? `${rows.length} courses` : 'Not synced yet';\n  },\n}, { autoAdd: true });"
             ],
             [
               "p",
@@ -1115,10 +1099,6 @@
                 [
                   "`api.mcp.addToolCard({ name, description })`",
                   "Lists your addon's MCP tools on the **AI Integration & MCP** page."
-                ],
-                [
-                  "Deprecated internals (`api.app`, `api.state`, `api.polykit`, `api.$`)",
-                  "Compatibility escape hatches only (`pkaddon check` warns with `PK028`). Prefer typed `api` helpers and addon-local state so updates never break your addon."
                 ]
               ]
             ]
@@ -1130,7 +1110,7 @@
           "blocks": [
             [
               "p",
-              "Sync hooks run with PolyKit's own sync: at start-up, about once an hour, and when the user presses {ui:Sync All Portals}. A hydrate hook runs first, before anything goes online, so saved data shows at once."
+              "Sync hooks run with PolyKit's own sync: at start-up, about once an hour, and when the user presses {ui:Sync All}. A hydrate hook runs first, before anything goes online, so saved data shows at once."
             ],
             [
               "code",
@@ -1341,7 +1321,7 @@
             [
               "code",
               "mcp.js",
-              "exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) => {\n  const ACTIONS = {\n    summary: { note: 'attendance per course with the absence percentage' },\n  };\n  registerTool(server, {\n    name: 'myuni_attendance',\n    description: `Attendance from My Uni. Read-only. Inputs: \\`action\\`. Actions: ${describeActions(ACTIONS)}.`,\n    actions: ACTIONS,\n    shape: {},                                // extra zod fields: { course: z.string().optional() }\n    annotations: annotations.READ_ONLY_ANNOTATIONS,\n    run: () => {\n      const snap = ctx.readCampusSnapshot() || {};\n      return snap.attendance || { error: 'Not synced yet. Open PolyKit and sync.' };\n    },\n  });\n};"
+              "exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => {\n  const ACTIONS = {\n    summary: { note: 'attendance per course with the absence percentage' },\n  };\n  registerTool(server, {\n    name: 'myuni_attendance',\n    description: `Attendance from My Uni. Read-only. Inputs: \\`action\\`. Actions: ${describeActions(ACTIONS)}.`,\n    actions: ACTIONS,\n    shape: {},                                // extra zod fields: { course: z.string().optional() }\n    annotations: annotations.READ_ONLY_ANNOTATIONS,\n    run: () => {\n      const snap = campusData.read() || {};\n      return snap['myuni:attendance'] || { error: 'Not synced yet. Open PolyKit and sync.' };\n    },\n  });\n};"
             ],
             [
               "table",
@@ -1371,8 +1351,8 @@
                   "Read-only helpers (`tasks.list()`, `study.decks()`, `study.deck(id)`)."
                 ],
                 [
-                  "`ctx`",
-                  "Deprecated compatibility context (`readCampusSnapshot()`, the Moodle client, the data folder); prefer `data`, `html`, `tasks` and `study`."
+                  "`campusData`",
+                  "`campusData.read()`: a copy of the shared campus snapshot, with your sections under their full names (`snap['myuni:attendance']`). Read-only: save from your main module with `api.campusData.update`."
                 ],
                 [
                   "`addon`",
@@ -1401,7 +1381,7 @@
             [
               "code",
               "schedule",
-              "{\n  \"term\": \"202620\",\n  \"termDescription\": \"Spring 2026\",\n  \"totalCredit\": 15,                       // optional\n  \"cachedAt\": \"2026-02-01T08:00:00.000Z\",\n  \"courses\": [{\n    \"crn\": \"20412\",                        // any stable id for the section\n    \"subject\": \"CS\", \"courseNumber\": \"2110\",\n    \"title\": \"Data Structures\",\n    \"instructor\": \"Dr. Lee\",\n    \"instructors\": [{ \"name\": \"Dr. Lee\", \"email\": \"lee@myuni.edu\", \"primary\": true }],\n    \"meetings\": [{\n      \"days\": [\"SUN\", \"TUE\"],              // SUN MON TUE WED THU FRI SAT\n      \"beginTime\": \"0900\", \"endTime\": \"1015\",\n      \"building\": \"B12\", \"room\": \"101\", \"locationLabel\": \"B12 101\",\n      \"meetingType\": \"Lecture\"\n    }]\n  }]\n}"
+              "{\n  \"term\": \"202620\",\n  \"termDescription\": \"Spring 2026\",\n  \"cachedAt\": \"2026-02-01T08:00:00.000Z\",\n  \"courses\": [{\n    \"id\": \"20412\",                         // any stable id for the section\n    \"subject\": \"CS\", \"courseNumber\": \"2110\",\n    \"title\": \"Data Structures\",\n    \"instructor\": \"Dr. Lee\",\n    \"meetings\": [{\n      \"days\": [\"SUN\", \"TUE\"],              // SUN MON TUE WED THU FRI SAT\n      \"beginTime\": \"0900\", \"endTime\": \"1015\",\n      \"building\": \"B12\", \"room\": \"101\", \"locationLabel\": \"B12 101\"\n    }]\n  }]\n}"
             ],
             [
               "p",

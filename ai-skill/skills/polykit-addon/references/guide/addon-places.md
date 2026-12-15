@@ -91,8 +91,8 @@ Smaller places on Today are yours too. A figure in the **Stat Cards** row shows 
 
 ```js
 api.widgets.addStat({
-  id: 'credits', label: 'Classes / Credits', replaces: 'classes',
-  value: ({ schedule }) => schedule ? `${schedule.courses.length} / ${schedule.totalCredit}cr` : '',
+  id: 'labs', label: 'Labs this week', replaces: 'classes',
+  value: ({ schedule }) => schedule ? String(schedule.courses.filter((c) => /lab/i.test(c.title)).length) : '',
 });
 api.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash
 

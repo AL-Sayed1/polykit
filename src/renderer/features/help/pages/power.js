@@ -19,7 +19,7 @@
       { id: 'open', title: 'Open it and go', blocks: [
         ['p', 'Press {kbd:nav.spotlight} anywhere in PolyKit, or click {ui:Search} at the top. Type a few letters, move with the arrow keys and press Enter. Press the same key again to close it.'],
         ['showme', 'spotlight-search', 'Show me the Search button'],
-        ['p', 'A plain search looks through pages, courses, tasks, assignments, quizzes and tags, plus actions like switching the theme or syncing your portals.'],
+        ['p', 'A plain search looks through pages, courses, tasks, assignments, quizzes and tags, plus actions like switching the theme or syncing everything.'],
         ['keys', [['nav.spotlight', 'Open or close Spotlight', 'help-key-spotlight-page']]],
       ] },
       { id: 'filters', title: 'Narrow the search', blocks: [
