@@ -1408,14 +1408,6 @@ transition: width 360ms var(--ease-spring);
 .progress-fill.ok { background: var(--green); }
 .progress-fill.warning { background: var(--amber); }
 .progress-fill.critical { background: var(--red); }
-.progress-threshold-mark {
-position: absolute;
-top: 0;
-bottom: 0;
-width: 2px;
-background: var(--red);
-opacity: 0.7;
-}
 .dash-header {
 display: flex;
 align-items: flex-end;
@@ -1842,14 +1834,6 @@ border-radius: 50%;
 margin-top: 5px;
 flex-shrink: 0;
 }
-.att-snapshot-row {
-display: flex;
-flex-direction: column;
-gap: 4px;
-padding: 9px 0;
-border-bottom: 1px solid var(--border-hairline);
-}
-.att-snapshot-row:last-child { border-bottom: none; }
 .tasks-layout {
 display: grid;
 grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
@@ -4683,12 +4667,6 @@ height: 100%;
 border-radius: 999px;
 background: var(--accent);
 transition: width 0.2s ease;
-}
-.gpa-sim-row {
-display: grid;
-grid-template-columns: minmax(0, 1.4fr) minmax(44px, 68px) minmax(0, 116px) 28px;
-gap: 8px;
-align-items: center;
 }
 .roadmap-pill-grid {
 display: flex;
@@ -10463,11 +10441,6 @@ padding-top: 8px;
 .pk-chat-compose .input {
 flex: 1;
 min-width: 0;
-}
-.att-snapshot-row .pill {
-align-self: flex-start;
-max-width: 100%;
-white-space: normal;
 }
 .pk-dock {
 position: sticky;

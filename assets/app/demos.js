@@ -233,8 +233,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     context('general', 'Exit full screen or close the open window', ['Escape']),
   ]);
 
-  // Addons add their own actions (manifest `shortcuts`) and may move the default keys of built-in ones (manifest
-  // `shortcutDefaults`). Both processes register the same list at start, so the bindings agree everywhere.
+  // Addons add their own actions (manifest `shortcuts`). Both processes register the same list at start,
+  // so the bindings agree everywhere. Addons never override built-in shortcut defaults.
   const ADDON_ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
   const ADDON_NAME_RE = /^[a-z][a-z0-9-]{0,39}$/;
   const ADDON_ACTION_RE = /^addon\.[a-z][a-z0-9-]{1,39}\.[a-z][a-z0-9-]{0,39}$/;
@@ -244,8 +244,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   let CATEGORIES = CORE_CATEGORIES;
   let ACTIONS = CORE_ACTIONS;
   let BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
-  // actionId → { keys: { win, mac }, addonId } for built-in actions whose default an addon moved.
-  let remappedDefaults = new Map();
   let addonProblems = [];
   const getAction = (id) => BY_ID.get(id) || null;
 
@@ -267,14 +265,13 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   }
 
   /**
-   * Registers every running addon's shortcuts. `addons` is a list of { id, name, shortcuts, shortcutDefaults } in a
+   * Registers every running addon's shortcuts. `addons` is a list of { id, name, shortcuts } in a
    * fixed order (the order addons load in). Calling it again replaces the earlier list. Returns the problems found,
    * which PolyKit shows as notices on the addon's row in Settings → Addons.
    */
   function setAddonActions(addons) {
     const categories = [...CORE_CATEGORIES];
     const actions = [...CORE_ACTIONS];
-    const remaps = new Map();
     const problems = [];
     const seen = new Set(CORE_ACTIONS.map((a) => a.id));
     for (const addon of Array.isArray(addons) ? addons : []) {
@@ -312,23 +309,10 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         }));
       }
       if (ownCategory) categories.push(Object.freeze({ id: `addon.${addonId}`, label: String(addon.name || addonId).slice(0, 60), addonId }));
-      const moved = addon.shortcutDefaults && typeof addon.shortcutDefaults === 'object' ? addon.shortcutDefaults : {};
-      for (const [targetId, keys] of Object.entries(moved)) {
-        if (!CORE_ACTIONS.some((a) => a.id === targetId) || CORE_ACTIONS.find((a) => a.id === targetId).scope !== 'app') {
-          problems.push({ addonId, message: `It asked to move the keys of "${targetId}", which is not a built-in in-app shortcut.` });
-          continue;
-        }
-        if (remaps.has(targetId)) {
-          problems.push({ addonId, message: `It asked to move the keys of "${targetId}", but another addon already did.` });
-          continue;
-        }
-        remaps.set(targetId, { keys: keysOf(keys), addonId });
-      }
     }
     CATEGORIES = Object.freeze(categories);
     ACTIONS = Object.freeze(actions);
     BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
-    remappedDefaults = remaps;
     addonProblems = problems;
     return problems.slice();
   }
@@ -445,9 +429,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   // A default an addon set must also pass validate(), so an addon cannot take typing keys or system keys.
   const defaultFor = (a, platform) => {
-    const keys = remappedDefaults.get(a.id)?.keys || a.defaults;
+    const keys = a.defaults;
     const raw = normalize(Platform.isMac(platform) ? keys.mac : keys.win, platform);
-    if (raw && (a.addonId || remappedDefaults.has(a.id)) && !validate(raw, platform).ok) return '';
+    if (raw && a.addonId && !validate(raw, platform).ok) return '';
     return raw;
   };
   /** The default keys of an action before any addon moved them (what Reset restored before addons existed). */
@@ -656,8 +640,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return { accelerator: fallback, by: holder || null };
   }
 
-  /** The addon that moved this built-in action's default keys, or ''. */
-  const defaultMovedBy = (id) => remappedDefaults.get(id)?.addonId || '';
+  /** Kept for compatibility: built-in defaults are never moved by addons. */
+  const defaultMovedBy = () => '';
 
   const api = {
     get CATEGORIES() {
@@ -712,7 +696,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
   const LEGACY_HEIGHTS = Object.freeze({
-    'spotlight-hero': 3, timetable: 13, attendance: 6, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
+    'spotlight-hero': 3, timetable: 13, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
     deadlines: 9, announcements: 6, 'calendar-full': 10, starred: 4, 'course-links': 4,
   });
 
@@ -1325,7 +1309,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     'chill_headphones',
     'exam_coffee',
     'urgent_sweat',
-    'attendance_warn',
+    'addon_warn',
     'late_sleep',
     'wink',
     'surprised',
@@ -1345,9 +1329,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     'weekend_shades',
     'in_class_notes',
     'class_soon',
-    'attendance_critical',
-    'attendance_perfect',
-    'gpa_honor',
+    'addon_alert',
+    'addon_ok',
+    'addon_milestone',
     'caffeine_wired',
     'inbox_mail',
     'rainy_cozy',
@@ -1452,32 +1436,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Clear 15 cards now, grab water, then finish the remaining {dueCards}.',
       'Active recall turns fragile reading into exam-ready memory.',
     ],
-    attendance: [
-      '{skipsLeft} skip{skipPlural} left in {attCourse} before the 25% cap. No gambling!',
-      'Attendance radar on {attCourse}: {attPct}% absent ({skipsLeft} margin left).',
-      'Guard those remaining {skipsLeft} class{skipClassPlural} in {attCourse}.',
-      '25% rule watch: {attCourse} sits at {attPct}% right now.',
-      'Show up for {attCourse} next session and keep that safety buffer intact.',
-      '{attCourse} margin getting cozy: {skipsLeft} skip{skipPlural} remaining.',
-      'Do not let a sleepy morning cost {attCourse}. {attPct}% logged so far.',
-      'Friendly nudge: {attCourse} sits near {attPct}%. Pack your bag tonight.',
-      'Save emergency absences for actual emergencies in {attCourse}.',
-      'Attendance dial in amber zone for {attCourse} ({skipsLeft} skips left).',
-      'Keep {attCourse} under 25% so exams stay stress-free.',
-      'Note on the bezel says: do not tempt fate in {attCourse}.',
-      'One tapped attendance scan beats filling out absence appeals later.',
-      'Careful with {attCourse}: only {skipsLeft} buffer session{skipPlural} left.',
-      'Green attendance wins semesters. Keep {attCourse} on track.',
-      'Alarm set? {attCourse} at {attPct}% means every lecture counts now.',
-      'Protect your {attCourse} seat by arriving 5 minutes ahead of roll call.',
-    ],
-    attendanceSafe: [
-      'Clean attendance across the board! Zero cap stress this term.',
-      'Attendance meters all green. Future-you appreciates the extra buffer.',
-      'Showing up consistently keeps every course comfortably under the 25% cap.',
-      'Healthy attendance record logged. Plenty of peace of mind this week.',
-      'No red or amber attendance warnings. Keep that steady streak rolling.',
-    ],
     classNext: [
       '{classCourse} starts {classCd} in {classLoc}. Grab your charger.',
       'Next room on deck: {classCourse} at {classLoc} ({classCd}).',
@@ -1536,7 +1494,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Booting morning checklist: water, timetable check, and 10 Study Hub cards.',
       'Quiet morning desk before the campus rush starts. Make it count.',
       'Top of the morning! Start with a short Pomodoro to break inertia.',
-      'Sun is up over Isa Town. Smooth pace wins the whole day.',
+      'Sun is up over campus. Smooth pace wins the whole day.',
     ],
     afternoonSlump: [
       'Afternoon cruise hours. Stand up, stretch for 30 seconds, sip some water.',
@@ -1592,13 +1550,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Phosphor glowing bright for your {streakDays} day streak!',
       'Momentum check: {streakDays} consecutive study days locked into FSRS.',
     ],
-    highGpa: [
-      'Dean-list energy spotted ({gpa} GPA)! Keep those clean habits sharp.',
-      'Strong {gpa} GPA on the board. Stay steady and enjoy the process.',
-      'Honor roll vibes ({gpa} GPA)! Don\'t forget to celebrate small milestones too.',
-      'Academic telemetry looking crisp at {gpa}. Keep protecting your sleep and focus.',
-      'Look at that {gpa} GPA! Structured notes and early drafts clearly pay off.',
-    ],
     inboxUnread: [
       '{unreadCount} unread Moodle message{unreadPlural} waiting in Inbox.',
       'Mail light blinking: {unreadCount} unread message{unreadPlural} from campus.',
@@ -1617,7 +1568,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Zero due tasks, zero overdue cards. Pure chill mode.',
       'Desk tidy, espresso warm, deadlines under control. Rare peace achieved.',
       'Caught up across Moodle and Study Hub! Vibe mode authorized.',
-      'Clean queue, safe attendance, steady GPA. Enjoy the quiet.',
+      'Clean queue, calm schedule, steady momentum. Enjoy the quiet.',
       'Nothing burning on the syllabus today. Try spinning the lo-fi dial.',
       'All caught up! Maybe pull a quick future preview or just relax.',
       'Coast mode engaged. PolyKit is keeping an eye on your portals.',
@@ -1638,7 +1589,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Beep! Focus energy transferred (+0.1% productivity).',
       'Why poke the monitor when Start Review is right over there?',
       'Boop registered on Pin 4. Everything inside still runs on espresso.',
-      'If poking earned GPA points, you\'d have a 4.0 already.',
+      'If poking earned study XP, you\'d have maxed out the meter already.',
       'Degauss coil twitching! My eyebrows just did a backflip.',
       'Yes, I am aware I look cooler than an owl.',
       'Tap tap. Still tracking {dueCards} queued cards for you.',
@@ -1724,7 +1675,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Raindrops pattering outside while you knock out flashcards.',
     ],
     window_stars: [
-      'Window switched to clear starry night over Isa Town.',
+      'Window switched to clear starry night over campus.',
       'Crescent moon & constellations twinkling through the glass.',
       'Clear night sky unlocked. Quiet studio vibes.',
       'Look at those stars. Clean skies, clean Study Hub queue.',
@@ -1739,7 +1690,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Sticky note: Use Spacebar in Study Hub to reveal, 1 to 4 to rate.',
       'Sticky note: Link an exam in Tasks to unlock smart FSRS exam pacing.',
       `Sticky note: ${root.PolyKitPlatform?.formatShortcut ? root.PolyKitPlatform.formatShortcut('Mod+K') : 'Ctrl+K'} opens Spotlight search across offline course slides!`,
-      'Sticky note: Check your absence limit before skipping!',
+      'Sticky note: Drop a quick task in Today before it slips your mind.',
       'Sticky note: Click diagrams in Drag-onto-Image questions to zoom in.',
       `Sticky note: You can ${root.PolyKitPlatform?.isMac?.() ? '⌘' : 'Ctrl'}+Click decks or hit Select to merge them.`,
       'Sticky note: Export decks as .polydeck bundles to share with classmates.',
@@ -1769,8 +1720,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Studio kettle humming at peak temperature. Artisan Brew active!',
     ],
     window_shooting_stars: [
-      'Look out the window: shooting stars crossing clear Isa Town night skies!',
-      'Meteor trails across the evening glass! Make a GPA wish.',
+      'Look out the window: shooting stars crossing clear night skies!',
+      'Meteor trails across the evening glass! Make a wish for finals week.',
       'Bonus night window active: quiet shooting stars overhead.',
     ],
     window_skyline_lights: [
@@ -2395,31 +2346,31 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ROOM SOON</text>
       `;
     }
-    if (face === 'attendance_critical') {
+    if (face === 'addon_alert') {
       return `
         <rect x="136" y="92" width="5" height="14" rx="2" fill="#DF6449" />
         <circle cx="138.5" cy="111" r="2.6" fill="#DF6449" />
         <rect x="172" y="92" width="5" height="14" rx="2" fill="#DF6449" />
         <circle cx="174.5" cy="111" r="2.6" fill="#DF6449" />
         <path d="M146 124 Q157 118 168 124" fill="none" stroke="#FF9B6A" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">25% CAP!</text>
+        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALERT!</text>
       `;
     }
-    if (face === 'attendance_perfect') {
+    if (face === 'addon_ok') {
       return `
         <path d="M131 102 L137 108 L147 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M167 102 L173 108 L183 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">100% ATT</text>
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALL CLEAR</text>
       `;
     }
-    if (face === 'gpa_honor') {
+    if (face === 'addon_milestone' || face === 'addon_honor') {
       return `
         <polygon points="157,80 176,86 157,92 138,86" fill="#58B2BA" />
         <path d="M131 105 Q139 98 147 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
         <path d="M167 105 Q175 98 183 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
         <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DEAN LIST</text>
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">MILESTONE</text>
       `;
     }
     if (face === 'caffeine_wired') {
@@ -2507,13 +2458,13 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.5" font-weight="700">&lt;24H ALERT</text>
       `;
     }
-    if (face === 'attendance_warn') {
+    if (face === 'addon_warn') {
       return `
         <path d="M128 94 L147 97" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
         <rect x="132" y="100" width="12" height="12" rx="3" fill="#FFBE55" />
         <rect x="169" y="98" width="12" height="14" rx="3" fill="#FFBE55" />
         <line x1="147" y1="122" x2="168" y2="120" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#E5A93B" font-family="var(--font-mono)" font-size="8.5" font-weight="700">ATT CAP WATCH</text>
+        <text x="115" y="137" fill="#E5A93B" font-family="var(--font-mono)" font-size="8.5" font-weight="700">HEADS UP</text>
       `;
     }
     if (face === 'exam_coffee') {

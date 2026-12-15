@@ -165,10 +165,15 @@ api.moodleHub.show(&#39;files&#39;);  // opens Moodle Hub on your tab</code></pr
         <h2>Cards on Today</h2>
         <p>Today cards use the same registry as PolyKit&#39;s own, so they can be added, moved, resized and removed in <strong>Customize</strong> like any other. See the example in <a href="addon-app-api.html" class="pk-doc-link">App API</a>. With <code>autoAdd</code>, the card is placed on Today the first time your addon runs. <code>autoAdd: { x, y, shareWith: &#39;quick-tasks&#39; }</code> slides your card into the top of that card&#39;s space, wherever the person put it. <code>category</code> and <code>preview</code> pick the card&#39;s shelf group and the little picture on its shelf tile.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.register({
   id: &#39;myuni-exams&#39;, title: &#39;Exams&#39;, defaultSize: { w: 4, h: 6 },
-  category: &#39;schedule&#39;,                       // schedule, tasks, moodle, study, tools or kip
-  preview: [[8, 12, 70, 6, 1], [8, 28, 50, 6, 0]], // boxes: x, y, w, h (percent), accent 0 or 1
+  category: &#39;schedule&#39;,                       // overview, schedule, coursework, focus or tools
+  preview: [[8, 12, 70, 6, 1], [8, 28, 50, 6, 0]], // boxes: x, y, w, h on a 96 x 52 canvas, accent 0 or 1
   html: &#39;&lt;div class=&quot;card&quot; id=&quot;myuni-exams&quot;&gt;&lt;/div&gt;&#39;,
-}, { autoAdd: { x: 8, y: 5, shareWith: &#39;quick-tasks&#39; } });</code></pre></figure><p>Smaller places on Today are yours too. A figure in the <strong>Stat Cards</strong> row shows next to PolyKit&#39;s own, or takes the place of one (<code>classes</code>, <code>due-48h</code> or <code>due-week</code>). A button on <strong>Up Next</strong> shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.addStat({
+}, { autoAdd: { x: 8, y: 5, shareWith: &#39;quick-tasks&#39; } });
+
+// Expose a read-only data scope to AI widgets (personal by default, requires user approval):
+api.widgets.registerScope({
+  name: &#39;exams&#39;, label: &#39;Upcoming Exams&#39;, read: () =&gt; myExams,
+});</code></pre></figure><p>Smaller places on Today are yours too. A figure in the <strong>Stat Cards</strong> row shows next to PolyKit&#39;s own, or takes the place of one (<code>classes</code>, <code>due-48h</code> or <code>due-week</code>). A button on <strong>Up Next</strong> shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.addStat({
   id: &#39;credits&#39;, label: &#39;Classes / Credits&#39;, replaces: &#39;classes&#39;,
   value: ({ schedule }) =&gt; schedule ? `${schedule.courses.length} / ${schedule.totalCredit}cr` : &#39;&#39;,
 });
@@ -187,7 +192,7 @@ const shown = api.notify(&#39;Fee due tomorrow&#39;, &#39;Spring tuition: pay by
   category: &#39;fees&#39;,
   once: `fees:${invoice.id}`,
 });
-// shown is false when the switch (or PolyKit&#39;s own Desktop alerts) is off, or the key was used.</code></pre></figure><p>A <code>category</code> that isn&#39;t in addon.json throws, so a typo can&#39;t slip past the person&#39;s switch. Without a category, <code>api.notify</code> just shows the alert.</p>
+// shown is false when the switch (or PolyKit&#39;s own Desktop alerts) is off, or the key was used.</code></pre></figure><p>A <code>category</code> that isn&#39;t in addon.json throws, so a typo can&#39;t slip past the person&#39;s switch. Every addon notification—with or without a category—obeys PolyKit&#39;s master <strong>Desktop alerts</strong> switch.</p>
       </section>
       
         <section class="pk-doc-related" aria-label="Related pages">
@@ -214,7 +219,7 @@ const shown = api.notify(&#39;Fee due tomorrow&#39;, &#39;Spring tuition: pay by
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -222,7 +227,7 @@ const shown = api.notify(&#39;Fee due tomorrow&#39;, &#39;Spring tuition: pay by
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is not made by or connected to Moodle. Moodle is a registered trademark of Moodle Pty Ltd.</p>
-      <p>Version 3.0.2</p>
+      <p>Version 3.0.3</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>

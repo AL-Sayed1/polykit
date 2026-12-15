@@ -145,7 +145,7 @@
       return snap.attendance || { error: &#39;Not synced yet. Open PolyKit and sync.&#39; };
     },
   });
-};</code></pre></figure><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Option</th><th>What it is</th></tr></thead><tbody><tr><td><code>server</code></td><td>The MCP server. <code>registerTool</code> is the easy way to add a tool to it.</td></tr><tr><td><code>z</code></td><td>The zod library, for input fields.</td></tr><tr><td><code>ctx</code></td><td>PolyKit&#39;s tool context: <code>readCampusSnapshot()</code>, the Moodle client, the data folder.</td></tr><tr><td><code>addon</code></td><td><code>{ id, name }</code> of your addon.</td></tr><tr><td><code>annotations</code></td><td><code>READ_ONLY_ANNOTATIONS</code> and the other labels PolyKit&#39;s tools use.</td></tr></tbody></table></div><p>Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that throws while registering is skipped, and the rest of the server keeps working.</p>
+};</code></pre></figure><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Option</th><th>What it is</th></tr></thead><tbody><tr><td><code>server</code></td><td>The MCP server. <code>registerTool</code> is the easy way to add a tool to it.</td></tr><tr><td><code>z</code></td><td>The zod library, for input fields.</td></tr><tr><td><code>data</code></td><td><code>{ dir, readJson(file, fallback?) }</code>: reads JSON files from your addon&#39;s <code>api.dataDir</code> cleanly.</td></tr><tr><td><code>html</code></td><td><code>{ parse(html) }</code>: parses HTML with PolyKit&#39;s bundled cheerio, even in the stand-alone stdio MCP server.</td></tr><tr><td><code>tasks</code>, <code>study</code></td><td>Read-only helpers (<code>tasks.list()</code>, <code>study.decks()</code>, <code>study.deck(id)</code>).</td></tr><tr><td><code>ctx</code></td><td>Deprecated compatibility context (<code>readCampusSnapshot()</code>, the Moodle client, the data folder); prefer <code>data</code>, <code>html</code>, <code>tasks</code> and <code>study</code>.</td></tr><tr><td><code>addon</code></td><td><code>{ id, name }</code> of your addon.</td></tr><tr><td><code>annotations</code></td><td><code>READ_ONLY_ANNOTATIONS</code> and the other labels PolyKit&#39;s tools use.</td></tr></tbody></table></div><p>Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that throws while registering is skipped, and the rest of the server keeps working.</p>
       </section>
       <section class="pk-doc-sec" id="shape" data-sec="shape">
         <h2>The timetable shape</h2>
@@ -202,7 +202,7 @@
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -210,7 +210,7 @@
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is not made by or connected to Moodle. Moodle is a registered trademark of Moodle Pty Ltd.</p>
-      <p>Version 3.0.2</p>
+      <p>Version 3.0.3</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>

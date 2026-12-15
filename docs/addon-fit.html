@@ -141,7 +141,7 @@
       &quot;keys&quot;: { &quot;win&quot;: &quot;Alt+Shift+R&quot;, &quot;mac&quot;: &quot;Mod+Alt+R&quot; } }
   ]
 }</code></pre></figure><p>A shortcut with <code>view</code> opens that page. It is listed with the built-in page shortcuts under <strong>Navigation</strong>, after the one <code>after</code> names (or after the last of them), and the page&#39;s sidebar button and View menu item show its keys. Other shortcuts are grouped under your addon&#39;s name; run your own code when their keys are pressed:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.shortcuts.on(&#39;refresh&#39;, () =&gt; api.invoke(&#39;attendance:refresh&#39;));
-api.shortcuts.label(&#39;refresh&#39;);   // the keys as this person sees them, or &#39;Not set&#39;</code></pre></figure><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Situation</th><th>What happens</th></tr></thead><tbody><tr><td>Your default keys are free</td><td>They are used.</td></tr><tr><td>Another action already has them</td><td>Your shortcut starts with no keys and a note in Settings → Addons names the action that has them. The person can pick other keys.</td></tr><tr><td>The person rebinds yours</td><td>Their choice is kept, even while the addon is off.</td></tr><tr><td>You want a built-in action&#39;s keys</td><td>Move that action with <code>shortcutDefaults</code>, for example <code>{ &quot;view.moodle&quot;: &quot;Mod+5&quot; }</code>. Only app shortcuts can be moved, only their default changes, and a person&#39;s own choice still wins.</td></tr></tbody></table></div><p>Up to 30 shortcuts. Names are lower-case letters, digits and dashes. Keys use the same format as Settings, where <code>Mod</code> is each platform&#39;s main modifier key.</p>
+api.shortcuts.label(&#39;refresh&#39;);   // the keys as this person sees them, or &#39;Not set&#39;</code></pre></figure><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Situation</th><th>What happens</th></tr></thead><tbody><tr><td>Your default keys are free</td><td>They are used.</td></tr><tr><td>Another action already has them</td><td>Your shortcut starts with no keys and a note in Settings → Addons names the action that has them. The person can pick other keys.</td></tr><tr><td>The person rebinds yours</td><td>Their choice is kept, even while the addon is off.</td></tr></tbody></table></div><p>Up to 30 shortcuts. Names are lower-case letters, digits and dashes. Keys use the same format as Settings, where <code>Mod</code> is each platform&#39;s main modifier key.</p>
       </section>
       <section class="pk-doc-sec" id="settings" data-sec="settings">
         <h2>Settings and themes</h2>
@@ -151,7 +151,7 @@ api.shortcuts.label(&#39;refresh&#39;);   // the keys as this person sees them, 
   description: &#39;Adds the room to exams on the Calendar.&#39;,
   html: &#39;&lt;input type=&quot;checkbox&quot; class=&quot;toggle-switch&quot; id=&quot;myuni-rooms&quot; aria-label=&quot;Show exam rooms&quot; /&gt;&#39;,
 });
-row.querySelector(&#39;#myuni-rooms&#39;).addEventListener(&#39;change&#39;, (e) =&gt; api.invoke(&#39;settings:rooms&#39;, e.target.checked));</code></pre></figure><p>Sections are <code>accounts</code>, <code>calendar</code>, <code>appearance</code>, <code>general</code>, <code>notifications</code>, <code>study</code>, <code>data</code> and <code>addons</code>. For a bigger block, <code>api.settings.addSection({ title, html, section })</code> adds a whole card.</p><p>A theme becomes a card in Settings → <strong>Appearance</strong>. It reaches every PolyKit window, the desktop Kip included. When your addon is removed, people who used it go back to PolyKit&#39;s own theme.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const themeId = api.themes.register({
+row.querySelector(&#39;#myuni-rooms&#39;).addEventListener(&#39;change&#39;, (e) =&gt; api.invoke(&#39;settings:rooms&#39;, e.target.checked));</code></pre></figure><p>Sections are <code>accounts</code>, <code>calendar</code>, <code>appearance</code>, <code>general</code>, <code>notifications</code>, <code>study</code>, <code>data</code>, <code>about</code> and <code>addons</code>. For a bigger block, <code>api.settings.addSection({ title, html, section, position })</code> adds a whole card (<code>position: &#39;start&#39;</code> puts it first), and <code>api.settings.onShow(fn)</code> runs whenever Settings opens.</p><p>A theme becomes a card in Settings → <strong>Appearance</strong>. It reaches every PolyKit window, the desktop Kip included. When your addon is removed, people who used it go back to PolyKit&#39;s own theme.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const themeId = api.themes.register({
   id: &#39;harbour&#39;,
   label: &#39;Harbour&#39;,
   base: &#39;dark&#39;,
@@ -255,7 +255,7 @@ api.help.addSections(&#39;tasks&#39;, [{ id: &#39;myuni-export&#39;, title: &#39
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -263,7 +263,7 @@ api.help.addSections(&#39;tasks&#39;, [{ id: &#39;myuni-export&#39;, title: &#39
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is not made by or connected to Moodle. Moodle is a registered trademark of Moodle Pty Ltd.</p>
-      <p>Version 3.0.2</p>
+      <p>Version 3.0.3</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>
