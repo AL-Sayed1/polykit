@@ -185,7 +185,12 @@
       ctl = made;
     };
     let picks = 0;
-    tabs.forEach((t, i) => t.addEventListener('click', () => { auto = false; select(i); }));
+    // Pick on press, so a demo that finishes loading mid-click can't move the tab out from under the pointer.
+    const pick = (i) => { auto = false; if (current !== i || !picks) select(i); };
+    tabs.forEach((t, i) => {
+      t.addEventListener('pointerdown', (e) => { if (e.button === 0) pick(i); });
+      t.addEventListener('click', () => pick(i));
+    });
     tour.addEventListener('keydown', (e) => {
       if (!e.target.matches('[role="tab"]')) return;
       const k = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
