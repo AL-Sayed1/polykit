@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>What&#39;s new in PolyKit</title>
-  <meta name="description" content="Every change in PolyKit 3.0.3 and the releases before it." />
+  <meta name="description" content="Every change in PolyKit 3.0.4 and the releases before it." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,7 +14,7 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/whats-new.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="What&#39;s new in PolyKit" />
-  <meta property="og:description" content="Every change in PolyKit 3.0.3 and the releases before it." />
+  <meta property="og:description" content="Every change in PolyKit 3.0.4 and the releases before it." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -52,19 +52,40 @@
   <section class="news-head">
     <div class="wrap">
       <h1 class="h-display">Every change, release by release</h1>
-      <p class="lead">PolyKit 3.0.3 is the latest version. Here is what each release brought, newest first.</p>
+      <p class="lead">PolyKit 3.0.4 is the latest version. Here is what each release brought, newest first.</p>
       <div class="hero-actions">
-        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 3.0.3</a>
+        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 3.0.4</a>
         <a class="btn-pill" href="https://github.com/AL-Sayed1/polykit/releases/latest">Every release on GitHub</a>
       </div>
     </div>
   </section>
   <div class="wrap news-list">
-      <article class="release is-latest" id="v3.0.3">
+      <article class="release is-latest" id="v3.0.4">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 3.0.4</h2>
+          <time datetime="2026-12-15T15:57:11Z">15 December 2026</time>
+          <span class="release-badge">Latest</span>
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.4">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">Smarter Moodle onboarding, richer course grades, annotated assignment feedback downloads, and release-locked docs.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>What&#39;s New</h3>
+              <ul><li><strong>Automatic Moodle Subpath Discovery:</strong> If your school hosts Moodle under a subpath or redirect (such as <code>/moodle</code> or <code>/lms</code>), signing in with your root domain now follows redirects, discovers the real Moodle endpoint automatically, and detects browser-based SSO sites cleanly.</li><li><strong>Richer Grades &amp; Feedback View:</strong> Course grade breakdowns now show item weights, letter grades, score ranges, class averages, category rows, and instructor feedback notes whenever Moodle provides them.</li><li><strong>Annotated Feedback PDFs &amp; Deadline Extensions:</strong> Graded assignments now surface <code>editpdf</code> annotated feedback PDFs and attached instructor feedback files directly for one-click download, and personal deadline extensions (<code>extensionduedate</code>) update your due date badge and clear false overdue warnings.</li><li><strong>Dynamic User-Agent:</strong> Moodle and calendar network requests now report PolyKit&#39;s current version automatically instead of stale <code>2.x</code> strings.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Under the Hood &amp; Docs Pipeline</h3>
+              <ul><li><strong>Single Source of Truth:</strong> Version bumps, MCP tool catalogs, question-type metadata, file associations, and Help docs tokens now derive from canonical shared modules with automated drift checks in CI (<code>docs:sync -- --check --check-site</code>).</li><li><strong>Release-Locked Public Website:</strong> Website builds and Help docs in <code>site/</code> are now generated strictly from the latest published release tag rather than unreleased commits.</li></ul>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v3.0.3">
         <aside class="release-meta">
           <h2 class="release-version"><span>PolyKit</span> 3.0.3</h2>
           <time datetime="2026-12-15T11:54:35Z">15 December 2026</time>
-          <span class="release-badge">Latest</span>
+          
           <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.3">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </aside>
         <div class="release-body">
@@ -235,7 +256,7 @@
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.3/PolyKit-3.0.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.4/PolyKit-3.0.4-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.4/PolyKit-3.0.4-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.4/PolyKit-3.0.4-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="docs/">Docs</a><a href="docs/setup.html">Set up your accounts</a><a href="docs/addon-guide.html">Build an addon</a><a href="whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -243,7 +264,7 @@
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is not made by or connected to Moodle. Moodle is a registered trademark of Moodle Pty Ltd.</p>
-      <p>Version 3.0.3</p>
+      <p>Version 3.0.4</p>
     </div>
   </footer>
   <script src="assets/site.js" defer></script>

@@ -324,15 +324,17 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       title: 'Today',
       accelerator: 'CmdOrCtrl+1',
       workspaceTab: true,
+      docPage: 'today-board',
       spotlight: [{ label: 'Today (Dashboard)' }],
     },
-    { id: 'tasks', title: 'Tasks', accelerator: 'CmdOrCtrl+2', workspaceTab: true, spotlight: [{ label: 'Tasks' }] },
-    { id: 'calendar', title: 'Calendar', accelerator: 'CmdOrCtrl+3', workspaceTab: true, spotlight: [{ label: 'Calendar' }] },
+    { id: 'tasks', title: 'Tasks', accelerator: 'CmdOrCtrl+2', workspaceTab: true, docPage: 'tasks', spotlight: [{ label: 'Tasks' }] },
+    { id: 'calendar', title: 'Calendar', accelerator: 'CmdOrCtrl+3', workspaceTab: true, docPage: 'calendar', spotlight: [{ label: 'Calendar' }] },
     {
       id: 'moodle',
       title: 'Moodle Hub',
       accelerator: 'CmdOrCtrl+4',
       workspaceTab: true,
+      docPage: 'moodle-courses',
       // Moodle lives outside #workspace-scroll (its own full-height container).
       standalone: true,
       spotlight: [
@@ -347,6 +349,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       title: 'Study Hub',
       accelerator: 'CmdOrCtrl+5',
       workspaceTab: true,
+      docPage: 'study-hub',
       spotlight: [{ label: 'Study Hub & Question Banks' }],
     },
     {
@@ -354,6 +357,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       title: 'AI Integration & MCP',
       accelerator: 'CmdOrCtrl+6',
       workspaceTab: true,
+      docPage: 'ai-mcp',
       spotlight: [{ label: 'AI Integration & MCP' }],
     },
     {
@@ -361,6 +365,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       title: 'Settings',
       accelerator: 'CmdOrCtrl+,',
       workspaceTab: false,
+      docPage: 'settings',
       spotlight: [{ label: 'Settings & Accounts' }],
     },
     {
@@ -368,6 +373,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       title: 'Help & Guide',
       accelerator: 'CmdOrCtrl+/',
       workspaceTab: false,
+      docPage: 'welcome',
       spotlight: [{ label: 'Help & Power Guide' }],
     },
   ].map((v) => Object.freeze(v)));
@@ -6046,7 +6052,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const tFill = $('.pk-sd-tpomo-fill');
     const tTime = $('.pk-sd-tpomo-time');
     const tGame = $('.pk-sd-tgame');
-    const banner = document.createElement('div');
     const playBtn = host.querySelector('.pk-sd-p-play');
     const back = $('.pk-sd-a-back');
     const modal = $('.pk-sd-a-modal');
@@ -6152,10 +6157,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       dial.style.setProperty('--glow', glow.toFixed(3));
       sparkle(dialSparks, M, t, P.done, L.dial.x, L.dial.y, 118);
 
-      // The break reward: the banner, the card's button and the top bar's Game button.
-      const b = t < P.banner ? 0 : Math.min(1.04, M.spring(t - P.banner, { stiffness: 200, damping: 15 }));
-      banner.style.opacity = M.clamp01(b * 1.4).toFixed(3);
-      banner.style.transform = `translateY(${((1 - b) * 18).toFixed(2)}px) scale(${(0.94 + 0.06 * b).toFixed(4)})`;
+      // The break reward: the card's button and the top bar's Game button.
       host.classList.toggle('has-game', t >= P.banner);
       const gs = t < P.banner + 120 ? 0 : Math.min(1.08, M.spring(t - P.banner - 120, { stiffness: 260, damping: 14 }));
       tGame.style.transform = `scale(${gs.toFixed(3)})`;
@@ -6971,8 +6973,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const QS = [
     { type: 'MCQ', prompt: 'Which OSI layer does a switch work at?', opts: ['Physical', 'Data link', 'Network', 'Transport'], pick: 1 },
     { type: 'True / False', prompt: 'A /26 subnet has 64 usable host addresses.', opts: ['True', 'False'], pick: 0 },
-    { type: 'MCQ', prompt: 'Which port does HTTPS use by default?', opts: ['21', '80', '443', '3389'], pick: 2 },
-    { type: 'MCQ', prompt: 'Which protocol gives a host its IP address automatically?', opts: ['DNS', 'DHCP', 'ARP', 'NAT'], pick: 1 },
+    { type: 'Short answer', prompt: 'Which protocol gives a host its IP address automatically?', typed: 'DHCP', pick: 0 },
+    { type: 'Numerical', prompt: 'How many usable host addresses does a /27 subnet have?', typed: '30', pick: 0 },
   ];
   const E = {
     picks: [950, 2650, 4350, 6050], nexts: [1650, 3350, 5050], submit: 6850, sheet: 6900, confirm: 7750,
@@ -6996,9 +6998,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           <span class="btn btn-xs">⚐ Flag</span>
         </div>
         <div class="study-prompt-text">${q.prompt}</div>
-        <div class="pk-sds-meta">Select one answer.</div>
+        <div class="pk-sds-meta">${q.typed ? (q.type === 'Numerical' ? 'Enter a number.' : 'Type your answer.') : 'Select one answer.'}</div>
         <div class="pk-sds-opts">
-          ${q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
+          ${q.typed ? '<span class="study-mcq-opt pk-sds-input" data-o="0"><span class="mono pk-sds-typed"></span><span class="pk-sds-caret"></span></span>' : q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
         </div>
       </div>`;
     const finalSec = elapsedAt(E.confirm);
@@ -7131,6 +7133,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           cls(o, 'is-selected', j === QS[i].pick && t >= E.picks[i]);
           cls(o, 'is-hot', j === QS[i].pick && t >= E.picks[i] - 260 && t < E.picks[i]);
         });
+        // Typed answers appear a key at a time after the click
+        if (QS[i].typed) txt(el.querySelector('.pk-sds-typed'), QS[i].typed.slice(0, Math.max(0, Math.floor((t - E.picks[i]) / 110) + 1)));
         const inAt = i === 0 ? null : E.nexts[i - 1] + 60;
         const outAt = i < E.nexts.length ? E.nexts[i] + 60 : null;
         let x = 0;
@@ -8509,7 +8513,12 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       ['IT6024', 'Cloud cost worksheet', 'Fri 12:00'],
       ['IT6030', 'Risk register draft', 'Sun 23:59'],
     ];
-    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks'];
+    const toolCount = pkRoot.PolyKitMcpCatalog?.MCP_TOOL_COUNT || 10;
+    const mcpPort = pkRoot.PolyKitProjectMeta?.DEFAULT_MCP_PORT || 7799;
+    const allTools = (pkRoot.PolyKitMcpCatalog?.MCP_TOOLS || []).map((t) => t.name);
+    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks']
+      .filter((name) => !allTools.length || allTools.includes(name));
+    const remainingTools = Math.max(0, toolCount - TOOLS.length);
 
     // The wire between the two windows (stage px), a cubic curve.
     const A = { x: 352, y: 50 };
@@ -8558,12 +8567,12 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       <div class="pk-sdp-pk">
         <div class="pk-sdp-pk-head"><img src="${PK_ASSETS}/icon.png" alt="" /><b>AI Integration &amp; MCP</b></div>
         <div class="pk-sdp-pk-row"><span>Local Bridge</span><i class="pk-sdp-switch"></i></div>
-        <div class="pk-sdp-pk-row"><span class="pill pill-submitted mono">Running · :7799</span></div>
+        <div class="pk-sdp-pk-row"><span class="pill pill-submitted mono">Running · :${mcpPort}</span></div>
         <div class="pk-sdp-pk-row is-stack"><small>Last client request</small><b class="pk-sdp-last"></b></div>
         <div class="pk-sdp-pk-tools">
           <small>Inspect Tools</small>
           ${TOOLS.map((name, i) => `<div class="pk-sdp-tool${i ? '' : ' is-target'}"><code>${esc(name)}</code></div>`).join('')}
-          <div class="pk-sdp-tool is-more"><span>and 5 more</span></div>
+          ${remainingTools ? `<div class="pk-sdp-tool is-more"><span>and ${remainingTools} more</span></div>` : ''}
         </div>
       </div>
       ${'<span class="pk-sdp-spark"></span>'.repeat(SPARKS)}
@@ -8616,7 +8625,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       const linked = t >= T.linked;
       memo(shown, 'linked', linked, (v) => {
         conn.classList.toggle('is-on', v);
-        connText.textContent = v ? '10 tools' : 'Connecting…';
+        connText.textContent = v ? `${toolCount} tools` : 'Connecting…';
         last.textContent = v ? 'Just now' : 'Never';
         last.classList.toggle('is-fresh', v);
       });
