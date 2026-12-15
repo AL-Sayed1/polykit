@@ -15,7 +15,7 @@ Everything an addon adds goes where a person would look for the built-in version
 | Settings | Rows inside PolyKit's own Settings sections, or cards | Only real sections |
 | A theme | Settings → **Appearance**, next to Light and Dark | Comes back to PolyKit's theme when the addon is gone |
 | Help pages | Next to the page you name, in search, with Show me buttons | Unique ids, working links |
-| Question types | The card editor, practice, Exam Mode, grading and quiz import | Names are `<addon id>:<name>` |
+| Question types | The card editor, practice, Exam Mode, grading, quiz import and MCP (`polykit_study_decks`) | Names are `<addon id>:<name>`; declared in `addon.json` `questionTypes` |
 | Moodle Hub tabs, Calendar layers, Task buttons, Today cards | See guide/addon-places.md | Their own ids, the same order and hiding rules |
 | How Moodle data is fetched | See guide/addon-moodle-data.md | One addon per kind of data |
 
@@ -133,7 +133,21 @@ Page and section ids must be new, so start them with your addon id. Show me ids 
 <a id="questions"></a>
 ## Question types
 
-A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, and import from Moodle quizzes. Cards keep your own fields in `card.data` (up to 512 KB as JSON).
+A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, import from Moodle quizzes, and PolyKit's MCP server (`polykit_study_decks` and `polykit_schema_guide`). Declare each type's `name`, `label`, `description`, `fields` schema (every variable in `card.data`) and an `example` under `questionTypes` in `addon.json` so AI assistants can create cards natively. Cards keep your fields in `card.data` (up to 512 KB as JSON).
+
+`addon.json`:
+
+```json
+"questionTypes": [{
+  "name": "map-pin",
+  "label": "Map pin",
+  "description": "Identify a location by name on a map.",
+  "fields": {
+    "place": { "type": "string", "required": true, "description": "Canonical place name." }
+  },
+  "example": { "prompt": "Which capital sits on the Thames?", "data": { "place": "London" } }
+}]
+```
 
 `app.js`:
 

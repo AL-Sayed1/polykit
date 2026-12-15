@@ -46,6 +46,8 @@ const CHECKS = {
   PK024: { severity: 'warning', title: 'api.on listens for an event the main module never emits', docs: 'references/api-main.md' },
   PK025: { severity: 'error', title: 'api.shortcuts.on names a shortcut addon.json does not list', docs: 'references/shortcuts.md' },
   PK026: { severity: 'warning', title: 'A shortcut without "view" that no script handles', docs: 'references/shortcuts.md' },
+  PK029: { severity: 'error', title: 'api.study.registerQuestionType names a question type addon.json does not declare', docs: 'references/manifest.md' },
+  PK033: { severity: 'warning', title: 'addon.json declares a question type that no app script registers', docs: 'references/manifest.md' },
   PK027: { severity: 'error', title: 'A Moodle client method that is PolyKit\'s own sign-in or storage', docs: 'references/moodle-client.md' },
   PK028: { severity: 'error', title: 'Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$)', docs: 'references/api-app.md' },
   PK030: { severity: 'warning', title: 'A shortcut\'s default keys are taken, so it will start without keys', docs: 'references/shortcuts.md' },
@@ -217,6 +219,7 @@ function checkManifest(r) {
     }
   }
   checkManifestShortcuts(r, m, at, bad);
+  checkManifestQuestionTypes(r, m, at, bad);
   if (!files.main && !files.mcp && !files.scripts.length && !files.styles.length && !Object.keys(files.windows).length) {
     r.add('PK006', { file, line: 1, column: 1, message: 'addon.json names no main, mcp, renderer or windows files, so the addon does nothing.', fix: 'Add at least one, for example "renderer": { "scripts": ["app/view.js"] }.' });
   }
@@ -491,18 +494,52 @@ function checkWindowScript(r, rel, ctx, src, code) {
   checkHtmlStrings(r, rel, src);
 }
 
-function idsPassedTo(src, code, chains, wanted) {
-  // { id: '...' } in the first argument of calls to `wanted`.
+function checkManifestQuestionTypes(r, m, at, bad) {
+  if (m.questionTypes === undefined) return;
+  if (!Array.isArray(m.questionTypes)) {
+    bad('questionTypes', 'questionTypes must be a list.', 'Example: "questionTypes": [{ "name": "piano", "label": "Piano", "description": "Play notes on MIDI piano.", "fields": { "notes": { "type": "array", "items": "string", "required": true, "description": "Target MIDI notes." } } }]');
+    return;
+  }
+  const names = new Set();
+  m.questionTypes.forEach((q, i) => {
+    const p = `questionTypes.${i}`;
+    if (!q || typeof q !== 'object' || Array.isArray(q)) { bad(p, `${p} must be an object.`, '{ "name": "piano", "label": "Piano", "description": "...", "fields": { ... } }'); return; }
+    if (!/^[a-z][a-z0-9-]{0,39}$/.test(String(q.name || ''))) bad(`${p}.name`, `${p}.name must be lower-case letters, digits and dashes.`, '"name": "piano"');
+    else if (names.has(q.name)) bad(`${p}.name`, `Question type "${q.name}" is listed twice in questionTypes.`, 'Give each question type its own name.');
+    names.add(q.name);
+    if (!String(q.label || '').trim()) bad(`${p}.label`, `${p}.label is required.`, '"label": "Piano Exercise"');
+    if (!String(q.description || '').trim()) bad(`${p}.description`, `${p}.description is required so MCP tells AI assistants how to use it.`, '"description": "Interactive chord or melody exercise."');
+    if (!q.fields || typeof q.fields !== 'object' || Array.isArray(q.fields) || !Object.keys(q.fields).length) {
+      bad(`${p}.fields`, `${p}.fields must declare at least 1 card.data field so AI assistants can generate valid cards.`, '"fields": { "notes": { "type": "array", "items": "string", "required": true, "description": "Expected notes" } }');
+      return;
+    }
+    for (const [fk, fv] of Object.entries(q.fields)) {
+      if (!Pkg.QUESTION_FIELD_NAME_RE.test(fk)) bad(`${p}.fields.${fk}`, `Field name "${fk}" must be snake_case.`, 'Use lower-case letters, digits and underscores.');
+      if (!fv || typeof fv !== 'object' || Array.isArray(fv)) { bad(`${p}.fields.${fk}`, `${p}.fields.${fk} must be an object.`, '{ "type": "string", "required": true, "description": "..." }'); continue; }
+      if (!Pkg.QUESTION_FIELD_TYPES.includes(fv.type)) bad(`${p}.fields.${fk}.type`, `Invalid field type ${JSON.stringify(fv.type)}.`, `One of: ${Pkg.QUESTION_FIELD_TYPES.join(', ')}.`);
+      if (!String(fv.description || '').trim()) bad(`${p}.fields.${fk}.description`, `${p}.fields.${fk}.description is required.`, '"description": "Explain what value to pass"');
+      if (fv.type === 'enum' && (!Array.isArray(fv.values) || !fv.values.length)) bad(`${p}.fields.${fk}.values`, `${p}.fields.${fk}.values must list allowed enum options.`, '"values": ["chord", "melody"]');
+    }
+    if (q.example !== undefined && q.example !== null) {
+      const dataIssues = Pkg.validateAddonCardData({ type: `${m.id || 'addon'}:${q.name}`, fields: q.fields }, q.example?.data);
+      if (dataIssues.length) bad(`${p}.example.data`, `Example data does not match declared fields: ${dataIssues[0].message}`, 'Update example.data or fields so they match.');
+    }
+  });
+}
+
+function idsPassedTo(src, code, chains, wanted, prop = 'id') {
+  // { <prop>: '...' } in the first argument of calls to `wanted`.
   const out = [];
+  const propRe = new RegExp(`\\b${prop}\\s*:`);
   for (const c of chains) {
     if (!wanted.includes(c.chain)) continue;
     const after = c.index + c.length;
     const seg = code.slice(after, after + 1500);
     const open = seg.match(/^\s*\(/);
     if (!open) continue;
-    const idx = seg.search(/\bid\s*:/);
+    const idx = seg.search(propRe);
     if (idx < 0) continue;
-    // Only accept an `id:` before the first closing of the first argument level (rough but effective).
+    // Only accept `<prop>:` before the first closing of the first argument level (rough but effective).
     const before = seg.slice(0, idx);
     if ((before.match(/\(/g) || []).length - (before.match(/\)/g) || []).length > 1) continue;
     const val = Src.stringAt(src, after + idx + seg.slice(idx).indexOf(':') + 1);
@@ -605,7 +642,7 @@ function check(dir) {
   if (man.files.main && fs.existsSync(path.join(r.dir, man.files.main))) collectNodeFiles(r, man.files.main, 'main', nodeFiles);
   if (man.files.mcp && fs.existsSync(path.join(r.dir, man.files.mcp))) collectNodeFiles(r, man.files.mcp, 'mcp', nodeFiles);
 
-  const handles = []; const emits = []; const invokes = []; const ons = []; const shortcutOns = [];
+  const handles = []; const emits = []; const invokes = []; const ons = []; const shortcutOns = []; const registeredQuestions = [];
   const seenIds = new Set();
   for (const [rel, ctx] of nodeFiles) {
     if (rel.endsWith('.json')) continue;
@@ -650,6 +687,9 @@ function check(dir) {
       for (const on of Src.stringCalls(src, code, chains, 'api.on')) ons.push({ ...on, rel, src });
       if (ctx === 'app') {
         for (const s of Src.stringCalls(src, code, chains, 'api.shortcuts.on')) shortcutOns.push({ ...s, rel, src });
+        for (const q of idsPassedTo(src, code, chains, ['api.study.registerQuestionType'], 'name')) {
+          registeredQuestions.push({ name: q.id, rel, src, index: q.index });
+        }
         checkIds(r, rel, src, code, chains, id, seenIds);
       }
     }
@@ -709,6 +749,30 @@ function check(dir) {
       if (!s.view && !handledShortcuts.has(s.name)) r.add('PK026', { file: 'addon.json', ...(man.pos(`shortcuts.${i}`) || {}), message: `The shortcut "${s.name}" has no "view" and no api.shortcuts.on('${s.name}', ...), so pressing it does nothing.`, fix: `Add "view": "<view id>" or call api.shortcuts.on('${s.name}', () => { ... }) in an app script.` });
     });
   }
+  const declaredQuestions = new Map((man.normalized?.questionTypes || []).map((q) => [q.name, q]));
+  for (const rq of registeredQuestions) {
+    if (!declaredQuestions.has(rq.name)) {
+      const sg = Catalog.suggest(rq.name, [...declaredQuestions.keys()]);
+      r.add('PK029', {
+        ...at(rq),
+        message: `api.study.registerQuestionType({ name: '${rq.name}' }) is not declared in addon.json "questionTypes", so PolyKit's MCP server cannot expose its card.data schema to AI assistants.`,
+        fix: sg.length
+          ? `Did you mean '${sg[0]}'? Or declare "${rq.name}" under "questionTypes" in addon.json with its label, description, fields, and example.`
+          : `Declare "${rq.name}" under "questionTypes" in addon.json with { name, label, description, fields: { ... }, example: { prompt, data } }.`,
+      });
+    }
+  }
+  const registeredQuestionNames = new Set(registeredQuestions.map((q) => q.name));
+  (man.normalized?.questionTypes || []).forEach((q, i) => {
+    if (!registeredQuestionNames.has(q.name)) {
+      r.add('PK033', {
+        file: 'addon.json',
+        ...(man.pos(`questionTypes.${i}`) || {}),
+        message: `addon.json declares questionTypes["${q.name}"], but no app script calls api.study.registerQuestionType({ name: "${q.name}" }).`,
+        fix: `Register "${q.name}" with api.study.registerQuestionType({ name: "${q.name}", ... }) in an app script, or remove it from addon.json.`,
+      });
+    }
+  });
 
   // Size and packing.
   const files = packFiles(r.dir);

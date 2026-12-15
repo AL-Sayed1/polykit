@@ -4,6 +4,7 @@
 // Moved verbatim from tools/study.js (Stage K1); CARD_TYPE_REFERENCE below is the single source for docs + errors.
 const { z } = require('zod');
 const { LANGUAGE_IDS, normalizeLanguageId } = require('../../shared/codeLanguages');
+const { validateAddonCardData } = require('../../services/addonPackage');
 
 // Custom-toolchain language ids configured in PolyKit Settings (read-only from MCP). tools/study.js installs a
 // provider that reads config.json; validation stays synchronous and never writes config.
@@ -46,7 +47,17 @@ const CARD_TYPE_REFERENCE = Object.freeze({
 });
 const CARD_TYPES = Object.freeze(Object.keys(CARD_TYPE_REFERENCE));
 
-function expectedForType(type) {
+function expectedForType(type, addonTypes = []) {
+  const addonQt = Array.isArray(addonTypes) ? addonTypes.find((q) => q.type === type) : null;
+  if (addonQt) {
+    const reqData = Object.entries(addonQt.fields || {}).filter(([, f]) => f.required).map(([k]) => `data.${k}`);
+    const optData = Object.entries(addonQt.fields || {}).filter(([, f]) => !f.required).map(([k]) => `data.${k}`);
+    return {
+      type: addonQt.type,
+      required: ['prompt', 'data', ...reqData],
+      optional: [...optData, 'answer_text', ...COMMON_OPTIONAL_FIELDS],
+    };
+  }
   const ref = CARD_TYPE_REFERENCE[type] || CARD_TYPE_REFERENCE.flashcard;
   return {
     type: CARD_TYPE_REFERENCE[type] ? type : 'flashcard',
@@ -55,12 +66,35 @@ function expectedForType(type) {
   };
 }
 
+function formatFieldTypeLabel(f) {
+  if (!f) return 'unknown';
+  if (f.type === 'enum' && Array.isArray(f.values)) return f.values.map((v) => JSON.stringify(v)).join('|');
+  if (f.type === 'array' && f.items) return `array<${f.items}>`;
+  return f.type;
+}
+
+function formatAddonTypeOneLiner(qt) {
+  const req = [];
+  const opt = [];
+  for (const [k, f] of Object.entries(qt.fields || {})) {
+    const label = `${k} (${formatFieldTypeLabel(f)})`;
+    if (f.required) req.push(label);
+    else opt.push(label);
+  }
+  const reqPart = req.length ? `prompt, data.{${req.join(', ')}}` : 'prompt, data';
+  const optPart = opt.length ? `; optional data.{${opt.join(', ')}}` : '';
+  return `"${qt.type}" (${qt.description}): required ${reqPart}${optPart}`;
+}
+
 // Compact one-line-per-type reference embedded in tool descriptions.
-function buildCardTypeReferenceText() {
+function buildCardTypeReferenceText(addonTypes = []) {
   const lines = CARD_TYPES.map((t) => {
     const e = expectedForType(t);
     return `"${t}": required ${e.required.join(', ')}${CARD_TYPE_REFERENCE[t].optional.length ? '; optional ' + CARD_TYPE_REFERENCE[t].optional.join(', ') : ''}`;
   });
+  for (const qt of Array.isArray(addonTypes) ? addonTypes : []) {
+    lines.push(formatAddonTypeOneLiner(qt));
+  }
   return lines.join('. ') + '.';
 }
 
@@ -104,10 +138,10 @@ const CARD_FIELD_TYPO_HINTS = {
   expected_output: 'expected (inside test_cases[i])',
 };
 
-function validateCardSemantics(card, ctx) {
+function validateCardSemantics(card, ctx, addonTypes = []) {
   const type = card.type || 'flashcard';
   const addIssue = (path, message) => {
-    const e = expectedForType(type);
+    const e = expectedForType(type, addonTypes);
     ctx.addIssue({
       code: z.ZodIssueCode.custom,
       path,
@@ -117,6 +151,17 @@ function validateCardSemantics(card, ctx) {
 
   if (!String(card.prompt || '').trim()) {
     addIssue(['prompt'], 'prompt must be a non-empty string.');
+  }
+
+  const addonQt = Array.isArray(addonTypes) ? addonTypes.find((q) => q.type === type) : null;
+  if (addonQt) {
+    for (const iss of validateAddonCardData(addonQt, card.data)) {
+      addIssue(iss.field ? ['data', iss.field] : ['data'], iss.message);
+    }
+    return;
+  }
+  if (card.data !== undefined) {
+    addIssue(['data'], `\`data\` is only allowed for installed addon question types, not "${type}".`);
   }
 
   if (type === 'flashcard') {
@@ -283,9 +328,10 @@ function validateCardSemantics(card, ctx) {
 }
 
 // Returns the human text plus a machine-readable payload: { path, problem, expected, did_you_mean } per issue.
-function describeCardZodIssues(err, rawCard) {
+function describeCardZodIssues(err, rawCard, addonTypes = []) {
   const rawType = rawCard && typeof rawCard === 'object' ? rawCard.type : undefined;
-  const expected = expectedForType(CARD_TYPE_REFERENCE[rawType] ? rawType : 'flashcard');
+  const isKnownAddon = Array.isArray(addonTypes) && addonTypes.some((q) => q.type === rawType);
+  const expected = expectedForType(CARD_TYPE_REFERENCE[rawType] || isKnownAddon ? rawType : 'flashcard', addonTypes);
   return (err?.issues || []).map((iss) => {
     const keys = iss.code === 'unrecognized_keys' && Array.isArray(iss.keys) ? iss.keys : [];
     const didYouMean = {};
@@ -302,9 +348,9 @@ function describeCardZodIssues(err, rawCard) {
   });
 }
 
-function formatStrictCardZodError(err, label = 'card', rawCard) {
+function formatStrictCardZodError(err, label = 'card', rawCard, addonTypes = []) {
   if (!err?.issues?.length) return err?.message || `Invalid ${label} payload.`;
-  const issues = describeCardZodIssues(err, rawCard);
+  const issues = describeCardZodIssues(err, rawCard, addonTypes);
   const details = issues.map((i) => {
     const at = i.path ? i.path + ': ' : '';
     const hints = Object.entries(i.did_you_mean).map(([k, v]) => '"' + k + '" -> use `' + v + '`');
@@ -313,45 +359,24 @@ function formatStrictCardZodError(err, label = 'card', rawCard) {
   return `Invalid ${label} payload: ${details.join(' | ')} || details: ${JSON.stringify(issues)}`;
 }
 
-const cardInputSchema = z
-  .object({
-    type: z
-      .enum([
-        'flashcard',
-        'mcq',
-        'truefalse',
-        'shortanswer',
-        'numerical',
-        'calculated',
-        'match',
-        'cloze',
-        'gapselect',
-        'ddwtos',
-        'ordering',
-        'ddimageortext',
-        'ddmarker',
-        'essay',
-        'coderunner',
-      ])
-      .optional()
-      .default('flashcard')
-      .describe(
-        'Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: ' +
-          '"flashcard" (prompt, answer_text); ' +
-          '"mcq" (prompt, options[2+], correct_indices[0-based], optional multi_select); ' +
-          '"truefalse" (prompt + answer_text:"True"|"False", or options:["True","False"]+correct_indices:[0|1]); ' +
-          '"shortanswer" (prompt, accepted_answers[] or answer_text, optional case_sensitive); ' +
-          '"numerical" (prompt, numeric_answer, optional tolerance, unit); ' +
-          '"calculated" (prompt, formula e.g. "{a} * {b}", variables:[{name,min,max,decimals?}], optional tolerance, unit); ' +
-          '"match" (prompt, pairs:[{prompt,match}][2+]); ' +
-          '"cloze" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); ' +
-          '"gapselect" / "ddwtos" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); ' +
-          '"ordering" (prompt, items[2+], optional grading_mode:"absolute"|"relative"); ' +
-          '"ddimageortext" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); ' +
-          '"ddmarker" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); ' +
-          '"essay" (prompt, optional answer_text rubric); ' +
-          '"coderunner" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:"function"|"program", time_limit_sec, memory_limit_mb, compare_mode:"trim"|"exact").'
-      ),
+const BUILTIN_CARD_TYPE_DESCRIPTION =
+  'Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: ' +
+  '"flashcard" (prompt, answer_text); ' +
+  '"mcq" (prompt, options[2+], correct_indices[0-based], optional multi_select); ' +
+  '"truefalse" (prompt + answer_text:"True"|"False", or options:["True","False"]+correct_indices:[0|1]); ' +
+  '"shortanswer" (prompt, accepted_answers[] or answer_text, optional case_sensitive); ' +
+  '"numerical" (prompt, numeric_answer, optional tolerance, unit); ' +
+  '"calculated" (prompt, formula e.g. "{a} * {b}", variables:[{name,min,max,decimals?}], optional tolerance, unit); ' +
+  '"match" (prompt, pairs:[{prompt,match}][2+]); ' +
+  '"cloze" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); ' +
+  '"gapselect" / "ddwtos" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); ' +
+  '"ordering" (prompt, items[2+], optional grading_mode:"absolute"|"relative"); ' +
+  '"ddimageortext" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); ' +
+  '"ddmarker" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); ' +
+  '"essay" (prompt, optional answer_text rubric); ' +
+  '"coderunner" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:"function"|"program", time_limit_sec, memory_limit_mb, compare_mode:"trim"|"exact").';
+
+const BASE_CARD_FIELDS = {
     prompt: z.string().describe('Required question prompt, scenario text, heading, or flashcard front text (for cloze/gapselect/ddwtos keep heading in prompt and put {{1}}, {{2}} text in `template`).'),
     prompt_html: z
       .string()
@@ -527,26 +552,55 @@ const cardInputSchema = z
     time_limit_sec: z.number().optional().describe('Optional for "coderunner": per-test wall-clock limit in seconds (1-20, default 5).'),
     memory_limit_mb: z.number().optional().describe('Optional for "coderunner": advisory memory limit in MB (stored; not enforced locally).'),
     compare_mode: z.enum(['trim', 'exact']).optional().describe('Optional for "coderunner": output comparison, "trim" (default, ignores trailing whitespace per line) or "exact".'),
+};
+
+const cardInputSchema = z
+  .object({
+    type: z.enum([...CARD_TYPES]).optional().default('flashcard').describe(BUILTIN_CARD_TYPE_DESCRIPTION),
+    ...BASE_CARD_FIELDS,
   })
   .strict()
-  .superRefine(validateCardSemantics);
+  .superRefine((card, ctx) => validateCardSemantics(card, ctx, []));
 
-function parseStrictCardsOrThrow(cards, actionLabel = 'cards') {
+function buildCardInputSchema(addonTypes = []) {
+  const list = Array.isArray(addonTypes) ? addonTypes.filter((q) => q && q.type) : [];
+  if (!list.length) return cardInputSchema;
+  const addonDesc = list.map(formatAddonTypeOneLiner).join('; ');
+  return z
+    .object({
+      type: z
+        .enum([...CARD_TYPES, ...list.map((q) => q.type)])
+        .optional()
+        .default('flashcard')
+        .describe(`${BUILTIN_CARD_TYPE_DESCRIPTION} Installed addon types: ${addonDesc}.`),
+      ...BASE_CARD_FIELDS,
+      data: z
+        .record(z.string(), z.unknown())
+        .optional()
+        .describe(`Required structured snake_case fields for installed addon question types (${list.map((q) => q.type).join(', ')}). Call polykit_schema_guide with topic "study_cards" for full field descriptions and examples.`),
+    })
+    .strict()
+    .superRefine((card, ctx) => validateCardSemantics(card, ctx, list));
+}
+
+function parseStrictCardsOrThrow(cards, actionLabel = 'cards', addonTypes = []) {
   const arr = Array.isArray(cards) ? cards : [];
+  const schema = buildCardInputSchema(addonTypes);
   return arr.map((c, idx) => {
     try {
-      return cardInputSchema.parse(c);
+      return schema.parse(c);
     } catch (err) {
-      throw new Error(formatStrictCardZodError(err, `${actionLabel}[${idx}]`, c));
+      throw new Error(formatStrictCardZodError(err, `${actionLabel}[${idx}]`, c, addonTypes));
     }
   });
 }
 
-function parseStrictSingleCardOrThrow(card, actionLabel = 'card') {
+function parseStrictSingleCardOrThrow(card, actionLabel = 'card', addonTypes = []) {
+  const schema = buildCardInputSchema(addonTypes);
   try {
-    return cardInputSchema.parse(card);
+    return schema.parse(card);
   } catch (err) {
-    throw new Error(formatStrictCardZodError(err, actionLabel, card));
+    throw new Error(formatStrictCardZodError(err, actionLabel, card, addonTypes));
   }
 }
 
@@ -554,9 +608,12 @@ module.exports = {
   CARD_TYPES,
   CARD_TYPE_REFERENCE,
   buildCardTypeReferenceText,
+  formatAddonTypeOneLiner,
+  formatFieldTypeLabel,
   expectedForType,
   CARD_FIELD_TYPO_HINTS,
   cardInputSchema,
+  buildCardInputSchema,
   validateCardSemantics,
   formatStrictCardZodError,
   parseStrictCardsOrThrow,

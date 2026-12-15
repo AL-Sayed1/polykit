@@ -496,6 +496,11 @@
                   "Up to {fact:addonMaxNotifications} kinds of alerts: `{ id, label, description?, default? }`. Each gets its own switch in Settings → Notifications. See [[addon-places]]."
                 ],
                 [
+                  "`questionTypes`",
+                  "No",
+                  "Study Hub question types & their `card.data` field schemas: `{ name, label, description, fields, example? }`. Automatically exposed to AI via PolyKit's MCP server. See [[addon-fit#questions]]."
+                ],
+                [
                   "`windows`",
                   "No",
                   "Scripts and styles for the desktop Kip (`kipPet`) and the Kip panel (`kipPanel`). See [[addon-windows]]."

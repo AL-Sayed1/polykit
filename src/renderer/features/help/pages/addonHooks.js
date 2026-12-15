@@ -74,8 +74,8 @@
                 ],
                 [
                   "Question types",
-                  "The card editor, practice, Exam Mode, grading and quiz import",
-                  "Names are `<addon id>:<name>`"
+                  "The card editor, practice, Exam Mode, grading, quiz import and MCP (`polykit_study_decks`)",
+                  "Names are `<addon id>:<name>`; declared in `addon.json` `questionTypes`"
                 ],
                 [
                   "Moodle Hub tabs, Calendar layers, Task buttons, Today cards",
@@ -244,7 +244,12 @@
           "blocks": [
             [
               "p",
-              "A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, and import from Moodle quizzes. Cards keep your own fields in `card.data` (up to 512 KB as JSON)."
+              "A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, import from Moodle quizzes, and PolyKit's MCP server (`polykit_study_decks` and `polykit_schema_guide`). Declare each type's `name`, `label`, `description`, `fields` schema (every variable in `card.data`) and an `example` under `questionTypes` in `addon.json` so AI assistants can create cards natively. Cards keep your fields in `card.data` (up to 512 KB as JSON)."
+            ],
+            [
+              "code",
+              "addon.json",
+              "\"questionTypes\": [{\n  \"name\": \"map-pin\",\n  \"label\": \"Map pin\",\n  \"description\": \"Identify a location by name on a map.\",\n  \"fields\": {\n    \"place\": { \"type\": \"string\", \"required\": true, \"description\": \"Canonical place name.\" }\n  },\n  \"example\": { \"prompt\": \"Which capital sits on the Thames?\", \"data\": { \"place\": \"London\" } }\n}]"
             ],
             [
               "code",

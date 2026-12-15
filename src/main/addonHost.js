@@ -1104,7 +1104,7 @@ function readDisabledIds(addonsDir) {
   }
 }
 
-function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = process.env } = {}) {
+function listActiveAddonManifests(userDataDir, { appVersion = '999.0.0', env = process.env } = {}) {
   if (String(env.POLYKIT_ADDONS || '').toLowerCase() === 'off') return [];
   const dir = path.join(userDataDir, 'addons');
   const out = [];
@@ -1113,9 +1113,10 @@ function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = proces
   for (const name of fs.readdirSync(dir).sort()) {
     if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
     try {
-      const manifest = normalizeManifest(readJson(path.join(dir, name, 'addon.json'), null));
-      if (manifest.id !== name || !manifest.mcp || !satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
-      out.push({ id: manifest.id, name: manifest.name, file: path.join(dir, name, ...manifest.mcp.split('/')) });
+      const root = path.join(dir, name);
+      const manifest = normalizeManifest(readJson(path.join(root, 'addon.json'), null));
+      if (manifest.id !== name || !satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
+      out.push({ manifest, root });
     } catch {
       // skip broken addons
     }
@@ -1123,15 +1124,34 @@ function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = proces
   for (const linked of readDevLinks(dir)) {
     try {
       const manifest = normalizeManifest(readJson(path.join(linked, 'addon.json'), null));
-      if (!manifest.mcp || !satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
-      const i = out.findIndex((m) => m.id === manifest.id);
+      if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
+      const i = out.findIndex((m) => m.manifest.id === manifest.id);
       if (i >= 0) out.splice(i, 1);
-      out.push({ id: manifest.id, name: manifest.name, file: path.join(linked, ...manifest.mcp.split('/')) });
+      out.push({ manifest, root: linked });
     } catch {
       // skip broken links
     }
   }
-  return out.filter((m) => !off.has(m.id));
+  return out.filter((m) => !off.has(m.manifest.id));
 }
 
-module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE, MOODLE_BLOCKED_PROPS };
+function listAddonMcpModules(userDataDir, opts = {}) {
+  return listActiveAddonManifests(userDataDir, opts)
+    .filter(({ manifest }) => Boolean(manifest.mcp))
+    .map(({ manifest, root }) => ({ id: manifest.id, name: manifest.name, file: path.join(root, ...manifest.mcp.split('/')) }));
+}
+
+function listAddonQuestionTypes(userDataDir, opts = {}) {
+  const out = [];
+  const seen = new Set();
+  for (const { manifest } of listActiveAddonManifests(userDataDir, opts)) {
+    for (const qt of manifest.questionTypes || []) {
+      if (seen.has(qt.type)) continue;
+      seen.add(qt.type);
+      out.push({ ...qt, addonId: manifest.id, addonName: manifest.name });
+    }
+  }
+  return out;
+}
+
+module.exports = { createAddonHost, listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE, MOODLE_BLOCKED_PROPS };

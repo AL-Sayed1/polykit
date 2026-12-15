@@ -7,10 +7,11 @@ const { DESTRUCTIVE_WRITE_ANNOTATIONS } = require('../annotations');
 const { VALID_TYPES, CORE_MOODLE_TYPE_COUNT } = require('../../shared/questionTypes');
 const { registerTool, describeActions } = require('../lib/actionTool');
 const {
-  cardInputSchema,
+  buildCardInputSchema,
   parseStrictCardsOrThrow,
   parseStrictSingleCardOrThrow,
   buildCardTypeReferenceText,
+  formatAddonTypeOneLiner,
   setCustomLanguageIdsProvider,
 } = require('../schemas/studyCards');
 
@@ -52,6 +53,11 @@ const fromAi = (card) => ({ ...card, source: { kind: 'ai_mcp' } });
 
 function register(server, ctx) {
   const { deps, stores } = ctx;
+  const addonTypes = Array.isArray(ctx.addonQuestionTypes) ? ctx.addonQuestionTypes : [];
+  const cardSchema = buildCardInputSchema(addonTypes);
+  const toolDescription = addonTypes.length
+    ? `${DESCRIPTION} Installed addon question types (pass their declared fields inside \`data\`): ${addonTypes.map(formatAddonTypeOneLiner).join('. ')}. Call polykit_schema_guide with topic "study_cards" for full field descriptions and examples.`
+    : DESCRIPTION;
   // Read-only: custom CodeRunner toolchain ids (Settings → Code Runner) are valid `language` values. MCP never
   // writes these settings and never runs code.
   setCustomLanguageIdsProvider(() => readCustomToolchainIds(deps.dataDir || path.dirname(stores.studyDeckStore().filePath)));
@@ -91,7 +97,7 @@ function register(server, ctx) {
       };
     }
     if (action === 'create') {
-      const cards = parseStrictCardsOrThrow(args.cards, 'cards').map(fromAi);
+      const cards = parseStrictCardsOrThrow(args.cards, 'cards', addonTypes).map(fromAi);
       const deck = store.createDeck({ title: args.title, courseCode: args.course_code || 'GENERAL', description: args.description || '', cards });
       notifyStudyChanged({ action: 'create_deck', deckId: deck.id });
       return { success: true, deck: { id: deck.id, title: deck.title, courseCode: deck.courseCode, cardCount: deck.cards.length } };
@@ -101,9 +107,9 @@ function register(server, ctx) {
       title: args.title,
       courseCode: args.course_code,
       description: args.description,
-      cards: action === 'add_cards' ? parseStrictCardsOrThrow(args.cards, 'cards').map(fromAi) : undefined,
+      cards: action === 'add_cards' ? parseStrictCardsOrThrow(args.cards, 'cards', addonTypes).map(fromAi) : undefined,
       cardId: args.card_id,
-      card: action === 'update_card' ? fromAi(parseStrictSingleCardOrThrow(args.card, 'card')) : undefined,
+      card: action === 'update_card' ? fromAi(parseStrictSingleCardOrThrow(args.card, 'card', addonTypes)) : undefined,
       cardIds: args.card_ids,
     });
     notifyStudyChanged({ action, deckId });
@@ -112,16 +118,16 @@ function register(server, ctx) {
 
   registerTool(server, {
     name: 'polykit_study_decks',
-    description: DESCRIPTION,
+    description: toolDescription,
     actions: ACTIONS,
     shape: {
       deck_id: z.string().max(80).optional().describe('Study deck id (`deck_...`).'),
       title: z.string().max(200).optional().describe('Deck title (create, rename).'),
       course_code: z.string().max(80).optional().describe('Course code (create, rename).'),
       description: z.string().max(2000).optional().describe('Short deck description (create, rename).'),
-      cards: z.array(cardInputSchema).min(1).optional().describe('Strictly validated cards (create, add_cards).'),
+      cards: z.array(cardSchema).min(1).optional().describe('Strictly validated cards (create, add_cards).'),
       card_id: z.string().max(80).optional().describe('Card to replace (update_card).'),
-      card: cardInputSchema.optional().describe('Complete replacement card (update_card).'),
+      card: cardSchema.optional().describe('Complete replacement card (update_card).'),
       card_ids: z.array(z.string().max(80)).min(1).optional().describe('Cards to remove (remove_cards).'),
       offset: z.number().int().min(0).optional().describe('First card to return (get).'),
       limit: z.number().int().min(1).max(100).optional().describe('Cards to return (get, default 50).'),

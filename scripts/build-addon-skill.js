@@ -544,6 +544,29 @@ function manifestSchema(b) {
           },
         },
       },
+      questionTypes: {
+        type: 'array',
+        maxItems: L.maxQuestionTypes,
+        description: 'Study Hub question types added by this addon (matching api.study.registerQuestionType). Declaring each type, its fields, and an example automatically exposes it natively to PolyKit\'s MCP server (polykit_study_decks & polykit_schema_guide).',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['name', 'label', 'description', 'fields'],
+          properties: {
+            name: { type: 'string', pattern: addonPkg.SHORTCUT_NAME_RE.source, description: 'Question type suffix passed to api.study.registerQuestionType({ name }).' },
+            label: { type: 'string', minLength: 1, maxLength: L.maxShortcutLabelLen, description: 'Shown in the Card Editor "Question Type" dropdown.' },
+            description: { type: 'string', minLength: 1, maxLength: L.maxQuestionDescLen, description: 'Tells AI tools when and how to generate this question type.' },
+            fields: {
+              type: 'object',
+              description: 'Map of snake_case card.data field names to { type, description, required?, items?, values? }.',
+            },
+            example: {
+              type: 'object',
+              description: 'Optional example { prompt, data, answer_text?, explanation? } shown in polykit_schema_guide and tested by pkaddon test.',
+            },
+          },
+        },
+      },
     },
   };
 }

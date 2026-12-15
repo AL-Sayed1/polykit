@@ -10,7 +10,7 @@ const { z } = require('zod');
 const { registerTool, describeActions } = require('./lib/actionTool');
 const annotations = require('./annotations');
 const { APP_VERSION: PACKAGE_VERSION } = require('../services/appVersion');
-const { listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile } = require('../main/addonHost');
+const { listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile } = require('../main/addonHost');
 
 const registeredToolNames = new WeakMap();
 
@@ -89,6 +89,18 @@ function registerAddonTools(server, ctx, deps, coreTools = new Map()) {
 
 function registerPolykitTools(server, deps = {}) {
   const ctx = buildToolContext(deps);
+  // Load declared addon question types from active/dev manifests so polykit_study_decks and
+  // polykit_schema_guide expose them identically in embedded HTTP and standalone stdio modes.
+  let addonQuestionTypes = [];
+  try {
+    if (typeof deps.addonQuestionTypes === 'function') addonQuestionTypes = deps.addonQuestionTypes() || [];
+    else if (deps.loadAddons !== false) {
+      addonQuestionTypes = listAddonQuestionTypes(ctx.dataDir || configStore.getUserDataDir(), { appVersion: PACKAGE_VERSION });
+    }
+  } catch {
+    addonQuestionTypes = [];
+  }
+  ctx.addonQuestionTypes = Array.isArray(addonQuestionTypes) ? addonQuestionTypes : [];
   // PolyKit's own tools are noted as they register, so addon tools can call them (opts.polykit).
   const coreTools = new Map();
   const register = server.registerTool;

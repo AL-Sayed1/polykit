@@ -22,7 +22,7 @@ const path = require('path');
 const vm = require('vm');
 const { createDocument, Event, CustomEvent } = require('./dom');
 const Catalog = require('./catalog');
-const { normalizeManifest } = require('./addonPackage');
+const { normalizeManifest, validateAddonCardData } = require('./addonPackage');
 const mockMoodle = require('./mockMoodle');
 const ClassSchedule = require('./shared/classSchedule');
 const AddonStorage = require('./shared/addonStorage');
@@ -1608,7 +1608,7 @@ async function loadAddon(dir, opts = {}) {
       });
       for (const fn of app.spotlight) await step('spotlight provider: search "a"', () => checkSpotlight(h, fn));
       if (app.hydrateHooks.length || app.syncHooks.length) await step('sync: run', () => h.runSync(true));
-      for (const [type, def] of app.questionTypes) await step(`question type ${type}: render`, () => checkQuestion(h, type, def));
+      for (const [type, def] of app.questionTypes) await step(`question type ${type}: render`, () => checkQuestion(h, type, def, manifest));
       for (const p of app.loginProviders) await step(`login method ${p.id}`, () => {
         if (p.signIn && typeof p.signIn !== 'function') throw new AddonApiError(`Login method "${p.id}": signIn must be a function`);
       });
@@ -1771,8 +1771,23 @@ function pokeQuestion(h, stage) {
   for (const b of stage.querySelectorAll('button, [role="button"]')) b.click();
 }
 
-function checkQuestion(h, type, def) {
-  const card = { id: 'card_test', type, prompt: 'Sample prompt', answerText: '', data: {} };
+function checkQuestion(h, type, def, manifest = null) {
+  const shortName = String(type).includes(':') ? String(type).split(':')[1] : String(type);
+  const declared = Array.isArray(manifest?.questionTypes)
+    ? manifest.questionTypes.find((q) => q && (q.name === shortName || q.type === type))
+    : null;
+  const ex = declared?.example;
+  if (ex && declared) {
+    const dataIssues = validateAddonCardData(declared, ex.data);
+    if (dataIssues.length) h.warn(`question ${type}`, `addon.json questionTypes["${shortName}"].example.data failed schema validation: ${dataIssues[0].message}`);
+  }
+  const card = {
+    id: 'card_test',
+    type,
+    prompt: ex?.prompt || 'Sample prompt',
+    answerText: ex?.answer_text || '',
+    data: ex?.data ? JSON.parse(JSON.stringify(ex.data)) : {},
+  };
   if (def.editor) {
     const doc = h.app.document;
     const host = doc.createElement('div');

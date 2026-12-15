@@ -31,5 +31,6 @@ Required: id, name, version.
 | `notifications[].label` | string, 1 to 60 characters, required | The switch's title. |
 | `notifications[].description` | string, up to 140 characters | One line under the title. |
 | `notifications[].default` | boolean | Whether the switch starts on (true unless you say false). |
+| `questionTypes` | array, up to 20 items | Study Hub question types added by this addon (matching api.study.registerQuestionType). Declaring each type, its fields, and an example automatically exposes it natively to PolyKit's MCP server (polykit_study_decks & polykit_schema_guide). |
 
 Paths are relative to the addon folder, use forward slashes, and never contain `..`. Built-in shortcut ids for `after`: builtins.json `shortcuts`.

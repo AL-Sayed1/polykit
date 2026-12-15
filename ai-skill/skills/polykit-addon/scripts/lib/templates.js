@@ -233,8 +233,22 @@ const PARTS = {
 `,
   },
   question: {
-    summary: 'A new Study Hub question type (api.study.registerQuestionType).',
-    app: `  // A question type. Cards of this type have type "{{ID}}:yesno". render draws practice, exam and review.
+    summary: 'A new Study Hub question type (api.study.registerQuestionType + manifest questionTypes for native MCP).',
+    manifest: (m) => {
+      m.questionTypes = [
+        ...(Array.isArray(m.questionTypes) ? m.questionTypes : []),
+        {
+          name: 'yesno',
+          label: 'Yes or no',
+          description: 'Binary Yes/No concept check card.',
+          fields: {
+            correct: { type: 'enum', values: ['yes', 'no'], required: true, description: 'Expected answer: "yes" or "no".' },
+          },
+          example: { prompt: 'Is HTTP a stateless protocol?', data: { correct: 'yes' } },
+        },
+      ];
+    },
+    app: `  // A question type. Cards of this type have type "{{ID}}:yesno" (declared in addon.json "questionTypes" so MCP exposes it natively). render draws practice, exam and review.
   api.study.registerQuestionType({
     name: 'yesno',
     label: 'Yes or no',

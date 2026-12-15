@@ -5,7 +5,7 @@ const { z } = require('zod');
 const widgetPackage = require('../../shared/widgetPackage');
 const { READ_ONLY_ANNOTATIONS } = require('../annotations');
 const { registerTool } = require('../lib/actionTool');
-const { buildCardTypeReferenceText } = require('../schemas/studyCards');
+const { buildCardTypeReferenceText, formatFieldTypeLabel } = require('../schemas/studyCards');
 
 const TOOL_NAMES = Object.freeze(['polykit_schema_guide']);
 
@@ -29,20 +29,43 @@ const GUIDES = {
     '- `![[Page Name]]` on its own line shows that page inside this one.',
     '- `#tag` or `#[[two words]]` tags a note; tags are shared with Study Hub decks. `@Notebook` or `@[[Two Words]]` ties a line to a notebook.',
   ],
-  study_cards: () => [
-    '# Study deck cards (polykit_study_decks)',
-    'Access: create freely, edit by id. `create` needs no existing id and returns `deck.id`; every other action needs that deck\'s `deck_id`. Decks cannot be listed or searched: ask the user to press Copy ID on the deck.',
-    'Keys are exact snake_case; unknown keys are rejected. All types accept prompt_html, prompt_image, prompt_image_alt and explanation.',
-    buildCardTypeReferenceText(),
-    '',
-    'Examples:',
-    '`{ "type": "flashcard", "prompt": "What is a CRN?", "answer_text": "Course Reference Number" }`',
-    '`{ "type": "mcq", "prompt": "Which are transport protocols?", "options": ["TCP", "HTTP", "UDP"], "correct_indices": [0, 2], "multi_select": true }`',
-    '`{ "type": "truefalse", "prompt": "TCP is reliable.", "answer_text": "True" }`',
-    '`{ "type": "cloze", "prompt": "HTTP methods", "template": "Use {{1}} to fetch and {{2}} to create.", "blanks": [{ "index": 1, "kind": "shortanswer", "answer": "GET" }, { "index": 2, "kind": "mcq", "answer": "POST", "options": ["POST", "DELETE"] }] }`',
-    '`{ "type": "gapselect", "prompt": "Layers", "template": "{{1}} routes packets.", "gaps": [{ "index": 1, "answer": "IP" }], "choices": [{ "text": "IP" }, { "text": "TCP" }] }`',
-    '`{ "type": "coderunner", "prompt": "Write add(a, b).", "language": "python3", "answer_preload": "def add(a, b):\\n    pass", "test_cases": [{ "code": "print(add(2, 3))", "expected": "5", "use_as_example": true }] }`',
-  ],
+  study_cards: (addonTypes = []) => {
+    const base = [
+      '# Study deck cards (polykit_study_decks)',
+      'Access: create freely, edit by id. `create` needs no existing id and returns `deck.id`; every other action needs that deck\'s `deck_id`. Decks cannot be listed or searched: ask the user to press Copy ID on the deck.',
+      'Keys are exact snake_case; unknown keys are rejected. All types accept prompt_html, prompt_image, prompt_image_alt and explanation.',
+      buildCardTypeReferenceText(addonTypes),
+      '',
+      'Examples:',
+      '`{ "type": "flashcard", "prompt": "What is a CRN?", "answer_text": "Course Reference Number" }`',
+      '`{ "type": "mcq", "prompt": "Which are transport protocols?", "options": ["TCP", "HTTP", "UDP"], "correct_indices": [0, 2], "multi_select": true }`',
+      '`{ "type": "truefalse", "prompt": "TCP is reliable.", "answer_text": "True" }`',
+      '`{ "type": "cloze", "prompt": "HTTP methods", "template": "Use {{1}} to fetch and {{2}} to create.", "blanks": [{ "index": 1, "kind": "shortanswer", "answer": "GET" }, { "index": 2, "kind": "mcq", "answer": "POST", "options": ["POST", "DELETE"] }] }`',
+      '`{ "type": "gapselect", "prompt": "Layers", "template": "{{1}} routes packets.", "gaps": [{ "index": 1, "answer": "IP" }], "choices": [{ "text": "IP" }, { "text": "TCP" }] }`',
+      '`{ "type": "coderunner", "prompt": "Write add(a, b).", "language": "python3", "answer_preload": "def add(a, b):\\n    pass", "test_cases": [{ "code": "print(add(2, 3))", "expected": "5", "use_as_example": true }] }`',
+    ];
+    const list = Array.isArray(addonTypes) ? addonTypes : [];
+    if (!list.length) return base;
+    base.push('', '## Installed addon question types', 'Pass custom variables inside `data` (snake_case, strictly checked):');
+    for (const qt of list) {
+      base.push('', `### \`${qt.type}\` — ${qt.label}`);
+      base.push(qt.description);
+      for (const [k, f] of Object.entries(qt.fields || {})) {
+        base.push(`- \`data.${k}\` (${formatFieldTypeLabel(f)}, ${f.required ? 'required' : 'optional'}): ${f.description}`);
+      }
+      if (qt.example) {
+        const ex = {
+          type: qt.type,
+          prompt: qt.example.prompt,
+          ...(qt.example.answer_text ? { answer_text: qt.example.answer_text } : {}),
+          data: qt.example.data,
+          ...(qt.example.explanation ? { explanation: qt.example.explanation } : {}),
+        };
+        base.push(`Example: \`${JSON.stringify(ex)}\``);
+      }
+    }
+    return base;
+  },
   widgets: () => [
     '# Today widgets (polykit_dashboard_widgets)',
     'One self-contained HTML document with inline CSS and JS, running in a locked sandbox. The user adds and approves it in PolyKit.',
@@ -53,14 +76,18 @@ const GUIDES = {
   ],
 };
 
-function register(server) {
+function register(server, ctx = {}) {
+  const addonTypes = Array.isArray(ctx?.addonQuestionTypes) ? ctx.addonQuestionTypes : [];
   registerTool(server, {
     name: 'polykit_schema_guide',
     description:
       'Reference for writing PolyKit content (read-only, no personal data). Input: `topic` (required): "polynotes" (note Markdown and card syntax, before polykit_notes_write), "study_cards" (question types with examples, before polykit_study_decks) or "widgets" (sandbox scopes, actions and bridge, before polykit_dashboard_widgets). Returns `{ topic, guide }` with Markdown text.',
     shape: { topic: z.enum(Object.keys(GUIDES)).describe('Which reference to return.') },
     annotations: READ_ONLY_ANNOTATIONS,
-    run: ({ topic }) => ({ topic, guide: GUIDES[topic]().join('\n') }),
+    run: ({ topic }) => ({
+      topic,
+      guide: (topic === 'study_cards' ? GUIDES.study_cards(addonTypes) : GUIDES[topic]()).join('\n'),
+    }),
   });
 }
 

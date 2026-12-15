@@ -33,6 +33,8 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK024 | warning | api.on listens for an event the main module never emits | references/api-main.md |
 | PK025 | error | api.shortcuts.on names a shortcut addon.json does not list | references/shortcuts.md |
 | PK026 | warning | A shortcut without "view" that no script handles | references/shortcuts.md |
+| PK029 | error | api.study.registerQuestionType names a question type addon.json does not declare | references/manifest.md |
+| PK033 | warning | addon.json declares a question type that no app script registers | references/manifest.md |
 | PK027 | error | A Moodle client method that is PolyKit's own sign-in or storage | references/moodle-client.md |
 | PK028 | error | Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$) | references/api-app.md |
 | PK030 | warning | A shortcut's default keys are taken, so it will start without keys | references/shortcuts.md |

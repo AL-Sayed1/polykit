@@ -22,6 +22,7 @@ Every field of addon.json, how a .pkaddon file is built, the limits PolyKit chec
 | `mcp` | No | A `.js` file that adds AI tools. See guide/addon-mcp.md. |
 | `shortcuts` | No | Up to 30 keyboard shortcuts: `{ name, label, description?, keys, view?, after? }`. See guide/addon-fit.md. |
 | `notifications` | No | Up to 10 kinds of alerts: `{ id, label, description?, default? }`. Each gets its own switch in Settings → Notifications. See guide/addon-places.md. |
+| `questionTypes` | No | Study Hub question types & their `card.data` field schemas: `{ name, label, description, fields, example? }`. Automatically exposed to AI via PolyKit's MCP server. See guide/addon-fit.md#questions. |
 | `windows` | No | Scripts and styles for the desktop Kip (`kipPet`) and the Kip panel (`kipPanel`). See guide/addon-windows.md. |
 
 Every path is relative to the addon folder and uses `/`. Paths may hold letters, digits, spaces, `.`, `_`, `-` and `/`, and never `..`. Every file the manifest names must be in the package.

@@ -56,9 +56,17 @@ const MANIFEST_LIMITS = Object.freeze({
   maxNotifications: 10,
   maxNotifyLabelLen: 60,
   maxNotifyDescLen: 140,
+  maxQuestionTypes: 20,
+  maxQuestionFields: 30,
+  maxQuestionDescLen: 240,
+  maxFieldDescLen: 200,
+  maxEnumValues: 50,
 });
-const KNOWN_FIELDS = Object.freeze(['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', '$schema']);
+const KNOWN_FIELDS = Object.freeze(['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', 'questionTypes', '$schema']);
 const SHORTCUT_FIELDS = Object.freeze(['name', 'label', 'description', 'keys', 'view', 'after']);
+const QUESTION_FIELD_TYPES = Object.freeze(['string', 'number', 'boolean', 'array', 'object', 'enum']);
+const QUESTION_ARRAY_ITEM_TYPES = Object.freeze(['string', 'number', 'boolean', 'object']);
+const QUESTION_FIELD_NAME_RE = /^[a-z][a-z0-9_]{0,39}$/;
 
 function fail(message) {
   const err = new Error(message);
@@ -161,6 +169,157 @@ function notificationList(raw) {
   });
 }
 
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function matchesItemType(val, itemType) {
+  if (itemType === 'string') return typeof val === 'string';
+  if (itemType === 'number') return typeof val === 'number' && Number.isFinite(val);
+  if (itemType === 'boolean') return typeof val === 'boolean';
+  if (itemType === 'object') return isPlainObject(val);
+  return true;
+}
+
+/**
+ * Validates `card.data` against a normalized `manifest.questionTypes[i]` definition.
+ * Returns `{ field, message }[]` (empty array when valid).
+ */
+function validateAddonCardData(qtDef, data) {
+  const issues = [];
+  if (!isPlainObject(data)) {
+    issues.push({ field: '', message: `"${qtDef?.type || 'addon'}" requires \`data\` to be an object.` });
+    return issues;
+  }
+  const fields = isPlainObject(qtDef?.fields) ? qtDef.fields : {};
+  const allowed = Object.keys(fields);
+  for (const k of Object.keys(data)) {
+    if (!Object.prototype.hasOwnProperty.call(fields, k)) {
+      issues.push({ field: k, message: `Unknown field "data.${k}". Allowed data fields: ${allowed.join(', ')}.` });
+    }
+  }
+  for (const [k, def] of Object.entries(fields)) {
+    const val = data[k];
+    if (val === undefined || val === null) {
+      if (def.required) issues.push({ field: k, message: `Missing required field "data.${k}" (${def.type}): ${def.description}` });
+      continue;
+    }
+    if (def.type === 'string') {
+      if (typeof val !== 'string' || (def.required && !val.trim())) {
+        issues.push({ field: k, message: `"data.${k}" must be a ${def.required ? 'non-empty ' : ''}string.` });
+      }
+    } else if (def.type === 'number') {
+      if (typeof val !== 'number' || !Number.isFinite(val)) {
+        issues.push({ field: k, message: `"data.${k}" must be a finite number.` });
+      }
+    } else if (def.type === 'boolean') {
+      if (typeof val !== 'boolean') {
+        issues.push({ field: k, message: `"data.${k}" must be a boolean.` });
+      }
+    } else if (def.type === 'object') {
+      if (!isPlainObject(val)) {
+        issues.push({ field: k, message: `"data.${k}" must be a JSON object.` });
+      }
+    } else if (def.type === 'array') {
+      if (!Array.isArray(val) || (def.required && val.length === 0)) {
+        issues.push({ field: k, message: `"data.${k}" must be a${def.required ? ' non-empty' : 'n'} array${def.items ? ` of ${def.items}s` : ''}.` });
+      } else if (def.items && val.some((el) => !matchesItemType(el, def.items))) {
+        issues.push({ field: k, message: `Every item in "data.${k}" must be of type ${def.items}.` });
+      }
+    } else if (def.type === 'enum') {
+      if (!Array.isArray(def.values) || !def.values.includes(val)) {
+        issues.push({ field: k, message: `"data.${k}" must be one of: ${(def.values || []).map((v) => JSON.stringify(v)).join(', ')}.` });
+      }
+    }
+  }
+  return issues;
+}
+
+/**
+ * manifest.questionTypes: [{ name, label, description, fields: { ... }, example? }] — declares Study Hub question
+ * types added by this addon so PolyKit's MCP server accepts and documents them natively.
+ */
+function questionTypeList(raw, addonId) {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) fail('manifest.questionTypes must be a list.');
+  if (raw.length > MANIFEST_LIMITS.maxQuestionTypes) fail(`manifest.questionTypes can list ${MANIFEST_LIMITS.maxQuestionTypes} question types at most.`);
+  const names = new Set();
+  return raw.map((q, i) => {
+    if (!isPlainObject(q)) fail(`manifest.questionTypes[${i}] must be an object.`);
+    const name = String(q.name || '');
+    if (!SHORTCUT_NAME_RE.test(name)) fail(`manifest.questionTypes[${i}].name must be lower-case letters, digits and dashes.`);
+    if (names.has(name)) fail(`manifest.questionTypes lists "${name}" twice.`);
+    names.add(name);
+    const label = String(q.label || '').trim();
+    if (!label || label.length > MANIFEST_LIMITS.maxShortcutLabelLen) fail(`manifest.questionTypes[${i}].label is required.`);
+    const description = String(q.description || '').trim();
+    if (!description || description.length > MANIFEST_LIMITS.maxQuestionDescLen) {
+      fail(`manifest.questionTypes[${i}].description is required (${MANIFEST_LIMITS.maxQuestionDescLen} characters at most).`);
+    }
+    if (!isPlainObject(q.fields) || !Object.keys(q.fields).length) {
+      fail(`manifest.questionTypes[${i}].fields must declare at least 1 field in card.data.`);
+    }
+    const fieldEntries = Object.entries(q.fields);
+    if (fieldEntries.length > MANIFEST_LIMITS.maxQuestionFields) {
+      fail(`manifest.questionTypes[${i}].fields can declare ${MANIFEST_LIMITS.maxQuestionFields} fields at most.`);
+    }
+    const fields = {};
+    for (const [fk, fv] of fieldEntries) {
+      if (!QUESTION_FIELD_NAME_RE.test(fk)) fail(`manifest.questionTypes[${i}].fields.${fk} must be snake_case (lower-case letters, digits, _).`);
+      if (!isPlainObject(fv)) fail(`manifest.questionTypes[${i}].fields.${fk} must be an object.`);
+      if (!QUESTION_FIELD_TYPES.includes(fv.type)) {
+        fail(`manifest.questionTypes[${i}].fields.${fk}.type must be one of ${QUESTION_FIELD_TYPES.join(', ')}.`);
+      }
+      const fdesc = String(fv.description || '').trim();
+      if (!fdesc || fdesc.length > MANIFEST_LIMITS.maxFieldDescLen) {
+        fail(`manifest.questionTypes[${i}].fields.${fk}.description is required (${MANIFEST_LIMITS.maxFieldDescLen} characters at most).`);
+      }
+      const normalizedField = {
+        type: fv.type,
+        required: Boolean(fv.required),
+        description: fdesc,
+      };
+      if (fv.type === 'array' && fv.items !== undefined) {
+        if (!QUESTION_ARRAY_ITEM_TYPES.includes(fv.items)) {
+          fail(`manifest.questionTypes[${i}].fields.${fk}.items must be one of ${QUESTION_ARRAY_ITEM_TYPES.join(', ')}.`);
+        }
+        normalizedField.items = fv.items;
+      } else if (fv.items !== undefined) {
+        fail(`manifest.questionTypes[${i}].fields.${fk}.items is only valid when type is "array".`);
+      }
+      if (fv.type === 'enum') {
+        if (!Array.isArray(fv.values) || !fv.values.length || fv.values.length > MANIFEST_LIMITS.maxEnumValues || fv.values.some((v) => typeof v !== 'string' && !(typeof v === 'number' && Number.isFinite(v)))) {
+          fail(`manifest.questionTypes[${i}].fields.${fk}.values must be a non-empty list of strings or numbers.`);
+        }
+        normalizedField.values = fv.values;
+      } else if (fv.values !== undefined) {
+        fail(`manifest.questionTypes[${i}].fields.${fk}.values is only valid when type is "enum".`);
+      }
+      fields[fk] = normalizedField;
+    }
+
+    const type = `${addonId}:${name}`;
+    let example = null;
+    if (q.example !== undefined && q.example !== null) {
+      if (!isPlainObject(q.example)) fail(`manifest.questionTypes[${i}].example must be an object.`);
+      const prompt = String(q.example.prompt || '').trim();
+      if (!prompt) fail(`manifest.questionTypes[${i}].example.prompt is required.`);
+      const dataIssues = validateAddonCardData({ type, fields }, q.example.data);
+      if (dataIssues.length) {
+        fail(`manifest.questionTypes[${i}].example.data is invalid: ${dataIssues[0].message}`);
+      }
+      example = {
+        prompt,
+        data: JSON.parse(JSON.stringify(q.example.data)),
+        ...(typeof q.example.answer_text === 'string' && q.example.answer_text ? { answer_text: q.example.answer_text } : {}),
+        ...(typeof q.example.explanation === 'string' && q.example.explanation ? { explanation: q.example.explanation } : {}),
+      };
+    }
+
+    return { name, type, label, description, fields, ...(example ? { example } : {}) };
+  });
+}
+
 /** Validates and normalizes an addon manifest (addon.json). Throws ADDON_INVALID with a readable message. */
 function normalizeManifest(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('The addon has no manifest.');
@@ -197,6 +356,7 @@ function normalizeManifest(raw) {
   }
   out.shortcuts = shortcutList(raw.shortcuts);
   out.notifications = notificationList(raw.notifications);
+  out.questionTypes = questionTypeList(raw.questionTypes, id);
   const windowFiles = (kind) => Object.values(out.windows).flatMap((w) => w[kind]);
   for (const rel of [out.main, out.mcp, ...out.renderer.scripts, ...windowFiles('scripts')]) {
     if (rel && !/\.(c?js)$/.test(rel)) fail(`${rel} must be a .js file.`);
@@ -314,6 +474,10 @@ module.exports = {
   MANIFEST_LIMITS,
   KNOWN_FIELDS,
   SHORTCUT_FIELDS,
+  QUESTION_FIELD_TYPES,
+  QUESTION_ARRAY_ITEM_TYPES,
+  QUESTION_FIELD_NAME_RE,
+  validateAddonCardData,
   normalizeManifest,
   parsePackage,
   buildPackage,
