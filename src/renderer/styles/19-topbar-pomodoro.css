@@ -3,16 +3,11 @@
    ========================================================================== */
 .toolbar-search-wrap,
 .toolbar-pomo-wrap,
-.toolbar-sync-wrap {
+.toolbar-sync-wrap,
+.toolbar-addon-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
-}
-
-.toolbar-pomo-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 0;
 }
 
 .btn-toolbar-icon,
@@ -202,7 +197,9 @@
 .toolbar-pomo-wrap:hover .toolbar-hover-card,
 .toolbar-pomo-wrap:focus-within .toolbar-hover-card,
 .toolbar-sync-wrap:hover .toolbar-hover-card,
-.toolbar-sync-wrap:focus-within .toolbar-hover-card {
+.toolbar-sync-wrap:focus-within .toolbar-hover-card,
+.toolbar-addon-wrap:hover .toolbar-hover-card,
+.toolbar-addon-wrap:focus-within .toolbar-hover-card {
   opacity: 1;
   transform: translateY(0);
 }
@@ -411,4 +408,66 @@
   background: transparent;
   border-color: currentColor;
   color: inherit;
+}
+
+/* Buttons addons add to the top bar (core/topbarButtons.js): the built-in buttons' size, an icon and a short text. */
+.btn-toolbar-addon {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: pk-topbar-button-in 200ms var(--ease-spring);
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.btn-toolbar-addon.is-icon-only {
+  width: 30px;
+  padding: 0;
+}
+.btn-toolbar-addon svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+.btn-toolbar-addon:hover {
+  background: var(--bg-elevated);
+  border-color: var(--accent);
+}
+.btn-toolbar-addon:active {
+  transform: scale(0.95);
+}
+.btn-toolbar-addon.tone-accent {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.btn-toolbar-addon.tone-green {
+  border-color: var(--break-action-border);
+  background: var(--break-action-bg);
+  color: var(--break-action-fg);
+}
+.btn-toolbar-addon.tone-green:hover {
+  background: var(--break-action-bg-hover);
+  border-color: var(--break-action-border-hover);
+}
+
+@keyframes pk-topbar-button-in {
+  from { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-toolbar-addon {
+    animation: none;
+  }
 }

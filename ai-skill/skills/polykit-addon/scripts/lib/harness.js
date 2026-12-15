@@ -693,6 +693,7 @@ function appWindow(h, opts) {
     stage: null, // the open stage: { def, element, full, closed }
     stages: [], // every stage opened
     breakActions: [],
+    topbarButtons: [], // api.topbar.addButton: { id, key, def, hidden, removed }
     pomodoroListeners: [],
     kipUnlocks: [],
     kipChoices: [],
@@ -891,9 +892,41 @@ function appWindow(h, opts) {
         const key = `${m.id}:${ownIds(def.id, 'Break action')}`;
         if (app.breakActions.some((a) => a.key === key)) throw new AddonApiError(`Pomodoro already has a break action called "${key}"`);
         if (String(def.label).length > 30) h.warn('api.pomodoro.addBreakAction', `Break action "${def.id}": the label is cut at 30 characters.`);
-        if (def.icon && !/^\s*<svg[\s>]/i.test(String(def.icon))) h.warn('api.pomodoro.addBreakAction', `Break action "${def.id}": icon must be svg markup; it is left out.`);
         app.breakActions.push({ ...def, key });
         return key;
+      },
+    },
+    topbar: {
+      addButton(def = {}) {
+        optionKeys(h, 'api.topbar.addButton', 'TopbarButtonDef', def);
+        if (typeof def.onClick !== 'function') throw new AddonApiError('topbar.addButton needs onClick()');
+        if (!String(def.label || '').trim()) throw new AddonApiError('topbar.addButton needs a label (what the button does, for its hover card and screen readers)');
+        const buttonId = ownIds(def.id, 'Topbar button');
+        const anchors = ['search', 'pomodoro', 'sync'];
+        const tones = ['neutral', 'accent', 'green'];
+        if (def.after !== undefined && !anchors.includes(def.after)) throw new AddonApiError(`topbar.addButton: after must be one of ${anchors.join(', ')}`);
+        if (def.tone !== undefined && !tones.includes(def.tone)) throw new AddonApiError(`topbar.addButton: tone must be one of ${tones.join(', ')}`);
+        if (def.icon !== undefined && !(typeof def.icon === 'string' && /^\s*<svg[\s>]/i.test(def.icon) && def.icon.length <= 4000)) throw new AddonApiError('topbar.addButton: icon must be svg markup (up to 4000 characters)');
+        if (typeof def.shortcut === 'string' && !(m.shortcuts || []).some((x) => x && x.name === def.shortcut)) {
+          throw new AddonApiError(`topbar.addButton: "${def.shortcut}" is not one of this addon's shortcuts in addon.json`);
+        }
+        const key = `${m.id}:${buttonId}`;
+        if (app.topbarButtons.some((b) => b.key === key && !b.removed)) throw new AddonApiError(`The top bar already has a button called "${key}"`);
+        if (String(def.label).length > 40) h.warn('api.topbar.addButton', `Topbar button "${buttonId}": the label is cut at 40 characters.`);
+        if (def.text !== undefined && String(def.text).trim().length > 12) h.warn('api.topbar.addButton', `Topbar button "${buttonId}": text is cut at 12 characters; keep it to a word.`);
+        if (!def.icon && !def.text) h.warn('api.topbar.addButton', `Topbar button "${buttonId}" has no icon or text, so it shows the start of its label.`);
+        const rec = { id: buttonId, key, def: { ...def }, hidden: Boolean(def.hidden), removed: false };
+        app.topbarButtons.push(rec);
+        return Object.freeze({
+          id: buttonId,
+          setHidden: (on) => { rec.hidden = Boolean(on); },
+          isHidden: () => rec.hidden,
+          update: (next = {}) => {
+            optionKeys(h, 'topbar button update', 'TopbarButtonUpdate', next);
+            Object.assign(rec.def, next);
+          },
+          remove: () => { rec.removed = true; },
+        });
       },
     },
     widgets: {
@@ -1650,7 +1683,26 @@ async function loadAddon(dir, opts = {}) {
     await h.settle();
     return clone(h.app.state.pomodoro);
   };
-  /** Presses a break action (as from the topbar), in an earned break. Without an id, the first one. */
+  /** The addon's top bar buttons as they stand: [{ id, label, text, hidden }]. */
+  h.topbarButtons = () => ((h.app && h.app.topbarButtons) || []).filter((b) => !b.removed)
+    .map((b) => ({ id: b.id, label: b.def.label, text: b.def.text || '', tone: b.def.tone || 'neutral', after: b.def.after || 'sync', hidden: b.hidden }));
+  /** Clicks one of the addon's top bar buttons. A hidden button cannot be clicked, as in PolyKit. */
+  h.clickTopbarButton = async (id) => {
+    const list = ((h.app && h.app.topbarButtons) || []).filter((b) => !b.removed);
+    const b = list.find((x) => x.id === id || x.key === id);
+    if (!b) {
+      h.error('topbar button', `There is no topbar button "${id}". Buttons: ${list.map((x) => x.id).join(', ') || 'none'}.`);
+      return false;
+    }
+    if (b.hidden) {
+      h.error('topbar button', `The topbar button "${b.id}" is hidden right now, so it cannot be clicked.`);
+      return false;
+    }
+    await h.call(`topbar button ${b.id}`, () => b.def.onClick());
+    await h.settle();
+    return true;
+  };
+  /** Presses a break action (as from the Pomodoro sheet), in an earned break. Without an id, the first one. */
   h.runBreakAction = async (id) => {
     const list = (h.app && h.app.breakActions) || [];
     const a = id ? list.find((x) => x.key === `${manifest.id}:${id}` || x.id === id) : list[0];
@@ -1763,6 +1815,9 @@ async function loadAddon(dir, opts = {}) {
       });
       for (const fn of app.spotlight) await step('spotlight provider: search "a"', () => checkSpotlight(h, fn));
       for (const a of app.breakActions) await step(`break action ${a.id}: run`, () => h.runBreakAction(a.id));
+      for (const b of app.topbarButtons) {
+        if (!b.removed && !b.hidden) await step(`topbar button ${b.id}: click`, () => h.clickTopbarButton(b.id));
+      }
       if (app.stage && !app.stage.closed) await step('stage: click every button, then Escape', async () => {
         const rec = app.stage;
         for (const b of rec.element.querySelectorAll('button, [data-action]')) { if (!b.disabled && !rec.closed) b.click(); await h.settle(); }

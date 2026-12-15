@@ -506,7 +506,10 @@ PolyKitAddons.register('breaks', (api) => {
   api.kip.addUnlocks([{ id: 'hard', level: 6, name: 'Hard Stretches' }]);
   let mat = 'plain';
   api.kip.addChoice({ id: 'mat', title: 'Mat', options: [{ id: 'plain', label: 'Plain' }, { id: 'gold', label: 'Gold', level: 10 }], value: () => mat, choose: (id) => { mat = id; } });
-  api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', shortLabel: 'Stretch', run: () => {
+  const top = api.topbar.addButton({ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', after: 'pomodoro', tone: 'green', hidden: true, onClick: () => api.toast('top clicked') });
+  api.pomodoro.onChange((now) => top.setHidden(!now.earnedBreak));
+  try { api.topbar.addButton({ id: 'bad', label: 'Bad', after: 'window', onClick() {} }); } catch (err) { api.toast(err.message); }
+  api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', run: () => {
     const stage = api.stage.open({ label: 'Stretch', fullScreen: api.kip.progress().level >= 6, html: '<button id="breaks-done">Done</button>' });
     stage.element.querySelector('#breaks-done').addEventListener('click', () => {
       api.kip.awardXp(15, { reason: 'Stretch' });
@@ -519,7 +522,14 @@ PolyKitAddons.register('breaks', (api) => {
   const h = await loadAddon(dir, { quiet: true, kipLevel: 7 });
   try {
     assert.equal(h.app.breakActions[0].key, 'breaks:stretch');
+    assert.deepEqual(h.topbarButtons(), [{ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', tone: 'green', after: 'pomodoro', hidden: true }]);
+    assert.ok(h.app.toasts.includes('topbar.addButton: after must be one of search, pomodoro, sync'));
+    assert.equal(await h.clickTopbarButton('stretch'), false, 'a hidden button cannot be clicked');
+    h.problems.length = 0;
     await h.runBreakAction('stretch');
+    assert.equal(h.topbarButtons()[0].hidden, false, 'the addon showed it in the earned break');
+    assert.equal(await h.clickTopbarButton('stretch'), true);
+    assert.equal(h.app.toasts.filter((t) => t === 'top clicked').length, 1);
     assert.equal(h.app.state.pomodoro.earnedBreak, true);
     assert.equal(h.app.stage.full, true, 'Kip level 7 opens it filling the screen');
     h.app.stage.element.querySelector('#breaks-done').click();

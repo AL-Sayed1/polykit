@@ -235,13 +235,53 @@ interface BreakActionDef {
   id: string;
   /** Button text, up to 30 characters ("Play Break Game"). */
   label: string;
-  /** Text beside the icon on the topbar's Pomodoro button, up to 12 characters ("Game"). */
-  shortLabel?: string;
   /** Tooltip. */
   title?: string;
-  /** svg markup for the topbar button (14 x 14, use currentColor). */
-  icon?: string;
   run: () => void | Promise<void>;
+}
+
+/** A button in the top bar, beside Search, Pomodoro and Sync. */
+interface TopbarButtonDef {
+  id: string;
+  /** What the button does, up to 40 characters: the hover card's title and what screen readers say ("Play Break Game"). */
+  label: string;
+  /** A word beside the icon, up to 12 characters ("Game"). Without it the button is just its icon. */
+  text?: string;
+  /** The hover card's title when it should differ from label, up to 60 characters. */
+  title?: string;
+  /** A line or two under the title in the hover card, up to 200 characters. */
+  description?: string;
+  /** svg markup (shown 14 x 14; use currentColor). */
+  icon?: string;
+  /** 'neutral' (default) looks like Sync; 'accent' and 'green' stand out, for something that is on now. */
+  tone?: 'neutral' | 'accent' | 'green';
+  /** The built-in control it follows (default 'sync', the end of the bar). Buttons after the same control keep the order they were added in. */
+  after?: 'search' | 'pomodoro' | 'sync';
+  /** Start hidden; show it later with setHidden(false). */
+  hidden?: boolean;
+  /** The name of one of your addon.json shortcuts: its keys show in the hover card, as on the built-in buttons. */
+  shortcut?: string;
+  onClick: () => void | Promise<void>;
+}
+
+/** What a top bar button's update() can change. */
+interface TopbarButtonUpdate {
+  label?: string;
+  text?: string;
+  title?: string;
+  description?: string;
+  icon?: string;
+  tone?: 'neutral' | 'accent' | 'green';
+}
+
+/** A button you added to the top bar. */
+interface TopbarButtonHandle {
+  readonly id: string;
+  /** Hides (true) or shows (false) the button. You decide when it shows; PolyKit never does. */
+  setHidden(on: boolean): void;
+  isHidden(): boolean;
+  update(next: TopbarButtonUpdate): void;
+  remove(): void;
 }
 
 /** Kip's level now. */
@@ -758,9 +798,14 @@ const APP = [
     guide: 'guide/addon-places.md#pomodoro',
   }),
   M('api.pomodoro.addBreakAction', 'addBreakAction(def: BreakActionDef): string;', 'Adds something to do in a break that a finished focus session earned (a game, a stretch, a breathing exercise). Returns its key "<addon id>:<id>".', {
-    details: "It shows only during such a break: the first break action splits off the topbar's Pomodoro button (icon + shortLabel) and sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card; desktop Kip offers the first one when focus ends. A skipped focus session earns no break. run() is called after the Pomodoro sheet closes.",
+    details: "It shows only during such a break: the first break action sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card; desktop Kip offers the first one when focus ends. A skipped focus session earns no break. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.",
     throws: 'pomodoro.addBreakAction needs run() | pomodoro.addBreakAction needs a label | Break action id must be lower-case letters, digits and dashes | Pomodoro already has a break action called "<key>"',
     guide: 'guide/addon-places.md#pomodoro',
+  }),
+  M('api.topbar.addButton', 'addButton(def: TopbarButtonDef): TopbarButtonHandle;', 'Adds your own button to the top bar, beside Search, Pomodoro and Sync. It looks and hovers like the built-in buttons.', {
+    details: "after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange in an earned break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.",
+    throws: 'topbar.addButton needs onClick() | topbar.addButton needs a label (what the button does, for its hover card and screen readers) | Topbar button id must be lower-case letters, digits and dashes | topbar.addButton: after must be one of search, pomodoro, sync | topbar.addButton: tone must be one of neutral, accent, green | topbar.addButton: icon must be svg markup (up to 4000 characters) | topbar.addButton: "<name>" is not one of this addon\'s shortcuts in addon.json | The top bar already has a button called "<key>"',
+    guide: 'guide/addon-places.md#topbar',
   }),
   M('api.widgets.register', 'register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;', 'Adds a Today card.', {
     details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card\'s space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile. formerIds: up to 5 ids this card had in earlier versions of your addon; a card saved on Today under one of them moves to the new id and keeps its place and size.',

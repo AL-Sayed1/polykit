@@ -142,11 +142,13 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.kipPanelFiles = (await window.polykit.addons.rendererList('kipPanel')).addons;
         out.files = await demo.api.invoke('files:list');
 
-        // Pomodoro: no break action before a finished focus session; after one, on the topbar, and it opens a stage.
+        // Pomodoro: no break action before a finished focus session; after one, the addon's own top bar button shows
+        // (after the Pomodoro button, which stays whole) and opens a stage.
         demo.api.views.show('dashboard');
         await sleep(300);
-        const top = $('btn-topbar-break-action');
-        out.breakBefore = top.classList.contains('hidden');
+        const topWrap = document.querySelector('[data-topbar-button="hooks-demo:stretch"]');
+        const top = topWrap?.querySelector('button');
+        out.breakBefore = topWrap.classList.contains('hidden');
         $('btn-pomodoro').click();
         await sleep(300);
         $('btn-pomo-start').click();
@@ -156,8 +158,12 @@ describe('Tier 3: addon extension points in the real app', () => {
         await sleep(1600);
         Date.now = realNow;
         out.pomo = demo.pomo.slice();
-        out.breakAfter = !top.classList.contains('hidden') && top.textContent.trim();
-        out.split = $('toolbar-pomo-group').classList.contains('is-split');
+        out.breakAfter = !topWrap.classList.contains('hidden') && top.textContent.trim();
+        out.topAfterPomo = topWrap.previousElementSibling?.id;
+        out.pomoWhole = $('toolbar-pomo-wrap').querySelectorAll('button').length;
+        out.topSize = [top.getBoundingClientRect().height, $('btn-pomodoro').getBoundingClientRect().height];
+        out.topKeys = topWrap.querySelector('.toolbar-hover-head kbd')?.textContent || '';
+        out.topTitle = topWrap.querySelector('.toolbar-hover-title')?.textContent || '';
         out.kipBreakBtn = !$('btn-kip-break-action').classList.contains('hidden') && $('btn-kip-break-action').textContent.trim();
         top.click();
         await sleep(300);
@@ -252,7 +258,11 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.breakBefore, true, 'no break action outside an earned break');
       assert.ok(out.pomo.includes('focus>short_break:true'), JSON.stringify(out.pomo));
       assert.equal(out.breakAfter, 'Stretch');
-      assert.equal(out.split, true);
+      assert.equal(out.topAfterPomo, 'toolbar-pomo-wrap', 'after: pomodoro puts it right after the Pomodoro button');
+      assert.equal(out.pomoWhole, 1, 'the Pomodoro button is never split');
+      assert.equal(out.topSize[0], out.topSize[1], 'the same height as the built-in buttons');
+      assert.ok(out.topKeys.length > 0, 'the hover card shows the shortcut keys');
+      assert.equal(out.topTitle, 'Demo Stretch');
       assert.equal(out.kipBreakBtn, 'Demo Stretch');
       assert.equal(out.stageOpen, true);
       assert.equal(out.stageModal, 'true');

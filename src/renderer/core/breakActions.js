@@ -1,7 +1,7 @@
 // Break actions (UMD): what addons offer for a Pomodoro break earned by finishing a focus session (api.pomodoro.
-// addBreakAction, core/addons.js). While such a break is on, the first one splits off the topbar's Pomodoro button
-// and sits on Kip's card; all of them are in the Pomodoro sheet and on Today's Pomodoro card. Desktop Kip offers
-// the first one when focus ends. With no addon, or outside an earned break, nothing here shows.
+// addBreakAction, core/addons.js). While such a break is on, the first one sits on Kip's card; all of them are in the
+// Pomodoro sheet and on Today's Pomodoro card. Desktop Kip offers the first one when focus ends. With no addon, or
+// outside an earned break, nothing here shows. (Addons put their own buttons in the top bar: core/topbarButtons.js.)
 (function attachPolyKitBreakActions(global) {
   'use strict';
 
@@ -29,19 +29,6 @@
     return true;
   }
 
-  function iconNode(action) {
-    if (!action.icon) return null;
-    const tpl = doc().createElement('template');
-    tpl.innerHTML = action.icon;
-    const svg = tpl.content.querySelector('svg');
-    if (!svg) return null;
-    for (const node of [svg, ...svg.querySelectorAll('*')]) {
-      for (const attr of [...node.attributes]) if (/^on/i.test(attr.name)) node.removeAttribute(attr.name);
-    }
-    svg.setAttribute('aria-hidden', 'true');
-    return svg;
-  }
-
   function button(action, className, text) {
     const btn = doc().createElement('button');
     btn.type = 'button';
@@ -66,26 +53,6 @@
   function render() {
     const list = available();
     const first = list[0] || null;
-    const top = $('btn-topbar-break-action');
-    if (top) {
-      top.classList.toggle('hidden', !first);
-      $('toolbar-pomo-group')?.classList.toggle('is-split', Boolean(first));
-      const sig = first ? `${first.key}:${first.shortLabel}` : '';
-      if (top.dataset.breakActions !== sig) {
-        top.dataset.breakActions = sig;
-        top.replaceChildren();
-        if (first) {
-          const icon = iconNode(first);
-          if (icon) top.appendChild(icon);
-          const label = doc().createElement('span');
-          label.textContent = first.shortLabel;
-          top.appendChild(label);
-          top.dataset.breakAction = first.key;
-          top.title = first.title || first.label;
-          top.setAttribute('aria-label', first.label);
-        }
-      }
-    }
     const kip = $('btn-kip-break-action');
     if (kip) {
       kip.classList.toggle('hidden', !first);
@@ -119,7 +86,6 @@
       slots()?.onChange?.((what) => {
         if (what === 'breakActions' || what === 'rollback') render();
       });
-      $('btn-topbar-break-action')?.addEventListener('click', (e) => run(e.currentTarget.dataset.breakAction));
       $('btn-kip-break-action')?.addEventListener('click', (e) => run(e.currentTarget.dataset.breakAction));
       render();
     },

@@ -1017,7 +1017,7 @@ test('renderer api: schedule.set keeps the core shape and owner, kip.addLines st
   assert.deepEqual([...win.PolyKitKipData.MESSAGE_BANK.exam.near], ['Good luck.']);
 });
 
-test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rewards and choices', async () => {
+test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip progress, XP, rewards and choices', async () => {
   const vm = require('vm');
   const { createDocument, CustomEvent } = require(path.join(ROOT, 'ai-skill/skills/polykit-addon/scripts/lib/dom.js'));
   const doc = createDocument();
@@ -1031,7 +1031,7 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
   };
   doc.body.innerHTML = `
     <div id="addon-views-slot"></div><div id="sidebar-pages"></div><div id="addon-overlays-slot"></div>
-    <div id="toolbar-pomo-group"><button id="btn-pomodoro"></button><button id="btn-topbar-break-action" class="hidden"></button></div>
+    <header class="toolbar"><div class="toolbar-right"><div id="toolbar-search-wrap"></div><div id="toolbar-pomo-wrap"><button id="btn-pomodoro"></button></div><div id="toolbar-sync-wrap"></div><div id="win-controls"></div></div></header>
     <button id="btn-kip-break-action" class="hidden"></button>
     <div id="pomo-break-actions-banner" class="hidden"><div id="pomo-break-actions-buttons"></div></div>
     <div id="pomo-card"><span data-break-actions-host></span></div>`;
@@ -1056,7 +1056,7 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
   };
   win.window = win;
   vm.createContext(win);
-  for (const file of ['src/renderer/core/addonSlots.js', 'src/renderer/core/companionStorage.js', 'src/renderer/core/stage.js', 'src/renderer/core/breakActions.js', 'src/renderer/core/addons.js']) {
+  for (const file of ['src/renderer/core/addonSlots.js', 'src/renderer/core/companionStorage.js', 'src/renderer/core/stage.js', 'src/renderer/core/breakActions.js', 'src/renderer/core/topbarButtons.js', 'src/renderer/core/addons.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), win, { filename: file });
   }
   win.PolyKitCompanionStorage.set('addonXp', { gone: 50, breaks: 5 });
@@ -1079,8 +1079,24 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
     }
     const stage = api.stage.open({ label: 'Stretch', html: '<button id="breaks-done">Done</button>', onDismiss: () => out.allowDismiss, onClose: (r) => { stageClosed = r; } });
     out.stage = stage;
-    out.key = api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', shortLabel: 'Stretch', icon: '<svg onload="x()"><circle r="2"/></svg>', run: () => { ran += 1; } });
+    out.key = api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', run: () => { ran += 1; } });
     try { api.pomodoro.addBreakAction({ id: 'nolabel', run() {} }); } catch (err) { out.breakErr = err.message; }
+    out.topbar = api.topbar.addButton({ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', description: 'A short stretch.', icon: '<svg onload="x()"><circle r="2"/></svg>', tone: 'green', after: 'pomodoro', hidden: true, onClick: () => { out.topClicks = (out.topClicks || 0) + 1; } });
+    out.topbar2 = api.topbar.addButton({ id: 'second', label: 'Second', icon: '<svg><circle r="2"/></svg>', after: 'pomodoro', onClick() {} });
+    out.topbarEnd = api.topbar.addButton({ id: 'end', label: 'At the end', text: 'End', onClick() {} });
+    out.topbarErrs = [];
+    for (const bad of [
+      { id: 'a', label: 'A' },
+      { id: 'a', onClick() {} },
+      { id: 'A!', label: 'A', onClick() {} },
+      { id: 'a', label: 'A', after: 'window', onClick() {} },
+      { id: 'a', label: 'A', tone: 'red', onClick() {} },
+      { id: 'a', label: 'A', icon: '<img src=x>', onClick() {} },
+      { id: 'a', label: 'A', shortcut: 'nope', onClick() {} },
+      { id: 'stretch', label: 'Again', onClick() {} },
+    ]) {
+      try { api.topbar.addButton(bad); out.topbarErrs.push('no error'); } catch (err) { out.topbarErrs.push(err.message); }
+    }
     out.changes = [];
     api.pomodoro.onChange((now, before) => out.changes.push(`${before.phase}>${now.phase}:${now.earnedBreak}`));
     out.progress = api.kip.progress();
@@ -1122,28 +1138,66 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
   assert.equal(stageClosed, 'escape');
   assert.equal(doc.body.classList.contains('pk-stage-open'), false);
 
-  // Break actions: hidden outside an earned break, then on the topbar, Kip's card, the sheet and the Today card.
+  // Break actions: hidden outside an earned break, then on Kip's card, the sheet and the Today card. Core puts none
+  // of them in the top bar and never splits the Pomodoro button.
   assert.equal(out.key, 'breaks:stretch');
   assert.match(out.breakErr, /needs a label/);
-  const top = doc.getElementById('btn-topbar-break-action');
-  assert.ok(top.classList.contains('hidden'));
+  const kipBtn = doc.getElementById('btn-kip-break-action');
+  assert.ok(kipBtn.classList.contains('hidden'));
   state.pomodoro = { ...state.pomodoro, phase: 'short_break', earnedBreak: false };
   win.PolyKitBreakActions.render();
-  assert.ok(top.classList.contains('hidden'), 'a skipped focus session earns no break actions');
+  assert.ok(kipBtn.classList.contains('hidden'), 'a skipped focus session earns no break actions');
   state.pomodoro = { ...state.pomodoro, phase: 'short_break', earnedBreak: true, completedToday: 1 };
   doc.dispatchEvent(new CustomEvent('polykit:pomodoro'));
-  assert.equal(top.classList.contains('hidden'), false);
-  assert.ok(doc.getElementById('toolbar-pomo-group').classList.contains('is-split'));
-  assert.equal(top.textContent, 'Stretch');
-  assert.equal(top.querySelector('svg').getAttribute('onload'), null, 'event handler attributes are dropped from the icon');
-  assert.equal(doc.getElementById('btn-kip-break-action').textContent, 'Stretch With Kip');
+  assert.equal(kipBtn.textContent, 'Stretch With Kip');
+  assert.equal(kipBtn.classList.contains('hidden'), false);
   assert.equal(doc.getElementById('pomo-break-actions-banner').classList.contains('hidden'), false);
   assert.equal(doc.querySelector('[data-break-actions-host] button').textContent, 'Stretch With Kip');
+  assert.equal(doc.getElementById('btn-pomodoro').parentNode.id, 'toolbar-pomo-wrap');
+  assert.equal(doc.getElementById('toolbar-pomo-wrap').querySelectorAll('button').length, 1, 'the Pomodoro button stays whole');
   assert.deepEqual(out.changes, ['focus>short_break:true']);
   assert.deepEqual({ ...win.PolyKitBreakActions.petOffer() }, { kind: 'break', key: 'breaks:stretch', label: 'Stretch With Kip' });
-  top.click();
+  kipBtn.click();
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(ran, 1);
+
+  // Topbar buttons: placed after the control they name (in the order added), the addon decides when they show,
+  // the icon loses event handlers, and a bad definition explains itself.
+  assert.deepEqual(out.topbarErrs, [
+    'topbar.addButton needs onClick()',
+    'topbar.addButton needs a label (what the button does, for its hover card and screen readers)',
+    'Topbar button id must be lower-case letters, digits and dashes',
+    'topbar.addButton: after must be one of search, pomodoro, sync',
+    'topbar.addButton: tone must be one of neutral, accent, green',
+    'topbar.addButton: icon must be svg markup (up to 4000 characters)',
+    'topbar.addButton: "nope" is not one of this addon\'s shortcuts in addon.json',
+    'The top bar already has a button called "breaks:stretch"',
+  ]);
+  const order = doc.querySelector('.toolbar-right').children.map((c) => c.id || c.dataset.topbarButton);
+  assert.deepEqual(order, ['toolbar-search-wrap', 'toolbar-pomo-wrap', 'breaks:stretch', 'breaks:second', 'toolbar-sync-wrap', 'breaks:end', 'win-controls']);
+  const wrap = doc.querySelector('[data-topbar-button="breaks:stretch"]');
+  const topBtn = wrap.querySelector('button');
+  assert.equal(wrap.dataset.addon, 'breaks');
+  assert.ok(wrap.classList.contains('hidden'), 'starts hidden when asked');
+  assert.equal(out.topbar.isHidden(), true);
+  out.topbar.setHidden(false);
+  assert.equal(wrap.classList.contains('hidden'), false);
+  assert.equal(topBtn.textContent, 'Stretch');
+  assert.ok(topBtn.classList.contains('tone-green'));
+  assert.equal(topBtn.getAttribute('aria-label'), 'Stretch With Kip');
+  assert.equal(topBtn.querySelector('svg').getAttribute('onload'), null, 'event handler attributes are dropped from the icon');
+  assert.equal(wrap.querySelector('.toolbar-hover-title').textContent, 'Stretch With Kip');
+  assert.equal(wrap.querySelector('.toolbar-hover-desc').textContent, 'A short stretch.');
+  assert.ok(doc.querySelector('[data-topbar-button="breaks:second"] button').classList.contains('is-icon-only'));
+  topBtn.click();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.equal(out.topClicks, 1);
+  out.topbar.update({ text: 'Again', tone: 'accent', label: 'Stretch again' });
+  assert.equal(topBtn.textContent, 'Again');
+  assert.ok(topBtn.classList.contains('tone-accent'));
+  assert.equal(topBtn.getAttribute('aria-label'), 'Stretch again');
+  out.topbarEnd.remove();
+  assert.equal(doc.querySelector('[data-topbar-button="breaks:end"]'), null);
 
   // Kip: progress is a copy, XP is per addon (and removed addons' XP is gone), speech is cleaned and capped.
   assert.deepEqual({ ...out.progress }, { level: 6, rankTitle: 'Reader', xp: 1300, levelXp: 100, nextLevelXp: 480 });
@@ -1168,7 +1222,7 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
   win.PolyKitAddonSlots.removeByAddon('breaks');
   state.pomodoro = { ...state.pomodoro };
   win.PolyKitBreakActions.render();
-  assert.ok(top.classList.contains('hidden'));
+  assert.ok(kipBtn.classList.contains('hidden'));
   assert.equal(win.PolyKitAddonSlots.kipUnlocks().length, 0);
   assert.equal(win.PolyKitAddonSlots.kipChoices().length, 0);
 });

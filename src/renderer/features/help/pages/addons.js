@@ -1168,6 +1168,10 @@
                   "Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See [[addon-places#pomodoro]]."
                 ],
                 [
+                  "`api.topbar.addButton(def)`",
+                  "Adds your own button to the top bar, beside Search, Pomodoro and Sync, with the built-in buttons' look and hover card. You decide when it shows. See [[addon-places#topbar]]."
+                ],
+                [
                   "`api.mcp.addToolCard({ name, description })`",
                   "Lists your addon's MCP tools on the **AI Integration & MCP** page."
                 ]

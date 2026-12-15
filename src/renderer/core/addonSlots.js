@@ -17,7 +17,7 @@
   const settingsOnShowHooks = []; // { addonId, fn() }
   const mcpToolCards = []; // { key, addonId, name, description, group }
   const widgetScopes = new Map(); // "<addonId>:<name>" -> { name, addonId, label, description, personal, sensitive, read }
-  const breakActions = []; // { key, addonId, label, shortLabel, title, icon, run() }
+  const breakActions = []; // { key, addonId, label, title, run() }
   const kipUnlocks = []; // { key, addonId, id, level, category, name, desc }
   const kipChoices = []; // { key, addonId, tab, title, options: [{ id, label, level }], value(), choose(id) }
   const listeners = new Set();

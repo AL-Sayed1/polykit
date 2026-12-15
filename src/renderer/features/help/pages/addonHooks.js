@@ -445,11 +445,30 @@
             [
               "code",
               "app.js",
-              "api.pomodoro.addBreakAction({\n  id: 'stretch',\n  label: 'Stretch With Kip',   // on buttons\n  shortLabel: 'Stretch',       // on the topbar's Pomodoro button, beside the icon\n  icon: '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v7m-5-4 5 2 5-2M9 21l3-7 3 7\"/></svg>',\n  run: () => openStretches(),\n});\n\napi.pomodoro.onChange((now, before) => {\n  if (before.phase !== 'focus' && now.phase === 'focus') endStretchesSoon(); // the break is over\n});\nconst { phase, remainingSec, earnedBreak } = api.pomodoro.state();"
+              "api.pomodoro.addBreakAction({\n  id: 'stretch',\n  label: 'Stretch With Kip',   // on buttons\n  title: 'A two-minute stretch routine',\n  run: () => openStretches(),\n});\n\napi.pomodoro.onChange((now, before) => {\n  if (before.phase !== 'focus' && now.phase === 'focus') endStretchesSoon(); // the break is over\n});\nconst { phase, remainingSec, earnedBreak } = api.pomodoro.state();"
             ],
             [
               "p",
-              "The first break action splits off the topbar's Pomodoro button and sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card, and desktop Kip offers the first one when focus ends. They show only during an earned break, so outside one PolyKit looks just as it does without your addon."
+              "The first break action sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card, and desktop Kip offers the first one when focus ends. They show only during an earned break, so outside one PolyKit looks just as it does without your addon. For a button in the top bar as well, add one with `api.topbar.addButton` and show it from `onChange` (see [[addon-places#topbar]])."
+            ]
+          ]
+        },
+        {
+          "id": "topbar",
+          "title": "Buttons in the top bar",
+          "blocks": [
+            [
+              "p",
+              "Add your own buttons to the top bar, beside Search, Pomodoro and Sync. They are the same size as the built-in buttons and have the same hover card, with your title, your shortcut's keys and a line on what the button does."
+            ],
+            [
+              "code",
+              "app.js",
+              "const STRETCH_ICON = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v7m-5-4 5 2 5-2M9 21l3-7 3 7\"/></svg>';\nconst stretch = api.topbar.addButton({\n  id: 'stretch',\n  label: 'Stretch With Kip',         // the hover card's title and what screen readers say\n  text: 'Stretch',                   // a word beside the icon (leave out for an icon-only button)\n  description: 'A two-minute stretch for your break.',\n  icon: STRETCH_ICON,\n  tone: 'green',                     // 'neutral' (like Sync), 'accent' or 'green'\n  after: 'pomodoro',                 // 'search', 'pomodoro' or 'sync' (the default)\n  shortcut: 'stretch',               // optional: one of your addon.json shortcuts, shown in the hover card\n  hidden: true,                      // you decide when it shows\n  onClick: () => openStretches(),\n});\n\n// Show it while a break that a finished focus session earned is on.\nconst sync = (now) => stretch.setHidden(!now.earnedBreak);\nsync(api.pomodoro.state());\napi.pomodoro.onChange(sync);\n// stretch.update({ text: 'Again' }) changes what it shows; stretch.remove() takes it away."
+            ],
+            [
+              "p",
+              "A button goes right after the control `after` names; several after the same control keep the order they were added in. PolyKit never shows, hides or moves your button on its own: you choose when it shows with `setHidden`. In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes its buttons."
             ]
           ]
         },

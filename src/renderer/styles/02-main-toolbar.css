@@ -58,8 +58,8 @@
   color: var(--text-primary);
 }
 
-/* A narrow bar (small window, high zoom) collapses Search to its icon, then sheds title, Search,
-   Sync and Pomodoro (all have shortcuts). The window buttons always stay. */
+/* A narrow bar (small window, high zoom) collapses Search and addon buttons to their icons, then sheds title,
+   addon buttons, Search, Sync and Pomodoro (all have shortcuts). The window buttons always stay. */
 .toolbar {
   container: toolbar / inline-size;
 }
@@ -75,6 +75,14 @@
   .toolbar #btn-spotlight .kbd {
     display: none;
   }
+  /* Addon buttons keep their icon. */
+  .toolbar .btn-toolbar-addon:has(svg) .btn-toolbar-addon-text {
+    display: none;
+  }
+  .toolbar .btn-toolbar-addon:has(svg) {
+    width: 30px;
+    padding: 0;
+  }
   .toolbar .toolbar-right {
     gap: 4px;
   }
@@ -83,7 +91,8 @@
   }
 }
 @container toolbar (max-width: 330px) {
-  /* The empty sections go too: each still takes a gap. */
+  /* The empty sections go too: each still takes a gap. Addon buttons go first. */
+  .toolbar .toolbar-addon-wrap,
   .toolbar .toolbar-left,
   .toolbar .toolbar-center,
   .toolbar #pomo-toolbar-time {

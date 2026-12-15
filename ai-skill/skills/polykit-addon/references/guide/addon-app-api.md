@@ -127,6 +127,7 @@ api.spotlight.addProvider((q) => {
 | `api.kip.addUnlocks(list)` / `.addChoice(def)` | Lists rewards on Kip's level roadmap and adds a choice to his Customize sheet. |
 | `api.stage.open(def)` | Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See guide/addon-places.md#stage. |
 | `api.pomodoro.state()` / `.onChange(fn)` / `.addBreakAction(def)` | Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See guide/addon-places.md#pomodoro. |
+| `api.topbar.addButton(def)` | Adds your own button to the top bar, beside Search, Pomodoro and Sync, with the built-in buttons' look and hover card. You decide when it shows. See guide/addon-places.md#topbar. |
 | `api.mcp.addToolCard({ name, description })` | Lists your addon's MCP tools on the **AI Integration & MCP** page. |
 
 <a id="sync"></a>

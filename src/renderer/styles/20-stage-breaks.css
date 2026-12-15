@@ -1,7 +1,7 @@
 /* ==========================================================================
    The stage (core/stage.js): one layer over the whole window, over a dimmed page or filling the screen.
    Break actions (core/breakActions.js): what an addon offers in a break earned by a finished focus session,
-   on the topbar's Pomodoro button, in the Pomodoro sheet, on Today's Pomodoro card and on Kip's card.
+   in the Pomodoro sheet, on Today's Pomodoro card and on Kip's card.
    ========================================================================== */
 .pk-stage {
   position: fixed;
@@ -45,46 +45,6 @@ body.pk-stage-open {
 @keyframes pk-stage-in {
   from { opacity: 0; }
   to { opacity: 1; }
-}
-
-/* Topbar: the Pomodoro button splits to show the first break action. */
-.toolbar-pomo-group.is-split .btn-toolbar-pomo {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.btn-toolbar-break-action {
-  height: 30px;
-  padding: 0 9px;
-  border-radius: 0 8px 8px 0;
-  border: 1px solid var(--break-action-border);
-  border-left: none;
-  background: var(--break-action-bg);
-  color: var(--break-action-fg);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-  animation: pk-break-split-in 200ms var(--ease-spring);
-  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-.btn-toolbar-break-action:hover {
-  background: var(--break-action-bg-hover);
-  border-color: var(--break-action-border-hover);
-}
-
-.btn-toolbar-break-action svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-}
-
-@keyframes pk-break-split-in {
-  from { opacity: 0; transform: translateX(-4px); }
-  to { opacity: 1; transform: translateX(0); }
 }
 
 /* Pomodoro sheet: a banner under the timer. */
@@ -131,8 +91,7 @@ body.pk-stage-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pk-stage,
-  .btn-toolbar-break-action {
+  .pk-stage {
     animation: none;
   }
 }

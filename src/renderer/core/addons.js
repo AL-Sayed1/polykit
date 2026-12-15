@@ -456,26 +456,73 @@
           return off;
         },
         /**
-         * Something to do in a break that a finished focus session earned: def { id, label, shortLabel?, title?,
-         * icon? (svg markup), run() }. The first one splits off the topbar's Pomodoro button and sits on Kip's card;
-         * all of them show in the Pomodoro sheet and on Today's Pomodoro card. Desktop Kip offers the first one.
+         * Something to do in a break that a finished focus session earned: def { id, label, title?, run() }.
+         * The first one sits on Kip's card; all of them show in the Pomodoro sheet and on Today's Pomodoro card.
+         * Desktop Kip offers the first one. (A button in the top bar is api.topbar.addButton.)
          */
         addBreakAction(def = {}) {
           if (typeof def.run !== 'function') throw new Error('pomodoro.addBreakAction needs run()');
           const label = cleanText(def.label, 30);
           if (!label) throw new Error('pomodoro.addBreakAction needs a label');
-          const icon = typeof def.icon === 'string' && /^\s*<svg[\s>]/i.test(def.icon) && def.icon.length <= 4000 ? def.icon : '';
           const entry = pkRoot.PolyKitAddonSlots.addBreakAction({
             key: `${id}:${ownIds(def.id, 'Break action')}`,
             addonId: id,
             label,
-            shortLabel: cleanText(def.shortLabel, 12) || label.split(' ').slice(-1)[0].slice(0, 12),
             title: cleanText(def.title || '', 120),
-            icon,
             run: def.run,
           });
           pkRoot.PolyKitBreakActions?.render?.();
           return entry.key;
+        },
+      },
+
+      /** The top bar: your own buttons beside Search, Pomodoro and Sync. */
+      topbar: {
+        /**
+         * Adds a button to the top bar: def { id, label, text?, title?, description?, icon? (svg markup), tone?:
+         * 'neutral' | 'accent' | 'green', after?: 'search' | 'pomodoro' | 'sync' (default 'sync'), hidden?,
+         * shortcut? (the name of one of your addon.json shortcuts), onClick() }. It looks and hovers like the built-in
+         * buttons. Returns { id, setHidden(on), isHidden(), update(next), remove() }; you decide when it shows.
+         */
+        addButton(def = {}) {
+          const Bar = pkRoot.PolyKitTopbarButtons;
+          if (!Bar) throw new Error('This PolyKit has no top bar buttons');
+          if (typeof def.onClick !== 'function') throw new Error('topbar.addButton needs onClick()');
+          const label = cleanText(def.label, 40);
+          if (!label) throw new Error('topbar.addButton needs a label (what the button does, for its hover card and screen readers)');
+          const buttonId = ownIds(def.id, 'Topbar button');
+          if (def.after !== undefined && !Object.prototype.hasOwnProperty.call(Bar.ANCHORS, def.after)) {
+            throw new Error(`topbar.addButton: after must be one of ${Object.keys(Bar.ANCHORS).join(', ')}`);
+          }
+          if (def.tone !== undefined && !Bar.TONES.includes(def.tone)) throw new Error(`topbar.addButton: tone must be one of ${Bar.TONES.join(', ')}`);
+          if (def.icon !== undefined && !Bar.iconNode(def.icon)) throw new Error('topbar.addButton: icon must be svg markup (up to 4000 characters)');
+          const shortcutName = typeof def.shortcut === 'string' ? def.shortcut : '';
+          const shortcutId = shortcutName ? `addon.${id}.${shortcutName}` : '';
+          if (shortcutId && !pkRoot.PolyKitShortcuts?.getAction?.(shortcutId)) {
+            throw new Error(`topbar.addButton: "${shortcutName}" is not one of this addon's shortcuts in addon.json`);
+          }
+          const handle = Bar.add({
+            key: `${id}:${buttonId}`,
+            addonId: id,
+            label,
+            text: def.text,
+            title: cleanText(def.title || '', 60),
+            description: def.description,
+            icon: def.icon,
+            tone: def.tone,
+            after: def.after,
+            hidden: Boolean(def.hidden),
+            shortcutId,
+            onClick: def.onClick,
+          });
+          cleanups.push(() => handle.remove());
+          return Object.freeze({
+            id: buttonId,
+            setHidden: (on) => handle.setHidden(on),
+            isHidden: () => handle.isHidden(),
+            update: (next) => handle.update(next),
+            remove: () => handle.remove(),
+          });
         },
       },
 
