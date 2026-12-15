@@ -1157,7 +1157,6 @@ function appWindow(h, opts) {
         if (app.kipChoices.some((c) => c.key === key)) throw new AddonApiError(`Kip's Customize already has a choice called "${key}"`);
         app.kipChoices.push({ ...def, key, options });
       },
-      retiredData: (name) => (Object.prototype.hasOwnProperty.call(opts.retiredData || {}, String(name)) ? clone(opts.retiredData[String(name)]) : null),
     },
     mcp: {
       addToolCard({ name, description = '' } = {}) {

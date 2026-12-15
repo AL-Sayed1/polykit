@@ -1289,11 +1289,6 @@ interface AppApi {
      * See references/guide/addon-places.md#kip
      */
     addChoice(def: KipChoiceDef): void;
-    /**
-     * A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit, or null.
-     * Names: 'arcadeStats' (the scores and settings of the break arcade that shipped inside PolyKit up to 3.0.4) and 'custom.arcadeFlair' (the cabinet frame picked for it in Kip's Customize). Read it once and carry it over into your own storage; PolyKit never changes it.
-     */
-    retiredData(name: string): Json | null;
   };
   readonly mcp: {
     /**

@@ -206,4 +206,4 @@ api.kip.awardXp(20, { reason: 'Stretch routine' });  // 1 to 1000; a level-up ce
 api.kip.say('Nice stretch. Back to it!');
 ```
 
-XP from your addon counts toward Kip's level like PolyKit's own and is removed with the addon. Rewards are listed with Kip's own in level order; unlock what they name yourself with `kip.progress().level`. `api.kip.retiredData(name)` gives a copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit (`'arcadeStats'`, `'custom.arcadeFlair'`), to carry over once.
+XP from your addon counts toward Kip's level like PolyKit's own and is removed with the addon. Rewards are listed with Kip's own in level order; unlock what they name yourself with `kip.progress().level`.

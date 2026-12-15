@@ -1156,8 +1156,8 @@
                   "Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak on Today. See [[addon-places#kip]]."
                 ],
                 [
-                  "`api.kip.addUnlocks(list)` / `.addChoice(def)` / `.retiredData(name)`",
-                  "Lists rewards on Kip's level roadmap, adds a choice to his Customize sheet, and reads data an older PolyKit kept for a feature that has since left it."
+                  "`api.kip.addUnlocks(list)` / `.addChoice(def)`",
+                  "Lists rewards on Kip's level roadmap and adds a choice to his Customize sheet."
                 ],
                 [
                   "`api.stage.open(def)`",

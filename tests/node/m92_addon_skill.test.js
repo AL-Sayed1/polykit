@@ -516,7 +516,7 @@ PolyKitAddons.register('breaks', (api) => {
   } });
 });`);
   const { loadAddon } = lib('harness.js');
-  const h = await loadAddon(dir, { quiet: true, kipLevel: 7, retiredData: { arcadeStats: { highScores: { a: 1 } } } });
+  const h = await loadAddon(dir, { quiet: true, kipLevel: 7 });
   try {
     assert.equal(h.app.breakActions[0].key, 'breaks:stretch');
     await h.runBreakAction('stretch');

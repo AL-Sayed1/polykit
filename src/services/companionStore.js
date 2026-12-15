@@ -8,11 +8,11 @@ const { runMigrations } = require('./storage/migrations');
 const VERSION = 2;
 const MAX_FIELD_BYTES = 64 * 1024;
 // `pet` is the desktop Kip window: { popped, x, y, edge }. `addonXp` is the XP each addon gave Kip
-// ({ <addon id>: points }, api.kip.awardXp). `arcadeStats` is kept from an older PolyKit: it is read, not written.
-const OBJECT_FIELDS = ['custom', 'ui', 'arcadeStats', 'deadlines', 'pet', 'addonXp'];
+// ({ <addon id>: points }, api.kip.awardXp).
+const OBJECT_FIELDS = ['custom', 'ui', 'deadlines', 'pet', 'addonXp'];
 
 function emptyState() {
-  return { version: VERSION, xp: 0, level: 1, custom: null, ui: null, celebratedLevel: null, arcadeStats: null, deadlines: null, pet: null, addonXp: null };
+  return { version: VERSION, xp: 0, level: 1, custom: null, ui: null, celebratedLevel: null, deadlines: null, pet: null, addonXp: null };
 }
 
 // Returns only the valid fields of a patch; invalid ones are dropped.

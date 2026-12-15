@@ -995,20 +995,6 @@
             choose: def.choose,
           });
         },
-        /**
-         * A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit (for example
-         * 'arcadeStats', the scores of the arcade that shipped inside PolyKit before 3.0.5), or null. Read it once
-         * to carry it over into your own storage.
-         */
-        retiredData(name) {
-          const store = pkRoot.PolyKitCompanionStorage;
-          if (!store?.RETIRED_FIELDS?.includes(String(name))) return null;
-          const [field, ...inner] = String(name).split('.');
-          let value = store.get(field);
-          for (const key of inner) value = value && typeof value === 'object' && Object.prototype.hasOwnProperty.call(value, key) ? value[key] : undefined;
-          if (value === undefined || value === null) return null;
-          try { return JSON.parse(JSON.stringify(value)); } catch { return null; }
-        },
       },
 
       /** AI Integration & MCP page: list your addon's MCP tools alongside PolyKit's built-in ones. */

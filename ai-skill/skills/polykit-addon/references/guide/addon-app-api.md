@@ -124,7 +124,7 @@ api.spotlight.addProvider((q) => {
 | `api.account.setMeta({ userLabel?, statusLabel?, linked? })` | Adds your addon's connected user label and status text to the sidebar account card. |
 | `api.kip.addLines(bank, lines)` / `.addSignal(def)` | Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today. |
 | `api.kip.progress()` / `.appearance()` / `.sceneSvg(opts)` / `.awardXp(n, { reason })` / `.say(text)` | Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak on Today. See guide/addon-places.md#kip. |
-| `api.kip.addUnlocks(list)` / `.addChoice(def)` / `.retiredData(name)` | Lists rewards on Kip's level roadmap, adds a choice to his Customize sheet, and reads data an older PolyKit kept for a feature that has since left it. |
+| `api.kip.addUnlocks(list)` / `.addChoice(def)` | Lists rewards on Kip's level roadmap and adds a choice to his Customize sheet. |
 | `api.stage.open(def)` | Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See guide/addon-places.md#stage. |
 | `api.pomodoro.state()` / `.onChange(fn)` / `.addBreakAction(def)` | Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See guide/addon-places.md#pomodoro. |
 | `api.mcp.addToolCard({ name, description })` | Lists your addon's MCP tools on the **AI Integration & MCP** page. |

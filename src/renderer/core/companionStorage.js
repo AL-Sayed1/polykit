@@ -8,15 +8,10 @@
     custom: 'polykit_kip_custom_v1',
     ui: 'polykit_companion_ui_v1',
     celebratedLevel: 'polykit_kip_celebrated_level_v1',
-    arcadeStats: 'polykit_arcade_stats_v1',
     deadlines: 'polykit_kip_deadline_mentions_v1',
   });
   // Fields that moved here after companion.json first shipped: imported when the file lacks them.
   const LATE_FIELDS = Object.freeze(['deadlines']);
-  // Data an older PolyKit wrote for features that have since left it (the arcade of 3.0.4 and older: its scores and
-  // the cabinet frame picked in Kip's Customize). PolyKit no longer writes them; an addon may read one
-  // (api.kip.retiredData) to carry it over. A dotted name is a field inside a field.
-  const RETIRED_FIELDS = Object.freeze(['arcadeStats', 'custom.arcadeFlair']);
   const SAVE_DELAY_MS = 250;
 
   let cache = {};
@@ -92,7 +87,7 @@
     saveTimer = null;
   }
 
-  const api = { LEGACY_KEYS, RETIRED_FIELDS, get, set, flush, hydrate, reset };
+  const api = { LEGACY_KEYS, get, set, flush, hydrate, reset };
 
   global.PolyKitCompanionStorage = api;
   global.addEventListener?.('pagehide', () => { flush(); });

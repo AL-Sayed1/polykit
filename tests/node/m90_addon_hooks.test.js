@@ -1060,8 +1060,7 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), win, { filename: file });
   }
   win.PolyKitCompanionStorage.set('addonXp', { gone: 50, breaks: 5 });
-  win.PolyKitCompanionStorage.set('arcadeStats', { highScores: { coffee_drop: 900 } });
-  win.PolyKitCompanionStorage.set('custom', { phosphorTheme: 'mint', arcadeFlair: 'starlight' });
+  win.PolyKitCompanionStorage.set('custom', { phosphorTheme: 'mint', customExtra: 'starlight' });
 
   const state = {
     pomodoro: { active: false, paused: false, phase: 'focus', cycle: 1, completedToday: 0, remainingSec: 1500, totalSec: 1500, label: '', earnedBreak: false },
@@ -1095,10 +1094,6 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
     let mat = 'plain';
     api.kip.addChoice({ id: 'mat', title: 'Stretch Mat', options: [{ id: 'plain', label: 'Plain' }, { id: 'gold', label: 'Gold', level: 10 }], value: () => mat, choose: (id) => { mat = id; } });
     try { api.kip.addChoice({ id: 'one', title: 'One', options: [{ id: 'a', label: 'A' }], value: () => 'a', choose() {} }); } catch (err) { out.choiceErr = err.message; }
-    out.retired = api.kip.retiredData('arcadeStats');
-    out.retiredFrame = api.kip.retiredData('custom.arcadeFlair');
-    out.notRetiredInner = api.kip.retiredData('custom.phosphorTheme');
-    out.notRetired = api.kip.retiredData('custom');
   });
   const entries = await win.PolyKitAddons.load({
     api: { toast: (t) => toasts.push(t), switchView() {}, renderDashboard() {}, renderDeskCompanionCard: () => renders.push(1), computeCompanionProgress: () => progress, TODAY_WIDGETS: { registerWidget() {}, mount() {}, unregisterWidget() {} } },
@@ -1168,10 +1163,6 @@ test('renderer api: the stage, Pomodoro break actions, and Kip progress, XP, rew
   assert.equal(choice.tab, 'studio');
   assert.deepEqual(choice.options.map((o) => [o.id, o.level]), [['plain', 1], ['gold', 10]]);
   assert.match(out.choiceErr, /at least two options/);
-  assert.equal(out.retired.highScores.coffee_drop, 900);
-  assert.equal(out.notRetired, null, 'only fields PolyKit retired can be read');
-  assert.equal(out.retiredFrame, 'starlight');
-  assert.equal(out.notRetiredInner, null);
 
   // Removing the addon takes its break actions, rewards and choices away.
   win.PolyKitAddonSlots.removeByAddon('breaks');

@@ -762,16 +762,6 @@ Throws: kip.addChoice needs value() and choose(id) | kip.addChoice needs at leas
 
 Example: guide/addon-places.md#kip
 
-### `api.kip.retiredData`
-
-```ts
-retiredData(name: string): Json | null;
-```
-
-A copy of data an older PolyKit kept with Kip for a feature that has since left PolyKit, or null.
-
-Names: 'arcadeStats' (the scores and settings of the break arcade that shipped inside PolyKit up to 3.0.4) and 'custom.arcadeFlair' (the cabinet frame picked for it in Kip's Customize). Read it once and carry it over into your own storage; PolyKit never changes it.
-
 ## api.mcp
 
 ### `api.mcp.addToolCard`
