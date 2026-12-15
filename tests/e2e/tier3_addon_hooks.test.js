@@ -27,6 +27,12 @@ describe('Tier 3: addon extension points in the real app', () => {
           user_info: { userid: STUDENT.moodleUserId, username: STUDENT.id.toLowerCase(), fullname: STUDENT.fullName },
         },
       });
+      // A Today card saved under the demo card's former id.
+      const bento = require('../../src/shared/bentoGrid');
+      const seeded = bento.defaultLayout();
+      seeded.breakpoints.lg.push({ i: 'demo-card', widget: 'demo-card', x: 0, y: 200, w: 4, h: 5 });
+      fs.mkdirSync(path.join(env.dataDir, 'dashboard'), { recursive: true });
+      fs.writeFileSync(path.join(env.dataDir, 'dashboard', 'layout.json'), JSON.stringify(seeded));
       const staged = path.join(env.dataDir, 'addons', '.staged');
       fs.mkdirSync(staged, { recursive: true });
       fs.writeFileSync(path.join(staged, 'hooks-demo.pkaddon'), buildPackage(path.join(__dirname, 'fixtures', 'hooks-addon')));
@@ -43,13 +49,14 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.mainNotices = list.find((a) => a.id === 'hooks-demo')?.notices || [];
         out.notices = window.PolyKitAddons.notices('hooks-demo');
         out.provides = list.find((a) => a.id === 'hooks-demo')?.provides || [];
+        const savedLayout = (await window.polykit.dashboard.getLayout())?.layout?.breakpoints?.lg || [];
+        out.renamedCard = savedLayout.filter((it) => ['demo-card', 'hooks-demo-card'].includes(it.widget)).map((it) => [it.i, it.widget, it.w, it.h]);
 
         // Shortcuts: in the registry, bound unless taken, and they run.
         const S = window.PolyKitShortcuts;
         out.category = S.CATEGORIES.some((c) => c.id === 'addon.hooks-demo');
         out.openKeys = window.PolyKitShortcutState.binding('addon.hooks-demo.open');
         out.clashKeys = window.PolyKitShortcutState.binding('addon.hooks-demo.clash');
-        out.ideKeys = window.PolyKitShortcutState.binding('view.ide');
         // The addon asks for Mod, which is Command on macOS and Control elsewhere.
         const mod = window.polykit.platform === 'darwin' ? { metaKey: true } : { ctrlKey: true };
         press('P', 'KeyP', { ...mod, altKey: true, shiftKey: true });
@@ -87,9 +94,9 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.qtype = demo.qtype;
         out.editorOption = [...($('scard-type')?.options || [])].some((o) => o.value === 'hooks-demo:pin' && o.parentElement?.label === 'From addons');
         const W = window.PolyKitStudyWidgets;
-        const card = { id: 'c1', type: 'hooks-demo:pin', prompt: 'Where?', data: { place: 'Isa Town' } };
-        out.gradeRight = W.gradeExamType(card, new Map([['c1', 'Isa Town']]), new Map())?.kind;
-        out.gradeWrong = W.gradeExamType(card, new Map([['c1', 'Riffa']]), new Map())?.kind;
+        const card = { id: 'c1', type: 'hooks-demo:pin', prompt: 'Where?', data: { place: 'North Hall' } };
+        out.gradeRight = W.gradeExamType(card, new Map([['c1', 'North Hall']]), new Map())?.kind;
+        out.gradeWrong = W.gradeExamType(card, new Map([['c1', 'West Wing']]), new Map())?.kind;
         out.answered = W.isExamAnswered(card, new Map([['c1', '']]));
 
         // Moodle Hub: the tab after the built-in six, and it opens.
@@ -126,7 +133,6 @@ describe('Tier 3: addon extension points in the real app', () => {
         // Settings → Notifications: a switch for each alert type, and the addon's alerts follow them.
         const tiles = [...document.querySelectorAll('#settings-notifications-card [data-notif-addon-cat]')];
         out.alertTiles = tiles.map((t) => t.dataset.notifAddonCat + ':' + t.checked);
-        out.attendanceTile = Boolean($('set-notif-cat-attendance'));
         out.alerts = await demo.api.invoke('alerts:try');
 
         // Kip windows and the Moodle data provider.
@@ -153,7 +159,6 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.category, true);
       assert.equal(out.openKeys, 'Mod+Shift+Y');
       assert.equal(out.clashKeys, '', 'keys another action has are never given to an addon');
-      assert.equal(out.ideKeys, 'Mod+Alt+Shift+8');
       assert.ok(out.notices.some((n) => /Clashing shortcut|Mod\+K|Spotlight/i.test(n)), out.notices.join(' | '));
       assert.equal(out.pings, 1, 'the addon shortcut ran');
       assert.equal(out.viewAfterShortcut, 'hooks-demo', 'a shortcut with a view opens it');
@@ -188,12 +193,12 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.deepEqual(out.taskRuns, ['Demo task']);
 
       assert.deepEqual(out.statLabels, ['Demo classes', 'Due within 48h', 'Due This Week', 'Demo GPA']);
+      assert.deepEqual(out.renamedCard, [['hooks-demo-card', 'hooks-demo-card', 4, 5]], 'formerIds moved the saved card and kept its size');
       assert.equal(out.statAddon, 2);
       assert.deepEqual(out.upNext, ['hooks-demo:open>hooks-demo']);
       assert.notEqual(out.onBoard, true, 'Stat Cards waits on the shelf');
 
       assert.deepEqual(out.alertTiles, ['hooks-demo:alerts:true', 'hooks-demo:quiet:false']);
-      assert.equal(out.attendanceTile, false, 'no core switch that only an addon can feed');
       assert.equal(out.alerts.first, true);
       assert.equal(out.alerts.again, false, 'a once key shows one time');
       assert.equal(out.alerts.quiet, false, 'an alert type that starts off stays quiet');

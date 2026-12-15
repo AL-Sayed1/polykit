@@ -345,7 +345,7 @@
       ],
       finish: [
         'Tripped on campus! You sprinted for {score} points.',
-        'Made it {score} points across the Isa Town CRT skyline!',
+        'Made it {score} points across the CRT campus skyline!',
       ],
     },
     lofi_tapper: {

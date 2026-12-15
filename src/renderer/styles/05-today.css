@@ -465,12 +465,3 @@ button.pill.spotlight-chip:hover {
   flex-shrink: 0;
 }
 
-.att-snapshot-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 9px 0;
-  border-bottom: 1px solid var(--border-hairline);
-}
-.att-snapshot-row:last-child { border-bottom: none; }
-

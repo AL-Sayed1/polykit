@@ -483,6 +483,25 @@
     }
     let next = layout;
     let changed = false;
+    // A card registered with formerIds takes over saved cards that still use one of its old ids.
+    for (const spec of registry.list()) {
+      const former = (Array.isArray(spec.formerIds) ? spec.formerIds : []).filter((f) => !registry.get?.(f));
+      if (!former.length || spec.multiple) continue;
+      for (const f of former) if (seen.has(f)) seen.add(spec.id);
+      for (const [bpName, items] of Object.entries(next.breakpoints)) {
+        if (!items.some((it) => former.includes(it.widget))) continue;
+        let kept = items.some((it) => it.widget === spec.id);
+        const moved = [];
+        for (const it of items) {
+          if (!former.includes(it.widget)) { moved.push(it); continue; }
+          if (kept) continue; // already on the board under its new id
+          kept = true;
+          moved.push({ ...it, i: spec.id, widget: spec.id });
+        }
+        next = Grid.withBreakpoint(next, bpName, moved);
+        changed = true;
+      }
+    }
     for (const spec of registry.list()) {
       if (!spec.autoAdd || spec.multiple || Grid.FIXED_WIDGETS.includes(spec.id) || seen.has(spec.id)) continue;
       seen.add(spec.id);

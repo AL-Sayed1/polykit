@@ -95,7 +95,7 @@ test('scopes carry only picked fields: no tokens, URLs, paths or HTML', () => {
   const sources = {
     assignments: [row], quizzes: [row], todos: [row], courses: [row], grades: [{ ...row, items: [row] }],
     classSchedule: { courses: [{ ...row, meetings: [{ ...secret, days: ['Sun'] }] }] },
-    attendance: { courses: [row] }, studyHubStats: { ...secret, decks: [row] }, pomodoro: secret, kip: secret,
+    studyHubStats: { ...secret, decks: [row] }, pomodoro: secret, kip: secret,
   };
   assert.deepEqual([...SCOPE_NAMES].sort(), Object.keys(widgetPackage.SCOPES).sort());
   for (const name of SCOPE_NAMES) {

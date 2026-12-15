@@ -30,6 +30,7 @@
     notices.set(addonId, list);
   }
   const brand = { name: '', sub: '', footer: '', dateLabel: null, greetingSecondary: null, title: '' };
+  const brandOwners = new Map(); // field -> addonId
   let appCtx = null;
   let loadPromise = null;
 
@@ -91,12 +92,12 @@
     });
   }
 
-  function loadStyle(href) {
+  function loadStyle(href, addonId = '1') {
     if (!ADDON_URL_RE.test(String(href))) return;
     const link = doc().createElement('link');
     link.rel = 'stylesheet';
     link.href = href;
-    link.dataset.addonStyle = '1';
+    link.dataset.addonStyle = String(addonId || '1');
     doc().head.appendChild(link);
   }
 
@@ -167,6 +168,7 @@
 
   function createApi(addon) {
     const { id } = addon;
+    const cleanups = addon.cleanups || (addon.cleanups = []);
     const polykit = pkRoot.polykit;
     const appApi = appCtx.api;
     const VIEWS = appCtx.views;
@@ -180,21 +182,39 @@
       id,
       name: addon.name,
       version: addon.version,
-      /** The whole app context (state, features, api). Powerful and unstable: prefer the helpers below. */
+      /** Deprecated internal escape hatch: prefer the typed helpers on api. */
       app: appCtx,
+      /** Deprecated internal escape hatch: keep addon state locally and use api.schedule / api.tasks. */
       state: appCtx.state,
+      /** Deprecated internal escape hatch: prefer api.invoke() to your own main module. */
       polykit,
       toast: (msg) => appApi.toast(String(msg ?? '')),
       $: (domId) => el(domId),
+      ui: {
+        /** Opens PolyKit's confirmation sheet ({ title, text, confirmLabel?, cancelLabel?, danger? }) -> Promise<boolean>. */
+        async confirm({ title = 'Are you sure?', text = '', confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = false } = {}) {
+          const sheet = pkRoot.PolyKitSheet;
+          if (!sheet?.confirm) return false;
+          return Boolean(await sheet.confirm({
+            title: cleanText(title, 120) || 'Are you sure?',
+            text: cleanText(text, 400),
+            confirmLabel: cleanText(confirmLabel, 40) || 'Confirm',
+            cancelLabel: cleanText(cancelLabel, 40) || 'Cancel',
+            danger: Boolean(danger),
+          }));
+        },
+      },
 
       /** Calls a handler your main module registered with api.ipc.handle(name, fn). */
       invoke: (name, ...args) => polykit.addons.invoke(id, name, args),
       /** Listens for api.emit(name, payload) from your main module. Returns an unsubscribe function. */
       on(name, fn) {
         if (typeof fn !== 'function') return () => {};
-        return polykit.addons.onEvent((evt) => {
+        const off = polykit.addons?.onEvent?.((evt) => {
           if ((evt?.id ?? evt?.addonId) === id && evt?.name === name) fn(evt.payload);
-        });
+        }) || (() => {});
+        cleanups.push(off);
+        return off;
       },
 
       views: {
@@ -238,7 +258,7 @@
             btn.title = action ? `${title} (${keys.label(action.id)})` : title;
           };
           setTip();
-          keys?.onChange?.(setTip);
+          const offTip = keys?.onChange?.(setTip);
 
           VIEWS.registerView({
             id: viewId,
@@ -248,6 +268,12 @@
             onShow: def.onShow,
             onHide: def.onHide,
             lazyLoad: def.lazyLoad,
+          });
+          cleanups.push(() => {
+            if (typeof offTip === 'function') offTip();
+            section.remove();
+            btn.remove();
+            VIEWS.unregisterView?.(viewId);
           });
           return section;
         },
@@ -264,7 +290,9 @@
           if (!pkRoot.PolyKitShortcuts?.getAction?.(actionId)) throw new Error(`"${name}" is not in this addon's manifest shortcuts`);
           if (typeof fn !== 'function') throw new Error('shortcuts.on needs a function');
           shortcutHandlers.set(actionId, fn);
-          return () => shortcutHandlers.delete(actionId);
+          const off = () => shortcutHandlers.delete(actionId);
+          cleanups.push(off);
+          return off;
         },
         /** The keys as stored ('Mod+Shift+K'), or '' when the shortcut has none. */
         keys: (name) => pkRoot.PolyKitShortcutState?.binding(`addon.${id}.${name}`) || '',
@@ -297,7 +325,8 @@
           });
           if (def.spotlight !== false) {
             const prev = VIEWS.get?.('moodle');
-            VIEWS.registerView({ id: 'moodle', spotlight: [...(prev?.spotlight || []), { label: `Moodle ${label}`, moodleTab: tabId }] });
+            VIEWS.registerView({ id: 'moodle', spotlight: [...(prev?.spotlight || []), { label: `Moodle ${label}`, moodleTab: tabId, addon: id }] });
+            cleanups.push(() => VIEWS.removeSpotlightByAddon?.(id));
           }
           return panel;
         },
@@ -369,12 +398,18 @@
          * on Today the first time the addon runs: true for the first free spot, or { x, y, shareWith } for a spot,
          * taking the top of the `shareWith` card's space).
          */
-        register(spec, { autoAdd = false } = {}) {
+        register(spec, { autoAdd = false, formerIds = [] } = {}) {
           const def = { ...spec };
+          // Ids this card used before: Today moves a saved card with one of them over to the new id.
+          const former = (Array.isArray(formerIds) ? formerIds : [])
+            .filter((f) => typeof f === 'string' && /^[a-z][a-z0-9-]*$/.test(f) && f !== def.id)
+            .slice(0, 5);
+          if (former.length) def.formerIds = former;
           if (def.html && !def.root && !def.create) {
             const holder = doc().createElement('div');
             holder.appendChild(fromHtml(def.html));
             const root = holder.firstElementChild;
+            if (root) root.dataset.addon = id;
             (el('pk-bento-parking') || doc().body).appendChild(root);
             def.root = () => root;
           }
@@ -388,6 +423,7 @@
           def.addon = id;
           const out = appApi.TODAY_WIDGETS.registerWidget(def);
           if (!def.multiple) appApi.TODAY_WIDGETS.mount(def.id);
+          cleanups.push(() => appApi.TODAY_WIDGETS?.unregisterWidget?.(def.id));
           return out;
         },
         /**
@@ -423,6 +459,24 @@
             run: view ? null : def.run,
           });
         },
+        /**
+         * Registers a read-only AI widget data scope named "<addon id>:<name>".
+         * def: { name, label?, description?, personal?: true, sensitive?: false, read() -> Json }.
+         */
+        registerScope(def = {}) {
+          if (typeof def.read !== 'function') throw new Error('widgets.registerScope needs read()');
+          const scopeName = `${id}:${ownIds(def.name, 'Widget scope')}`;
+          pkRoot.PolyKitAddonSlots.addWidgetScope({
+            name: scopeName,
+            addonId: id,
+            label: cleanText(def.label || def.name, 40) || def.name,
+            description: cleanText(def.description || '', 200),
+            personal: def.personal !== false,
+            sensitive: Boolean(def.sensitive),
+            read: def.read,
+          });
+          return scopeName;
+        },
       },
 
       help: {
@@ -447,6 +501,13 @@
         addShowMe(name, { view = null, section = null, selector, label } = {}) {
           const full = `${id}:${name}`;
           pkRoot.PolyKitHelpShowMe.add(full, { view, section, selector, label });
+          return full;
+        },
+        /** Registers an animated Help showcase demo for ['showcase', '<addonId>:<name>'] blocks. Returns its full id. */
+        registerShowcase(name, factory) {
+          if (typeof factory !== 'function') throw new Error('help.registerShowcase needs a factory function');
+          const full = `${id}:${ownIds(name, 'Showcase')}`;
+          pkRoot.PolyKitHelpShowcase?.define?.(full, factory);
           return full;
         },
       },
@@ -501,8 +562,8 @@
           group.appendChild(row);
           return row;
         },
-        /** Adds a card to Settings → Addons, or to another section with `section`. Returns the card element. */
-        addSection({ title, html, section = 'addons' } = {}) {
+        /** Adds a card to Settings → Addons, or to another section with `section`. position: 'start' | 'end'. Returns the card element. */
+        addSection({ title, html, section = 'addons', position = 'end' } = {}) {
           const card = doc().createElement('div');
           card.className = 'card ix-16';
           card.dataset.addon = id;
@@ -513,9 +574,17 @@
           head.appendChild(span);
           card.appendChild(head);
           card.appendChild(fromHtml(html));
-          if (section === 'addons') el('addon-settings-slot')?.appendChild(card);
-          else builtInSection(section).appendChild(card);
+          const host = section === 'addons' ? el('addon-settings-slot') : builtInSection(section);
+          if (host) {
+            if (position === 'start') host.prepend(card);
+            else host.appendChild(card);
+          }
           return card;
+        },
+        /** Runs fn whenever Settings is opened or refreshed. */
+        onShow(fn) {
+          if (typeof fn !== 'function') throw new Error('settings.onShow needs a function');
+          pkRoot.PolyKitAddonSlots.addSettingsOnShow(id, fn);
         },
       },
 
@@ -528,7 +597,9 @@
         register(def = {}) {
           const themeId = `${id}:${ownIds(def.id, 'Theme')}`;
           if (!pkRoot.PolyKitThemes) throw new Error('Themes are not available');
-          return pkRoot.PolyKitThemes.register({ ...def, id: themeId, label: cleanText(def.label, 40) || def.id });
+          const registered = pkRoot.PolyKitThemes.register({ ...def, id: themeId, label: cleanText(def.label, 40) || def.id });
+          cleanups.push(() => pkRoot.PolyKitThemes?.unregister?.(themeId));
+          return registered;
         },
         use: (themeId) => pkRoot.PolyKitThemes?.use(themeId),
         current: () => pkRoot.PolyKitThemes?.current() || null,
@@ -575,7 +646,6 @@
             lockUrl: Boolean(provider.lockUrl && safeUrl(provider.moodleUrl)),
             fields,
             isDefault: Boolean(provider.default),
-            replaceCore: Boolean(provider.replaceCore),
             signIn: typeof provider.signIn === 'function' ? provider.signIn : null,
           });
         },
@@ -591,11 +661,24 @@
       brand: {
         /** { name?, sub?, footer?, title?, dateLabel?: string | (date) => string, greetingSecondary?: (hour) => { text, lang } } */
         set(next = {}) {
+          const claim = (key) => {
+            const prev = brandOwners.get(key);
+            if (prev && prev !== id) addNotice(id, `Brand field "${key}" was already set by "${prev}"; keeping the first one.`);
+            if (prev && prev !== id) return false;
+            brandOwners.set(key, id);
+            cleanups.push(() => {
+              if (brandOwners.get(key) === id) {
+                brandOwners.delete(key);
+                brand[key] = key === 'dateLabel' || key === 'greetingSecondary' ? null : '';
+              }
+            });
+            return true;
+          };
           for (const k of ['name', 'sub', 'footer', 'title']) {
-            if (typeof next[k] === 'string') brand[k] = cleanText(next[k], 80);
+            if (typeof next[k] === 'string' && claim(k)) brand[k] = cleanText(next[k], 80);
           }
-          if (next.dateLabel !== undefined) brand.dateLabel = next.dateLabel;
-          if (next.greetingSecondary !== undefined) brand.greetingSecondary = next.greetingSecondary;
+          if (next.dateLabel !== undefined && claim('dateLabel')) brand.dateLabel = next.dateLabel;
+          if (next.greetingSecondary !== undefined && claim('greetingSecondary')) brand.greetingSecondary = next.greetingSecondary;
           applyBrand();
         },
       },
@@ -625,6 +708,7 @@
           btn.type = 'button';
           btn.className = 'portal-chip';
           btn.id = `addon-chip-${chipId}`;
+          btn.dataset.addon = id;
           btn.title = cleanText(title || '', 80);
           const dot = doc().createElement('span');
           dot.className = 'status-dot';
@@ -638,6 +722,7 @@
           if (rail) {
             railDot = doc().createElement('span');
             railDot.className = 'status-dot';
+            railDot.dataset.addon = id;
             railDot.title = btn.title;
             rail.insertBefore(railDot, rail.firstChild);
           }
@@ -659,20 +744,94 @@
         run: (force = true) => appApi.syncAllPortals(Boolean(force)),
       },
 
+      /** Sidebar account card metadata (user subtitle, connected portal status). */
+      account: {
+        setMeta(meta) {
+          pkRoot.PolyKitAddonSlots.setAccountMeta(id, meta);
+          appApi.updatePortalStatusUI?.();
+        },
+      },
+
+      /** Kip companion in the main window: extra speech lines and context-aware alert/calm signals. */
+      kip: {
+        /** Appends lines to one of Kip's message banks (e.g. 'mug', 'weekend', 'chill', 'notes'). */
+        addLines(bank, lines) {
+          const Kip = pkRoot.PolyKitKipData;
+          if (!Kip?.MESSAGE_BANK) return;
+          const parts = String(bank || '').split('.').filter(Boolean);
+          if (!parts.length) throw new Error('kip.addLines needs a bank name');
+          let node = Kip.MESSAGE_BANK;
+          for (const part of parts.slice(0, -1)) {
+            if (!node || typeof node !== 'object' || !(part in node)) throw new Error(`Kip has no message bank "${bank}"`);
+            node = node[part];
+          }
+          const key = parts[parts.length - 1];
+          if (!Array.isArray(node[key])) node[key] = [];
+          for (const line of lines || []) {
+            const cleaned = Kip.noDashes ? Kip.noDashes(String(line)) : String(line);
+            if (cleaned && !node[key].includes(cleaned)) node[key].push(cleaned);
+          }
+        },
+        /**
+         * Registers a context signal for Kip's mood and speech rotation.
+         * def: { id, priority?: 'alert'|'calm', expression?: 'addon_alert'|'addon_warn'|'addon_ok'|'addon_milestone'|…,
+         * label, pillTone?, when() -> false | true | { expression?, label?, pillTone?, priority?, lines?: string[] } }.
+         */
+        addSignal(def = {}) {
+          if (typeof def.when !== 'function') throw new Error('kip.addSignal needs when()');
+          return pkRoot.PolyKitAddonSlots.addKipSignal({
+            key: `${id}:${ownIds(def.id, 'Kip signal')}`,
+            addonId: id,
+            priority: def.priority,
+            expression: def.expression,
+            label: cleanText(def.label || '', 24),
+            pillTone: def.pillTone,
+            when: def.when,
+          });
+        },
+      },
+
+      /** AI Integration & MCP page: list your addon's MCP tools alongside PolyKit's built-in ones. */
+      mcp: {
+        addToolCard({ name, description = '' } = {}) {
+          const toolName = String(name || '').trim();
+          if (!/^[a-z][a-z0-9_]{1,63}$/.test(toolName)) throw new Error('mcp.addToolCard needs a snake_case tool name');
+          return pkRoot.PolyKitAddonSlots.addMcpToolCard({
+            key: `${id}:${toolName}`,
+            addonId: id,
+            name: toolName,
+            description: cleanText(description, 160),
+          });
+        },
+      },
+
       schedule: {
         /** The timetable PolyKit shows: { term, termDescription, courses: [{ subject, courseNumber, title, meetings: [...] }] } */
         get: () => appCtx.state.classSchedule,
         /** Replaces what is shown and refreshes Today. Persist it from your main module with api.campusData.update('schedule', …). */
         set(data) {
-          appCtx.state.classSchedule = data || null;
-          appCtx.state.scheduleLinked = Boolean(data?.courses?.length) || appCtx.state.scheduleLinked;
+          if (data) {
+            appCtx.state.classSchedule = data;
+            appCtx.state.classScheduleSource = id;
+            appCtx.state.scheduleLinked = Boolean(data?.courses?.length) || appCtx.state.scheduleLinked;
+          } else if (!appCtx.state.classScheduleSource || appCtx.state.classScheduleSource === id) {
+            appCtx.state.classSchedule = null;
+            appCtx.state.classScheduleSource = '';
+            appCtx.state.scheduleLinked = false;
+          }
+          appApi.refreshCourseDatalist?.();
           api.render();
         },
-      },
-
-      arcade: {
-        /** Opens the free-play arcade menu. labels: { header, mode, note } */
-        openMenu: (labels) => appApi.openArcadeMenu(labels),
+        /** Adds small badge pills to courses on the Today timetable: fn(course) -> { label, tone?, title? } | null. */
+        decorateCourse(fn) {
+          if (typeof fn !== 'function') throw new Error('schedule.decorateCourse needs a function');
+          pkRoot.PolyKitAddonSlots.addCourseDecorator(id, fn);
+        },
+        /** Sets the default weekend days and week start day used when the user has not chosen their own. */
+        setDefaultWeek({ weekend, weekStart } = {}) {
+          if (Array.isArray(weekend)) pkRoot.PolyKitClassSchedule?.setDefaultWeekend?.(weekend);
+          if (typeof weekStart === 'string' && weekStart) pkRoot.PolyKitClassSchedule?.setDefaultWeekStart?.(weekStart);
+        },
       },
 
       /** Redraws Today and the status chips after you change state. */
@@ -704,6 +863,29 @@
     inits.set(key, init);
   }
 
+  function rollbackAddon(id, entry) {
+    for (const off of (entry?.cleanups || []).splice(0)) {
+      try { off(); } catch { /* best-effort rollback */ }
+    }
+    const stripArr = (arr, field = 'addon') => {
+      for (let i = arr.length - 1; i >= 0; i -= 1) {
+        if (arr[i]?.[field] === id) arr.splice(i, 1);
+      }
+    };
+    stripArr(syncHooks);
+    stripArr(hydrateHooks);
+    stripArr(statusChips);
+    stripArr(loginProviders);
+    stripArr(spotlightProviders);
+    doc()?.querySelectorAll?.(`[data-addon="${id}"]`).forEach((node) => node.remove());
+    doc()?.querySelectorAll?.(`link[data-addon-style="${id}"]`).forEach((node) => node.remove());
+    pkRoot.PolyKitAddonSlots?.removeByAddon?.(id);
+    pkRoot.PolyKitHelpDocs?.removeByAddon?.(id);
+    appCtx?.features?.help?.refresh?.();
+    applyBrand();
+    refreshStatus();
+  }
+
   async function load(ctx) {
     if (loadPromise) return loadPromise;
     appCtx = ctx;
@@ -716,16 +898,17 @@
       for (const addon of list) {
         if (!(addon.scripts || []).length && !(addon.styles || []).length) continue;
         if (!ID_RE.test(String(addon?.id || ''))) continue;
-        const entry = { id: addon.id, name: addon.name || addon.id, version: addon.version || '', status: 'loading', error: '' };
+        const entry = { id: addon.id, name: addon.name || addon.id, version: addon.version || '', status: 'loading', error: '', cleanups: [] };
         loaded.set(addon.id, entry);
         try {
-          for (const href of addon.styles || []) loadStyle(href);
+          for (const href of addon.styles || []) loadStyle(href, addon.id);
           for (const src of addon.scripts || []) await loadScript(src);
           const init = inits.get(addon.id);
           if (!init) throw new Error('its scripts did not call PolyKitAddons.register');
           await withTimeout(init(createApi(entry)), INIT_TIMEOUT_MS, 'starting');
           entry.status = 'active';
         } catch (err) {
+          rollbackAddon(addon.id, entry);
           entry.status = 'failed';
           entry.error = err?.message || String(err);
           console.error(`[addons] ${addon.id}:`, err);
@@ -790,7 +973,6 @@
       id: a.id,
       name: a.name || a.id,
       shortcuts: a.shortcuts || [],
-      shortcutDefaults: a.shortcutDefaults || {},
     })));
     for (const p of problems) addNotice(p.addonId, p.message);
     pkRoot.PolyKitShortcutState?.refreshRegistry?.();

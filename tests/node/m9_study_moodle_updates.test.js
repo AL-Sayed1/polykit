@@ -318,7 +318,7 @@ test('Request 2 contracts: Final simulator removed, type-DELETE & exam-link safe
     'exam_coffee',
     'urgent_sweat',
     'late_sleep',
-    'attendance_warn',
+    'addon_warn',
     'due_study',
     'chill_headphones',
   ]) {

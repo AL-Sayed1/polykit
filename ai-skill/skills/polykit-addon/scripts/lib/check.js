@@ -45,6 +45,7 @@ const CHECKS = {
   PK025: { severity: 'error', title: 'api.shortcuts.on names a shortcut addon.json does not list', docs: 'references/shortcuts.md' },
   PK026: { severity: 'warning', title: 'A shortcut without "view" that no script handles', docs: 'references/shortcuts.md' },
   PK027: { severity: 'error', title: 'A Moodle client method that is PolyKit\'s own sign-in or storage', docs: 'references/moodle-client.md' },
+  PK028: { severity: 'warning', title: 'Uses deprecated internal API (api.app, api.state, or api.polykit)', docs: 'references/api-app.md' },
   PK030: { severity: 'warning', title: 'A shortcut\'s default keys are taken, so it will start without keys', docs: 'references/shortcuts.md' },
   PK031: { severity: 'error', title: 'A shortcut\'s keys can never be used', docs: 'references/shortcuts.md' },
   PK032: { severity: 'error', title: 'A shortcut points at a built-in id that does not exist', docs: 'references/shortcuts.md' },
@@ -65,7 +66,7 @@ const CHECKS = {
   PK080: { severity: 'error', title: 'PolyKit refused the manifest', docs: 'references/manifest.md' },
 };
 
-const KNOWN_FIELDS = ['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'shortcutDefaults', 'notifications', '$schema'];
+const KNOWN_FIELDS = ['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', '$schema'];
 const SHORTCUT_FIELDS = ['name', 'label', 'description', 'keys', 'view', 'after'];
 const HANDLER_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const MCP_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -256,18 +257,6 @@ function checkManifestShortcuts(r, m, at, bad) {
       });
     }
   }
-  if (m.shortcutDefaults !== undefined) {
-    if (!m.shortcutDefaults || typeof m.shortcutDefaults !== 'object' || Array.isArray(m.shortcutDefaults)) bad('shortcutDefaults', 'shortcutDefaults must be an object: { "view.moodle": "Mod+5" }.', 'See shortcuts.md.');
-    else {
-      for (const [id, keys] of Object.entries(m.shortcutDefaults)) {
-        if (!BUILTINS.shortcuts.includes(id)) {
-          const sg = Catalog.suggest(id, BUILTINS.shortcuts);
-          r.add('PK032', { ...at(`shortcutDefaults.${id}`), message: `shortcutDefaults: "${id}" is not a built-in shortcut.`, fix: sg.length ? `Did you mean "${sg[0]}"?` : 'Built-in ids are listed in shortcuts.md.' });
-        }
-        checkKeysValue(r, at(`shortcutDefaults.${id}`), keys, `shortcutDefaults["${id}"]`, bad);
-      }
-    }
-  }
 }
 
 function checkKeysValue(r, where, keys, label, bad) {
@@ -301,7 +290,7 @@ function installedAddonManifests(exceptId) {
 
 function checkShortcutClashes(r, man) {
   const m = man.normalized;
-  if (!m || (!m.shortcuts.length && !Object.keys(m.shortcutDefaults).length)) return;
+  if (!m || !m.shortcuts.length) return;
   const S = Paths.shortcuts();
   const others = installedAddonManifests(m.id);
   S.setAddonActions([...others, m]);
@@ -331,10 +320,6 @@ function checkShortcutClashes(r, man) {
           const who = blocked.by ? (blocked.by.addonId && blocked.by.addonId !== m.id ? `the "${blocked.by.addonId}" addon's "${blocked.by.label}"` : `PolyKit's "${blocked.by.label}"`) : 'another shortcut';
           note(`s:${s.name}:${blocked.by?.id || ''}`, label, { pos: `shortcuts.${i}.keys`, msg: (on) => `On ${on}, ${s.keys ? JSON.stringify(typeof s.keys === 'string' ? s.keys : s.keys) : 'its keys'} is already ${who}, so "${s.label}" starts with no keys there.`, fix: `A free choice: ${free(blocked.accelerator)}. Use { "win": "...", "mac": "..." } to pick per platform.` });
         }
-      }
-      for (const id of Object.keys(m.shortcutDefaults)) {
-        const blocked = S.blockedDefault(id, {}, platform);
-        if (blocked) note(`d:${id}:${blocked.by?.id || ''}`, label, { pos: `shortcutDefaults.${id}`, msg: (on) => `On ${on}, the new keys for ${id} are taken by "${blocked.by?.label || 'another shortcut'}".`, fix: `A free choice: ${free(blocked.accelerator)}.` });
       }
     }
     for (const { platforms, payload } of grouped.values()) {
@@ -434,6 +419,18 @@ function lintChains(r, rel, ctx, src, code) {
       if (NOT_FOR_ADDONS.includes(name)) {
         r.add('PK027', { ...where, message: `api.moodle.${name} is PolyKit's own sign-in and storage; an addon must not call it.`, fix: 'Read Moodle with the client\'s data methods. To change how sign-in works, add a login method (guide/addon-login.md).' });
         continue;
+      }
+    }
+    if (ctx === 'app') {
+      const dep = c.chain.match(/^api\.(app|state|polykit)(?:\.|$)/);
+      if (dep) {
+        const root = dep[1];
+        const tip = root === 'polykit'
+          ? 'Call your main module with api.invoke instead.'
+          : root === 'state'
+            ? 'Keep your own addon state and use api.schedule.get()/set() or api.tasks.list() instead.'
+            : 'Use the typed public helpers on api (views.add, ui.confirm, widgets, help, settings) instead.';
+        r.add('PK028', { ...where, message: `api.${root} is a deprecated internal escape hatch and may break in future PolyKit releases.`, fix: tip });
       }
     }
     if (!res) continue;
@@ -641,7 +638,7 @@ function check(dir) {
       const code = Src.blank(src);
       checkWindowScript(r, rel, ctx, src, code);
       const chains = lintChains(r, rel, ctx, src, code);
-      for (const m of code.matchAll(new RegExp(`${global}\\s*\\.\\s*register\\s*\\(`, 'g'))) {
+      for (const m of code.matchAll(new RegExp(`${global}\\s*\\??\\.\\s*register\\s*\\(`, 'g'))) {
         registers.push({ rel, src, index: m.index, id: Src.stringAt(src, m.index + m[0].length) });
       }
       for (const iv of Src.stringCalls(src, code, chains, 'api.invoke')) invokes.push({ ...iv, rel, src });

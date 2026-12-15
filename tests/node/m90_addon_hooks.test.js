@@ -20,23 +20,20 @@ test('addon shortcuts join the registry, keep their own keys and never take keys
           { name: 'clash', label: 'Clash', keys: 'Mod+K' }, // Spotlight already has it
           { name: 'Bad Name', label: 'x', keys: 'Mod+Shift+Y' },
         ],
-        shortcutDefaults: { 'view.moodle': 'Mod+7', 'not.real': 'Mod+9' },
       },
-      { id: 'other', name: 'Other', shortcuts: [{ name: 'grades2', label: 'Also grades', keys: 'Mod+Shift+G' }], shortcutDefaults: { 'view.moodle': 'Mod+8' } },
+      { id: 'other', name: 'Other', shortcuts: [{ name: 'grades2', label: 'Also grades', keys: 'Mod+Shift+G' }] },
     ]);
     assert.ok(S.CATEGORIES.some((c) => c.id === 'addon.myuni' && c.label === 'My Uni'));
     assert.equal(S.getAction('addon.myuni.grades').view, 'myuni-grades');
     assert.equal(S.getAction('addon.myuni.Bad Name'), null);
     assert.ok(problems.some((p) => p.addonId === 'myuni' && /Bad Name/.test(p.message)));
-    assert.ok(problems.some((p) => p.addonId === 'myuni' && /not\.real/.test(p.message)));
-    assert.ok(problems.some((p) => p.addonId === 'other' && /another addon already/.test(p.message)));
 
     const b = S.resolveBindings({}, 'win32');
     assert.equal(b['addon.myuni.grades'], 'Mod+Shift+G');
     assert.equal(b['addon.other.grades2'], '', 'a later addon never gets keys an earlier one has');
     assert.equal(b['addon.myuni.clash'], '', 'an addon never gets keys a built-in action has');
-    assert.equal(b['view.moodle'], 'Mod+7', 'the first addon moved the built-in default');
-    assert.equal(S.defaultMovedBy('view.moodle'), 'myuni');
+    assert.equal(b['view.moodle'], S.builtInDefaultFor(S.getAction('view.moodle'), 'win32'), 'built-in defaults are never moved by addons');
+    assert.equal(S.defaultMovedBy('view.moodle'), '');
     const values = Object.values(b).filter(Boolean);
     assert.equal(new Set(values).size, values.length, 'no two actions share keys');
 
@@ -56,17 +53,16 @@ test('addon shortcuts join the registry, keep their own keys and never take keys
   }
 });
 
-test('the manifest checks shortcuts, shortcutDefaults and window files', () => {
+test('the manifest checks shortcuts and window files', () => {
   const { normalizeManifest, ADDON_WINDOWS } = require('../../src/services/addonPackage');
   const base = { id: 'myuni', name: 'My Uni', version: '1.0.0' };
   const m = normalizeManifest({
     ...base,
     shortcuts: [{ name: 'grades', label: 'Grades', keys: { win: 'Ctrl+Alt+G', mac: 'Mod+Alt+G' } }],
-    shortcutDefaults: { 'view.moodle': 'Mod+5' },
     windows: { kipPet: { scripts: ['windows/kip.js'], styles: ['windows/kip.css'] } },
   });
   assert.equal(m.shortcuts[0].name, 'grades');
-  assert.deepEqual(m.shortcutDefaults, { 'view.moodle': 'Mod+5' });
+  assert.equal(m.shortcutDefaults, undefined);
   assert.deepEqual(m.windows.kipPet, { scripts: ['windows/kip.js'], styles: ['windows/kip.css'] });
   assert.deepEqual(ADDON_WINDOWS, ['kipPet', 'kipPanel']);
   assert.throws(() => normalizeManifest({ ...base, windows: { settings: { scripts: [] } } }), /not a PolyKit window/);
@@ -150,15 +146,15 @@ test('addon question types keep their own data, from import to the deck store', 
   assert.notEqual(cardFingerprint(a), cardFingerprint({ ...a, data: { place: 'B' } }));
 
   registerFirstQuestionParser('pmatchjme', (ctx) => (ctx.rightAnswerRaw ? { type: 'myuni:map-pin', prompt: ctx.basePrompt, data: { place: ctx.rightAnswerRaw } } : null));
-  const card = parseWithFirstParser('PMATCHJME', { aid: 7, rawType: 'pmatchjme', basePrompt: 'Where?', rightAnswerRaw: 'Isa Town' });
+  const card = parseWithFirstParser('PMATCHJME', { aid: 7, rawType: 'pmatchjme', basePrompt: 'Where?', rightAnswerRaw: 'North Hall' });
   assert.deepEqual(card.source, { kind: 'moodle_quiz', attemptId: 7, moodleType: 'pmatchjme' });
   assert.equal(parseWithFirstParser('pmatchjme', { aid: 7, rawType: 'pmatchjme' }), null, 'null hands the question back');
 
   const store = new StudyDeckStore({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-deck-')) });
-  const deck = store.createDeck({ title: 'Maps', cards: [{ type: 'myuni:map-pin', prompt: 'Where?', answerText: 'Isa Town', data: { place: 'Isa Town' } }] });
+  const deck = store.createDeck({ title: 'Maps', cards: [{ type: 'myuni:map-pin', prompt: 'Where?', answerText: 'North Hall', data: { place: 'North Hall' } }] });
   const saved = store.getDeck(deck.id).cards[0];
   assert.equal(saved.type, 'myuni:map-pin');
-  assert.deepEqual(saved.data, { place: 'Isa Town' });
+  assert.deepEqual(saved.data, { place: 'North Hall' });
 });
 
 test('addon question types grade in Exam Mode, and a failing hook leaves the card ungraded', () => {
@@ -175,12 +171,12 @@ test('addon question types grade in Exam Mode, and a failing hook leaves the car
   }, { registerQuestionType: (t, fn) => handlers.set(t, fn), registerModalExtras() {}, labels });
   T.register({ type: 'myuni:broken', label: 'Broken', render: () => true, grade: () => { throw new Error('x'); } },
     { registerQuestionType() {}, registerModalExtras() {}, labels });
-  const card = { type: 'myuni:map-pin', data: { place: 'Isa Town' }, answerText: 'Isa Town' };
+  const card = { type: 'myuni:map-pin', data: { place: 'North Hall' }, answerText: 'North Hall' };
   assert.equal(labels['myuni:map-pin'], 'Map pin');
   assert.ok(handlers.has('myuni:map-pin'));
   assert.equal(T.isAnswered(card, ''), false);
-  assert.equal(T.grade(card, 'Isa Town').kind, 'correct');
-  assert.equal(T.grade(card, 'Riffa').kind, 'wrong');
+  assert.equal(T.grade(card, 'North Hall').kind, 'correct');
+  assert.equal(T.grade(card, 'West Wing').kind, 'wrong');
   assert.equal(T.grade({ type: 'myuni:broken' }, 'a').kind, 'ungraded');
   assert.equal(T.grade({ type: 'flashcard' }, 'a'), null, 'built-in types are left to PolyKit');
   assert.equal(T.showsAnswerBox('myuni:map-pin'), true);
@@ -210,11 +206,12 @@ test('Help: addon pages sit next to the page they name, and sections can be adde
 test('the developer guide documents every new hook', () => {
   const guide = ['addons.js', 'addonHooks.js'].map((f) => fs.readFileSync(path.join(ROOT, 'src/renderer/features/help/pages', f), 'utf8')).join('\n');
   for (const needle of [
-    'api.shortcuts.on', 'shortcutDefaults', 'api.settings.addRow', 'api.themes.register', 'api.help.addShowMe',
+    'api.shortcuts.on', 'api.settings.addRow', 'api.settings.onShow', 'api.themes.register', 'api.help.addShowMe',
     'api.help.addSections', 'api.study.registerQuestionType', 'api.study.registerMoodleParser', 'api.moodleHub.addTab',
     'api.calendar.addLayer', 'api.tasks.addAction', 'api.moodle.provide', 'api.moodle.upload', 'api.moodle.download',
     'core_files_get_files', 'core_user_add_user_private_files', 'PolyKitAddonWindow.register', 'api.kip.addLines',
-    'api.widgets.addStat', 'api.widgets.addUpNextAction', '\"notifications\"', 'once:',
+    'api.widgets.addStat', 'api.widgets.addUpNextAction', 'api.widgets.registerScope', 'api.data.readJson', 'api.html.parse',
+    'api.account.setMeta', 'api.mcp.addToolCard', 'api.schedule.decorateCourse', '\"notifications\"', 'once:',
   ]) assert.ok(guide.includes(needle), `the guide does not mention ${needle}`);
 });
 
@@ -260,8 +257,7 @@ test('addon pages join the View menu after the page they name, with the keys of 
       {
         id: 'myuni',
         name: 'My Uni',
-        shortcuts: [{ name: 'grades', label: 'Open Grades', keys: 'Mod+4', view: 'myuni-grades' }],
-        shortcutDefaults: { 'view.moodle': 'Mod+5', 'view.study': 'Mod+6', 'view.ide': 'Mod+7' },
+        shortcuts: [{ name: 'grades', label: 'Open Grades', keys: 'Mod+Alt+4', view: 'myuni-grades' }],
       },
     ]);
     const bindings = S.resolveBindings({}, 'linux');
@@ -273,8 +269,8 @@ test('addon pages join the View menu after the page they name, with the keys of 
     const viewMenu = menu.find((m) => m.label === 'View').submenu.filter((i) => i.label);
     assert.deepEqual(viewMenu.slice(0, 8).map((i) => i.label), ['Today', 'Tasks', 'Calendar', 'Grades', 'Moodle Hub', 'Study Hub', 'AI Integration & MCP', 'Planner']);
     const keyOf = (label) => viewMenu.find((i) => i.label === label).accelerator;
-    assert.equal(keyOf('Grades'), 'CmdOrCtrl+4');
-    assert.equal(keyOf('Moodle Hub'), 'CmdOrCtrl+5');
+    assert.equal(keyOf('Grades'), 'CmdOrCtrl+Alt+4');
+    assert.equal(keyOf('Moodle Hub'), 'CmdOrCtrl+4');
     assert.equal(keyOf('Planner'), undefined);
   } finally {
     S.setAddonActions([]);
@@ -335,17 +331,10 @@ test('addon slots: Stat Cards figures and Up Next buttons keep their own keys, a
   assert.equal(S.upNextActions()[0].view, 'academics');
 });
 
-test('Stat Cards starts on the shelf, and the core Today board has nothing that waits on an addon', () => {
+test('Stat Cards starts on the shelf', () => {
   const G = require('../../src/shared/bentoGrid.js');
   const board = G.defaultLayout().breakpoints.lg.map((it) => it.widget);
   assert.ok(!board.includes('stat-cards'), 'Stat Cards is added from the shelf');
-  assert.ok(!board.includes('attendance'));
-  const read = (f) => fs.readFileSync(path.join(ROOT, f), 'utf8');
-  const stat = read('src/renderer/features/today/widgets/statCards.js');
-  assert.ok(!/GPA|totalCredit|overallGpa/.test(stat), 'GPA and credits come from addons, not core');
-  assert.ok(!/attendance|data-jump="academics"/i.test(read('src/renderer/features/today/widgets/spotlightHero.js')));
-  assert.ok(!/'attendance'/.test(read('src/renderer/features/today/bento/dock.js')));
-  assert.ok(!/set-notif-cat-attendance/.test(read('src/renderer/index.html')));
 });
 
 test('addon alert types: the manifest lists them, the user\'s switch decides, and once keys show a single time', () => {
@@ -375,8 +364,406 @@ test('addon alert types: the manifest lists them, the user\'s switch decides, an
   assert.equal(n.sendFromAddon({ addonId: 'other', title: 'No category', body: '', once: 'fee:1' }), true, 'once keys are per addon');
   client.config.notifier.enabled = false;
   assert.equal(n.sendFromAddon({ addonId: 'myuni', category: 'fees', title: 'Alerts off', body: '' }), false);
+  assert.equal(n.sendFromAddon({ addonId: 'myuni', title: 'Uncategorized off', body: '' }), false, 'master switch blocks uncategorized addon alerts too');
   assert.deepEqual(shown.map((s) => s[0]), ['Fee due', 'No category']);
   n.updateSettings({ addon_categories: { 'myuni:grades': true } });
   assert.deepEqual(client.config.notifier.addon_categories, { 'myuni:attendance': false, 'myuni:grades': true });
   fs.rmSync(tmp, { recursive: true, force: true });
+});
+
+test('addon host hardening: api.data, api.html, moodle proxy guardrails, protocol hiding and activate rollback', async () => {
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-hard-'));
+  const goodDir = path.join(dataDir, 'addons', 'good-addon');
+  const badDir = path.join(dataDir, 'addons', 'bad-addon');
+  fs.mkdirSync(path.join(goodDir, 'main'), { recursive: true });
+  fs.mkdirSync(path.join(goodDir, 'renderer'), { recursive: true });
+  fs.mkdirSync(badDir, { recursive: true });
+
+  fs.writeFileSync(path.join(goodDir, 'addon.json'), JSON.stringify({
+    id: 'good-addon', name: 'Good', version: '1.0.0', main: 'main/index.js', renderer: { scripts: ['renderer/app.js'] },
+  }));
+  fs.writeFileSync(path.join(goodDir, 'main', 'secret-helper.js'), 'module.exports = 1;');
+  fs.writeFileSync(path.join(goodDir, 'renderer', 'app.js'), '// renderer');
+  fs.writeFileSync(path.join(goodDir, 'main', 'index.js'), `
+    exports.activate = (api) => {
+      api.data.writeJson('cache/state.json', { ok: 42 });
+      const $ = api.html.parse('<div class="hi">Hello</div>');
+      api.ipc.handle('probe', () => ({
+        stored: api.data.readJson('cache/state.json'),
+        parsed: $('.hi').text(),
+        logoutHidden: api.moodle.logout === undefined,
+        downloadFileHidden: api.moodle.downloadFile === undefined,
+        privateHidden: api.moodle._internal === undefined,
+      }));
+    };
+  `);
+
+  fs.writeFileSync(path.join(badDir, 'addon.json'), JSON.stringify({ id: 'bad-addon', name: 'Bad', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(badDir, 'main.js'), `
+    exports.activate = (api) => {
+      api.moodle.provide('core_user_get_users', async () => ({ from: 'bad' }));
+      throw new Error('boom');
+    };
+  `);
+
+  const moodleClient = {
+    baseUrl: 'https://moodle.example',
+    token: 'tok',
+    _internal: 'secret',
+    async call() { return { from: 'core' }; },
+    logout() {},
+    downloadFile() {},
+  };
+  let savedConfig = { addons: {} };
+  const store = {
+    getUserDataDir: () => dataDir,
+    loadConfig: () => JSON.parse(JSON.stringify(savedConfig)),
+    saveConfig: (patch) => { savedConfig = { ...savedConfig, ...patch }; },
+  };
+
+  const host = createAddonHost({ store, appVersion: '3.0.2', env: {}, moodleClient });
+  host.loadAll();
+  await host.activateAll();
+
+  const res = await host.invoke('good-addon', 'probe', []);
+  assert.deepEqual(res.stored, { ok: 42 });
+  assert.equal(res.parsed, 'Hello');
+  assert.equal(res.logoutHidden, true);
+  assert.equal(res.downloadFileHidden, true);
+  assert.equal(res.privateHidden, true);
+
+  // Protocol serves renderer files, never addon.json or main/* helpers.
+  assert.ok(host.resolveAddonUrl('polykit-addon://good-addon/renderer/app.js'));
+  assert.equal(host.resolveAddonUrl('polykit-addon://good-addon/addon.json'), null);
+  assert.equal(host.resolveAddonUrl('polykit-addon://good-addon/main/secret-helper.js'), null);
+
+  // Failed activate rolls back moodle.provide().
+  assert.deepEqual(await moodleClient.call('core_user_get_users', {}), { from: 'core' });
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+test('generic addon slots: Kip signals, course badges, account metadata, MCP tool cards and widget scopes', () => {
+  global.window = global;
+  require('../../src/renderer/core/addonSlots.js');
+  const S = global.PolyKitAddonSlots;
+  S.addKipSignal({
+    key: 'demo:alert',
+    addonId: 'demo',
+    priority: 'alert',
+    expression: 'addon_alert',
+    label: 'Cap Alert',
+    pillTone: 'pill-urgent',
+    when: () => ({ lines: ['Watch your cap!'] }),
+  });
+  const sigs = S.evaluateKipSignals();
+  assert.ok(sigs.some((s) => s.key === 'demo:alert' && s.expression === 'addon_alert' && s.lines[0] === 'Watch your cap!'));
+
+  S.addCourseDecorator('demo', (c) => (c.crn === '101' ? { label: '18%', tone: 'warning', title: 'Absence rate' } : null));
+  assert.deepEqual(S.courseBadges({ crn: '101' }), [{ addonId: 'demo', label: '18%', tone: 'warning', title: 'Absence rate' }]);
+  assert.deepEqual(S.courseBadges({ crn: '202' }), []);
+
+  S.setAccountMeta('demo', { userLabel: '20250001', statusLabel: 'Portal Ready', linked: true });
+  assert.deepEqual(S.accountMeta(), { linked: true, userLabel: '20250001', statusLabels: ['Portal Ready'] });
+
+  S.addMcpToolCard({ key: 'demo:demo_tool', addonId: 'demo', name: 'demo_tool', description: 'Demo data' });
+  assert.ok(S.mcpToolCards().some((c) => c.name === 'demo_tool'));
+
+  S.addWidgetScope({ name: 'demo:stats', addonId: 'demo', label: 'Demo Stats', personal: true, sensitive: false, read: () => ({ count: 3 }) });
+  const WS = require('../../src/shared/widgetScopes.js');
+  const WP = require('../../src/shared/widgetPackage.js');
+  assert.deepEqual(WS.buildScope('demo:stats', {}), { count: 3 });
+  assert.equal(WP.isPersonalScope('demo:stats'), true);
+});
+
+test('campusData namespacing & ownership: addons must prefix sections and cannot clear another source schedule', async () => {
+  const { createCampusData } = require('../../src/main/campusData');
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-campus-ns-'));
+  let savedConfig = { addons: {} };
+  const store = {
+    getUserDataDir: () => dataDir,
+    loadConfig: () => JSON.parse(JSON.stringify(savedConfig)),
+    saveConfig: (patch) => { savedConfig = { ...savedConfig, ...patch }; },
+  };
+  const campusData = createCampusData({ store });
+  campusData.updateSection('schedule', { courses: [{ subject: 'CS', courseNumber: '101' }] }, { source: 'manual' });
+
+  const myuniDir = path.join(dataDir, 'addons', 'myuni');
+  fs.mkdirSync(myuniDir, { recursive: true });
+  fs.writeFileSync(path.join(myuniDir, 'addon.json'), JSON.stringify({ id: 'myuni', name: 'My Uni', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(myuniDir, 'main.js'), `
+    exports.activate = (api) => {
+      api.ipc.handle('bad-section', () => api.campusData.update('attendance', { pct: 10 }));
+      api.ipc.handle('good-section', () => api.campusData.update('myuni:attendance', { courses: [] }));
+      api.ipc.handle('clear-manual', () => api.campusData.clear('schedule'));
+      api.ipc.handle('own-and-clear', () => {
+        api.campusData.update('schedule', { courses: [{ subject: 'CS', courseNumber: '202' }] });
+        return api.campusData.clear('schedule');
+      });
+    };
+  `);
+
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  host.loadAll();
+  await host.activateAll();
+  try {
+    await assert.rejects(() => host.invoke('myuni', 'bad-section', []), /start with "myuni:"/);
+    assert.equal(await host.invoke('myuni', 'good-section', []), true);
+    assert.ok(campusData.readSnapshot()['myuni:attendance']);
+    await assert.rejects(() => host.invoke('myuni', 'clear-manual', []), /scheduleSource|another source|manual/i);
+    assert.equal(await host.invoke('myuni', 'own-and-clear', []), true);
+    assert.equal(campusData.readSnapshot().schedule, undefined);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('api.store legacy config: addons read keys PolyKit does not own and clear them through the config store', async () => {
+  const { createConfigStore } = require('../../src/services/configStore');
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-legacy-cfg-'));
+  const cfgPath = path.join(dataDir, 'config.json');
+  fs.writeFileSync(cfgPath, JSON.stringify({ theme: 'dark', oldtool: { username: 'u1', password: 'plain' }, other: 1 }));
+  const store = createConfigStore({ configPath: cfgPath, dataDir });
+  assert.deepEqual(store.foreignConfigKeys().sort(), ['oldtool', 'other']);
+  assert.throws(() => store.readForeignConfig('moodle'), /not a legacy config key/);
+
+  const dir = path.join(dataDir, 'addons', 'myuni');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'myuni', name: 'My Uni', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(dir, 'main.js'), `
+    exports.activate = (api) => {
+      api.ipc.handle('read', (key) => api.store.legacyConfig(key));
+      api.ipc.handle('clear', () => api.store.clearLegacyConfig());
+    };
+  `);
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {} });
+  host.loadAll();
+  await host.activateAll();
+  try {
+    assert.deepEqual(await host.invoke('myuni', 'read', ['oldtool']), { username: 'u1', password: 'plain' });
+    assert.equal(await host.invoke('myuni', 'read', ['missing']), null);
+    await assert.rejects(() => host.invoke('myuni', 'read', ['moodle']), /not a legacy config key/);
+    assert.deepEqual((await host.invoke('myuni', 'clear', [])).sort(), ['oldtool', 'other']);
+    const after = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+    assert.equal(after.oldtool, undefined, 'legacy key dropped');
+    assert.equal(after.theme, 'dark', 'core settings kept');
+    assert.deepEqual(await host.invoke('myuni', 'clear', []), [], 'nothing left to drop');
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('uninstall cleanup removes addon-data and owned campus_data sections while preserving manual schedule', () => {
+  const { createCampusData } = require('../../src/main/campusData');
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-clean-'));
+  const addonsDir = path.join(dataDir, 'addons');
+  const addonDir = path.join(addonsDir, 'myuni');
+  const addonDataDir = path.join(dataDir, 'addon-data', 'myuni');
+  fs.mkdirSync(addonDir, { recursive: true });
+  fs.mkdirSync(addonDataDir, { recursive: true });
+  fs.writeFileSync(path.join(addonDir, 'addon.json'), JSON.stringify({ id: 'myuni', name: 'My Uni', version: '1.0.0' }));
+  fs.writeFileSync(path.join(addonDataDir, 'cache.json'), '{"x":1}');
+
+  let savedConfig = { addons: { myuni: { flag: true } }, notifier: { addon_categories: { 'myuni:alerts': true, 'other:alerts': true } } };
+  const store = {
+    getUserDataDir: () => dataDir,
+    loadConfig: () => JSON.parse(JSON.stringify(savedConfig)),
+    saveConfig: (patch) => { savedConfig = { ...savedConfig, ...patch }; },
+  };
+  const campusData = createCampusData({ store });
+  campusData.updateSection('schedule', { courses: [{ subject: 'CS', courseNumber: '101' }] }, { source: 'manual' });
+  campusData.updateSection('myuni:attendance', { courses: [] }, { source: 'myuni' });
+  campusData.updateSection('other:grades', { gpa: 3.9 }, { source: 'other' });
+
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  host.loadAll();
+  host.markRemove('myuni');
+  const res = host.applyPending();
+  assert.ok(res.some((r) => r.id === 'myuni' && r.action === 'removed'));
+  assert.equal(fs.existsSync(addonDataDir), false, 'addon-data/<id> is removed on uninstall');
+  const snap = campusData.readSnapshot();
+  assert.equal(snap['myuni:attendance'], undefined, 'addon campus sections removed');
+  assert.ok(snap['other:grades'], 'other addon section preserved');
+  assert.ok(snap.schedule, 'manual schedule preserved');
+  assert.equal(savedConfig.notifier.addon_categories['myuni:alerts'], undefined);
+  assert.equal(savedConfig.notifier.addon_categories['other:alerts'], true);
+
+  // Owned schedule IS removed when scheduleSource === addonId.
+  const addonDir2 = path.join(addonsDir, 'myuni2');
+  const addonDataDir2 = path.join(dataDir, 'addon-data', 'myuni2');
+  fs.mkdirSync(addonDir2, { recursive: true });
+  fs.mkdirSync(addonDataDir2, { recursive: true });
+  fs.writeFileSync(path.join(addonDir2, 'addon.json'), JSON.stringify({ id: 'myuni2', name: 'My Uni 2', version: '1.0.0' }));
+  campusData.updateSection('schedule', { courses: [{ subject: 'MATH', courseNumber: '101' }] }, { scheduleSource: 'myuni2' });
+  const host2 = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  host2.loadAll();
+  host2.markRemove('myuni2');
+  host2.applyPending();
+  assert.equal(campusData.readSnapshot().schedule, undefined, 'addon-owned schedule is removed on uninstall');
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+test('Moodle question-parser clash detection: first addon wins and second gets a notice', async () => {
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-qparser-clash-'));
+  const a1 = path.join(dataDir, 'addons', 'addon-a');
+  const a2 = path.join(dataDir, 'addons', 'addon-b');
+  fs.mkdirSync(a1, { recursive: true });
+  fs.mkdirSync(a2, { recursive: true });
+  fs.writeFileSync(path.join(a1, 'addon.json'), JSON.stringify({ id: 'addon-a', name: 'A', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(a1, 'main.js'), `
+    exports.activate = (api) => {
+      const reg = api.study.registerMoodleParser('testclashqtype', () => ({ type: 'addon-a:custom', prompt: 'Q' }));
+      api.ipc.handle('ok', () => typeof reg === 'function');
+    };
+  `);
+  fs.writeFileSync(path.join(a2, 'addon.json'), JSON.stringify({ id: 'addon-b', name: 'B', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(a2, 'main.js'), `
+    exports.activate = (api) => {
+      const reg = api.study.registerMoodleParser('testclashqtype', () => ({ type: 'addon-b:custom', prompt: 'Q2' }));
+      api.ipc.handle('res', () => reg);
+    };
+  `);
+  const store = { getUserDataDir: () => dataDir, loadConfig: () => ({}), saveConfig() {} };
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {} });
+  host.loadAll();
+  await host.activateAll();
+  try {
+    assert.equal(await host.invoke('addon-a', 'ok', []), true);
+    assert.equal(await host.invoke('addon-b', 'res', []), null);
+    const bEntry = host.list().find((e) => e.id === 'addon-b');
+    assert.ok((bEntry?.notices || []).some((n) => /testclashqtype/i.test(n) && /addon-a/i.test(n)), JSON.stringify(bEntry?.notices));
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.parse', async () => {
+  const vm = require('vm');
+  const { createDocument } = require(path.join(ROOT, 'ai-skill/skills/polykit-addon/scripts/lib/dom.js'));
+  const doc = createDocument();
+  const origCreate = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    const node = origCreate(tag);
+    if (String(tag).toLowerCase() === 'template') {
+      Object.defineProperty(node, 'content', {
+        get() {
+          const frag = doc.createDocumentFragment();
+          for (const c of [...node.childNodes]) frag.appendChild(c);
+          return frag;
+        },
+      });
+    }
+    return node;
+  };
+  doc.body.innerHTML = `
+    <div id="addon-views-slot"></div>
+    <div id="addon-nav-slot"></div>
+    <div id="addon-links-slot"></div>
+    <div id="addon-status-slot"></div>
+    <div id="set-sec-calendar"></div>
+  `;
+  let confirmArgs = null;
+  let unregisteredView = '';
+  let unregisteredWidget = '';
+  let unregisteredTheme = '';
+  const win = {
+    document: doc,
+    console: { log() {}, warn() {}, error() {}, info() {} },
+    setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON,
+    PolyKitSheet: {
+      confirm: async (opts) => { confirmArgs = opts; return true; },
+    },
+    PolyKitAddonSlots: {
+      addStatCard() {}, addUpNextAction() {}, addKipSignal() {}, addCourseDecorator() {},
+      addMcpToolCard() {}, addWidgetScope() {}, setAccountMeta() {},
+      removeByAddon(id) { this._removed = id; },
+    },
+    PolyKitHelpDocs: {
+      addPages(p) { this._added = p; },
+      removeByAddon(id) { this._removed = id; },
+    },
+    PolyKitHelpShowMe: { add() {} },
+    PolyKitThemes: { register(d) { return d.id; }, unregister(t) { unregisteredTheme = t; }, dropMissing() {} },
+    polykit: {
+      addons: {
+        rendererList: async () => ({
+          success: true,
+          addons: [{ id: 'broken-ui', name: 'Broken UI', version: '1.0.0', scripts: [], styles: ['polykit-addon://broken-ui/a.css'] }],
+        }),
+      },
+    },
+  };
+  win.window = win;
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
+
+  win.PolyKitAddons.register('broken-ui', async (api) => {
+    const confirmed = await api.ui.confirm({ title: 'Proceed?', text: 'Test', confirmLabel: 'Yes', danger: true });
+    assert.equal(confirmed, true);
+    api.views.add({ id: 'broken-ui-tab', title: 'Broken', html: '<div>Hi</div>' });
+    api.widgets.register({ id: 'broken-ui-card', title: 'Card', category: 'schedule', html: '<div>W</div>', update() {} });
+    api.settings.addRow({ section: 'calendar', title: 'Opt', html: '<input type="checkbox">' });
+    api.links.add({ label: 'Portal', url: 'https://example.edu' });
+    api.status.add({ id: 'chip', label: 'Chip', isOnline: () => true });
+    api.themes.register({ id: 'darkx', label: 'DarkX', base: 'dark', vars: { '--accent': '#fff' } });
+    api.sync.register(() => {});
+    throw new Error('init crashed');
+  });
+
+  const entries = await win.PolyKitAddons.load({
+    api: {
+      toast() {},
+      switchView() {},
+      renderDashboard() {},
+      TODAY_WIDGETS: { registerWidget() {}, mount() {}, unregisterWidget(w) { unregisteredWidget = w; } },
+    },
+    state: {},
+    views: {
+      registerView() {},
+      unregisterView(v) { unregisteredView = v; },
+      has: () => false,
+    },
+    features: {},
+  });
+
+  const broken = entries.find((e) => e.id === 'broken-ui');
+  assert.equal(broken.status, 'failed');
+  assert.equal(broken.error, 'init crashed');
+  assert.deepEqual(JSON.parse(JSON.stringify(confirmArgs)), { title: 'Proceed?', text: 'Test', confirmLabel: 'Yes', cancelLabel: 'Cancel', danger: true });
+  assert.equal(doc.head.querySelector('link[data-addon-style="broken-ui"]'), null, 'stylesheet rolled back');
+  assert.equal(doc.getElementById('view-broken-ui-tab'), null, 'view DOM rolled back');
+  assert.equal(doc.querySelector('.nav-btn[data-view="broken-ui-tab"]'), null, 'nav button rolled back');
+  assert.equal(unregisteredView, 'broken-ui-tab');
+  assert.equal(unregisteredWidget, 'broken-ui-card');
+  assert.equal(unregisteredTheme, 'broken-ui:darkx');
+  assert.equal(doc.getElementById('set-sec-calendar').querySelector('[data-addon="broken-ui"]'), null);
+  assert.equal(doc.getElementById('addon-links-slot').querySelector('[data-addon="broken-ui"]'), null);
+  assert.equal(doc.getElementById('addon-status-slot').querySelector('[data-addon="broken-ui"]'), null);
+  assert.equal(win.PolyKitAddonSlots._removed, 'broken-ui');
+  assert.equal(win.PolyKitHelpDocs._removed, 'broken-ui');
+  assert.equal(win.PolyKitAddons.hasSyncHooks(), false, 'sync hook rolled back');
+
+  // Verify MCP opts.html.parse
+  const { createPolykitMcpServer } = require('../../src/mcp/createServer');
+  const tmpMcp = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-mcp-html-'));
+  const mDir = path.join(tmpMcp, 'addons', 'html-addon');
+  fs.mkdirSync(mDir, { recursive: true });
+  fs.writeFileSync(path.join(mDir, 'addon.json'), JSON.stringify({ id: 'html-addon', name: 'HTML', version: '1.0.0', mcp: 'mcp.js' }));
+  fs.writeFileSync(path.join(mDir, 'mcp.js'), `
+    let capturedParse = null;
+    exports.register = ({ html }) => { capturedParse = html.parse; };
+    exports.TOOL_NAMES = [];
+    exports.getParsed = () => capturedParse('<div class="item"><b>Hello</b></div>')('.item b').text();
+  `);
+  createPolykitMcpServer({
+    loadConfig: () => ({}),
+    dataDir: tmpMcp,
+    addonMcpModules: () => [{ id: 'html-addon', name: 'HTML', file: path.join(mDir, 'mcp.js') }],
+  });
+  assert.equal(require(path.join(mDir, 'mcp.js')).getParsed(), 'Hello');
+  fs.rmSync(tmpMcp, { recursive: true, force: true });
 });

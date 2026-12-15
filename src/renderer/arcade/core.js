@@ -179,7 +179,7 @@
       });
     }
 
-    // Free play: every unlocked game, no Kip XP. Labels can be changed by the caller (addons use this).
+    // Free play: every unlocked game, no Kip XP. Callers (such as Spotlight's IDDQD easter egg) may pass custom banner labels.
     const FREE_PLAY_LABELS = Object.freeze({ header: 'FREE PLAY', mode: 'ARCADE FREE PLAY', note: 'free play' });
     let freePlayLabels = { ...FREE_PLAY_LABELS };
     const escapeLabel = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

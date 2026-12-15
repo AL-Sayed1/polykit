@@ -83,7 +83,17 @@
     } else {
       const rm = el('button', { type: 'button', class: 'btn btn-danger btn-sm', text: a.pendingInstall ? 'Cancel' : 'Remove' });
       rm.addEventListener('click', async () => {
-        if (!a.pendingInstall && !pkRoot.confirm?.(`Remove ${a.name || a.id}? It is removed the next time PolyKit starts.`)) return;
+        if (!a.pendingInstall) {
+          const sure = pkRoot.PolyKitSheet?.confirm
+            ? await pkRoot.PolyKitSheet.confirm({
+                title: `Remove ${a.name || a.id}?`,
+                text: 'It is removed the next time PolyKit starts.',
+                confirmLabel: 'Remove',
+                danger: true,
+              })
+            : true;
+          if (!sure) return;
+        }
         const res = await api()?.remove(a.id);
         if (!res?.success) return toast(res?.message || 'Could not remove the addon');
         if (res.restartRequired) needsRestart = true;

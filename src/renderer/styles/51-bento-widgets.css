@@ -475,10 +475,3 @@
   flex: 1;
   min-width: 0;
 }
-
-/* Long attendance status pills wrap instead of being cut off in narrow cards. */
-.att-snapshot-row .pill {
-  align-self: flex-start;
-  max-width: 100%;
-  white-space: normal;
-}

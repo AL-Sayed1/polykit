@@ -12,7 +12,6 @@
     deadlines: '[{ id, title, course, dueAt (ISO), type }]',
     assignments: '[{ id, title, course, courseId, dueAt, status }]',
     timetable: '[{ course, title, day ("SUN".."SAT"), start ("HH:MM"), end, location, instructor }]',
-    attendance: '[{ course, title, absencePercent, level ("ok"|"warning"|"critical") }]',
     tasks: '[{ id, title, dueDate, completed, priority, isExam }]',
     'decks.stats': '[{ id, title, courseCode, cardCount, dueCount, newCount, learningCount, masteredCount }]',
     'study.today': '{ reviewedToday, streakDays, dueCount, newCount, totalCards }',
@@ -21,9 +20,11 @@
     courses: '[{ id, code, name, progress, starred }]',
     grades: '[{ courseId, course, total, items: [{ name, grade, percentage }] }] (sensitive)',
   });
+  const ADDON_SCOPE_RE = /^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9._-]{0,39}$/;
+  const isAddonScope = (name) => ADDON_SCOPE_RE.test(String(name || ''));
   const SENSITIVE_SCOPES = Object.freeze(['grades']);
   // Personal data that may only be combined with external domains when the user explicitly agrees.
-  const PERSONAL_SCOPES = Object.freeze(['grades', 'timetable', 'assignments', 'deadlines', 'tasks', 'attendance']);
+  const PERSONAL_SCOPES = Object.freeze(['grades', 'timetable', 'assignments', 'deadlines', 'tasks']);
 
   const MAX_DOMAINS = 8;
   const MAX_FETCH_URL = 2048;
@@ -54,9 +55,17 @@
     return { ok: true, url: url.href, host };
   }
 
+  /** Whether a scope holds personal data (addon scopes default to personal unless registered with personal: false). */
+  function isPersonalScope(scope) {
+    if (PERSONAL_SCOPES.includes(scope)) return true;
+    if (!isAddonScope(scope)) return false;
+    const def = global.PolyKitAddonSlots?.widgetScope?.(scope);
+    return def ? def.personal !== false : true;
+  }
+
   /** The personal scopes a widget could send out, or none when it has no domains. */
   const sharedScopes = (record) => ((record?.allowedDomains || []).length
-    ? (record.scopes || []).filter((s) => PERSONAL_SCOPES.includes(s))
+    ? (record.scopes || []).filter((s) => isPersonalScope(s))
     : []);
 
   // Executed by PolyKit, never by the widget. Value = what the argument must be.
@@ -159,7 +168,22 @@
       }
     }
 
-    const scopes = validateList(raw.scopes, 'scopes', Object.keys(SCOPES), (s) => String(s), errors);
+    const allowedScopes = [...Object.keys(SCOPES), ...(global.PolyKitAddonSlots?.widgetScopes?.() || []).map((s) => s.name)];
+    const scopes = [];
+    if (raw.scopes !== undefined) {
+      if (!Array.isArray(raw.scopes)) {
+        errors.push({ path: 'scopes', problem: 'must be an array', expected: allowedScopes.join(', ') });
+      } else {
+        raw.scopes.forEach((entry, i) => {
+          const val = String(entry ?? '');
+          if (!allowedScopes.includes(val) && !isAddonScope(val)) {
+            errors.push({ path: `scopes[${i}]`, problem: `unknown scope "${val.slice(0, 60)}"`, expected: allowedScopes.join(', ') });
+          } else if (!scopes.includes(val)) {
+            scopes.push(val);
+          }
+        });
+      }
+    }
     const actions = validateList(raw.actions, 'actions', Object.keys(ACTIONS), actionKind, errors);
     const allowedDomains = validateDomains(raw.allowedDomains, errors);
     const personal = sharedScopes({ scopes, allowedDomains });
@@ -202,7 +226,7 @@
 
   const api = {
     NESTED_FRAME_RE,
-    MAX_HTML_BYTES, ID_RE, SCOPES, SENSITIVE_SCOPES, PERSONAL_SCOPES, MAX_DOMAINS, ACTIONS, ACTIONS_NEEDING_CONFIRMATION, NAVIGABLE_VIEWS, FIELDS,
+    MAX_HTML_BYTES, ID_RE, SCOPES, ADDON_SCOPE_RE, isAddonScope, isPersonalScope, SENSITIVE_SCOPES, PERSONAL_SCOPES, MAX_DOMAINS, ACTIONS, ACTIONS_NEEDING_CONFIRMATION, NAVIGABLE_VIEWS, FIELDS,
     validatePackage, approvalState, actionKind, isPublicDomain, checkFetchUrl, sharedScopes,
   };
 

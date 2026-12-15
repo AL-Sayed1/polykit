@@ -484,11 +484,6 @@
                   "Up to 30 keyboard shortcuts: `{ name, label, description?, keys, view?, after? }`. See [[addon-fit]]."
                 ],
                 [
-                  "`shortcutDefaults`",
-                  "No",
-                  "New default keys for PolyKit's own app shortcuts, like `{ \"view.moodle\": \"Mod+5\" }`."
-                ],
-                [
                   "`notifications`",
                   "No",
                   "Up to 10 kinds of alerts: `{ id, label, description?, default? }`. Each gets its own switch in Settings → Notifications. See [[addon-places]]."
@@ -676,6 +671,14 @@
                   "A folder for your own files, kept across updates. Create it with `fs.mkdirSync(api.dataDir, { recursive: true })` before use."
                 ],
                 [
+                  "`api.data.readJson(file, fallback?)` / `.writeJson(file, data)` / `.deleteFile(file)`",
+                  "Atomic JSON file helpers strictly confined inside `api.dataDir` (mode `0o600`). Use these for caches or snapshots instead of writing files by hand."
+                ],
+                [
+                  "`api.html.parse(html)`",
+                  "Parses HTML with PolyKit's bundled `cheerio` and returns a `$` selector function."
+                ],
+                [
                   "`api.log.info / warn / error(…)`",
                   "Writes to PolyKit's log, tagged with your id."
                 ],
@@ -717,11 +720,11 @@
                 ],
                 [
                   "`api.campusData.update(section, data, meta?)`",
-                  "Saves one section. Returns `true` on success."
+                  "Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it."
                 ],
                 [
                   "`api.campusData.clear(section)`",
-                  "Removes one section."
+                  "Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it)."
                 ],
                 [
                   "`api.notify(title, body, { category?, once? })`",
@@ -738,6 +741,14 @@
                 [
                   "`api.store.getUserDataDir()`",
                   "PolyKit's data folder."
+                ],
+                [
+                  "`api.store.legacyConfig(key)`",
+                  "A copy of a top-level `config.json` key PolyKit itself does not use (settings an older build or a fork left there), or `null`. Read it in `activate()` to move it into `api.settings` or `api.secrets`."
+                ],
+                [
+                  "`api.store.clearLegacyConfig()`",
+                  "Rewrites `config.json` through PolyKit's own store, which drops every key PolyKit does not use, and returns their names. Call it after moving them so no old plain-text password stays on disk. Never write `config.json` yourself."
                 ]
               ]
             ]
@@ -755,6 +766,15 @@
             [
               "p",
               "Handlers may be `async`. If one throws, the caller gets `{ success: false, message }` instead of an exception, so return `{ success, message }` objects consistently and your app code only needs one check."
+            ],
+            [
+              "code",
+              "Background job (main.js)",
+              "let pollTimer = null;\n\nexports.activate = async (api) => {\n  pollTimer = setInterval(async () => {\n    const latest = await fetchSomething();\n    api.data.writeJson('state.json', latest);\n    api.notify('Update ready', 'New data arrived.', { category: 'alerts' });\n    api.emit('job:updated', latest);\n  }, 3 * 60 * 1000);\n  pollTimer.unref?.();\n};\n\nexports.deactivate = () => {\n  if (pollTimer) clearInterval(pollTimer);\n  pollTimer = null;\n};"
+            ],
+            [
+              "p",
+              "**Background jobs:** start periodic timers in `activate(api)` (with `.unref?.()`), clear them in `deactivate()`, persist job state in `api.data`, notify the user with `api.notify(..., { category })`, and push live updates to open windows with `api.emit()`."
             ]
           ]
         },
@@ -780,9 +800,9 @@
                   "The class timetable. See [[addon-mcp|data shapes]]."
                 ],
                 [
-                  "anything else",
-                  "Your own code (attendance, grades, fees…)",
-                  "Any JSON, up to 8 MB for the whole file. Prefix the name with your id to avoid clashes. Want an alert from it? Add your own switch with addon.json `notifications` (see [[addon-places]])."
+                  "`<your-id>:<name>`",
+                  "Your own sections (`'myuni:attendance'`, `'myuni:academics'`…)",
+                  "Any JSON, up to 8 MB for the whole file. Sections other than `schedule` must start with `<addon id>:`. Removing an addon clears all of its `<id>:*` sections (plus `schedule` only if that addon owned it) along with its config and `api.dataDir`."
                 ]
               ]
             ],
@@ -793,7 +813,7 @@
             ],
             [
               "p",
-              "`update` also records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). Settings then tells the user their timetable comes from your addon. If the user saves their own timetable in Settings, it replaces yours until your next sync."
+              "`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). `clear('schedule')` only succeeds when your addon owns `schedule`, leaving a manual timetable untouched. If the user saves their own timetable in Settings, it replaces yours until your next sync."
             ],
             [
               "tip",
@@ -858,7 +878,8 @@
         "sync",
         "hydrate",
         "schedule",
-        "arcade",
+        "kip",
+        "mcp",
         "css",
         "theme"
       ],
@@ -916,7 +937,7 @@
                 ],
                 [
                   "`api.state`",
-                  "PolyKit's live state (`classSchedule`, `attendance`, `academics`, `moodleAuth`, `settings` and more). Read freely; when you change it, call `api.render()`."
+                  "PolyKit's live state (`classSchedule`, `moodleAuth`, `settings`, `todos` and more). Read freely; prefer the dedicated hooks on `api` rather than mutating private fields."
                 ],
                 [
                   "`api.render()`",
@@ -979,7 +1000,7 @@
                 ],
                 [
                   "`onShow()`, `onHide()`",
-                  "Called when the page opens or closes."
+                  "Called when the page opens or closes. Pass these directly to `api.views.add` instead of internal view registries."
                 ],
                 [
                   "`lazyLoad()`",
@@ -993,7 +1014,7 @@
             ],
             [
               "p",
-              "`api.overlays.add(html)` adds sheets, drawers and menus at the end of the page and returns their container. PolyKit's own classes (`card`, `btn`, `btn-primary`, `input`, `select`, `pill`, `section-heading`, `hidden`) work inside, and follow the light and dark themes."
+              "`api.overlays.add(html)` adds sheets, drawers and menus at the end of the page and returns their container. Use `api.ui.confirm({ title, text, confirmLabel?, cancelLabel?, danger? })` for themed confirmation sheets (resolves `true` or `false`). PolyKit's own classes (`card`, `btn`, `btn-primary`, `input`, `select`, `pill`, `section-heading`, `hidden`) work inside your views and cards, and follow the light and dark themes."
             ]
           ]
         },
@@ -1003,12 +1024,12 @@
           "blocks": [
             [
               "p",
-              "`api.widgets.register(spec, { autoAdd })` adds a card to the Today shelf. With `autoAdd: true` PolyKit also places it on the board the first time your addon runs, in the first free spot; `autoAdd: { x, y, shareWith }` asks for a spot instead (12 columns, rows of 40 px), and with `shareWith` that card gives up the top of its space rather than moving down, wherever it sits. After that the user decides where it lives, and {ui:Reset layout} puts it back where you asked. For a figure on Stat Cards or a button on Up Next, see [[addon-places]]."
+              "`api.widgets.register(spec, { autoAdd })` adds a card to the Today shelf. With `autoAdd: true` PolyKit also places it on the board the first time your addon runs, in the first free spot; `autoAdd: { x, y, shareWith }` asks for a spot instead (12 columns, rows of 40 px), and with `shareWith` that card gives up the top of its space rather than moving down, wherever it sits. After that the user decides where it lives, and {ui:Reset layout} puts it back where you asked. Renamed a card in a new version of your addon? Pass `formerIds: ['old-id']` (up to 5) and a card saved on Today under an old id moves to the new one, keeping its place and size. For a figure on Stat Cards or a button on Up Next, see [[addon-places]]."
             ],
             [
               "code",
               "app.js",
-              "api.widgets.register({\n  id: 'myuni-attendance',\n  title: 'Attendance Health',\n  defaultSize: { w: 4, h: 6 },\n  minSize: { w: 3, h: 4 },\n  html: '<div class=\"card\" id=\"myuni-att-card\"><div class=\"section-heading\"><span>Attendance</span></div><div id=\"myuni-att-body\"></div></div>',\n  update() {\n    const rows = api.state.attendance?.courses || [];\n    api.$('myuni-att-body').textContent = rows.length ? `${rows.length} courses` : 'Not synced yet';\n  },\n}, { autoAdd: true });"
+              "api.widgets.register({\n  id: 'myuni-summary',\n  title: 'Campus Summary',\n  defaultSize: { w: 4, h: 6 },\n  minSize: { w: 3, h: 4 },\n  html: '<div class=\"card\" id=\"myuni-sum-card\"><div class=\"section-heading\"><span>Campus Summary</span></div><div id=\"myuni-sum-body\"></div></div>',\n  update() {\n    const rows = myRecords?.courses || [];\n    api.$('myuni-sum-body').textContent = rows.length ? `${rows.length} courses` : 'Not synced yet';\n  },\n}, { autoAdd: true });"
             ],
             [
               "p",
@@ -1028,8 +1049,8 @@
               ],
               [
                 [
-                  "`api.settings.addSection({ title, html })`",
-                  "Adds a card under Settings → **Addons** (or another section with `section`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections. See [[addon-fit]]."
+                  "`api.settings.addSection({ title, html, section?, position? })`",
+                  "Adds a card under Settings → **Addons** (or another section with `section`, at `start` or `end`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections (`accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about`, `addons`). See [[addon-fit]]."
                 ],
                 [
                   "`api.updates.status()` / `.check()` / `.onStatus(fn)`",
@@ -1084,8 +1105,20 @@
                   "Redraws every chip. `api.render()` does this too."
                 ],
                 [
-                  "`api.arcade.openMenu(labels?)`",
-                  "Opens Kip's Break Arcade in free play. `labels` may rename its `header`, `mode` and `note`."
+                  "`api.account.setMeta({ userLabel?, statusLabel?, linked? })`",
+                  "Adds your addon's connected user label and status text to the sidebar account card."
+                ],
+                [
+                  "`api.kip.addLines(bank, lines)` / `.addSignal(def)`",
+                  "Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today."
+                ],
+                [
+                  "`api.mcp.addToolCard({ name, description })`",
+                  "Lists your addon's MCP tools on the **AI Integration & MCP** page."
+                ],
+                [
+                  "Deprecated internals (`api.app`, `api.state`, `api.polykit`, `api.$`)",
+                  "Compatibility escape hatches only (`pkaddon check` warns with `PK028`). Prefer typed `api` helpers and addon-local state so updates never break your addon."
                 ]
               ]
             ]
@@ -1102,7 +1135,7 @@
             [
               "code",
               "app.js",
-              "api.sync.onHydrate(async () => {\n  const res = await api.invoke('cache:get');\n  if (res?.attendance) api.state.attendance = res.attendance;\n});\n\napi.sync.register(async ({ force, forceSchedule }) => {\n  const res = await api.invoke('portal:sync', { force, forceSchedule });\n  if (!res?.success) return;\n  if (res.schedule) api.schedule.set(res.schedule);   // also redraws Today\n  api.state.attendance = res.attendance || null;\n  api.state.campusLinked = true;                       // the timetable counts as linked\n  api.render();\n});"
+              "let myRecords = null;\n\napi.sync.onHydrate(async () => {\n  const res = await api.invoke('cache:get');\n  if (res?.records) myRecords = res.records;\n});\n\napi.sync.register(async ({ force, forceSchedule }) => {\n  const res = await api.invoke('portal:sync', { force, forceSchedule });\n  if (!res?.success) return;\n  if (res.schedule) api.schedule.set(res.schedule);   // also redraws Today\n  myRecords = res.records || null;\n  api.account.setMeta({ linked: true, statusLabel: 'Portal Ready' });\n  api.render();\n});"
             ],
             [
               "p",
@@ -1110,7 +1143,7 @@
             ],
             [
               "p",
-              "`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows. Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart."
+              "`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows. Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults."
             ]
           ]
         }
@@ -1198,10 +1231,6 @@
                 [
                   "`default`",
                   "Puts this provider first, so the window opens on it."
-                ],
-                [
-                  "`replaceCore`",
-                  "Removes **Any Moodle site** from the list, for a PolyKit set up for one campus only."
                 ],
                 [
                   "`signIn(form)`",
@@ -1330,8 +1359,20 @@
                   "The zod library, for input fields."
                 ],
                 [
+                  "`data`",
+                  "`{ dir, readJson(file, fallback?) }`: reads JSON files from your addon's `api.dataDir` cleanly."
+                ],
+                [
+                  "`html`",
+                  "`{ parse(html) }`: parses HTML with PolyKit's bundled cheerio, even in the stand-alone stdio MCP server."
+                ],
+                [
+                  "`tasks`, `study`",
+                  "Read-only helpers (`tasks.list()`, `study.decks()`, `study.deck(id)`)."
+                ],
+                [
                   "`ctx`",
-                  "PolyKit's tool context: `readCampusSnapshot()`, the Moodle client, the data folder."
+                  "Deprecated compatibility context (`readCampusSnapshot()`, the Moodle client, the data folder); prefer `data`, `html`, `tasks` and `study`."
                 ],
                 [
                   "`addon`",

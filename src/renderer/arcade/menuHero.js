@@ -87,7 +87,7 @@
         <div class="arcade-hero-banner is-hero-runner is-title-showcase">
           <div class="arcade-hero-backdrop-grid" aria-hidden="true"></div>
           <div class="arcade-hero-left">
-            <div class="arcade-hero-kicker mono">ISA TOWN CAMPUS SPRINT · EDITION 04</div>
+            <div class="arcade-hero-kicker mono">CAMPUS SPRINT · EDITION 04</div>
             <h3 class="arcade-hero-title">${meta.title}</h3>
             <div class="arcade-hero-lead">Dash across campus! Hop the textbooks, duck the paper planes, and watch the pace climb.</div>
           </div>

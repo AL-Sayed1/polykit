@@ -12,7 +12,7 @@ const crypto = require('crypto');
 
 /** Every PolyKit file type: what it is called and what opening it does. */
 const TYPES = [
-  { kind: 'addon', ext: '.pkaddon', name: 'PolyKit Addon', mime: 'application/x-polykit-addon', maxBytes: 64 * 1024 * 1024 },
+  { kind: 'addon', ext: '.pkaddon', name: 'PolyKit Addon', mime: 'application/x-polykit-addon', maxBytes: 20 * 1024 * 1024 },
   { kind: 'deck', ext: '.polydeck', name: 'PolyKit Deck', mime: 'application/x-polykit-deck', maxBytes: 32 * 1024 * 1024 },
   { kind: 'notebook', ext: '.polynote', name: 'PolyKit Notebook', mime: 'application/x-polykit-notebook', maxBytes: 200 * 1024 * 1024 },
   { kind: 'widget', ext: '.pkwidget', name: 'PolyKit Widget', mime: 'application/x-polykit-widget', maxBytes: 1024 * 1024 },

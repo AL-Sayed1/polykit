@@ -283,10 +283,6 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
         schedule: [
           { crn: '41001', course_code: 'IT7001', days: ['Mon', 'Wed'], start_time: '09:00 AM', room: 'Room 104' },
         ],
-        // Attendance is an addon's to report (api.notify with its own alert type): PolyKit ignores it.
-        attendance: [
-          { course_code: 'IT7001', absence_percent: 25.0, absences: 5, severity: 'critical' },
-        ],
       }),
     });
 
@@ -295,7 +291,6 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
     const categoriesFired = new Set(firstLocal.map((x) => x.category));
     assert.equal(categoriesFired.has('tasks'), true);
     assert.equal(categoriesFired.has('classes'), true);
-    assert.equal(categoriesFired.has('attendance'), false);
     assert.equal(emitted.length, 2);
 
     // Repeat call deduplicates both
@@ -345,7 +340,6 @@ test('Renderer index.html v2.0.2 DOM contracts (Moodle cleanup, Study controls, 
   assert.equal(html.includes('id="settings-notifications-card"'), true);
   assert.equal(html.includes('id="set-notif-cat-tasks"'), true);
   assert.equal(html.includes('id="set-notif-cat-classes"'), true);
-  assert.equal(html.includes('id="set-notif-cat-attendance"'), false); // an addon adds its own alert types
   assert.equal(html.includes('id="set-notif-cat-assignments"'), true);
   assert.equal(html.includes('id="set-notif-cat-quizzes"'), true);
 });

@@ -310,12 +310,12 @@
         ['p', 'The approval card lists the data under **Reads**, the websites under **Connects to** and the actions under **Can**. Open {ui:View code} to see the whole widget. {ui:Remove} deletes it instead.'],
         ['table', ['It may ask to read', 'It may ask to'], [
           ['Deadlines, Assignments, Timetable', 'Open PolyKit pages'],
-          ['Attendance, Tasks, Grades', 'Open study decks, tasks or courses'],
+          ['Tasks, Grades, Addon scopes', 'Open study decks, tasks or courses'],
           ['Study deck stats, Study progress', 'Start a timer (asks first)'],
           ['Pomodoro timer, Kip\'s level, Course list', 'Open web links (asks first)'],
         ]],
         ['p', 'Grades are highlighted as sensitive. Actions only run when you click inside the widget. Starting a timer asks you once for each widget, and opening a link asks every time.'],
-        ['warn', 'A widget that reads your deadlines, assignments, timetable, attendance, tasks or grades and also connects to a website could send that data there. PolyKit shows a separate box for this, and {ui:Approve} stays off until you tick it. If the widget\'s code changes later, you are asked again.', 'Personal data and websites'],
+        ['warn', 'A widget that reads your deadlines, assignments, timetable, tasks, grades or an addon personal scope and also connects to a website could send that data there. PolyKit shows a separate box for this, and {ui:Approve} stays off until you tick it. If the widget\'s code changes later, you are asked again.', 'Personal data and websites'],
       ] },
       { id: 'limits', title: 'What it can and cannot do', blocks: [
         ['list', [

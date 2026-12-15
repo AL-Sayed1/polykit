@@ -7,7 +7,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 PolyKit is an Electron desktop app for students (Moodle courses, assignments, timetable, tasks, calendar, study tools, and an MCP server for AI assistants). An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Addons can add almost anything and change much of how PolyKit works.
 
-This skill describes PolyKit **3.0.0** (references/api.json `polykit`).
+This skill describes the PolyKit **3.0.3** addon API (references/api.json `polykit`). Addons it starts ask for `">=3.0.3"`, the first PolyKit with every hook listed here.
 
 ## You decide how to build it
 
@@ -116,6 +116,7 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 - **Moodle changes need a person's click.** Methods that change Moodle (marked in moodle-client.md) only from a clear button press, never on load or a timer.
 - **MCP tools**: name them `<id with _ for ->_<what>`, describe when to use them, prefer `READ_ONLY_ANNOTATIONS`, and expect unknown parameters to be rejected.
 - **Never change the id** after people install the addon. Raise `version` for every release.
+- **Background jobs:** start timers in `activate(api)` (with `.unref?.()`), clear them in `deactivate()`, persist job state in `api.data`, alert with `api.notify(..., { category })`, and push live updates with `api.emit()`.
 
 ## Dependencies
 

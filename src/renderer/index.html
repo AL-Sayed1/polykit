@@ -139,14 +139,6 @@
               <span class="nav-label">Moodle Web</span>
             </span>
           </button>
-          <button class="nav-btn" data-open-url="https://outlook.office.com/calendar/" title="Outlook Calendar Web">
-            <span class="nav-btn-left">
-              <span class="nav-icon">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-              </span>
-              <span class="nav-label">Outlook Web</span>
-            </span>
-          </button>
           <div id="addon-links-slot" class="addon-nav-slot"></div>
         </nav>
       </div>
@@ -330,7 +322,7 @@
                     <button class="btn btn-ghost btn-xs hidden" id="btn-dash-instructors-toggle" title="View instructor emails &amp; quick Outlook compose">Instructors</button>
                     <button class="btn btn-ghost btn-xs" id="btn-export-timetable-png" title="Export clean timetable PNG image">Export PNG</button>
                     <button class="btn btn-ghost btn-xs" id="btn-friend-overlap" title="Compare breaks &amp; courses with a friend">Compare Friend</button>
-                    <button class="btn btn-ghost btn-xs" id="btn-dash-refresh-timetable" title="Reload your class timetable">Refresh Timetable</button>
+                    <button class="btn btn-ghost btn-xs hidden" id="btn-dash-refresh-timetable" title="Reload your class timetable">Refresh Timetable</button>
                     <button class="btn btn-ghost btn-xs" id="btn-dash-edit-timetable" title="Open your class timetable">Edit Timetable</button>
                   </div>
                 </details>
@@ -787,6 +779,11 @@
                 <div class="mcp-tool-tile"><code class="mono">polykit_dashboard_widgets</code><span>Build Today widgets; you add &amp; approve them</span></div>
                 <div class="mcp-tool-tile"><code class="mono">polykit_schema_guide</code><span>How to write notes, cards &amp; widgets</span></div>
               </div>
+            </div>
+            <div class="pk-mcp-tier hidden" id="mcp-addon-tools-tier">
+              <strong>Addon MCP Tools</strong>
+              <p>Read-only and helper tools provided by installed addons.</p>
+              <div class="pk-mcp-tier-tools" id="mcp-addon-tools-list"></div>
             </div>
             </section>
           </div>
@@ -1912,7 +1909,7 @@
       </div>
       <div class="ix-190">
         <div class="ix-191">1. Share Your Schedule (<code class="mono">.polysched</code>)</div>
-        <div class="ix-192">Exports only your course times &amp; rooms — zero student ID, grades, or attendance data.</div>
+        <div class="ix-192">Exports only your course times &amp; rooms — zero student ID or grade data.</div>
         <div class="wrap-flex">
           <button type="button" class="btn btn-sm" id="btn-polysched-copy">Copy .polysched JSON</button>
           <button type="button" class="btn btn-sm" id="btn-polysched-download">Save .polysched File</button>

@@ -1,6 +1,6 @@
 // Timer scopes (UMD). Every renderer setInterval is created through a scope so a view can
 // dispose its timers on hide. Scope "app" is the global, never-disposed scope used by
-// long-lived timers (CRN seat watcher, Outlook feed poll, hourly portal sync, Pomodoro ticker,
+// long-lived timers (calendar feed poll, hourly sync, Pomodoro ticker,
 // exam timer) that must keep running while their view is hidden. Today widgets get their own
 // per-mount scope from features/today/widgetRegistry.js (disposed on unmount).
 //

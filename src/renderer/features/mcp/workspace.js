@@ -41,7 +41,7 @@
       id: 'briefing',
       title: 'Daily Briefing',
       note: 'Classes, deadlines and announcements',
-      text: 'Give me my briefing for today using PolyKit: today\'s classes (`polykit_timetable`), assignments and quizzes due in the next 7 days (`polykit_moodle_assignments`, `polykit_moodle_assessments`), new announcements (`polykit_moodle_courses`) and any attendance warning an addon reports. Keep it short and put the most urgent first.',
+      text: 'Give me my briefing for today using PolyKit: today\'s classes (`polykit_timetable`), assignments and quizzes due in the next 7 days (`polykit_moodle_assignments`, `polykit_moodle_assessments`), and new announcements (`polykit_moodle_courses`). Keep it short and put the most urgent first.',
     },
     {
       id: 'study-guide',
@@ -252,11 +252,34 @@
       if (state.view === 'ide') loadActivity();
     });
 
+    function renderAddonTools() {
+      const tier = $('mcp-addon-tools-tier');
+      const list = $('mcp-addon-tools-list');
+      if (!tier || !list) return;
+      const cards = pkRoot.PolyKitAddonSlots?.mcpToolCards?.() || [];
+      tier.classList.toggle('hidden', !cards.length);
+      list.replaceChildren(...cards.map((c) => {
+        const tile = document.createElement('div');
+        tile.className = 'mcp-tool-tile';
+        tile.dataset.addon = c.addonId;
+        const code = document.createElement('code');
+        code.className = 'mono';
+        code.textContent = c.name;
+        const span = document.createElement('span');
+        span.textContent = c.description;
+        tile.append(code, span);
+        return tile;
+      }));
+    }
+    renderAddonTools();
+    pkRoot.PolyKitAddonSlots?.onChange?.((what) => what === 'mcpToolCards' && renderAddonTools());
+
     return {
       renderClient,
       refresh() {
         renderClient();
         renderPrompts();
+        renderAddonTools();
         return loadActivity();
       },
     };

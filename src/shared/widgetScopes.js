@@ -54,12 +54,6 @@
       }
       return out.slice(0, LIMIT);
     },
-    attendance: (src) => list(src.attendance?.courses).map((a) => ({
-      course: text(a.courseCode || a.course || `${a.subject || ''} ${a.courseNumber || ''}`, 40),
-      title: text(a.title || a.courseTitle),
-      absencePercent: num(a.absencePercentage ?? a.absencePercent ?? a.percentage),
-      level: text(a.severity || a.level || 'ok', 12),
-    })),
     tasks: (src) => list(src.todos).map((t) => ({
       id: text(t.id, 64),
       title: text(t.title),
@@ -121,8 +115,18 @@
 
   /** Throws for unknown scopes; the caller has already checked that the user approved this one. */
   function buildScope(name, sources = {}) {
-    if (!Object.prototype.hasOwnProperty.call(BUILDERS, name)) throw new Error(`Unknown scope "${name}"`);
-    return BUILDERS[name](sources);
+    if (Object.prototype.hasOwnProperty.call(BUILDERS, name)) return BUILDERS[name](sources);
+    const addonScope = global.PolyKitAddonSlots?.widgetScope?.(name);
+    if (addonScope && typeof addonScope.read === 'function') {
+      try {
+        const raw = addonScope.read();
+        return raw === undefined ? null : JSON.parse(JSON.stringify(raw));
+      } catch {
+        return null;
+      }
+    }
+    if (/^[a-z][a-z0-9-]{1,39}:[a-z][a-z0-9._-]{0,39}$/.test(String(name || ''))) return null;
+    throw new Error(`Unknown scope "${name}"`);
   }
 
   const api = { buildScope, SCOPE_NAMES: Object.freeze(Object.keys(BUILDERS)) };

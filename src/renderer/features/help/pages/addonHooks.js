@@ -131,10 +131,6 @@
                 [
                   "The person rebinds yours",
                   "Their choice is kept, even while the addon is off."
-                ],
-                [
-                  "You want a built-in action's keys",
-                  "Move that action with `shortcutDefaults`, for example `{ \"view.moodle\": \"Mod+5\" }`. Only app shortcuts can be moved, only their default changes, and a person's own choice still wins."
                 ]
               ]
             ],
@@ -159,7 +155,7 @@
             ],
             [
               "p",
-              "Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section })` adds a whole card."
+              "Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card (`position: 'start'` puts it first), and `api.settings.onShow(fn)` runs whenever Settings opens."
             ],
             [
               "p",
@@ -322,7 +318,7 @@
             [
               "code",
               "app.js",
-              "api.widgets.register({\n  id: 'myuni-exams', title: 'Exams', defaultSize: { w: 4, h: 6 },\n  category: 'schedule',                       // schedule, tasks, moodle, study, tools or kip\n  preview: [[8, 12, 70, 6, 1], [8, 28, 50, 6, 0]], // boxes: x, y, w, h (percent), accent 0 or 1\n  html: '<div class=\"card\" id=\"myuni-exams\"></div>',\n}, { autoAdd: { x: 8, y: 5, shareWith: 'quick-tasks' } });"
+              "api.widgets.register({\n  id: 'myuni-exams', title: 'Exams', defaultSize: { w: 4, h: 6 },\n  category: 'schedule',                       // overview, schedule, coursework, focus or tools\n  preview: [[8, 12, 70, 6, 1], [8, 28, 50, 6, 0]], // boxes: x, y, w, h on a 96 x 52 canvas, accent 0 or 1\n  html: '<div class=\"card\" id=\"myuni-exams\"></div>',\n}, { autoAdd: { x: 8, y: 5, shareWith: 'quick-tasks' } });\n\n// Expose a read-only data scope to AI widgets (personal by default, requires user approval):\napi.widgets.registerScope({\n  name: 'exams', label: 'Upcoming Exams', read: () => myExams,\n});"
             ],
             [
               "p",
@@ -355,7 +351,7 @@
             ],
             [
               "p",
-              "A `category` that isn't in addon.json throws, so a typo can't slip past the person's switch. Without a category, `api.notify` just shows the alert."
+              "A `category` that isn't in addon.json throws, so a typo can't slip past the person's switch. Every addon notification—with or without a category—obeys PolyKit's master **Desktop alerts** switch."
             ]
           ]
         }

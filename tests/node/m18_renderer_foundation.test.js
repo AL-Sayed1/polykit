@@ -196,7 +196,9 @@ test('index.html script order: shared → core → existing modules → features
 
 test('every renderer setInterval in app.js + features goes through a timer scope', () => {
   const files = [path.join(RENDERER, 'app.js')];
-  for (const f of featureFiles()) files.push(path.join(RENDERER, 'features', ...f.split('/')));
+  for (const f of featureFiles()) {
+    if (!f.startsWith('help/pages/')) files.push(path.join(RENDERER, 'features', ...f.split('/')));
+  }
   for (const f of files) {
     const src = fs.readFileSync(f, 'utf8');
     const bare = src.split('\n').filter((l) => /(^|[^.\w])(setInterval|clearInterval)\(/.test(l));

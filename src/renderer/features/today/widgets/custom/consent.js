@@ -7,7 +7,6 @@
     deadlines: 'Deadlines',
     assignments: 'Assignments',
     timetable: 'Timetable',
-    attendance: 'Attendance',
     tasks: 'Tasks',
     'decks.stats': 'Study deck stats',
     'study.today': 'Study progress',
@@ -55,8 +54,10 @@
 
     const domains = record.allowedDomains || [];
     const shared = global.PolyKitWidgetPackage.sharedScopes(record);
+    const labelFor = (s) => SCOPE_LABELS[s] || global.PolyKitAddonSlots?.widgetScope?.(s)?.label || s;
+    const isSensitive = (s) => s === 'grades' || Boolean(global.PolyKitAddonSlots?.widgetScope?.(s)?.sensitive) || shared.includes(s);
     const rows = [
-      pillRow(doc, 'Reads', (record.scopes || []).map((s) => ({ text: SCOPE_LABELS[s] || s, sensitive: s === 'grades' || shared.includes(s) }))),
+      pillRow(doc, 'Reads', (record.scopes || []).map((s) => ({ text: labelFor(s), sensitive: isSensitive(s) }))),
       pillRow(doc, 'Connects to', domains.map((d) => ({ text: d }))),
       pillRow(doc, 'Can', (record.actions || []).map((a) => ({ text: ACTION_LABELS[a] || a }))),
     ].filter(Boolean);
@@ -72,7 +73,7 @@
       const label = el(doc, 'label', 'pk-consent-share');
       share = el(doc, 'input');
       share.type = 'checkbox';
-      const what = joinWords(shared.map((s) => (SCOPE_LABELS[s] || s).toLowerCase()));
+      const what = joinWords(shared.map((s) => labelFor(s).toLowerCase()));
       label.append(share, el(doc, 'span', '', `This widget can send your ${what} to ${joinWords(domains)}. I allow that.`));
       card.appendChild(label);
       allow.disabled = true;

@@ -193,31 +193,31 @@
         <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ROOM SOON</text>
       `;
     }
-    if (face === 'attendance_critical') {
+    if (face === 'addon_alert') {
       return `
         <rect x="136" y="92" width="5" height="14" rx="2" fill="#DF6449" />
         <circle cx="138.5" cy="111" r="2.6" fill="#DF6449" />
         <rect x="172" y="92" width="5" height="14" rx="2" fill="#DF6449" />
         <circle cx="174.5" cy="111" r="2.6" fill="#DF6449" />
         <path d="M146 124 Q157 118 168 124" fill="none" stroke="#FF9B6A" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">25% CAP!</text>
+        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALERT!</text>
       `;
     }
-    if (face === 'attendance_perfect') {
+    if (face === 'addon_ok') {
       return `
         <path d="M131 102 L137 108 L147 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M167 102 L173 108 L183 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
         <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">100% ATT</text>
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALL CLEAR</text>
       `;
     }
-    if (face === 'gpa_honor') {
+    if (face === 'addon_milestone' || face === 'addon_honor') {
       return `
         <polygon points="157,80 176,86 157,92 138,86" fill="#58B2BA" />
         <path d="M131 105 Q139 98 147 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
         <path d="M167 105 Q175 98 183 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
         <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DEAN LIST</text>
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">MILESTONE</text>
       `;
     }
     if (face === 'caffeine_wired') {
@@ -305,13 +305,13 @@
         <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.5" font-weight="700">&lt;24H ALERT</text>
       `;
     }
-    if (face === 'attendance_warn') {
+    if (face === 'addon_warn') {
       return `
         <path d="M128 94 L147 97" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
         <rect x="132" y="100" width="12" height="12" rx="3" fill="#FFBE55" />
         <rect x="169" y="98" width="12" height="14" rx="3" fill="#FFBE55" />
         <line x1="147" y1="122" x2="168" y2="120" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#E5A93B" font-family="var(--font-mono)" font-size="8.5" font-weight="700">ATT CAP WATCH</text>
+        <text x="115" y="137" fill="#E5A93B" font-family="var(--font-mono)" font-size="8.5" font-weight="700">HEADS UP</text>
       `;
     }
     if (face === 'exam_coffee') {

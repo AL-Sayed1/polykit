@@ -33,7 +33,7 @@ const ASSIGNMENT_ACTIONS = {
 
 const ASSESSMENT_ACTIONS = {
   quizzes: { optional: ['course_id', 'course_code', 'only_upcoming'], note: 'returns quiz open/close dates, limits, attempts and URLs' },
-  grades: { note: 'returns Moodle grade items, weights and feedback per course (an official GPA may come from a campus addon)' },
+  grades: { note: 'returns Moodle grade items, weights and feedback per course' },
 };
 
 const courseFilter = {

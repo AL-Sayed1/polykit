@@ -48,7 +48,7 @@
     return (CS?.orderedDays?.() || ALL_DAY_CODES).filter((d) => !weekend.includes(d) || used.has(d));
   }
 
-  function renderUniversityTimetable(schedData, attByCrn) {
+  function renderUniversityTimetable(schedData) {
     const dayDefs = timetableDayKeys(schedData).map((key) => ({ key, label: SHORT_DAY[key] }));
     const allDays = ALL_DAY_CODES;
     const todayKey = allDays[new Date().getDay()];
@@ -65,7 +65,7 @@
       const pal = CAL_PALETTE[
         Math.abs(code.split('').reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) | 0, 0)) % CAL_PALETTE.length
       ];
-      const att = attByCrn.get(String(c.crn));
+      const badges = pkRoot.PolyKitAddonSlots?.courseBadges?.(c) || [];
 
       for (const m of c.meetings || []) {
         const startMin = hhmmToMin(m.beginTime);
@@ -76,12 +76,12 @@
           minMin = Math.min(minMin, Math.floor(startMin / 60) * 60);
           maxMin = Math.max(maxMin, Math.ceil(endMin / 60) * 60);
           for (const d of days) {
-            eventsByDay.get(d).push({ c, m, code, pal, att, startMin, endMin, isFriend: false });
+            eventsByDay.get(d).push({ c, m, code, pal, badges, startMin, endMin, isFriend: false });
           }
         }
       }
       if (!placedOnGrid) {
-        unscheduled.push({ c, code, pal, att });
+        unscheduled.push({ c, code, pal, badges });
       }
     }
 
@@ -157,9 +157,9 @@
           return;
         }
 
-        const attDot = ev.att && ev.att.severity !== 'ok'
-          ? `<span class="pill pill-${esc(ev.att.severity)}" style="padding:1px 5px; font-size:9px;">${Number(ev.att.absencePercent).toFixed(0)}%</span>`
-          : '';
+        const addonBadges = (ev.badges || [])
+          .map((b) => `<span class="pill pill-${esc(b.tone)}" style="padding:1px 5px; font-size:9px;"${b.title ? ` title="${esc(b.title)}"` : ''}>${esc(b.label)}</span>`)
+          .join('');
         const midBadge = ev.c.gradeMidTerm
           ? `<span class="pill pill-submitted" style="padding:1px 5px; font-size:9px;" title="Midterm Grade">${esc(ev.c.gradeMidTerm)}</span>`
           : '';
@@ -171,7 +171,7 @@
             <div class="uni-tt-block" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc(`${ev.code} · ${ev.c.title}\n${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}\nCRN ${ev.c.crn}\nInstructor: ${safeText(ev.c.instructor, 'TBA')}`)}">
               <div class="uni-tt-block-top">
                 <span class="uni-tt-block-code">${esc(ev.code)}</span>
-                <div class="row-flex" style="gap:3px;">${midBadge}${attDot}${emailBtn}</div>
+                <div class="row-flex" style="gap:3px;">${midBadge}${addonBadges}${emailBtn}</div>
               </div>
               <div class="uni-tt-block-title">${esc(ev.c.title)}</div>
               <div class="uni-tt-block-meta mono">${esc(formatHhmm(ev.m.beginTime))}–${esc(formatHhmm(ev.m.endTime))}</div>
@@ -187,13 +187,13 @@
             <div class="uni-tt-unscheduled">
               ${unscheduled
               .map(
-                ({ c, code, att }) => `
+                ({ c, code, badges }) => `
                   <div class="class-card" style="--course-color:${courseColor(code)}; padding:10px 12px;">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                       <span class="mono" style="font-size:11px; font-weight:700; color:${courseColor(code)};">${esc(code)}${c.crn && !/^c\d+$/.test(String(c.crn)) ? ` · ${esc(c.crn)}` : ''}</span>
                       <div class="row-flex" style="gap:4px;">
                         ${c.gradeMidTerm ? `<span class="pill pill-submitted" title="Midterm Grade">${esc(c.gradeMidTerm)}</span>` : ''}
-                        ${att ? `<span class="pill pill-${esc(att.severity)}">${Number(att.absencePercent).toFixed(1)}%</span>` : ''}
+                        ${(badges || []).map((b) => `<span class="pill pill-${esc(b.tone)}"${b.title ? ` title="${esc(b.title)}"` : ''}>${esc(b.label)}</span>`).join('')}
                         ${c.instructorEmail ? `<button type="button" class="uni-tt-email-btn" data-inst-card="${esc(safeText(c.instructor, 'Instructor'))}" data-inst-email="${esc(c.instructorEmail)}" data-inst-course="${esc(code)}" data-inst-title="${esc(c.title || '')}" data-inst-dept="${esc(c.department || c.subject || '')}" data-inst-campus="${esc(c.campus || '')}" title="Instructor card &amp; email (${esc(c.instructorEmail)})">✉</button>` : ''}
                       </div>
                     </div>
@@ -225,16 +225,18 @@
       `;
   }
 
-  function updateTimetableWidget({ sched, attMap }) {
+  function updateTimetableWidget({ sched }) {
     // University Class Schedule (today's column is highlighted in the grid itself)
     const weeklyBox = $('dash-weekly-courses');
+    const refreshBtn = $('btn-dash-refresh-timetable');
+    if (refreshBtn) refreshBtn.classList.toggle('hidden', !pkRoot.PolyKitAddons?.hasSyncHooks?.());
 
     if (!state.scheduleLinked) {
       weeklyBox.innerHTML = `<div class="pk-tt-empty">Your class timetable will appear here. Add your classes in Settings → Calendar → Class Timetable.</div>`;
     } else if (!sched || !(sched.courses || []).length) {
       weeklyBox.innerHTML = `<div class="pk-tt-empty">No classes in your timetable yet. Add them in Settings → Calendar → Class Timetable.</div>`;
     } else {
-      weeklyBox.innerHTML = renderUniversityTimetable(sched, attMap);
+      weeklyBox.innerHTML = renderUniversityTimetable(sched);
     }
 
     renderDashboardInstructors(sched);

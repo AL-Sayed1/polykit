@@ -223,6 +223,7 @@
     pkRoot.PolyKitSettingsTimetable?.render(settings);
     pkRoot.PolyKitSettingsAddons?.render();
     pkRoot.PolyKitSettingsUpdates?.render(settings);
+    pkRoot.PolyKitAddonSlots?.runSettingsOnShow?.();
     $('set-moodle-user').value = settings?.moodle?.user_info?.username || '';
     $('set-moodle-pass').value = '';
     $('set-moodle-token').value = '';

@@ -91,12 +91,3 @@
 .progress-fill.warning { background: var(--amber); }
 .progress-fill.critical { background: var(--red); }
 
-.progress-threshold-mark {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 2px;
-  background: var(--red);
-  opacity: 0.7;
-}
-

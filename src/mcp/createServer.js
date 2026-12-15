@@ -9,7 +9,7 @@ const { describeToolResult, recordActivity, touchHeartbeat } = require('../servi
 const { z } = require('zod');
 const { registerTool, describeActions } = require('./lib/actionTool');
 const annotations = require('./annotations');
-const { listAddonMcpModules, readTasks, readDecks, readDeck } = require('../main/addonHost');
+const { listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson } = require('../main/addonHost');
 
 const PACKAGE_VERSION = (() => {
   try {
@@ -35,9 +35,20 @@ function registerAddonTools(server, ctx, deps) {
       const addonModule = require(mod.file);
       if (typeof addonModule.register === 'function') {
         const dataDir = () => ctx.dataDir || configStore.getUserDataDir();
+        const addonDataDir = path.join(dataDir(), 'addon-data', mod.id);
         const tasks = { list: () => readTasks(dataDir) };
-        const study = { decks: () => readDecks(dataDir), deck: (deckId) => readDeck(dataDir, deckId) };
-        addonModule.register({ server, z, ctx, addon: { id: mod.id, name: mod.name }, tasks, study, registerTool, describeActions, annotations });
+        const study = {
+          decks: () => readDecks(dataDir, deps.studyDeckStore || null),
+          deck: (deckId) => readDeck(dataDir, deckId, deps.studyDeckStore || null),
+        };
+        const data = {
+          dir: addonDataDir,
+          readJson: (file, fallback = null) => readAddonDataJson(addonDataDir, file, fallback),
+        };
+        const html = {
+          parse: (markup) => require('cheerio').load(String(markup || '')),
+        };
+        addonModule.register({ server, z, ctx, addon: { id: mod.id, name: mod.name }, data, html, tasks, study, registerTool, describeActions, annotations });
       }
     } catch (err) {
       console.error(`[PolyKit MCP] Addon ${mod.id} could not add its tools: ${err?.message || err}`);

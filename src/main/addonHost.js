@@ -15,25 +15,39 @@ const fs = require('fs');
 const path = require('path');
 const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, satisfiesPolykitVersion } = require('../services/addonPackage');
 const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
+const { writeJsonAtomic } = require('../services/storage/atomicJson');
 
 const { ADDON_PRIVILEGE } = require('./assetProtocol');
 const { registerFirstQuestionParser } = require('../services/moodle/questionParsers');
 const shortcutRegistry = require('../shared/shortcuts');
-const { createDataProviders } = require('../services/moodle/dataProviders');
+const { createDataProviders, NOT_PROVIDABLE } = require('../services/moodle/dataProviders');
 const { createTodoStore } = require('../services/todoStore');
 
 const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', 'priority', 'cardCount', 'dueCount', 'newCount', 'learningCount', 'masteredCount', 'typeCounts', 'createdAt', 'updatedAt'];
 const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
+const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
+const MOODLE_BLOCKED_PROPS = new Set([...NOT_PROVIDABLE, 'downloadFile', 'config']);
+const ACTIVATE_TIMEOUT_MS = 8000;
+const CAMPUS_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
 
-function deckStoreFor(getUserDataDir) {
+function validateCampusSection(addonId, section) {
+  const s = String(section || '');
+  if (s === 'schedule') return s;
+  const prefix = `${addonId}:`;
+  if (s.startsWith(prefix) && CAMPUS_SECTION_NAME_RE.test(s.slice(prefix.length))) return s;
+  throw new Error(`campusData section "${s}" must be "schedule" or start with "${addonId}:" (for example "${addonId}:attendance").`);
+}
+
+function deckStoreFor(getUserDataDir, injected = null) {
+  if (injected && typeof injected.listDecks === 'function') return injected;
   const { StudyDeckStore } = require('../services/studyDeckStore');
   return new StudyDeckStore({ dataDir: getUserDataDir() });
 }
 
 /** Read-only summaries of the person's Study Hub decks (study_decks.json), for an addon's main or MCP module. */
-function readDecks(getUserDataDir) {
+function readDecks(getUserDataDir, injected = null) {
   try {
-    const list = deckStoreFor(getUserDataDir).listDecks();
+    const list = deckStoreFor(getUserDataDir, injected).listDecks();
     return (Array.isArray(list) ? list : []).map((d) => JSON.parse(JSON.stringify(Object.fromEntries(DECK_SUMMARY_KEYS.map((k) => [k, d[k]])))));
   } catch {
     return [];
@@ -41,9 +55,9 @@ function readDecks(getUserDataDir) {
 }
 
 /** One deck with its cards (scheduling data left out), or null. */
-function readDeck(getUserDataDir, deckId) {
+function readDeck(getUserDataDir, deckId, injected = null) {
   try {
-    const d = deckStoreFor(getUserDataDir).getDeck(String(deckId || ''));
+    const d = deckStoreFor(getUserDataDir, injected).getDeck(String(deckId || ''));
     if (!d) return null;
     const cards = (d.cards || []).map((c) => Object.fromEntries(Object.entries(c).filter(([k]) => !CARD_DROP_KEYS.has(k))));
     return JSON.parse(JSON.stringify({ id: d.id, title: d.title, courseCode: d.courseCode || 'GENERAL', description: d.description || '', tags: d.tags || [], priority: d.priority, cards }));
@@ -53,12 +67,32 @@ function readDeck(getUserDataDir, deckId) {
 }
 
 /** Read-only copies of the person's tasks (todos.json), for an addon's main or MCP module. */
-function readTasks(getUserDataDir) {
+function readTasks(getUserDataDir, injected = null) {
   try {
-    const list = createTodoStore({ configStore: { getUserDataDir } }).listTodos();
+    const store = injected && typeof injected.listTodos === 'function' ? injected : createTodoStore({ configStore: { getUserDataDir } });
+    const list = store.listTodos();
     return JSON.parse(JSON.stringify(Array.isArray(list) ? list : []));
   } catch {
     return [];
+  }
+}
+
+/** Confines a relative filename strictly inside an addon's own data directory. */
+function confinedDataPath(dataDir, relFile) {
+  const rel = safeRelPath(relFile);
+  if (!rel) throw new Error(`Invalid addon data path: ${relFile}`);
+  const root = path.resolve(dataDir);
+  const abs = path.resolve(root, ...rel.split('/'));
+  if (!abs.startsWith(root + path.sep)) throw new Error(`Path escapes addon data directory: ${relFile}`);
+  return abs;
+}
+
+function readAddonDataJson(dataDir, relFile, fallback = null) {
+  try {
+    const abs = confinedDataPath(dataDir, relFile);
+    return JSON.parse(fs.readFileSync(abs, 'utf8'));
+  } catch {
+    return fallback;
   }
 }
 
@@ -120,6 +154,8 @@ function createAddonHost({
   electron = {},
   moodleClient = null,
   downloadManager = null,
+  todoStore = null,
+  studyDeckStore = null,
   campusData = null,
   notify = null,
   getMainWindow = () => null,
@@ -155,7 +191,7 @@ function createAddonHost({
   }
   function writePending(p) {
     fs.mkdirSync(addonsDir, { recursive: true });
-    fs.writeFileSync(pendingPath, JSON.stringify({ remove: [...new Set(p.remove)] }, null, 2));
+    writeJsonAtomic(pendingPath, { remove: [...new Set(p.remove)] }, { mode: 0o600, pretty: true });
   }
   function stagedFile(id) {
     return path.join(stagedDir, `${id}.pkaddon`);
@@ -172,7 +208,7 @@ function createAddonHost({
     if (enabled) off.delete(id);
     else off.add(id);
     fs.mkdirSync(addonsDir, { recursive: true });
-    fs.writeFileSync(disabledFile(), JSON.stringify([...off].sort()));
+    writeJsonAtomic(disabledFile(), [...off].sort(), { mode: 0o600 });
     return { success: true, addons: list() };
   }
 
@@ -183,10 +219,25 @@ function createAddonHost({
       for (const id of pending.remove) {
         fs.rmSync(path.join(addonsDir, id), { recursive: true, force: true });
         fs.rmSync(stagedFile(id), { force: true });
+        fs.rmSync(path.join(store.getUserDataDir(), 'addon-data', id), { recursive: true, force: true });
+        try {
+          campusData?.clearAddonSections?.(id);
+          store.saveConfig?.({ addons: { [id]: null } });
+          const cfg = store.loadConfig?.() || {};
+          const cats = cfg.notifier?.addon_categories;
+          if (cats && typeof cats === 'object') {
+            const nextCats = Object.fromEntries(Object.entries(cats).filter(([k]) => !k.startsWith(`${id}:`)));
+            if (Object.keys(nextCats).length !== Object.keys(cats).length) {
+              store.saveConfig?.({ notifier: { addon_categories: nextCats } });
+            }
+          }
+        } catch {
+          // best-effort config cleanup
+        }
         results.push({ id, action: 'removed' });
       }
       const off = readDisabled();
-      if (pending.remove.filter((id) => off.delete(id)).length) fs.writeFileSync(disabledFile(), JSON.stringify([...off].sort()));
+      if (pending.remove.filter((id) => off.delete(id)).length) writeJsonAtomic(disabledFile(), [...off].sort(), { mode: 0o600 });
       if (pending.remove.length) writePending({ remove: [] });
       if (fs.existsSync(stagedDir)) {
         for (const name of fs.readdirSync(stagedDir)) {
@@ -258,9 +309,42 @@ function createAddonHost({
         },
         set(value) {
           const cur = addonConfig(id);
-          const next = { ...(value && typeof value === 'object' ? value : {}), secrets: cur.secrets || {} };
+          const next = { ...(value && typeof value === 'object' && !Array.isArray(value) ? value : {}), secrets: cur.secrets || {} };
+          let serialized = '';
+          try {
+            serialized = JSON.stringify(next);
+          } catch {
+            throw new Error('Addon settings must be plain JSON');
+          }
+          if (serialized.length > MAX_ADDON_CONFIG_BYTES) {
+            throw new Error(`Addon settings exceed the ${MAX_ADDON_CONFIG_BYTES / 1024} KB limit; use api.data.writeJson for larger data`);
+          }
           saveAddonConfig(id, next);
           return api.settings.get();
+        },
+      },
+      /** Atomic JSON file helpers strictly confined to api.dataDir. */
+      data: {
+        readJson(file, fallback = null) {
+          return readAddonDataJson(dataDir, file, fallback);
+        },
+        writeJson(file, value) {
+          const abs = confinedDataPath(dataDir, file);
+          fs.mkdirSync(path.dirname(abs), { recursive: true });
+          writeJsonAtomic(abs, value, { mode: 0o600, pretty: true });
+          return true;
+        },
+        deleteFile(file) {
+          const abs = confinedDataPath(dataDir, file);
+          if (fs.existsSync(abs)) fs.rmSync(abs, { force: true });
+          return true;
+        },
+      },
+      /** HTML parser backed by PolyKit's bundled cheerio, so addons never need to bundle or probe for cheerio. */
+      html: {
+        parse(markup) {
+          const cheerio = require('cheerio');
+          return cheerio.load(String(markup || ''));
         },
       },
       /**
@@ -298,7 +382,7 @@ function createAddonHost({
       },
       /** The person's tasks, read-only copies (add buttons and change tasks from app scripts). */
       tasks: {
-        list: () => readTasks(() => store.getUserDataDir()),
+        list: () => readTasks(() => store.getUserDataDir(), todoStore),
       },
       /** Small secrets (passwords, tokens), encrypted with the OS keychain when it is available. */
       secrets: {
@@ -347,8 +431,8 @@ function createAddonHost({
       study: {
         typeId: (name) => questionTypeId(id, name),
         /** The person's decks (summaries) and one deck with its cards, read-only. */
-        decks: () => readDecks(() => store.getUserDataDir()),
-        deck: (deckId) => readDeck(() => store.getUserDataDir(), deckId),
+        decks: () => readDecks(() => store.getUserDataDir(), studyDeckStore),
+        deck: (deckId) => readDeck(() => store.getUserDataDir(), deckId, studyDeckStore),
         /**
          * Turns a Moodle question of `qtype` (as Moodle names it, e.g. "ddwtos" or "myplugin") into a study card when
          * PolyKit imports a quiz review. parser(ctx) returns a card ({ type, prompt, answerText, data, ... }) or null
@@ -357,21 +441,47 @@ function createAddonHost({
          */
         registerMoodleParser(qtype, parser) {
           if (typeof parser !== 'function') throw new Error('study.registerMoodleParser needs a function');
-          registerFirstQuestionParser(String(qtype || '').trim().toLowerCase(), (ctx) => {
-            try {
-              return parser(ctx) || null;
-            } catch (err) {
-              logLine('warn', prefix, `Moodle parser for "${qtype}" failed: ${err?.message || err}`);
-              return null;
-            }
-          });
+          try {
+            const off = registerFirstQuestionParser(
+              String(qtype || '').trim().toLowerCase(),
+              (ctx) => {
+                try {
+                  return parser(ctx) || null;
+                } catch (err) {
+                  logLine('warn', prefix, `Moodle parser for "${qtype}" failed: ${err?.message || err}`);
+                  return null;
+                }
+              },
+              { addonId: id }
+            );
+            if (typeof off === 'function') entry.cleanups.push(off);
+            return off;
+          } catch (err) {
+            const msg = err?.message || String(err);
+            entry.notices = [...(entry.notices || []), msg];
+            logLine('warn', id, msg);
+            return null;
+          }
         },
       },
       /** Timetable and campus data shared with Today, Calendar and the notifier. */
       campusData: {
         read: () => campusData?.readSnapshot?.() || null,
-        update: (section, data, meta) => Boolean(campusData?.updateSection?.(section, data, { ...(meta || {}), [`${section}Source`]: id })),
-        clear: (section) => Boolean(campusData?.updateSection?.(section, null)),
+        update(section, data, meta) {
+          const key = validateCampusSection(id, section);
+          if (data === null || data === undefined) return api.campusData.clear(key);
+          return Boolean(campusData?.updateSection?.(key, data, { ...(meta || {}), [`${key}Source`]: id }));
+        },
+        clear(section) {
+          const key = validateCampusSection(id, section);
+          if (key === 'schedule') {
+            const snap = campusData?.readSnapshot?.();
+            if (snap?.schedule !== undefined && snap.scheduleSource !== id) {
+              throw new Error(`Cannot clear "schedule": it belongs to "${snap.scheduleSource || 'manual'}", not "${id}".`);
+            }
+          }
+          return Boolean(campusData?.updateSection?.(key, null));
+        },
       },
       /**
        * Shows a desktop alert. opts.category: one of your manifest `notifications`, so the alert follows its switch
@@ -414,6 +524,10 @@ function createAddonHost({
       electron,
       store: {
         getUserDataDir: () => store.getUserDataDir(),
+        /** A copy of a top-level config.json key PolyKit does not use (left by an older build or a fork), or null. */
+        legacyConfig: (key) => (typeof store.readForeignConfig === 'function' ? store.readForeignConfig(key) : null),
+        /** Rewrites config.json through PolyKit's own store, dropping every key it does not use. Returns the dropped keys. */
+        clearLegacyConfig: () => (typeof store.dropForeignConfig === 'function' ? store.dropForeignConfig() : []),
       },
     };
     return api;
@@ -451,7 +565,9 @@ function createAddonHost({
        */
       provide(name, handler) {
         try {
-          return dataProviders.provide(id, String(name || ''), handler);
+          const off = dataProviders.provide(id, String(name || ''), handler);
+          if (typeof off === 'function') entry.cleanups.push(off);
+          return off;
         } catch (err) {
           const msg = err?.message || String(err);
           entry.notices = [...(entry.notices || []), msg];
@@ -465,6 +581,7 @@ function createAddonHost({
     return new Proxy(client, {
       get(target, prop) {
         if (Object.prototype.hasOwnProperty.call(extras, prop)) return extras[prop];
+        if (typeof prop === 'string' && (prop.startsWith('_') || MOODLE_BLOCKED_PROPS.has(prop))) return undefined;
         const value = target[prop];
         return typeof value === 'function' ? value.bind(target) : value;
       },
@@ -480,7 +597,7 @@ function createAddonHost({
       if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
       const dir = path.join(addonsDir, name);
       if (!fs.statSync(dir).isDirectory()) continue;
-      const entry = { manifest: null, dir, status: 'error', error: '', module: null, handlers: new Map(), api: null };
+      const entry = { manifest: null, dir, status: 'error', error: '', module: null, handlers: new Map(), cleanups: [], api: null };
       try {
         const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
         if (manifest.id !== name) throw new Error('The addon folder does not match its id.');
@@ -496,7 +613,7 @@ function createAddonHost({
       entries.set(name, entry);
     }
     for (const dir of readDevLinks(addonsDir)) {
-      const entry = { manifest: null, dir, dev: true, status: 'error', error: '', module: null, handlers: new Map(), api: null };
+      const entry = { manifest: null, dir, dev: true, status: 'error', error: '', module: null, handlers: new Map(), cleanups: [], api: null };
       let id = '';
       try {
         const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
@@ -523,7 +640,6 @@ function createAddonHost({
       id: e.manifest.id,
       name: e.manifest.name,
       shortcuts: e.manifest.shortcuts || [],
-      shortcutDefaults: e.manifest.shortcutDefaults || {},
     }));
     for (const e of entries.values()) e.notices = [];
     for (const problem of shortcutRegistry.setAddonActions(running)) {
@@ -533,19 +649,37 @@ function createAddonHost({
     return running;
   }
 
+  function rollbackEntry(entry) {
+    entry.handlers.clear();
+    for (const off of (entry.cleanups || []).splice(0)) {
+      try { off(); } catch { /* best-effort rollback */ }
+    }
+  }
+
   async function activateAll() {
     for (const entry of entries.values()) {
       if (entry.status !== 'active' || !entry.manifest.main) continue;
+      let timer = null;
       try {
         const file = path.join(entry.dir, ...entry.manifest.main.split('/'));
         const mod = require(file);
         entry.module = mod;
         entry.api = createApi(entry);
-        if (typeof mod.activate === 'function') await mod.activate(entry.api);
+        if (typeof mod.activate === 'function') {
+          await Promise.race([
+            Promise.resolve(mod.activate(entry.api)),
+            new Promise((_, reject) => {
+              timer = setTimeout(() => reject(new Error('activate timed out')), ACTIVATE_TIMEOUT_MS);
+            }),
+          ]);
+        }
       } catch (err) {
+        rollbackEntry(entry);
         entry.status = 'error';
         entry.error = `Could not start: ${err?.message || err}`;
         logLine('error', entry.manifest.id, 'activate failed', err?.stack || err);
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
   }
@@ -670,7 +804,6 @@ function createAddonHost({
         scripts: m.renderer.scripts.map(url),
         styles: m.renderer.styles.map(url),
         shortcuts: m.shortcuts || [],
-        shortcutDefaults: m.shortcutDefaults || {},
         notifications: m.notifications || [],
       });
     }
@@ -733,10 +866,21 @@ function createAddonHost({
     } catch {
       return null;
     }
-    if (!rel || rel === entry.manifest.main || rel === entry.manifest.mcp) return null;
-    const file = path.resolve(entry.dir, ...rel.split('/'));
-    if (!file.startsWith(path.resolve(entry.dir) + path.sep)) return null;
-    return file;
+    if (!rel || rel === 'addon.json' || rel === entry.manifest.main || rel === entry.manifest.mcp) return null;
+    const mainDir = entry.manifest.main && entry.manifest.main.includes('/') ? `${entry.manifest.main.split('/')[0]}/` : '';
+    const mcpDir = entry.manifest.mcp && entry.manifest.mcp.includes('/') ? `${entry.manifest.mcp.split('/')[0]}/` : '';
+    if ((mainDir && rel.startsWith(mainDir)) || (mcpDir && rel.startsWith(mcpDir))) return null;
+    const root = path.resolve(entry.dir);
+    const file = path.resolve(root, ...rel.split('/'));
+    if (!file.startsWith(root + path.sep)) return null;
+    try {
+      const realRoot = fs.realpathSync(root);
+      const realFile = fs.realpathSync(file);
+      if (!realFile.startsWith(realRoot + path.sep)) return null;
+      return realFile;
+    } catch {
+      return null;
+    }
   }
 
   function handleProtocol(protocol) {
@@ -923,4 +1067,4 @@ function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = proces
   return out.filter((m) => !off.has(m.id));
 }
 
-module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, ADDON_SCHEME, ADDON_PRIVILEGE };
+module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, ADDON_SCHEME, ADDON_PRIVILEGE };

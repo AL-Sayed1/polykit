@@ -36,7 +36,6 @@
       dashboard: state.dashboard,
       quizzes: state.quizzes,
       classSchedule: state.classSchedule,
-      attendance: state.attendance,
       todos: state.todos,
       studyHubStats: state.studyHubStats,
       studyDecks: state.studyDecks,

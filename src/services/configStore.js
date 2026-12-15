@@ -512,6 +512,9 @@ function normalizeAddonsConfig(raw) {
   return out;
 }
 
+// Every top-level key PolyKit reads or writes, including the flat 1.x Moodle fields it still upgrades.
+const CORE_CONFIG_KEYS = new Set([...Object.keys(normalizeRawConfig({})), 'moodle_url', 'token', 'user_info']);
+
 function writeConfigFile(configPath, payload) {
   const resolved = path.resolve(configPath);
   writeJsonAtomic(resolved, payload, { mode: 0o600, pretty: true });
@@ -744,6 +747,31 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
       });
     },
 
+    /**
+     * Top-level config.json keys PolyKit does not use (settings an older build, a fork or another tool left
+     * behind). Addons read them through api.store.legacyConfig(key) to move them into their own storage.
+     */
+    foreignConfigKeys(opts = {}) {
+      const targetPath = opts.configPath ? path.resolve(opts.configPath) : store.getConfigPath();
+      return Object.keys(readRawJson(targetPath)).filter((k) => !CORE_CONFIG_KEYS.has(k));
+    },
+
+    /** A deep copy of one key from foreignConfigKeys(), or null. Throws for a key PolyKit owns. */
+    readForeignConfig(key, opts = {}) {
+      const name = String(key || '');
+      if (!name || CORE_CONFIG_KEYS.has(name)) throw new Error(`"${name}" is not a legacy config key`);
+      const targetPath = opts.configPath ? path.resolve(opts.configPath) : store.getConfigPath();
+      const raw = readRawJson(targetPath);
+      return Object.prototype.hasOwnProperty.call(raw, name) ? structuredClone(raw[name]) : null;
+    },
+
+    /** Rewrites config.json through saveConfig (locked, atomic, owner-only), which drops every foreign key. */
+    dropForeignConfig(opts = {}) {
+      const dropped = store.foreignConfigKeys(opts);
+      if (dropped.length) store.saveConfig({}, opts);
+      return dropped;
+    },
+
     clearCredentials(target = 'all', opts = {}) {
       const mode = String(target || 'all').toLowerCase();
       const addonId = mode.startsWith('addon:') ? mode.slice(6) : '';
@@ -794,6 +822,7 @@ module.exports = {
   decryptSecret,
   resolveSafeStorage,
   ADDON_ID_RE,
+  CORE_CONFIG_KEYS,
   loadConfig: (opts) => defaultStore.loadConfig(opts),
   saveConfig: (partialOrFull, opts) => defaultStore.saveConfig(partialOrFull, opts),
   clearCredentials: (target, opts) => defaultStore.clearCredentials(target, opts),

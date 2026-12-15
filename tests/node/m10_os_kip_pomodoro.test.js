@@ -360,8 +360,10 @@ test('Kip companion adds 100+ new zero-em-dash messages, 20+ new expressions, an
   assert.equal(focusExpr.expression, 'pomodoro_focus');
   const breakExpr = deskCompanion.resolveExpression({ pomodoro: { active: true, paused: false, phase: 'short_break' } }, {});
   assert.equal(breakExpr.expression, 'pomodoro_break');
-  const critAtt = deskCompanion.resolveExpression({ tightestAtt: { course: 'IT7001', pct: 25, skipsLeft: 0 } }, {});
-  assert.equal(critAtt.expression, 'attendance_critical');
+  const alertSig = deskCompanion.resolveExpression({
+    addonSignals: [{ priority: 'alert', expression: 'addon_alert', label: 'Heads Up', pillTone: 'pill-urgent', lines: ['Addon alert line.'] }],
+  }, {});
+  assert.equal(alertSig.expression, 'addon_alert');
   const streakExpr = deskCompanion.resolveExpression({ streakDays: 5 }, {});
   assert.equal(streakExpr.expression, 'streak_fire');
   const wkndExpr = deskCompanion.resolveExpression({ isWeekend: true, hr: 19 }, {});
@@ -371,7 +373,6 @@ test('Kip companion adds 100+ new zero-em-dash messages, 20+ new expressions, an
   const ctxMsgs = deskCompanion.buildContextMessages({
     pomodoro: { active: true, phase: 'focus', cycle: 2, totalCycles: 4, timeText: '18:20', label: 'IT7001' },
     streakDays: 4,
-    gpa: 3.85,
     unreadMessages: 2,
     dueCards: 10,
     hr: 9,

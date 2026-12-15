@@ -175,8 +175,6 @@
     const dueCards = Number(ctx.dueCards || 0);
     const examDeckCards = Number(ctx.examDeckCards || 0);
     const urgentCount = Number(ctx.urgentCount || 0);
-    const att = ctx.tightestAtt || null;
-    const skipsLeft = Number(att?.skipsLeft ?? 4);
     const hr = Number.isFinite(ctx.hr) ? ctx.hr : new Date().getHours();
     const hourLabel = hr === 0 ? 'midnight' : hr < 12 ? `${hr} AM` : hr === 12 ? '12 PM' : `${hr - 12} PM`;
     const nextHr = (hr + 1) % 24;
@@ -203,11 +201,6 @@
         examDeckCards > 0
           ? `${examDeckCards} card${examDeckCards === 1 ? '' : 's'} sit inside Exam-priority decks. Tackle those first!`
           : `Clear ${dueCards} waiting Study Hub card${dueCards === 1 ? '' : 's'} to keep FSRS green.`,
-      attCourse: att?.course || 'your course',
-      attPct: Number(att?.pct || 0).toFixed(1).replace(/\.0$/, ''),
-      skipsLeft,
-      skipPlural: skipsLeft === 1 ? '' : 's',
-      skipClassPlural: skipsLeft === 1 ? '' : 'es',
       classCourse: todayClass?.course || 'Next class',
       classLoc: todayClass?.location || 'campus',
       classCd: ctx.classCountdown || 'soon',
@@ -224,7 +217,6 @@
       pomoCycle: Number(pomo.cycle || 1),
       pomoTotalCycles: Number(pomo.totalCycles || 4),
       pomoLabel: pomo.label || 'your study block',
-      gpa: ctx.gpa !== undefined && ctx.gpa !== null ? Number(ctx.gpa).toFixed(2) : '3.75',
       unreadCount,
       unreadPlural: unreadCount === 1 ? '' : 's',
       completedToday,
@@ -268,10 +260,10 @@
     if (Number(ctx.dueCards || 0) > 0) {
       addPool('due', 5);
     }
-    if (ctx.tightestAtt && ctx.tightestAtt.pct > 0 && ctx.tightestAtt.skipsLeft <= 5) {
-      addPool('attendance', 4);
-    } else if (ctx.hasAttendance && (!ctx.tightestAtt || ctx.tightestAtt.pct < 12)) {
-      addPool('attendanceSafe', 2);
+    for (const sig of Array.isArray(ctx.addonSignals) ? ctx.addonSignals : []) {
+      if (Array.isArray(sig?.lines) && sig.lines.length) {
+        topics.push(sig.lines.slice(0, 4).map((l) => fillTemplate(l, vars)));
+      }
     }
     if (ctx.isLateNight) {
       addPool('lateNight', 4);
@@ -292,9 +284,6 @@
     }
     if (Number(ctx.streakDays || 0) >= 3) {
       addPool('streakFire', 3);
-    }
-    if (Number(ctx.gpa || 0) >= 3.5) {
-      addPool('highGpa', 2);
     }
     if (Number(ctx.unreadMessages || 0) > 0) {
       addPool('inboxUnread', 2);
@@ -346,11 +335,10 @@
     if (Number(ctx.urgentCount || 0) > 0) {
       alerts.push({ expression: 'urgent_sweat', label: 'Deadline Crunch', pillTone: 'pill-urgent' });
     }
-    if (ctx.tightestAtt && (ctx.tightestAtt.pct >= 25 || ctx.tightestAtt.skipsLeft <= 0)) {
-      alerts.push({ expression: 'attendance_critical', label: '25% Cap Alert', pillTone: 'pill-urgent' });
-    }
-    if (ctx.tightestAtt && (ctx.tightestAtt.pct >= 15 || ctx.tightestAtt.skipsLeft <= 4)) {
-      alerts.push({ expression: 'attendance_warn', label: 'Watch Cap', pillTone: 'pill-warning' });
+    for (const sig of Array.isArray(ctx.addonSignals) ? ctx.addonSignals : []) {
+      if (sig?.priority === 'alert' && sig.expression) {
+        alerts.push({ expression: sig.expression, label: sig.label || 'Alert', pillTone: sig.pillTone || 'pill-warning' });
+      }
     }
 
     // 3. Time of day & live classes
@@ -391,11 +379,10 @@
     if (ctx.allTasksDone && Number(ctx.reviewedToday || 0) > 0) {
       calm.push({ expression: 'victory_stars', label: 'Queue Zero', pillTone: 'pill-ok' });
     }
-    if (Number(ctx.gpa || 0) >= 3.7) {
-      calm.push({ expression: 'gpa_honor', label: 'Honor Roll', pillTone: 'pill-ok' });
-    }
-    if (ctx.hasAttendance && (!ctx.tightestAtt || ctx.tightestAtt.pct <= 2)) {
-      calm.push({ expression: 'attendance_perfect', label: '100% Att', pillTone: 'pill-ok' });
+    for (const sig of Array.isArray(ctx.addonSignals) ? ctx.addonSignals : []) {
+      if (sig?.priority !== 'alert' && sig?.expression) {
+        calm.push({ expression: sig.expression, label: sig.label || 'Status', pillTone: sig.pillTone || 'pill-ok' });
+      }
     }
     if (Number(ctx.completedTasks || 0) >= 2) {
       calm.push({ expression: 'smug_coder', label: 'Shipping', pillTone: 'pill-ok' });

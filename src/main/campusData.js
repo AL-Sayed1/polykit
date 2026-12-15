@@ -94,6 +94,7 @@ function createCampusData({ store }) {
       if (data === null || data === undefined) {
         delete cur[key];
         delete cur[`${key}SyncedAt`];
+        delete cur[`${key}Source`];
       } else {
         cur[key] = data;
         cur[`${key}SyncedAt`] = (data && typeof data === 'object' && data.cachedAt) || nowIso;
@@ -114,6 +115,42 @@ function createCampusData({ store }) {
     }
   }
 
+  /** Removes every section belonging to an uninstalled addon, leaving manual schedule and other addons intact. */
+  function clearAddonSections(addonId) {
+    const id = String(addonId || '');
+    if (!id) return false;
+    try {
+      const snapPath = snapshotPath();
+      if (!fs.existsSync(snapPath)) return false;
+      const cur = JSON.parse(fs.readFileSync(snapPath, 'utf8'));
+      if (!cur || typeof cur !== 'object') return false;
+      let changed = false;
+      const prefix = `${id}:`;
+      for (const k of Object.keys(cur)) {
+        if (k.startsWith(prefix)) {
+          delete cur[k];
+          delete cur[`${k}SyncedAt`];
+          delete cur[`${k}Source`];
+          changed = true;
+        }
+      }
+      if (cur.schedule !== undefined && cur.scheduleSource === id) {
+        delete cur.schedule;
+        delete cur.scheduleSyncedAt;
+        delete cur.scheduleSource;
+        changed = true;
+      }
+      if (!changed) return false;
+      cur.updated_at = new Date().toISOString();
+      writeJsonAtomic(snapPath, cur, { mode: 0o600, pretty: true });
+      cachedSnap = null;
+      cachedStamp = '';
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   function clearSnapshot() {
     try {
       fs.rmSync(snapshotPath(), { force: true });
@@ -124,7 +161,7 @@ function createCampusData({ store }) {
     cachedStamp = '';
   }
 
-  return { snapshotPath, readSnapshot, readAlertSnapshot, updateSection, clearSnapshot };
+  return { snapshotPath, readSnapshot, readAlertSnapshot, updateSection, clearAddonSections, clearSnapshot };
 }
 
 module.exports = { createCampusData };

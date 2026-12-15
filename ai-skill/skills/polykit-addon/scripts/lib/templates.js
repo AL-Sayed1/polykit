@@ -102,7 +102,7 @@ const PARTS = {
     summary: 'An AI tool in PolyKit\'s MCP server (registerTool), reading what the main module saved.',
     needs: ['main'],
     main: `  // Share data with the MCP module through campus_data.json (it runs in another process).
-  api.campusData.update('{{ID}}', { updatedAt: new Date().toISOString(), note: 'Saved by {{NAME}}' });
+  api.campusData.update('{{ID}}:info', { updatedAt: new Date().toISOString(), note: 'Saved by {{NAME}}' });
 `,
     mcp: `  const ACTIONS = { summary: { note: 'what {{NAME}} saved last' } };
   registerTool(server, {
@@ -113,7 +113,7 @@ const PARTS = {
     annotations: annotations.READ_ONLY_ANNOTATIONS,
     run: () => {
       const snap = ctx.readCampusSnapshot() || {};
-      return snap['{{ID}}'] || { error: 'Nothing saved yet. Open PolyKit once.' };
+      return snap['{{ID}}:info'] || { error: 'Nothing saved yet. Open PolyKit once.' };
     },
   });
 `,

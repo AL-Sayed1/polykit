@@ -939,6 +939,18 @@
         searchText: 'pomodoro pomo focus timer break countdown study session alert',
         action: () => openPomodoroSheet(),
       });
+      // Documented core easter egg: typing "iddqd" in Spotlight launches Free Play with cheat banner labels.
+      items.push({
+        badge: 'Arcade',
+        label: "Kip's Break Arcade (Free Play)",
+        sub: 'Practice unlocked mini-games (0 XP)',
+        searchText: 'arcade kip break game free play practice mini games coffee drop shuffle signal runner lofi iddqd',
+        action: () => appApi.openArcadeMenu({
+          header: String(q || '').trim().toLowerCase() === 'iddqd' ? 'SECRET CHEAT UNLOCKED (IDDQD)' : "KIP'S BREAK ARCADE (FREE PLAY)",
+          mode: String(q || '').trim().toLowerCase() === 'iddqd' ? 'ARCADE CHEAT MODE' : 'FREE PLAY',
+          note: String(q || '').trim().toLowerCase() === 'iddqd' ? 'IDDQD mode' : 'free play',
+        }),
+      });
       if (pomo.active && !pomo.paused) {
         items.push({
           badge: 'Timer',

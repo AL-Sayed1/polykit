@@ -144,8 +144,8 @@ class DeadlineNotifier {
    */
   sendFromAddon({ addonId, category = '', defaultOn = true, once = '', title, body } = {}) {
     const cfg = (this.client.config && this.client.config.notifier) || {};
+    if (cfg.enabled === false) return false;
     if (category) {
-      if (cfg.enabled === false) return false;
       const chosen = normalizeAddonCategories(cfg.addon_categories)[`${addonId}:${category}`];
       if (chosen === false || (chosen === undefined && defaultOn === false)) return false;
     }

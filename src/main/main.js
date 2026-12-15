@@ -144,12 +144,11 @@ const addonHost = createAddonHost({
   electron: { app, BrowserWindow, session, shell, Notification, dialog },
   moodleClient,
   downloadManager,
+  todoStore,
+  studyDeckStore,
   campusData,
-  // Addon alerts with an alert type or a once-key go through the notifier, which knows the user's switches
-  // (none are sent in the moment before it exists).
-  notify: (title, body, opts = {}) => (opts.category || opts.once
-    ? Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body }))
-    : showNativeNotification?.(title, body)),
+  // Every addon alert goes through the notifier so the master Desktop Alerts switch and per-category toggles always apply.
+  notify: (title, body, opts = {}) => Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body })),
   getMainWindow,
   onMenuChanged: () => topbarManager?.refreshMenu?.(),
   relaunch: () => restartApp(),

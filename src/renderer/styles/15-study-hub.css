@@ -186,13 +186,6 @@ body:not(.study-fullscreen) .study-main {
   transition: width 0.2s ease;
 }
 
-.gpa-sim-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(44px, 68px) minmax(0, 116px) 28px;
-  gap: 8px;
-  align-items: center;
-}
-
 .roadmap-pill-grid {
   display: flex;
   flex-wrap: wrap;

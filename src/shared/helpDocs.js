@@ -331,7 +331,19 @@
     return used ? 'existing' : 'show';
   }
 
-  const api = { GROUPS, BLOCK_KINDS, GUIDE_MAX, inviteDecision, esc, addPages, addSections, get, ordered, nav, neighbours, pickOs, inline, plain, blockText, search, validate, words, _pages: pages };
+  function removeByAddon(addonId) {
+    for (let i = pages.length - 1; i >= 0; i -= 1) {
+      if (pages[i]?.addon === addonId) {
+        byId.delete(pages[i].id);
+        pages.splice(i, 1);
+      }
+    }
+    for (const p of pages) {
+      if (Array.isArray(p.sections)) p.sections = p.sections.filter((s) => s?.addon !== addonId);
+    }
+  }
+
+  const api = { GROUPS, BLOCK_KINDS, GUIDE_MAX, inviteDecision, esc, addPages, addSections, removeByAddon, get, ordered, nav, neighbours, pickOs, inline, plain, blockText, search, validate, words, _pages: pages };
 
   global.PolyKitHelpDocs = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

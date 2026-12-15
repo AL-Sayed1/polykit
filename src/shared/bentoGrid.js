@@ -31,7 +31,7 @@
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
   const LEGACY_HEIGHTS = Object.freeze({
-    'spotlight-hero': 3, timetable: 13, attendance: 6, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
+    'spotlight-hero': 3, timetable: 13, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
     deadlines: 9, announcements: 6, 'calendar-full': 10, starred: 4, 'course-links': 4,
   });
 

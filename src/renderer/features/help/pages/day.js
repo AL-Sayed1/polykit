@@ -365,7 +365,7 @@
         ] },
         { id: 'xp', title: 'Scores, XP and full screen', blocks: [
             ['p', 'The better you score, the more XP Kip gets, and a new best adds a bonus. Best scores are kept for each difficulty. Lo-Fi Beat Tapper also has a {ui:Hardcore} difficulty with one life, and lets you choose {ui:Timed (45s)} or {ui:3-Strike Endless}. See [[kip-levels]] for what XP unlocks.'],
-            ['p', 'The arcade opens full screen. To play in a window instead, turn off {ui:Launch Break Arcade in Full Screen} in Settings.'],
+            ['p', 'The arcade opens full screen. To play in a window instead, turn off {ui:Launch Break Arcade in Full Screen} in Settings. To practice unlocked games anytime (0 XP), open Spotlight ({kbd:nav.spotlight}) and type `arcade`.'],
             ['tip', 'Spotlight listens for more than commands. They say a word from a very old game opens a door somewhere in here. You did not hear it from us.', 'Psst'],
         ] },
         { id: 'anywhere', title: 'From any app', blocks: [

@@ -287,6 +287,7 @@ function moodleStub(h, opts) {
 function mainApi(h, opts) {
   const m = h.manifest;
   const settings = clone(opts.settings || {});
+  h.legacyConfig = clone(opts.legacyConfig || {});
   const secrets = { ...(opts.secrets || {}) };
   let campus = clone(opts.campusData || null);
   const signOut = [];
@@ -320,6 +321,38 @@ function mainApi(h, opts) {
         for (const k of Object.keys(settings)) delete settings[k];
         Object.assign(settings, next);
         return clone(settings);
+      },
+    },
+    data: {
+      readJson(file, fallback = null) {
+        const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
+        if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
+        try { return JSON.parse(fs.readFileSync(abs, 'utf8')); } catch { return fallback; }
+      },
+      writeJson(file, value) {
+        const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
+        if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, JSON.stringify(value, null, 2));
+        return true;
+      },
+      deleteFile(file) {
+        const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
+        if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
+        if (fs.existsSync(abs)) fs.rmSync(abs, { force: true });
+        return true;
+      },
+    },
+    html: {
+      parse(markup) {
+        try { return require('cheerio').load(String(markup || '')); } catch {
+          const doc = createDocument();
+          const root = doc.createElement('div');
+          root.innerHTML = String(markup || '');
+          const $ = (sel) => ({ text: () => root.querySelector(sel)?.textContent || '', length: root.querySelectorAll(sel).length });
+          $.html = () => String(markup || '');
+          return $;
+        }
       },
     },
     onSignOut(fn) {
@@ -357,19 +390,39 @@ function mainApi(h, opts) {
       deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null),
       registerMoodleParser(qtype, parser) {
         if (typeof parser !== 'function') throw new AddonApiError('study.registerMoodleParser needs a function');
-        h.main.parsers.set(String(qtype), parser);
+        const key = String(qtype || '').trim().toLowerCase();
+        if (h.main.parsers.has(key)) {
+          h.warn('api.study.registerMoodleParser', `Moodle question parser for "${key}" is already provided.`);
+          return null;
+        }
+        h.main.parsers.set(key, parser);
+        return () => {
+          if (h.main.parsers.get(key) === parser) h.main.parsers.delete(key);
+        };
       },
     },
     campusData: {
       read: () => clone(campus),
       update(section, data, meta) {
-        if (!section || typeof section !== 'string') return false;
-        campus = { ...(campus || {}), [section]: clone(data), ...(meta ? { [`${section}Meta`]: clone(meta) } : {}) };
+        const s = String(section || '');
+        if (s !== 'schedule' && (!s.startsWith(`${m.id}:`) || s.length <= m.id.length + 1)) {
+          throw new AddonApiError(`campusData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
+        }
+        if (data === null || data === undefined) return api.campusData.clear(s);
+        campus = { ...(campus || {}), [s]: clone(data), [`${s}Source`]: m.id, ...(meta ? { [`${s}Meta`]: clone(meta) } : {}) };
         return true;
       },
       clear(section) {
-        if (!campus || !(section in campus)) return false;
-        delete campus[section];
+        const s = String(section || '');
+        if (s !== 'schedule' && (!s.startsWith(`${m.id}:`) || s.length <= m.id.length + 1)) {
+          throw new AddonApiError(`campusData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
+        }
+        if (s === 'schedule' && campus?.schedule !== undefined && campus.scheduleSource !== m.id) {
+          throw new AddonApiError(`Cannot clear "schedule": it belongs to "${campus.scheduleSource || 'manual'}", not "${m.id}".`);
+        }
+        if (!campus || !(s in campus)) return false;
+        delete campus[s];
+        delete campus[`${s}Source`];
         return true;
       },
     },
@@ -395,7 +448,20 @@ function mainApi(h, opts) {
       },
     },
     electron: electronStub(h),
-    store: { getUserDataDir: () => h.userDataDir },
+    // opts.legacyConfig: top-level config.json keys PolyKit does not use, as an older build left them.
+    store: {
+      getUserDataDir: () => h.userDataDir,
+      legacyConfig(key) {
+        const name = String(key || '');
+        if (!name || BUILTINS.configKeys.includes(name)) throw new AddonApiError(`"${name}" is not a legacy config key`);
+        return Object.prototype.hasOwnProperty.call(h.legacyConfig, name) ? clone(h.legacyConfig[name]) : null;
+      },
+      clearLegacyConfig() {
+        const dropped = Object.keys(h.legacyConfig);
+        h.legacyConfig = {};
+        return dropped;
+      },
+    },
   };
   h.main.signOut = signOut;
   h.main.settings = settings;
@@ -557,15 +623,21 @@ function appWindow(h, opts) {
     // The same list main and MCP read (api.tasks.list / opts.tasks.list), as in PolyKit.
     todos: h.taskList,
     classSchedule: clone(opts.schedule || null),
-    attendance: null,
     dashboard: { stats: {} },
     scheduleLinked: false,
   };
   const app = {
     views: new Map(), // id -> { def, section, shown }
     widgets: new Map(),
+    widgetScopes: new Map(),
     stats: [],
     upNext: [],
+    kipSignals: [],
+    courseDecorators: [],
+    accountMeta: null,
+    settingsOnShow: [],
+    mcpToolCards: [],
+    showcases: new Map(),
     tabs: new Map(),
     layers: [],
     taskActions: [],
@@ -631,6 +703,15 @@ function appWindow(h, opts) {
     polykit: { platform: process.platform, addons: {} },
     toast: (msg) => { app.toasts.push(String(msg ?? '')); },
     $: (domId) => doc.getElementById(String(domId)),
+    ui: {
+      async confirm(opts = {}) {
+        optionKeys(h, 'api.ui.confirm', 'ConfirmOptions', opts);
+        h.confirmCalls = h.confirmCalls || [];
+        h.confirmCalls.push(clone(opts));
+        const c = (h.opts.dialogs || {}).confirm;
+        return Boolean(typeof c === 'function' ? await c(opts) : c !== undefined ? c : true);
+      },
+    },
     invoke: (name, ...args) => h.invoke(name, ...args),
     on(name, fn) {
       if (typeof fn !== 'function') return () => {};
@@ -716,8 +797,10 @@ function appWindow(h, opts) {
       },
     },
     widgets: {
-      register(spec, { autoAdd = false } = {}) {
+      register(spec, { autoAdd = false, formerIds = [] } = {}) {
         optionKeys(h, 'api.widgets.register', 'WidgetSpec', spec);
+        if (!Array.isArray(formerIds) || formerIds.some((f) => typeof f !== 'string' || !/^[a-z][a-z0-9-]*$/.test(f))) throw new AddonApiError('registerWidget: formerIds must be kebab-case ids');
+        if (formerIds.length > 5) h.warn('api.widgets.register', `${spec && spec.id}: only the first 5 formerIds are used.`);
         if (!spec || typeof spec.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(spec.id)) throw new AddonApiError('registerWidget: id must be kebab-case');
         if (BUILTINS.widgets.includes(spec.id) || app.widgets.has(spec.id)) throw new AddonApiError(`registerWidget: "${spec.id}" already registered`);
         if (typeof spec.title !== 'string' || !spec.title) throw new AddonApiError(`registerWidget(${spec.id}): title required`);
@@ -756,6 +839,14 @@ function appWindow(h, opts) {
         if (app.upNext.some((a) => a.key === key)) throw new AddonApiError(`Up Next already has a button called "${key}"`);
         app.upNext.push({ key, label: String(def.label || def.id).slice(0, 30), view, run: view ? null : def.run });
       },
+      registerScope(def = {}) {
+        optionKeys(h, 'api.widgets.registerScope', 'WidgetScopeDef', def);
+        if (typeof def.read !== 'function') throw new AddonApiError('widgets.registerScope needs read()');
+        const name = `${m.id}:${ownIds(def.name, 'Widget scope')}`;
+        if (app.widgetScopes.has(name)) throw new AddonApiError(`AI widgets already have a scope called "${name}"`);
+        app.widgetScopes.set(name, { ...def, name });
+        return name;
+      },
     },
     help: {
       addPages(pages) {
@@ -782,6 +873,12 @@ function appWindow(h, opts) {
         app.showMe.set(full, { view, section, selector, label });
         return full;
       },
+      registerShowcase(name, factory) {
+        if (typeof factory !== 'function') throw new AddonApiError('help.registerShowcase needs a factory function');
+        const full = `${m.id}:${ownIds(name, 'Showcase')}`;
+        app.showcases.set(full, factory);
+        return full;
+      },
     },
     updates: {
       status: async () => ({ status: 'idle', current: BUILTINS.polykit, latest: null }),
@@ -804,15 +901,21 @@ function appWindow(h, opts) {
         app.settingsRows.push({ ...o, section, row });
         return row;
       },
-      addSection({ title, html, section = 'addons' } = {}) {
+      addSection({ title, html, section = 'addons', position = 'end' } = {}) {
         if (!BUILTINS.settingsSections.includes(String(section))) throw new AddonApiError(`Settings has no section "${section}". Use one of: ${BUILTINS.settingsSections.join(', ')}`);
         const card = doc.createElement('div');
         card.className = 'card';
         card.dataset.addon = m.id;
         card.appendChild(fromHtml(html || ''));
-        doc.getElementById(`set-sec-${section}`).appendChild(card);
-        app.settingsSections.push({ title, section, card });
+        const host = doc.getElementById(`set-sec-${section}`);
+        if (position === 'start' && host.firstChild) host.insertBefore(card, host.firstChild);
+        else host.appendChild(card);
+        app.settingsSections.push({ title, section, position, card });
         return card;
+      },
+      onShow(fn) {
+        if (typeof fn !== 'function') throw new AddonApiError('settings.onShow needs a function');
+        app.settingsOnShow.push(fn);
       },
     },
     themes: {
@@ -898,14 +1001,45 @@ function appWindow(h, opts) {
       onHydrate(fn) { if (typeof fn === 'function') app.hydrateHooks.push(fn); else h.warn('api.sync.onHydrate', 'sync.onHydrate needs a function; this one is ignored.'); },
       run: async (force = true) => h.runSync(Boolean(force)),
     },
+    account: {
+      setMeta(meta) {
+        if (meta) optionKeys(h, 'api.account.setMeta', 'AccountMeta', meta);
+        app.accountMeta = meta ? clone(meta) : null;
+      },
+    },
+    kip: {
+      addLines(bank, lines) {
+        if (!Array.isArray(lines)) throw new AddonApiError('kip.addLines(bank, lines): lines must be an array of strings');
+      },
+      addSignal(def = {}) {
+        optionKeys(h, 'api.kip.addSignal', 'KipSignalDef', def);
+        if (typeof def.when !== 'function') throw new AddonApiError('kip.addSignal needs when()');
+        const key = `${m.id}:${ownIds(def.id, 'Kip signal')}`;
+        app.kipSignals.push({ ...def, key });
+        return { ...def, key };
+      },
+    },
+    mcp: {
+      addToolCard({ name, description = '' } = {}) {
+        if (!/^[a-z][a-z0-9_]{1,63}$/.test(String(name || ''))) throw new AddonApiError('mcp.addToolCard needs a snake_case tool name');
+        app.mcpToolCards.push({ name: String(name), description: String(description) });
+        return { name: String(name), description: String(description) };
+      },
+    },
     schedule: {
       get: () => state.classSchedule,
       set(data) {
         if (data && !Array.isArray(data.courses)) h.warn('api.schedule.set', 'schedule.set: the schedule needs a courses array ({ term, courses: [{ subject, courseNumber, title, meetings: [...] }] }).');
         state.classSchedule = data || null;
       },
+      decorateCourse(fn) {
+        if (typeof fn !== 'function') throw new AddonApiError('schedule.decorateCourse needs a function');
+        app.courseDecorators.push(fn);
+      },
+      setDefaultWeek({ weekend, weekStart } = {}) {
+        app.defaultWeek = { weekend, weekStart };
+      },
     },
-    arcade: { openMenu: () => {} },
     render: () => {},
   };
   const frozen = strict(api, 'app', 'api');
@@ -1047,7 +1181,27 @@ function mcpRun(h) {
   const describeActions = (actions) => Object.entries(actions || {}).map(([n, s]) => `\`${n}\` (required: ${(s && s.required && s.required.join(', ')) || 'none'})`).join('; ');
   const annotations = { READ_ONLY_ANNOTATIONS: { readOnlyHint: true }, WRITE_ANNOTATIONS: { readOnlyHint: false }, DESTRUCTIVE_WRITE_ANNOTATIONS: { readOnlyHint: false, destructiveHint: true } };
   const ctx = { readCampusSnapshot: () => h.main.campusData ? h.main.campusData() : null, dataDir: h.userDataDir };
-  const opts = strict({ server, z: zStub(), ctx, addon: { id: m.id, name: m.name }, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, registerTool, describeActions, annotations }, 'mcp', 'opts');
+  const data = {
+    dir: h.dataDir,
+    readJson: (file, fallback = null) => {
+      const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
+      if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) return fallback;
+      try { return JSON.parse(fs.readFileSync(abs, 'utf8')); } catch { return fallback; }
+    },
+  };
+  const html = {
+    parse(markup) {
+      try { return require('cheerio').load(String(markup || '')); } catch {
+        const doc = createDocument();
+        const root = doc.createElement('div');
+        root.innerHTML = String(markup || '');
+        const $ = (sel) => ({ text: () => root.querySelector(sel)?.textContent || '', length: root.querySelectorAll(sel).length });
+        $.html = () => String(markup || '');
+        return $;
+      }
+    },
+  };
+  const opts = strict({ server, z: zStub(), ctx, addon: { id: m.id, name: m.name }, data, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, registerTool, describeActions, annotations }, 'mcp', 'opts');
   try {
     const mod = runCommonJs(h, m.mcp);
     if (typeof mod.register !== 'function') h.error(m.mcp, `${m.mcp} must export register(opts): exports.register = ({ server, z, registerTool }) => { ... }`);
@@ -1287,7 +1441,7 @@ async function loadAddon(dir, opts = {}) {
       const ctx = { id, instanceId: `${id}#${w.instances.length + 1}`, config: {}, root, timers: timerScope(h), signal: new AbortController().signal };
       w.instances.push(ctx);
       if (spec.mount) h.call(`${id} mount`, () => spec.mount(root, ctx));
-      if (spec.update) h.call(`${id} update`, () => spec.update(data || { sched: h.app.state.classSchedule, attMap: new Map(), dashboard: h.app.state.dashboard, stats: {} }, ctx));
+      if (spec.update) h.call(`${id} update`, () => spec.update(data || { sched: h.app.state.classSchedule, dashboard: h.app.state.dashboard, stats: {} }, ctx));
       return ctx;
     };
   } else if (r.styles && r.styles.length) {

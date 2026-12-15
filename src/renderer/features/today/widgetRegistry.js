@@ -96,6 +96,13 @@
       return true;
     }
 
+    function unregisterWidget(id) {
+      for (const w of [...mounted.values()]) {
+        if (w.id === id) unmount(w.instanceId || w.id);
+      }
+      return specs.delete(id);
+    }
+
     /** Re-render every mounted widget that has update(), in `order`. Errors propagate (legacy semantics). */
     function updateAll(data) {
       lastData = data;
@@ -122,6 +129,7 @@
 
     return {
       registerWidget,
+      unregisterWidget,
       mount,
       unmount,
       update,

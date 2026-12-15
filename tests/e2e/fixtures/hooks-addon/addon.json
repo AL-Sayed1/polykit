@@ -12,7 +12,6 @@
     { "name": "clash", "label": "Clashing shortcut", "keys": "Mod+K" },
     { "name": "ping", "label": "Ping", "keys": "Mod+Alt+Shift+P" }
   ],
-  "shortcutDefaults": { "view.ide": "Mod+Alt+Shift+8" },
   "notifications": [
     { "id": "alerts", "label": "Demo alerts", "description": "From the hooks demo" },
     { "id": "quiet", "label": "Quiet demo alerts", "default": false }

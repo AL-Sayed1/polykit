@@ -1,6 +1,7 @@
 // Places in PolyKit's own pages where addons add things (src/renderer/core/addons.js fills them).
 // Each feature reads its slot when it draws, so addon additions follow the same order, hiding and layout as the
-// built-in ones: Moodle Hub tabs, Calendar layers, task actions, Today's stat cards and Up Next buttons.
+// built-in ones: Moodle Hub tabs, Calendar layers, task actions, Today's stat cards, Up Next buttons, Kip signals,
+// timetable course badges, sidebar account metadata, Settings hooks, MCP tool cards, and custom AI widget scopes.
 (function attachPolyKitAddonSlots(global) {
   'use strict';
 
@@ -9,6 +10,12 @@
   const taskActions = []; // { key, addonId, label, title, when(task), run(task) }
   const statCards = []; // { key, addonId, label, value(ctx), replaces }
   const upNextActions = []; // { key, addonId, label, title, view, run(nextClass) }
+  const kipSignals = []; // { key, addonId, priority, expression, label, pillTone, when() }
+  const courseDecorators = []; // { addonId, fn(course) }
+  const accountMetaByAddon = new Map(); // addonId -> { userLabel, statusLabel, linked }
+  const settingsOnShowHooks = []; // { addonId, fn() }
+  const mcpToolCards = []; // { key, addonId, name, description, group }
+  const widgetScopes = new Map(); // "<addonId>:<name>" -> { name, addonId, label, description, personal, sensitive, read }
   const listeners = new Set();
   const changed = (what) => listeners.forEach((fn) => {
     try {
@@ -21,6 +28,10 @@
   const BUILT_IN_MOODLE_TABS = Object.freeze(['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox']);
   // Today's own stat cards, which an addon card may stand in for with `replaces`.
   const BUILT_IN_STATS = Object.freeze(['classes', 'due-48h', 'due-week']);
+  const KIP_EXPRESSIONS = Object.freeze(['addon_alert', 'addon_warn', 'addon_ok', 'addon_milestone', 'urgent_sweat', 'victory_stars', 'scholar_wink', 'deep_think']);
+  const normalizeExpression = (expr) => (expr === 'addon_honor' ? 'addon_milestone' : expr);
+  const KIP_TONES = Object.freeze(['pill-urgent', 'pill-warning', 'pill-ok', 'pill-accent', 'pill-neutral']);
+  const BADGE_TONES = Object.freeze(['ok', 'warning', 'critical', 'submitted', 'neutral', 'upcoming']);
 
   function addMoodleTab(def) {
     if (BUILT_IN_MOODLE_TABS.includes(def.id) || moodleTabs.some((t) => t.id === def.id)) {
@@ -67,6 +78,130 @@
     return def;
   }
 
+  function addKipSignal(def) {
+    if (kipSignals.some((s) => s.key === def.key)) throw new Error(`Kip already has a signal called "${def.key}"`);
+    const norm = normalizeExpression(def.expression);
+    const expression = KIP_EXPRESSIONS.includes(norm) ? norm : 'addon_ok';
+    const pillTone = KIP_TONES.includes(def.pillTone) ? def.pillTone : (def.priority === 'alert' ? 'pill-warning' : 'pill-ok');
+    const entry = {
+      key: def.key,
+      addonId: def.addonId,
+      priority: def.priority === 'alert' ? 'alert' : 'calm',
+      expression,
+      label: String(def.label || '').slice(0, 24),
+      pillTone,
+      when: def.when,
+    };
+    kipSignals.push(entry);
+    changed('kipSignals');
+    return entry;
+  }
+
+  function evaluateKipSignals() {
+    const out = [];
+    for (const sig of kipSignals) {
+      try {
+        const res = sig.when();
+        if (!res) continue;
+        const obj = typeof res === 'object' ? res : {};
+        const lines = Array.isArray(obj.lines) ? obj.lines.map((l) => String(l || '').trim()).filter(Boolean).slice(0, 6) : [];
+        const norm = normalizeExpression(obj.expression);
+        out.push({
+          key: sig.key,
+          addonId: sig.addonId,
+          priority: obj.priority === 'alert' ? 'alert' : obj.priority === 'calm' ? 'calm' : sig.priority,
+          expression: KIP_EXPRESSIONS.includes(norm) ? norm : sig.expression,
+          label: String(obj.label || sig.label || 'Status').slice(0, 24),
+          pillTone: KIP_TONES.includes(obj.pillTone) ? obj.pillTone : sig.pillTone,
+          lines,
+        });
+      } catch (err) {
+        console.error(`[addons] ${sig.addonId} Kip signal ${sig.key}:`, err);
+      }
+    }
+    return out;
+  }
+
+  function addCourseDecorator(addonId, fn) {
+    courseDecorators.push({ addonId, fn });
+    changed('courseDecorators');
+  }
+
+  function courseBadges(course) {
+    const out = [];
+    for (const dec of courseDecorators) {
+      try {
+        const raw = dec.fn({ ...course });
+        const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
+        for (const item of list) {
+          if (!item || !item.label) continue;
+          const tone = BADGE_TONES.includes(item.tone) ? item.tone : 'neutral';
+          out.push({
+            addonId: dec.addonId,
+            label: String(item.label).trim().slice(0, 20),
+            tone,
+            title: String(item.title || '').trim().slice(0, 120),
+          });
+        }
+      } catch (err) {
+        console.error(`[addons] ${dec.addonId} course decorator:`, err);
+      }
+    }
+    return out;
+  }
+
+  function setAccountMeta(addonId, meta) {
+    if (!meta || typeof meta !== 'object') {
+      accountMetaByAddon.delete(addonId);
+    } else {
+      accountMetaByAddon.set(addonId, {
+        addonId,
+        userLabel: String(meta.userLabel || '').trim().slice(0, 60),
+        statusLabel: String(meta.statusLabel || '').trim().slice(0, 40),
+        linked: Boolean(meta.linked),
+      });
+    }
+    changed('accountMeta');
+  }
+
+  function accountMeta() {
+    const entries = [...accountMetaByAddon.values()].filter((m) => m.linked || m.userLabel || m.statusLabel);
+    const linked = entries.some((m) => m.linked);
+    const userLabel = entries.find((m) => m.userLabel)?.userLabel || '';
+    const statusLabels = entries.filter((m) => m.linked && m.statusLabel).map((m) => m.statusLabel);
+    return { linked, userLabel, statusLabels };
+  }
+
+  function addSettingsOnShow(addonId, fn) {
+    settingsOnShowHooks.push({ addonId, fn });
+  }
+
+  function runSettingsOnShow() {
+    for (const h of settingsOnShowHooks) {
+      try {
+        Promise.resolve(h.fn()).catch((err) => console.error(`[addons] ${h.addonId} settings.onShow:`, err));
+      } catch (err) {
+        console.error(`[addons] ${h.addonId} settings.onShow:`, err);
+      }
+    }
+  }
+
+  function addMcpToolCard(def) {
+    if (mcpToolCards.some((t) => t.key === def.key || t.name === def.name)) {
+      throw new Error(`MCP already has a tool card called "${def.name}"`);
+    }
+    mcpToolCards.push(def);
+    changed('mcpToolCards');
+    return def;
+  }
+
+  function addWidgetScope(def) {
+    if (widgetScopes.has(def.name)) throw new Error(`AI widgets already have a scope called "${def.name}"`);
+    widgetScopes.set(def.name, def);
+    changed('widgetScopes');
+    return def;
+  }
+
   /** Calendar items from one addon layer for a date range, in the shape calendar.js draws. Bad items are skipped. */
   function calendarItems(layer, start, end, toDateKey) {
     let raw = [];
@@ -101,21 +236,57 @@
 
   global.PolyKitAddonSlots = {
     BUILT_IN_MOODLE_TABS,
+    KIP_EXPRESSIONS,
     addMoodleTab,
     addCalendarLayer,
     addTaskAction,
     BUILT_IN_STATS,
     addStatCard,
     addUpNextAction,
+    addKipSignal,
+    evaluateKipSignals,
+    addCourseDecorator,
+    courseBadges,
+    setAccountMeta,
+    accountMeta,
+    addSettingsOnShow,
+    runSettingsOnShow,
+    addMcpToolCard,
+    mcpToolCards: () => mcpToolCards.slice(),
+    addWidgetScope,
+    widgetScope: (name) => widgetScopes.get(String(name || '')) || null,
+    widgetScopes: () => [...widgetScopes.values()],
     statCards: () => statCards.slice(),
     upNextActions: () => upNextActions.slice(),
     moodleTabs: () => moodleTabs.slice(),
     calendarLayers: () => calendarLayers.slice(),
     taskActions: () => taskActions.slice(),
+    kipSignals: () => kipSignals.slice(),
     calendarItems,
     onChange(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
+    },
+    removeByAddon(addonId) {
+      const strip = (arr) => {
+        for (let i = arr.length - 1; i >= 0; i -= 1) {
+          if (arr[i]?.addonId === addonId) arr.splice(i, 1);
+        }
+      };
+      strip(moodleTabs);
+      strip(calendarLayers);
+      strip(taskActions);
+      strip(statCards);
+      strip(upNextActions);
+      strip(kipSignals);
+      strip(courseDecorators);
+      strip(settingsOnShowHooks);
+      strip(mcpToolCards);
+      accountMetaByAddon.delete(addonId);
+      for (const [k, v] of widgetScopes.entries()) {
+        if (v?.addonId === addonId) widgetScopes.delete(k);
+      }
+      changed('rollback');
     },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

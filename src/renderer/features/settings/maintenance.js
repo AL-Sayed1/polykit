@@ -68,7 +68,10 @@
     if (!res?.success) return toast(res?.message || 'Could not reset');
     appApi.state.settings = res;
     appApi.state.studyNeedsRefresh = true;
-    if (scope === 'appearance' || scope === 'all') await appApi.applyAppZoom(1, true);
+    if (scope === 'appearance' || scope === 'all') {
+      await pkRoot.PolyKitThemes?.use?.(null);
+      await appApi.applyAppZoom(1, true);
+    }
     if (scope === 'all') appApi.syncPomodoroFromSettings();
     await appApi.loadSettingsView();
     toast('Defaults restored');

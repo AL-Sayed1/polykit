@@ -59,10 +59,9 @@
   /** Data every Today widget update() receives (built once per renderDashboard()). */
   function buildDashboardData() {
     const sched = state.classSchedule;
-    const attMap = new Map((state.attendance?.courses || []).map((a) => [String(a.crn), a]));
     const d = state.dashboard;
     const s = d?.stats || {};
-    return { sched, attMap, dashboard: d, stats: s };
+    return { sched, dashboard: d, stats: s };
   }
 
   /** Re-renders every mounted Today widget (features/today/widgets/*) in registry order. */

@@ -127,6 +127,14 @@
     return t.id;
   }
 
+  /** Removes a registered theme card and resets if that theme is active. */
+  function unregister(id) {
+    themes.delete(String(id));
+    const cards = doc()?.getElementById('settings-theme-cards');
+    cards?.querySelector(`button[data-addon-theme="${CSS.escape(String(id))}"]`)?.remove();
+    if (applied?.id === String(id)) use(null);
+  }
+
   /** After addons load: a saved theme whose addon is gone or off goes back to PolyKit's own theme. */
   function dropMissing() {
     if (applied && !themes.has(applied.id)) use(null);
@@ -150,6 +158,7 @@
 
   root.PolyKitThemes = {
     register,
+    unregister,
     use,
     dropMissing,
     current: () => (applied ? applied.id : null),

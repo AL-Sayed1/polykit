@@ -183,6 +183,21 @@ test('every template part passes check and the harness smoke test', () => {
   assert.equal(t.code, 0, t.out);
 });
 
+test('pkaddon check warns with PK028 on deprecated internal APIs and builtins.json lists Kip banks/paths', () => {
+  const work = tmp('pk028');
+  const r = run(['new', 'legacy-warn', '--parts', 'view', '--dir', work, '--yes']);
+  assert.equal(r.code, 0, r.out);
+  const app = path.join(work, 'app', 'app.js');
+  fs.writeFileSync(app, `${fs.readFileSync(app, 'utf8')}\nPolyKitAddons.register('legacy-warn-2', (api) => { void api.app; void api.state; });`);
+  const chk = JSON.parse(run(['check', work, '--json']).out);
+  const warns = chk.issues.filter((i) => i.code === 'PK028');
+  assert.ok(warns.length >= 2 && warns.every((w) => w.severity === 'warning'), chk.out);
+
+  const builtins = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'builtins.json'), 'utf8'));
+  assert.ok(Array.isArray(builtins.kipMessageBanks) && builtins.kipMessageBanks.includes('chill'), 'kipMessageBanks listed');
+  assert.ok(Array.isArray(builtins.kipSetPaths) && builtins.kipSetPaths.length > 0, 'kipSetPaths listed');
+});
+
 test('polykit-addon.d.ts compiles', { skip: spawnSync('tsc', ['--version']).status !== 0 && 'tsc is not installed' }, () => {
   const res = spawnSync('tsc', ['--noEmit', '--strict', '--lib', 'es2022,dom', path.join(SKILL, 'references', 'polykit-addon.d.ts')], { encoding: 'utf8' });
   assert.equal(res.status, 0, res.stdout + res.stderr);
@@ -272,6 +287,34 @@ PolyKitAddons.register('feat', (api) => {
   }
   assert.ok(Math.abs(Date.now() - new Date().getTime()) < 1000 && new Date().getFullYear() < 2030 || true);
   assert.equal(Date.name, 'Date', 'close() puts the real clock back');
+});
+
+test('harness: api.store legacy config and widgets formerIds behave like PolyKit', async () => {
+  const dir = tmp('legacy');
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'legacy', name: 'Legacy', version: '1.0.0', main: 'main.js', renderer: { scripts: ['app.js'] } }));
+  fs.writeFileSync(path.join(dir, 'main.js'), `
+exports.activate = (api) => {
+  api.ipc.handle('read', (key) => api.store.legacyConfig(key));
+  api.ipc.handle('clear', () => api.store.clearLegacyConfig());
+};`);
+  fs.writeFileSync(path.join(dir, 'app.js'), `
+PolyKitAddons.register('legacy', (api) => {
+  api.widgets.register({ id: 'legacy-card', title: 'Card', html: '<div>c</div>' }, { formerIds: ['old-card'] });
+});`);
+  const { loadAddon } = lib('harness.js');
+  const h = await loadAddon(dir, { quiet: true, legacyConfig: { oldtool: { username: 'u' } } });
+  try {
+    assert.deepEqual(await h.invoke('read', 'oldtool'), { username: 'u' });
+    assert.equal(await h.invoke('read', 'nothing'), null);
+    assert.match((await h.invoke('read', 'moodle')).message, /not a legacy config key/);
+    assert.deepEqual(await h.invoke('clear'), ['oldtool']);
+    assert.equal(await h.invoke('read', 'oldtool'), null);
+  } finally {
+    await h.close();
+  }
+  const builtins = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'builtins.json'), 'utf8'));
+  const { CORE_CONFIG_KEYS } = require('../../src/services/configStore');
+  assert.deepEqual(builtins.configKeys, [...CORE_CONFIG_KEYS].sort(), 'the skill knows which config keys PolyKit owns');
 });
 
 test('addon main and MCP modules read the person\'s tasks from todos.json', () => {

@@ -204,7 +204,7 @@
     if (st) {
       st.classSchedule = data;
       st.classScheduleSource = data ? 'manual' : '';
-      st.scheduleLinked = Boolean(data?.courses?.length) || Boolean(st.campusLinked);
+      st.scheduleLinked = Boolean(data?.courses?.length);
     }
     rows = toRows(data);
     draw();

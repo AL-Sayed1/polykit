@@ -69,7 +69,7 @@ test('allowedDomains takes only exact public hostnames', () => {
 });
 
 test('personal data plus external domains is refused unless explicitly flagged', () => {
-  for (const scope of ['grades', 'timetable', 'assignments', 'deadlines', 'tasks', 'attendance']) {
+  for (const scope of ['grades', 'timetable', 'assignments', 'deadlines', 'tasks', 'myuni:records']) {
     const res = widgetPackage.validatePackage(pkg({ scopes: [scope] }));
     assert.equal(res.ok, false, scope);
     assert.equal(res.errors[0].path, 'shareDataWithDomains');

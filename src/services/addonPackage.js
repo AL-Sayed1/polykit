@@ -13,6 +13,25 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
+let renameWithRetry;
+try {
+  ({ renameWithRetry } = require('./storage/atomicJson'));
+} catch {
+  // Standalone skill copy (ai-skill/skills/polykit-addon/scripts/lib/addonPackage.js): inline retry for Windows EPERM/EBUSY.
+  renameWithRetry = (from, to, maxAttempts = 6) => {
+    for (let i = 0; i < maxAttempts; i += 1) {
+      try {
+        fs.renameSync(from, to);
+        return;
+      } catch (err) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(err?.code) || i === maxAttempts - 1) throw err;
+        const waitUntil = Date.now() + 25 * (i + 1);
+        while (Date.now() < waitUntil) { /* brief sync backoff */ }
+      }
+    }
+  };
+}
+
 const FORMAT = 'polykit-addon';
 const FORMAT_VERSION = 1;
 const ADDON_ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
@@ -104,18 +123,6 @@ function shortcutList(raw) {
   });
 }
 
-/** manifest.shortcutDefaults: { "view.moodle": "Mod+5" } — new default keys for built-in shortcuts. */
-function shortcutDefaults(raw) {
-  if (raw === undefined) return {};
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('manifest.shortcutDefaults must be an object.');
-  const out = {};
-  for (const [id, keys] of Object.entries(raw)) {
-    if (!/^[a-z]+\.[a-zA-Z0-9]+$/.test(id)) fail(`manifest.shortcutDefaults has an unknown shortcut "${id}".`);
-    out[id] = keysField(keys, `manifest.shortcutDefaults["${id}"]`);
-  }
-  return out;
-}
-
 /**
  * manifest.notifications: [{ id, label, description?, default? }] — the addon's own alert types. Each gets a switch in
  * Settings → Notifications (on unless default is false), and api.notify(title, body, { category: id }) follows it.
@@ -171,7 +178,6 @@ function normalizeManifest(raw) {
     };
   }
   out.shortcuts = shortcutList(raw.shortcuts);
-  out.shortcutDefaults = shortcutDefaults(raw.shortcutDefaults);
   out.notifications = notificationList(raw.notifications);
   const windowFiles = (kind) => Object.values(out.windows).flatMap((w) => w[kind]);
   for (const rel of [out.main, out.mcp, ...out.renderer.scripts, ...windowFiles('scripts')]) {
@@ -248,10 +254,12 @@ function buildPackage(folder, { include = null } = {}) {
   return zlib.gzipSync(Buffer.from(JSON.stringify(payload), 'utf8'), { level: 9 });
 }
 
-/** Writes a parsed package into `targetDir` (replacing it). */
+/** Writes a parsed package into `targetDir` (replacing it safely). */
 function extractPackage({ manifest, files }, targetDir) {
   const tmp = `${targetDir}.installing`;
+  const backup = `${targetDir}.replacing`;
   fs.rmSync(tmp, { recursive: true, force: true });
+  fs.rmSync(backup, { recursive: true, force: true });
   fs.mkdirSync(tmp, { recursive: true });
   for (const [rel, buf] of files) {
     const abs = path.join(tmp, ...rel.split('/'));
@@ -260,8 +268,17 @@ function extractPackage({ manifest, files }, targetDir) {
     fs.writeFileSync(abs, buf);
   }
   fs.writeFileSync(path.join(tmp, 'addon.json'), JSON.stringify(manifest, null, 2));
-  fs.rmSync(targetDir, { recursive: true, force: true });
-  fs.renameSync(tmp, targetDir);
+  const hadOld = fs.existsSync(targetDir);
+  if (hadOld) renameWithRetry(targetDir, backup);
+  try {
+    renameWithRetry(tmp, targetDir);
+  } catch (err) {
+    if (hadOld && fs.existsSync(backup) && !fs.existsSync(targetDir)) {
+      try { renameWithRetry(backup, targetDir); } catch { /* best-effort restore */ }
+    }
+    throw err;
+  }
+  if (hadOld) fs.rmSync(backup, { recursive: true, force: true });
 }
 
 module.exports = {

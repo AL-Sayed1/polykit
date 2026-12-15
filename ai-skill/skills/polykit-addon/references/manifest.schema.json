@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/AL-Sayed1/polykit/ai-skill/skills/polykit-addon/references/manifest.schema.json",
   "title": "PolyKit addon manifest (addon.json)",
-  "description": "PolyKit 3.0.0. Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
+  "description": "PolyKit 3.0.3. Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -46,7 +46,7 @@
     "polykit": {
       "type": "string",
       "pattern": "^(?:>=\\s*)?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
-      "description": "The oldest PolyKit that runs the addon, like \">=3.0.0\". Older PolyKit versions refuse to install it."
+      "description": "The oldest PolyKit that runs the addon, like \">=3.0.3\". Older PolyKit versions refuse to install it."
     },
     "main": {
       "type": "string",
@@ -263,66 +263,6 @@
             "description": "Whether the switch starts on (true unless you say false)."
           }
         }
-      }
-    },
-    "shortcutDefaults": {
-      "type": "object",
-      "description": "New default keys for built-in shortcuts (the person's own choices still win).",
-      "propertyNames": {
-        "enum": [
-          "nav.spotlight",
-          "view.dashboard",
-          "view.tasks",
-          "view.calendar",
-          "view.moodle",
-          "view.study",
-          "view.ide",
-          "view.settings",
-          "view.help",
-          "nav.prevTab",
-          "nav.nextTab",
-          "nav.sidebar",
-          "nav.zoomIn",
-          "nav.zoomOut",
-          "nav.zoomReset",
-          "study.dailyReview",
-          "study.fullscreen",
-          "study.pomodoro",
-          "notebook.quickCapture",
-          "general.newTask",
-          "general.sync",
-          "general.refresh",
-          "general.theme",
-          "kip.toggle",
-          "kip.menu",
-          "kip.tuck"
-        ]
-      },
-      "additionalProperties": {
-        "oneOf": [
-          {
-            "type": "string",
-            "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
-            "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
-          },
-          {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "win": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
-                "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
-              },
-              "mac": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9+[\\]\\\\,./;'`=-]{0,40}$",
-                "description": "\"Mod+Shift+K\". Mod is Ctrl on Windows and Linux, Cmd on macOS. \"\" for no default keys. See references/shortcuts.md."
-              }
-            },
-            "description": "Different keys per platform. \"win\" is also used on Linux."
-          }
-        ]
       }
     }
   }

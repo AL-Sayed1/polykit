@@ -334,15 +334,7 @@
     const heardDeadlines = Comp?.loadDeadlineMemory?.() || {};
     const urgentCount = !Comp?.hasUnheardDeadline || Comp.hasUnheardDeadline(deadlineKeys, heardDeadlines, moodTurn) ? urgentList.length : 0;
 
-    const attCourses = state.attendance?.courses || [];
-    let tightestAtt = null;
-    for (const c of attCourses) {
-      const pct = Math.max(0, Number(c.absencePercent) || 0);
-      const skipsLeft = pct >= 25 ? 0 : Math.max(0, Math.floor((25 - pct) / 3));
-      if (!tightestAtt || pct > tightestAtt.pct) {
-        tightestAtt = { course: c.course, pct, skipsLeft, severity: c.severity };
-      }
-    }
+    const addonSignals = pkRoot.PolyKitAddonSlots?.evaluateKipSignals?.() || [];
 
     const isLateNight = (hr >= 1 && hr < 5) || (hr === 0 && min >= 30);
     const dayIdx = now.getDay();
@@ -361,7 +353,6 @@
     );
     const completedTasks = (state.todos || []).filter((t) => t.completed).length;
     const activeTasksCount = (state.todos || []).filter((t) => !t.completed).length;
-    const gpaVal = Number(state.academics?.gpa ?? state.academics?.cumulative_gpa ?? 0) || null;
     const pomoState = state.pomodoro || {};
     const pomoCtx = {
       active: Boolean(pomoState.active),
@@ -388,8 +379,7 @@
       streakDays: Number(state.studyHubStats?.todayCounts?.streakDays || 0),
       urgentCount,
       urgentTitle: urgentList[0] || '',
-      tightestAtt,
-      hasAttendance: attCourses.length > 0,
+      addonSignals,
       isLateNight,
       isWeekend,
       dayName: dayNamesFull[dayIdx],
@@ -400,7 +390,6 @@
       unreadMessages,
       completedTasks,
       allTasksDone: (state.todos || []).length > 0 && activeTasksCount === 0,
-      gpa: gpaVal,
       pomodoro: pomoCtx,
       lineSeed: Math.floor(nowMs / 900000), // a fresh set of lines every 15 minutes
     };
@@ -428,10 +417,11 @@
       mood = 'exam_coffee';
       moodLabel = 'Exam Coffee';
       moodTone = 'pill-accent';
-    } else if (tightestAtt && (tightestAtt.pct >= 15 || tightestAtt.skipsLeft <= 4)) {
-      mood = 'attendance_warn';
-      moodLabel = 'Watch Cap';
-      moodTone = 'pill-warning';
+    } else if (addonSignals.find((s) => s.priority === 'alert')) {
+      const firstAlert = addonSignals.find((s) => s.priority === 'alert');
+      mood = firstAlert.expression || 'addon_warn';
+      moodLabel = firstAlert.label || 'Alert';
+      moodTone = firstAlert.pillTone || 'pill-warning';
     } else if (dueCards > 0) {
       mood = 'due_study';
       moodLabel = 'Review Ready';
@@ -597,7 +587,7 @@
       if (!state.classSchedule?.courses?.length) {
         classCd.textContent = 'Idle';
         classCd.className = 'pill pill-neutral mono';
-        classTitle.textContent = state.scheduleLinked ? 'No classes scheduled today' : 'Schedule not synced';
+        classTitle.textContent = state.scheduleLinked ? 'No classes scheduled today' : 'No timetable yet';
         classSub.textContent = state.scheduleLinked ? 'Take a breather or review a deck' : 'Add your timetable in Settings';
       } else if (todayClass) {
         classCd.textContent = todayClass.inProgress

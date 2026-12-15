@@ -36,8 +36,8 @@ action or domain brings the card back.
 | `pk.theme`, `pk.onThemeChange(cb)` | `"light"` or `"dark"` |
 | `pk.size` | `{ width, height }` of the frame |
 
-Scopes: `deadlines`, `assignments`, `timetable`, `attendance`, `tasks`, `decks.stats`, `study.today`,
-`pomodoro`, `kip`, `courses`, `grades` (sensitive).
+Scopes: `deadlines`, `assignments`, `timetable`, `tasks`, `decks.stats`, `study.today`,
+`pomodoro`, `kip`, `courses`, `grades` (sensitive), plus any addon-registered scope named `<addon-id>:<name>`.
 
 Actions: `navigate`, `open-deck`, `open-task`, `open-course`, `start-pomodoro`, `open-url` (https only).
 
@@ -61,7 +61,7 @@ A refused or failed request rejects the promise with a message you can show.
 
 ### Personal data and the internet
 
-A widget that reads `grades`, `timetable`, `assignments`, `deadlines`, `tasks` or `attendance` **and**
+A widget that reads `grades`, `timetable`, `assignments`, `deadlines`, `tasks` or an addon personal scope **and**
 has `allowedDomains` could send that data out, so it is rejected unless it also sets
 `shareDataWithDomains: true` (`share_data_with_domains`). Its approval card then says which data can
 go where and needs a separate tick, and any change to its code asks again. Prefer two widgets.

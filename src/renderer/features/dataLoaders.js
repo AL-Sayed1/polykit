@@ -40,8 +40,7 @@
   const CORE_PROVIDER = { id: '', label: 'Any Moodle site', moodleUrl: '', lockUrl: false, fields: ['username', 'password', 'token'], signIn: null };
   function loginProviders() {
     const extra = pkRoot.PolyKitAddons?.loginProviders?.() || [];
-    const list = extra.some((p) => p.replaceCore) ? [] : [CORE_PROVIDER];
-    return [...extra.filter((p) => p.isDefault), ...list, ...extra.filter((p) => !p.isDefault)];
+    return [...extra.filter((p) => p.isDefault), CORE_PROVIDER, ...extra.filter((p) => !p.isDefault)];
   }
   function currentProvider() {
     const list = loginProviders();
@@ -233,23 +232,24 @@
     const nameEl = $('sidebar-account-name');
     const metaEl = $('sidebar-account-meta');
 
+    const addonMeta = pkRoot.PolyKitAddonSlots?.accountMeta?.() || { linked: false, userLabel: '', statusLabels: [] };
     if (avatarEl) {
-      avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', state.campusUser || state.user?.username);
+      avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', addonMeta.userLabel || state.user?.username);
     }
     if (nameEl) {
       nameEl.textContent = hasName
         ? displayName
-        : state.campusUser
-        ? `Student ${state.campusUser}`
+        : addonMeta.userLabel
+        ? `Student ${addonMeta.userLabel}`
         : 'Student Account';
     }
     if (metaEl) {
       const metaParts = [];
-      if (state.campusUser) metaParts.push(state.campusUser);
+      if (addonMeta.userLabel) metaParts.push(addonMeta.userLabel);
       else if (state.user?.username) metaParts.push(state.user.username);
-      if (state.moodleAuth && state.campusLinked) metaParts.push('Portals Synced');
+      if (state.moodleAuth && addonMeta.linked) metaParts.push('Portals Synced');
       else if (state.moodleAuth) metaParts.push('Moodle Ready');
-      else if (state.campusLinked) metaParts.push(state.campusLinkedLabel || 'Portal Ready');
+      else if (addonMeta.linked) metaParts.push(addonMeta.statusLabels[0] || 'Addon Connected');
       else metaParts.push('Click to connect Moodle');
       metaEl.textContent = metaParts.join(' · ');
     }
@@ -389,7 +389,7 @@
         state.classSchedule = schedRes.data || null;
         state.classScheduleSource = schedRes.source || '';
       }
-      state.scheduleLinked = Boolean(state.classSchedule?.courses?.length) || Boolean(state.campusLinked);
+      state.scheduleLinked = Boolean(state.classSchedule?.courses?.length);
 
       if (settings?.theme) applyThemeDom(settings.theme);
 

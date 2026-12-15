@@ -33,7 +33,6 @@ interface Manifest {
   windows: { kipPet?: { scripts: string[]; styles: string[] }; kipPanel?: { scripts: string[]; styles: string[] } };
   shortcuts: ManifestShortcut[];
   notifications: { id: string; label: string; description: string; default: boolean }[];
-  shortcutDefaults: { [builtInActionId: string]: string | { win: string; mac: string } };
 }
 
 interface ManifestShortcut {
@@ -141,11 +140,56 @@ interface WidgetSpec {
   unmount?: (w: WidgetContext) => void;
   onShow?: (w: WidgetContext) => void;
   onHide?: (w: WidgetContext) => void;
-  /** Shelf group: schedule, tasks, moodle, study, tools (default) or kip. */
-  category?: string;
-  /** The little picture on its shelf tile: up to 12 boxes [x, y, w, h, accent 0|1] in percent of the tile. */
+  /** Shelf group: overview, schedule, coursework, focus, or tools (default). */
+  category?: 'overview' | 'schedule' | 'coursework' | 'focus' | 'tools';
+  /** The little picture on its shelf tile: up to 12 boxes [x, y, w, h, accent 0|1] on a 96 x 52 canvas. */
   preview?: [number, number, number, number, 0 | 1][];
   [key: string]: unknown;
+}
+
+/** A read-only data scope an addon exposes to AI widgets, named "<addon id>:<name>". */
+interface WidgetScopeDef {
+  name: string;
+  label?: string;
+  description?: string;
+  /** Default true: personal scopes require explicit user consent before sharing with external domains. */
+  personal?: boolean;
+  /** Marks the scope pill as sensitive on the approval card. */
+  sensitive?: boolean;
+  read: () => Json;
+}
+
+/** Confirmation dialog options for api.ui.confirm(). */
+interface ConfirmOptions {
+  title?: string;
+  text?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+}
+
+/** A context signal for Kip's mood and speech rotation in the main window. */
+interface KipSignalDef {
+  id: string;
+  priority?: 'alert' | 'calm';
+  expression?: 'addon_alert' | 'addon_warn' | 'addon_ok' | 'addon_milestone' | 'addon_honor' | 'urgent_sweat' | 'victory_stars' | 'scholar_wink' | 'deep_think';
+  label: string;
+  pillTone?: 'pill-urgent' | 'pill-warning' | 'pill-ok' | 'pill-accent' | 'pill-neutral';
+  when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
+}
+
+/** A badge pill added to a course on Today's timetable. */
+interface CourseBadge {
+  label: string;
+  tone?: 'ok' | 'warning' | 'critical' | 'submitted' | 'neutral' | 'upcoming';
+  title?: string;
+}
+
+/** Sidebar account metadata from a connected addon. */
+interface AccountMeta {
+  userLabel?: string;
+  statusLabel?: string;
+  linked?: boolean;
 }
 
 /** A figure in the Stat Cards row. */
@@ -253,13 +297,14 @@ interface HelpPage {
   summary?: string;
   guide?: string;
   keywords?: string[];
+  hero?: { showcase: string; caption?: string };
   open?: { view: string; section?: string; label?: string };
   sections: Array<{ id: string; title: string; blocks: HelpBlockList[] }>;
   related?: string[];
 }
 
 interface SettingsRowOptions {
-  section?: 'accounts' | 'addons' | 'calendar' | 'appearance' | 'general' | 'notifications' | 'study' | 'data';
+  section?: 'accounts' | 'addons' | 'calendar' | 'appearance' | 'general' | 'notifications' | 'study' | 'data' | 'about';
   title: string;
   description?: string;
   html?: string;
@@ -378,8 +423,6 @@ interface LoginProvider {
   /** Which of 'username', 'password', 'token' to show. Default: all three. [] shows none. */
   fields?: Array<'username' | 'password' | 'token'>;
   default?: boolean;
-  /** Remove "Any Moodle site" from the list. */
-  replaceCore?: boolean;
   /** Your own sign-in. Usually: () => api.invoke('my-sso:signIn'). */
   signIn?: (form: LoginForm) => Promise<{ success: true; user?: unknown } | { success: false; message: string }>;
 }
@@ -482,7 +525,11 @@ const MAIN = [
   }),
   M('api.emit', 'emit(name: string, payload?: Json): void;', 'Sends an event to your scripts in every open PolyKit window; they receive it with api.on(name, fn).', { details: 'Fire-and-forget. Windows that are closed miss it.' }),
   M('api.settings.get', 'get(): { [key: string]: Json };', "Your plain JSON settings (PolyKit's config.json, under your id). {} at first."),
-  M('api.settings.set', 'set(value: { [key: string]: Json }): { [key: string]: Json };', 'Replaces ALL your settings and returns them.', { details: 'Merge yourself: api.settings.set({ ...api.settings.get(), key: value }). Never store passwords or tokens here: use api.secrets.' }),
+  M('api.settings.set', 'set(value: { [key: string]: Json }): { [key: string]: Json };', 'Replaces ALL your settings and returns them.', { details: 'Merge yourself: api.settings.set({ ...api.settings.get(), key: value }). Throws if serialized settings exceed 256 KB (use api.data.writeJson for larger files). Never store passwords or tokens here: use api.secrets.' }),
+  M('api.data.readJson', 'readJson<T = Json>(file: string, fallback?: T): T;', 'Reads a JSON file inside api.dataDir, returning fallback when missing or unreadable.', { details: 'Relative paths only; paths escaping api.dataDir are rejected.' }),
+  M('api.data.writeJson', 'writeJson(file: string, value: Json): boolean;', 'Atomically writes JSON to a file inside api.dataDir (temp + fsync + retry rename, mode 0o600).', { details: 'Creates parent folders inside api.dataDir automatically. Relative paths only.' }),
+  M('api.data.deleteFile', 'deleteFile(file: string): boolean;', 'Deletes a file inside api.dataDir if it exists.'),
+  M('api.html.parse', 'parse(html: string): any;', "Parses an HTML string with PolyKit's bundled cheerio and returns a $ selector function.", { details: 'Use this instead of bundling cheerio or probing internal paths.' }),
   M('api.onSignOut', 'onSignOut(fn: () => void | Promise<void>): void;', 'Runs fn when the person chooses Clear All Credentials, after your secrets are wiped.', { details: 'Clear the rest of a sign-in there: user names in settings, cookie sessions (session.fromPartition(...).clearStorageData()), cached account data.', throws: 'onSignOut needs a function' }),
   M('api.updates.status', 'status(): UpdateStatus | null;', "PolyKit's update checker state (read-only)."),
   M('api.updates.check', 'check(): Promise<UpdateStatus | null>;', 'Looks for a new PolyKit version now.'),
@@ -513,16 +560,19 @@ const MAIN = [
   M('api.study.typeId', 'typeId(name: string): string;', 'The full id of one of your question types: "<addon id>:<name>".', { throws: 'A question type name must be lower-case letters, digits and dashes' }),
   M('api.study.decks', 'decks(): DeckSummary[];', "Summaries of the person's Study Hub decks, read fresh from PolyKit's decks file. Read-only.", { details: 'Change decks and cards from the Study Hub, not from addons. App scripts can ask for these through your own main handler (api.invoke).' }),
   M('api.study.deck', 'deck(deckId: string): Deck | null;', 'One deck with its cards (without scheduling data), or null.'),
-  M('api.study.registerMoodleParser', 'registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): void;', 'Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.', {
-    details: "qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Errors are logged and treated as null.",
+  M('api.study.registerMoodleParser', 'registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;', 'Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.', {
+    details: "qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.",
     guide: 'guide/addon-fit.md#questions',
   }),
-  M('api.campusData.read', 'read(): { schedule?: Schedule; attendance?: Json; [section: string]: unknown } | null;', 'The shared campus snapshot (campus_data.json).'),
-  M('api.campusData.update', 'update(section: string, data: Json, meta?: { [key: string]: Json }): boolean;', 'Saves one section. Returns true on success.', {
-    details: "'schedule' is the timetable everything reads (shape: Schedule). 'attendance' is { courses: [{ crn, course, title, absencePercent, absences, severity: 'ok'|'warning'|'critical' }] }. Any other name is yours: prefix it with your addon id. The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
+  M('api.campusData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'The shared campus snapshot (campus_data.json).'),
+  M('api.campusData.update', 'update(section: string, data: Json, meta?: { [key: string]: Json }): boolean;', 'Saves one namespaced section (or "schedule"). Returns true on success.', {
+    details: "'schedule' is the shared timetable; every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
+    throws: 'campusData section "<section>" must be "schedule" or start with "<addon id>:"',
     guide: 'guide/addon-main-api.md#campus',
   }),
-  M('api.campusData.clear', 'clear(section: string): boolean;', 'Removes one section.'),
+  M('api.campusData.clear', 'clear(section: string): boolean;', 'Removes your own namespaced section (or "schedule" only when your addon owns it).', {
+    throws: 'campusData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".',
+  }),
   M('api.notify', "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;", 'Shows a desktop notification. Returns false when it was not shown.', {
     details: 'category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit\'s own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.',
     throws: '"<category>" is not in this addon\'s manifest notifications',
@@ -535,20 +585,29 @@ const MAIN = [
   M('api.electron', 'readonly electron: { app: any; BrowserWindow: any; session: any; shell: any; Notification: any; dialog: any; [key: string]: any };', "Electron's app, BrowserWindow, session, shell, Notification and dialog.", { details: 'For sign-in windows (use session.fromPartition("<your id>-...") and sandbox: true), file pickers and opening links. Do not require("electron") yourself.' }),
   M('api.tasks.list', 'list(): Task[];', "Copies of the person's tasks, read from PolyKit's tasks file. Read-only: change tasks from app scripts.", { details: 'dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty. A task added in the app shows up here once PolyKit has saved it (right away).' }),
   M('api.store.getUserDataDir', 'getUserDataDir(): string;', "PolyKit's data folder."),
+  M('api.store.legacyConfig', 'legacyConfig(key: string): any;', 'A copy of a top-level config.json key PolyKit itself does not use, or null.', {
+    details: 'For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only. PolyKit drops these keys the next time it saves its settings, so read them in activate().',
+    throws: '"<key>" is not a legacy config key',
+  }),
+  M('api.store.clearLegacyConfig', 'clearLegacyConfig(): string[];', "Rewrites config.json through PolyKit's own store, dropping every top-level key PolyKit does not use. Returns the keys it dropped.", {
+    details: 'Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.',
+  }),
 ];
 
 const APP = [
   M('api.id', 'readonly id: string;', 'Your addon id.'),
   M('api.name', 'readonly name: string;', 'Your addon name.'),
   M('api.version', 'readonly version: string;', 'Your addon version.'),
-  M('api.app', 'readonly app: any;', "PolyKit's whole app context (state, features, api).", { details: 'Powerful but NOT stable between PolyKit versions. Use the helpers on this object instead whenever one exists.' }),
-  M('api.state', 'readonly state: any;', "PolyKit's live state: classSchedule, attendance, academics, moodleAuth, settings, todos and more.", { details: 'Read freely. After you change it, call api.render().' }),
-  M('api.polykit', 'readonly polykit: any;', "The window's bridge to the main process (window.polykit).", { details: 'Prefer api.invoke to your own main module.' }),
+  M('api.app', 'readonly app: any;', "Deprecated internal escape hatch: PolyKit's whole app context (state, features, api).", { details: 'Deprecated and unstable between PolyKit versions (triggers PK028 warning). Use the typed public helpers on api instead (for example api.views.add({ onShow, onHide }) instead of appCtx.views.registerView).' }),
+  M('api.state', 'readonly state: any;', "Deprecated internal escape hatch: PolyKit's live state object.", { details: 'Deprecated (triggers PK028 warning). Keep your own addon state locally and use api.schedule.get()/set() or api.tasks.list().' }),
+  M('api.polykit', 'readonly polykit: any;', "Deprecated internal escape hatch: raw window.polykit IPC bridge.", { details: 'Deprecated (triggers PK028 warning). Do OS and network work in your main module via api.invoke().' }),
   M('api.toast', 'toast(text: string): void;', 'Shows a short message at the bottom of the window.'),
-  M('api.$', '$(elementId: string): HTMLElement | null;', 'document.getElementById.'),
+  M('api.$', '$(elementId: string): HTMLElement | null;', 'Deprecated convenience wrapper for document.getElementById.', { details: 'Deprecated: use document.getElementById or root.querySelector inside your addon markup.' }),
+  M('api.ui.confirm', 'confirm(opts: ConfirmOptions): Promise<boolean>;', "Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled."),
   M('api.invoke', 'invoke(name: string, ...args: Json[]): Promise<any>;', 'Calls the handler your main module registered with api.ipc.handle(name, fn).', { details: "Resolves with the handler's return value. If the handler throws, or there is no handler with that name, it resolves { success: false, message } (it does not reject)." }),
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Listens for api.emit(name, payload) from your main module. Returns a function that stops listening.'),
   M('api.views.add', 'add(def: ViewDef): HTMLElement;', 'Adds a page with a button under Addons in the sidebar. Returns its <section> element.', {
+    details: 'Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.',
     throws: 'View id must be lower-case letters, digits and dashes | A view called "<id>" already exists',
     guide: 'guide/addon-app-api.md#views',
   }),
@@ -568,8 +627,8 @@ const APP = [
   M('api.tasks.addAction', 'addAction(def: TaskActionDef): void;', 'Adds a button to each task (before Edit). run(task) gets a copy.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
   M('api.tasks.list', 'list(): Task[];', 'Copies of all tasks.'),
   M('api.overlays.add', 'add(html: string): HTMLElement;', 'Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.'),
-  M('api.widgets.register', 'register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string } }): unknown;', 'Adds a Today card.', {
-    details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card\'s space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile.',
+  M('api.widgets.register', 'register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;', 'Adds a Today card.', {
+    details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card\'s space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile. formerIds: up to 5 ids this card had in earlier versions of your addon; a card saved on Today under one of them moves to the new id and keeps its place and size.',
     throws: 'registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size',
     guide: 'guide/addon-app-api.md#widgets',
   }),
@@ -583,18 +642,26 @@ const APP = [
     throws: 'widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called "<key>"',
     guide: 'guide/addon-places.md#today',
   }),
+  M('api.widgets.registerScope', 'registerScope(def: WidgetScopeDef): string;', 'Exposes a read-only data scope ("<addon id>:<name>") to AI-built Today widgets.', {
+    details: 'Personal by default (requires user consent before combining with external domains). Returns the full scope name.',
+    throws: 'widgets.registerScope needs read() | AI widgets already have a scope called "<name>"',
+  }),
   M('api.help.addPages', 'addPages(pages: HelpPage[]): void;', 'Adds Help pages in the same format as PolyKit\'s own.', { details: 'Format: references/help-format.md. Page ids must be unique: prefix them with your addon id.', guide: 'guide/addon-fit.md#help' }),
   M('api.help.addSections', 'addSections(pageId: string, sections: HelpPage["sections"], opts?: { after?: string }): void;', 'Adds sections to an existing Help page (yours or PolyKit\'s).'),
   M('api.help.addShowMe', 'addShowMe(name: string, target: { view?: string | null; section?: string | null; selector: string; label?: string }): string;', 'Adds a "Show me" target. Returns its full id "<addon id>:<name>" for [\'showme\', id, label] blocks.'),
+  M('api.help.registerShowcase', 'registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;', 'Registers an animated Help showcase demo for [\'showcase\', id] blocks. Returns its full id "<addon id>:<name>".', {
+    throws: 'help.registerShowcase needs a factory function',
+  }),
   M('api.updates.status', 'status(): Promise<UpdateStatus | null>;', "PolyKit's update checker state."),
   M('api.updates.check', 'check(): Promise<UpdateStatus | null>;', 'Looks for a new PolyKit version now.'),
   M('api.updates.onStatus', 'onStatus(fn: (status: UpdateStatus) => void): () => void;', 'Calls fn on every update state change. Returns an unsubscribe function.'),
   M('api.settings.addRow', 'addRow(opts: SettingsRowOptions): HTMLElement;', "Adds a row inside one of PolyKit's own Settings sections, laid out like its neighbours. Returns the row.", {
-    details: "section: accounts, addons (default), calendar, appearance, general, notifications, study or data. A checkbox toggle: <input type=\"checkbox\" class=\"toggle-switch\" id=\"<id>-x\" aria-label=\"...\" />.",
+    details: "section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. A checkbox toggle: <input type=\"checkbox\" class=\"toggle-switch\" id=\"<id>-x\" aria-label=\"...\" />.",
     throws: 'Settings has no section "<name>". Use one of: ...',
     guide: 'guide/addon-fit.md#settings',
   }),
-  M('api.settings.addSection', "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section'] }): HTMLElement;", 'Adds a card to Settings > Addons (or another section). Returns the card.'),
+  M('api.settings.addSection', "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;", 'Adds a card to Settings > Addons (or another section, at start or end). Returns the card.'),
+  M('api.settings.onShow', 'onShow(fn: () => void | Promise<void>): void;', 'Runs fn whenever Settings opens or refreshes.', { throws: 'settings.onShow needs a function' }),
   M('api.themes.register', 'register(def: ThemeDef): string;', 'Adds a theme card to Settings > Appearance. Returns the theme id "<addon id>:<id>".', { details: 'Reaches every PolyKit window. Only CSS variables are kept.', guide: 'guide/addon-fit.md#settings' }),
   M('api.themes.use', 'use(themeId: string | null): void;', "Switches to a theme; null goes back to PolyKit's own."),
   M('api.themes.current', 'current(): string | null;', 'The theme in use.'),
@@ -614,10 +681,21 @@ const APP = [
   M('api.sync.register', 'register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;', 'Runs fn with every PolyKit sync: start-up, about hourly, and Sync All Portals.', { details: "Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
   M('api.sync.onHydrate', 'onHydrate(fn: () => void | Promise<void>): void;', 'Runs fn once per sync before anything goes online, to show saved data at once.'),
   M('api.sync.run', 'run(force?: boolean): Promise<unknown>;', 'Starts a full sync (default force = true).'),
+  M('api.account.setMeta', 'setMeta(meta: AccountMeta | null): void;', 'Updates the sidebar account card with your addon\'s connected user label and status text.'),
+  M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Appends speech lines to one of Kip's message banks in the main window (e.g. 'mug', 'weekend', 'chill', 'notes')."),
+  M('api.kip.addSignal', 'addSignal(def: KipSignalDef): unknown;', "Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Today.", {
+    throws: 'kip.addSignal needs when() | Kip already has a signal called "<key>"',
+  }),
+  M('api.mcp.addToolCard', 'addToolCard(def: { name: string; description?: string }): unknown;', 'Lists one of your addon\'s MCP tools on the AI Integration & MCP page.', {
+    throws: 'mcp.addToolCard needs a snake_case tool name',
+  }),
   M('api.schedule.get', 'get(): Schedule | null;', 'The timetable the window shows.'),
   M('api.schedule.set', 'set(data: Schedule | null): void;', 'Replaces the timetable the window shows and redraws Today.', { details: 'This does not save it: save from your main module with api.campusData.update("schedule", data).' }),
-  M('api.arcade.openMenu', 'openMenu(labels?: { header?: string; mode?: string; note?: string }): void;', "Opens Kip's Break Arcade in free play."),
-  M('api.render', 'render(): void;', 'Redraws Today, the menu bar summary and the status chips after you changed api.state.'),
+  M('api.schedule.decorateCourse', 'decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;', 'Adds small status badges to courses on Today\'s weekly timetable.', {
+    throws: 'schedule.decorateCourse needs a function',
+  }),
+  M('api.schedule.setDefaultWeek', 'setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;', 'Sets default weekend days and week start day when the user has not chosen their own.'),
+  M('api.render', 'render(): void;', 'Redraws Today, the menu bar summary and the status chips after you changed state.'),
 ];
 
 const WINDOW = [
@@ -634,8 +712,11 @@ const WINDOW = [
 const MCP = [
   M('opts.server', 'server: any;', 'The MCP server (McpServer from @modelcontextprotocol/sdk). Prefer registerTool.'),
   M('opts.z', 'z: any;', 'The zod library, for input fields: z.string(), z.number().int().optional(), ...'),
-  M('opts.ctx', 'ctx: { readCampusSnapshot(): any; dataDir?: string; [key: string]: any };', "PolyKit's tool context: readCampusSnapshot() (campus_data.json), its own Moodle client and the data folder."),
+  M('opts.ctx', 'ctx: { readCampusSnapshot(): any; dataDir?: string; [key: string]: any };', "Deprecated internal tool context: prefer opts.data, opts.html, opts.tasks, and opts.study.", { details: 'Deprecated escape hatch for compatibility (readCampusSnapshot() and dataDir remain available).' }),
   M('opts.addon', 'addon: { id: string; name: string };', 'Your addon id and name.'),
+  M('opts.data.dir', 'readonly dir: string;', 'Your addon\'s own data directory (<userData>/addon-data/<id>).'),
+  M('opts.data.readJson', 'readJson<T = Json>(file: string, fallback?: T): T;', 'Reads a JSON file from your addon\'s data directory, returning fallback when missing or unreadable.'),
+  M('opts.html.parse', 'parse(html: string): any;', "Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran."),
   M('opts.tasks.list', 'list(): Task[];', "Copies of the person's tasks, read fresh from PolyKit's tasks file on each call (works while the app is closed).", { details: 'dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty.' }),
   M('opts.study.decks', 'decks(): DeckSummary[];', "Summaries of the person's Study Hub decks, read fresh on each call (works while the app is closed)."),
   M('opts.study.deck', 'deck(deckId: string): Deck | null;', 'One deck with its cards (without scheduling data), or null.'),

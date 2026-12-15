@@ -53,8 +53,23 @@
       run(nextId, 'onShow', ctx);
     }
 
+    function unregisterView(id) {
+      loaded.delete(id);
+      return views.delete(id);
+    }
+
+    function removeSpotlightByAddon(addonId) {
+      for (const v of views.values()) {
+        if (Array.isArray(v.spotlight)) {
+          v.spotlight = v.spotlight.filter((cmd) => cmd?.addon !== addonId);
+        }
+      }
+    }
+
     const api = {
       registerView,
+      unregisterView,
+      removeSpotlightByAddon,
       transition,
       timerScope,
       has: (id) => views.has(id),
