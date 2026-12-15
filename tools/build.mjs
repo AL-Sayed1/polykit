@@ -530,7 +530,10 @@ function layout({ title, description, rel, body, active = '', bodyClass = '', ca
   <meta name="description" content="${esc(description)}" />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
-  <link rel="icon" href="${rel}assets/app/img/icon-96.png" />
+  <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
+  <link rel="icon" type="image/png" href="/polykit/assets/app/img/icon-96.png" sizes="96x96" />
+  <link rel="icon" type="image/png" href="/polykit/assets/app/img/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="/polykit/assets/app/img/apple-touch-icon.png" />
   <link rel="canonical" href="${SITE_URL}${canonical}" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="${esc(title)}" />
