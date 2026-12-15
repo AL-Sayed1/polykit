@@ -8,7 +8,7 @@
       "entry": "exports.activate = async (api) => { ... };  exports.deactivate = async () => { ... }; // optional",
       "notes": [
         "CommonJS. Loaded once at start-up, in alphabetical order of addon id, before any window opens. activate(api) is awaited, so start slow work without awaiting it.",
-        "If activate throws, the addon is marked \"Could not start\" and its app scripts are not loaded.",
+        "If activate throws or takes longer than 8 seconds, the addon is marked \"Could not start\", what it registered is undone, its app scripts are not loaded, and any api call its code still makes throws.",
         "You may require Node built-ins, Electron (through api.electron), and other files in your addon. npm packages work only if you pack them (see SKILL.md, \"Dependencies\")."
       ],
       "guide": "guide/addon-main-api.md",
@@ -227,13 +227,14 @@
         {
           "path": "api.campusData.read",
           "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
-          "summary": "The shared campus snapshot (campus_data.json)."
+          "summary": "A copy of the shared campus snapshot (campus_data.json).",
+          "details": "Changing the copy changes nothing in PolyKit: save with api.campusData.update."
         },
         {
           "path": "api.campusData.update",
           "ts": "update(section: string, data: Json): boolean;",
           "summary": "Saves one namespaced section (or \"schedule\"). Returns true on success.",
-          "details": "'schedule' is the shared timetable; every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
+          "details": "'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), replaces a manual timetable, and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
           "throws": "campusData section \"<section>\" must be \"schedule\" or start with \"<addon id>:\"",
           "guide": "guide/addon-main-api.md#campus"
         },
@@ -620,9 +621,9 @@
         },
         {
           "path": "api.schedule.set",
-          "ts": "set(data: Schedule | null): void;",
-          "summary": "Replaces the timetable the window shows and redraws Today.",
-          "details": "This does not save it: save from your main module with api.campusData.update(\"schedule\", data)."
+          "ts": "set(data: Schedule | null): boolean;",
+          "summary": "Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.",
+          "details": "Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.campusData.update(\"schedule\", data)."
         },
         {
           "path": "api.schedule.decorateCourse",

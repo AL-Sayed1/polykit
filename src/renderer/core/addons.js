@@ -753,9 +753,11 @@
           if (!Kip?.MESSAGE_BANK) return;
           const parts = String(bank || '').split('.').filter(Boolean);
           if (!parts.length) throw new Error('kip.addLines needs a bank name');
+          // Same rule as Kip's own window (src/renderer/boot/addonWindow.js): only the bank's own keys, never the prototype.
+          if (parts.some((p) => p === '__proto__' || p === 'constructor' || p === 'prototype')) throw new Error(`Kip has no message bank "${bank}"`);
           let node = Kip.MESSAGE_BANK;
           for (const part of parts.slice(0, -1)) {
-            if (!node || typeof node !== 'object' || !(part in node)) throw new Error(`Kip has no message bank "${bank}"`);
+            if (!node || typeof node !== 'object' || !Object.prototype.hasOwnProperty.call(node, part)) throw new Error(`Kip has no message bank "${bank}"`);
             node = node[part];
           }
           const key = parts[parts.length - 1];
@@ -799,21 +801,34 @@
       },
 
       schedule: {
-        /** The timetable PolyKit shows: { term, termDescription, courses: [{ subject, courseNumber, title, meetings: [...] }] } */
+        /** The timetable PolyKit shows: { term, termDescription, courses: [{ id, subject, courseNumber, title, instructor, meetings: [...] }] } */
         get: () => appCtx.state.classSchedule,
-        /** Replaces what is shown and refreshes Today. Persist it from your main module with api.campusData.update('schedule', …). */
+        /**
+         * Replaces what is shown and refreshes Today. Stored in the shape above (other fields are dropped); a manual
+         * timetable is replaced, another addon's is not (returns false). Persist it from your main module with
+         * api.campusData.update('schedule', …).
+         */
         set(data) {
+          const owner = appCtx.state.classScheduleSource;
+          const ownedByOther = Boolean(owner) && owner !== 'manual' && owner !== id;
           if (data) {
-            appCtx.state.classSchedule = data;
+            if (ownedByOther) return false;
+            const normalize = pkRoot.PolyKitClassSchedule?.normalizeClassSchedule;
+            const next = normalize ? normalize(data, { source: id }) : null;
+            if (!next) return false;
+            appCtx.state.classSchedule = next;
             appCtx.state.classScheduleSource = id;
-            appCtx.state.scheduleLinked = Boolean(data?.courses?.length) || appCtx.state.scheduleLinked;
-          } else if (!appCtx.state.classScheduleSource || appCtx.state.classScheduleSource === id) {
+            appCtx.state.scheduleLinked = Boolean(next.courses.length) || appCtx.state.scheduleLinked;
+          } else if (!owner || owner === id) {
             appCtx.state.classSchedule = null;
             appCtx.state.classScheduleSource = '';
             appCtx.state.scheduleLinked = false;
+          } else {
+            return false;
           }
           appApi.refreshCourseDatalist?.();
           api.render();
+          return true;
         },
         /** Adds small badge pills to courses on the Today timetable: fn(course) -> { label, tone?, title? } | null. */
         decorateCourse(fn) {

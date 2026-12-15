@@ -8,7 +8,7 @@
 
 > CommonJS. Loaded once at start-up, in alphabetical order of addon id, before any window opens. activate(api) is awaited, so start slow work without awaiting it.
 
-> If activate throws, the addon is marked "Could not start" and its app scripts are not loaded.
+> If activate throws or takes longer than 8 seconds, the addon is marked "Could not start", what it registered is undone, its app scripts are not loaded, and any api call its code still makes throws.
 
 > You may require Node built-ins, Electron (through api.electron), and other files in your addon. npm packages work only if you pack them (see SKILL.md, "Dependencies").
 
@@ -398,7 +398,9 @@ Example: guide/addon-fit.md#questions
 read(): { schedule?: Schedule; [section: string]: unknown } | null;
 ```
 
-The shared campus snapshot (campus_data.json).
+A copy of the shared campus snapshot (campus_data.json).
+
+Changing the copy changes nothing in PolyKit: save with api.campusData.update.
 
 ### `api.campusData.update`
 
@@ -408,7 +410,7 @@ update(section: string, data: Json): boolean;
 
 Saves one namespaced section (or "schedule"). Returns true on success.
 
-'schedule' is the shared timetable; every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
+'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), replaces a manual timetable, and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
 
 Throws: campusData section "<section>" must be "schedule" or start with "<addon id>:"
 

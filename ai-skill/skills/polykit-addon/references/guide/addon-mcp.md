@@ -69,7 +69,7 @@ Today, the Calendar, Kip, the class alerts, the menu bar and the `polykit_timeta
 }
 ```
 
-Courses with no meetings show as unscheduled. Your sections may carry extra fields; PolyKit ignores what it does not know. The weekend days come from the user's setting, and your app scripts can suggest a campus default with `PolyKitClassSchedule.setDefaultWeekend(['FRI', 'SAT'])`, which only applies until the user picks their own. The first day of the week works the same way: read it with `PolyKitClassSchedule.getWeekStart()` ('SUN', 'MON' or 'SAT'), lay out a week with `orderedDays()` or `startOfWeek(date)`, and suggest a campus default with `setDefaultWeekStart('SUN')`. PolyKit fires a `polykit:weekstart` event on `window` when it changes.
+Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting, and your app scripts can suggest a campus default with `PolyKitClassSchedule.setDefaultWeekend(['FRI', 'SAT'])`, which only applies until the user picks their own. The first day of the week works the same way: read it with `PolyKitClassSchedule.getWeekStart()` ('SUN', 'MON' or 'SAT'), lay out a week with `orderedDays()` or `startOfWeek(date)`, and suggest a campus default with `setDefaultWeekStart('SUN')`. PolyKit fires a `polykit:weekstart` event on `window` when it changes.
 
 <a id="rules"></a>
 ## Rules for a safe addon

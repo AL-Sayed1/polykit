@@ -586,7 +586,7 @@
           for (const c of state.classSchedule?.courses || []) {
             if (!c) continue;
             const code = c.subject && c.courseNumber ? `${c.subject}${c.courseNumber}`.toUpperCase() : '';
-            const title = String(c.title || c.courseTitle || '').trim();
+            const title = String(c.title || '').trim();
             if (code && !seenCodes.has(code)) {
               seenCodes.add(code);
               out.push({ shortname: code, fullname: title || code });

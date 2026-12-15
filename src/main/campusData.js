@@ -6,7 +6,7 @@
 // The notifier reads class meetings from here for its class reminders.
 const fs = require('fs');
 const path = require('path');
-const { writeJsonAtomic } = require('../services/storage/atomicJson');
+const { writeJsonAtomic, readJsonStrict, StoreReadError } = require('../services/storage/atomicJson');
 
 const SECTION_RE = /^[a-zA-Z][a-zA-Z0-9_:.-]{0,79}$/;
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
@@ -42,30 +42,29 @@ function createCampusData({ store }) {
     }
   }
 
-  /** Flattened class meetings for the notifier's class reminders. */
+  /** Flattened class meetings for the notifier's class reminders (timetable shape: src/shared/classSchedule.js). */
   function readAlertSnapshot() {
     try {
       const snap = readSnapshot();
       if (!snap || typeof snap !== 'object') return null;
 
-      const rawCourses = Array.isArray(snap.schedule?.courses) ? snap.schedule.courses : [];
+      const courses = Array.isArray(snap.schedule?.courses) ? snap.schedule.courses : [];
       const flatMeetings = [];
-      for (const c of rawCourses) {
-        const code = c.course_code || c.code || [c.subject, c.courseNumber].filter(Boolean).join(' ') || c.title || 'Class';
-        const id = c.id || c.crn || code;
-        const meetings = Array.isArray(c.meetings) && c.meetings.length ? c.meetings : [c];
-        for (const m of meetings) {
-          const start = m && (m.start_time || m.startTime || m.beginTime);
-          if (start) {
-            flatMeetings.push({
-              id,
-              course_code: code,
-              title: c.title || code,
-              days: Array.isArray(m.days) ? m.days : [],
-              start_time: start,
-              room: m.room || m.location || m.locationLabel || '',
-            });
-          }
+      for (const c of courses) {
+        if (!c || typeof c !== 'object') continue;
+        const code = [c.subject, c.courseNumber].filter(Boolean).join(' ') || c.title || 'Class';
+        for (const m of Array.isArray(c.meetings) ? c.meetings : []) {
+          // beginTime is "HHMM"; the notifier reads "HH:MM".
+          const hhmm = /^(\d{2})(\d{2})$/.exec(String(m?.beginTime || ''));
+          if (!hhmm) continue;
+          flatMeetings.push({
+            id: c.id || code,
+            course_code: code,
+            title: c.title || code,
+            days: Array.isArray(m.days) ? m.days : [],
+            start_time: `${hhmm[1]}:${hhmm[2]}`,
+            room: m.locationLabel || [m.building, m.room].filter(Boolean).join(' '),
+          });
         }
       }
 
@@ -82,13 +81,13 @@ function createCampusData({ store }) {
     try {
       const snapPath = snapshotPath();
       let cur = {};
-      if (fs.existsSync(snapPath)) {
-        try {
-          const parsed = JSON.parse(fs.readFileSync(snapPath, 'utf8'));
-          if (parsed && typeof parsed === 'object') cur = parsed;
-        } catch {
-          cur = {};
-        }
+      try {
+        const parsed = readJsonStrict(snapPath, { fallback: {} });
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) cur = parsed;
+      } catch (err) {
+        // A damaged file is only replaced once readJsonStrict has kept a copy of it (campus_data.json.bak).
+        if (!(err instanceof StoreReadError) || !err.backupPath) return false;
+        console.warn(`[campusData] ${err.message}; starting a new campus_data.json`);
       }
       const nowIso = new Date().toISOString();
       if (data === null || data === undefined) {

@@ -5,7 +5,8 @@
 //     courses: [{ id, subject, courseNumber, title, instructor, meetings: [
 //       { days: ['SUN'…'SAT'], beginTime: 'HHMM', endTime: 'HHMM', room, building, locationLabel } ] }] }
 //
-// The manual timetable editor saves through normalizeClassSchedule(); addons may add more fields.
+// Every timetable is saved through normalizeClassSchedule(): the manual editor's and every addon's (api.schedule.set,
+// api.campusData.update('schedule', …)). Fields outside this shape are dropped; an addon keeps its own extra data itself.
 (function attachPolyKitClassSchedule(global) {
   'use strict';
 
@@ -64,8 +65,7 @@
     const meetings = (Array.isArray(c.meetings) ? c.meetings : []).map(normalizeMeeting).filter(Boolean).slice(0, MAX_MEETINGS);
     const instructor = str(c.instructor, 80);
     return {
-      // "crn" is an older name for the id that some saved timetables still carry.
-      id: str(c.id || c.crn, 40) || `c${i + 1}`,
+      id: str(c.id, 40) || `c${i + 1}`,
       subject,
       courseNumber,
       title,
@@ -74,13 +74,14 @@
     };
   }
 
-  function normalizeClassSchedule(raw) {
+  /** opts.source: 'manual' (the editor in Settings) or the id of the addon that supplied the timetable. */
+  function normalizeClassSchedule(raw, { source = 'manual' } = {}) {
     const src = raw && typeof raw === 'object' ? raw : {};
     const courses = (Array.isArray(src.courses) ? src.courses : []).map(normalizeCourse).filter(Boolean).slice(0, MAX_COURSES);
     return {
       term: str(src.term, 40),
       termDescription: str(src.termDescription, 80),
-      source: 'manual',
+      source: str(source, 40) || 'manual',
       cachedAt: new Date().toISOString(),
       courses,
     };

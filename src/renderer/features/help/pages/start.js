@@ -204,7 +204,7 @@
           blocks: [
             ['p', 'Under **Web Links**, the sidebar opens {ui:Moodle Web} and {ui:Outlook Web} in your normal browser, plus any links an addon adds. {ui:Moodle Web} shows once you have saved your Moodle URL. PolyKit does not sign in there for you.'],
             ['p', 'The account card at the bottom shows your Moodle chip, and a chip for each addon that signs in somewhere. Click **Moodle** to sign in, or to manage it once you are connected.'],
-            ['p', 'With {ui:Keep Running in Background} on, which it is to start with, closing the window keeps PolyKit running. {os:Find it again in the system tray, whose menu also has **Pomodoro Timer**, **Refresh Portals** and **Quit PolyKit**.|Turn on **Menu Bar Item** in Settings to see your next class or deadline in the menu bar, and use **Quit** in that menu to close PolyKit fully.}'],
+            ['p', 'With {ui:Keep Running in Background} on, which it is to start with, closing the window keeps PolyKit running. {os:Find it again in the system tray, whose menu also has **Pomodoro Timer**, **Refresh** and **Quit PolyKit**.|Turn on **Menu Bar Item** in Settings to see your next class or deadline in the menu bar, and use **Quit** in that menu to close PolyKit fully.}'],
             ['open', 'settings', 'Open Settings'],
           ],
         },

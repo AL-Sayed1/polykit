@@ -52,7 +52,7 @@ interface Result { success: boolean; message?: string; [key: string]: unknown }
 /** One Moodle data provider entry, from api.moodle.providers(). */
 interface ProviderInfo { name: string; kind: 'function' | 'method'; addonId: string }
 
-/** The timetable shape read by Today, Calendar, Kip, class alerts, the menu bar and the polykit_timetable AI tool. */
+/** The timetable shape read by Today, Calendar, Kip, class alerts, the menu bar and the polykit_timetable AI tool. PolyKit saves every timetable in this shape and drops other fields. */
 interface Schedule {
   term?: string;
   termDescription?: string;
@@ -728,12 +728,13 @@ interface MainApi {
   };
   readonly campusData: {
     /**
-     * The shared campus snapshot (campus_data.json).
+     * A copy of the shared campus snapshot (campus_data.json).
+     * Changing the copy changes nothing in PolyKit: save with api.campusData.update.
      */
     read(): { schedule?: Schedule; [section: string]: unknown } | null;
     /**
      * Saves one namespaced section (or "schedule"). Returns true on success.
-     * 'schedule' is the shared timetable; every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
+     * 'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), replaces a manual timetable, and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
      * Throws: campusData section "<section>" must be "schedule" or start with "<addon id>:"
      * See references/guide/addon-main-api.md#campus
      */
@@ -1089,10 +1090,10 @@ interface AppApi {
      */
     get(): Schedule | null;
     /**
-     * Replaces the timetable the window shows and redraws Today.
-     * This does not save it: save from your main module with api.campusData.update("schedule", data).
+     * Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.
+     * Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.campusData.update("schedule", data).
      */
-    set(data: Schedule | null): void;
+    set(data: Schedule | null): boolean;
     /**
      * Adds small status badges to courses on Today's weekly timetable.
      * Throws: schedule.decorateCourse needs a function

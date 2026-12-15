@@ -39,10 +39,10 @@
 
   function toRows(schedule) {
     return (schedule?.courses || []).map((c) => ({
-      id: c.id || c.crn || '',
+      id: c.id || '',
       code: [c.subject, c.courseNumber].filter(Boolean).join(' '),
       title: c.title || '',
-      instructor: c.instructor || c.instructors?.[0]?.name || '',
+      instructor: c.instructor || '',
       meetings: (c.meetings || []).map((m) => ({
         days: (m.days || []).slice(),
         start: hhmm(m.beginTime),

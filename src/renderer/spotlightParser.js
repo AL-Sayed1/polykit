@@ -356,7 +356,7 @@
             c?.courseCode ||
             (c?.subject && c?.courseNumber ? `${c.subject}${c.courseNumber}` : '')
         ).trim();
-        const fullRaw = String(c?.fullname || c?.title || c?.courseTitle || '').trim();
+        const fullRaw = String(c?.fullname || c?.title || '').trim();
         if (!shortRaw && !fullRaw) return null;
         const code = extractBaseCourseCode(shortRaw || fullRaw);
 

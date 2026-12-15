@@ -591,12 +591,12 @@ The timetable the window shows.
 ### `api.schedule.set`
 
 ```ts
-set(data: Schedule | null): void;
+set(data: Schedule | null): boolean;
 ```
 
-Replaces the timetable the window shows and redraws Today.
+Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.
 
-This does not save it: save from your main module with api.campusData.update("schedule", data).
+Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.campusData.update("schedule", data).
 
 ### `api.schedule.decorateCourse`
 

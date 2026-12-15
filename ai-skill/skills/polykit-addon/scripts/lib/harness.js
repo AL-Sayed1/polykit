@@ -24,6 +24,7 @@ const { createDocument, Event, CustomEvent } = require('./dom');
 const Catalog = require('./catalog');
 const { normalizeManifest } = require('./addonPackage');
 const mockMoodle = require('./mockMoodle');
+const ClassSchedule = require('./shared/classSchedule');
 const { SKILL_DIR, shortcuts: Shortcuts } = require('./paths');
 
 const REF = (f) => path.join(SKILL_DIR, 'references', f);
@@ -410,7 +411,9 @@ function mainApi(h, opts) {
         }
         if (data === null || data === undefined) return api.campusData.clear(s);
         if (extra !== undefined) h.warn('api.campusData.update', 'PolyKit ignores a third argument: it records only which addon wrote the section.');
-        campus = { ...(campus || {}), [s]: clone(data), [`${s}Source`]: m.id };
+        // PolyKit saves the timetable in its own shape (src/shared/classSchedule.js) and drops other fields.
+        const value = s === 'schedule' ? ClassSchedule.normalizeClassSchedule(data, { source: m.id }) : clone(data);
+        campus = { ...(campus || {}), [s]: value, [`${s}Source`]: m.id };
         return true;
       },
       clear(section) {
@@ -1011,6 +1014,7 @@ function appWindow(h, opts) {
     },
     kip: {
       addLines(bank, lines) {
+        if (String(bank || '').split('.').some((p) => p === '__proto__' || p === 'constructor' || p === 'prototype')) throw new AddonApiError(`Kip has no message bank "${bank}"`);
         if (!Array.isArray(lines)) throw new AddonApiError('kip.addLines(bank, lines): lines must be an array of strings');
       },
       addSignal(def = {}) {
@@ -1032,7 +1036,8 @@ function appWindow(h, opts) {
       get: () => state.classSchedule,
       set(data) {
         if (data && !Array.isArray(data.courses)) h.warn('api.schedule.set', 'schedule.set: the schedule needs a courses array ({ term, courses: [{ subject, courseNumber, title, meetings: [...] }] }).');
-        state.classSchedule = data || null;
+        state.classSchedule = data ? ClassSchedule.normalizeClassSchedule(data, { source: m.id }) : null;
+        return true;
       },
       decorateCourse(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('schedule.decorateCourse needs a function');
@@ -1469,9 +1474,10 @@ async function loadAddon(dir, opts = {}) {
     const walk = (rootObj, p) => {
       const parts = String(p || '').split('.').filter(Boolean);
       if (!parts.length) throw new AddonApiError('A Kip path is empty');
+      if (parts.some((x) => x === '__proto__' || x === 'constructor' || x === 'prototype')) throw new AddonApiError(`Kip has no "${p}"`);
       let node = rootObj;
       for (const part of parts.slice(0, -1)) {
-        if (!node || typeof node !== 'object' || !(part in node)) throw new AddonApiError(`Kip has no "${p}"`);
+        if (!node || typeof node !== 'object' || !Object.prototype.hasOwnProperty.call(node, part)) throw new AddonApiError(`Kip has no "${p}"`);
         node = node[part];
       }
       return [node, parts[parts.length - 1]];

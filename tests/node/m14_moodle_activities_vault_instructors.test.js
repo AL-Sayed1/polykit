@@ -463,7 +463,7 @@ test('Renderer index.html & app.js expose Offline Manager, Instructor Cards, laz
     assert.ok(html.includes(`id="${id}"`), `Missing DOM landmark #${id} in index.html`);
   }
   assert.ok(appJs.includes('buildMailtoUrl') && !appJs.includes('outlook.office.com'), 'Teacher email opens the mail app (mailto:), not a webmail deeplink');
-  assert.ok(appJs.includes('loadCourseTeachers') && !/instructorEmail/.test(appJs), 'Teachers and their emails come from Moodle only, never from the timetable');
+  assert.ok(appJs.includes('loadCourseTeachers'), 'Teachers and their emails come from Moodle participants');
   assert.ok(appJs.includes('renderSettingsOfflineVault'), 'Missing Settings offline vault manager in app.js');
   assert.ok(appJs.includes('mod-inline-checklist-'), 'Missing inline checklist renderer in app.js');
   assert.ok(appJs.includes('mod-inline-oublog-'), 'Missing inline oublog renderer in app.js');

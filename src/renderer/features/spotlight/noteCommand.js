@@ -22,7 +22,7 @@
       if (key && !known.has(key)) known.set(key, String(name || '').trim());
     };
     for (const c of courses || []) add(c?.shortname || c?.courseCode, c?.fullname);
-    for (const c of classSchedule?.courses || []) add(`${c?.subject || ''}${c?.courseNumber || ''}`, c?.title || c?.courseTitle);
+    for (const c of classSchedule?.courses || []) add(`${c?.subject || ''}${c?.courseNumber || ''}`, c?.title);
     for (const d of studyDecks || []) add(d?.courseCode, d?.title);
     return known;
   }

@@ -137,4 +137,4 @@ api.sync.register(async ({ force, forceSchedule }) => {
 
 Hooks from different addons run side by side, and an error in one never stops the others or PolyKit's own sync. `api.sync.run()` starts a full sync yourself, for example after the user signs in.
 
-`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows. Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults.
+`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `campus_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults.

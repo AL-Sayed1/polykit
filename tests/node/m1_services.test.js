@@ -487,7 +487,7 @@ test('mcpServer.js communicates over NDJSON stdio, lists 21 tools, and enforces 
     fs.writeFileSync(
       path.join(tmp, 'campus_data.json'),
       JSON.stringify({
-        schedule: { term: '202601', courses: [{ crn: '10421', subject: 'IT', courseNumber: '6011', meetings: [] }] },
+        schedule: { term: '202601', courses: [{ id: 'c1', subject: 'IT', courseNumber: '6011', title: 'Security', instructor: '', meetings: [] }] },
         scheduleSource: 'manual',
         scheduleSyncedAt: '2026-11-28T00:00:00Z',
       }),
@@ -496,7 +496,7 @@ test('mcpServer.js communicates over NDJSON stdio, lists 21 tools, and enforces 
     const ttRes = await sendRpc(5, 'tools/call', { name: 'polykit_timetable', arguments: { action: 'timetable' } });
     const ttPayload = JSON.parse(ttRes.result.content[0].text);
     assert.equal(ttPayload.source, 'manual');
-    assert.equal(ttPayload.data.courses[0].crn, '10421');
+    assert.equal(ttPayload.data.courses[0].id, 'c1');
   } finally {
     child.kill();
     await new Promise((r) => child.once('exit', r));

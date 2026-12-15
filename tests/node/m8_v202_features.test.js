@@ -9,6 +9,8 @@ const configStore = require('../../src/services/configStore');
 const { createTodoStore } = require('../../src/services/todoStore');
 const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
+const { createCampusData } = require('../../src/main/campusData');
+const { normalizeClassSchedule } = require('../../src/shared/classSchedule');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -273,17 +275,18 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
       },
     ];
 
+    // The class comes from a timetable in the shape every timetable is saved in (src/shared/classSchedule.js).
+    const campus = createCampusData({ store: { getUserDataDir: () => tmp } });
+    campus.updateSection('schedule', normalizeClassSchedule({
+      courses: [{ id: 'c1', subject: 'IT', courseNumber: '7001', title: 'Networks', meetings: [{ days: ['MON', 'WED'], beginTime: '0900', endTime: '1000', room: 'Room 104' }] }],
+    }));
     const emitted = [];
     const notifier = new DeadlineNotifier(client, {
       statePath: path.join(tmp, 'notified.json'),
       notifyFn: (title, body) => emitted.push({ title, body }),
       todoStore,
       desktopMode: true,
-      getCampusSnapshot: () => ({
-        schedule: [
-          { crn: '41001', course_code: 'IT7001', days: ['Mon', 'Wed'], start_time: '09:00 AM', room: 'Room 104' },
-        ],
-      }),
+      getCampusSnapshot: campus.readAlertSnapshot,
     });
 
     // Local alerts: Exam task + Class in 10m fire once
@@ -292,6 +295,7 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
     assert.equal(categoriesFired.has('tasks'), true);
     assert.equal(categoriesFired.has('classes'), true);
     assert.equal(emitted.length, 2);
+    assert.ok(emitted.some((e) => e.body === 'IT 7001 at 09:00 · Room 104'), JSON.stringify(emitted));
 
     // Repeat call deduplicates both
     const repeatLocal = notifier.checkLocalAlerts(true, now);

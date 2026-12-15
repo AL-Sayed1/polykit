@@ -8,7 +8,8 @@
 //   • main  — a Node module run in the main process: `activate(api)` / optional `deactivate()`
 //   • renderer.scripts / renderer.styles — loaded into the app page after boot, served from
 //     polykit-addon://<id>/<path> (see addonProtocol below and src/renderer/core/addons.js)
-//   • mcp   — a module that adds tools to PolyKit's MCP server: `register({ server, z, ctx, addon })`
+//   • mcp   — a module that adds tools to PolyKit's MCP server: `register({ server, z, addon, data, … })`
+//     (the full list is in scripts/addon-skill/apiCatalog.js)
 // Addons run with the same rights as PolyKit itself, so the Settings page tells the user to install
 // only addons they trust. Set POLYKIT_ADDONS=off to start without loading any addon.
 const fs = require('fs');
@@ -22,6 +23,7 @@ const { registerFirstQuestionParser } = require('../services/moodle/questionPars
 const shortcutRegistry = require('../shared/shortcuts');
 const { createDataProviders, NOT_PROVIDABLE } = require('../services/moodle/dataProviders');
 const { createTodoStore } = require('../services/todoStore');
+const { normalizeClassSchedule } = require('../shared/classSchedule');
 
 const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', 'priority', 'cardCount', 'dueCount', 'newCount', 'learningCount', 'masteredCount', 'typeCounts', 'createdAt', 'updatedAt'];
 const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
@@ -472,10 +474,24 @@ function createAddonHost({
       },
       /** Timetable and campus data shared with Today, Calendar and the notifier. */
       campusData: {
-        read: () => campusData?.readSnapshot?.() || null,
+        /** A copy of campus_data.json: changing it changes nothing in PolyKit (use update()). */
+        read: () => {
+          const snap = campusData?.readSnapshot?.();
+          return snap ? structuredClone(snap) : null;
+        },
         update(section, data) {
           const key = validateCampusSection(id, section);
           if (data === null || data === undefined) return api.campusData.clear(key);
+          if (key === 'schedule') {
+            // Replaces a manual timetable (until the user saves their own again), never another addon's.
+            const owner = campusData?.readSnapshot?.()?.scheduleSource;
+            if (owner && owner !== 'manual' && owner !== id) {
+              logLine('warn', id, `campusData.update("schedule"): the timetable belongs to "${owner}"`);
+              return false;
+            }
+            // Core reads only the shape in src/shared/classSchedule.js; keep extra fields in your own data.
+            data = normalizeClassSchedule(data, { source: id });
+          }
           // Only PolyKit writes snapshot metadata: an addon names one section, and it is recorded as that section's source.
           return Boolean(campusData?.updateSection?.(key, data, { [`${key}Source`]: id }));
         },
@@ -656,7 +672,30 @@ function createAddonHost({
     return running;
   }
 
+  // A failed start can leave an addon's activate() running. From rollback on, every api member it calls throws, so
+  // late code cannot register hooks or write data for an addon that is not running. Electron objects pass as they are.
+  function revocableApi(api, entry) {
+    const proxies = new WeakMap();
+    const guard = (value, owner) => {
+      if (typeof value === 'function') {
+        return function revocableMember(...args) {
+          if (entry.revoked) throw new Error(`Addon "${entry.manifest.id}" is not running`);
+          return value.apply(owner === undefined ? this : owner, args);
+        };
+      }
+      if (!value || typeof value !== 'object') return value;
+      if (!proxies.has(value)) {
+        proxies.set(value, new Proxy(value, {
+          get: (target, prop) => (target === api && prop === 'electron' ? target[prop] : guard(target[prop], target)),
+        }));
+      }
+      return proxies.get(value);
+    };
+    return guard(api);
+  }
+
   function rollbackEntry(entry) {
+    entry.revoked = true;
     entry.handlers.clear();
     for (const off of (entry.cleanups || []).splice(0)) {
       try { off(); } catch { /* best-effort rollback */ }
@@ -671,7 +710,7 @@ function createAddonHost({
         const file = path.join(entry.dir, ...entry.manifest.main.split('/'));
         const mod = require(file);
         entry.module = mod;
-        entry.api = createApi(entry);
+        entry.api = revocableApi(createApi(entry), entry);
         if (typeof mod.activate === 'function') {
           await Promise.race([
             Promise.resolve(mod.activate(entry.api)),

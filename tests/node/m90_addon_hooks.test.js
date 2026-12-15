@@ -778,3 +778,145 @@ test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.par
   assert.equal(require(path.join(mDir, 'mcp.js')).getParsed(), 'Hello');
   fs.rmSync(tmpMcp, { recursive: true, force: true });
 });
+
+test('campusData: addon timetables are saved in the core shape, never over another addon, and read() is a copy', async () => {
+  const { createCampusData } = require('../../src/main/campusData');
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-campus-shape-'));
+  const store = { getUserDataDir: () => dataDir, loadConfig: () => ({ addons: {} }), saveConfig() {} };
+  const campusData = createCampusData({ store });
+  campusData.updateSection('schedule', { courses: [{ id: 'm1', subject: 'CS', courseNumber: '101', title: 'Mine', meetings: [] }] }, { scheduleSource: 'manual' });
+  for (const id of ['uni-a', 'uni-b']) {
+    const dir = path.join(dataDir, 'addons', id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id, name: id, version: '1.0.0', main: 'main.js' }));
+    fs.writeFileSync(path.join(dir, 'main.js'), `
+      exports.activate = (api) => {
+        api.ipc.handle('sync', () => api.campusData.update('schedule', {
+          term: 'T1',
+          courses: [{ id: '${id}-1', subject: 'IT', courseNumber: '6011', title: 'From ${id}', instructor: 'Dr A', portalOnly: 'x',
+            meetings: [{ days: ['SUN'], beginTime: '0900', endTime: '1000', room: 'R1', portalOnly: 'y' }] }],
+        }));
+        api.ipc.handle('mutate', () => { api.campusData.read().schedule.courses[0].title = 'changed'; return true; });
+      };
+    `);
+  }
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  host.loadAll();
+  await host.activateAll();
+  try {
+    assert.equal(await host.invoke('uni-a', 'sync', []), true, 'an addon replaces a manual timetable');
+    const snap = campusData.readSnapshot();
+    assert.equal(snap.scheduleSource, 'uni-a');
+    assert.equal(snap.schedule.source, 'uni-a');
+    assert.deepEqual(Object.keys(snap.schedule.courses[0]).sort(), ['courseNumber', 'id', 'instructor', 'meetings', 'subject', 'title']);
+    assert.deepEqual(Object.keys(snap.schedule.courses[0].meetings[0]).sort(), ['beginTime', 'building', 'days', 'endTime', 'locationLabel', 'room']);
+    assert.equal(await host.invoke('uni-b', 'sync', []), false, "another addon's timetable is left alone");
+    assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'From uni-a');
+    assert.equal(await host.invoke('uni-a', 'mutate', []), true);
+    assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'From uni-a', 'changing read() changes nothing in PolyKit');
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('a failed start revokes the api: code still running after rollback cannot register hooks or write data', async () => {
+  const { createCampusData } = require('../../src/main/campusData');
+  const { createAddonHost } = require('../../src/main/addonHost');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-revoke-'));
+  const store = { getUserDataDir: () => dataDir, loadConfig: () => ({ addons: {} }), saveConfig() {} };
+  const campusData = createCampusData({ store });
+  const dir = path.join(dataDir, 'addons', 'late');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'late', name: 'Late', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(dir, 'main.js'), `
+    exports.activate = (api) => {
+      exports.lateDone = new Promise((resolve) => setTimeout(() => {
+        const errors = [];
+        try { api.ipc.handle('late', () => true); } catch (err) { errors.push(err.message); }
+        try { api.campusData.update('late:data', { x: 1 }); } catch (err) { errors.push(err.message); }
+        resolve(errors);
+      }, 20));
+      throw new Error('boom');
+    };
+  `);
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  host.loadAll();
+  await host.activateAll();
+  try {
+    assert.equal(host.list().find((e) => e.id === 'late').status, 'error');
+    const errors = await require(path.join(dir, 'main.js')).lateDone;
+    assert.equal(errors.length, 2, JSON.stringify(errors));
+    assert.ok(errors.every((m) => /not running/.test(m)));
+    assert.equal(campusData.readSnapshot()?.['late:data'], undefined);
+  } finally {
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test('campus_data.json: a damaged file is kept as a backup before a new one is written', () => {
+  const { createCampusData } = require('../../src/main/campusData');
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-campus-bad-'));
+  const file = path.join(dataDir, 'campus_data.json');
+  fs.writeFileSync(file, '{ not json');
+  const campusData = createCampusData({ store: { getUserDataDir: () => dataDir } });
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(campusData.updateSection('demo:x', { a: 1 }), true);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(fs.readFileSync(`${file}.bak`, 'utf8'), '{ not json');
+  assert.deepEqual(campusData.readSnapshot()['demo:x'], { a: 1 });
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});
+
+test('renderer api: schedule.set keeps the core shape and owner, kip.addLines stays inside the message banks', async () => {
+  const vm = require('vm');
+  const { createDocument } = require(path.join(ROOT, 'ai-skill/skills/polykit-addon/scripts/lib/dom.js'));
+  const doc = createDocument();
+  doc.body.innerHTML = '<div id="addon-views-slot"></div><div id="addon-nav-slot"></div>';
+  const win = {
+    document: doc,
+    console: { log() {}, warn() {}, error() {}, info() {} },
+    setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON,
+    PolyKitKipData: { MESSAGE_BANK: { mug: ['Hi.'], exam: { near: [] } } },
+    PolyKitAddonSlots: { removeByAddon() {} },
+    PolyKitHelpDocs: { removeByAddon() {} },
+    PolyKitThemes: { dropMissing() {} },
+    polykit: { addons: { rendererList: async () => ({ success: true, addons: [{ id: 'uni', name: 'Uni', version: '1.0.0', scripts: [], styles: ['polykit-addon://uni/a.css'] }] }) } },
+  };
+  win.window = win;
+  vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/shared/classSchedule.js'), 'utf8'), win, { filename: 'classSchedule.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
+  const out = {};
+  win.PolyKitAddons.register('uni', (api) => {
+    const timetable = { courses: [{ id: 'u1', subject: 'IT', courseNumber: '6011', title: 'Sec', portalOnly: 'x', meetings: [] }] };
+    out.refused = api.schedule.set(timetable);
+    state.classScheduleSource = 'manual';
+    out.replaced = api.schedule.set(timetable);
+    out.course = { ...api.schedule.get().courses[0] };
+    out.owner = state.classScheduleSource;
+    for (const bank of ['__proto__.polluted', 'constructor.prototype.polluted', 'toString.x']) {
+      try { api.kip.addLines(bank, ['x']); out[bank] = 'added'; } catch (err) { out[bank] = err.message; }
+    }
+    api.kip.addLines('exam.near', ['Good luck.']);
+  });
+  const state = { classSchedule: { courses: [] }, classScheduleSource: 'other-addon' };
+  const entries = await win.PolyKitAddons.load({
+    api: { toast() {}, switchView() {}, renderDashboard() {}, TODAY_WIDGETS: { registerWidget() {}, mount() {}, unregisterWidget() {} } },
+    state,
+    views: { registerView() {}, unregisterView() {}, has: () => false },
+    features: {},
+  });
+  assert.equal(entries.find((e) => e.id === 'uni')?.status, 'active');
+  assert.equal(out.refused, false, "another addon's timetable is left alone");
+  assert.equal(out.replaced, true, 'a manual timetable is replaced');
+  assert.equal(out.owner, 'uni');
+  assert.deepEqual(Object.keys(out.course).sort(), ['courseNumber', 'id', 'instructor', 'meetings', 'subject', 'title']);
+  for (const bank of ['__proto__.polluted', 'constructor.prototype.polluted', 'toString.x']) assert.match(out[bank], /no message bank/, bank);
+  assert.equal(({}).polluted, undefined);
+  assert.deepEqual([...win.PolyKitKipData.MESSAGE_BANK.exam.near], ['Good luck.']);
+});

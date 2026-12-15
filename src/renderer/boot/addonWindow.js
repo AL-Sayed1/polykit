@@ -31,7 +31,7 @@
     if (parts.some((p) => p === '__proto__' || p === 'constructor' || p === 'prototype')) throw new Error(`Kip has no "${path}"`);
     let node = rootObj;
     for (const part of parts.slice(0, -1)) {
-      if (!node || typeof node !== 'object' || !(part in node)) throw new Error(`Kip has no "${path}"`);
+      if (!node || typeof node !== 'object' || !Object.prototype.hasOwnProperty.call(node, part)) throw new Error(`Kip has no "${path}"`);
       node = node[part];
     }
     return [node, parts[parts.length - 1]];

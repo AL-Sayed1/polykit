@@ -634,7 +634,7 @@
           "blocks": [
             [
               "p",
-              "The file named by `main` is a CommonJS module. PolyKit calls `activate(api)` once at start-up, before the window opens, and waits for it. `deactivate()` is called when PolyKit quits. If `activate` throws, the addon is marked **Could not start** and its app scripts are not loaded."
+              "The file named by `main` is a CommonJS module. PolyKit calls `activate(api)` once at start-up, before the window opens, and waits for it. `deactivate()` is called when PolyKit quits. If `activate` throws or takes longer than 8 seconds, the addon is marked **Could not start**, what it registered is undone, its app scripts are not loaded, and any `api` call its code still makes throws."
             ],
             [
               "code",
@@ -716,11 +716,11 @@
                 ],
                 [
                   "`api.campusData.read()`",
-                  "The shared campus snapshot: `schedule` and any sections addons save."
+                  "A copy of the shared campus snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`."
                 ],
                 [
                   "`api.campusData.update(section, data)`",
-                  "Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it."
+                  "Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. Returns `false` when `schedule` belongs to another addon."
                 ],
                 [
                   "`api.campusData.clear(section)`",
@@ -797,7 +797,7 @@
                 [
                   "`schedule`",
                   "Today timetable, Calendar, class alerts, menu bar, AI tool",
-                  "The class timetable. See [[addon-mcp|data shapes]]."
+                  "The class timetable, saved in the shape in [[addon-mcp|data shapes]]. Other fields are dropped, so keep your own extra data (emails, credits, grades) in your own section or `api.data`."
                 ],
                 [
                   "`<your-id>:<name>`",
@@ -813,7 +813,7 @@
             ],
             [
               "p",
-              "`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). `clear('schedule')` only succeeds when your addon owns `schedule`, leaving a manual timetable untouched. If the user saves their own timetable in Settings, it replaces yours until your next sync."
+              "`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It replaces a manual timetable but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, leaving a manual timetable untouched. If the user saves their own timetable in Settings, it replaces yours until your next sync."
             ],
             [
               "tip",
@@ -1123,7 +1123,7 @@
             ],
             [
               "p",
-              "`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows. Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults."
+              "`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `campus_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults."
             ]
           ]
         }
@@ -1385,7 +1385,7 @@
             ],
             [
               "p",
-              "Courses with no meetings show as unscheduled. Your sections may carry extra fields; PolyKit ignores what it does not know. The weekend days come from the user's setting, and your app scripts can suggest a campus default with `PolyKitClassSchedule.setDefaultWeekend(['FRI', 'SAT'])`, which only applies until the user picks their own. The first day of the week works the same way: read it with `PolyKitClassSchedule.getWeekStart()` ('SUN', 'MON' or 'SAT'), lay out a week with `orderedDays()` or `startOfWeek(date)`, and suggest a campus default with `setDefaultWeekStart('SUN')`. PolyKit fires a `polykit:weekstart` event on `window` when it changes."
+              "Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting, and your app scripts can suggest a campus default with `PolyKitClassSchedule.setDefaultWeekend(['FRI', 'SAT'])`, which only applies until the user picks their own. The first day of the week works the same way: read it with `PolyKitClassSchedule.getWeekStart()` ('SUN', 'MON' or 'SAT'), lay out a week with `orderedDays()` or `startOfWeek(date)`, and suggest a campus default with `setDefaultWeekStart('SUN')`. PolyKit fires a `polykit:weekstart` event on `window` when it changes."
             ]
           ]
         },

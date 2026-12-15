@@ -216,7 +216,7 @@ class DeadlineNotifier {
 
     const campus = this.getCampusSnapshot ? this.getCampusSnapshot() : null;
 
-    // 2. Upcoming Classes (class timetable in campus_data.json)
+    // 2. Upcoming Classes: campusData.readAlertSnapshot() rows { id, course_code, title, days, start_time 'HH:MM', room }
     if (cats.classes && campus && Array.isArray(campus.schedule)) {
       const leadMin = Math.max(5, Math.min(60, Number(cfg.class_lead_minutes || 15)));
       const dayNames = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -228,19 +228,19 @@ class DeadlineNotifier {
         if (!cls) continue;
         const clsDays = Array.isArray(cls.days) ? cls.days.map((d) => String(d).toLowerCase().slice(0, 3)) : [];
         if (!clsDays.includes(todayKey)) continue;
-        const startMin = parseHhMmToMinutes(cls.start_time || cls.startTime);
+        const startMin = parseHhMmToMinutes(cls.start_time);
         if (startMin === null) continue;
         const diffMin = startMin - nowMinutes;
         if (diffMin <= 0 || diffMin > leadMin) continue;
 
-        const classId = cls.id || cls.crn || cls.course_code || cls.course || cls.title || 'cls';
+        const classId = cls.id || cls.course_code || cls.title || 'cls';
         const key = `class:${todayIso}:${classId}:${startMin}`;
-        const courseName = cls.course_code || cls.course || cls.title || 'Class';
-        const room = cls.room || cls.location || '';
+        const courseName = cls.course_code || cls.title || 'Class';
+        const room = cls.room || '';
         this._emitNotification(
           key,
           `PolyKit — Class in ${Math.round(diffMin)} min`,
-          `${courseName} at ${cls.start_time || cls.startTime}${room ? ` · ${room}` : ''}`,
+          `${courseName} at ${cls.start_time}${room ? ` · ${room}` : ''}`,
           nowSec,
           sendNotification,
           triggered,
