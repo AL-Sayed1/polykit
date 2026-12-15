@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 // Builds the PolyKit website (this gh-pages branch) from a PolyKit checkout.
 //
 //   cd tools && npm install && POLYKIT_SRC=/path/to/polykit node build.mjs
@@ -317,8 +318,14 @@ function guideMarkup(page) {
 
 const groupTitle = (id) => Docs.GROUPS.find((g) => g.id === id)?.title || '';
 
+const HIDDEN_HINT = /very old game/i;
+/** The app's hidden word, checked by its hash so the word itself is not written here. */
+const HIDDEN_WORD = '6c58bc00fea09c8d7fdb97c7b58741ad37bd7ba8e5c76d35076e3b57071b172b';
+const hasHiddenWord = (text) => (String(text).toLowerCase().match(/[a-z]+/g) || []).some((w) => crypto.createHash('sha256').update(w).digest('hex') === HIDDEN_WORD);
 function webBlocks(page, sec) {
   return sec.blocks.flatMap((b, i) => {
+    // A hint at the app's hidden menu stays in the app: the public site never mentions it.
+    if (HIDDEN_HINT.test(JSON.stringify(b))) return [];
     const over = WEB_TEXT[`${page.id}/${sec.id}#${i}`];
     if (over === undefined) return [[b, i]];
     if (b[0] === 'p') return [[['p', over], i]];
@@ -580,7 +587,7 @@ for (const page of pages) {
     canonical: page.id === HOME ? 'docs/' : `docs/${page.id}.html`,
     scripts: '\n  <script src="../assets/app/demos.js" defer></script>\n  <script src="../assets/docs.js" defer></script>',
   });
-  if (/iddqd/i.test(html)) throw new Error(`${page.id}: has a word it must not`);
+  if (hasHiddenWord(html)) throw new Error(`${page.id}: has a word it must not`);
   write(path.join(ROOT, file), html);
 }
 
@@ -679,7 +686,7 @@ const PAGES = [
 ];
 for (const p of PAGES) {
   const html = layout({ ...p, body: fill(read(path.join(TOOLS, 'content', p.src))) });
-  if (/iddqd/i.test(html) || /\{\{[A-Z_]+/.test(html)) throw new Error(`${p.out}: a placeholder or a word it must not have`);
+  if (hasHiddenWord(html) || /\{\{[A-Z_]+/.test(html)) throw new Error(`${p.out}: a placeholder or a word it must not have`);
   write(path.join(ROOT, p.out), html);
 }
 
