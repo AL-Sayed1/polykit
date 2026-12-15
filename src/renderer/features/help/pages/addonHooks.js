@@ -92,6 +92,53 @@
           ]
         },
         {
+          "id": "together",
+          "title": "How addons fit together",
+          "blocks": [
+            [
+              "p",
+              "Anyone can write an addon, and a person may run several at once. These rules keep them from getting in each other's way, without any addon needing to know the others exist."
+            ],
+            [
+              "table",
+              [
+                "Question",
+                "How PolyKit answers it"
+              ],
+              [
+                [
+                  "Can an addon change PolyKit?",
+                  "It adds: pages, cards, buttons, settings, tools. The person arranges and hides what they see. Where PolyKit offers a choice, such as a theme or a sign-in method, an addon adds an option and the person picks it. An addon never hides or rewrites something it did not add."
+                ],
+                [
+                  "Two addons want the same thing",
+                  "The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, ways of fetching Moodle data and question parsers."
+                ],
+                [
+                  "The class timetable",
+                  "There is one. The person types it in Settings, or one addon fills it in with `api.campusData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed."
+                ],
+                [
+                  "Sign-in",
+                  "Every login method shows in the sign-in window. Methods marked `default` come first, in the order the addons loaded, so with two defaults the window opens on the first."
+                ],
+                [
+                  "Private data",
+                  "`api.settings`, `api.secrets`, `api.dataDir`, `api.storage` and your AI tools' `data` are yours alone, and all of it goes when your addon is removed."
+                ],
+                [
+                  "Shared data",
+                  "Your `<your id>:<name>` sections in `campus_data.json` can be read by every addon and AI tool, and written only by you. Read another addon's section if it helps, but work without it: it may not be installed."
+                ],
+                [
+                  "Depending on another addon",
+                  "Addons stand alone: there are no dependencies between them, and one addon cannot call another's handlers or AI tools. Everything you need comes from PolyKit's own api."
+                ]
+              ]
+            ]
+          ]
+        },
+        {
           "id": "shortcuts",
           "title": "Shortcuts",
           "blocks": [

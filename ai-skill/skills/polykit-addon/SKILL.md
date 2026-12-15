@@ -89,15 +89,17 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | A Study Hub question type | `api.study.registerQuestionType` (app), `api.study.registerMoodleParser` (main) | api-app.md, api-main.md |
 | Different Moodle data (older portal, scraping, cache) | `api.moodle.provide` (main) | guide/addon-moodle-data.md |
 | Any Moodle web service call, file upload or download | `api.moodle.call`, `api.moodle.upload`, `api.moodle.download` (main) | moodle-client.md |
-| The shared timetable | `api.campusData.update('schedule', …)` (main), `api.schedule.get/set` (app) | guide/addon-mcp.md |
+| The shared timetable | `api.campusData.update('schedule', …)` (main), `api.schedule.get/set` (app) | guide/addon-mcp.md, guide/addon-fit.md#together |
 | Refresh with PolyKit's sync | `api.sync.register` (app) | api-app.md |
-| Tools for AI assistants | `registerTool` (mcp) | api-mcp.md, guide/addon-mcp.md |
+| Tools for AI assistants | `registerTool` (mcp), and `opts.polykit.call(name, args)` to use PolyKit's own tools (create notes, decks, Today cards, …) | api-mcp.md, guide/addon-mcp.md |
+| A page's own saved lists and choices | `api.storage` (app, window); removed with the addon | api-app.md |
 | Passwords or tokens | `api.secrets` (main, encrypted) | api-main.md |
 | Desktop notifications, tray or app menu items | `api.notify`, `api.menu.add` (main) | api-main.md |
 | Kip's lines and names | `api.kip` (window scripts) | api-window.md |
 
 ## Facts that cause most bugs
 
+- **Addons stand alone.** Add, never hide or rewrite what PolyKit or another addon shows; the first addon to claim a key, id or data kind keeps it; read other addons' shared sections only as a bonus; no dependencies (guide/addon-fit.md#together).
 - **Only listed members exist.** Every member is in references/api-*.md; `api` objects are frozen. Check reports unknown members with the closest real one.
 - **The window has no network.** App and window scripts cannot `fetch`, `XMLHttpRequest` or `WebSocket` anything. Do network work in the main module and `api.invoke` it.
 - **No inline code in HTML.** `<script>` tags and `onclick="…"` attributes in HTML you insert never run. Attach listeners in code.
