@@ -174,8 +174,8 @@ api.moodleHub.show(&#39;files&#39;);  // opens Moodle Hub on your tab</code></pr
 api.widgets.registerScope({
   name: &#39;exams&#39;, label: &#39;Upcoming Exams&#39;, read: () =&gt; myExams,
 });</code></pre></figure><p>Smaller places on Today are yours too. A figure in the <strong>Stat Cards</strong> row shows next to PolyKit&#39;s own, or takes the place of one (<code>classes</code>, <code>due-48h</code> or <code>due-week</code>). A button on <strong>Up Next</strong> shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.addStat({
-  id: &#39;credits&#39;, label: &#39;Classes / Credits&#39;, replaces: &#39;classes&#39;,
-  value: ({ schedule }) =&gt; schedule ? `${schedule.courses.length} / ${schedule.totalCredit}cr` : &#39;&#39;,
+  id: &#39;labs&#39;, label: &#39;Labs this week&#39;, replaces: &#39;classes&#39;,
+  value: ({ schedule }) =&gt; schedule ? String(schedule.courses.filter((c) =&gt; /lab/i.test(c.title)).length) : &#39;&#39;,
 });
 api.widgets.addStat({ id: &#39;gpa&#39;, label: &#39;GPA&#39;, value: () =&gt; myGpa?.toFixed(2) });  // nothing shows a dash
 

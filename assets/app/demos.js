@@ -211,8 +211,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       globalCapable: true,
       globalDescription: 'Creates a task from any app.',
     }),
-    action('general.sync', 'general', 'Sync all portals', 'Refresh Moodle and addon data.', 'Mod+Shift+S'),
-    action('general.refresh', 'general', 'Refresh portals', '', { win: '', mac: 'Mod+R' }),
+    action('general.sync', 'general', 'Sync all', 'Refresh Moodle and addon data.', 'Mod+Shift+S'),
+    action('general.refresh', 'general', 'Refresh', '', { win: '', mac: 'Mod+R' }),
     action('general.theme', 'general', 'Toggle light or dark theme', '', 'Mod+Shift+L'),
     action('kip.toggle', 'kip', 'Pop Kip out or dock him', '', 'Mod+Shift+K', 'global'),
     action('kip.menu', 'kip', 'Open Kip’s round menu', 'Then press 1 to 9 to pick an item.', 'Mod+Alt+K', 'global'),
@@ -1571,7 +1571,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Clean queue, calm schedule, steady momentum. Enjoy the quiet.',
       'Nothing burning on the syllabus today. Try spinning the lo-fi dial.',
       'All caught up! Maybe pull a quick future preview or just relax.',
-      'Coast mode engaged. PolyKit is keeping an eye on your portals.',
+      'Coast mode engaged. PolyKit is keeping an eye on Moodle.',
       'Smooth sailing this evening. Click around the desk props if bored.',
       'Dashboard green across the board. You earned an easy break.',
       'Zero fires on Moodle today. Rare campus unicorn moment.',
@@ -2364,7 +2364,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALL CLEAR</text>
       `;
     }
-    if (face === 'addon_milestone' || face === 'addon_honor') {
+    if (face === 'addon_milestone') {
       return `
         <polygon points="157,80 176,86 157,92 138,86" fill="#58B2BA" />
         <path d="M131 105 Q139 98 147 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
@@ -8522,7 +8522,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
             <div class="pk-sdk-sec">General</div>
             <ul>
               ${row('task', 'New task', '', TASK)}
-              ${row('sync', 'Sync all portals', '', keyOf('general.sync', 'Mod+Shift+S'))}
+              ${row('sync', 'Sync all', '', keyOf('general.sync', 'Mod+Shift+S'))}
             </ul>
           </div>
           <div class="pk-sc-foot"><div class="pk-sc-foot-left"><span class="btn btn-sm">Reset All to Defaults</span><span class="btn btn-ghost btn-sm">Pause Global</span></div><span class="btn btn-primary btn-sm">Done</span></div>

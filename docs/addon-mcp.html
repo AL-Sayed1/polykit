@@ -130,7 +130,7 @@
       
       <section class="pk-doc-sec" id="mcp" data-sec="mcp">
         <h2>Adding AI tools</h2>
-        <p>The file named by <code>mcp</code> exports <code>register(opts)</code>. PolyKit calls it while its MCP server starts, both inside the app and when an AI app starts PolyKit&#39;s server on its own. It runs in neither your main module&#39;s process nor the window, so share data through <code>campus_data.json</code> or files in your data folder, not through variables.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>mcp.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>exports.register = ({ server, z, ctx, addon, registerTool, describeActions, annotations }) =&gt; {
+        <p>The file named by <code>mcp</code> exports <code>register(opts)</code>. PolyKit calls it while its MCP server starts, both inside the app and when an AI app starts PolyKit&#39;s server on its own. It runs in neither your main module&#39;s process nor the window, so share data through <code>campus_data.json</code> or files in your data folder, not through variables.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>mcp.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) =&gt; {
   const ACTIONS = {
     summary: { note: &#39;attendance per course with the absence percentage&#39; },
   };
@@ -141,30 +141,27 @@
     shape: {},                                // extra zod fields: { course: z.string().optional() }
     annotations: annotations.READ_ONLY_ANNOTATIONS,
     run: () =&gt; {
-      const snap = ctx.readCampusSnapshot() || {};
-      return snap.attendance || { error: &#39;Not synced yet. Open PolyKit and sync.&#39; };
+      const snap = campusData.read() || {};
+      return snap[&#39;myuni:attendance&#39;] || { error: &#39;Not synced yet. Open PolyKit and sync.&#39; };
     },
   });
-};</code></pre></figure><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Option</th><th>What it is</th></tr></thead><tbody><tr><td><code>server</code></td><td>The MCP server. <code>registerTool</code> is the easy way to add a tool to it.</td></tr><tr><td><code>z</code></td><td>The zod library, for input fields.</td></tr><tr><td><code>data</code></td><td><code>{ dir, readJson(file, fallback?) }</code>: reads JSON files from your addon&#39;s <code>api.dataDir</code> cleanly.</td></tr><tr><td><code>html</code></td><td><code>{ parse(html) }</code>: parses HTML with PolyKit&#39;s bundled cheerio, even in the stand-alone stdio MCP server.</td></tr><tr><td><code>tasks</code>, <code>study</code></td><td>Read-only helpers (<code>tasks.list()</code>, <code>study.decks()</code>, <code>study.deck(id)</code>).</td></tr><tr><td><code>ctx</code></td><td>Deprecated compatibility context (<code>readCampusSnapshot()</code>, the Moodle client, the data folder); prefer <code>data</code>, <code>html</code>, <code>tasks</code> and <code>study</code>.</td></tr><tr><td><code>addon</code></td><td><code>{ id, name }</code> of your addon.</td></tr><tr><td><code>annotations</code></td><td><code>READ_ONLY_ANNOTATIONS</code> and the other labels PolyKit&#39;s tools use.</td></tr></tbody></table></div><p>Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that throws while registering is skipped, and the rest of the server keeps working.</p>
+};</code></pre></figure><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Option</th><th>What it is</th></tr></thead><tbody><tr><td><code>server</code></td><td>The MCP server. <code>registerTool</code> is the easy way to add a tool to it.</td></tr><tr><td><code>z</code></td><td>The zod library, for input fields.</td></tr><tr><td><code>data</code></td><td><code>{ dir, readJson(file, fallback?) }</code>: reads JSON files from your addon&#39;s <code>api.dataDir</code> cleanly.</td></tr><tr><td><code>html</code></td><td><code>{ parse(html) }</code>: parses HTML with PolyKit&#39;s bundled cheerio, even in the stand-alone stdio MCP server.</td></tr><tr><td><code>tasks</code>, <code>study</code></td><td>Read-only helpers (<code>tasks.list()</code>, <code>study.decks()</code>, <code>study.deck(id)</code>).</td></tr><tr><td><code>campusData</code></td><td><code>campusData.read()</code>: a copy of the shared campus snapshot, with your sections under their full names (<code>snap[&#39;myuni:attendance&#39;]</code>). Read-only: save from your main module with <code>api.campusData.update</code>.</td></tr><tr><td><code>addon</code></td><td><code>{ id, name }</code> of your addon.</td></tr><tr><td><code>annotations</code></td><td><code>READ_ONLY_ANNOTATIONS</code> and the other labels PolyKit&#39;s tools use.</td></tr></tbody></table></div><p>Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that throws while registering is skipped, and the rest of the server keeps working.</p>
       </section>
       <section class="pk-doc-sec" id="shape" data-sec="shape">
         <h2>The timetable shape</h2>
         <p>Today, the Calendar, Kip, the class alerts, the menu bar and the <code>polykit_timetable</code> tool all read this one shape, whether the user typed it in or your addon saved it:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>schedule</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>{
   &quot;term&quot;: &quot;202620&quot;,
   &quot;termDescription&quot;: &quot;Spring 2026&quot;,
-  &quot;totalCredit&quot;: 15,                       // optional
   &quot;cachedAt&quot;: &quot;2026-02-01T08:00:00.000Z&quot;,
   &quot;courses&quot;: [{
-    &quot;crn&quot;: &quot;20412&quot;,                        // any stable id for the section
+    &quot;id&quot;: &quot;20412&quot;,                         // any stable id for the section
     &quot;subject&quot;: &quot;CS&quot;, &quot;courseNumber&quot;: &quot;2110&quot;,
     &quot;title&quot;: &quot;Data Structures&quot;,
     &quot;instructor&quot;: &quot;Dr. Lee&quot;,
-    &quot;instructors&quot;: [{ &quot;name&quot;: &quot;Dr. Lee&quot;, &quot;email&quot;: &quot;lee@myuni.edu&quot;, &quot;primary&quot;: true }],
     &quot;meetings&quot;: [{
       &quot;days&quot;: [&quot;SUN&quot;, &quot;TUE&quot;],              // SUN MON TUE WED THU FRI SAT
       &quot;beginTime&quot;: &quot;0900&quot;, &quot;endTime&quot;: &quot;1015&quot;,
-      &quot;building&quot;: &quot;B12&quot;, &quot;room&quot;: &quot;101&quot;, &quot;locationLabel&quot;: &quot;B12 101&quot;,
-      &quot;meetingType&quot;: &quot;Lecture&quot;
+      &quot;building&quot;: &quot;B12&quot;, &quot;room&quot;: &quot;101&quot;, &quot;locationLabel&quot;: &quot;B12 101&quot;
     }]
   }]
 }</code></pre></figure><p>Courses with no meetings show as unscheduled. Your sections may carry extra fields; PolyKit ignores what it does not know. The weekend days come from the user&#39;s setting, and your app scripts can suggest a campus default with <code>PolyKitClassSchedule.setDefaultWeekend([&#39;FRI&#39;, &#39;SAT&#39;])</code>, which only applies until the user picks their own. The first day of the week works the same way: read it with <code>PolyKitClassSchedule.getWeekStart()</code> (&#39;SUN&#39;, &#39;MON&#39; or &#39;SAT&#39;), lay out a week with <code>orderedDays()</code> or <code>startOfWeek(date)</code>, and suggest a campus default with <code>setDefaultWeekStart(&#39;SUN&#39;)</code>. PolyKit fires a <code>polykit:weekstart</code> event on <code>window</code> when it changes.</p>

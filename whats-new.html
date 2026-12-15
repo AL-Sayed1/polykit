@@ -60,11 +60,36 @@
     </div>
   </section>
   <div class="wrap news-list">
-      <article class="release is-latest" id="v3.0.2">
+      <article class="release is-latest" id="v3.0.3">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 3.0.3</h2>
+          <time datetime="2026-12-15T11:54:35Z">15 December 2026</time>
+          <span class="release-badge">Latest</span>
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.3">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">Works the same at every school, plus a bigger, safer toolkit for addon makers.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>For everyone</h3>
+              <ul><li>Nothing in PolyKit waits on an addon any more. Buttons and words that only made sense with a school&#39;s own addon are gone, and <strong>Refresh Timetable</strong> on Today shows only when an addon can sync your timetable.</li><li>An empty timetable now says <strong>No timetable yet</strong>.</li><li>Kip&#39;s lines and the Break Arcade no longer mention any one campus.</li><li>Removing an addon now asks in PolyKit&#39;s own sheet, and the addon&#39;s saved data and timetable sections are cleared when it goes. A timetable you typed in yourself stays.</li><li>If an addon fails while it starts, everything it had added is taken back out instead of being left half there.</li><li><strong>Restore Defaults</strong> for Appearance now goes back to the built-in theme too.</li><li>Custom Today widgets that read addon data show that data&#39;s proper name and ask before sharing it.</li><li>The Windows installer&#39;s tips no longer talk about features that need an addon.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>For addon makers</h3>
+              <p>The addon API grew in this release. Addons that use anything new should ask for <code>&quot;polykit&quot;: &quot;&gt;=3.0.3&quot;</code>. The skill and <code>pkaddon new</code> now do this for you, because the skill is stamped with the exact PolyKit version it was built from.</p>
+<p>New:</p>
+<ul><li><code>api.ui.confirm</code>, <code>api.kip.addSignal</code>, <code>api.schedule.decorateCourse</code>, <code>api.schedule.setDefaultWeek</code>, <code>api.account.setMeta</code>, <code>api.settings.onShow</code>, <code>api.widgets.registerScope</code>, <code>api.mcp.addToolCard</code> and <code>api.help.registerShowcase</code>.</li><li><code>api.store.legacyConfig(key)</code> and <code>api.store.clearLegacyConfig()</code> move settings an older build left in <code>config.json</code> into your addon, and clear them safely. Never write <code>config.json</code> yourself.</li><li><code>formerIds</code> on <code>api.widgets.register</code> lets a renamed Today card keep its place.</li><li>MCP modules get <code>opts.html.parse</code>, so they can read HTML when PolyKit&#39;s window isn&#39;t running.</li></ul>
+<p>Changed:</p>
+<ul><li><code>api.campusData</code> sections are now <code>&lt;addon id&gt;:&lt;name&gt;</code>. <code>schedule</code> stays shared, and only the addon that wrote the timetable can clear it.</li><li>Two addons can&#39;t both register a parser for the same Moodle question type: the second one gets a clear message in Settings → Addons.</li><li>Addons can no longer move the keys of built-in shortcuts (<code>shortcutDefaults</code> is gone). They can still add their own.</li><li><code>.pkaddon</code> files can be at most 20 MB.</li><li><code>api.app</code>, <code>api.state</code>, <code>api.polykit</code>, <code>api.$</code> and MCP <code>opts.ctx</code> still work but are deprecated. <code>pkaddon check</code> warns about them (<code>PK028</code>).</li></ul>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v3.0.2">
         <aside class="release-meta">
           <h2 class="release-version"><span>PolyKit</span> 3.0.2</h2>
           <time datetime="2026-12-14T16:37:27Z">14 December 2026</time>
-          <span class="release-badge">Latest</span>
+          
           <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.2">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </aside>
         <div class="release-body">
