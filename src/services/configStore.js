@@ -731,8 +731,16 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
         next.pomodoro = normalizePomodoroConfig(mergedPomodoro, existingDisk.pomodoro);
       }
 
+      // Keys PolyKit does not use (left by an older build) stay in the file until an addon takes them over through
+      // api.store.legacyConfig and clearLegacyConfig. They are never returned, and a save never adds new ones.
+      const rawDisk = readRawJson(targetPath);
+      const foreign = {};
+      for (const k of Object.keys(rawDisk)) {
+        if (!CORE_CONFIG_KEYS.has(k) && !Object.prototype.hasOwnProperty.call(next, k)) foreign[k] = rawDisk[k];
+      }
+
       configCache.delete(targetPath);
-      writeConfigFile(targetPath, next);
+      writeConfigFile(targetPath, { ...next, ...foreign });
       configCache.delete(targetPath);
 
       return structuredClone(next);

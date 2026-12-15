@@ -537,6 +537,14 @@ test('api.store legacy config: addons read keys PolyKit does not own and clear t
   const store = createConfigStore({ configPath: cfgPath, dataDir });
   assert.deepEqual(store.foreignConfigKeys().sort(), ['oldtool', 'other']);
   assert.throws(() => store.readForeignConfig('moodle'), /not a legacy config key/);
+  // A settings save (before any addon is installed) keeps them for the addon that takes them over later.
+  const saved = store.saveConfig({ theme: 'dark', brandnew: true });
+  assert.equal('oldtool' in saved, false, 'a save never returns keys PolyKit does not use');
+  assert.equal('brandnew' in saved, false);
+  const onDisk = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
+  assert.deepEqual(onDisk.oldtool, { username: 'u1', password: 'plain' }, 'a save keeps keys an older build left');
+  assert.equal(onDisk.other, 1);
+  assert.equal('brandnew' in onDisk, false, 'a save never adds a key PolyKit does not use');
 
   const dir = path.join(dataDir, 'addons', 'myuni');
   fs.mkdirSync(dir, { recursive: true });
