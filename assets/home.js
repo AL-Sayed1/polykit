@@ -170,7 +170,7 @@
         if (bar) bar.style.width = '0';
       });
       const tab = tabs[current];
-      if (focus) tab.focus();
+      if (focus) tab.focus({ preventScroll: true });
       panel.setAttribute('aria-labelledby', tab.id);
       link.href = `docs/${tab.dataset.doc}.html`;
       link.firstChild.textContent = `Read about ${tab.dataset.name} `;
@@ -330,16 +330,18 @@
     };
     const pause = () => video.pause();
     const togglePlay = () => (video.paused || video.ended ? play() : pause());
-    const showUi = () => {
+    // The bar shows on a tap or a mouse move and hides again soon, so it never sits on Kip's captions for long.
+    const showUi = (ms = 2400) => {
+      if (typeof ms !== 'number') ms = 2400;
       film.classList.add('show-ui');
       film.classList.remove('is-idle');
       clearTimeout(idle);
       idle = setTimeout(() => {
-        if (!video.paused && !scrubbing && !film.contains(document.activeElement)) {
+        if (!video.paused && !scrubbing && !film.querySelector(':focus-visible')) {
           film.classList.remove('show-ui');
           film.classList.add('is-idle');
         }
-      }, 2400);
+      }, ms);
     };
     const draw = () => {
       const t = scrubbing ? Number(track.getAttribute('aria-valuenow')) : video.currentTime;
@@ -352,23 +354,26 @@
     };
 
     // Starting the film: the big button, or "Watch the trailer" up top.
-    big.addEventListener('click', (e) => { e.stopPropagation(); play(); showUi(); toggle.focus({ preventScroll: true }); });
+    big.addEventListener('click', (e) => { e.stopPropagation(); play(); if (e.detail === 0) toggle.focus({ preventScroll: true }); });
     $$('[data-watch]').forEach((a) => a.addEventListener('click', (e) => {
       e.preventDefault();
       film.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'center' });
       play();
-      showUi();
     }));
     film.addEventListener('click', (e) => {
       if (e.target.closest('[data-film-bar], [data-film-play]')) return;
-      if (!film.classList.contains('has-started')) play();
-      else togglePlay();
+      if (!film.classList.contains('has-started')) { play(); return; }
+      if (e.pointerType === 'touch' || matchMedia('(hover: none)').matches) {
+        // On a phone the first tap brings the bar back; a tap while it shows pauses.
+        if (!film.classList.contains('show-ui')) { showUi(1800); return; }
+      }
+      togglePlay();
       showUi();
     });
     film.addEventListener('dblclick', (e) => { if (!e.target.closest('[data-film-bar]')) goFull(); });
     toggle.addEventListener('click', () => { togglePlay(); showUi(); });
 
-    video.addEventListener('play', () => { film.classList.add('is-playing'); toggle.setAttribute('aria-label', 'Pause'); showUi(); });
+    video.addEventListener('play', () => { film.classList.add('is-playing'); toggle.setAttribute('aria-label', 'Pause'); film.classList.remove('show-ui'); clearTimeout(idle); });
     video.addEventListener('pause', () => { film.classList.remove('is-playing'); toggle.setAttribute('aria-label', 'Play'); film.classList.add('show-ui'); film.classList.remove('is-idle'); });
     video.addEventListener('ended', () => { film.classList.remove('has-started'); video.currentTime = 0; draw(); big.focus({ preventScroll: true }); });
     video.addEventListener('loadedmetadata', () => { if (isFinite(video.duration)) { dur = video.duration; track.setAttribute('aria-valuemax', String(Math.floor(dur))); } draw(); });
@@ -379,8 +384,8 @@
         if (b.length) buf.style.width = `${clamp(b.end(b.length - 1) / dur) * 100}%`;
       } catch { /* not ready */ }
     });
-    film.addEventListener('pointermove', showUi);
-    film.addEventListener('focusin', showUi);
+    film.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showUi(); });
+    film.addEventListener('focusin', () => { if (film.querySelector(':focus-visible')) showUi(); });
 
     // Sound.
     const setMuted = (m) => {

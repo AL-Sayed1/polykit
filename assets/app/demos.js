@@ -5845,10 +5845,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
               <div><span>ROUNDS TODAY</span><b class="pk-sd-p-rounds">0</b></div>
               <div><span>KIP XP TODAY</span><b class="pk-sd-p-xp">+0</b></div>
             </div>
-            <div class="pk-sd-p-banner">
-              <div><b>Break Reward Unlocked</b><span>Focus sprint complete! Kip queued a random CRT break mini-game for you.</span></div>
-              <span class="pk-sd-btn is-primary is-xs" data-sd="play">Play Break Game</span>
-            </div>
           </div>`)}
         <div class="pk-sd-a-back"></div>
         <div class="pk-sd-a-modal">
@@ -5912,8 +5908,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const tFill = $('.pk-sd-tpomo-fill');
     const tTime = $('.pk-sd-tpomo-time');
     const tGame = $('.pk-sd-tgame');
-    const banner = $('.pk-sd-p-banner');
-    const playBtn = banner.querySelector('[data-sd="play"]');
+    const banner = document.createElement('div');
+    const playBtn = host.querySelector('.pk-sd-p-play');
     const back = $('.pk-sd-a-back');
     const modal = $('.pk-sd-a-modal');
     const menu = $('.pk-sd-a-menu');
@@ -5936,7 +5932,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       if (spots) return spots;
       spots = {
         main: stagePos(mainBtn, world, { x: 160, y: 352 }),
-        play: stagePos(playBtn, world, { x: 640, y: 300 }),
+        play: (() => { const had = host.classList.contains('has-game'); host.classList.add('has-game'); const p = stagePos(playBtn, world, { x: 300, y: 420 }); host.classList.toggle('has-game', had); return p; })(),
         brew: stagePos(brewBtn, world, { x: 560, y: 380 }),
         dial: stagePos(dial, world, { x: 220, y: 200 }),
         tank: stagePos(tank, world, { x: 260, y: 290, w: TANK.w, h: TANK.h }),

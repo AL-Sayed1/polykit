@@ -67,7 +67,26 @@ function patchAssets(code, file) {
   return out;
 }
 
-const appSources = APP_JS.map((f) => ({ f, code: patchAssets(read(path.join(SRC, 'src', f)), f) }));
+/** Changes for the web: each is checked, so a change in the app's code fails the build instead of passing quietly. */
+const WEB_PATCHES = {
+  // The focus demo: the app has no "Break Reward Unlocked" banner, so the cursor opens the game from the card's own button.
+  'renderer/features/help/showcase/day.js': [
+    [/\n\s*<div class="pk-sd-p-banner">[\s\S]*?<\/span>\n\s*<\/div>/, ''],
+    ["const banner = $('.pk-sd-p-banner');", "const banner = document.createElement('div');"],
+    ["const playBtn = banner.querySelector('[data-sd=\"play\"]');", "const playBtn = host.querySelector('.pk-sd-p-play');"],
+    // That button only shows once the round is done, so it is measured with the class that shows it.
+    ["play: stagePos(playBtn, world, { x: 640, y: 300 }),", "play: (() => { const had = host.classList.contains('has-game'); host.classList.add('has-game'); const p = stagePos(playBtn, world, { x: 300, y: 420 }); host.classList.toggle('has-game', had); return p; })(),"],
+  ],
+};
+function webPatch(code, file) {
+  for (const [from, to] of WEB_PATCHES[file] || []) {
+    const next = code.replace(from, to);
+    if (next === code) throw new Error(`${file}: a web change no longer matches (${String(from).slice(0, 60)})`);
+    code = next;
+  }
+  return code;
+}
+const appSources = APP_JS.map((f) => ({ f, code: webPatch(patchAssets(read(path.join(SRC, 'src', f)), f), f) }));
 const bundle = [
   '/* PolyKit docs demos, built from the PolyKit app (GPL-3.0-only). Source: https://github.com/' + REPO + ' */',
   "var PK_ASSETS = (function () { try { return new URL('img', document.currentScript.src).href; } catch (e) { return 'assets/app/img'; } })();",
@@ -104,6 +123,7 @@ write(path.join(ROOT, 'assets/app/app.css'), `/* PolyKit's own stylesheets (GPL-
 copyDir(path.join(SRC, 'assets/fonts'), path.join(ROOT, 'assets/app/fonts'), (f) => f.endsWith('.woff2'));
 copyDir(path.join(SRC, 'assets/kip'), path.join(ROOT, 'assets/app/img/kip'));
 copyDir(path.join(SRC, 'assets/kip-pet'), path.join(ROOT, 'assets/app/img/kip-pet'));
+copyDir(path.join(SRC, 'assets/arcade/coffee'), path.join(ROOT, 'assets/app/img/arcade/coffee'));
 fs.copyFileSync(path.join(SRC, 'assets/logo.svg'), path.join(ROOT, 'assets/app/img/logo.svg'));
 // icon.png is copied by tools/images.sh in a smaller size (it is drawn at 40 px at most).
 
