@@ -1,0 +1,8 @@
+{
+  "name": "polykit-site-tools",
+  "private": true,
+  "type": "module",
+  "description": "Builds the PolyKit website from a PolyKit checkout. See ../README.md.",
+  "scripts": { "build": "node build.mjs" },
+  "devDependencies": { "jsdom": "^24.1.3" }
+}

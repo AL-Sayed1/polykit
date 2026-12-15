@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What&#39;s new in PolyKit</title>
+  <meta name="description" content="Every change in PolyKit 3.0.2 and the releases before it." />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#141210" />
+  <link rel="icon" href="assets/app/img/icon-96.png" />
+  <link rel="canonical" href="https://al-sayed1.github.io/polykit/whats-new.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="What&#39;s new in PolyKit" />
+  <meta property="og:description" content="Every change in PolyKit 3.0.2 and the releases before it." />
+  <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+  <link rel="preload" href="assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="assets/app/app.css" />
+  <link rel="stylesheet" href="assets/site.css" />
+</head>
+<body class="is-news">
+
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-nav" data-nav>
+    <div class="wrap nav-row">
+      <a class="brand" href="./" aria-label="PolyKit home"><img src="assets/app/img/icon-96.png" alt="" width="30" height="30" /><span>PolyKit</span></a>
+      <nav class="nav-links" aria-label="Main">
+        <div class="nav-item has-mega">
+          <button type="button" class="nav-link" aria-expanded="false" aria-controls="mega-features" data-mega>Features <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <div class="mega" id="mega-features">
+            <div class="mega-grid">
+          <div class="mega-col">
+            <div class="mega-title">Your day</div>
+            <a class="mega-link" href="docs/today-board.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span><strong>Today</strong><small>Your home screen</small></span></a><a class="mega-link" href="docs/kip.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="3"/><path d="M9 21h6M12 17v4"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/></svg></span><span><strong>Kip</strong><small>Your desk buddy</small></span></a><a class="mega-link" href="docs/pomodoro.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M9.5 2.5h5"/></svg></span><span><strong>Pomodoro</strong><small>Focus sessions</small></span></a><a class="mega-link" href="docs/tasks.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/></svg></span><span><strong>Tasks</strong><small>Everything you have to do</small></span></a><a class="mega-link" href="docs/calendar.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span><strong>Calendar</strong><small>Your month in one place</small></span></a>
+          </div>
+          <div class="mega-col">
+            <div class="mega-title">Study</div>
+            <a class="mega-link" href="docs/study-hub.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/></svg></span><span><strong>Study Hub</strong><small>Your study home</small></span></a><a class="mega-link" href="docs/daily-review.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5"/></svg></span><span><strong>Daily Review</strong><small>Spaced repetition</small></span></a><a class="mega-link" href="docs/notebook-cards.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="13" height="14" rx="2"/><path d="M8 3.5h10.5a2 2 0 012 2V17"/></svg></span><span><strong>Cards from notes</strong><small>Active recall</small></span></a><a class="mega-link" href="docs/practice-exam.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 14.5h6M9 18h3"/></svg></span><span><strong>Exam Mode</strong><small>Test yourself</small></span></a>
+          </div>
+          <div class="mega-col">
+            <div class="mega-title">Coursework</div>
+            <a class="mega-link" href="docs/moodle-courses.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.5c3 2 8 2 11 0v-4.5M21.5 9.5v5"/></svg></span><span><strong>Moodle courses</strong><small>Your courses</small></span></a><a class="mega-link" href="docs/offline-vault.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M12 17v-1.5M15.5 12H17M7 12h1.5"/></svg></span><span><strong>Offline files</strong><small>Every file, offline</small></span></a><a class="mega-link" href="docs/assignments.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4.5M7.5 9L12 4.5 16.5 9"/><path d="M4.5 15v3.5A2 2 0 006.5 20.5h11a2 2 0 002-2V15"/></svg></span><span><strong>Assignments</strong><small>Submit from PolyKit</small></span></a><a class="mega-link" href="docs/quizzes-grades.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg></span><span><strong>Quizzes and grades</strong><small>The rest of Moodle</small></span></a>
+          </div>
+          <div class="mega-col">
+            <div class="mega-title">Power tools</div>
+            <a class="mega-link" href="docs/spotlight.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></span><span><strong>Spotlight</strong><small>Jump anywhere</small></span></a><a class="mega-link" href="docs/keyboard-shortcuts.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/></svg></span><span><strong>Shortcuts</strong><small>Every key</small></span></a><a class="mega-link" href="docs/ai-mcp.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 15-6 18 0"/><path d="M3 17h18M7 13.5V17M12 12v5M17 13.5V17"/></svg></span><span><strong>AI and MCP</strong><small>Bring your own AI</small></span></a><a class="mega-link" href="docs/addons.html"><span class="mega-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg></span><span><strong>Addons</strong><small>Add features for your campus</small></span></a>
+          </div>
+              <a class="mega-feature" href="whats-new.html">
+                <span class="mega-feature-kicker">New in 3.0.2</span>
+                <strong>A rebuilt Settings page and backups of everything</strong>
+                <span class="mega-feature-more">See what's new <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+              </a>
+            </div>
+          </div>
+        </div>
+        <a class="nav-link" href="docs/">Docs</a>
+        <a class="nav-link" href="whats-new.html" aria-current="page">What's new</a>
+        <a class="nav-link" href="https://github.com/AL-Sayed1/polykit">GitHub</a>
+      </nav>
+      <div class="nav-end">
+        <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Switch to light theme" title="Switch theme"><svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg><svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg></button>
+        <a class="btn-pill btn-pill-primary nav-cta" href="#download">Download</a>
+        <button type="button" class="icon-btn menu-btn" data-menu aria-expanded="false" aria-controls="phone-menu" aria-label="Open the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+    </div>
+    <div class="phone-menu" id="phone-menu" hidden>
+      <div class="wrap">
+        <div class="phone-group"><div class="mega-title">Your day</div><a href="docs/today-board.html">Today</a><a href="docs/kip.html">Kip</a><a href="docs/pomodoro.html">Pomodoro</a><a href="docs/tasks.html">Tasks</a><a href="docs/calendar.html">Calendar</a></div><div class="phone-group"><div class="mega-title">Study</div><a href="docs/study-hub.html">Study Hub</a><a href="docs/daily-review.html">Daily Review</a><a href="docs/notebook-cards.html">Cards from notes</a><a href="docs/practice-exam.html">Exam Mode</a></div><div class="phone-group"><div class="mega-title">Coursework</div><a href="docs/moodle-courses.html">Moodle courses</a><a href="docs/offline-vault.html">Offline files</a><a href="docs/assignments.html">Assignments</a><a href="docs/quizzes-grades.html">Quizzes and grades</a></div><div class="phone-group"><div class="mega-title">Power tools</div><a href="docs/spotlight.html">Spotlight</a><a href="docs/keyboard-shortcuts.html">Shortcuts</a><a href="docs/ai-mcp.html">AI and MCP</a><a href="docs/addons.html">Addons</a></div>
+        <div class="phone-group"><div class="mega-title">PolyKit</div><a href="docs/">Docs</a><a href="whats-new.html">What's new</a><a href="https://github.com/AL-Sayed1/polykit">GitHub</a></div>
+      </div>
+    </div>
+  </header>
+<main id="main">
+  <section class="news-head">
+    <div class="wrap">
+      <h1 class="h-display">Every change, release by release</h1>
+      <p class="lead">PolyKit 3.0.2 is the latest version. Here is what each release brought, newest first.</p>
+      <div class="hero-actions">
+        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 3.0.2</a>
+        <a class="btn-pill" href="https://github.com/AL-Sayed1/polykit/releases/latest">Every release on GitHub</a>
+      </div>
+    </div>
+  </section>
+  <div class="wrap news-list">
+      <article class="release is-latest" id="v3.0.2">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 3.0.2</h2>
+          <time datetime="2026-12-14T16:37:27Z">14 December 2026</time>
+          <span class="release-badge">Latest</span>
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.2">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">A rebuilt Settings page, fuller menus, a chattier Kip, and backups of everything.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>Settings</h3>
+              <ul><li>One section at a time from a list on the left, with Accounts first. In a narrow window the list becomes a dropdown.</li><li>Changes save as you make them.</li><li>The search field has a magnifier, like the one in Help.</li><li>Search looks through every section, by what a setting says and by everyday words such as &quot;dark mode&quot; or &quot;startup&quot;.</li><li>New: <strong>Restore Defaults</strong> and <strong>Reset All Settings</strong>, a switch to turn an addon off without removing it, <strong>Open PolyKit To</strong>, <strong>Start Hidden at Login</strong>, and an <strong>About</strong> section.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Back up and move your data</h3>
+              <ul><li><strong>Export</strong> writes your settings, tasks, decks, review history, notebooks, Today, Kip and addons to one file. <strong>Import</strong> brings it back, and keeps what it replaces in a folder.</li><li>Sign-ins, calendar feed links and addon data are included only if you protect the file with a password.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Tasks</h3>
+              <ul><li>Select several with Ctrl-click on Windows and Linux or Command-click on macOS, Shift-click, or <strong>Select</strong>, then complete or delete them together.</li><li>Deleting always asks first, and so does completing several at once. Both can be undone.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Menus and tray</h3>
+              <ul><li>The macOS menu bar menu and the Windows tray menu show and do much more.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Today</h3>
+              <ul><li>On <strong>Up Next</strong>, one button beside the due assignment opens it, in place of Inspect Brief and Copy AI Prompt.</li><li>The countdown has a new look and says what it counts down to: <strong>Class starts in</strong> or <strong>Assignment due in</strong>.</li><li>Kip&#39;s line stays right under him on a tall card.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Kip</h3>
+              <ul><li>A calmer card, a clearer speech bubble, and over a hundred new lines.</li><li>His desktop speech bubble is no longer cut off at the edge of the screen.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Help</h3>
+              <ul><li>In a small window the page list is now a menu under a bar that says where you are, so the page you came to read is at the top.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Desktop Kip on macOS</h3>
+              <ul><li>Clicking Kip or opening his menu no longer jumps you to PolyKit when its window is on another desktop or in full screen. The same goes for his panel and the colour picker.</li><li>Kip stays put when you switch desktops instead of fading out.</li><li>You can drag him all the way to the top of the screen.</li><li>If macOS refuses the colour picker, PolyKit now opens the Screen Recording setting for you.</li><li>These should also stop the full-screen problems that came with him: apps not responding, or the menu bar and window buttons not appearing. Please report it if you still see them.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Fixes</h3>
+              <ul><li>On macOS, the window buttons no longer cover the page title in notebook Focus Mode.</li><li>Tasks are always saved to the data folder PolyKit is told to use.</li></ul>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v3.0.1">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 3.0.1</h2>
+          <time datetime="2026-12-14T14:37:32Z">14 December 2026</time>
+          
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.1">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">PolyKit files work on Windows, uninstalling removes everything, and Today shows only what works on its own.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>PolyKit files on Windows</h3>
+              <ul><li>Addons (<code>.pkaddon</code>), decks (<code>.polydeck</code>), notebooks (<code>.polynote</code>) and shared Today cards (<code>.pkwidget</code>) now show PolyKit&#39;s icons and names in Explorer, as they already did on macOS and Linux. In 3.0.0 they showed as blank pages.</li><li>Double-click one to open it in PolyKit, and PolyKit appears under <strong>Open with</strong> for these files.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Uninstall on Windows</h3>
+              <ul><li>Uninstalling now removes the whole PolyKit folder, including the uninstaller itself, along with its shortcuts, file types and its entry in Installed apps. Before, a couple of files could be left behind.</li><li>A new <strong>Also delete my PolyKit data</strong> box, off by default, also removes your settings, notes, decks and sign-in. Leave it unticked to keep them for a later install.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Today without the gaps</h3>
+              <ul><li>PolyKit no longer shows parts that only an addon can fill. The <strong>GPA / Alerts</strong> figure, credits next to your class count, the <strong>Attendance</strong> button on Up Next and the <strong>Attendance Warnings</strong> switch are gone from PolyKit itself. An addon that has that data adds them back.</li><li><strong>Stat Cards</strong> now waits on the widget shelf on new installs and after <strong>Reset layout</strong>. If it is already on your Today page, it stays there. Add it from <strong>Customize</strong> any time.</li><li>The timetable picture only shows credits when your timetable has them.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>For addon makers</h3>
+              <ul><li><code>api.widgets.addStat</code> adds a figure to Stat Cards, or takes the place of a built-in one.</li><li><code>api.widgets.addUpNextAction</code> adds a button under the next class on Up Next.</li><li><code>notifications</code> in addon.json gives each kind of alert its own switch in <strong>Settings → Notifications</strong>, and <code>api.notify(title, body, { category, once })</code> follows that switch and shows a once key a single time.</li><li>Today cards can pick their shelf group and picture (<code>category</code>, <code>preview</code>), and <code>autoAdd.shareWith</code> now takes the top of the host card wherever it sits.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Help &amp; Guide</h3>
+              <ul><li>The guides are shorter: tables and numbers that didn&#39;t help you use PolyKit are gone, and the how-tos, tips, demos and Kip&#39;s personality stay.</li><li>The exam demo now presses <strong>Finish &amp; Submit</strong>, and the deck merge demo now reaches the decks.</li></ul>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v3.0.0">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 3.0.0</h2>
+          <time datetime="2026-12-14T11:27:07Z">14 December 2026</time>
+          
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.0.0">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">PolyKit works with any Moodle site, and addons bring your campus features.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>Any Moodle site</h3>
+              <ul><li>When you sign in, enter your school&#39;s Moodle address. PolyKit works with any Moodle site that has the mobile app service turned on.</li><li>Settings shows which Moodle site you are signed in to, and you can switch sites there.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Your class timetable</h3>
+              <ul><li>Set up your classes once under <strong>Settings → Calendar → Class Timetable</strong>: course, days, times and room.</li><li>Your timetable shows on Today, the calendar, the tray or menu bar, and in Kip&#39;s reminders.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Addons</h3>
+              <ul><li>Pick a single <code>.pkaddon</code> file under <strong>Settings → Addons</strong>, then restart PolyKit to install it.</li><li>Addons can add pages, Today cards, Settings sections, Help pages, Spotlight results, links, AI tools and new ways to sign in, such as single sign-on.</li><li>Removing an addon also takes effect on the next restart. Start PolyKit with <code>POLYKIT_ADDONS=off</code> to skip every addon once.</li><li>Addons can also add question types, themes, keyboard shortcuts, Moodle Hub tabs, calendar layers, task buttons and Kip lines, and change how PolyKit gets Moodle data.</li><li>The developer guide is at the end of <strong>Help</strong>, under <strong>Build addons</strong>.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Build addons with AI</h3>
+              <ul><li>No coding needed: describe the addon you want to your AI assistant. <strong>Settings → Addons → Build your own</strong> shows how.</li><li><strong>Install for AI Tools</strong> adds PolyKit&#39;s addon skill to Claude Code, Codex, Antigravity, Copilot and Cursor. <strong>Copy Prompt</strong> works with any other AI.</li><li>The skill checks, tests and packs addons, and can load an addon folder into PolyKit as you edit it.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Today</h3>
+              <ul><li><strong>Share a card with classmates:</strong> in <strong>Customize</strong>, press <strong>Share</strong> on a Web page card or a card made by AI to save it as a <code>.pkwidget</code> file. Your classmate drops it on their Today page. Shared cards made by AI run nothing until they are allowed.</li><li><strong>Web page cards are clearer:</strong> paste any link. YouTube, Vimeo, Spotify and Google Docs links turn into players, and a site that does not allow other apps to show it says so instead of staying blank.</li><li><strong>Seamless mode</strong> lets a Web page card fill its space edge to edge, with a small button to open it in your browser.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>First day of the week</h3>
+              <ul><li>Pick Sunday, Monday or Saturday under <strong>Settings → Calendar → Class Timetable</strong>, or leave it on Automatic to follow your region. Calendar, Today and your timetable follow it.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Open PolyKit files with a double-click</h3>
+              <ul><li>Addons, decks, notebooks and shared Today cards have their own icons and names in Explorer, Finder and Linux file managers.</li><li>Double-click one to open it in PolyKit: decks, notebooks and cards are imported, and an addon asks before it installs. If PolyKit is already open, the file goes to that window.</li><li>Decks now save as <code>.polydeck</code>. Decks saved as <code>.polydeck.json</code> still import.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Tidier Settings</h3>
+              <ul><li><strong>Class Timetable</strong> is the first card under <strong>Settings → Calendar</strong>, with one line per class.</li><li>Lists that can grow, such as addons, calendar feeds, offline subjects and your timetable, open in their own window with a search box.</li><li>Calendar feed addresses are hidden. Each feed shows its name and site, and <strong>Copy Link</strong> copies the address when you need it.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>PDF export</h3>
+              <ul><li>Notes and decks you export as PDF end with a small &quot;Made with PolyKit&quot; line, so classmates you share them with can find the app. Turn it off with <strong>Credit PolyKit in PDFs</strong> in <strong>Settings → General</strong>.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Updates</h3>
+              <ul><li>PolyKit checks GitHub for new versions and offers to install them.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Changes</h3>
+              <ul><li>Campus-specific features that were built in, such as a student portal timetable and schedule planning, now come from addons.</li><li>Keyboard shortcuts for the pages: Today <code>1</code>, Tasks <code>2</code>, Calendar <code>3</code>, Moodle <code>4</code>, Study Hub <code>5</code>, AI Integration <code>6</code> (with <code>Ctrl</code> on Windows and Linux, <code>⌘</code> on macOS).</li><li>The Mac installer window explains how to open PolyKit the first time.</li></ul>
+            </section>
+          </div>
+        </div>
+      </article>
+  </div>
+</main>
+
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="./"><img src="assets/app/img/icon-96.png" alt="" width="30" height="30" /><span>PolyKit</span></a>
+        <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
+      </div>
+      <div class="footer-col"><div class="footer-title">Get PolyKit</div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.0.2/PolyKit-3.0.2-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+      <div class="footer-col"><div class="footer-title">Learn</div>
+        <a href="docs/">Docs</a><a href="docs/setup.html">Set up your accounts</a><a href="docs/addon-guide.html">Build an addon</a><a href="whats-new.html">What's new</a></div>
+      <div class="footer-col"><div class="footer-title">Project</div>
+        <a href="https://github.com/AL-Sayed1/polykit">Source code</a><a href="https://github.com/AL-Sayed1/polykit/issues">Report a problem</a><a href="docs/privacy.html">Privacy and safety</a><a href="docs/licenses.html">Licenses</a></div>
+    </div>
+    <div class="wrap footer-base">
+      <p>PolyKit is not made by or connected to Moodle. Moodle is a registered trademark of Moodle Pty Ltd.</p>
+      <p>Version 3.0.2</p>
+    </div>
+  </footer>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>

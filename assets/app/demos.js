@@ -1,0 +1,10015 @@
+/* PolyKit docs demos, built from the PolyKit app (GPL-3.0-only). Source: https://github.com/AL-Sayed1/polykit */
+var PK_ASSETS = (function () { try { return new URL('img', document.currentScript.src).href; } catch (e) { return 'assets/app/img'; } })();
+/* shared/platform.js */
+// Shared OS detection + shortcut/label formatting (UMD). UI text is OS-aware, never hedged
+// ("Ctrl/Cmd"). The renderer passes `window.polykit.platform` (from preload); Node callers pass process.platform.
+(function attachPolyKitPlatform(global) {
+  'use strict';
+
+  function currentPlatform() {
+    if (global && global.polykit && typeof global.polykit.platform === 'string') return global.polykit.platform;
+    if (typeof process !== 'undefined' && process && process.platform) return process.platform;
+    return 'win32';
+  }
+
+  function isMac(platform = currentPlatform()) {
+    return platform === 'darwin';
+  }
+
+  const MAC_GLYPHS = { Mod: '⌘', Ctrl: '⌃', Alt: '⌥', Shift: '⇧', Enter: '↩', Backspace: '⌫', Tab: '⇥', Escape: '⎋' };
+  const MAC_ORDER = ['Ctrl', 'Alt', 'Shift', 'Mod'];
+
+  // Formats an accelerator such as 'Mod+Shift+Z' for one platform: 'Ctrl+Shift+Z' on Windows, '⇧⌘Z' on macOS.
+  function formatShortcut(accel, platform = currentPlatform()) {
+    const parts = String(accel || '').split('+').filter(Boolean);
+    if (!isMac(platform)) {
+      return parts.map((p) => (p === 'Mod' ? 'Ctrl' : p)).join('+');
+    }
+    const mods = parts.filter((p) => MAC_ORDER.includes(p)).sort((a, b) => MAC_ORDER.indexOf(a) - MAC_ORDER.indexOf(b));
+    const keys = parts.filter((p) => !MAC_ORDER.includes(p));
+    return mods.map((m) => MAC_GLYPHS[m]).join('') + keys.map((k) => MAC_GLYPHS[k] || k).join('');
+  }
+
+  // True when the platform's primary modifier is held on a keyboard event (⌘ on macOS, Ctrl elsewhere).
+  function isModKey(ev, platform = currentPlatform()) {
+    return isMac(platform) ? Boolean(ev.metaKey) : Boolean(ev.ctrlKey);
+  }
+
+  function fileManagerName(platform = currentPlatform()) {
+    if (platform === 'darwin') return 'Finder';
+    if (platform === 'linux') return 'Files';
+    return 'File Explorer';
+  }
+
+  function revealInFolderLabel(platform = currentPlatform()) {
+    if (platform === 'darwin') return 'Reveal in Finder';
+    if (platform === 'linux') return 'Show in Files';
+    return 'Show in File Explorer';
+  }
+
+  function deleteKeyName(platform = currentPlatform()) {
+    return isMac(platform) ? 'Delete' : 'Backspace';
+  }
+
+  const api = { currentPlatform, isMac, formatShortcut, isModKey, fileManagerName, revealInFolderLabel, deleteKeyName };
+  global.PolyKitPlatform = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/views.js */
+// Single source of truth for PolyKit's top-level views (UMD: renderer <script> + main-process require()).
+// Order = sidebar/workspace order. The renderer view registry (core/viewRegistry.js), the
+// toolbar titles, the Ctrl/Cmd+1–6 + Alt+[ / ] workspace cycle, Spotlight view commands,
+// and the application-menu accelerators in src/main/topbar.js are all derived from / checked
+// against this list (tests/node/m18_renderer_foundation.test.js guards against drift).
+(function attachPolyKitViews(global) {
+  'use strict';
+
+  const VIEWS = Object.freeze([
+    {
+      id: 'dashboard',
+      title: 'Today',
+      accelerator: 'CmdOrCtrl+1',
+      workspaceTab: true,
+      spotlight: [{ label: 'Today (Dashboard)' }],
+    },
+    { id: 'tasks', title: 'Tasks', accelerator: 'CmdOrCtrl+2', workspaceTab: true, spotlight: [{ label: 'Tasks' }] },
+    { id: 'calendar', title: 'Calendar', accelerator: 'CmdOrCtrl+3', workspaceTab: true, spotlight: [{ label: 'Calendar' }] },
+    {
+      id: 'moodle',
+      title: 'Moodle Hub',
+      accelerator: 'CmdOrCtrl+4',
+      workspaceTab: true,
+      // Moodle lives outside #workspace-scroll (its own full-height container).
+      standalone: true,
+      spotlight: [
+        { label: 'Moodle Assignments', moodleTab: 'assignments' },
+        { label: 'Moodle Course Materials', moodleTab: 'courses' },
+        { label: 'Moodle Quizzes', moodleTab: 'quizzes' },
+        { label: 'Moodle Grades', moodleTab: 'grades' },
+      ],
+    },
+    {
+      id: 'study',
+      title: 'Study Hub',
+      accelerator: 'CmdOrCtrl+5',
+      workspaceTab: true,
+      spotlight: [{ label: 'Study Hub & Question Banks' }],
+    },
+    {
+      id: 'ide',
+      title: 'AI Integration & MCP',
+      accelerator: 'CmdOrCtrl+6',
+      workspaceTab: true,
+      spotlight: [{ label: 'AI Integration & MCP' }],
+    },
+    {
+      id: 'settings',
+      title: 'Settings',
+      accelerator: 'CmdOrCtrl+,',
+      workspaceTab: false,
+      spotlight: [{ label: 'Settings & Accounts' }],
+    },
+    {
+      id: 'help',
+      title: 'Help & Guide',
+      accelerator: 'CmdOrCtrl+/',
+      workspaceTab: false,
+      spotlight: [{ label: 'Help & Power Guide' }],
+    },
+  ].map((v) => Object.freeze(v)));
+
+  const api = {
+    VIEWS,
+    VIEW_IDS: Object.freeze(VIEWS.map((v) => v.id)),
+    WORKSPACE_TAB_ORDER: Object.freeze(VIEWS.filter((v) => v.workspaceTab).map((v) => v.id)),
+    getView(id) {
+      return VIEWS.find((v) => v.id === id) || null;
+    },
+  };
+
+  global.PolyKitViews = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/shortcuts.js */
+// The one registry of PolyKit's keyboard shortcuts (UMD, pure: renderer <script> + main require()).
+// An accelerator is 'Mod+Shift+K': Mod is Command on macOS and Ctrl elsewhere, Ctrl is the macOS Control key,
+// Super is the Windows/Super key. User overrides map an action id to an accelerator (or '' when unbound), and
+// '<id>:global' to true (follow in-app shortcut) or a custom global accelerator for global-capable actions.
+(function attachPolyKitShortcuts(global) {
+  'use strict';
+
+  const inNode = typeof module !== 'undefined' && module.exports;
+  const Platform = inNode ? require('./platform') : global.PolyKitPlatform;
+  const Views = inNode ? require('./views') : global.PolyKitViews;
+
+  const MODIFIERS = ['Mod', 'Ctrl', 'Alt', 'Shift', 'Super'];
+  const GLOBAL_SUFFIX = ':global';
+
+  const CORE_CATEGORIES = Object.freeze([
+    { id: 'navigation', label: 'Navigation' },
+    { id: 'study', label: 'Study Hub & Pomodoro' },
+    { id: 'notebooks', label: 'PolyNotebooks' },
+    { id: 'general', label: 'General' },
+    { id: 'kip', label: 'Desktop Kip' },
+  ]);
+
+  // Pre-2.1.3 separate global.* ids, migrated automatically on read into '<id>:global'.
+  const LEGACY_GLOBAL_IDS = Object.freeze({
+    'global.spotlight': 'nav.spotlight',
+    'global.quickNote': 'notebook.quickCapture',
+    'global.quickTask': 'general.newTask',
+    'global.pomodoro': 'study.pomodoro',
+  });
+
+  // scope: 'global' is always system-wide (Electron globalShortcut); 'app' works while PolyKit is focused
+  // (and may also opt into system-wide registration when globalCapable is true).
+  const action = (id, category, label, description, keys, opts = 'app') => {
+    const cfg = typeof opts === 'string' ? { scope: opts } : (opts || {});
+    return Object.freeze({
+      id,
+      category,
+      label,
+      description,
+      scope: cfg.scope || 'app',
+      globalCapable: Boolean(cfg.globalCapable),
+      globalDescription: cfg.globalDescription || '',
+      defaults: Object.freeze(typeof keys === 'string' ? { win: keys, mac: keys } : keys),
+    });
+  };
+
+  const viewAction = (v) => action(`view.${v.id}`, 'navigation', `Open ${v.title}`, '', v.accelerator.replace('CmdOrCtrl', 'Mod'));
+
+  const CORE_ACTIONS = Object.freeze([
+    action('nav.spotlight', 'navigation', 'Spotlight search', 'Search views, courses, tasks and files.', 'Mod+K', {
+      globalCapable: true,
+      globalDescription: 'Opens floating Spotlight without switching apps.',
+    }),
+    ...Views.VIEWS.map(viewAction),
+    action('nav.prevTab', 'navigation', 'Previous workspace tab', '', 'Mod+['),
+    action('nav.nextTab', 'navigation', 'Next workspace tab', '', 'Mod+]'),
+    action('nav.sidebar', 'navigation', 'Collapse or expand sidebar', '', 'Mod+\\'),
+    action('nav.zoomIn', 'navigation', 'Zoom in', '', 'Mod+='),
+    action('nav.zoomOut', 'navigation', 'Zoom out', '', 'Mod+-'),
+    action('nav.zoomReset', 'navigation', 'Reset zoom', '', 'Mod+0'),
+    action('study.dailyReview', 'study', 'Daily Review', 'Open the Study Hub review queue.', 'Mod+Shift+D'),
+    action('study.fullscreen', 'study', 'Study full screen or file search', 'Full screen while studying a deck, file search elsewhere.', 'Mod+Shift+F'),
+    action('study.pomodoro', 'study', 'Pomodoro timer', 'Show or hide the focus timer.', 'Mod+Shift+P', {
+      globalCapable: true,
+      globalDescription: 'Starts or pauses the timer without leaving your app.',
+    }),
+    action('notebook.quickCapture', 'notebooks', 'Capture to journal', 'Add a line to today’s journal.', 'Mod+Shift+J', {
+      globalCapable: true,
+      globalDescription: 'Adds a line to today’s journal from any app.',
+    }),
+    action('general.newTask', 'general', 'New task', '', 'Mod+Shift+N', {
+      globalCapable: true,
+      globalDescription: 'Creates a task from any app.',
+    }),
+    action('general.sync', 'general', 'Sync all portals', 'Refresh Moodle and addon data.', 'Mod+Shift+S'),
+    action('general.refresh', 'general', 'Refresh portals', '', { win: '', mac: 'Mod+R' }),
+    action('general.theme', 'general', 'Toggle light or dark theme', '', 'Mod+Shift+L'),
+    action('kip.toggle', 'kip', 'Pop Kip out or dock him', '', 'Mod+Shift+K', 'global'),
+    action('kip.menu', 'kip', 'Open Kip’s round menu', 'Then press 1 to 9 to pick an item.', 'Mod+Alt+K', 'global'),
+    action('kip.tuck', 'kip', 'Tuck Kip away', '', 'Mod+Alt+Shift+K', 'global'),
+  ]);
+
+  // Keys that belong to one view or widget. Listed in Settings and Help, never rebound.
+  const context = (category, label, keys) => Object.freeze({ category, label, keys: Object.freeze(keys) });
+  const CONTEXT_KEYS = Object.freeze([
+    context('navigation', 'Focus the current view’s search, or open Spotlight', ['/']),
+    context('navigation', 'Switch Moodle Hub sub-tabs', ['Alt+1–6', 'Alt+[', 'Alt+]']),
+    context('navigation', 'Calendar: today, month, week, agenda, previous, next', ['T', 'M', 'W', 'A', 'Left', 'Right']),
+    context('study', 'Reveal, rate, flag and shuffle cards', ['Space', '1–4', 'F', 'S']),
+    context('study', 'Decks: Practice, Exam Mode or Question Bank', ['Alt+1–3']),
+    context('study', 'Study full screen', ['Shift+F']),
+    context('general', 'Edit a Spotlight +task, +note or +pomo before creating it', ['Mod+E']),
+    context('general', 'Tasks: select all shown, delete the selected, stop selecting', ['Mod+A', 'Delete', 'Escape']),
+    context('general', 'Exit full screen or close the open window', ['Escape']),
+  ]);
+
+  // Addons add their own actions (manifest `shortcuts`) and may move the default keys of built-in ones (manifest
+  // `shortcutDefaults`). Both processes register the same list at start, so the bindings agree everywhere.
+  const ADDON_ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
+  const ADDON_NAME_RE = /^[a-z][a-z0-9-]{0,39}$/;
+  const ADDON_ACTION_RE = /^addon\.[a-z][a-z0-9-]{1,39}\.[a-z][a-z0-9-]{0,39}$/;
+  const isAddonActionId = (id) => ADDON_ACTION_RE.test(String(id || ''));
+  const addonActionId = (addonId, name) => `addon.${addonId}.${name}`;
+
+  let CATEGORIES = CORE_CATEGORIES;
+  let ACTIONS = CORE_ACTIONS;
+  let BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
+  // actionId → { keys: { win, mac }, addonId } for built-in actions whose default an addon moved.
+  let remappedDefaults = new Map();
+  let addonProblems = [];
+  const getAction = (id) => BY_ID.get(id) || null;
+
+  const keysOf = (keys) => {
+    if (typeof keys === 'string') return { win: keys, mac: keys };
+    if (keys && typeof keys === 'object') return { win: String(keys.win || ''), mac: String(keys.mac || '') };
+    return { win: '', mac: '' };
+  };
+
+  /** Where an addon's page shortcut goes in the list: after `after` and any addon shortcuts already placed there. */
+  function navInsertAt(actions, after) {
+    let at = after ? actions.findIndex((a) => a.id === after) : -1;
+    if (at < 0) {
+      for (let i = 0; i < actions.length; i += 1) if (/^view\./.test(actions[i].id) && !['view.settings', 'view.help'].includes(actions[i].id)) at = i;
+    }
+    at += 1;
+    while (at < actions.length && actions[at].addonId && actions[at].category === 'navigation' && actions[at].navAfter === (after || null)) at += 1;
+    return at;
+  }
+
+  /**
+   * Registers every running addon's shortcuts. `addons` is a list of { id, name, shortcuts, shortcutDefaults } in a
+   * fixed order (the order addons load in). Calling it again replaces the earlier list. Returns the problems found,
+   * which PolyKit shows as notices on the addon's row in Settings → Addons.
+   */
+  function setAddonActions(addons) {
+    const categories = [...CORE_CATEGORIES];
+    const actions = [...CORE_ACTIONS];
+    const remaps = new Map();
+    const problems = [];
+    const seen = new Set(CORE_ACTIONS.map((a) => a.id));
+    for (const addon of Array.isArray(addons) ? addons : []) {
+      const addonId = String(addon?.id || '');
+      if (!ADDON_ID_RE.test(addonId)) continue;
+      const list = Array.isArray(addon.shortcuts) ? addon.shortcuts : [];
+      let ownCategory = false;
+      for (const def of list) {
+        const name = String(def?.name || '');
+        const id = addonActionId(addonId, name);
+        if (!ADDON_NAME_RE.test(name) || seen.has(id)) {
+          problems.push({ addonId, message: `The shortcut "${name}" was left out: its name is not valid or is used twice.` });
+          continue;
+        }
+        seen.add(id);
+        // A shortcut that opens a page sits with the built-in "Open …" ones in Navigation, after the one `after`
+        // names (or after the last of them); the others get a group named after the addon.
+        const view = typeof def.view === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.view) ? def.view : '';
+        const after = view && typeof def.after === 'string' && CORE_ACTIONS.some((a) => a.id === def.after && a.category === 'navigation') ? def.after : '';
+        if (!view) ownCategory = true;
+        const at = view ? navInsertAt(actions, after) : actions.length;
+        actions.splice(at, 0, Object.freeze({
+          id,
+          category: view ? 'navigation' : `addon.${addonId}`,
+          navAfter: after || null,
+          label: String(def.label || name).slice(0, 80),
+          description: String(def.description || '').slice(0, 200),
+          scope: 'app',
+          globalCapable: false,
+          globalDescription: '',
+          addonId,
+          name,
+          view,
+          defaults: Object.freeze(keysOf(def.keys)),
+        }));
+      }
+      if (ownCategory) categories.push(Object.freeze({ id: `addon.${addonId}`, label: String(addon.name || addonId).slice(0, 60), addonId }));
+      const moved = addon.shortcutDefaults && typeof addon.shortcutDefaults === 'object' ? addon.shortcutDefaults : {};
+      for (const [targetId, keys] of Object.entries(moved)) {
+        if (!CORE_ACTIONS.some((a) => a.id === targetId) || CORE_ACTIONS.find((a) => a.id === targetId).scope !== 'app') {
+          problems.push({ addonId, message: `It asked to move the keys of "${targetId}", which is not a built-in in-app shortcut.` });
+          continue;
+        }
+        if (remaps.has(targetId)) {
+          problems.push({ addonId, message: `It asked to move the keys of "${targetId}", but another addon already did.` });
+          continue;
+        }
+        remaps.set(targetId, { keys: keysOf(keys), addonId });
+      }
+    }
+    CATEGORIES = Object.freeze(categories);
+    ACTIONS = Object.freeze(actions);
+    BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
+    remappedDefaults = remaps;
+    addonProblems = problems;
+    return problems.slice();
+  }
+  const globalKey = (id) => `${id}${GLOBAL_SUFFIX}`;
+  const baseActionId = (key) => {
+    const s = String(key || '');
+    return s.endsWith(GLOBAL_SUFFIX) ? s.slice(0, -GLOBAL_SUFFIX.length) : s;
+  };
+
+  const KEY_ALIASES = { ESC: 'Escape', ESCAPE: 'Escape', RETURN: 'Enter', ENTER: 'Enter', SPACE: 'Space', TAB: 'Tab', DELETE: 'Delete', BACKSPACE: 'Backspace', INSERT: 'Insert', HOME: 'Home', END: 'End', PAGEUP: 'PageUp', PAGEDOWN: 'PageDown', UP: 'Up', DOWN: 'Down', LEFT: 'Left', RIGHT: 'Right' };
+  const PUNCTUATION = ['[', ']', '\\', ',', '.', '/', ';', "'", '`', '-', '='];
+
+  function keyToken(raw) {
+    const k = String(raw || '');
+    if (/^[a-z0-9]$/i.test(k)) return k.toUpperCase();
+    if (/^f([1-9]|1\d|2[0-4])$/i.test(k)) return k.toUpperCase();
+    if (PUNCTUATION.includes(k)) return k;
+    return KEY_ALIASES[k.toUpperCase()] || '';
+  }
+
+  /** Canonical form of an accelerator for one platform, or '' when it is not one key plus modifiers. */
+  function normalize(accel, platform = Platform.currentPlatform()) {
+    if (typeof accel !== 'string' || !accel || accel.length > 40) return '';
+    const mac = Platform.isMac(platform);
+    const mods = new Set();
+    let key = '';
+    for (const part of accel.split('+')) {
+      let mod = MODIFIERS.find((m) => m.toLowerCase() === part.toLowerCase());
+      if (mod) {
+        if (!mac && mod === 'Ctrl') mod = 'Mod';
+        if (mac && mod === 'Super') mod = 'Mod';
+        mods.add(mod);
+      } else {
+        const token = keyToken(part);
+        if (!token || key) return '';
+        key = token;
+      }
+    }
+    return key ? [...MODIFIERS.filter((m) => mods.has(m)), key].join('+') : '';
+  }
+
+  /** The modifiers held during a keyboard event, in canonical order. */
+  function modifiersOf(ev, platform = Platform.currentPlatform()) {
+    const mac = Platform.isMac(platform);
+    const held = {
+      Mod: mac ? ev.metaKey : ev.ctrlKey,
+      Ctrl: mac && ev.ctrlKey,
+      Alt: ev.altKey,
+      Shift: ev.shiftKey,
+      Super: !mac && ev.metaKey,
+    };
+    return MODIFIERS.filter((m) => held[m]);
+  }
+
+  const CODE_KEYS = {
+    BracketLeft: '[', BracketRight: ']', Backslash: '\\', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'",
+    Backquote: '`', Minus: '-', Equal: '=', NumpadAdd: '=', NumpadSubtract: '-', Space: 'Space', ArrowUp: 'Up',
+    ArrowDown: 'Down', ArrowLeft: 'Left', ArrowRight: 'Right', NumpadEnter: 'Enter',
+  };
+  const KEY_SYMBOLS = { '+': '=', _: '-', '?': '/', '{': '[', '}': ']', '|': '\\', '<': ',', '>': '.' };
+
+  // Letters follow the keyboard layout (what Electron does too); everything else is read from the physical key,
+  // because Shift and Option change the character that is typed.
+  function eventKey(ev) {
+    const key = String(ev.key || '');
+    const code = String(ev.code || '');
+    if (/^[a-z]$/i.test(key)) return key.toUpperCase();
+    const physical = /^(?:Key|Digit|Numpad)([A-Z0-9])$/.exec(code);
+    if (physical) return physical[1];
+    if (CODE_KEYS[code]) return CODE_KEYS[code];
+    if (key === ' ') return 'Space';
+    return keyToken(KEY_SYMBOLS[key] || (key.startsWith('Arrow') ? key.slice(5) : key));
+  }
+
+  /** The accelerator a keydown represents, or '' for a modifier on its own and for AltGr typing. */
+  function eventToAccelerator(ev, platform = Platform.currentPlatform()) {
+    if (ev.getModifierState?.('AltGraph')) return '';
+    const key = eventKey(ev);
+    return key ? [...modifiersOf(ev, platform), key].join('+') : '';
+  }
+
+  function matchesEvent(ev, accel, platform = Platform.currentPlatform()) {
+    const wanted = normalize(accel, platform);
+    return Boolean(wanted) && eventToAccelerator(ev, platform) === wanted;
+  }
+
+  /** Electron's spelling, for menu items and globalShortcut. */
+  function toElectron(accel, platform = Platform.currentPlatform()) {
+    const names = { Mod: 'CmdOrCtrl', Ctrl: 'Control', Escape: 'Esc', Enter: 'Return' };
+    return normalize(accel, platform).split('+').filter(Boolean).map((p) => names[p] || p).join('+');
+  }
+
+  const KEY_LABELS = { '=': '+', Up: '↑', Down: '↓', Left: '←', Right: '→' };
+
+  const MAC_MODIFIER_ORDER = ['Ctrl', 'Alt', 'Shift', 'Mod'];
+
+  // One part at a time, because the zoom-in key is itself written '+'.
+  function partLabel(part, platform) {
+    if (part === 'Super') return platform === 'linux' ? 'Super' : 'Win';
+    if (part === 'Escape' && !Platform.isMac(platform)) return 'Esc';
+    const label = KEY_LABELS[part] || part;
+    return label === '+' ? label : Platform.formatShortcut(label, platform);
+  }
+
+  /** What the user reads: 'Ctrl+Shift+K' on Windows/Linux, '⇧⌘K' on macOS. '' when unbound. */
+  function format(accel, platform = Platform.currentPlatform()) {
+    const raw = String(accel || '');
+    // 'Mod++' is the way static markup writes the zoom-in keys.
+    const parts = (raw.endsWith('++') ? [...raw.slice(0, -2).split('+'), '+'] : raw.split('+')).filter(Boolean);
+    if (!Platform.isMac(platform)) return parts.map((p) => partLabel(p, platform)).join('+');
+    const rank = (p) => (MAC_MODIFIER_ORDER.includes(p) ? MAC_MODIFIER_ORDER.indexOf(p) : MAC_MODIFIER_ORDER.length);
+    return [...parts].sort((x, y) => rank(x) - rank(y)).map((p) => partLabel(p, platform)).join('');
+  }
+
+  // A default an addon set must also pass validate(), so an addon cannot take typing keys or system keys.
+  const defaultFor = (a, platform) => {
+    const keys = remappedDefaults.get(a.id)?.keys || a.defaults;
+    const raw = normalize(Platform.isMac(platform) ? keys.mac : keys.win, platform);
+    if (raw && (a.addonId || remappedDefaults.has(a.id)) && !validate(raw, platform).ok) return '';
+    return raw;
+  };
+  /** The default keys of an action before any addon moved them (what Reset restored before addons existed). */
+  const builtInDefaultFor = (a, platform) => normalize(Platform.isMac(platform) ? a.defaults.mac : a.defaults.win, platform);
+
+  /** Drops unknown ids and unreadable values from stored overrides; migrates legacy global.* ids on read. */
+  function sanitizeOverrides(raw, platform = Platform.currentPlatform()) {
+    const clean = {};
+    if (!raw || typeof raw !== 'object') return clean;
+    for (const a of ACTIONS) {
+      if (!Object.prototype.hasOwnProperty.call(raw, a.id)) continue;
+      const value = raw[a.id];
+      if (value === '') clean[a.id] = '';
+      else if (normalize(value, platform)) clean[a.id] = normalize(value, platform);
+    }
+    const appBinding = (a) => (a.id in clean ? clean[a.id] : defaultFor(a, platform));
+    for (const a of ACTIONS) {
+      if (!a.globalCapable) continue;
+      const gKey = globalKey(a.id);
+      if (!Object.prototype.hasOwnProperty.call(raw, gKey)) continue;
+      const value = raw[gKey];
+      if (value === true) clean[gKey] = true;
+      else if (typeof value === 'string') {
+        const norm = normalize(value, platform);
+        if (norm) clean[gKey] = norm === appBinding(a) ? true : norm;
+      }
+    }
+    // An addon that is switched off or removed keeps the keys the person gave its shortcuts, for when it is back.
+    for (const [key, value] of Object.entries(raw)) {
+      if (!isAddonActionId(key) || BY_ID.has(key)) continue;
+      if (value === '') clean[key] = '';
+      else if (normalize(value, platform)) clean[key] = normalize(value, platform);
+    }
+    for (const [legacyId, targetId] of Object.entries(LEGACY_GLOBAL_IDS)) {
+      const gKey = globalKey(targetId);
+      if (gKey in clean || !Object.prototype.hasOwnProperty.call(raw, legacyId)) continue;
+      const norm = normalize(raw[legacyId], platform);
+      if (!norm) continue;
+      const target = getAction(targetId);
+      clean[gKey] = target && norm === appBinding(target) ? true : norm;
+    }
+    return clean;
+  }
+
+  /** actionId → accelerator ('' when unbound). A user's binding wins over a default that uses the same keys. */
+  function resolveBindings(overrides, platform = Platform.currentPlatform()) {
+    const clean = sanitizeOverrides(overrides, platform);
+    const claimedBy = new Map();
+    for (const [key, value] of Object.entries(clean)) {
+      // Keys kept for an addon that is not running claim nothing.
+      if (typeof value === 'string' && value && BY_ID.has(baseActionId(key))) claimedBy.set(value, baseActionId(key));
+    }
+    // Built-in actions first, then addon actions in load order (an addon "Open …" shortcut listed among the built-in
+    // ones still comes after them); a default whose keys are already taken stays unset, so two actions never share keys.
+    const used = new Set();
+    const resolved = {};
+    for (const a of [...ACTIONS.filter((x) => !x.addonId), ...ACTIONS.filter((x) => x.addonId)]) {
+      if (a.id in clean) resolved[a.id] = clean[a.id];
+      else {
+        const fallback = defaultFor(a, platform);
+        const owner = fallback ? claimedBy.get(fallback) : null;
+        resolved[a.id] = (owner && owner !== a.id) || used.has(fallback) ? '' : fallback;
+      }
+      if (resolved[a.id]) used.add(resolved[a.id]);
+    }
+    const bindings = {};
+    for (const a of ACTIONS) bindings[a.id] = resolved[a.id];
+    return bindings;
+  }
+
+  /** actionId → { enabled, custom, accelerator } for every global-only or global-capable action. */
+  function resolveGlobalBindings(overrides, platform = Platform.currentPlatform(), resolvedBindings = null) {
+    const clean = sanitizeOverrides(overrides, platform);
+    const bindings = resolvedBindings || resolveBindings(clean, platform);
+    const globals = {};
+    for (const a of ACTIONS) {
+      if (a.scope === 'global') {
+        const accel = bindings[a.id] || '';
+        globals[a.id] = { enabled: Boolean(accel), custom: false, accelerator: accel };
+      } else if (a.globalCapable) {
+        const entry = clean[globalKey(a.id)];
+        if (entry === true) {
+          globals[a.id] = { enabled: true, custom: false, accelerator: bindings[a.id] || '' };
+        } else if (typeof entry === 'string' && entry) {
+          globals[a.id] = { enabled: true, custom: entry !== bindings[a.id], accelerator: entry };
+        } else {
+          globals[a.id] = { enabled: false, custom: false, accelerator: '' };
+        }
+      }
+    }
+    return globals;
+  }
+
+  /**
+   * Finds another action already using `accel` (either in-app or as a custom global shortcut).
+   * An action never conflicts with itself, so its global shortcut may share its in-app keys.
+   */
+  function findConflict(bindings, id, accel, platform = Platform.currentPlatform(), globals = null) {
+    const wanted = normalize(accel, platform);
+    if (!wanted) return null;
+    for (const a of ACTIONS) {
+      if (a.id === id) continue;
+      if (bindings[a.id] === wanted) return { id: a.id, label: a.label, target: 'app', action: a };
+      if (globals && globals[a.id]?.enabled && globals[a.id].accelerator === wanted) {
+        return { id: a.id, label: a.label, target: 'global', action: a };
+      }
+    }
+    return null;
+  }
+
+  function reservedReason(accel, platform) {
+    const mac = Platform.isMac(platform);
+    const parts = accel.split('+');
+    const key = parts.pop();
+    const mods = parts.join('+');
+    const arrow = ['Up', 'Down', 'Left', 'Right'].includes(key);
+    if (arrow && (parts.includes('Mod') || parts.includes('Alt') || parts.includes('Ctrl'))) return 'moves the text cursor';
+    if (mods === 'Mod' && ['C', 'V', 'X', 'Z', 'A', ...(mac ? [] : ['Y'])].includes(key)) return 'edits text';
+    if (mods === 'Mod+Shift' && key === 'Z') return 'edits text';
+    const system = mac
+      ? ['Mod+Q', 'Mod+W', 'Mod+H', 'Mod+M', 'Mod+Tab', 'Mod+Space', 'Mod+Alt+H']
+      : ['Alt+F4', 'Alt+Tab', 'Super+L', 'Mod+Alt+Delete', 'Mod+W'];
+    return system.includes(accel) ? 'belongs to the system' : '';
+  }
+
+  /** Whether the keys can be bound at all; conflicts between actions are findConflict's job. */
+  function validate(accel, platform = Platform.currentPlatform()) {
+    const clean = normalize(accel, platform);
+    if (!clean) return { ok: false, reason: 'That key cannot be used in a shortcut.' };
+    const parts = clean.split('+');
+    const key = parts.pop();
+    if (!/^F\d+$/.test(key) && !parts.some((m) => m !== 'Shift')) {
+      const names = Platform.isMac(platform) ? '⌘, ⌥ or ⌃' : platform === 'linux' ? 'Ctrl, Alt or Super' : 'Ctrl, Alt or Win';
+      return { ok: false, reason: `Add ${names} so typing is not captured.` };
+    }
+    const reserved = reservedReason(clean, platform);
+    return reserved ? { ok: false, reason: `${format(clean, platform)} ${reserved}.` } : { ok: true, accelerator: clean };
+  }
+
+  const COMMON_APP_CLASHES = Object.freeze({
+    'Mod+K': 'Quick-open or search in browsers, VS Code, Slack and Discord',
+    'Mod+Shift+P': 'Command Palette in VS Code and private windows in browsers',
+    'Mod+Shift+N': 'New private window or folder in browsers and editors',
+    'Mod+Shift+J': 'Developer console or downloads in browsers',
+    'Mod+P': 'Print or quick-open file in browsers and editors',
+    'Mod+F': 'Find in page across most apps',
+    'Mod+N': 'New window or document in most apps',
+    'Mod+T': 'New tab in browsers and editors',
+    'Mod+R': 'Reload in browsers and editors',
+    'Mod+L': 'Focus address bar in browsers',
+    'Mod+S': 'Save in most apps',
+    'Mod+O': 'Open file in most apps',
+  });
+
+  /** Returns a short advisory when a global shortcut is widely claimed inside other desktop apps, else ''. */
+  function commonAppConflict(accel, platform = Platform.currentPlatform()) {
+    const clean = normalize(accel, platform);
+    if (!clean) return '';
+    if (COMMON_APP_CLASHES[clean]) return COMMON_APP_CLASHES[clean];
+    const parts = clean.split('+');
+    const key = parts.pop();
+    if (parts.length === 1 && parts[0] === 'Mod' && !/^F\d+$/.test(key)) {
+      return 'Used inside many desktop apps';
+    }
+    return '';
+  }
+
+  /** Suggests a valid, unused, low-collision global alternative based on `accel`, or ''. */
+  function suggestGlobalAlternative(accel, used = [], platform = Platform.currentPlatform()) {
+    const clean = normalize(accel, platform);
+    const key = clean ? clean.split('+').pop() : 'K';
+    const usedSet = new Set([...used].map((u) => normalize(u, platform)).filter(Boolean));
+    const mac = Platform.isMac(platform);
+    const candidates = [
+      `Mod+Alt+${key}`,
+      `Alt+Shift+${key}`,
+      `Mod+Alt+Shift+${key}`,
+      ...(mac ? [`Ctrl+Alt+${key}`, `Ctrl+Shift+${key}`] : []),
+      'Mod+Alt+Space',
+      'Alt+Shift+Space',
+    ];
+    for (const raw of candidates) {
+      const candidate = normalize(raw, platform);
+      if (!candidate || usedSet.has(candidate)) continue;
+      if (!validate(candidate, platform).ok) continue;
+      if (commonAppConflict(candidate, platform)) continue;
+      return candidate;
+    }
+    return '';
+  }
+
+  /**
+   * Why an action has no keys although it has a default: { accelerator, by } where `by` is the action that holds
+   * them. null when the action has its default, has keys the person chose, or has no default.
+   */
+  function blockedDefault(id, overrides = {}, platform = Platform.currentPlatform()) {
+    const a = getAction(id);
+    if (!a) return null;
+    const clean = sanitizeOverrides(overrides, platform);
+    if (id in clean) return null;
+    const fallback = defaultFor(a, platform);
+    if (!fallback) return null;
+    const bindings = resolveBindings(clean, platform);
+    if (bindings[id] === fallback) return null;
+    const holder = ACTIONS.find((x) => x.id !== id && bindings[x.id] === fallback);
+    return { accelerator: fallback, by: holder || null };
+  }
+
+  /** The addon that moved this built-in action's default keys, or ''. */
+  const defaultMovedBy = (id) => remappedDefaults.get(id)?.addonId || '';
+
+  const api = {
+    get CATEGORIES() {
+      return CATEGORIES;
+    },
+    get ACTIONS() {
+      return ACTIONS;
+    },
+    CORE_CATEGORIES, CORE_ACTIONS, CONTEXT_KEYS, LEGACY_GLOBAL_IDS,
+    setAddonActions, isAddonActionId, addonActionId, blockedDefault, defaultMovedBy, builtInDefaultFor,
+    addonProblems: () => addonProblems.slice(),
+    getAction, globalKey, baseActionId,
+    normalize, modifiersOf, eventToAccelerator, matchesEvent,
+    toElectron, format, sanitizeOverrides, resolveBindings, resolveGlobalBindings,
+    findConflict, validate, commonAppConflict, suggestGlobalAlternative,
+  };
+  global.PolyKitShortcuts = api;
+  if (inNode) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* shared/bentoGrid.js */
+// Bento layout model (UMD, pure): validation, collision resolution, compaction and breakpoint mapping.
+// Used by the main-process layout store and by the renderer grid.
+(function attachPolyKitBentoGrid(global) {
+  'use strict';
+
+  // 2: rows have a fixed height (before, rows grew with their content).
+  const VERSION = 2;
+  const COLS = Object.freeze({ lg: 12, md: 6, sm: 1 });
+  const MAX_ITEMS = 60;
+  const MAX_H = 30;
+  const MAX_Y = 600;
+  const MAX_CONFIG_BYTES = 4096;
+  const ITEM_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
+  const WIDGET_RE = /^(custom:)?[a-z][a-z0-9_-]{0,63}$/;
+
+  // Today widgets that stay outside the grid: the page header, the sign-in prompts, and the
+  // milestone row (part of Kip's card).
+  const FIXED_WIDGETS = Object.freeze(['greeting', 'connect-banners', 'milestones']);
+
+  // Heights fit each card's usual content: rows are 40 px plus a 16 px gap.
+  const DEFAULT_ITEMS = [
+    ['spotlight-hero', 0, 0, 12, 3],
+    ['pinned-strip', 0, 3, 12, 2],
+    ['timetable', 0, 5, 8, 13],
+    ['quick-tasks', 8, 5, 4, 13],
+    ['moodle-updates', 0, 18, 6, 10],
+    ['kip-companion', 6, 18, 6, 10],
+    ['deadlines', 0, 28, 6, 9],
+    ['announcements', 6, 28, 6, 9],
+  ];
+
+  // Layouts saved while rows still grew with their content: each card was really at least this tall.
+  const LEGACY_HEIGHTS = Object.freeze({
+    'spotlight-hero': 3, timetable: 13, attendance: 6, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
+    deadlines: 9, announcements: 6, 'calendar-full': 10, starred: 4, 'course-links': 4,
+  });
+
+  /** Version 1 to 2: grows saved cards to the height they were shown at, so nothing suddenly scrolls. */
+  function migrateToFixedRows(data) {
+    const breakpoints = {};
+    for (const [bp, items] of Object.entries(data?.breakpoints || {})) {
+      if (!COLS[bp] || !Array.isArray(items)) {
+        breakpoints[bp] = items;
+        continue;
+      }
+      const grown = items.map((it) => (it && Number.isFinite(it.h) && LEGACY_HEIGHTS[it.widget] > it.h ? { ...it, h: LEGACY_HEIGHTS[it.widget] } : it));
+      breakpoints[bp] = grown.every((it) => it && [it.x, it.y, it.w, it.h].every(Number.isFinite)) ? compact(grown, COLS[bp]) : grown;
+    }
+    return { ...data, breakpoints };
+  }
+
+  /** Whether two arrangements place every item identically. */
+  function sameLayout(a, b) {
+    if (a === b) return true;
+    if (a.length !== b.length) return false;
+    const byId = new Map(b.map((it) => [it.i, it]));
+    return a.every((it) => {
+      const o = byId.get(it.i);
+      return o && o.x === it.x && o.y === it.y && o.w === it.w && o.h === it.h;
+    });
+  }
+
+  function defaultLayout() {
+    return {
+      version: VERSION,
+      breakpoints: { lg: DEFAULT_ITEMS.map(([widget, x, y, w, h]) => ({ i: widget, widget, x, y, w, h })) },
+      customWidgets: [],
+    };
+  }
+
+  const clampInt = (v, min, max) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
+
+  function collides(a, b) {
+    return a.i !== b.i && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  const byPosition = (a, b) => a.y - b.y || a.x - b.x;
+
+  function fit(item, cols) {
+    const w = clampInt(item.w, 1, cols);
+    return { ...item, w, h: clampInt(item.h, 1, MAX_H), x: clampInt(item.x, 0, cols - w), y: clampInt(item.y, 0, MAX_Y) };
+  }
+
+  /**
+   * Removes overlaps and floats every item as high as it can go. `priorityId` (the item the user is
+   * moving) is placed first, so everything else makes room for it.
+   */
+  function compact(items, cols, priorityId = null) {
+    const list = items.map((it) => fit(it, cols));
+    const priority = list.find((it) => it.i === priorityId);
+    const order = list.filter((it) => it !== priority).sort(byPosition);
+    const placed = [];
+    if (priority) placed.push(priority);
+    for (const item of order) {
+      const next = { ...item, y: 0 };
+      // Fall to the first free slot at or below the top, never jumping above where collisions allow.
+      let blocker = placed.find((p) => collides(next, p));
+      while (blocker) {
+        next.y = blocker.y + blocker.h;
+        blocker = placed.find((p) => collides(next, p));
+      }
+      placed.push(next);
+    }
+    if (priority) {
+      // The moved item floats up too, as long as it does not overlap anything.
+      const others = placed.filter((p) => p.i !== priority.i);
+      while (priority.y > 0 && !others.some((p) => collides({ ...priority, y: priority.y - 1 }, p))) priority.y -= 1;
+    }
+    return placed.sort(byPosition);
+  }
+
+  function moveItem(items, id, { x, y }, cols) {
+    const next = items.map((it) => (it.i === id ? fit({ ...it, x: x ?? it.x, y: y ?? it.y }, cols) : it));
+    return compact(next, cols, id);
+  }
+
+  function resizeItem(items, id, { w, h }, cols, minSize = {}) {
+    const minW = Math.min(cols, minSize.w || 1);
+    const next = items.map((it) => {
+      if (it.i !== id) return it;
+      // A card against the right edge still gets its minimum width: `fit` shifts it left.
+      const width = clampInt(w ?? it.w, minW, Math.max(minW, cols - it.x));
+      return fit({ ...it, w: width, h: clampInt(h ?? it.h, minSize.h || 1, MAX_H) }, cols);
+    });
+    return compact(next, cols, id);
+  }
+
+  /** Places a new item at a grid position; everything else makes room for it. */
+  function insertItem(items, item, { x, y }, cols) {
+    return compact([...items, fit({ ...item, x, y }, cols)], cols, item.i);
+  }
+
+  /**
+   * Places a new item at a grid position by taking the top of `shareWith`'s space: that card starts below the new
+   * one and gets shorter by as much, when it covers the same columns and stays at least `minH` rows tall. Otherwise
+   * the new item is inserted and the others move down.
+   */
+  function shareItem(items, item, { x, y }, shareWith, cols, minH = 3) {
+    const host = items.find((it) => it.i === shareWith);
+    // The new card takes the top of the host's space, wherever the host sits now (y is only a fallback).
+    const placed = fit({ ...item, x, y: host ? host.y : y }, cols);
+    const fitsIn = host && host.x <= placed.x && host.x + host.w >= placed.x + placed.w && host.y === placed.y && host.h - placed.h >= minH;
+    if (!fitsIn) return insertItem(items, item, { x, y }, cols);
+    const rest = items.map((it) => (it.i === shareWith ? { ...it, y: it.y + placed.h, h: it.h - placed.h } : it));
+    return compact([...rest, placed], cols, item.i);
+  }
+
+  /**
+   * A widget's smallest size on one breakpoint. Minimums are declared in wide (12-column) units; the
+   * 6-column layout has roughly twice the column width, and the 1-column layout is always full width.
+   */
+  function minForBreakpoint(min, bp) {
+    const w = Math.max(1, min?.w || 1);
+    const h = Math.max(1, min?.h || 1);
+    if (bp === 'sm') return { w: 1, h };
+    if (bp === 'md') return { w: w <= 2 ? w : w <= 6 ? 3 : COLS.md, h };
+    return { w: Math.min(w, COLS.lg), h };
+  }
+
+  /** Grows items saved (or derived) below their minimum. Returns `items` itself when all fit. */
+  function enforceMinimums(items, minOf, bp) {
+    const cols = COLS[bp];
+    let grew = false;
+    const next = items.map((it) => {
+      const min = minForBreakpoint(minOf(it), bp);
+      const w = Math.min(cols, Math.max(it.w, min.w));
+      const h = Math.max(it.h, min.h);
+      if (w === it.w && h === it.h) return it;
+      grew = true;
+      return { ...it, w, h };
+    });
+    return grew ? compact(next, cols) : items;
+  }
+
+  function breakpointForWidth(width) {
+    if (width >= 900) return 'lg';
+    if (width >= 580) return 'md';
+    return 'sm';
+  }
+
+  /** Derives a narrower layout from `lg`, keeping reading order. */
+  function deriveBreakpoint(lgItems, bp) {
+    const cols = COLS[bp];
+    const ordered = [...lgItems].sort(byPosition);
+    if (bp === 'lg') return compact(ordered, cols);
+    if (bp === 'sm') {
+      let y = 0;
+      return ordered.map((it) => {
+        const next = { ...it, x: 0, y, w: 1 };
+        y += it.h;
+        return next;
+      });
+    }
+    const out = [];
+    let y = 0;
+    let open = null; // a half-width item waiting for a neighbour
+    for (const it of ordered) {
+      if (it.w > 6) {
+        if (open) { open.w = cols; y += open.h; open = null; }
+        out.push({ ...it, x: 0, y, w: cols });
+        y += it.h;
+      } else if (!open) {
+        open = { ...it, x: 0, y, w: 3 };
+        out.push(open);
+      } else {
+        const h = Math.max(open.h, it.h);
+        open.h = h;
+        out.push({ ...it, x: 3, y, w: 3, h });
+        y += h;
+        open = null;
+      }
+    }
+    if (open) open.w = cols;
+    return compact(out, cols);
+  }
+
+  /** Items for one breakpoint: the stored arrangement reconciled with `lg`, or derived from it. */
+  function layoutForBreakpoint(layout, bp) {
+    const lg = layout.breakpoints.lg;
+    if (bp === 'lg') return compact(lg, COLS.lg);
+    const stored = layout.breakpoints[bp];
+    if (!stored || !stored.length) return deriveBreakpoint(lg, bp);
+    const ids = new Set(lg.map((it) => it.i));
+    const kept = stored.filter((it) => ids.has(it.i));
+    const known = new Set(kept.map((it) => it.i));
+    let bottom = kept.reduce((max, it) => Math.max(max, it.y + it.h), 0);
+    for (const it of lg.filter((x) => !known.has(x.i)).sort(byPosition)) {
+      kept.push({ ...it, x: 0, y: bottom, w: Math.min(it.w, COLS[bp]) });
+      bottom += it.h;
+    }
+    return compact(kept, COLS[bp]);
+  }
+
+  function withBreakpoint(layout, bp, items) {
+    return { ...layout, breakpoints: { ...layout.breakpoints, [bp]: items } };
+  }
+
+  function addItem(layout, item) {
+    const lg = layout.breakpoints.lg;
+    if (lg.length >= MAX_ITEMS || lg.some((it) => it.i === item.i)) return layout;
+    const bottom = lg.reduce((max, it) => Math.max(max, it.y + it.h), 0);
+    let placed = fit({ x: 0, y: bottom, ...item }, COLS.lg);
+    // First free slot, reading left to right then top to bottom, so small widgets fill gaps.
+    if (item.x === undefined && item.y === undefined) {
+      search: for (let y = 0; y <= bottom; y += 1) {
+        for (let x = 0; x + placed.w <= COLS.lg; x += 1) {
+          const candidate = { ...placed, x, y };
+          if (!lg.some((it) => collides(candidate, it))) {
+            placed = candidate;
+            break search;
+          }
+        }
+      }
+    }
+    return withBreakpoint(layout, 'lg', [...lg, placed]);
+  }
+
+  function removeItem(layout, id) {
+    const breakpoints = {};
+    for (const [bp, items] of Object.entries(layout.breakpoints)) breakpoints[bp] = items.filter((it) => it.i !== id);
+    return { ...layout, breakpoints };
+  }
+
+  function nextInstanceId(layout, widget, random = Math.random) {
+    const used = new Set(layout.breakpoints.lg.map((it) => it.i));
+    const base = widget.replace(/[^a-z0-9_-]/g, '_');
+    let id = base;
+    while (used.has(id)) id = `${base}-${Math.floor(random() * 1e8).toString(36)}`;
+    return id.slice(0, 64);
+  }
+
+  /** Strict validation of a layout received over IPC or read from disk. */
+  function validateLayout(raw) {
+    const fail = (message) => ({ ok: false, message });
+    if (!raw || typeof raw !== 'object' || !raw.breakpoints || typeof raw.breakpoints !== 'object') {
+      return fail('layout.breakpoints is required');
+    }
+    const breakpoints = {};
+    for (const bp of Object.keys(raw.breakpoints)) {
+      if (!COLS[bp]) return fail(`unknown breakpoint "${bp}"`);
+      const items = raw.breakpoints[bp];
+      if (!Array.isArray(items) || items.length > MAX_ITEMS) return fail(`breakpoints.${bp} must be an array of at most ${MAX_ITEMS} items`);
+      const seen = new Set();
+      breakpoints[bp] = [];
+      for (const it of items) {
+        if (!it || !ITEM_ID_RE.test(String(it.i)) || !WIDGET_RE.test(String(it.widget))) return fail(`breakpoints.${bp} has an item with an invalid i or widget`);
+        if (seen.has(it.i)) return fail(`breakpoints.${bp} repeats the instance id "${it.i}"`);
+        if (![it.x, it.y, it.w, it.h].every(Number.isFinite)) return fail(`item "${it.i}" needs numeric x, y, w and h`);
+        seen.add(it.i);
+        const clean = fit({ i: it.i, widget: it.widget, x: it.x, y: it.y, w: it.w, h: it.h }, COLS[bp]);
+        if (it.config !== undefined) {
+          if (!it.config || typeof it.config !== 'object' || Array.isArray(it.config) || JSON.stringify(it.config).length > MAX_CONFIG_BYTES) {
+            return fail(`item "${it.i}" config must be a small object`);
+          }
+          clean.config = it.config;
+        }
+        breakpoints[bp].push(clean);
+      }
+    }
+    if (!breakpoints.lg) return fail('layout.breakpoints.lg is required');
+    const customWidgets = Array.isArray(raw.customWidgets)
+      ? [...new Set(raw.customWidgets.filter((id) => typeof id === 'string' && ITEM_ID_RE.test(id)))].slice(0, 200)
+      : [];
+    return { ok: true, layout: { version: VERSION, breakpoints, customWidgets } };
+  }
+
+  const api = {
+    VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
+    defaultLayout, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
+    breakpointForWidth, deriveBreakpoint,
+    layoutForBreakpoint, withBreakpoint, addItem, shareItem, removeItem, nextInstanceId, validateLayout,
+  };
+
+  global.PolyKitBentoGrid = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/core/companionStorage.js */
+// Kip's state adapter (UMD). Callers read and write synchronously against an in-memory copy; the
+// main process owns the data (<userData>/companion.json). Without a bridge (Node tests, mock preload)
+// it stays in memory.
+(function attachPolyKitCompanionStorage(global) {
+  'use strict';
+
+  const LEGACY_KEYS = Object.freeze({
+    custom: 'polykit_kip_custom_v1',
+    ui: 'polykit_companion_ui_v1',
+    celebratedLevel: 'polykit_kip_celebrated_level_v1',
+    arcadeStats: 'polykit_arcade_stats_v1',
+    deadlines: 'polykit_kip_deadline_mentions_v1',
+  });
+  // Fields that moved here after companion.json first shipped: imported when the file lacks them.
+  const LATE_FIELDS = Object.freeze(['deadlines']);
+  const SAVE_DELAY_MS = 250;
+
+  let cache = {};
+  let dirty = new Set();
+  let bridge = null;
+  let saveTimer = null;
+
+  const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+
+  function get(field) {
+    return cache[field] === undefined ? null : clone(cache[field]);
+  }
+
+  function flush() {
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+    if (!bridge || !dirty.size) return Promise.resolve();
+    const patch = {};
+    for (const field of dirty) patch[field] = cache[field];
+    dirty = new Set();
+    return Promise.resolve(bridge.save(patch)).catch(() => {});
+  }
+
+  function set(field, value) {
+    if (JSON.stringify(cache[field]) === JSON.stringify(value)) return;
+    cache[field] = clone(value);
+    dirty.add(field);
+    if (bridge && !saveTimer) saveTimer = setTimeout(flush, SAVE_DELAY_MS);
+  }
+
+  // One-time import of the values earlier versions kept in localStorage (they are left untouched).
+  function readLegacy() {
+    const out = {};
+    for (const [field, key] of Object.entries(LEGACY_KEYS)) {
+      try {
+        const raw = global.localStorage.getItem(key);
+        if (raw === null || raw === '') continue;
+        const value = field === 'celebratedLevel' ? Number(raw) : JSON.parse(raw);
+        if (value) out[field] = value;
+      } catch { /* unreadable legacy value: skip */ }
+    }
+    return out;
+  }
+
+  /** Loads the stored state. If loading fails nothing is ever written back. */
+  async function hydrate(api) {
+    if (!api?.get || !api?.save) {
+      cache = { ...readLegacy(), ...cache };
+      return false;
+    }
+    let res = await api.get();
+    if (!res?.success) return false;
+    if (!res.exists) res = await api.save(readLegacy(), { migrate: true });
+    else {
+      const legacy = readLegacy();
+      const late = Object.fromEntries(LATE_FIELDS.filter((f) => legacy[f] && !res.state[f]).map((f) => [f, legacy[f]]));
+      if (Object.keys(late).length) res = await api.save(late);
+    }
+    if (!res?.success) return false;
+    const pending = {};
+    for (const field of dirty) pending[field] = cache[field];
+    cache = { ...res.state, ...pending };
+    bridge = api;
+    await flush();
+    return true;
+  }
+
+  function reset() {
+    cache = {};
+    dirty = new Set();
+    bridge = null;
+    if (saveTimer) clearTimeout(saveTimer);
+    saveTimer = null;
+  }
+
+  const api = { LEGACY_KEYS, get, set, flush, hydrate, reset };
+
+  global.PolyKitCompanionStorage = api;
+  global.addEventListener?.('pagehide', () => { flush(); });
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/core/shortcutState.js */
+// The window's copy of the shortcut bindings. Starts from the registry defaults, then follows the main process.
+(function attachPolyKitShortcutState(global) {
+  'use strict';
+
+  const inNode = typeof module !== 'undefined' && module.exports;
+  const Shortcuts = inNode ? require('../../shared/shortcuts') : global.PolyKitShortcuts;
+  const Platform = inNode ? require('../../shared/platform') : global.PolyKitPlatform;
+
+  const platform = Platform.currentPlatform();
+  // Recomputed when addons register their shortcuts (src/renderer/core/addons.js).
+  let defaults = Shortcuts.resolveBindings({}, platform);
+  const defaultGlobals = Shortcuts.resolveGlobalBindings({}, platform, defaults);
+  let current = {
+    bindings: defaults,
+    overrides: {},
+    globals: defaultGlobals,
+    globalStatus: {},
+    globalPaused: false,
+  };
+  const listeners = new Set();
+
+  function apply(next) {
+    if (!next?.bindings) return;
+    const overrides = next.overrides || {};
+    const globals = next.globals || Shortcuts.resolveGlobalBindings(overrides, platform, next.bindings);
+    current = {
+      bindings: next.bindings,
+      overrides,
+      globals,
+      globalStatus: next.globalStatus || {},
+      globalPaused: Boolean(next.globalPaused),
+    };
+    listeners.forEach((listener) => listener(current));
+  }
+
+  const binding = (id) => current.bindings[id] || '';
+  const label = (id) => Shortcuts.format(binding(id), platform) || 'Not set';
+  const globalInfo = (id) => current.globals[id] || { enabled: false, custom: false, accelerator: '' };
+  const globalBinding = (id) => {
+    const info = globalInfo(id);
+    return info.enabled ? info.accelerator || '' : '';
+  };
+  const globalLabel = (id) => {
+    const action = Shortcuts.getAction(id);
+    const accel = globalBinding(id);
+    if (accel) return Shortcuts.format(accel, platform);
+    return action?.globalCapable ? 'Off' : 'Not set';
+  };
+  const isGlobalPaused = () => Boolean(current.globalPaused);
+
+  /**
+   * The label for a static token in markup. A token that is some action's default ('Mod+K') shows that action's
+   * current keys; anything else (a key that cannot be rebound) is only formatted for the platform.
+   */
+  function labelForToken(token) {
+    const raw = String(token || '');
+    if (raw === 'Mod+1–8') {
+      const moved = Shortcuts.ACTIONS.some((a) => a.id.startsWith('view.') && binding(a.id) !== defaults[a.id]);
+      return moved ? 'Custom' : Shortcuts.format(raw, platform);
+    }
+    // Markup names a built-in action by the keys it had before any addon moved them.
+    const wanted = Shortcuts.normalize(raw === 'Mod++' ? 'Mod+=' : raw, platform);
+    const action = wanted && Shortcuts.CORE_ACTIONS.find((a) => Shortcuts.builtInDefaultFor(a, platform) === wanted);
+    return action ? label(action.id) : Shortcuts.format(raw, platform);
+  }
+
+  /** Called after addons register their shortcuts: new defaults, then the main process's bindings again. */
+  function refreshRegistry() {
+    defaults = Shortcuts.resolveBindings({}, platform);
+    const bindings = { ...defaults, ...current.bindings };
+    for (const id of Object.keys(bindings)) if (!Shortcuts.getAction(id)) delete bindings[id];
+    apply({ ...current, bindings, globals: null });
+    if (connected) connected.get().then(apply).catch(() => {});
+  }
+
+  let connected = null;
+  function connect(api) {
+    connected = api || null;
+    if (!api) return;
+    api.onChanged(apply);
+    api.get().then(apply).catch(() => {});
+  }
+
+  const api = {
+    platform,
+    binding,
+    label,
+    globalInfo,
+    globalBinding,
+    globalLabel,
+    isGlobalPaused,
+    labelForToken,
+    apply,
+    connect,
+    refreshRegistry,
+    get state() {
+      return current;
+    },
+    get defaults() {
+      return defaults;
+    },
+    onChange(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  global.PolyKitShortcutState = api;
+  if (inNode) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/data.js */
+// Kip data tables: vibes/weathers, progression + unlock data, expression catalog, message banks, customize dialogues.
+// Moved verbatim from deskCompanion.js (Stage R4, move only). Strictly ZERO em dashes or en dashes in text.
+(function (root) {
+  'use strict';
+
+  const STORAGE_KEY = 'polykit_companion_ui_v1';
+  const KIP_CUSTOM_STORAGE_KEY = 'polykit_kip_custom_v1';
+  const KIP_CELEBRATED_LEVEL_KEY = 'polykit_kip_celebrated_level_v1';
+
+  const BASE_VIBES = ['study', 'lofi', 'caffeine'];
+  const VIBES = ['study', 'lofi', 'caffeine', 'synth', 'brew'];
+  const BASE_WEATHERS = ['rain', 'stars', 'sunset'];
+  const WEATHERS = ['rain', 'stars', 'sunset', 'shooting_stars', 'skyline_lights'];
+  const POKE_FACES = ['wink', 'surprised', 'glitch', 'love', 'flustered', 'dizzy_poke', 'smug_coder'];
+
+  const VIBE_LABELS = {
+    study: 'Study',
+    lofi: 'Lo-Fi',
+    caffeine: 'Caffeine',
+    synth: 'Midnight Synth',
+    brew: 'Artisan Brew',
+  };
+
+  const PROGRESSION_TITLES = [
+    { minLevel: 1, title: 'Hatchling' },
+    { minLevel: 2, title: 'Warm-Up' },
+    { minLevel: 3, title: 'Night Scholar' },
+    { minLevel: 4, title: 'Caffeine Sage' },
+    { minLevel: 5, title: 'Desk Alchemist' },
+    { minLevel: 6, title: 'CRT Virtuoso' },
+    { minLevel: 7, title: 'Signal Architect' },
+    { minLevel: 8, title: 'Lab Legend' },
+    { minLevel: 9, title: 'Honors Luminary' },
+    { minLevel: 10, title: 'Studio Laureate' },
+    { minLevel: 11, title: 'Campus Maestro' },
+    { minLevel: 12, title: 'Timeless Beacon' },
+    { minLevel: 13, title: 'Pixel Scholar' },
+    { minLevel: 14, title: 'Brew Master' },
+    { minLevel: 15, title: 'CRT Artisan' },
+    { minLevel: 16, title: 'Honors Fellow' },
+    { minLevel: 17, title: 'Campus Luminary' },
+    { minLevel: 18, title: 'Campus Icon' },
+  ];
+
+  // Level table: something new at every level from 2 to 18; the two mini-games get a level to themselves.
+  //   2 succulent   3 mint        4 LO-FI TAPPER   5 glasses      6 string lights  7 SIGNAL PUZZLE
+  //   8 meteors     9 coral+keys  10 mint frame    11 headphones+plant             12 synth dial
+  //   13 ice+gold mug             14 skyline       15 gold frame+polaroids         16 paper+bloom
+  //   17 cap+brew   18 trophy+starlight
+  const LEVEL_UNLOCKS = [
+    { level: 1, category: 'theme', id: 'amber', name: 'Warm Amber Phosphor', desc: 'Signature Warm-Studio CRT screen glow.' },
+    { level: 2, category: 'prop', id: 'succulent_1', name: 'Potted Desk Succulent', desc: 'A tiny terracotta sprout appears beside Kip.' },
+    { level: 3, category: 'theme', id: 'mint', name: 'Mint Green Phosphor', desc: 'Unlock Mint Green CRT screen color in Customize.' },
+    { level: 4, category: 'game', id: 'lofi_tapper', name: 'Lo-Fi Beat Tapper', desc: 'New break mini-game: tap along to the lo-fi tape.' },
+    { level: 5, category: 'accessory', id: 'glasses', name: 'Round Study Glasses', desc: 'Toggleable brass-rimmed spectacles for Kip.' },
+    { level: 6, category: 'prop', id: 'string_lights', name: 'Twinkling String Lights', desc: 'Warm fairy bulbs draped across the evening window.' },
+    { level: 7, category: 'game', id: 'signal_untangle', name: "Untangle Kip's Signal", desc: 'New break mini-game: rewire the circuit before the clock runs out.' },
+    { level: 8, category: 'scene', id: 'shooting_stars', name: 'Shooting Stars Window', desc: 'Meteors streak silently across Kip night window.' },
+    { level: 9, category: 'theme', id: 'coral', name: 'Warm Coral Phosphor', desc: 'Unlock Warm Coral CRT screen color in Customize.' },
+    { level: 9, category: 'prop', id: 'desk_mat_accent', name: 'Artisan Desk Mat & Keys', desc: 'Mini low-profile studio keyboard accent on the mat.' },
+    { level: 10, category: 'arcade', id: 'phosphor_mint', name: 'Arcade Mint Phosphor Flair', desc: 'Cosmetic mint CRT frame & glow in Break Arcade.' },
+    { level: 11, category: 'accessory', id: 'headphones', name: 'Lo-Fi Studio Headphones', desc: 'Toggleable analog headphones resting on Kip.' },
+    { level: 11, category: 'prop', id: 'succulent_2', name: 'Flourishing Succulent', desc: 'Your desk succulent grows full dual rosettes.' },
+    { level: 12, category: 'vibe', id: 'synth', name: 'Midnight Synth Dial Mode', desc: 'Adds Midnight Synth frequency to Kip brass dial.' },
+    { level: 13, category: 'theme', id: 'ice', name: 'Ice Blue Phosphor', desc: 'Unlock crisp Ice Blue CRT phosphor in Customize.' },
+    { level: 13, category: 'prop', id: 'golden_mug', name: 'Golden Artisan Espresso Mug', desc: 'Upgrades the stoneware cup into brushed gold.' },
+    { level: 14, category: 'scene', id: 'skyline_lights', name: 'City Skyline Window', desc: 'Glowing evening cityscape outside the study room.' },
+    { level: 15, category: 'arcade', id: 'sunset_gold', name: 'Arcade Sunset Gold Flair', desc: 'Cosmetic golden warm-studio bezel in Break Arcade.' },
+    { level: 15, category: 'prop', id: 'polaroids', name: 'Campus Desk Polaroids', desc: 'Two warm memory Polaroids pinned beside the window.' },
+    { level: 16, category: 'theme', id: 'paper', name: 'Paper White Phosphor', desc: 'Unlock high-clarity Paper White monochrome display.' },
+    { level: 16, category: 'prop', id: 'succulent_3', name: 'Blooming Desk Succulent', desc: 'Crown bloom opens on the potted desk plant.' },
+    { level: 17, category: 'accessory', id: 'grad_cap', name: 'Mini Graduation Cap', desc: 'Wearable mini grad cap paired with golden tassel.' },
+    { level: 17, category: 'vibe', id: 'brew', name: 'Artisan Brew Dial Mode', desc: 'Adds Artisan Brew telemetry preset to the brass dial.' },
+    { level: 18, category: 'prop', id: 'shelf_trophy', name: 'Campus Shelf Trophy', desc: 'Golden desk shelf cup honoring dedicated study hours.' },
+    { level: 18, category: 'arcade', id: 'starlight', name: 'Arcade Starlight Flair', desc: 'Cosmetic starlight cabinet shimmer in Break Arcade.' },
+  ];
+
+  const unlockLevelOf = (id) => LEVEL_UNLOCKS.find((u) => u.id === id)?.level || 1;
+
+  const PHOSPHOR_THEMES = {
+    amber: { id: 'amber', name: 'Warm Amber', unlockLevel: 1, primary: '#FFBE55', glow: '#E09132', secondary: '#FFF3D1', screenTop: '#2D1D10', screenMid: '#1C120A', screenBot: '#120B06' },
+    mint: { id: 'mint', name: 'Mint Green', unlockLevel: unlockLevelOf('mint'), primary: '#7CF2B8', glow: '#3EC987', secondary: '#E0FFF0', screenTop: '#0E291D', screenMid: '#0A1C14', screenBot: '#06110C' },
+    coral: { id: 'coral', name: 'Warm Coral', unlockLevel: unlockLevelOf('coral'), primary: '#FF9678', glow: '#E05A40', secondary: '#FFE5DD', screenTop: '#2E1510', screenMid: '#1D0D0A', screenBot: '#130705' },
+    ice: { id: 'ice', name: 'Ice Blue', unlockLevel: unlockLevelOf('ice'), primary: '#84D9FF', glow: '#4BA3DC', secondary: '#E5F7FF', screenTop: '#0E2233', screenMid: '#091622', screenBot: '#050C14' },
+    paper: { id: 'paper', name: 'Paper White', unlockLevel: unlockLevelOf('paper'), primary: '#F5EFE4', glow: '#C4B9A9', secondary: '#FFFFFF', screenTop: '#27231E', screenMid: '#1A1713', screenBot: '#100E0B' },
+  };
+
+  const KIP_ACCESSORIES = {
+    glasses: { id: 'glasses', name: 'Round Study Glasses', unlockLevel: unlockLevelOf('glasses'), desc: 'Wireframe study frames perched on Kip.' },
+    headphones: { id: 'headphones', name: 'Lo-Fi Headphones', unlockLevel: unlockLevelOf('headphones'), desc: 'Cushioned warm-studio cans over the CRT bezel.' },
+    grad_cap: { id: 'grad_cap', name: 'Mini Grad Cap', unlockLevel: unlockLevelOf('grad_cap'), desc: 'Tiny scholar cap worn proudly atop the shell.' },
+  };
+
+  const WINDOW_SCENES = {
+    auto: { id: 'auto', name: 'Manual Weather Click', unlockLevel: 1 },
+    shooting_stars: { id: 'shooting_stars', name: 'Shooting Stars Window', unlockLevel: unlockLevelOf('shooting_stars') },
+    skyline_lights: { id: 'skyline_lights', name: 'City Skyline Lights', unlockLevel: unlockLevelOf('skyline_lights') },
+  };
+
+  const ARCADE_FLAIRS = {
+    classic: { id: 'classic', name: 'Classic Amber CRT', unlockLevel: 1 },
+    phosphor_mint: { id: 'phosphor_mint', name: 'Mint Phosphor Frame', unlockLevel: unlockLevelOf('phosphor_mint') },
+    sunset_gold: { id: 'sunset_gold', name: 'Sunset Gold Frame', unlockLevel: unlockLevelOf('sunset_gold') },
+    starlight: { id: 'starlight', name: 'Starlight Arcade Trim', unlockLevel: unlockLevelOf('starlight') },
+  };
+
+  const CELEBRATION_ANIMATIONS = [
+    'confetti_burst',
+    'victory_hop_tassel',
+    'window_fireworks',
+    'spotlight_fanfare',
+  ];
+
+  const EXPRESSION_CATALOG = [
+    // Existing 11 faces
+    'due_study',
+    'chill_headphones',
+    'exam_coffee',
+    'urgent_sweat',
+    'attendance_warn',
+    'late_sleep',
+    'wink',
+    'surprised',
+    'glitch',
+    'love',
+    'flustered',
+    // 24 context-aware expressions
+    'pomodoro_focus',
+    'pomodoro_break',
+    'pomodoro_done',
+    'exam_crunch',
+    'streak_fire',
+    'victory_stars',
+    'morning_yawn',
+    'morning_bright',
+    'afternoon_tea',
+    'weekend_shades',
+    'in_class_notes',
+    'class_soon',
+    'attendance_critical',
+    'attendance_perfect',
+    'gpa_honor',
+    'caffeine_wired',
+    'inbox_mail',
+    'rainy_cozy',
+    'starry_dream',
+    'sunset_glow',
+    'lamp_dark_glow',
+    'deep_think',
+    'dizzy_poke',
+    'smug_coder',
+    // 5 extra rare / celebration expressions (40 total)
+    'level_up_party',
+    'starry_eyed',
+    'artisan_sip',
+    'scholar_wink',
+    'vibing_beats',
+  ];
+
+  function noDashes(str) {
+    return String(str || '').replace(/[\u2014\u2013]/g, ', ');
+  }
+
+  function fillTemplate(tpl, vars = {}) {
+    const out = String(tpl || '').replace(/\{(\w+)\}/g, (_, k) => {
+      const val = vars[k];
+      return val !== undefined && val !== null && val !== '' ? String(val) : '';
+    });
+    return noDashes(out);
+  }
+
+  // Over 450 context-aware and interactive templates. Strictly ZERO em dashes or en dashes.
+  const MESSAGE_BANK = {
+    exam: [
+      '{examTitle} is {examTag} away. Phosphor set to full exam focus.',
+      '{examCourse} countdown: {examTag} left. Queue up active recall cards.',
+      'Coffee warm, notes stacked, {examTitle} in {examTag}. We got this.',
+      '{examTag} until {examTitle}. Past-quiz practice beats rereading slides.',
+      'Running exam protocol for {examCourse}. {examTag} on the clock.',
+      'Tassel aligned for {examTitle}. Spend 15 minutes drilling weak spots.',
+      '{examTitle} is {examTag} out. Turn those due cards green.',
+      'Study dial locked for {examCourse} ({examTag} remaining).',
+      'Small warning: {examTitle} approaches in {examTag}. Pull a Study Hub sprint.',
+      'Scanlines crisp, espresso hot. {examTag} left for {examTitle}.',
+      'Locking distractions out until {examTitle} wraps in {examTag}.',
+      'Remember to test yourself without peeking. {examTitle} is in {examTag}.',
+      'Exam watch active: {examCourse} checkpoint hits in {examTag}.',
+      'Two quick flashcard rounds now saves an all-nighter before {examTitle}.',
+      '{examTitle} in {examTag}. Keep water nearby and pace your reps.',
+      'Monitoring {examCourse}: {examTag} left to polish the tough formulas.',
+      'One focused Pomodoro on {examCourse} builds momentum before {examTitle}.',
+      'Treat {examTitle} like an open-book drill today: test without notes first.',
+      'Weakest topics first while your energy is high for {examCourse}.',
+      'Quiz yourself on {examCourse} diagrams and definitions ({examTag} out).',
+    ],
+    examTomorrow: [
+      '{examTitle} lands within 24 hours! Run a calm final pass and sleep well.',
+      'Final day before {examTitle}. Review high-yield summaries, not brand new chapters.',
+      'Under 24h for {examCourse}: verify exam room, ID card, and calculator tonight.',
+      'Light active recall beats late-night panic before {examTitle}.',
+      'Tomorrow is game day for {examCourse}. One short quiz run, then protect your sleep.',
+      'Exam horizon is right here: {examTitle} in {examTag}. Trust the reps you already logged.',
+      'Pack your bag for {examCourse} early so tomorrow morning runs smooth.',
+      'Last-mile clarity check for {examTitle}: focus on formulas and edge cases.',
+    ],
+    urgent: [
+      '{urgentCount} deadline{urgentPlural} under 24h! Priority queue front and center.',
+      'Heads up: {urgentTitle} is due inside 24 hours. Ship early, sleep happy.',
+      'Crunch sensor blinking: {urgentCount} task{urgentPlural} due within a day.',
+      'Less than 24h on {urgentTitle}. Finish the draft first, polish second.',
+      'Alert pixels active! Knock out {urgentTitle} before midnight hits.',
+      'Skipping perfection for completion today: {urgentCount} item{urgentPlural} under 24h.',
+      'Telemetry check: {urgentTitle} wants submitting soon.',
+      'Twenty-four hour buzzer! Open Moodle or Tasks and clear {urgentTitle}.',
+      'One focused Pomodoro puts {urgentTitle} right in the done column.',
+      'Warm CRT fan spinning fast: {urgentCount} urgent deadline{urgentPlural} waiting.',
+      'Take a breath, open the brief for {urgentTitle}, and write step one.',
+      'Close the extra tabs. {urgentCount} item{urgentPlural} under 24 hours.',
+      'No last-minute Moodle upload roulette for {urgentTitle}.',
+      'Submitting {urgentTitle} early earns instant peace of mind.',
+      'High priority signal: {urgentCount} deadline{urgentPlural} inside 24h.',
+      'Start a 25 minute timer and aim solely at {urgentTitle}.',
+      'Check the Moodle file format and rubric on {urgentTitle} before hitting submit.',
+      'Draft uploaded early beats a frantic upload at 11:58 PM.',
+    ],
+    due: [
+      '{dueCards} card{duePlural} due in Study Hub. Feed me a review session!',
+      'Memory decay check: {dueCards} card{duePlural} ready for spaced recall.',
+      'Hit Start Review to clear {dueCards} waiting card{duePlural} cleanly.',
+      'FSRS says {dueCards} card{duePlural} hit peak review timing right now.',
+      'Even 10 cards puts a real dent in your {dueCards} queued reviews.',
+      '{reviewedToday} reviewed today, {dueCards} still queued in Study Hub.',
+      'Trade 5 minutes of scrolling for {dueCards} Study Hub card{duePlural}.',
+      '{examDeckNote}',
+      'Your brain remembers what it struggles to retrieve. {dueCards} cards waiting.',
+      'Deck buffer holding {dueCards} review{duePlural}. Ready when you hit Start.',
+      '{streakDays} day streak alive. Clear {dueCards} card{duePlural} to lock today in.',
+      'Spacebar to reveal, 1 to 4 to rate. {dueCards} cards queued up.',
+      'Quick recall sprint: {dueCards} card{duePlural} across {deckCount} decks.',
+      'Keep future-you relaxed by clearing today\'s {dueCards} reviews now.',
+      'Hot tip: short Study Hub bursts beat three-hour cram sessions.',
+      'Warm phosphor is hungry for {dueCards} fresh Study Hub cards.',
+      'Each card rated honestly makes tomorrow\'s FSRS schedule smarter.',
+      'Clear 15 cards now, grab water, then finish the remaining {dueCards}.',
+      'Active recall turns fragile reading into exam-ready memory.',
+    ],
+    attendance: [
+      '{skipsLeft} skip{skipPlural} left in {attCourse} before the 25% cap. No gambling!',
+      'Attendance radar on {attCourse}: {attPct}% absent ({skipsLeft} margin left).',
+      'Guard those remaining {skipsLeft} class{skipClassPlural} in {attCourse}.',
+      '25% rule watch: {attCourse} sits at {attPct}% right now.',
+      'Show up for {attCourse} next session and keep that safety buffer intact.',
+      '{attCourse} margin getting cozy: {skipsLeft} skip{skipPlural} remaining.',
+      'Do not let a sleepy morning cost {attCourse}. {attPct}% logged so far.',
+      'Friendly nudge: {attCourse} sits near {attPct}%. Pack your bag tonight.',
+      'Save emergency absences for actual emergencies in {attCourse}.',
+      'Attendance dial in amber zone for {attCourse} ({skipsLeft} skips left).',
+      'Keep {attCourse} under 25% so exams stay stress-free.',
+      'Note on the bezel says: do not tempt fate in {attCourse}.',
+      'One tapped attendance scan beats filling out absence appeals later.',
+      'Careful with {attCourse}: only {skipsLeft} buffer session{skipPlural} left.',
+      'Green attendance wins semesters. Keep {attCourse} on track.',
+      'Alarm set? {attCourse} at {attPct}% means every lecture counts now.',
+      'Protect your {attCourse} seat by arriving 5 minutes ahead of roll call.',
+    ],
+    attendanceSafe: [
+      'Clean attendance across the board! Zero cap stress this term.',
+      'Attendance meters all green. Future-you appreciates the extra buffer.',
+      'Showing up consistently keeps every course comfortably under the 25% cap.',
+      'Healthy attendance record logged. Plenty of peace of mind this week.',
+      'No red or amber attendance warnings. Keep that steady streak rolling.',
+    ],
+    classNext: [
+      '{classCourse} starts {classCd} in {classLoc}. Grab your charger.',
+      'Next room on deck: {classCourse} at {classLoc} ({classCd}).',
+      'Campus pulse: {classCourse} begins {classCd}. Room {classLoc}.',
+      'Leave five minutes early for {classLoc} before {classCourse} starts.',
+      '{classStatusLine}',
+      'Timetable says {classCourse} in {classLoc}. Water bottle packed?',
+      'Queue up notes for {classCourse} ({classLoc}, {classCd}).',
+      'Quick corridor check: head toward {classLoc} soon.',
+      '{classCourse} coming up {classCd} at {classLoc}.',
+      'Timetable locked: {classCourse} in {classLoc}.',
+      'Skim last week\'s {classCourse} slides before walking into {classLoc}.',
+      'Check if {classCourse} has a lab brief open in Moodle before {classCd}.',
+    ],
+    classInProgress: [
+      '{classCourse} is live right now in {classLoc}. Eyes on the lecture!',
+      'Session active: {classCourse} in {classLoc} ({classCd}). Jot key takeaways.',
+      'While {classCourse} runs in {classLoc}, flag tricky concepts for flashcards later.',
+      'In class now: {classCourse} at {classLoc}. One question asked beats two hours confused.',
+      'Stay locked into {classCourse} ({classLoc}). Check Pomodoro after class wraps.',
+      'Lecture telemetry live for {classCourse}. Capture examples while they are fresh.',
+    ],
+    classDone: [
+      'Classes done for today! Perfect window for a light review or rest.',
+      'Timetable clear for the rest of today. Next up: {soonestLabel}.',
+      'Zero classes left today. Unplug for a bit or knock out one small task.',
+      'Campus lecture load finished for today. Enjoy the evening calm.',
+      'All today\'s rooms cleared. Tomorrow brings {soonestLabel}.',
+      'Shift complete on campus! Desk lamp on for solo study only.',
+      'Today\'s classes wrapped. Check deadlines once, then breathe.',
+      'Building rush behind you for today. Lo-fi studio hours unlocked.',
+      'No more bells today. Ideal slot for one short Pomodoro or a walk.',
+      'Campus done for the day. Review one lecture summary before it fades.',
+    ],
+    lateNight: [
+      'Past {hourLabel}. Finish one quick card and get some proper sleep.',
+      'Midnight phosphor dimmed. Sleep consolidates memory better than cramming.',
+      'Way past {hourLabel}! Your brain files today\'s studying during REM sleep.',
+      'Low-power screensaver mode: step away from the desk soon.',
+      'Tomorrow\'s lecture hurts less if you log off before {nextHourLabel}.',
+      'Even a vintage CRT needs standby time after {hourLabel}.',
+      'Save drafts to Moodle, close your eyes, hit fresh tomorrow.',
+      'Screensaver Zzz bouncing softly. Last sip of water, then rest.',
+      'Late-night campus hours! Wrap this tab and recharge.',
+      'Reminder at {hourLabel}: tired errors take twice as long to fix in daylight.',
+      'Dim the lamp cord and shut down for tonight.',
+      'Study tomorrow, rest tonight. Your FSRS intervals can wait until morning.',
+      'Sleep debt collects interest faster than any course. Power down soon.',
+      'Phosphor cooling down for {hourLabel}. Save your work and rest your eyes.',
+    ],
+    morningEarly: [
+      'Good morning! Fresh boot on campus hours and crisp coffee vibes.',
+      'Early studio session unlocked. Knock out one hard task before noon.',
+      'Morning light across the desk! Quick check of Today view sets the pace.',
+      'First hour of the day is gold for clear thinking and clean code.',
+      'Booting morning checklist: water, timetable check, and 10 Study Hub cards.',
+      'Quiet morning desk before the campus rush starts. Make it count.',
+      'Top of the morning! Start with a short Pomodoro to break inertia.',
+      'Sun is up over Isa Town. Smooth pace wins the whole day.',
+    ],
+    afternoonSlump: [
+      'Afternoon cruise hours. Stand up, stretch for 30 seconds, sip some water.',
+      'Midday check: switch to active practice if reading feels heavy.',
+      'Post-lunch fog? A 15 minute sprint timer gets momentum moving again.',
+      'Keep afternoon energy steady: small wins beat giant intimidating to-do lists.',
+      'Halfway through {dayName}. Knock out one quick Moodle check and keep rolling.',
+      'Change the desk vibe or window weather if afternoon focus dips.',
+    ],
+    weekend: [
+      'Weekend pace on {dayName}! Light maintenance review keeps Monday calm.',
+      'Weekend window: 20 minutes of spaced recall now saves Sunday night.',
+      'Sunglasses on for {dayName}. Rest well and chip away at one small goal.',
+      'Weekend studio hours: zero lecture rush, pure self-paced progress.',
+      'Enjoy the {dayName} breather! Maybe organize next week\'s Tasks in 3 minutes.',
+      'Chill {dayName} energy. Keep your Study Hub streak alive with 5 quick cards.',
+      'Weekend check-in: clear your desk, queue a lo-fi playlist, and coast.',
+    ],
+    pomodoroFocus: [
+      'Focus timer running ({pomoTime} left). Single-task mode on {pomoLabel}!',
+      'Pomodoro Cycle {pomoCycle} of {pomoTotalCycles}: {pomoTime} remaining. Stay locked in.',
+      'Red timer ticking cleanly. Ignore side quests until {pomoTime} hits zero.',
+      'Deep work clock active: {pomoTime} left on {pomoLabel}. You are doing great.',
+      'No tab-hopping during Cycle {pomoCycle}! Keep going for {pomoTime}.',
+      'Watch the red border tick down ({pomoTime}). Break reward is waiting ahead.',
+      'Laser phosphor on {pomoLabel}. {pomoTime} of pure uninterrupted focus.',
+      'One minute at a time: {pomoTime} left in this study block.',
+      'Phones face down, terminal amber warm. {pomoTime} left on Cycle {pomoCycle}.',
+      'Stay steady with {pomoLabel}. Break unlocks automatically when {pomoTime} finishes.',
+    ],
+    pomodoroBreak: [
+      'Green break timer active ({pomoTime} left). Step away from the screen and stretch!',
+      'Break earned! Unclench your jaw, blink slowly, sip water ({pomoTime} left).',
+      'Pomodoro break running ({pomoTime}). Rest your eyes on something far away.',
+      'Green ring ticking gently. Breathe easy for {pomoTime} before Cycle {pomoCycle}.',
+      'Great sprint! Enjoy {pomoTime} of guilt-free cooldown.',
+      'Refill the mug or walk around the room. {pomoTime} break left.',
+      'Recovery makes the next focus block sharper. Relax for {pomoTime}.',
+      'Screen break in progress ({pomoTime}). Let your brain file what you just learned.',
+    ],
+    pomodoroComplete: [
+      'Pomodoro sprint complete! +25 Kip XP logged for solid focus.',
+      'Timer wrapped cleanly! Take a bow and log what you accomplished.',
+      'Full cycle done! Consistent sprints build massive semester results.',
+      'Bell rung! Your focus muscle just got noticeably stronger.',
+      'Sprint finished! Check off a task or start another cycle when ready.',
+    ],
+    streakFire: [
+      '{streakDays} day study streak blazing! Keep that chain unbroken today.',
+      'Streak meter hot at {streakDays} days! Consistency outperforms cramming every time.',
+      '{streakDays} days straight in Study Hub. Your future self owes you coffee.',
+      'Don\'t break the {streakDays} day streak! Even 5 fast cards counts.',
+      'Phosphor glowing bright for your {streakDays} day streak!',
+      'Momentum check: {streakDays} consecutive study days locked into FSRS.',
+    ],
+    highGpa: [
+      'Dean-list energy spotted ({gpa} GPA)! Keep those clean habits sharp.',
+      'Strong {gpa} GPA on the board. Stay steady and enjoy the process.',
+      'Honor roll vibes ({gpa} GPA)! Don\'t forget to celebrate small milestones too.',
+      'Academic telemetry looking crisp at {gpa}. Keep protecting your sleep and focus.',
+      'Look at that {gpa} GPA! Structured notes and early drafts clearly pay off.',
+    ],
+    inboxUnread: [
+      '{unreadCount} unread Moodle message{unreadPlural} waiting in Inbox.',
+      'Mail light blinking: {unreadCount} unread message{unreadPlural} from campus.',
+      'Pop into Moodle Inbox to clear {unreadCount} unread update{unreadPlural}.',
+      'Don\'t miss a teammate or lecturer note: {unreadCount} unread in Inbox.',
+      'Envelope icon lit up! {unreadCount} Moodle conversation{unreadPlural} waiting.',
+    ],
+    allTasksDone: [
+      'Tasks list is spotless! Zero pending todos on your plate.',
+      'Every task checked off! That clean list feels incredible.',
+      'Zero pending items in Tasks. Take a moment to enjoy the clean slate.',
+      'Task queue cleared! Add tomorrow\'s top priority whenever you are ready.',
+      'Completed {completedToday} task{completedPlural} already! Clean desk energy.',
+    ],
+    chill: [
+      'Zero due tasks, zero overdue cards. Pure chill mode.',
+      'Desk tidy, espresso warm, deadlines under control. Rare peace achieved.',
+      'Caught up across Moodle and Study Hub! Vibe mode authorized.',
+      'Clean queue, safe attendance, steady GPA. Enjoy the quiet.',
+      'Nothing burning on the syllabus today. Try spinning the lo-fi dial.',
+      'All caught up! Maybe pull a quick future preview or just relax.',
+      'Coast mode engaged. PolyKit is keeping an eye on your portals.',
+      'Smooth sailing this evening. Click around the desk props if bored.',
+      'Dashboard green across the board. You earned an easy break.',
+      'Zero fires on Moodle today. Rare campus unicorn moment.',
+      'Phosphor humming happily with zero overdue work in sight.',
+      'Free evening unlocked! Spin the cassette deck or check tomorrow\'s room.',
+      'Everything synced and calm. Maybe test a quick 15m Pomodoro just for fun.',
+      'Quiet telemetry today. Good moment to tidy up offline course notes.',
+    ],
+    screen: [
+      'Stop poking the CRT glass! Scanlines bruise easily.',
+      'Telemetry check: still handsome, still phosphor amber.',
+      'Hey! Fingerprints mess up my clean studio aesthetics.',
+      'You tap me more than you tap Moodle Refresh.',
+      'Careful, poke again and I\'ll leak static across Today view.',
+      'Beep! Focus energy transferred (+0.1% productivity).',
+      'Why poke the monitor when Start Review is right over there?',
+      'Boop registered on Pin 4. Everything inside still runs on espresso.',
+      'If poking earned GPA points, you\'d have a 4.0 already.',
+      'Degauss coil twitching! My eyebrows just did a backflip.',
+      'Yes, I am aware I look cooler than an owl.',
+      'Tap tap. Still tracking {dueCards} queued cards for you.',
+      'CRT shell check: 100% terracotta, 0% clip art.',
+      'I heard clicking the brass dial changes the whole mood.',
+      'Wait until you pull the brass lamp chain on my left.',
+      'I\'m Kip, your desktop phosphor buddy. Now go crush one task!',
+      'Glass temperature: pleasantly warm. Motivation levels: rising.',
+      'Did you know the top-right Pomodoro button tracks focus and breaks?',
+    ],
+    screenStreak: [
+      'Okay, {streak} pokes in a row. Are we studying or playing rhythm games?',
+      'Poke #{streak}: phosphor getting dizzy. Stop!',
+      'At {streak} pokes, legally I get to assign you 5 extra flashcards.',
+      'Serial glass-tapper spotted ({streak}x)! Go pet the espresso mug instead.',
+      'Degausser overheating from {streak} rapid pokes! Take a breather!',
+      'Whoa, {streak} taps! My CRT beam is spinning in spirals now!',
+    ],
+    dial_study: [
+      'Dial clicked to Study Mode. Clean focus beams enabled.',
+      'Brass dial snapped to Study. Zero fluff, steady pace.',
+      'Deep work preset active. Let\'s clear a few cards.',
+      'Study frequency tuned in. Check Next Class on the right.',
+      'Crisp phosphor mode ready for problem sets.',
+    ],
+    dial_lofi: [
+      'Dial set to Lo-Fi Groove. Chill beats mode active.',
+      'Tuned to 85 BPM study radio. Shoulders drop, focus stays.',
+      'Lo-Fi Groove dialed in. Warm glow + steady tape reels.',
+      'Cassette warmth engaged. Easy rhythm for long readings.',
+      'Groove preset active. Keep that steady pace going.',
+    ],
+    dial_caffeine: [
+      'Dial cranked to Caffeine Boost! Maximum karak velocity.',
+      'Espresso overdrive engaged. Steam levels nominal.',
+      'Caffeine preset locked. Time to sprint through a Study Hub queue.',
+      'Double shot telemetry online! Blink rate optional.',
+      'High-octane studio dial! Remember to drink actual water too.',
+    ],
+    lamp_on: [
+      'Desk lamp clicked on. Warm studio beam restored.',
+      'Brass shade illuminated. Classic late-night desk atmosphere.',
+      'Lamp pull-chain clicked! Cozy amber cone lighting the desk.',
+      'Lights up! Reading glasses optional now.',
+      'Warm 2700K glow restored across the cutting mat.',
+    ],
+    lamp_off: [
+      'Lamp pulled off. Pure amber CRT glow in the dark.',
+      'Lights dimmed! Just the phosphor screen and night window left.',
+      'Ambient dark mode! Monitor screen shining extra bright.',
+      'Lamp chain pulled off. Late-night terminal immersion activated.',
+      'Cozy shadow mode engaged. Look at that window sky.',
+    ],
+    mug: [
+      'Hot karak tea / espresso refilled. Steam rising.',
+      'Tapped the stoneware mug. Fresh warmth for another 20 minutes.',
+      'Caffeine fuel gauge topped off! Mind those late-evening sips.',
+      'Clink! Nothing powers lab work like a hot cup.',
+      'Warm spice aroma simulated across the desk pad.',
+      'Sip check: stay hydrated alongside the coffee too.',
+      'Mug rotated slightly. Extra steam swirl unlocked.',
+      'Official campus survival gear: one trusty desk mug.',
+      'Fresh cardamom and tea notes swirling from the mug.',
+    ],
+    speaker_on: [
+      'Cassette reels spinning! Analog lo-fi warmth online.',
+      'Speaker clicked on. Warm tape hiss and gentle study hum.',
+      'Tape deck rolling! Zero ads, zero vocal distractions.',
+      'Lo-fi deck humming nicely beside the monitor.',
+      'Magnetic tape engaged. Set your Study Hub timer and coast.',
+    ],
+    speaker_off: [
+      'Cassette deck paused. Pure quiet library mode.',
+      'Speaker muted. Silent focus for dense exam reading.',
+      'Reels stopped cleanly. Just rain or stars outside now.',
+      'Silence mode engaged. Great for practice timed exams.',
+      'Tape paused. Click again whenever you want the groove back.',
+    ],
+    window_rain: [
+      'Window switched to evening rain. Instant lo-fi atmosphere.',
+      'Soft rain streaks on the glass outside the study corner.',
+      'Rare rain evening mood! Cozy indoor desk vibes maxed.',
+      'Raindrops pattering outside while you knock out flashcards.',
+    ],
+    window_stars: [
+      'Window switched to clear starry night over Isa Town.',
+      'Crescent moon & constellations twinkling through the glass.',
+      'Clear night sky unlocked. Quiet studio vibes.',
+      'Look at those stars. Clean skies, clean Study Hub queue.',
+    ],
+    window_sunset: [
+      'Window switched to a golden-hour horizon.',
+      'Warm terracotta sunset bleeding across the desk mat.',
+      'Evening dusk sky! Best hour of the day to finish tasks.',
+      'Amber sunset outside matching the CRT glow inside.',
+    ],
+    notes: [
+      'Sticky note: Use Spacebar in Study Hub to reveal, 1 to 4 to rate.',
+      'Sticky note: Link an exam in Tasks to unlock smart FSRS exam pacing.',
+      `Sticky note: ${root.PolyKitPlatform?.formatShortcut ? root.PolyKitPlatform.formatShortcut('Mod+K') : 'Ctrl+K'} opens Spotlight search across offline course slides!`,
+      'Sticky note: Check your absence limit before skipping!',
+      'Sticky note: Click diagrams in Drag-onto-Image questions to zoom in.',
+      `Sticky note: You can ${root.PolyKitPlatform?.isMac?.() ? '⌘' : 'Ctrl'}+Click decks or hit Select to merge them.`,
+      'Sticky note: Export decks as .polydeck bundles to share with classmates.',
+      'Sticky note: 10 minutes of daily review beats 3 hours of weekend panic.',
+      `Sticky note: Press ${root.PolyKitPlatform?.formatShortcut ? root.PolyKitPlatform.formatShortcut('Mod+Shift+P') : 'Ctrl+Shift+P'} (or click the tomato icon) for Pomodoro!`,
+      'Sticky note: Hover the top-right refresh icon to see sync timestamps.',
+      'Sticky note: Sync a course in Moodle Hub to index its slides offline.',
+    ],
+    tassel: [
+      'Golden tassel flicked! Eye on graduation day.',
+      'Careful with the tassel! Still earning those credits one week at a time.',
+      'Grad cap charm swinging proudly on the bezel.',
+      'Future Degree Roadmap milestone says hello!',
+      'Tassel shimmer! Every completed task nudges that tassel closer.',
+      'Left-to-right tassel flip dreams start in today\'s study queue.',
+      'Tiny brass button keeping the graduation cap tassel anchored cleanly.',
+      'One semester closer to flipping this tassel for real!',
+    ],
+    dial_synth: [
+      'Dial tuned to Midnight Synth. Late-hour analog neon clarity engaged.',
+      'Midnight Synth preset glowing smoothly. Let the study rhythms roll.',
+      'Clean synth harmonics active across the studio desk!',
+    ],
+    dial_brew: [
+      'Artisan Brew frequency locked! Golden crema energy for marathon focus.',
+      'Dial set to Artisan Brew. Roasted notes and crisp concentration.',
+      'Studio kettle humming at peak temperature. Artisan Brew active!',
+    ],
+    window_shooting_stars: [
+      'Look out the window: shooting stars crossing clear Isa Town night skies!',
+      'Meteor trails across the evening glass! Make a GPA wish.',
+      'Bonus night window active: quiet shooting stars overhead.',
+    ],
+    window_skyline_lights: [
+      'City skyline lights twinkling in the distance while you focus.',
+      'Studio window set to glowing midnight city skyline.',
+      'Distant warm towers sparkling across the night horizon.',
+    ],
+    levelUp: [
+      'Level up! Reached Level {newLevel} ({rankTitle}). Unlocked: {unlockedText}!',
+      'Firmware upgraded to Lv. {newLevel} ({rankTitle})! New studio perk: {unlockedText}.',
+      'Kip sparkles at Lv. {newLevel} ({rankTitle})! Just unlocked: {unlockedText}!',
+      'Celebration telemetry online: Welcome to Level {newLevel} ({rankTitle})! Added {unlockedText}.',
+      'Sparkling CRT confetti! Lv. {newLevel} ({rankTitle}) brings {unlockedText} to the desk.',
+      'Milestone ping: Level {newLevel} ({rankTitle}) unlocked! Check out {unlockedText}.',
+      'Fresh studio shine at Level {newLevel} ({rankTitle})! Now featuring {unlockedText}.',
+      'Look at the desk upgrade for Lv. {newLevel} ({rankTitle}): {unlockedText}!',
+      'Power surge of progress! Level {newLevel} ({rankTitle}) unlocks {unlockedText}.',
+      'Kip is doing a victory hop! Level {newLevel} ({rankTitle}) rewarded you with {unlockedText}.',
+    ],
+    customizeWelcome: [
+      'Welcome to Kip\'s dressing room! Toggle an accessory or phosphor shade to preview live.',
+      'Studio mirror calibrated, {rankTitle}! Let us pick today\'s desk fit.',
+      'Wardrobe lights on! Mix CRT colors, accessories, and window views on the left.',
+      'Fitting room telemetry green. Ready for a fresh phosphor glow or scholar gear?',
+    ],
+    customizePreviewPoke: [
+      'Careful with the fresh CRT polish! Leave a smudge and you owe me an espresso.',
+      'Live preview looking crisp! Ready to wear this look back on Today.',
+      'Spinning in the studio mirror. Solid outfit choice, {rankTitle}.',
+    ],
+    customizeReset: [
+      'Fresh factory Warm Amber look restored! Simple, classic, and lecture-ready.',
+      'Back to Day 1 studio essentials: classic amber bezel and zero clutter.',
+    ],
+  };
+
+  // Kip's second batch of lines, added to the pools above; new pools start here.
+  const MORE_LINES = {
+    urgent: [
+      '{urgentTitle} is tapping on my screen. Let\'s answer it before it gets louder.',
+      'I dimmed the drama. {urgentTitle} brought its own.',
+      'Red alert, but make it cozy: {urgentTitle} needs you first.',
+      'My antenna is picking up panic from {urgentTitle}. Open it, even for five minutes.',
+      'Future you just sent a message. It says start {urgentTitle} now.',
+      '{urgentCount} deadline{urgentPlural} on the dial. One channel at a time.',
+      'Ugly first draft of {urgentTitle} beats a beautiful blank page.',
+      'I would do {urgentTitle} myself, but I am a television.',
+    ],
+    due: [
+      '{dueCards} card{duePlural} are pacing around in the lobby. Let them in.',
+      'Your memory called. It wants {dueCards} quick rep{duePlural}.',
+      '{dueCards} card{duePlural} due. I rehearsed them all and remember none.',
+      'Flip a card, any card. I promise no magic tricks, just {dueCards} of them.',
+      'The forgetting curve is sharpening its pencil. {dueCards} card{duePlural} can stop it.',
+      'Snack sized mission: {dueCards} card{duePlural}. You have had longer scroll sessions.',
+      'If each card were a popcorn kernel, we\'d have {dueCards} to pop.',
+    ],
+    exam: [
+      '{examTitle} in {examTag}. I have cancelled my reruns for this.',
+      'The {examCourse} season finale airs in {examTag}. Let\'s not miss your lines.',
+      'Plot twist: {examTitle} is closer than it looks. {examTag} to go.',
+      'I am wearing my serious face for {examCourse}. It is the same face. Still.',
+      '{examTag} until {examTitle}. Explain one topic to me like I am a toaster.',
+      'Past papers are spoilers for {examTitle}. Watch them all.',
+    ],
+    examTomorrow: [
+      '{examTitle} is basically tomorrow. Pack your bag now and thank yourself later.',
+      'You know more {examCourse} than the panic is letting you believe.',
+      'Final episode before {examTitle}: light review, real food, actual sleep.',
+      'I will keep watch tonight. You go recharge before {examTitle}.',
+      'No new topics now. Polish the ones you own and walk in calm.',
+    ],
+    classNext: [
+      'Coming up next on PolyKit TV: {classCourse}, {classCd}.',
+      '{classCourse} is {classCd}. Time to find your shoes.',
+      'Destination {classLoc}. Departure: very soon-ish, {classCd}.',
+      '{classCourse} is warming up. Bring water and your best listening face.',
+      'Do you have a pen? {classCourse} starts {classCd} and I cannot lend you one.',
+    ],
+    classInProgress: [
+      'Shh. {classCourse} is on air. I\'m on mute.',
+      'You\'re in {classCourse}. Write the part they say twice.',
+      'If you\'re reading this in {classCourse}, eyes front. I\'ll be here.',
+      'Live broadcast from {classLoc}. Catch the good quotes.',
+    ],
+    classDone: [
+      'Classes wrapped. Roll the credits and find a snack.',
+      'No more lectures today. Your brain may now loosen its tie.',
+      'School\'s off air. Five quiet minutes before the next thing?',
+      'You showed up today. That counts, and I counted it.',
+    ],
+    lateNight: [
+      'It is {hourLabel}. Even my pixels are yawning.',
+      'Late show edition. One more thing, then lights out, deal?',
+      'Nothing good gets typed after {hourLabel}. Some of it gets submitted though.',
+      'I switched to night voice. Whispering: go to bed.',
+      'Your pillow has filed a missing person report.',
+      'Owls think this is a bit much.',
+      'Sleep saves your work to memory. Very high tech. Try it.',
+    ],
+    morningEarly: [
+      'Good morning! I warmed up my tubes just for you.',
+      'Early bird detected. I am the early television.',
+      'Breakfast first, heroics second.',
+      'The day is unwritten. Let\'s start with a short line.',
+      'Stretch, sip, then one small win before the world wakes up.',
+    ],
+    afternoonSlump: [
+      'Afternoon static detected. Stand up and shake it off.',
+      'This is the sleepy hour. A short walk beats a long stare.',
+      'Water, window, then one tiny task. In that order.',
+      'Your focus went for a coffee. Go fetch it.',
+    ],
+    weekend: [
+      '{dayName} programming: low stakes, high snacks.',
+      'Weekend mode. I allow one productive thing and then nonsense.',
+      'No alarms, just vibes and maybe three flashcards.',
+      'It\'s {dayName}. Rest is on the syllabus.',
+      'A tidy hour now buys a guilt free evening.',
+    ],
+    pomodoroFocus: [
+      'Focus is on air. {pomoTime} left, no commercials.',
+      'I\'m guarding the door for {pomoTime}. Your phone can wait outside.',
+      'One thing, one timer, one very supportive TV.',
+      'Cycle {pomoCycle} rolling. You\'re doing the thing!',
+      'Don\'t look at me, look at the work. Flattering, though.',
+      '{pomoTime} of quiet magic. I\'ll hum softly.',
+    ],
+    pomodoroBreak: [
+      'Intermission! Go see something further away than this screen.',
+      'Break time. Unclench your jaw, I saw that.',
+      'Shoulders down, water up, eyes out the window.',
+      'You earned this pause. Do not spend it on email.',
+      'Stand up like a dramatic movie character.',
+    ],
+    pomodoroComplete: [
+      'And that\'s a wrap! Standing ovation from one very small audience.',
+      'Sprint complete. I\'d clap but I have no hands on this model.',
+      'You finished it. Frame this moment, or just stretch.',
+      'Timer done, legend status: pending one glass of water.',
+    ],
+    streakFire: [
+      '{streakDays} days running. This show got renewed.',
+      'Your streak is {streakDays} days old. It can almost walk.',
+      '{streakDays} days! I\'m telling the lamp.',
+      'Don\'t let the {streakDays} day streak see you looking tired. Keep it going.',
+    ],
+    inboxUnread: [
+      'You\'ve got mail. {unreadCount} unread, zero carrier pigeons.',
+      '{unreadCount} message{unreadPlural} waiting. One might say the deadline moved. Might.',
+      'Someone wants you. {unreadCount} of them, possibly the same person.',
+    ],
+    allTasksDone: [
+      'Empty list! I don\'t know what to do with my antenna.',
+      'All tasks done. Please act smug for at least ten seconds.',
+      'Zero left. This is the rarest broadcast I\'ve ever aired.',
+      'Clean sweep. Go touch some grass, then tell me about it.',
+    ],
+    chill: [
+      'Just me, the lamp and your excellent potential.',
+      'I practiced looking busy. How did I do?',
+      'Nothing urgent on any channel. Suspicious. Lovely.',
+      'Fun fact: I was built without a snooze button.',
+      'I like it when you drop by. The plant barely talks.',
+      'My warranty expired but my enthusiasm did not.',
+      'If you need me, I\'ll be buffering quietly.',
+      'Today\'s forecast: scattered notes with a chance of brilliance.',
+      'Small steps still move the plot forward.',
+      'I tried counting my scanlines. Lost my place at twelve.',
+      'You don\'t have to feel ready to start.',
+      'Somewhere a future you is very grateful. Give them a reason.',
+    ],
+    screen: [
+      'Boop received. Signal strength: affectionate.',
+      'That\'s my face you\'re poking.',
+      'Please don\'t adjust your set. I\'m like this.',
+      'Yes? I was in the middle of being adorable.',
+      'You tapped the glass. The fish left in 1987.',
+      'Changing channel... it\'s still me.',
+      'Fingerprint saved to my heart, not to any database.',
+    ],
+    screenStreak: [
+      'Okay, we\'re officially playing a game now.',
+      'Keep poking and I\'ll demand a contract.',
+      '{streak} pokes. Is this studying? It is not.',
+      'I\'m getting dizzy in standard definition.',
+    ],
+    mug: [
+      'This mug is emotionally load bearing.',
+      'Sip responsibly. I can\'t, I have a screen.',
+      'Karak level: heroic.',
+      'Refill check. A sip of water counts too.',
+    ],
+    lamp_on: [
+      'Lights up! The set looks expensive now.',
+      'Much better. I can see my good side.',
+    ],
+    lamp_off: [
+      'Cinema mode. Please hold your popcorn.',
+      'Dark desk, glowing me. Very mysterious.',
+    ],
+    window_rain: [
+      'Rain on the glass, and us inside with snacks. Ideal.',
+      'Perfect weather to stay in and finish one thing.',
+    ],
+    window_stars: [
+      'The stars stayed up with us. Nice of them.',
+      'Make a wish. Mine is for stronger reception.',
+    ],
+    window_sunset: [
+      'Golden hour. Even the to-do list looks pretty.',
+      'The sky is wrapping up its shift. Yours can soon.',
+    ],
+    monday: [
+      'Monday, again. I ran a diagnostic and it\'s not your fault.',
+      'New week, fresh tape. Record something good.',
+      'Monday pilot episode. Start small and keep the ratings up.',
+      'Pick three wins for the week. I\'ll hold them for you.',
+    ],
+    friday: [
+      'Friday! Close one loop before the weekend swallows it.',
+      'Almost weekend. Future you wants a clean desk on Sunday night.',
+      'Friday energy: high hopes, low battery. Still counts.',
+      'Wrap up one thing and leave the week like a pro.',
+    ],
+    tasksMomentum: [
+      '{completedToday} task{completedPlural} ticked off. The list is getting nervous.',
+      'Look at you, {completedToday} down. Next contestant, please.',
+      'Checkbox count: {completedToday}. That little click never gets old.',
+      'Momentum detected. Ride it before it notices.',
+    ],
+    reviewedGood: [
+      '{reviewedToday} cards reviewed and a clear queue. Magnificent.',
+      'Queue empty after {reviewedToday} reps. Your brain is glowing a bit.',
+      '{reviewedToday} cards! Go brag to someone with patience.',
+      'All reviews cleared. I\'d frame your {reviewedToday} if I had a wall.',
+    ],
+  };
+  for (const [key, lines] of Object.entries(MORE_LINES)) MESSAGE_BANK[key] = [...(MESSAGE_BANK[key] || []), ...lines];
+
+  const CUSTOMIZE_DIALOGUES = {
+    theme: {
+      amber: [
+        'Warm Amber glow engaged! Classic cozy terminal warmth never goes out of style.',
+        'Back to signature Warm Amber phosphor. Feels like home.',
+      ],
+      mint: [
+        'Mint Green phosphor active! Clean retro mainframe vibes for sharp focus.',
+        'Green tube glow looks electric! Syntax highlighting is jealous right now.',
+      ],
+      coral: [
+        'Warm Coral CRT lit up! Like studying beside a late golden sunset.',
+        'Coral beam looking bold and cozy across the bezel.',
+      ],
+      ice: [
+        'Ice Blue phosphor active! Cool arctic clarity for intense exam prep.',
+        'Switched to Ice Blue glass. Feeling calm, collected, and crystal clear.',
+      ],
+      paper: [
+        'Paper White monochrome! High-clarity contrast like fresh lecture notes.',
+        'Crisp Paper White phosphor engaged. Easy on the eyes for long sessions.',
+      ],
+    },
+    accessory_on: {
+      glasses: [
+        'Round Study Glasses perched on the bezel! Focus sharpens and typos tremble.',
+        'Frames on! Instantly +12% wiser during past paper reviews.',
+      ],
+      headphones: [
+        'Lo-Fi Studio Headphones on! Campus bustle fades into warm analog beats.',
+        'Cushions comfortably seated. Ready to lock into deep flow mode.',
+      ],
+      grad_cap: [
+        'Mini Grad Cap worn proudly! Straight into future graduate scholar energy.',
+        'Golden tassel adjusted cleanly atop the CRT! Finals stand no chance.',
+      ],
+    },
+    accessory_off: {
+      glasses: [
+        'Glasses folded cleanly beside the mug. Resting my screen optics for a minute.',
+      ],
+      headphones: [
+        'Headphones resting off-ear so I can catch your keyboard clicks and studio rain.',
+      ],
+      grad_cap: [
+        'Mini Grad Cap tucked safely on the shelf. Casual desk fit activated.',
+      ],
+    },
+    scene: {
+      auto: [
+        'Window returned to manual weather mode. Click the glass on Today anytime!',
+      ],
+      shooting_stars: [
+        'Shooting Stars framed outside the glass! Make a wish for smooth grading.',
+      ],
+      skyline_lights: [
+        'Evening campus skyline twinkling softly past the study window.',
+      ],
+    },
+    flair: {
+      classic: [
+        'Break Arcade cabinet dressed in Classic Amber CRT trim.',
+      ],
+      phosphor_mint: [
+        'Mint Phosphor frame equipped for your next Pomodoro arcade break!',
+      ],
+      sunset_gold: [
+        'Sunset Gold arcade bezel gleaming! Almost makes me want a quick game now.',
+      ],
+      starlight: [
+        'Starlight Arcade Trim active! Prestige sparkle locked onto every mini-game.',
+      ],
+    },
+  };
+
+
+  const api = { STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, POKE_FACES, VIBE_LABELS, PROGRESSION_TITLES, PHOSPHOR_THEMES, KIP_ACCESSORIES, WINDOW_SCENES, ARCADE_FLAIRS, LEVEL_UNLOCKS, unlockLevelOf, CELEBRATION_ANIMATIONS, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, CUSTOMIZE_DIALOGUES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipData = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/levels.js */
+// Kip level helpers (titles, unlocked perks, effective vibes/weathers) and customization persistence.
+// Moved verbatim from deskCompanion.js (Stage R4, move only). Kip state is persisted through core/companionStorage.js.
+(function (root) {
+  'use strict';
+  const data = root.PolyKitKipData || require('./data.js');
+  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES, ARCADE_FLAIRS } = data;
+  const storage = root.PolyKitCompanionStorage || require('../core/companionStorage.js');
+
+  function getProgressionTitle(level = 1) {
+    const lv = Math.max(1, Number(level) || 1);
+    let best = PROGRESSION_TITLES[0].title;
+    for (const item of PROGRESSION_TITLES) {
+      if (lv >= item.minLevel) best = item.title;
+    }
+    return best;
+  }
+
+  function getUnlockedPerks(level = 1) {
+    const lv = Math.max(1, Number(level) || 1);
+    return LEVEL_UNLOCKS.filter((p) => p.level <= lv);
+  }
+
+  function getNewlyUnlockedPerks(fromLevel = 1, toLevel = 1) {
+    const a = Math.max(1, Number(fromLevel) || 1);
+    const b = Math.max(1, Number(toLevel) || 1);
+    if (b <= a) return [];
+    return LEVEL_UNLOCKS.filter((p) => p.level > a && p.level <= b);
+  }
+
+  function getEffectiveVibes(level = 1) {
+    const lv = Math.max(1, Number(level) || 1);
+    const out = [...BASE_VIBES];
+    if (lv >= unlockLevelOf('synth')) out.push('synth');
+    if (lv >= unlockLevelOf('brew')) out.push('brew');
+    return out;
+  }
+
+  function getEffectiveWeathers(level = 1) {
+    const lv = Math.max(1, Number(level) || 1);
+    const out = [...BASE_WEATHERS];
+    if (lv >= unlockLevelOf('shooting_stars')) out.push('shooting_stars');
+    if (lv >= unlockLevelOf('skyline_lights')) out.push('skyline_lights');
+    return out;
+  }
+
+  function resolvePhosphorTheme(themeId = 'amber') {
+    return PHOSPHOR_THEMES[themeId] || PHOSPHOR_THEMES.amber;
+  }
+
+  function loadKipCustomization(level = 99) {
+    const lv = Math.max(1, Number(level) || 1);
+    const defaults = {
+      phosphorTheme: 'amber',
+      accessories: {
+        glasses: false,
+        headphones: false,
+        grad_cap: false,
+      },
+      windowScene: 'auto',
+      arcadeFlair: 'classic',
+    };
+    try {
+          const parsed = storage.get('custom');
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.phosphorTheme && PHOSPHOR_THEMES[parsed.phosphorTheme] && PHOSPHOR_THEMES[parsed.phosphorTheme].unlockLevel <= lv) {
+              defaults.phosphorTheme = parsed.phosphorTheme;
+            }
+            if (parsed.accessories && typeof parsed.accessories === 'object') {
+              for (const k of Object.keys(KIP_ACCESSORIES)) {
+                if (Boolean(parsed.accessories[k]) && KIP_ACCESSORIES[k].unlockLevel <= lv) {
+                  defaults.accessories[k] = true;
+                }
+              }
+            }
+            if (parsed.windowScene && WINDOW_SCENES[parsed.windowScene] && WINDOW_SCENES[parsed.windowScene].unlockLevel <= lv) {
+              defaults.windowScene = parsed.windowScene;
+            }
+            if (parsed.arcadeFlair && ARCADE_FLAIRS[parsed.arcadeFlair] && ARCADE_FLAIRS[parsed.arcadeFlair].unlockLevel <= lv) {
+              defaults.arcadeFlair = parsed.arcadeFlair;
+            }
+          }
+    } catch {}
+    return defaults;
+  }
+
+  function saveKipCustomization(patch = {}, level = 99) {
+    const current = loadKipCustomization(level);
+    const merged = {
+      phosphorTheme: patch.phosphorTheme !== undefined ? patch.phosphorTheme : current.phosphorTheme,
+      accessories: {
+        ...current.accessories,
+        ...(patch.accessories && typeof patch.accessories === 'object' ? patch.accessories : {}),
+      },
+      windowScene: patch.windowScene !== undefined ? patch.windowScene : current.windowScene,
+      arcadeFlair: patch.arcadeFlair !== undefined ? patch.arcadeFlair : current.arcadeFlair,
+    };
+    storage.set('custom', merged);
+    return loadKipCustomization(level);
+  }
+
+
+  const api = { getProgressionTitle, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipLevels = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/screenFace.js */
+// Kip CRT screen face renderer (mood faces and poke faces as SVG).
+// Moved verbatim from deskCompanion.js (Stage R4, move only).
+(function (root) {
+  'use strict';
+
+  function renderScreenFace(mood, vibe, pokeFace) {
+    const face = pokeFace || mood;
+
+    // Interactive poke expressions
+    if (face === 'wink') {
+      return `
+        <rect x="132" y="96" width="12" height="14" rx="4" fill="#FFBE55" />
+        <path d="M167 103 Q175 96 183 103" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" />
+        <path d="M144 121 Q157 129 170 121" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <rect x="122" y="114" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.65" />
+        <rect x="182" y="114" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.65" />
+      `;
+    }
+    if (face === 'surprised') {
+      return `
+        <circle cx="139" cy="102" r="9" fill="none" stroke="#FFBE55" stroke-width="3.8" />
+        <circle cx="175" cy="102" r="9" fill="none" stroke="#FFBE55" stroke-width="3.8" />
+        <circle cx="139" cy="102" r="3" fill="#FFF3D1" />
+        <circle cx="175" cy="102" r="3" fill="#FFF3D1" />
+        <circle cx="157" cy="123" r="5" fill="#FFBE55" />
+      `;
+    }
+    if (face === 'glitch') {
+      return `
+        <rect x="128" y="96" width="18" height="4" fill="#58B2BA" />
+        <rect x="166" y="100" width="18" height="4" fill="#FFBE55" />
+        <rect x="134" y="105" width="12" height="4" fill="#FFBE55" />
+        <path d="M140 122 L150 118 L160 124 L172 118" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <rect x="114" y="88" width="42" height="2" fill="#58B2BA" opacity="0.55" />
+        <rect x="152" y="131" width="48" height="2" fill="#FFBE55" opacity="0.45" />
+      `;
+    }
+    if (face === 'love') {
+      return `
+        <path d="M139 109 C132 103 130 96 135 94 C138 93 139 96 139 96 C139 96 140 93 143 94 C148 96 146 103 139 109 Z" fill="#FF845B" />
+        <path d="M175 109 C168 103 166 96 171 94 C174 93 175 96 175 96 C175 96 176 93 179 94 C184 96 182 103 175 109 Z" fill="#FF845B" />
+        <path d="M145 121 Q157 129 169 121" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+      `;
+    }
+    if (face === 'flustered') {
+      return `
+        <path d="M131 97 L144 103 L131 109" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M183 97 L170 103 L183 109" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M146 123 Q157 116 168 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <rect x="122" y="114" width="11" height="4" rx="2" fill="#E46032" opacity="0.75" />
+        <rect x="181" y="114" width="11" height="4" rx="2" fill="#E46032" opacity="0.75" />
+      `;
+    }
+    if (face === 'dizzy_poke') {
+      return `
+        <circle cx="139" cy="102" r="8.5" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-dasharray="10 4" />
+        <circle cx="139" cy="102" r="3" fill="none" stroke="#58B2BA" stroke-width="2.2" />
+        <circle cx="175" cy="102" r="8.5" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-dasharray="10 4" />
+        <circle cx="175" cy="102" r="3" fill="none" stroke="#58B2BA" stroke-width="2.2" />
+        <path d="M144 122 Q151 118 157 122 Q163 126 170 122" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DEGAUSSING</text>
+      `;
+    }
+    if (face === 'smug_coder') {
+      return `
+        <path d="M128 97 L146 100" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <path d="M168 95 Q176 92 184 96" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <rect x="132" y="103" width="13" height="8" rx="3" fill="#FFBE55" />
+        <rect x="169" y="101" width="13" height="10" rx="3" fill="#FFBE55" />
+        <path d="M148 122 Q161 126 171 118" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#6FB07F" font-family="var(--font-mono)" font-size="8.2" font-weight="700">SHIPPING</text>
+      `;
+    }
+
+    // Pomodoro faces
+    if (face === 'pomodoro_focus') {
+      return `
+        <path d="M129 94 L147 98" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
+        <path d="M185 94 L167 98" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
+        <rect x="132" y="101" width="13" height="11" rx="3" fill="#FFBE55" />
+        <rect x="169" y="101" width="13" height="11" rx="3" fill="#FFBE55" />
+        <line x1="147" y1="122" x2="167" y2="122" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <circle cx="198" cy="83" r="4" fill="#E05246" />
+        <text x="115" y="137" fill="#FF845B" font-family="var(--font-mono)" font-size="8.2" font-weight="700">POMO FOCUS</text>
+      `;
+    }
+    if (face === 'pomodoro_break') {
+      return `
+        <path d="M130 105 Q139 95 148 105" fill="none" stroke="#7AE099" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M166 105 Q175 95 184 105" fill="none" stroke="#7AE099" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M145 120 Q157 128 169 120" fill="none" stroke="#7AE099" stroke-width="3" stroke-linecap="round" />
+        <circle cx="198" cy="83" r="4" fill="#58B87C" />
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">BREAK TIME</text>
+      `;
+    }
+    if (face === 'pomodoro_done') {
+      return `
+        <path d="M139 92 L141.5 99 L148 101 L141.5 103 L139 110 L136.5 103 L130 101 L136.5 99 Z" fill="#FFBE55" />
+        <path d="M175 92 L177.5 99 L184 101 L177.5 103 L175 110 L172.5 103 L166 101 L172.5 99 Z" fill="#FFBE55" />
+        <path d="M144 120 Q157 130 170 120" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" />
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">SPRINT DONE</text>
+      `;
+    }
+
+    // Exam & Urgency faces
+    if (face === 'exam_crunch') {
+      return `
+        <path d="M128 92 L147 97" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
+        <path d="M186 92 L167 97" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
+        <circle cx="139" cy="105" r="7" fill="none" stroke="#FFBE55" stroke-width="3.2" />
+        <circle cx="175" cy="105" r="7" fill="none" stroke="#FFBE55" stroke-width="3.2" />
+        <circle cx="139" cy="105" r="2.5" fill="#FFF3D1" />
+        <circle cx="175" cy="105" r="2.5" fill="#FFF3D1" />
+        <path d="M147 123 Q157 119 167 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">&lt;24H EXAM</text>
+      `;
+    }
+    if (face === 'streak_fire') {
+      return `
+        <path d="M139 91 C144 97 145 104 139 109 C133 104 134 97 139 91 Z" fill="#FF845B" />
+        <path d="M175 91 C180 97 181 104 175 109 C169 104 170 97 175 91 Z" fill="#FF845B" />
+        <circle cx="139" cy="103" r="2.2" fill="#FFF3D1" />
+        <circle cx="175" cy="103" r="2.2" fill="#FFF3D1" />
+        <path d="M144 120 Q157 129 170 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">STREAK ON</text>
+      `;
+    }
+    if (face === 'victory_stars') {
+      return `
+        <polygon points="139,92 142,99 149,100 144,105 145,111 139,108 133,111 134,105 129,100 136,99" fill="#FFBE55" />
+        <polygon points="175,92 178,99 185,100 180,105 181,111 175,108 169,111 170,105 165,100 172,99" fill="#FFBE55" />
+        <path d="M143 119 Q157 129 171 119" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" />
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">QUEUE ZERO</text>
+      `;
+    }
+    if (face === 'morning_yawn') {
+      return `
+        <line x1="130" y1="103" x2="147" y2="103" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
+        <line x1="167" y1="103" x2="184" y2="103" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
+        <ellipse cx="157" cy="121" rx="5.5" ry="6.5" fill="none" stroke="#FFBE55" stroke-width="2.8" />
+        <text x="115" y="137" fill="#F6C87A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">BOOTING AM</text>
+      `;
+    }
+    if (face === 'morning_bright') {
+      return `
+        <g class="crt-eyes-blink">
+          <circle cx="139" cy="102" r="7.5" fill="#FFBE55" />
+          <circle cx="175" cy="102" r="7.5" fill="#FFBE55" />
+          <circle cx="137" cy="99" r="2.4" fill="#FFF8E2" />
+          <circle cx="173" cy="99" r="2.4" fill="#FFF8E2" />
+        </g>
+        <path d="M145 120 Q157 129 169 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">FRESH BOOT</text>
+      `;
+    }
+    if (face === 'afternoon_tea') {
+      return `
+        <path d="M131 102 Q139 97 147 102" fill="none" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
+        <path d="M167 102 Q175 97 183 102" fill="none" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
+        <path d="M148 121 Q157 126 166 121" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <path d="M194 94 Q191 88 195 82" fill="none" stroke="#F4D3A1" stroke-width="2" stroke-linecap="round" />
+        <text x="115" y="137" fill="#F6C87A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">PM CRUISE</text>
+      `;
+    }
+    if (face === 'weekend_shades') {
+      return `
+        <rect x="125" y="95" width="26" height="14" rx="4" fill="#58B2BA" stroke="#FFBE55" stroke-width="2.4" />
+        <rect x="163" y="95" width="26" height="14" rx="4" fill="#58B2BA" stroke="#FFBE55" stroke-width="2.4" />
+        <line x1="151" y1="100" x2="163" y2="100" stroke="#FFBE55" stroke-width="2.4" />
+        <path d="M148 122 Q160 126 169 119" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">WKND MODE</text>
+      `;
+    }
+    if (face === 'in_class_notes') {
+      return `
+        <g class="crt-eyes-blink">
+          <rect x="131" y="97" width="13" height="13" rx="3.5" fill="#FFBE55" />
+          <rect x="170" y="97" width="13" height="13" rx="3.5" fill="#FFBE55" />
+          <circle cx="140" cy="103" r="2.2" fill="#1C120A" />
+          <circle cx="179" cy="103" r="2.2" fill="#1C120A" />
+        </g>
+        <path d="M148 121 Q157 125 166 121" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">IN LECTURE</text>
+      `;
+    }
+    if (face === 'class_soon') {
+      return `
+        <circle cx="139" cy="101" r="8" fill="none" stroke="#FFBE55" stroke-width="3" />
+        <circle cx="175" cy="101" r="8" fill="none" stroke="#FFBE55" stroke-width="3" />
+        <circle cx="142" cy="101" r="2.8" fill="#FFF3D1" />
+        <circle cx="178" cy="101" r="2.8" fill="#FFF3D1" />
+        <path d="M148 122 Q157 125 167 121" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ROOM SOON</text>
+      `;
+    }
+    if (face === 'attendance_critical') {
+      return `
+        <rect x="136" y="92" width="5" height="14" rx="2" fill="#DF6449" />
+        <circle cx="138.5" cy="111" r="2.6" fill="#DF6449" />
+        <rect x="172" y="92" width="5" height="14" rx="2" fill="#DF6449" />
+        <circle cx="174.5" cy="111" r="2.6" fill="#DF6449" />
+        <path d="M146 124 Q157 118 168 124" fill="none" stroke="#FF9B6A" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">25% CAP!</text>
+      `;
+    }
+    if (face === 'attendance_perfect') {
+      return `
+        <path d="M131 102 L137 108 L147 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M167 102 L173 108 L183 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">100% ATT</text>
+      `;
+    }
+    if (face === 'gpa_honor') {
+      return `
+        <polygon points="157,80 176,86 157,92 138,86" fill="#58B2BA" />
+        <path d="M131 105 Q139 98 147 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M167 105 Q175 98 183 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DEAN LIST</text>
+      `;
+    }
+    if (face === 'caffeine_wired') {
+      return `
+        <path d="M132 95 L145 101 L133 106 L146 111" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M182 95 L169 101 L181 106 L168 111" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M144 122 L151 119 L157 123 L163 119 L170 122" fill="none" stroke="#FF845B" stroke-width="2.8" stroke-linecap="round" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">KARAK MAX</text>
+      `;
+    }
+    if (face === 'inbox_mail') {
+      return `
+        <rect x="132" y="96" width="12" height="14" rx="4" fill="#FFBE55" />
+        <rect x="170" y="96" width="12" height="14" rx="4" fill="#FFBE55" />
+        <path d="M147 121 Q157 127 167 121" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <rect x="188" y="79" width="18" height="12" rx="2" fill="none" stroke="#58B2BA" stroke-width="1.8" />
+        <path d="M188 80 L197 86 L206 80" fill="none" stroke="#58B2BA" stroke-width="1.6" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">NEW MAIL</text>
+      `;
+    }
+    if (face === 'rainy_cozy') {
+      return `
+        <path d="M130 104 Q139 98 148 104" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M166 104 Q175 98 184 104" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M148 120 Q157 125 166 120" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">RAINY DESK</text>
+      `;
+    }
+    if (face === 'starry_dream') {
+      return `
+        <path d="M131 101 Q139 108 147 101" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M167 101 Q175 108 183 101" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M147 120 Q157 126 167 120" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="196" cy="84" r="2" fill="#FFF2CE" />
+        <circle cx="204" cy="91" r="1.5" fill="#8AC7D0" />
+        <text x="115" y="137" fill="#F6C87A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">NIGHT SKY</text>
+      `;
+    }
+    if (face === 'sunset_glow') {
+      return `
+        <rect x="131" y="100" width="14" height="8" rx="3" fill="#FF9B6A" />
+        <rect x="169" y="100" width="14" height="8" rx="3" fill="#FF9B6A" />
+        <path d="M146 120 Q157 127 168 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#FF9B6A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DUSK GLOW</text>
+      `;
+    }
+    if (face === 'lamp_dark_glow') {
+      return `
+        <circle cx="139" cy="102" r="6" fill="#FFBE55" />
+        <circle cx="175" cy="102" r="6" fill="#FFBE55" />
+        <circle cx="139" cy="102" r="9.5" fill="none" stroke="#FFBE55" stroke-width="1.2" opacity="0.45" />
+        <circle cx="175" cy="102" r="9.5" fill="none" stroke="#FFBE55" stroke-width="1.2" opacity="0.45" />
+        <path d="M147 121 Q157 126 167 121" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">LOW LIGHT</text>
+      `;
+    }
+    if (face === 'deep_think') {
+      return `
+        <path d="M130 95 Q139 91 147 95" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-linecap="round" />
+        <rect x="133" y="101" width="11" height="11" rx="3" fill="#FFBE55" />
+        <rect x="170" y="101" width="11" height="11" rx="3" fill="#FFBE55" />
+        <line x1="149" y1="122" x2="165" y2="122" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <circle cx="192" cy="86" r="2" fill="#58B2BA" />
+        <circle cx="199" cy="82" r="2.5" fill="#FFBE55" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">THINKING</text>
+      `;
+    }
+
+    // Core semester mood faces
+    if (face === 'late_sleep') {
+      return `
+        <path d="M130 104 Q139 111 148 104" fill="none" stroke="#E09132" stroke-width="3.4" stroke-linecap="round" />
+        <path d="M166 104 Q175 111 184 104" fill="none" stroke="#E09132" stroke-width="3.4" stroke-linecap="round" />
+        <path d="M151 121 Q157 125 163 121" fill="none" stroke="#E09132" stroke-width="2.6" stroke-linecap="round" />
+        <text class="crt-zzz" x="186" y="92" fill="#F6C87A" font-family="var(--font-mono)" font-size="11" font-weight="700">z</text>
+        <text class="crt-zzz crt-zzz-2" x="195" y="83" fill="#FFBE55" font-family="var(--font-mono)" font-size="13" font-weight="700">Z</text>
+      `;
+    }
+    if (face === 'urgent_sweat') {
+      return `
+        <path d="M130 96 L145 103 L130 110" fill="none" stroke="#FF9B6A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M184 96 L169 103 L184 110" fill="none" stroke="#FF9B6A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M148 123 L166 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <path class="crt-sweat" d="M196 86 C196 86 201 92 201 95 A5 5 0 1 1 191 95 C191 92 196 86 196 86 Z" fill="#58B2BA" />
+        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.5" font-weight="700">&lt;24H ALERT</text>
+      `;
+    }
+    if (face === 'attendance_warn') {
+      return `
+        <path d="M128 94 L147 97" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <rect x="132" y="100" width="12" height="12" rx="3" fill="#FFBE55" />
+        <rect x="169" y="98" width="12" height="14" rx="3" fill="#FFBE55" />
+        <line x1="147" y1="122" x2="168" y2="120" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#E5A93B" font-family="var(--font-mono)" font-size="8.5" font-weight="700">ATT CAP WATCH</text>
+      `;
+    }
+    if (face === 'exam_coffee') {
+      return `
+        <g class="crt-eyes-blink">
+          <rect x="130" y="95" width="16" height="16" rx="4" fill="none" stroke="#FFBE55" stroke-width="3" />
+          <rect x="168" y="95" width="16" height="16" rx="4" fill="none" stroke="#FFBE55" stroke-width="3" />
+          <circle cx="138" cy="103" r="3.4" fill="#FFF3D1" />
+          <circle cx="176" cy="103" r="3.4" fill="#FFF3D1" />
+        </g>
+        <line x1="146" y1="102" x2="168" y2="102" stroke="#FFBE55" stroke-width="2.2" />
+        <path d="M148 122 Q157 126 166 122" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.5" font-weight="700">EXAM_MODE.SH</text>
+      `;
+    }
+    if (face === 'chill_headphones' || (vibe === 'lofi' && face === 'due_study')) {
+      return `
+        <path d="M130 106 Q139 96 148 106" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M166 106 Q175 96 184 106" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M148 120 Q157 127 166 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <g fill="#58B2BA" opacity="0.88">
+          <rect class="crt-eq-1" x="116" y="131" width="5" height="8" rx="1.5" />
+          <rect class="crt-eq-2" x="124" y="127" width="5" height="12" rx="1.5" />
+          <rect class="crt-eq-3" x="132" y="130" width="5" height="9" rx="1.5" />
+          <rect class="crt-eq-2" x="140" y="128" width="5" height="11" rx="1.5" />
+          <rect class="crt-eq-1" x="148" y="132" width="5" height="7" rx="1.5" />
+        </g>
+      `;
+    }
+
+    if (face === 'level_up_party') {
+      return `
+        <polygon points="139,90 142,98 150,99 144,104 146,112 139,108 132,112 134,104 128,99 136,98" fill="#FFBE55" />
+        <polygon points="175,90 178,98 186,99 180,104 182,112 175,108 168,112 170,104 164,99 172,98" fill="#FFBE55" />
+        <path d="M142 119 Q157 132 172 119" fill="none" stroke="#7AE099" stroke-width="3.6" stroke-linecap="round" />
+        <circle cx="122" cy="83" r="2.2" fill="#7AE099" />
+        <circle cx="195" cy="83" r="2.2" fill="#FF845B" />
+        <text x="115" y="138" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">LEVEL UP!</text>
+      `;
+    }
+    if (face === 'starry_eyed') {
+      return `
+        <path d="M139 91 L142 100 L151 102 L142 104 L139 113 L136 104 L127 102 L136 100 Z" fill="#FFBE55" />
+        <path d="M175 91 L178 100 L187 102 L178 104 L175 113 L172 104 L163 102 L172 100 Z" fill="#FFBE55" />
+        <path d="M147 121 Q157 128 167 121" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">STARLIGHT</text>
+      `;
+    }
+    if (face === 'artisan_sip') {
+      return `
+        <path d="M130 103 Q139 97 148 103" fill="none" stroke="#FFBE55" stroke-width="3.3" stroke-linecap="round" />
+        <path d="M166 103 Q175 97 184 103" fill="none" stroke="#FFBE55" stroke-width="3.3" stroke-linecap="round" />
+        <path d="M148 120 Q157 126 166 120" fill="none" stroke="#FFBE55" stroke-width="2.9" stroke-linecap="round" />
+        <rect x="190" y="122" width="11" height="10" rx="2.5" fill="none" stroke="#FFBE55" stroke-width="1.8" />
+        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ARTISAN SIP</text>
+      `;
+    }
+    if (face === 'scholar_wink') {
+      return `
+        <rect x="132" y="96" width="12" height="13" rx="4" fill="#FFBE55" />
+        <path d="M167 103 Q175 95 183 103" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
+        <path d="M145 121 Q158 128 170 119" fill="none" stroke="#FFBE55" stroke-width="3.1" stroke-linecap="round" />
+        <path d="M196 81 L198 85 L202 87 L198 89 L196 93 L194 89 L190 87 L194 85 Z" fill="#58B2BA" />
+        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">SCHOLAR PRO</text>
+      `;
+    }
+    if (face === 'vibing_beats') {
+      return `
+        <path d="M129 104 Q138 93 147 104" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M167 104 Q176 93 185 104" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
+        <path d="M147 119 Q157 127 167 119" fill="none" stroke="#FFBE55" stroke-width="3.1" stroke-linecap="round" />
+        <g fill="#FFBE55" opacity="0.88">
+          <rect class="crt-eq-1" x="116" y="130" width="4" height="8" rx="1.5" />
+          <rect class="crt-eq-2" x="123" y="126" width="4" height="12" rx="1.5" />
+          <rect class="crt-eq-3" x="130" y="128" width="4" height="10" rx="1.5" />
+          <rect class="crt-eq-2" x="137" y="131" width="4" height="7" rx="1.5" />
+        </g>
+        <text x="148" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="7.8" font-weight="700">SYNTH WAVE</text>
+      `;
+    }
+
+    // Default signature >_ Warm-Studio prompt face (due_study / study)
+    return `
+      <g class="crt-eyes-blink">
+        <path d="M128 96 L144 103 L128 110" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+        <rect x="163" y="108" width="18" height="4.5" rx="2" fill="#FFBE55" class="crt-cursor-blink" />
+      </g>
+      <path d="M146 122 Q157 128 168 122" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+      <rect x="120" y="114" width="9" height="4" rx="2" fill="#E46032" opacity="0.55" />
+      <rect x="184" y="114" width="9" height="4" rx="2" fill="#E46032" opacity="0.55" />
+    `;
+  }
+
+
+  const api = { renderScreenFace };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipScreenFace = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/petFaces.js */
+// Extra CRT faces for desktop Kip (curious, sleepy, playful, carried) in the same screen coordinate space
+// as kip/screenFace.js (about x 114-200, y 88-133). Eyes sit in `.pet-eyes` so the pet page can steer them.
+(function (root) {
+  'use strict';
+
+  const PET_FACES = ['curious', 'sleepy', 'playful', 'carried', 'dizzy'];
+
+  function renderPetFace(face) {
+    if (face === 'curious') {
+      return `
+        <g class="pet-eyes">
+          <circle cx="139" cy="103" r="10" fill="none" stroke="#FFBE55" stroke-width="3.4" />
+          <circle class="pet-pupil" cx="139" cy="103" r="4" fill="#FFF3D1" />
+          <rect x="169" y="98" width="13" height="11" rx="4" fill="#FFBE55" />
+        </g>
+        <path d="M165 92 Q175 87 186 91" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+        <path d="M148 123 Q157 119 166 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+      `;
+    }
+    if (face === 'sleepy') {
+      return `
+        <g class="pet-eyes">
+          <path d="M131 103 Q139 110 147 103" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
+          <path d="M167 103 Q175 110 183 103" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
+        </g>
+        <ellipse cx="157" cy="123" rx="4" ry="2.6" fill="none" stroke="#FFBE55" stroke-width="2.6" />
+        <text x="186" y="97" fill="#58B2BA" font-family="var(--font-mono)" font-size="9" font-weight="700">z</text>
+        <text x="192" y="90" fill="#58B2BA" font-family="var(--font-mono)" font-size="7" font-weight="700">Z</text>
+      `;
+    }
+    if (face === 'playful') {
+      return `
+        <g class="pet-eyes">
+          <path d="M131 106 Q139 94 147 106" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" />
+          <path d="M167 106 Q175 94 183 106" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" />
+        </g>
+        <path d="M142 117 Q157 134 172 117 Z" fill="#FFBE55" />
+        <rect x="120" y="113" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.7" />
+        <rect x="184" y="113" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.7" />
+        <path d="M193 92 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2 z" fill="#FFF3D1" />
+      `;
+    }
+    if (face === 'carried') {
+      return `
+        <g class="pet-eyes">
+          <circle cx="139" cy="102" r="7.5" fill="none" stroke="#FFBE55" stroke-width="3.4" />
+          <circle class="pet-pupil" cx="139" cy="102" r="2.6" fill="#FFF3D1" />
+          <circle cx="175" cy="102" r="7.5" fill="none" stroke="#FFBE55" stroke-width="3.4" />
+          <circle class="pet-pupil" cx="175" cy="102" r="2.6" fill="#FFF3D1" />
+        </g>
+        <path d="M146 123 Q151.5 118 157 123 Q162.5 128 168 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
+        <path d="M193 94 Q196 99 193 102 Q190 99 193 94 Z" fill="#58B2BA" />
+      `;
+    }
+    if (face === 'dizzy') {
+      const swirl = (x) => `M${x} 103 a2.5 2.5 0 0 1 5 0 a5 5 0 0 1 -10 0 a7.5 7.5 0 0 1 15 0`;
+      return `
+        <g class="pet-eyes">
+          <path d="${swirl(137)}" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-linecap="round" />
+          <path d="${swirl(173)}" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-linecap="round" />
+        </g>
+        <path d="M143 124 q5 -6 9 0 t9 0 t9 0" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
+      `;
+    }
+    return null;
+  }
+
+  const api = { PET_FACES, renderPetFace };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipPetFaces = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/pomodoroScreen.js */
+// Kip's CRT Pomodoro screen (B7): live countdown, phase and progress in phosphor colours. Used by the Today
+// card and by desktop Kip. `renderPomodoroScreen` draws it once; `updatePomodoroScreen` then edits the text and
+// bar in place every second, so the scene is never rebuilt on a tick.
+(function (root) {
+  'use strict';
+
+  const PHASE_TEXT = { focus: 'FOCUS', short_break: 'BREAK', long_break: 'LONG BREAK', timer: 'TIMER' };
+  const BAR_X = 129.5;
+  const BAR_W = 69;
+  const noDashes = (s) => String(s == null ? '' : s).replace(/\s*[\u2013\u2014]\s*/g, ', ');
+  const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+
+  /** Seconds left, from the app's Pomodoro state (derived from the end time while it runs). */
+  function secondsLeft(p, now = Date.now()) {
+    if (p.active && !p.paused && p.endTs) return Math.max(0, Math.ceil((p.endTs - now) / 1000));
+    return Math.max(0, Number(p.remainingSec) || 0);
+  }
+
+  /** What the screen shows. Input is a plain summary: { active, paused, phase, left, total, label, cycle, cycles }. */
+  function viewFrom(p = {}) {
+    const running = Boolean(p.active || p.paused);
+    const total = Math.max(1, Number(p.total) || 1);
+    const left = Math.min(total, Math.max(0, Number(p.left) || 0));
+    const base = running ? PHASE_TEXT[p.phase] || 'FOCUS' : 'READY';
+    const label = noDashes(p.label).trim().toUpperCase().slice(0, 22);
+    return {
+      state: !running ? 'ready' : p.phase === 'focus' || !PHASE_TEXT[p.phase] ? 'focus' : 'break',
+      paused: Boolean(p.paused),
+      phaseText: p.paused ? `${base} PAUSED` : base,
+      timeText: clock(left),
+      pct: running ? Math.round(((total - left) / total) * 1000) / 10 : 0,
+      sub: !running ? 'PRESS START' : label || `ROUND ${Number(p.cycle) || 1} OF ${Number(p.cycles) || 4}`,
+    };
+  }
+
+  function fromAppState(p, now = Date.now()) {
+    const cfg = (p && p.config) || {};
+    return viewFrom({
+      active: p.active, paused: p.paused, phase: p.phase, left: secondsLeft(p, now),
+      total: p.totalSec || (Number(cfg.focus_minutes) || 25) * 60, label: p.label, cycle: p.cycle, cycles: cfg.cycles_before_long_break,
+    });
+  }
+
+  /** The view while a timer or countdown is running or paused, else null (Kip keeps his face). */
+  function timeScreen(p, countdown = null, now = Date.now()) {
+    if (p && (p.active || p.paused)) return fromAppState(p, now);
+    const left = countdown ? Math.ceil((countdown.endTs - now) / 1000) : 0;
+    return timeScreenFrom(null, left > 0 ? { left, total: countdown.totalSec } : null);
+  }
+
+  /** Pomodoro first, else desktop Kip's countdown ({ left, total }), else null. */
+  function timeScreenFrom(pomodoro, countdown) {
+    if (pomodoro && (pomodoro.active || pomodoro.paused)) return viewFrom(pomodoro);
+    if (countdown && countdown.left > 0) return viewFrom({ active: true, phase: 'timer', left: countdown.left, total: countdown.total, label: 'COUNTDOWN' });
+    return null;
+  }
+
+  function renderPomodoroScreen(view) {
+    const v = view || viewFrom({});
+    return `
+      <g class="pomo-screen ${v.paused ? 'is-paused' : ''}" data-state="${v.state}">
+        <text data-pomo-phase x="164" y="91" text-anchor="middle" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.4" font-weight="700" letter-spacing="1.3">${escXml(v.phaseText)}</text>
+        <text data-pomo-time x="164" y="126" text-anchor="middle" fill="#FFF3D1" font-family="var(--font-mono)" font-size="29" font-weight="700">${escXml(v.timeText)}</text>
+        <rect x="128" y="134" width="72" height="6" rx="3" fill="none" stroke="#FFBE55" stroke-width="1.2" opacity="0.75" />
+        <rect data-pomo-fill x="${BAR_X}" y="135.5" width="${(BAR_W * v.pct / 100).toFixed(1)}" height="3" rx="1.5" fill="#FFBE55" />
+        <text data-pomo-sub x="164" y="150" text-anchor="middle" fill="#E09132" font-family="var(--font-mono)" font-size="6.8" font-weight="700" letter-spacing="0.8">${escXml(v.sub)}</text>
+      </g>`;
+  }
+
+  /** Edits an existing Pomodoro screen. Returns false when the element does not hold one (caller redraws). */
+  function updatePomodoroScreen(contentEl, view) {
+    const screen = contentEl && contentEl.querySelector && contentEl.querySelector('.pomo-screen');
+    if (!screen) return false;
+    const setText = (sel, text) => {
+      const el = screen.querySelector(sel);
+      if (el && el.textContent !== text) el.textContent = text;
+    };
+    setText('[data-pomo-phase]', view.phaseText);
+    setText('[data-pomo-time]', view.timeText);
+    setText('[data-pomo-sub]', view.sub);
+    const fill = screen.querySelector('[data-pomo-fill]');
+    const width = (BAR_W * view.pct / 100).toFixed(1);
+    if (fill && fill.getAttribute('width') !== width) fill.setAttribute('width', width);
+    screen.classList.toggle('is-paused', view.paused);
+    if (screen.getAttribute('data-state') !== view.state) screen.setAttribute('data-state', view.state);
+    return true;
+  }
+
+  const api = { viewFrom, fromAppState, timeScreen, timeScreenFrom, secondsLeft, renderPomodoroScreen, updatePomodoroScreen, clock };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipPomodoroScreen = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/scene.js */
+// Kip desk scene builder: phosphor tint, window backdrop, desk upgrades, accessories, full scene SVG.
+// Moved verbatim from deskCompanion.js (Stage R4, move only). Keep `idPrefix` namespacing and scene-cache keys.
+(function (root) {
+  'use strict';
+  const { KIP_ACCESSORIES, unlockLevelOf } = root.PolyKitKipData || require('./data.js');
+  const { resolvePhosphorTheme, loadKipCustomization } = root.PolyKitKipLevels || require('./levels.js');
+  const { renderScreenFace } = root.PolyKitKipScreenFace || require('./screenFace.js');
+
+  function applyPhosphorTint(svgHtml, phosphorThemeId = 'amber') {
+    const theme = resolvePhosphorTheme(phosphorThemeId);
+    if (!theme || theme.id === 'amber') return svgHtml;
+    return String(svgHtml)
+      .replace(/#FFBE55/gi, theme.primary)
+      .replace(/#E09132/gi, theme.glow)
+      .replace(/#FFF3D1/gi, theme.secondary);
+  }
+
+  function buildScreenFaceContent(mood, opts = {}) {
+    // Desktop-pet faces (curious, sleepy, playful, carried) come from kip/petFaces.js.
+    const pet = root.PolyKitKipPetFaces || (typeof require === 'function' ? require('./petFaces.js') : null);
+    // B7: the CRT can show the Pomodoro countdown instead of a face.
+    const pomoScreen = opts.screenMode === 'pomodoro' && opts.pomo && !opts.pokeFace
+      ? (root.PolyKitKipPomodoroScreen || (typeof require === 'function' ? require('./pomodoroScreen.js') : null))
+      : null;
+    if (pomoScreen) return applyPhosphorTint(pomoScreen.renderPomodoroScreen(opts.pomo), opts.phosphorTheme || 'amber');
+    const raw = (pet && pet.renderPetFace(opts.pokeFace || mood)) || renderScreenFace(mood, opts.vibe || 'study', opts.pokeFace || null);
+    return applyPhosphorTint(raw, opts.phosphorTheme || 'amber');
+  }
+
+  // Painted Stage K7 art, placed in the scene's own 360x214 units.
+  function art(name, x, y, width, height) {
+    return `<image href="${PK_ASSETS}/kip/${name}.png" x="${x}" y="${y}" width="${width}" height="${height}" />`;
+  }
+
+  function renderWindowBackdrop(weather, lampOn, p = '', level = 1) {
+    const skyFill =
+      weather === 'sunset'
+        ? `url(#${p}crtSkySunset)`
+        : weather === 'stars' || weather === 'shooting_stars' || weather === 'skyline_lights'
+          ? `url(#${p}crtSkyStars)`
+          : `url(#${p}crtSkyRain)`;
+
+    let skyDetails = '';
+    if (weather === 'rain') {
+      skyDetails = `
+        <path d="M254 34 A10 10 0 1 0 266 46 A8 8 0 1 1 254 34 Z" fill="#D5E4E8" opacity="0.45" />
+        <g stroke="#8AC7D0" stroke-width="1.4" stroke-linecap="round" opacity="0.65">
+          <line class="crt-rain crt-rain-1" x1="205" y1="24" x2="198" y2="42" />
+          <line class="crt-rain crt-rain-2" x1="224" y1="30" x2="217" y2="50" />
+          <line class="crt-rain crt-rain-3" x1="244" y1="22" x2="237" y2="40" />
+          <line class="crt-rain crt-rain-1" x1="264" y1="36" x2="257" y2="56" />
+          <line class="crt-rain crt-rain-2" x1="215" y1="56" x2="208" y2="74" />
+          <line class="crt-rain crt-rain-3" x1="250" y1="54" x2="243" y2="74" />
+        </g>
+      `;
+    } else if (weather === 'shooting_stars') {
+      skyDetails = `
+        ${art('window_shooting_stars', 195, 19, 78, 62)}
+        <circle class="crt-star" cx="204" cy="27" r="1.2" fill="#FFF2CE" />
+        <circle class="crt-star crt-star-2" cx="225" cy="48" r="1" fill="#8AC7D0" />
+        <g class="crt-shooting-star" stroke="#FFF3D1" stroke-linecap="round">
+          <line x1="209" y1="36" x2="225" y2="27" stroke-width="1" />
+          <circle cx="209" cy="36" r="1.4" fill="#FFBE55" stroke="none" />
+        </g>
+        <g class="crt-shooting-star crt-shooting-star-2" stroke="#8AC7D0" stroke-linecap="round">
+          <line x1="237" y1="58" x2="251" y2="50" stroke-width="1" />
+          <circle cx="237" cy="58" r="1.3" fill="#E5F7FF" stroke="none" />
+        </g>
+      `;
+    } else if (weather === 'skyline_lights') {
+      skyDetails = `
+        ${art('window_skyline', 195, 19, 78, 62)}
+        <circle class="crt-star" cx="204" cy="25" r="1.1" fill="#FFF2CE" />
+        <circle class="crt-star crt-star-2" cx="258" cy="28" r="1.2" fill="#FFF2CE" />
+        <rect class="crt-star" x="230" y="55" width="1.8" height="2.4" fill="#FFBE55" />
+        <rect class="crt-star crt-star-2" x="257" y="64" width="1.8" height="2.4" fill="#8AC7D0" />
+      `;
+    } else if (weather === 'stars') {
+      skyDetails = `
+        <path d="M250 28 A11 11 0 1 0 264 42 A9 9 0 1 1 250 28 Z" fill="#F8CB77" />
+        <circle class="crt-star" cx="204" cy="30" r="1.5" fill="#FFF2CE" />
+        <circle class="crt-star crt-star-2" cx="223" cy="24" r="1.2" fill="#FFF2CE" />
+        <circle class="crt-star" cx="234" cy="44" r="1.4" fill="#8AC7D0" />
+        <circle class="crt-star crt-star-2" cx="212" cy="54" r="1.1" fill="#FFF2CE" />
+        <circle class="crt-star" cx="262" cy="58" r="1.5" fill="#FFF2CE" />
+      `;
+    } else {
+      skyDetails = `
+        <circle cx="235" cy="60" r="18" fill="#F29B4B" opacity="0.65" />
+        <path d="M196 50 Q212 44 228 51 Q244 46 270 53 L270 64 L196 64 Z" fill="#8A3D28" opacity="0.45" />
+      `;
+    }
+
+    const stringLights =
+      level >= unlockLevelOf('string_lights')
+        ? `
+          <g class="crt-string-lights">
+            ${art('string_lights', 194, 18, 80, 14)}
+            <circle class="crt-string-bulb" cx="204" cy="26" r="2.4" fill="#FFBE55" fill-opacity="0.45" />
+            <circle class="crt-string-bulb is-alt" cx="216" cy="27" r="2.4" fill="#FF9678" fill-opacity="0.45" />
+            <circle class="crt-string-bulb" cx="226" cy="25" r="2.4" fill="#7CF2B8" fill-opacity="0.45" />
+            <circle class="crt-string-bulb is-alt" cx="243" cy="25" r="2.4" fill="#84D9FF" fill-opacity="0.45" />
+            <circle class="crt-string-bulb" cx="255" cy="27" r="2.4" fill="#FFBE55" fill-opacity="0.45" />
+            <circle class="crt-string-bulb is-alt" cx="266" cy="26" r="2.4" fill="#FF9678" fill-opacity="0.45" />
+          </g>
+        `
+        : '';
+
+    // Distant campus roofline silhouette
+    const roofline = `
+        <path d="M195 72 L206 72 L206 62 L220 62 L220 69 L236 69 L236 58 L252 58 L252 68 L273 68 L273 81 L195 81 Z" fill="#10171A" opacity="0.88" />
+        <rect x="240" y="62" width="3" height="4" fill="#E09132" opacity="0.7" />
+        <rect x="246" y="62" width="3" height="4" fill="#58B2BA" opacity="0.6" />
+        <rect x="210" y="66" width="3" height="3" fill="#E09132" opacity="0.55" />
+    `;
+
+    return `
+      <g class="comp-hit" data-comp-hit="window" role="button" tabindex="0" aria-label="Change window weather">
+        <title>Click window to change weather</title>
+        <rect x="190" y="14" width="88" height="72" rx="7" fill="${lampOn ? '#2A221E' : '#181412'}" stroke="#3E3028" stroke-width="2" />
+        <rect x="195" y="19" width="78" height="62" rx="4" fill="${skyFill}" />
+        ${skyDetails}
+        ${weather === 'skyline_lights' ? '' : roofline}
+        <!-- Window frame mullions -->
+        <line x1="234" y1="19" x2="234" y2="81" stroke="#2D231D" stroke-width="2" />
+        <line x1="195" y1="52" x2="273" y2="52" stroke="#2D231D" stroke-width="1.6" />
+        ${stringLights}
+      </g>
+    `;
+  }
+
+  function renderDeskUpgradesSvg(level = 1, p = '') {
+    let out = '';
+
+    // Lv 8+: Cozy stitched desk keyboard/wristpad accent along front mat edge
+    if (level >= unlockLevelOf('desk_mat_accent')) {
+      out += `
+        <g class="crt-prop-desk-keys">
+          ${art('desk_keys', 126, 184, 100, 18)}
+        </g>
+      `;
+    }
+
+    // Lv 14+: Campus Polaroids pinned beside the window
+    if (level >= unlockLevelOf('polaroids')) {
+      out += `
+        <g class="crt-prop-polaroids">
+          ${art('polaroids', 276, 75, 52, 36)}
+        </g>
+      `;
+    }
+
+    // Lv 17+: Floating wood wall shelf + campus Trophy Cup
+    if (level >= unlockLevelOf('shelf_trophy')) {
+      out += `
+        <g class="crt-prop-shelf-trophy">
+          ${art('shelf_trophy', 76, 10, 50, 32)}
+        </g>
+      `;
+    }
+
+    return out;
+  }
+
+  // Lv 2+: the evolving succulent sits front-right of Kip, so it is drawn after the CRT.
+  function renderSucculentSvg(level = 1) {
+    if (level < unlockLevelOf('succulent_1')) return '';
+    const stage = level >= unlockLevelOf('succulent_3') ? 3 : level >= unlockLevelOf('succulent_2') ? 2 : 1;
+    return `
+      <g class="crt-succulent is-stage-${stage}">
+        ${art(`succulent_${stage}`, 228, 164, 40, 44)}
+      </g>
+    `;
+  }
+
+  function renderKipAccessoriesSvg(accessories = {}, level = 1, p = '') {
+    let out = '';
+    const hasGlasses = Boolean(accessories.glasses) && level >= KIP_ACCESSORIES.glasses.unlockLevel;
+    const hasHeadphones = Boolean(accessories.headphones) && level >= KIP_ACCESSORIES.headphones.unlockLevel;
+    const hasGradCap = Boolean(accessories.grad_cap) && level >= KIP_ACCESSORIES.grad_cap.unlockLevel;
+
+    if (hasHeadphones) {
+      out += `
+        <g class="crt-acc-headphones">
+          ${art('headphones', 82, 38, 188, 86)}
+        </g>
+      `;
+    }
+
+    if (hasGlasses) {
+      out += `
+        <g class="crt-acc-glasses">
+          ${art('glasses', 113, 85, 96, 36)}
+        </g>
+      `;
+    }
+
+    if (hasGradCap) {
+      out += `
+        <g class="crt-acc-gradcap">
+          ${art('grad_cap', 122, 18, 108, 52)}
+        </g>
+      `;
+    }
+
+    return out;
+  }
+
+  function buildCompanionSceneSvg(opts = {}) {
+    const mood = opts.mood || 'due_study';
+    const vibe = opts.vibe || 'study';
+    const lampOn = opts.lampOn !== false;
+    const level = Math.max(1, Number(opts.level) || 1);
+    const custom = opts.custom || loadKipCustomization(level);
+    const weather =
+      opts.windowScene && opts.windowScene !== 'auto'
+        ? opts.windowScene
+        : custom.windowScene && custom.windowScene !== 'auto'
+          ? custom.windowScene
+          : opts.weather || 'rain';
+    const phosphorThemeId = opts.phosphorTheme || custom.phosphorTheme || 'amber';
+    const phosphor = resolvePhosphorTheme(phosphorThemeId);
+    const accessories = opts.accessories || custom.accessories || {};
+    const speakerOn = opts.speakerOn !== false;
+    const pokeFace = opts.pokeFace || null;
+    const steamBoost = Boolean(opts.steamBoost);
+    const tasselSwing = Boolean(opts.tasselSwing);
+    const noteFlip = Boolean(opts.noteFlip);
+    const dialAngle = (Number(opts.dialStep || 0) * 72) - 35;
+    const p = String(opts.idPrefix || '').replace(/[^A-Za-z0-9_-]/g, '');
+
+    const crtClass = pokeFace ? 'is-crt-poke' : '';
+    const steamClass = steamBoost || vibe === 'caffeine' || vibe === 'brew' ? 'is-steam-heavy' : '';
+    const speakerClass = speakerOn || vibe === 'lofi' || vibe === 'synth' ? 'is-speaker-active' : '';
+    const tasselClass = tasselSwing ? 'is-tassel-swing' : '';
+    const noteClass = noteFlip ? 'is-note-flip' : '';
+    const useGoldMug = level >= unlockLevelOf('golden_mug');
+
+    return `
+      <svg viewBox="0 0 360 214" class="crt-scene-svg ${crtClass}" data-scene-level="${level}" data-phosphor-theme="${phosphor.id}" role="img" aria-label="PolyKit Warm-Studio CRT Companion">
+        <defs>
+          <linearGradient id="${p}crtSkyRain" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#11242B" />
+            <stop offset="100%" stop-color="#1D363D" />
+          </linearGradient>
+          <linearGradient id="${p}crtSkyStars" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0E1821" />
+            <stop offset="100%" stop-color="#192A33" />
+          </linearGradient>
+          <linearGradient id="${p}crtSkySunset" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#362228" />
+            <stop offset="55%" stop-color="#9A4528" />
+            <stop offset="100%" stop-color="#E08E3B" />
+          </linearGradient>
+          <radialGradient id="${p}crtLampCone" cx="50%" cy="0%" r="92%">
+            <stop offset="0%" stop-color="#FFCA70" stop-opacity="0.46" />
+            <stop offset="55%" stop-color="#E09132" stop-opacity="0.16" />
+            <stop offset="100%" stop-color="#E09132" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="${p}crtChassisGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D9643A" />
+            <stop offset="55%" stop-color="#B04221" />
+            <stop offset="100%" stop-color="#742812" />
+          </linearGradient>
+          <linearGradient id="${p}crtBezelGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2B211C" />
+            <stop offset="100%" stop-color="#191310" />
+          </linearGradient>
+          <radialGradient id="${p}crtPhosphorGrad" cx="48%" cy="44%" r="60%">
+            <stop offset="0%" stop-color="${phosphor.screenTop}" />
+            <stop offset="70%" stop-color="${phosphor.screenMid}" />
+            <stop offset="100%" stop-color="${phosphor.screenBot}" />
+          </radialGradient>
+          <linearGradient id="${p}crtBrassGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F7D382" />
+            <stop offset="55%" stop-color="#D99B38" />
+            <stop offset="100%" stop-color="#8C5B14" />
+          </linearGradient>
+          <linearGradient id="${p}crtDeskGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#33221A" />
+            <stop offset="100%" stop-color="#1B120E" />
+          </linearGradient>
+          <radialGradient id="${p}crtScreenGlow" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="${phosphor.primary}" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="${phosphor.primary}" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Studio Evening Window -->
+        ${renderWindowBackdrop(weather, lampOn, p, level)}
+
+        <!-- Sticky notes pinned beside window -->
+        <g class="comp-hit ${noteClass}" data-comp-hit="notes" role="button" tabindex="0" aria-label="Read sticky note tip">
+          <title>Click sticky notes for study tips</title>
+          <g transform="translate(291, 22) rotate(4)">
+            <rect x="0" y="0" width="26" height="24" rx="2" fill="#E8B85A" />
+            <line x1="4" y1="7" x2="21" y2="7" stroke="#5E4114" stroke-width="1.6" stroke-linecap="round" />
+            <line x1="4" y1="12" x2="18" y2="12" stroke="#5E4114" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="4" y1="17" x2="14" y2="17" stroke="#5E4114" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="13" cy="2.5" r="1.6" fill="#C94B29" />
+          </g>
+          <g transform="translate(310, 48) rotate(-5)">
+            <rect x="0" y="0" width="24" height="22" rx="2" fill="#58B2BA" />
+            <line x1="4" y1="8" x2="19" y2="8" stroke="#12383D" stroke-width="1.5" stroke-linecap="round" />
+            <line x1="4" y1="13" x2="16" y2="13" stroke="#12383D" stroke-width="1.5" stroke-linecap="round" />
+            <circle cx="12" cy="2.2" r="1.5" fill="#F7D382" />
+          </g>
+        </g>
+
+        <!-- Lamp spotlight cone -->
+        ${lampOn ? `<polygon points="56,74 148,186 2,186" fill="url(#${p}crtLampCone)" />` : ''}
+
+        <!-- Desk Surface & Cutting Mat -->
+        <rect x="0" y="176" width="360" height="38" fill="url(#${p}crtDeskGrad)" />
+        <line x1="0" y1="176" x2="360" y2="176" stroke="rgba(245, 212, 168, 0.16)" stroke-width="1.2" />
+        <rect x="86" y="182" width="186" height="22" rx="4" fill="#172427" stroke="rgba(88, 178, 186, 0.25)" stroke-width="1" />
+
+        <!-- Level-unlocked desk & shelf props -->
+        ${renderDeskUpgradesSvg(level, p)}
+
+        <!-- Pullable Brass Studio Desk Lamp -->
+        <g class="comp-hit" data-comp-hit="lamp" role="button" tabindex="0" aria-label="Toggle brass desk lamp">
+          <title>Click to pull lamp chain</title>
+          <ellipse cx="38" cy="182" rx="20" ry="5" fill="url(#${p}crtBrassGrad)" />
+          <path d="M32 180 L32 106 Q32 76 54 66" fill="none" stroke="#C88D32" stroke-width="4.5" stroke-linecap="round" />
+          <circle cx="32" cy="108" r="3.5" fill="#F2C873" />
+          <!-- Shade -->
+          <path d="M40 58 C50 48 68 50 74 62 L78 76 L35 76 Z" fill="url(#${p}crtBrassGrad)" stroke="#6E4511" stroke-width="1.4" />
+          <ellipse cx="56" cy="76" rx="21" ry="4" fill="${lampOn ? '#FFE29E' : '#3C2B1A'}" />
+          <!-- Pull chain + bead -->
+          <line x1="44" y1="76" x2="44" y2="96" stroke="#D9A84E" stroke-width="1.5" stroke-dasharray="2,1.5" />
+          <circle cx="44" cy="98" r="2.8" fill="#F7D382" stroke="#6E4511" stroke-width="1" />
+        </g>
+
+        <!-- Hero Warm-Studio CRT Terminal -->
+        <ellipse class="crt-kip-cast" cx="176" cy="186" rx="84" ry="8" fill="rgba(0, 0, 0, 0.45)" />
+        <ellipse class="crt-kip-cast" cx="176" cy="126" rx="108" ry="64" fill="url(#${p}crtScreenGlow)" />
+
+        <g class="crt-chassis-group">
+          <!-- Rubber feet -->
+          <rect x="112" y="175" width="22" height="9" rx="3" fill="#17120F" />
+          <rect x="218" y="175" width="22" height="9" rx="3" fill="#17120F" />
+
+          <!-- Squat rounded terracotta & espresso CRT housing -->
+          <rect x="96" y="48" width="160" height="130" rx="24" fill="url(#${p}crtChassisGrad)" stroke="#3D170C" stroke-width="2" />
+          <!-- Subtle top ventilation grooves -->
+          <g stroke="#5A1F0E" stroke-width="2" stroke-linecap="round" opacity="0.65">
+            <line x1="126" y1="56" x2="144" y2="56" />
+            <line x1="150" y1="56" x2="168" y2="56" />
+            <line x1="174" y1="56" x2="192" y2="56" />
+            <line x1="198" y1="56" x2="216" y2="56" />
+          </g>
+
+          <!-- Clickable Screen Area -->
+          <g class="comp-hit" data-comp-hit="screen" role="button" tabindex="0" aria-label="Poke CRT screen">
+            <title>Click CRT screen to poke</title>
+            <!-- Recessed dark espresso bezel -->
+            <rect x="107" y="64" width="114" height="96" rx="15" fill="url(#${p}crtBezelGrad)" stroke="#4A271B" stroke-width="1.5" />
+            <!-- Curved phosphor glass -->
+            <rect x="113" y="70" width="102" height="84" rx="11" fill="url(#${p}crtPhosphorGrad)" stroke="#703E1A" stroke-width="1.4" />
+
+            <!-- Face / Mood on Phosphor Screen -->
+            <g class="crt-screen-content" data-mood="${mood}" data-poke="${pokeFace || ''}">
+              ${buildScreenFaceContent(mood, { vibe, pokeFace, phosphorTheme: phosphor.id, screenMode: opts.screenMode, pomo: opts.pomo })}
+            </g>
+
+            <!-- Scanlines overlay -->
+            <g opacity="0.14" stroke="${phosphor.primary}" stroke-width="0.7">
+              <line x1="115" y1="78" x2="213" y2="78" />
+              <line x1="115" y1="84" x2="213" y2="84" />
+              <line x1="115" y1="90" x2="213" y2="90" />
+              <line x1="115" y1="96" x2="213" y2="96" />
+              <line x1="115" y1="102" x2="213" y2="102" />
+              <line x1="115" y1="108" x2="213" y2="108" />
+              <line x1="115" y1="114" x2="213" y2="114" />
+              <line x1="115" y1="120" x2="213" y2="120" />
+              <line x1="115" y1="126" x2="213" y2="126" />
+              <line x1="115" y1="132" x2="213" y2="132" />
+              <line x1="115" y1="138" x2="213" y2="138" />
+              <line x1="115" y1="144" x2="213" y2="144" />
+            </g>
+            <!-- Glass highlight reflection -->
+            <path d="M120 75 Q148 72 192 75" fill="none" stroke="rgba(255, 240, 210, 0.16)" stroke-width="2" stroke-linecap="round" />
+          </g>
+
+          <!-- Bottom-left tiny PolyKit badge + LED power dot -->
+          <rect x="114" y="164" width="32" height="6" rx="3" fill="#2A1812" />
+          <circle cx="204" cy="167" r="2.6" fill="${lampOn || pokeFace ? '#6FB07F' : phosphor.glow}" />
+
+          <!-- Brushed-Brass Rotary Dial on right bezel -->
+          <g class="comp-hit" data-comp-hit="dial" role="button" tabindex="0" aria-label="Turn brass vibe dial">
+            <title>Click dial to cycle Study / Lo-Fi / Caffeine mode</title>
+            <rect x="225" y="69" width="24" height="86" rx="8" fill="#241914" stroke="#4D291C" stroke-width="1" />
+            <circle cx="237" cy="92" r="9.5" fill="url(#${p}crtBrassGrad)" stroke="#5A390D" stroke-width="1.3" />
+            <g transform="translate(237, 92) rotate(${dialAngle})" class="crt-dial-knob">
+              <line x1="0" y1="-2" x2="0" y2="-7.5" stroke="#241508" stroke-width="2.2" stroke-linecap="round" />
+            </g>
+            <!-- Secondary small brass button + speaker grille slits -->
+            <circle cx="237" cy="114" r="4.2" fill="#8C5B14" stroke="#E0A545" stroke-width="1" />
+            <g stroke="#0E0A08" stroke-width="1.8" stroke-linecap="round">
+              <line x1="230" y1="130" x2="244" y2="130" />
+              <line x1="230" y1="136" x2="244" y2="136" />
+              <line x1="230" y1="142" x2="244" y2="142" />
+              <line x1="230" y1="148" x2="244" y2="148" />
+            </g>
+          </g>
+
+          <!-- Golden Graduation Tassel draped off top-left corner -->
+          <g class="comp-hit ${tasselClass}" data-comp-hit="tassel" role="button" tabindex="0" aria-label="Flick golden graduation tassel">
+            <title>Click graduation tassel</title>
+            <circle cx="110" cy="52" r="4.5" fill="url(#${p}crtBrassGrad)" stroke="#6B420D" stroke-width="1.2" />
+            <g class="crt-tassel-pendulum" style="transform-origin: 110px 52px;">
+              <path d="M108 55 Q95 66 94 84" fill="none" stroke="#E5A93B" stroke-width="3.2" stroke-linecap="round" />
+              <path d="M89 84 L99 84 L102 100 Q94 103 86 100 Z" fill="url(#${p}crtBrassGrad)" stroke="#70470F" stroke-width="1" />
+            </g>
+          </g>
+
+          <!-- Unlockable Wearable Kip Accessories -->
+          ${renderKipAccessoriesSvg(accessories, level, p)}
+        </g>
+
+        <!-- Steaming Stoneware / Golden Artisan Espresso Mug -->
+        <g class="comp-hit ${steamClass}" data-comp-hit="mug" role="button" tabindex="0" aria-label="Click espresso mug">
+          <title>Click mug to brew fresh steam</title>
+          <ellipse cx="70" cy="184" rx="16" ry="3.5" fill="rgba(0, 0, 0, 0.36)" />
+          <path class="crt-steam" d="M65 147 Q61 139 66 132" fill="none" stroke="#F4D3A1" stroke-width="1.8" stroke-linecap="round" />
+          <path class="crt-steam crt-steam-2" d="M73 145 Q77 137 72 129" fill="none" stroke="${phosphor.glow}" stroke-width="1.8" stroke-linecap="round" />
+          ${art(useGoldMug ? 'mug_gold' : 'mug_stoneware', 54, 150, 36, 35)}
+        </g>
+
+        ${renderSucculentSvg(level)}
+
+        <!-- Compact Cassette / Lo-Fi Speaker -->
+        <g class="comp-hit ${speakerClass}" data-comp-hit="speaker" role="button" tabindex="0" aria-label="Toggle cassette lo-fi speaker">
+          <title>Click speaker to toggle lo-fi deck</title>
+          <ellipse cx="305" cy="184" rx="34" ry="4" fill="rgba(0, 0, 0, 0.36)" />
+          <rect x="274" y="128" width="64" height="54" rx="9" fill="#231B18" stroke="#54382A" stroke-width="1.8" />
+          <!-- Top cassette window -->
+          <rect x="282" y="136" width="48" height="22" rx="4" fill="#14100E" stroke="#3E2D25" stroke-width="1.2" />
+          <g class="crt-reel-left" style="transform-origin: 295px 147px;">
+            <circle cx="295" cy="147" r="6" fill="#D99B38" />
+            <circle cx="295" cy="147" r="2.2" fill="#14100E" />
+            <line x1="295" y1="141" x2="295" y2="153" stroke="#14100E" stroke-width="1.2" />
+          </g>
+          <g class="crt-reel-right" style="transform-origin: 317px 147px;">
+            <circle cx="317" cy="147" r="6" fill="#D99B38" />
+            <circle cx="317" cy="147" r="2.2" fill="#14100E" />
+            <line x1="317" y1="141" x2="317" y2="153" stroke="#14100E" stroke-width="1.2" />
+          </g>
+          <!-- Mini speaker cone + status LED -->
+          <circle cx="294" cy="170" r="7.5" fill="#161210" stroke="#4D382B" stroke-width="1.2" />
+          <circle cx="294" cy="170" r="3.5" fill="#3B2A22" />
+          <rect x="307" y="166" width="21" height="8" rx="3" fill="#161210" />
+          <circle cx="313" cy="170" r="2" fill="${speakerOn ? '#58B2BA' : '#5E5046'}" />
+          <circle cx="321" cy="170" r="2" fill="${speakerOn ? phosphor.glow : '#5E5046'}" />
+          ${
+            speakerOn
+              ? `<g class="crt-notes-group">
+                   <text class="crt-note" x="333" y="124" fill="#E09132" font-size="13" font-weight="700">♪</text>
+                   <text class="crt-note crt-note-2" x="274" y="120" fill="#58B2BA" font-size="13" font-weight="700">♫</text>
+                 </g>`
+              : ''
+          }
+        </g>
+      </svg>
+    `;
+  }
+
+
+  const api = { buildScreenFaceContent, buildCompanionSceneSvg };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipScene = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kipPet/poses.js */
+// Pure logic for desktop Kip's body: which limb frame and transform each pose uses, which CRT face he wears,
+// the petal ring and its keyboard order, and the petting gesture. No DOM, so it is unit-tested in Node.
+// Kip has NO legs at rest; legs are a special move that grows in and retracts again.
+(function (root) {
+  'use strict';
+
+  const SHEET = { src: PK_ASSETS + '/kip-pet/kip_limbs.png', cols: 7, rows: 2, frameW: 184, frameH: 168 };
+  const FRAMES = { walk: [0, 1, 2, 3, 4, 5], grow: [6, 7], wave: [8, 9], carried: 10, dangleLeft: 11, dangleRight: 12 };
+  const LIFT = 30; // how far his legs push him up, so his feet meet the floor
+  const IDLE_CURIOUS_MS = 20000;
+  const IDLE_SLEEPY_MS = 60000;
+  const PETAL = { width: 60, height: 60 };
+  const PETAL_RADIUS = 144;
+
+  function framePosition(index) {
+    return { x: -(index % SHEET.cols) * SHEET.frameW, y: -Math.floor(index / SHEET.cols) * SHEET.frameH };
+  }
+
+  const lean = (edge) => (edge === 'left' ? -6 : edge === 'right' ? 6 : 0);
+
+  /**
+   * Limb frame (null = no legs or arms drawn) plus the body transform for a pose.
+   * pose: idle | sleep | walk | grow | wave | dangle | carried | flying | tucked. vx tilts him in flight.
+   */
+  function bodyFor(pose, { edge = 'bottom', step = 0, vx = 0 } = {}) {
+    if (pose === 'walk') {
+      const i = ((step % 6) + 6) % 6;
+      const s = Math.sin((i / 6) * Math.PI * 2);
+      return { frame: FRAMES.walk[i], oy: -LIFT - Math.abs(s) * 2.5, rot: s * 2 };
+    }
+    if (pose === 'grow') return { frame: FRAMES.grow[Math.min(Math.max(step, 0), 1)], oy: step > 0 ? -LIFT : -LIFT / 2, rot: 0 };
+    if (pose === 'wave') return { frame: FRAMES.wave[step % 2], oy: -LIFT, rot: -1 };
+    if (pose === 'carried') return { frame: FRAMES.carried, oy: -6, rot: 0 };
+    if (pose === 'flying') return { frame: FRAMES.carried, oy: -6, rot: Math.max(-28, Math.min(28, vx / 55)) };
+    if (pose === 'dangle') return { frame: edge === 'right' ? FRAMES.dangleRight : FRAMES.dangleLeft, oy: 0, rot: lean(edge) };
+    if (pose === 'tucked') return { frame: null, oy: 0, rot: -lean(edge) * 1.6 };
+    if (pose === 'sleep') return { frame: null, oy: 3, rot: edge === 'bottom' ? 2 : lean(edge) / 2 };
+    return { frame: null, oy: 0, rot: lean(edge) / 2 };
+  }
+
+  /** The CRT face for the moment. Returns null to keep the face the main window picked. */
+  function chooseFace({ pose = 'idle', hovering = false, dropping = false, petting = false, dizzy = false, menuOpen = false, quiet = false, idleMs = 0 } = {}) {
+    if (dizzy) return 'dizzy';
+    if (pose === 'carried' || pose === 'flying') return 'carried';
+    if (petting || dropping) return 'playful';
+    if (quiet) return null; // a focus session: he stays composed
+    if (hovering || pose === 'wave') return 'playful';
+    if (menuOpen) return 'curious';
+    if (pose === 'walk' || pose === 'dangle') return null;
+    if (idleMs >= IDLE_SLEEPY_MS) return 'sleepy';
+    if (idleMs >= IDLE_CURIOUS_MS) return 'curious';
+    return null;
+  }
+
+  /** Sleeping lies down on the bottom edge only. */
+  function restingPose(idleMs) {
+    return idleMs >= IDLE_SLEEPY_MS ? 'sleep' : 'idle';
+  }
+
+  const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  const item = (id, label, icon, extra = {}) => ({ id, label, icon, ...extra });
+
+  /** The petals for a ring: 'main', 'timer' or 'size'. `snap` is what the main window last published. */
+  function petalSet(kind, snap = {}, { size = 'normal', tucked = false } = {}) {
+    const { pomodoro: p, countdown, dueCards } = snap || {};
+    if (kind === 'timer') {
+      return [
+        ...[5, 10, 15].map((m) => item('countdown', `${m} min`, 'timer', { minutes: m })),
+        item('custom', 'Custom', 'custom'),
+        ...(countdown ? [item('countdown', 'Stop', 'stop', { minutes: 0 })] : []),
+        item('back', 'Back', 'back'),
+      ];
+    }
+    if (kind === 'size') {
+      return [
+        ...['small', 'normal', 'large'].map((s) => item('size', s[0].toUpperCase() + s.slice(1), s, { size: s, current: s === size })),
+        item('dockBack', 'Dock', 'dock'),
+        item('back', 'Back', 'back'),
+      ];
+    }
+    const running = p && (p.active || p.paused);
+    return [
+      item('quickTask', 'Task', 'task'),
+      item('quickNote', 'Note', 'note'),
+      // Idle, it opens the setup panel; running, it pauses and resumes in one press.
+      running ? item('togglePomodoro', p.paused ? 'Resume' : 'Pause', 'pomodoro', { sub: mmss(p.left) }) : item('pomodoroSetup', 'Focus', 'pomodoro'),
+      item('timer', 'Timer', 'timer', { sub: countdown ? mmss(countdown.left) : '' }),
+      item('pickColor', 'Colour', 'colour'),
+      item('spotlight', 'Search', 'spotlight'),
+      item('studyHub', 'Study', 'study', { sub: dueCards > 0 ? `${dueCards} due` : '' }),
+      item('tuck', tucked ? 'Come out' : 'Tuck away', 'tuck'),
+    ];
+  }
+
+  const AREA_MARGIN = 6; // room for the hover growth
+
+  /**
+   * Where each petal sits, as offsets from the centre of Kip's body, fanning into the free side. `area` is the
+   * screen around him in the same units: a fan that would be cut off is turned (up to half a circle, the least
+   * that works) to where it all fits, and whatever still sticks out is pushed back inside.
+   */
+  function petalLayout(count, edge = 'bottom', area = null, radius = PETAL_RADIUS) {
+    const [from, to] = edge === 'left' ? [-102, 102] : edge === 'right' ? [282, 78] : [-190, 10];
+    const dir = Math.sign(to - from);
+    const gap = count > 1 ? Math.min(Math.abs(to - from) / (count - 1), 36) : 0;
+    const start = (from + to) / 2 - (dir * gap * (count - 1)) / 2;
+    const fan = (turn) => Array.from({ length: count }, (_, i) => {
+      const angle = start + turn + dir * gap * i;
+      const rad = (angle * Math.PI) / 180;
+      return { angle, x: Math.round(Math.cos(rad) * radius), y: Math.round(Math.sin(rad) * radius) };
+    });
+    if (!area) return fan(0);
+    const hx = PETAL.width / 2 + AREA_MARGIN;
+    const hy = PETAL.height / 2 + AREA_MARGIN;
+    const clip = (v, lo, hi) => Math.round(Math.min(Math.max(v, lo), Math.max(lo, hi)));
+    const fits = (s) => s.x >= area.left + hx && s.x <= area.right - hx && s.y >= area.top + hy && s.y <= area.bottom - hy;
+    for (let t = 0; t <= 180; t += 6) {
+      for (const turn of t ? [t, -t] : [0]) {
+        const spots = fan(turn);
+        if (spots.every(fits)) return spots;
+      }
+    }
+    return fan(0).map((s) => ({ ...s, x: clip(s.x, area.left + hx, area.right - hx), y: clip(s.y, area.top + hy, area.bottom - hy) }));
+  }
+
+  /**
+   * How far a hit may squash him: gentler the smaller he already is, so no squash or throw makes him read
+   * smaller than his small size.
+   */
+  function squashFor(strength, scale) {
+    const limit = Math.max(0.05, Math.min(0.14, 1 - 0.75 / (scale || 1)));
+    return Math.min(limit, Math.max(0, strength) / 6000);
+  }
+
+  /** Arrows walk round the ring (and wrap); Home and End jump to its ends. Returns the new index. */
+  function ringIndex(index, key, count) {
+    if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % count;
+    if (key === 'ArrowLeft' || key === 'ArrowUp') return (index - 1 + count) % count;
+    if (key === 'Home') return 0;
+    if (key === 'End') return count - 1;
+    return index;
+  }
+
+  /** Rubbing the pointer back and forth over him is petting: returns true when it counts. */
+  function createRub({ turns = 4, windowMs = 1200, minPx = 6 } = {}) {
+    let x = null;
+    let dir = 0;
+    let stamps = [];
+    return (nextX, t) => {
+      if (x === null) x = nextX;
+      if (Math.abs(nextX - x) < minPx) return false;
+      const d = Math.sign(nextX - x);
+      x = nextX;
+      if (dir && d !== dir) stamps.push(t);
+      dir = d;
+      stamps = stamps.filter((s) => t - s <= windowMs);
+      if (stamps.length < turns) return false;
+      stamps = [];
+      return true;
+    };
+  }
+
+  // Poses in which he is staying put. Carried, flying, landing or walking, a moving pointer is not petting.
+  const SETTLED = new Set(['idle', 'sleep', 'wave', 'dangle', 'tucked']);
+  const SETTLE_MS = 900;
+
+  /**
+   * Petting is a rub with no button held on a Kip who has been staying put for a moment. `x` is a screen
+   * position, so a window moving under a still pointer is not a rub. Call `pose` on every change of pose.
+   */
+  function createPetting(t0 = 0) {
+    let rub = createRub();
+    let settled = true;
+    let since = t0;
+    return {
+      pose(next, t) {
+        if (SETTLED.has(next) === settled) return;
+        settled = !settled;
+        since = t;
+        rub = createRub();
+      },
+      move(x, t, buttons = 0) {
+        if (!settled || buttons || t - since < SETTLE_MS) {
+          rub = createRub();
+          return false;
+        }
+        return rub(x, t);
+      },
+    };
+  }
+
+  /** Eye offset in screen units from the pointer's offset (px) to the CRT centre; clamped so eyes stay on the glass. */
+  function eyeOffset(dxPx, dyPx, max = 4) {
+    const norm = (v) => Math.max(-1, Math.min(1, v / 60));
+    return { x: +(norm(dxPx) * max).toFixed(2), y: +(norm(dyPx) * max * 0.75).toFixed(2) };
+  }
+
+  const api = {
+    SHEET, FRAMES, LIFT, PETAL, PETAL_RADIUS, IDLE_CURIOUS_MS, IDLE_SLEEPY_MS,
+    framePosition, bodyFor, chooseFace, restingPose, petalSet, petalLayout, squashFor, ringIndex, createRub, createPetting, eyeOffset,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.PolyKitKipPetPoses = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kipPet/petals.js */
+// Desktop Kip's petals: round buttons that bloom out around him like petals and fold back, with no panel behind them.
+(function (root) {
+  'use strict';
+  const Poses = root.PolyKitKipPetPoses;
+  const CENTRE = { x: 230, y: 216 }; // middle of his body inside the 460 px stage
+  // 24 px line icons in the app's style; they take the button's text colour.
+  const ICONS = {
+    note: '<path d="M5 3.5h10l4 4v13H5z"/><path d="M8.5 11h7M8.5 15h5"/>',
+    task: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/>',
+    pomodoro: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6V3M9 4.5l3 1.5 3-1.5"/>',
+    spotlight: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>',
+    study: '<path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zM12 6v13"/>',
+    dock: '<path d="M12 3.500v11M7.500 10.500L12 15l4.500-4.500M4.500 19.500h15"/>',
+    back: '<path d="M19.500 12h-15M10 6.500L4.500 12l5.500 5.500"/>',
+    timer: '<circle cx="12" cy="13" r="7.500"/><path d="M12 9.500V13l2.500 1.500M9.500 2.500h5"/>',
+    stop: '<rect x="6" y="6" width="12" height="12" rx="2.500"/>',
+    colour: '<path d="M14 6l4 4M12.500 7.500L5 15v4h4l7.500-7.500M15.500 4.500a2.100 2.100 0 013 3L17 9l-3-3z"/>',
+    small: '<rect x="8.500" y="9" width="7" height="6" rx="1.500"/>',
+    normal: '<rect x="6" y="7" width="12" height="10" rx="2"/>',
+    large: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/>',
+    tuck: '<path d="M19.500 4v16M3.500 12h11M10.500 7.500L15 12l-4.500 4.500"/>',
+    custom: '<path d="M4 20l4.500-1L19 8.500a2.100 2.100 0 00-3-3L5.500 16zM14 7.500l3 3"/>',
+  };
+  const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+
+  function create({ host, onPick, onClose, onChange }) {
+    let closing = null;
+    let items = [];
+    let spots = [];
+
+    function build(next, edge, area) {
+      items = next;
+      spots = Poses.petalLayout(items.length, edge, area);
+      host.replaceChildren(...items.map((it, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'petal';
+        b.setAttribute('role', 'menuitem');
+        b.tabIndex = i === 0 ? 0 : -1;
+        b.dataset.index = String(i);
+        b.dataset.action = it.id;
+        if (it.current) b.setAttribute('aria-current', 'true');
+        b.style.setProperty('--tx', `${spots[i].x}px`);
+        b.style.setProperty('--ty', `${spots[i].y}px`);
+        b.style.setProperty('--i', String(i));
+        b.innerHTML = svg(it.icon); // fixed strings from ICONS, never user text
+        const label = document.createElement('span');
+        label.className = 'petal-label';
+        label.textContent = it.sub || it.label;
+        b.title = it.label;
+        b.setAttribute('aria-label', it.sub ? `${it.label}, ${it.sub}` : it.label);
+        b.append(label);
+        if (i < 9) {
+          const key = document.createElement('span');
+          key.className = 'petal-key';
+          key.setAttribute('aria-hidden', 'true');
+          key.textContent = String(i + 1);
+          b.setAttribute('aria-keyshortcuts', key.textContent);
+          b.append(key);
+        }
+        return b;
+      }));
+    }
+
+    function open(next, edge, area) {
+      if (closing) clearTimeout(closing);
+      closing = null;
+      build(next, edge, area);
+      host.hidden = false;
+      host.classList.remove('is-open');
+      void host.offsetWidth; // start the bloom from the folded state
+      host.classList.add('is-open');
+      host.querySelector('button')?.focus();
+      onChange();
+    }
+
+    function close() {
+      if (host.hidden || closing) return;
+      host.classList.remove('is-open');
+      items = [];
+      onChange();
+      closing = setTimeout(() => {
+        closing = null;
+        host.hidden = true;
+        host.replaceChildren();
+      }, 220);
+    }
+
+    /** Click-catching rectangles, in stage coordinates. */
+    const rects = () => (items.length ? spots.map((s) => ({
+      x: CENTRE.x + s.x - Poses.PETAL.width / 2,
+      y: CENTRE.y + s.y - Poses.PETAL.height / 2,
+      width: Poses.PETAL.width,
+      height: Poses.PETAL.height,
+    })) : []);
+
+    host.addEventListener('click', (e) => {
+      const btn = e.target.closest('.petal');
+      const it = btn && items[Number(btn.dataset.index)];
+      if (it) onPick(it);
+    });
+    host.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      // 1 to 9 picks that petal; read by key position too, so it works on an Arabic keyboard.
+      const digit = /^[1-9]$/.test(e.key) ? e.key : /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '')?.[1];
+      if (digit && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+        e.preventDefault();
+        const it = items[Number(digit) - 1];
+        if (it && !e.repeat) onPick(it);
+        return;
+      }
+      const buttons = [...host.querySelectorAll('button')];
+      const at = Math.max(0, buttons.indexOf(document.activeElement));
+      const next = Poses.ringIndex(at, e.key, buttons.length);
+      if (next === at) return;
+      e.preventDefault();
+      buttons.forEach((b, i) => { b.tabIndex = i === next ? 0 : -1; });
+      buttons[next].focus();
+    });
+
+    return { open, close, rects, isOpen: () => items.length > 0, destroy: () => closing && clearTimeout(closing) };
+  }
+
+  root.PolyKitKipPetals = { create, CENTRE, iconSvg: svg };
+})(window);
+
+/* renderer/spotlightParser.js */
+(function attachPolyKitSpotlight(global) {
+  'use strict';
+
+  const SPOTLIGHT_FILTER_DEFS = [
+    {
+      section: 'Search Filters',
+      items: [
+        { token: 'files:', label: 'files:', title: 'Inside File Contents', desc: 'Search text inside synced slides, PDFs & sheets' },
+        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search Moodle course materials & filenames' },
+        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Moodle assignments & submission status' },
+        { token: 'course:', label: 'course:', title: 'Course Code', desc: 'Filter results by course (e.g. course:IT7001)' },
+        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Moodle quizzes & close dates' },
+        { token: 'task:', label: 'task:', title: 'Tasks & Exams', desc: 'Search your personal tasks & exams' },
+        { token: 'tag:', label: 'tag:', title: 'Tags', desc: 'Notes and decks that share a tag' },
+        { token: 'is:pending', label: 'is:pending', title: 'Pending Work', desc: 'Unsubmitted assignments' },
+        { token: 'is:overdue', label: 'is:overdue', title: 'Overdue', desc: 'Past-due tasks & assignments' },
+      ],
+    },
+    {
+      section: 'Quick Create & Focus',
+      items: [
+        { token: '+task ', label: '+task', title: 'Create Task', desc: 'Natural language (+ auto-detects exams)' },
+        { token: '+exam ', label: '+exam', title: 'Create Exam', desc: 'Forces task type to Exam' },
+        { token: '+note ', label: '+note', title: 'Quick Note', desc: "A line in today's journal" },
+        { token: '+pomo ', label: '+pomo', title: 'Start Pomodoro', desc: 'Presets (classic/deep/sprint), timings & goal' },
+      ],
+    },
+  ];
+
+  const SPOTLIGHT_SCOPES = {
+    material: 'materials',
+    materials: 'materials',
+    mat: 'materials',
+    mats: 'materials',
+    file: 'files',
+    files: 'files',
+    assign: 'assignments',
+    assigns: 'assignments',
+    assignment: 'assignments',
+    assignments: 'assignments',
+    hw: 'assignments',
+    homework: 'assignments',
+    quiz: 'quizzes',
+    quizzes: 'quizzes',
+    task: 'tasks',
+    tasks: 'tasks',
+    todo: 'tasks',
+    todos: 'tasks',
+    view: 'views',
+    views: 'views',
+    go: 'views',
+    tag: 'tags',
+    tags: 'tags',
+  };
+
+  function parseSpotlightQuery(raw) {
+    const tokens = String(raw || '').trim().split(/\s+/).filter(Boolean);
+    let scope = null;
+    let courseFilter = '';
+    let statusFilter = '';
+    const terms = [];
+
+    for (let i = 0; i < tokens.length; i++) {
+      const tok = tokens[i];
+      const lower = tok.toLowerCase();
+      const colonIdx = lower.indexOf(':');
+      if (colonIdx > 0) {
+        const key = lower.slice(0, colonIdx);
+        const val = tok.slice(colonIdx + 1);
+        const valLower = val.toLowerCase();
+
+        if (SPOTLIGHT_SCOPES[key]) {
+          scope = SPOTLIGHT_SCOPES[key];
+          if (val) terms.push(valLower);
+          continue;
+        }
+        if (key === 'course' || key === 'courses' || key === 'in') {
+          if (val) {
+            courseFilter = valLower;
+          } else if (i + 1 < tokens.length && !tokens[i + 1].includes(':')) {
+            courseFilter = tokens[++i].toLowerCase();
+          } else if (key === 'course' || key === 'courses') {
+            scope = 'courses';
+          }
+          continue;
+        }
+        if (key === 'status' || key === 'is') {
+          if (valLower) statusFilter = valLower;
+          continue;
+        }
+      }
+      terms.push(lower);
+    }
+
+    return { scope, courseFilter, statusFilter, terms };
+  }
+
+  function applyFilterTokenToQuery(currentQuery, token) {
+    const tok = String(token || '');
+    const cur = String(currentQuery || '').trim();
+    if (tok.startsWith('+')) {
+      return tok;
+    }
+
+    const strippedCmd = cur.startsWith('+') ? '' : cur;
+    if (!strippedCmd) {
+      if (tok.toLowerCase() === 'course:') return 'course:';
+      return tok.endsWith(':') ? `${tok} ` : `${tok} `;
+    }
+
+    const rawTokens = strippedCmd.split(/\s+/).filter(Boolean);
+    const tokLower = tok.toLowerCase();
+    const colonIdx = tokLower.indexOf(':');
+    const tokKey = colonIdx > 0 ? tokLower.slice(0, colonIdx) : '';
+
+    if (tokKey && SPOTLIGHT_SCOPES[tokKey]) {
+      const rest = rawTokens.filter((t) => {
+        const ci = t.indexOf(':');
+        if (ci <= 0) return true;
+        const k = t.slice(0, ci).toLowerCase();
+        return !SPOTLIGHT_SCOPES[k];
+      });
+      return `${tok} ${rest.join(' ')}`.trimEnd() + (rest.length ? '' : ' ');
+    }
+
+    if (tokKey === 'course') {
+      const hasCourse = rawTokens.some((t) => /^(course|courses|in):/i.test(t));
+      if (hasCourse) return strippedCmd;
+      return `${strippedCmd} ${tok}`.trimEnd();
+    }
+
+    if (tokKey === 'is') {
+      const rest = rawTokens.filter((t) => !/^(is|status):/i.test(t));
+      return `${rest.join(' ')} ${tok} `.replace(/^\s+/, '');
+    }
+
+    if (!strippedCmd.toLowerCase().includes(tokLower)) {
+      return `${strippedCmd} ${tok} `;
+    }
+    return strippedCmd;
+  }
+
+  function detectSpotlightCommand(raw) {
+    const src = String(raw || '').replace(/^\s+/, '');
+    if (!src.startsWith('+')) return null;
+
+    if (/^\+exam(?:\s+|$)/i.test(src)) {
+      return { kind: 'task', forceExam: true, body: src.replace(/^\+exam\s*/i, '') };
+    }
+    if (/^\+tasks?(?:\s+|$)/i.test(src)) {
+      return { kind: 'task', forceExam: false, body: src.replace(/^\+tasks?\s*/i, '') };
+    }
+    if (/^\+\s+/.test(src)) {
+      return { kind: 'task', forceExam: false, body: src.replace(/^\+\s+/, '') };
+    }
+    if (/^\+(?:pomo|pomodoro)(?:\s+|$)/i.test(src)) {
+      return { kind: 'pomo', body: src.replace(/^\+(?:pomo|pomodoro)\s*/i, '') };
+    }
+    if (/^\+notes?(?:\s+|$)/i.test(src)) {
+      return { kind: 'note', body: src.replace(/^\+notes?\s*/i, '') };
+    }
+    if (/^\+$/.test(src) || /^\+(?:n|no|not|t|ta|tas|e|ex|exa|p|po|pom|pomo|pomod|pomodo|pomodor)$/i.test(src)) {
+      return { kind: 'menu', prefix: src.toLowerCase() };
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // DATE & TIME HELPERS
+  // =========================================================================
+  function formatIsoDateLocal(d) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function mondayOfIsoWeek(d) {
+    const isoDow = (d.getDay() + 6) % 7; // Monday = 0 .. Sunday = 6
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - isoDow);
+  }
+
+  function nthWeekdayOfMonth(year, month, targetDow, ordinal) {
+    if (ordinal === 'last') {
+      const lastDay = new Date(year, month + 1, 0);
+      const diff = (lastDay.getDay() - targetDow + 7) % 7;
+      return new Date(year, month, lastDay.getDate() - diff);
+    }
+    const ordMap = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4, fifth: 5, '5th': 5 };
+    const nth = ordMap[ordinal] || 1;
+    const firstDay = new Date(year, month, 1);
+    const offset = (targetDow - firstDay.getDay() + 7) % 7;
+    const dayNum = 1 + offset + (nth - 1) * 7;
+    const candidate = new Date(year, month, dayNum);
+    if (candidate.getMonth() !== month) return null;
+    return candidate;
+  }
+
+  function addMonthsClamped(baseDate, monthsToAdd) {
+    const targetMonthIdx = baseDate.getMonth() + monthsToAdd;
+    const targetYear = baseDate.getFullYear() + Math.floor(targetMonthIdx / 12);
+    const normMonth = ((targetMonthIdx % 12) + 12) % 12;
+    const maxDay = new Date(targetYear, normMonth + 1, 0).getDate();
+    return new Date(targetYear, normMonth, Math.min(baseDate.getDate(), maxDay));
+  }
+
+  const WEEKDAY_MAP = {
+    sunday: 0, sun: 0,
+    monday: 1, mon: 1,
+    tuesday: 2, tue: 2, tues: 2,
+    wednesday: 3, wed: 3,
+    thursday: 4, thu: 4, thur: 4, thurs: 4,
+    friday: 5, fri: 5,
+    saturday: 6, sat: 6,
+  };
+
+  const MONTH_MAP = {
+    jan: 0, january: 0,
+    feb: 1, february: 1,
+    mar: 2, march: 2,
+    apr: 3, april: 3,
+    may: 4,
+    jun: 5, june: 5,
+    jul: 6, july: 6,
+    aug: 7, august: 7,
+    sep: 8, sept: 8, september: 8,
+    oct: 9, october: 9,
+    nov: 10, november: 10,
+    dec: 11, december: 11,
+  };
+
+  // =========================================================================
+  // DYNAMIC COURSE DETECTION (PREFIX, FUZZY, 2-LETTER TERMS, ANTI-NOISE)
+  // =========================================================================
+  const ENGLISH_2LETTER_STOPWORDS = new Set([
+    'am', 'an', 'as', 'at', 'be', 'by', 'do', 'go', 'he', 'hi', 'if', 'in',
+    'is', 'me', 'my', 'no', 'of', 'oh', 'ok', 'on', 'or', 'so', 'to', 'up',
+    'us', 'we',
+  ]);
+
+  const IT_PRONOUN_PREV_WORDS = new Set([
+    'about', 'after', 'at', 'before', 'bring', 'by', 'call', 'check', 'clean',
+    'complete', 'cover', 'did', 'do', 'does', 'done', 'download', 'edit',
+    'email', 'end', 'explain', 'fail', 'file', 'find', 'finish', 'fix', 'for',
+    'forget', 'from', 'get', 'give', 'got', 'handle', 'has', 'have', 'in',
+    'into', 'is', 'keep', 'learn', 'leave', 'like', 'make', 'mark', 'miss',
+    'need', 'of', 'on', 'open', 'pack', 'pass', 'post', 'practice', 'prepare',
+    'print', 'push', 'put', 'read', 'record', 'redo', 'resubmit', 'retake',
+    'review', 'revise', 'run', 'save', 'see', 'send', 'set', 'share', 'show',
+    'skip', 'solve', 'start', 'stop', 'study', 'submit', 'take', 'test', 'to',
+    'try', 'turn', 'understand', 'update', 'upload', 'use', 'verify', 'view',
+    'want', 'was', 'watch', 'with', 'without', 'write',
+  ]);
+
+  const IT_PRONOUN_NEXT_WORDS = new Set([
+    'again', 'all', 'always', 'before', 'by', 'can', 'comes', 'could', 'did',
+    'does', 'done', 'ends', 'falls', 'feels', 'gets', 'goes', 'had', 'happens',
+    'has', 'helps', 'is', 'lands', 'looks', 'may', 'might', 'must', 'needs',
+    'now', 'opens', 'out', 'quickly', 'really', 'seems', 'should', 'soon',
+    'starts', 'still', 'takes', 'today', 'tomorrow', 'tonight', 'up', 'was',
+    'will', 'works', 'would',
+  ]);
+
+  const COMMON_SHORT_NOISE = new Set([
+    'all', 'and', 'any', 'are', 'bad', 'big', 'but', 'buy', 'can', 'car',
+    'day', 'did', 'doc', 'due', 'end', 'err', 'etc', 'faq', 'far', 'few',
+    'fix', 'for', 'fun', 'get', 'got', 'had', 'has', 'have', 'her', 'him',
+    'his', 'how', 'inc', 'job', 'key', 'let', 'lot', 'low', 'man', 'may',
+    'mid', 'min', 'msg', 'new', 'not', 'now', 'off', 'old', 'one', 'our',
+    'out', 'own', 'pay', 'pdf', 'per', 'png', 'ppt', 'pre', 'pro', 'put',
+    'ran', 'raw', 'red', 'ref', 'req', 'run', 'sat', 'saw', 'say', 'see',
+    'set', 'she', 'sit', 'six', 'sun', 'tab', 'ten', 'the', 'tmp', 'too',
+    'top', 'try', 'two', 'txt', 'url', 'use', 'via', 'vid', 'was', 'way',
+    'who', 'why', 'win', 'won', 'yes', 'yet', 'you', 'zip',
+  ]);
+
+  const COURSE_TITLE_STOPWORDS = new Set([
+    'and', 'for', 'the', 'with', 'into', 'from', 'of', 'in', 'to', 'on', 'at',
+    'by', 'as', 'an', 'or', 'via', 'using', 'through', 'introduction', 'intro',
+    'course', 'module', 'level', 'part',
+  ]);
+
+  const TASK_ACTION_WORDS = new Set([
+    'exam', 'exams', 'midterm', 'midterms', 'final', 'finals', 'quiz', 'quizzes',
+    'assignment', 'assignments', 'homework', 'lab', 'labs', 'report', 'essay',
+    'project', 'presentation', 'submit', 'submission', 'finish', 'complete',
+    'review', 'study', 'revise', 'revision', 'read', 'reading', 'write',
+    'writing', 'prepare', 'prep', 'slides', 'notes', 'chapter', 'week',
+    'sheet', 'worksheet', 'lecture', 'tutorial', 'practice', 'test', 'paper',
+    'draft', 'viva', 'oral', 'practical', 'meeting', 'call', 'email', 'send',
+    'check', 'fix', 'update', 'create', 'build', 'make', 'work', 'task',
+    'todo', 'high', 'low', 'urgent', 'asap', 'normal', 'medium', 'priority',
+  ]);
+
+  const NON_COURSE_CODE_PREFIXES = new Set([
+    'lab', 'page', 'pg', 'room', 'rm', 'week', 'wk', 'part', 'step', 'ch',
+    'chap', 'unit', 'sec', 'fig', 'ex', 'no', 'num', 'year', 'yr', 'slide',
+    'quiz', 'test', 'exam', 'task', 'hw', 'mod', 'ver', 'port', 'http', 'code',
+    'item', 'line', 'case', 'form', 'rule', 'tier', 'day', 'min', 'max', 'top',
+    'size', 'word', 'char', 'byte', 'bit', 'mb', 'gb', 'kb', 'px', 'ms', 'fps',
+    'hz', 'rpm', 'crn',
+  ]);
+
+  function stripPlural(w) {
+    const s = String(w || '').toLowerCase();
+    if (s.length <= 3 || s.endsWith('ss') || s.endsWith('us') || s.endsWith('is')) return s;
+    if (s.endsWith('ies') && s.length > 4) return `${s.slice(0, -3)}y`;
+    if (s.endsWith('es') && s.length > 4 && /(?:sh|ch|x|z|s)es$/.test(s)) return s.slice(0, -2);
+    if (s.endsWith('s') && s.length > 3) return s.slice(0, -1);
+    return s;
+  }
+
+  function editDistanceMax1(a, b) {
+    if (a === b) return 0;
+    const la = a.length;
+    const lb = b.length;
+    if (Math.abs(la - lb) > 1) return 2;
+    let i = 0;
+    let j = 0;
+    let edits = 0;
+    while (i < la && j < lb) {
+      if (a[i] === b[j]) {
+        i += 1;
+        j += 1;
+      } else {
+        edits += 1;
+        if (edits > 1) return 2;
+        if (la > lb) i += 1;
+        else if (lb > la) j += 1;
+        else {
+          i += 1;
+          j += 1;
+        }
+      }
+    }
+    if (i < la || j < lb) edits += 1;
+    return edits;
+  }
+
+  function extractBaseCourseCode(raw) {
+    const s = String(raw || '').toUpperCase().trim();
+    const m = s.match(/\b([A-Z]{2,5})\s*-?\s*(\d{3,4}[A-Z]?)\b/);
+    if (m) return `${m[1]}${m[2]}`;
+    return s.split(/[\s\-_]/)[0] || s;
+  }
+
+  function buildCourseIndex(courses = []) {
+    const entries = (Array.isArray(courses) ? courses : [])
+      .map((c) => {
+        const shortRaw = String(
+          c?.shortname ||
+            c?.courseCode ||
+            (c?.subject && c?.courseNumber ? `${c.subject}${c.courseNumber}` : '')
+        ).trim();
+        const fullRaw = String(c?.fullname || c?.title || c?.courseTitle || '').trim();
+        if (!shortRaw && !fullRaw) return null;
+        const code = extractBaseCourseCode(shortRaw || fullRaw);
+
+        // Strip leading course code + optional section suffix (e.g. "IT6012-01 - ") without consuming title words
+        const codeMatch = code.match(/^([A-Za-z]+)(\d+[A-Za-z]?)$/);
+        const codePat = codeMatch
+          ? `${codeMatch[1]}\\s*-?\\s*${codeMatch[2]}`
+          : code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const cleanedFull = fullRaw
+          .replace(new RegExp(`^\\s*${codePat}(?:[-_][A-Za-z0-9]{1,6}|\\s+(?:S|SEC|G|L)\\d{1,3})?\\s*(?:[-:|]+\\s*|\\s+|$)`, 'i'), '')
+          .replace(/\b[A-Za-z]{2,5}\s*-?\s*\d{3,4}[A-Za-z]?\b/g, ' ');
+
+        const rawTokens = cleanedFull
+          .toLowerCase()
+          .split(/[\s\/\-_,.:;()&+]+/)
+          .filter(Boolean);
+
+        const contentWords = [];
+        const seenContent = new Set();
+
+        for (const w of rawTokens) {
+          if (w.length < 2) continue;
+          if (/^\d+$/.test(w)) continue;
+          if (/^(?:i|ii|iii|iv|vi|vii|viii|ix|x)$/i.test(w)) continue;
+          if (ENGLISH_2LETTER_STOPWORDS.has(w)) continue;
+          if (COURSE_TITLE_STOPWORDS.has(w)) continue;
+
+          if (!seenContent.has(w)) {
+            seenContent.add(w);
+            contentWords.push(w);
+          }
+        }
+
+        const acronyms = new Set();
+        const addAcronym = (list) => {
+          if (list.length < 2) return;
+          const acr = list.map((w) => w[0]).join('');
+          if (acr.length >= 2 && acr.length <= 5 && !ENGLISH_2LETTER_STOPWORDS.has(acr) && !COMMON_SHORT_NOISE.has(acr)) {
+            acronyms.add(acr);
+          }
+        };
+        addAcronym(contentWords);
+        if (contentWords.length >= 3) {
+          addAcronym(contentWords.slice(0, 2));
+        }
+        const nonArticleRaw = rawTokens.filter(
+          (w) => w.length >= 2 && !['and', 'of', 'for', 'the', 'to', 'in', 'on', 'at', 'with', 'from', 'into', 'an', 'or', 'by'].includes(w)
+        );
+        addAcronym(nonArticleRaw);
+
+        const bigrams = new Set();
+        for (let i = 0; i < contentWords.length - 1; i++) {
+          bigrams.add(`${contentWords[i]} ${contentWords[i + 1]}`);
+        }
+
+        return {
+          code,
+          shortname: shortRaw,
+          fullname: fullRaw,
+          contentWords,
+          acronyms: [...acronyms],
+          bigrams,
+        };
+      })
+      .filter(Boolean);
+
+    const docFreq = new Map();
+    for (const entry of entries) {
+      const unique = new Set(entry.contentWords);
+      for (const w of unique) {
+        docFreq.set(w, (docFreq.get(w) || 0) + 1);
+      }
+    }
+    return { entries, docFreq };
+  }
+
+  function matchCourseInText(text, courses = []) {
+    const { entries: idx, docFreq } = buildCourseIndex(courses);
+    const rawStr = String(text || '');
+
+    // 1. Explicit course:CODE, in:CODE, or #CODE
+    const explicitTag = rawStr.match(/(?:^|\s)(?:course:|in:|#)([A-Za-z]{2,5}-?\d{3,4}[A-Za-z]?|[A-Za-z0-9_-]{3,16})(?=\s|$)/i);
+    if (explicitTag) {
+      const token = explicitTag[1];
+      const norm = extractBaseCourseCode(token);
+      const found = idx.find(
+        (c) => c.code.toLowerCase() === norm.toLowerCase() || c.shortname.toLowerCase().includes(token.toLowerCase())
+      );
+      return {
+        code: found ? found.code : norm,
+        stripPattern: explicitTag[0],
+        matchedFrom: 'tag',
+        fullname: found?.fullname || '',
+      };
+    }
+
+    // 2A. Course code matching an enrolled course (allows optional space/dash like "IT 6011" or "IT6011")
+    const enrolledCodeRe = /(?:^|\s)([A-Za-z]{2,5}\s?-?\s?\d{3,4}[A-Za-z]?)(?=\s|$|[.,!?;:])/g;
+    let mCode;
+    while ((mCode = enrolledCodeRe.exec(rawStr)) !== null) {
+      const norm = extractBaseCourseCode(mCode[1]);
+      const found = idx.find((c) => c.code.toLowerCase() === norm.toLowerCase());
+      if (found) {
+        return {
+          code: found.code,
+          stripPattern: mCode[0],
+          matchedFrom: 'code',
+          fullname: found.fullname,
+        };
+      }
+    }
+
+    // 2B. Un-enrolled explicit course code (no space allowed, exclude "lab101"/"page250"/"room204")
+    const strictCodeRe = /(?:^|\s)([A-Za-z]{2,5}-?\d{3,4}[A-Za-z]?)(?=\s|$|[.,!?;:])/g;
+    while ((mCode = strictCodeRe.exec(rawStr)) !== null) {
+      const rawTok = mCode[1];
+      const prefixLetters = rawTok.match(/^([A-Za-z]+)/)?.[1]?.toLowerCase() || '';
+      if (NON_COURSE_CODE_PREFIXES.has(prefixLetters)) continue;
+      // Require either 4 digits (IT7001), dash (CS-101), or uppercase prefix (CS101) for 3-digit codes
+      const hasFourDigits = /\d{4}/.test(rawTok);
+      const hasDash = rawTok.includes('-');
+      const isUpper = /^[A-Z]{2,5}\d{3,4}[A-Z]?$/.test(rawTok);
+      if (!hasFourDigits && !hasDash && !isUpper) continue;
+      const norm = extractBaseCourseCode(rawTok);
+      return {
+        code: norm,
+        stripPattern: mCode[0],
+        matchedFrom: 'code',
+        fullname: '',
+      };
+    }
+
+    // 3. Dynamic title / prefix / fuzzy / acronym matching (zero hardcoded synonym maps)
+    const rawParts = rawStr
+      .split(/[\s\/\-_,.:;()&+]+/)
+      .filter(Boolean);
+    const inputWords = [];
+    for (let i = 0; i < rawParts.length; i++) {
+      const rawTok = rawParts[i];
+      const w = rawTok.toLowerCase();
+      if (w.length < 2 || /^\d+$/.test(w)) continue;
+      if (ENGLISH_2LETTER_STOPWORDS.has(w) || TASK_ACTION_WORDS.has(w)) continue;
+      if (w === 'it') {
+        const prev = i > 0 ? rawParts[i - 1].toLowerCase() : '';
+        const next = i + 1 < rawParts.length ? rawParts[i + 1].toLowerCase() : '';
+        if (rawTok === 'it' && (IT_PRONOUN_PREV_WORDS.has(prev) || IT_PRONOUN_NEXT_WORDS.has(next))) {
+          continue;
+        }
+      }
+      inputWords.push(w);
+    }
+
+    if (!inputWords.length || !idx.length) {
+      return { code: '', stripPattern: null, matchedFrom: null, fullname: '' };
+    }
+
+    const inputBigrams = new Set();
+    for (let i = 0; i < inputWords.length - 1; i++) {
+      inputBigrams.add(`${inputWords[i]} ${inputWords[i + 1]}`);
+    }
+
+    let best = null;
+    for (const c of idx) {
+      let score = 0;
+      const matchedDistinct = new Set();
+
+      for (const tok of inputWords) {
+        const tokStem = stripPlural(tok);
+        let tokBest = 0;
+        let matchedKey = '';
+
+        // Check exact content words
+        for (const w of c.contentWords) {
+          const wStem = stripPlural(w);
+          if (tok === w || tokStem === wStem) {
+            const basePts = w.length <= 3 ? 5.5 : 6.0;
+            const uniqBonus = docFreq.get(w) === 1 ? 1.5 : 0;
+            const pts = basePts + uniqBonus;
+            if (pts > tokBest) {
+              tokBest = pts;
+              matchedKey = `d:${w}`;
+            }
+          }
+        }
+
+        // Check generated acronyms (e.g. "os", "it", "hrm", "dbms")
+        if (tokBest < 5.0 && c.acronyms.includes(tok)) {
+          tokBest = 5.0;
+          matchedKey = `a:${tok}`;
+        }
+
+        // Dynamic prefix match on all content words (e.g. "info" -> "information", "sec" -> "security", "eco" -> "economics")
+        if (tokBest === 0 && tok.length >= 3 && !(tok.length === 3 && COMMON_SHORT_NOISE.has(tok))) {
+          for (const w of c.contentWords) {
+            if (w.length > tok.length && (w.startsWith(tok) || (tokStem.length >= 3 && w.startsWith(tokStem)))) {
+              const pts = tok.length >= 4 ? 4.5 : 4.0;
+              if (pts > tokBest) {
+                tokBest = pts;
+                matchedKey = `d:${w}`;
+              }
+            }
+          }
+        }
+
+        // 1-edit typo tolerance on content words (length >= 5, same initial)
+        if (tokBest === 0 && tok.length >= 5) {
+          for (const w of c.contentWords) {
+            if (w.length >= 5 && w[0] === tok[0] && editDistanceMax1(tok, w) <= 1) {
+              tokBest = 4.0;
+              matchedKey = `d:${w}`;
+              break;
+            }
+          }
+        }
+
+        if (tokBest > 0 && !matchedDistinct.has(matchedKey)) {
+          matchedDistinct.add(matchedKey);
+          score += tokBest;
+        }
+      }
+
+      if (matchedDistinct.size >= 2) {
+        score += 3.0;
+      }
+      for (const bg of c.bigrams) {
+        if (inputBigrams.has(bg)) {
+          score += 2.0;
+          break;
+        }
+      }
+
+      if (score >= 4.0) {
+        if (
+          !best ||
+          score > best.score ||
+          (score === best.score && matchedDistinct.size > best.matchedCount)
+        ) {
+          best = {
+            code: c.code,
+            score,
+            matchedCount: matchedDistinct.size,
+            fullname: c.fullname,
+          };
+        }
+      }
+    }
+
+    if (best) {
+      return { code: best.code, stripPattern: null, matchedFrom: 'nickname', fullname: best.fullname };
+    }
+    return { code: '', stripPattern: null, matchedFrom: null, fullname: '' };
+  }
+
+  // =========================================================================
+  // NATURAL-LANGUAGE TASK & EXAM PARSER
+  // =========================================================================
+  function parseSpotlightTaskInput(body, { forceExam = false, courses = [], now = new Date() } = {}) {
+    const refNow = now instanceof Date && !Number.isNaN(now.getTime()) ? new Date(now.getTime()) : new Date();
+    let working = ` ${String(body || '').trim()} `;
+
+    // 1. Priority extraction
+    let priority = 'normal';
+    const highPatterns = [
+      /(?:^|\s)(?:!high|!urgent|!!+|p1|prio(?:rity)?:\s*high|high\s+priority|\burgent\b|\basap\b)(?=\s|$|[.,!?;:])/i,
+      /(?:,\s*|\s+-\s+|\s+)(?:priority\s+high|high\s+prio)(?=\s|$|[.,!?;:])/i,
+    ];
+    const lowPatterns = [
+      /(?:^|\s)(?:!low|p3|prio(?:rity)?:\s*low|low\s+priority)(?=\s|$|[.,!?;:])/i,
+      /(?:,\s*|\s+-\s+|\s+)(?:priority\s+low|low\s+prio)(?=\s|$|[.,!?;:])/i,
+    ];
+    const normPatterns = [
+      /(?:^|\s)(?:!normal|!medium|p2|prio(?:rity)?:\s*(?:normal|medium)|(?:normal|medium)\s+priority)(?=\s|$|[.,!?;:])/i,
+    ];
+
+    for (const re of highPatterns) {
+      if (re.test(working)) {
+        priority = 'high';
+        working = working.replace(re, ' ');
+      }
+    }
+    if (priority === 'normal') {
+      for (const re of lowPatterns) {
+        if (re.test(working)) {
+          priority = 'low';
+          working = working.replace(re, ' ');
+        }
+      }
+    }
+    for (const re of normPatterns) {
+      if (re.test(working)) {
+        working = working.replace(re, ' ');
+      }
+    }
+
+    // 2. Time extraction (does NOT match bare numbers like "Lab 5")
+    let dueTime = '';
+    const ampmRe = /(?:^|\s)(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?=\s|$|[.,!?;:])/i;
+    const mAmPm = working.match(ampmRe);
+    if (mAmPm) {
+      let hr = Number(mAmPm[1]);
+      const min = Number(mAmPm[2] || 0);
+      const meridiem = mAmPm[3].toLowerCase();
+      if (hr >= 1 && hr <= 12 && min >= 0 && min <= 59) {
+        if (meridiem === 'pm' && hr < 12) hr += 12;
+        if (meridiem === 'am' && hr === 12) hr = 0;
+        dueTime = `${pad2(hr)}:${pad2(min)}`;
+        working = working.replace(mAmPm[0], ' ');
+      }
+    }
+
+    if (!dueTime) {
+      const h24Re = /(?:^|\s)(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)(?=\s|$|[.,!?;:])/;
+      const m24 = working.match(h24Re);
+      if (m24) {
+        dueTime = `${pad2(Number(m24[1]))}:${pad2(Number(m24[2]))}`;
+        working = working.replace(m24[0], ' ');
+      }
+    }
+
+    if (!dueTime) {
+      const oclockRe = /(?:^|\s)(?:at\s+)?(\d{1,2})\s+o'?clock(?=\s|$|[.,!?;:])/i;
+      const mOclock = working.match(oclockRe);
+      if (mOclock) {
+        const hr = Number(mOclock[1]);
+        if (hr >= 1 && hr <= 12) {
+          dueTime = `${pad2(hr)}:00`;
+          working = working.replace(mOclock[0], ' ');
+        }
+      }
+    }
+
+    let impliedTodayFromTonight = false;
+    if (!dueTime) {
+      const namedTimeRe = /(?:^|\s)(?:at\s+)?(noon|midnight|eod|end of day|morning|afternoon|evening|tonight)(?=\s|$|[.,!?;:])/i;
+      const mNamed = working.match(namedTimeRe);
+      if (mNamed) {
+        const word = mNamed[1].toLowerCase();
+        if (word === 'noon') dueTime = '12:00';
+        else if (word === 'midnight') dueTime = '23:59';
+        else if (word === 'eod' || word === 'end of day') dueTime = '17:00';
+        else if (word === 'morning') dueTime = '09:00';
+        else if (word === 'afternoon') dueTime = '14:00';
+        else if (word === 'evening') dueTime = '19:00';
+        else if (word === 'tonight') {
+          dueTime = '21:00';
+          impliedTodayFromTonight = true;
+        }
+        working = working.replace(mNamed[0], ' ');
+      }
+    }
+
+    // 3. Date extraction (most specific composite phrases FIRST)
+    let dueDate = '';
+    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+    const WDAY = '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun)';
+    const MON = '(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)';
+    const PREP = '(?:(?:on|by|due|before)\\s+)?';
+
+    // 3A. Ordinal weekday in month: "first sunday next month", "last friday of this month", "2nd monday of jan"
+    const ordWeekdayMonthRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:the\\s+)?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last)\\s+(${WDAY})\\s+(?:(?:of|in)\\s+)?(this\\s+month|next\\s+month|${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    // 3B. Month boundary: "end of next month", "first day of next month", "end of month", "eom", "last day of dec"
+    const monthBoundRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:the\\s+)?(first|start|beginning|end|last)\\s+(?:day\\s+)?(?:of\\s+)?(?:the\\s+)?(this\\s+month|next\\s+month|month|${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const eomRe = new RegExp(`(?:^|\\s)${PREP}(?:eom|end of month)(?=\\s|$|[.,!?;:])`, 'i');
+    // 3C. Weekday + week modifier: "sunday next week", "next week sunday", "friday of this week", "monday in 2 weeks"
+    const wdNextWeekRe = new RegExp(
+      `(?:^|\\s)${PREP}(${WDAY})\\s+(?:of\\s+)?next\\s+week(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const nextWeekWdRe = new RegExp(
+      `(?:^|\\s)${PREP}next\\s+week(?:'s)?\\s+(${WDAY})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const wdThisWeekRe = new RegExp(
+      `(?:^|\\s)${PREP}(${WDAY})\\s+(?:of\\s+)?this\\s+week(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const thisWeekWdRe = new RegExp(
+      `(?:^|\\s)${PREP}this\\s+week(?:'s)?\\s+(${WDAY})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const wdInWeeksRe = new RegExp(
+      `(?:^|\\s)${PREP}(${WDAY})\\s+in\\s+(\\d{1,2})\\s+weeks?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    // 3D. Explicit dates
+    const isoDateRe = new RegExp(`(?:^|\\s)${PREP}(\\d{4})-(\\d{1,2})-(\\d{1,2})(?=\\s|$|[.,!?;:])`, 'i');
+    const monthFirstRe = new RegExp(
+      `(?:^|\\s)${PREP}(${MON})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const dayFirstRe = new RegExp(
+      `(?:^|\\s)${PREP}(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const slashDateRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:(part|step|score|grade|page|slide|chapter|q|quiz|lab|task)\\s+)?(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    // 3E. Multi-word relative dates
+    const dayAfterRe = new RegExp(`(?:^|\\s)${PREP}(?:the\\s+)?day after tomorrow(?=\\s|$|[.,!?;:])`, 'i');
+    const weekFromRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:a|1)\\s+week\\s+from\\s+(today|tomorrow|tmr|tmrw|${WDAY})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const inRelRe = new RegExp(
+      `(?:^|\\s)${PREP}in\\s+(\\d{1,3})\\s*(days?|weeks?|wks?|months?|mos?)(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const relFromNowRe = new RegExp(
+      `(?:^|\\s)${PREP}(\\d{1,3})\\s*(days?|weeks?|wks?|months?|mos?)\\s+(?:from\\s+(?:now|today))(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const plusRelRe = /(?:^|\s)\+(\d{1,3})([dwm])(?=\s|$|[.,!?;:])/i;
+    const weekendRe = new RegExp(`(?:^|\\s)${PREP}(?:(this|next)\\s+)?weekend(?=\\s|$|[.,!?;:])`, 'i');
+    const eowRe = new RegExp(`(?:^|\\s)${PREP}(?:eow|end of (?:the )?week)(?=\\s|$|[.,!?;:])`, 'i');
+    const nextWeekRe = new RegExp(`(?:^|\\s)${PREP}next\\s+week(?=\\s|$|[.,!?;:])`, 'i');
+    const nextMonthRe = new RegExp(`(?:^|\\s)${PREP}next\\s+month(?=\\s|$|[.,!?;:])`, 'i');
+    // 3F. Simple relative words & bare/this/next weekday
+    const relWordRe = new RegExp(`(?:^|\\s)${PREP}(today|tomorrow|tmr|tmrw)(?=\\s|$|[.,!?;:])`, 'i');
+    const weekdayRe = new RegExp(`(?:^|\\s)${PREP}(?:(this|next)\\s+)?(${WDAY})(?=\\s|$|[.,!?;:])`, 'i');
+
+    const resolveTargetMonthYear = (spec, explicitYr) => {
+      const s = String(spec || '').toLowerCase().trim();
+      if (s === 'this month' || s === 'month') {
+        return { year: baseDate.getFullYear(), month: baseDate.getMonth() };
+      }
+      if (s === 'next month') {
+        const nm = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+        return { year: nm.getFullYear(), month: nm.getMonth() };
+      }
+      const mIdx = MONTH_MAP[s];
+      if (mIdx === undefined) return null;
+      let yr = explicitYr ? Number(explicitYr) : baseDate.getFullYear();
+      if (!explicitYr && mIdx < baseDate.getMonth()) yr += 1;
+      return { year: yr, month: mIdx };
+    };
+
+    if (ordWeekdayMonthRe.test(working)) {
+      const m = working.match(ordWeekdayMonthRe);
+      const ord = m[1].toLowerCase();
+      const targetDow = WEEKDAY_MAP[m[2].toLowerCase()];
+      const ym = resolveTargetMonthYear(m[3], m[4]);
+      if (ym && targetDow !== undefined) {
+        const d = nthWeekdayOfMonth(ym.year, ym.month, targetDow, ord);
+        if (d) {
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    } else if (monthBoundRe.test(working)) {
+      const m = working.match(monthBoundRe);
+      const posWord = m[1].toLowerCase();
+      const ym = resolveTargetMonthYear(m[2], m[3]);
+      if (ym) {
+        const d =
+          posWord === 'end' || posWord === 'last'
+            ? new Date(ym.year, ym.month + 1, 0)
+            : new Date(ym.year, ym.month, 1);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (eomRe.test(working)) {
+      const m = working.match(eomRe);
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0);
+      dueDate = formatIsoDateLocal(d);
+      working = working.replace(m[0], ' ');
+    } else if (wdNextWeekRe.test(working) || nextWeekWdRe.test(working)) {
+      const m = working.match(wdNextWeekRe) || working.match(nextWeekWdRe);
+      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
+      if (targetDow !== undefined) {
+        const mon = mondayOfIsoWeek(baseDate);
+        const isoTarget = (targetDow + 6) % 7;
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7 + isoTarget);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (wdThisWeekRe.test(working) || thisWeekWdRe.test(working)) {
+      const m = working.match(wdThisWeekRe) || working.match(thisWeekWdRe);
+      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
+      if (targetDow !== undefined) {
+        const mon = mondayOfIsoWeek(baseDate);
+        const isoTarget = (targetDow + 6) % 7;
+        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + isoTarget);
+        if (d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (wdInWeeksRe.test(working)) {
+      const m = working.match(wdInWeeksRe);
+      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
+      const wks = Number(m[2]);
+      if (targetDow !== undefined) {
+        const mon = mondayOfIsoWeek(baseDate);
+        const isoTarget = (targetDow + 6) % 7;
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + wks * 7 + isoTarget);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (isoDateRe.test(working)) {
+      const m = working.match(isoDateRe);
+      const yr = Number(m[1]);
+      const mon = Number(m[2]);
+      const day = Number(m[3]);
+      const d = new Date(yr, mon - 1, day);
+      if (d.getFullYear() === yr && d.getMonth() === mon - 1 && d.getDate() === day) {
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (monthFirstRe.test(working)) {
+      const m = working.match(monthFirstRe);
+      const mon = MONTH_MAP[m[1].toLowerCase()];
+      const day = Number(m[2]);
+      let yr = m[3] ? Number(m[3]) : baseDate.getFullYear();
+      if (mon !== undefined && day >= 1 && day <= 31) {
+        let d = new Date(yr, mon, day);
+        if (d.getMonth() === mon) {
+          if (!m[3] && d < baseDate) d = new Date(yr + 1, mon, day);
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    } else if (dayFirstRe.test(working)) {
+      const m = working.match(dayFirstRe);
+      const day = Number(m[1]);
+      const mon = MONTH_MAP[m[2].toLowerCase()];
+      let yr = m[3] ? Number(m[3]) : baseDate.getFullYear();
+      if (mon !== undefined && day >= 1 && day <= 31) {
+        let d = new Date(yr, mon, day);
+        if (d.getMonth() === mon) {
+          if (!m[3] && d < baseDate) d = new Date(yr + 1, mon, day);
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    } else if (slashDateRe.test(working)) {
+      const m = working.match(slashDateRe);
+      if (!m[1]) {
+        const day = Number(m[2]);
+        const mon = Number(m[3]);
+        let yr = m[4] ? Number(m[4]) : baseDate.getFullYear();
+        if (yr < 100) yr += 2000;
+        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
+          let d = new Date(yr, mon - 1, day);
+          if (d.getMonth() === mon - 1 && d.getDate() === day) {
+            if (!m[4] && d < baseDate) d = new Date(yr + 1, mon - 1, day);
+            dueDate = formatIsoDateLocal(d);
+            working = working.replace(m[0], ' ');
+          }
+        }
+      }
+    }
+
+    if (!dueDate) {
+      if (dayAfterRe.test(working)) {
+        const m = working.match(dayAfterRe);
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 2);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (weekFromRe.test(working)) {
+        const m = working.match(weekFromRe);
+        const anchor = m[1].toLowerCase();
+        let d;
+        if (anchor === 'today') {
+          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 7);
+        } else if (anchor === 'tomorrow' || anchor === 'tmr' || anchor === 'tmrw') {
+          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 8);
+        } else {
+          const targetDow = WEEKDAY_MAP[anchor];
+          let delta = (targetDow - baseDate.getDay() + 7) % 7;
+          if (delta === 0) delta = 7;
+          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + delta + 7);
+        }
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (inRelRe.test(working) || relFromNowRe.test(working)) {
+        const m = working.match(inRelRe) || working.match(relFromNowRe);
+        const n = Number(m[1]);
+        const unit = m[2].toLowerCase();
+        const d = unit.startsWith('m')
+          ? addMonthsClamped(baseDate, n)
+          : new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + n * (unit.startsWith('w') ? 7 : 1));
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (plusRelRe.test(working)) {
+        const m = working.match(plusRelRe);
+        const n = Number(m[1]);
+        const u = m[2].toLowerCase();
+        const d =
+          u === 'm'
+            ? addMonthsClamped(baseDate, n)
+            : new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + n * (u === 'w' ? 7 : 1));
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (weekendRe.test(working)) {
+        const m = working.match(weekendRe);
+        const modWord = String(m[1] || '').toLowerCase();
+        const mon = mondayOfIsoWeek(baseDate);
+        const offsetDays = modWord === 'next' ? 12 : 5; // Saturday of this/next ISO week
+        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + offsetDays);
+        if (!modWord && d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (eowRe.test(working)) {
+        const m = working.match(eowRe);
+        const mon = mondayOfIsoWeek(baseDate);
+        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6); // Sunday of current week
+        if (d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (nextWeekRe.test(working)) {
+        const m = working.match(nextWeekRe);
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (nextMonthRe.test(working)) {
+        const m = working.match(nextMonthRe);
+        const d = addMonthsClamped(baseDate, 1);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (relWordRe.test(working)) {
+        const m = working.match(relWordRe);
+        const w = m[1].toLowerCase();
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (w === 'today' ? 0 : 1));
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (weekdayRe.test(working)) {
+        const m = working.match(weekdayRe);
+        const targetDow = WEEKDAY_MAP[m[2].toLowerCase()];
+        if (targetDow !== undefined) {
+          let delta = (targetDow - baseDate.getDay() + 7) % 7;
+          if (delta === 0) delta = 7;
+          const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + delta);
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    }
+
+    if (!dueDate && impliedTodayFromTonight) {
+      dueDate = formatIsoDateLocal(baseDate);
+    }
+
+    // 4. Course extraction (code or dynamic title/prefix/acronym/fuzzy match)
+    const courseMatch = matchCourseInText(working, courses);
+    const courseCode = courseMatch.code || '';
+    if (courseMatch.stripPattern) {
+      const cleanLeftover = working.replace(courseMatch.stripPattern, ' ').replace(/\s+/g, ' ').trim();
+      if (cleanLeftover.length > 0) {
+        working = ` ${cleanLeftover} `;
+      }
+    }
+
+    // 5. Exam keyword auto-detection
+    const examKeywordRe = /\b(exam|exams|midterm|mid-term|midterms|final|finals|viva|mock\s+exam|lab\s+exam|practical\s+exam|oral\s+exam)\b/i;
+    const keywordExam = examKeywordRe.test(body) || examKeywordRe.test(working);
+    const isExam = Boolean(forceExam || keywordExam);
+    const examDetectedBy = forceExam ? 'command' : keywordExam ? 'keyword' : null;
+
+    // 6. Clean dangling prepositions / connectors iteratively
+    let title = working.replace(/\s+/g, ' ').trim();
+    let prevTitle = '';
+    while (title && title !== prevTitle) {
+      prevTitle = title;
+      title = title
+        .replace(/^(?:at|on|by|due|before|for|of|in|[-,:;]+)\s+/i, '')
+        .replace(/\s+(?:at|on|by|due|before|for|of|in|[-,:;]+)$/i, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    if (!title && courseCode) {
+      title = isExam ? `${courseCode} Exam` : `${courseCode} Task`;
+    }
+    if (title) {
+      title = title.charAt(0).toUpperCase() + title.slice(1);
+    }
+
+    return {
+      title,
+      courseCode,
+      courseName: courseMatch.fullname || '',
+      dueDate,
+      dueTime,
+      priority,
+      isExam,
+      examDetectedBy,
+    };
+  }
+
+  // =========================================================================
+  // NATURAL-LANGUAGE POMODORO PARSER
+  // =========================================================================
+  function clampNum(v, min, max, fallback) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.max(min, Math.min(max, Math.round(n)));
+  }
+
+  function parseUnitDurationToMinutes(numStr, unitStr) {
+    const n = Number(numStr);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    const u = String(unitStr || '').toLowerCase();
+    if (u.startsWith('h')) return Math.round(n * 60);
+    return Math.round(n);
+  }
+
+  function parseSpotlightPomoInput(body, savedConfig = {}) {
+    const base = {
+      focus_minutes: clampNum(savedConfig.focus_minutes, 1, 180, 25),
+      short_break_minutes: clampNum(savedConfig.short_break_minutes, 1, 60, 5),
+      long_break_minutes: clampNum(savedConfig.long_break_minutes, 1, 90, 15),
+      cycles_before_long_break: clampNum(savedConfig.cycles_before_long_break, 1, 12, 4),
+    };
+
+    let working = ` ${String(body || '').trim()} `;
+    let presetName = '';
+    let focus_minutes = base.focus_minutes;
+    let short_break_minutes = base.short_break_minutes;
+    let long_break_minutes = base.long_break_minutes;
+    let cycles_before_long_break = base.cycles_before_long_break;
+    let focusExplicit = false;
+
+    const DUR_UNIT = '(?:h|hr|hrs|hour|hours|m|min|mins|minute|minutes)';
+    const LB_KW = '(?:long\\s+(?:break|rest|pause|off)|long|lb)';
+    const SB_KW = '(?:short\\s+(?:break|rest|pause|off)|break|rest|pause|off|cooldown|chill|sb)';
+    const FOC_KW = '(?:focus|study|work|on)';
+
+    // 1. Presets (guarded against "deep learning", "deep dive", "sprint planning", etc.)
+    const presetRe = /(?:^|\s)(classic|deep|sprint)(?:\s+(?:mode|preset))?(?!\s+(?:learning|neural|dive|planning|retro|review|music|literature|history|work|thoughts|thinking))(?=\s|$|[.,!?;:])/i;
+    const mPreset = working.match(presetRe);
+    if (mPreset) {
+      const p = mPreset[1].toLowerCase();
+      if (p === 'classic') {
+        focus_minutes = 25;
+        short_break_minutes = 5;
+        long_break_minutes = 15;
+        presetName = 'Classic';
+      } else if (p === 'deep') {
+        focus_minutes = 50;
+        short_break_minutes = 10;
+        long_break_minutes = 20;
+        presetName = 'Deep';
+      } else if (p === 'sprint') {
+        focus_minutes = 15;
+        short_break_minutes = 3;
+        long_break_minutes = 10;
+        presetName = 'Sprint';
+      }
+      focusExplicit = true;
+      working = working.replace(mPreset[0], ' ');
+    }
+
+    // 2. Slash timings: 50/10, 50/10/20, 50m/10m, 25m / 5m / 15m
+    const slashRe = /(?:^|\s)(\d{1,3})\s*(?:m|min|mins)?\s*\/\s*(\d{1,2})\s*(?:m|min|mins)?(?:\s*\/\s*(\d{1,2})\s*(?:m|min|mins)?)?(?=\s|$|[.,!?;:])/i;
+    const mSlash = working.match(slashRe);
+    if (mSlash) {
+      focus_minutes = clampNum(mSlash[1], 1, 180, focus_minutes);
+      short_break_minutes = clampNum(mSlash[2], 1, 60, short_break_minutes);
+      if (mSlash[3]) {
+        long_break_minutes = clampNum(mSlash[3], 1, 90, long_break_minutes);
+      }
+      focusExplicit = true;
+      presetName = '';
+      working = working.replace(mSlash[0], ' ');
+    }
+
+    // 3. Cycles: "4 cycles", "cycles 4", "4x", "x4", "4 rounds"
+    const cyclesPostRe = /(?:^|\s)(?:(?:and|with)\s+)?(\d{1,2})\s*(?:cycles?|rounds?|sessions?|x)(?=\s|$|[.,!?;:])/i;
+    const cyclesPreRe = /(?:^|\s)(?:(?:and|with)\s+)?(?:cycles?|rounds?|x)\s*[:=]?\s*(\d{1,2})(?=\s|$|[.,!?;:])/i;
+    const mCycPost = working.match(cyclesPostRe);
+    const mCycPre = !mCycPost ? working.match(cyclesPreRe) : null;
+    if (mCycPost) {
+      cycles_before_long_break = clampNum(mCycPost[1], 1, 12, cycles_before_long_break);
+      working = working.replace(mCycPost[0], ' ');
+    } else if (mCycPre) {
+      cycles_before_long_break = clampNum(mCycPre[1], 1, 12, cycles_before_long_break);
+      working = working.replace(mCycPre[0], ' ');
+    }
+
+    // 4. Long break BEFORE short break (e.g. "20m long rest", "long break 20", "lb 25")
+    const lbPreRe = new RegExp(
+      `(?:^|\\s)(?:(?:and|with)\\s+)?${LB_KW}\\s*(?:of|:|=)?\\s*(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const lbPostRe = new RegExp(
+      `(?:^|\\s)(?:(?:and|with)\\s+)?(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})?\\s*${LB_KW}(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const mLbPre = working.match(lbPreRe);
+    const mLbPost = !mLbPre ? working.match(lbPostRe) : null;
+    if (mLbPre) {
+      const mins = parseUnitDurationToMinutes(mLbPre[1], mLbPre[2]);
+      if (mins !== null) {
+        long_break_minutes = clampNum(mins, 1, 90, long_break_minutes);
+        presetName = '';
+        working = working.replace(mLbPre[0], ' ');
+      }
+    } else if (mLbPost) {
+      const mins = parseUnitDurationToMinutes(mLbPost[1], mLbPost[2]);
+      if (mins !== null) {
+        long_break_minutes = clampNum(mins, 1, 90, long_break_minutes);
+        presetName = '';
+        working = working.replace(mLbPost[0], ' ');
+      }
+    }
+
+    // 5. Short break BEFORE focus (e.g. "10 minutes rest", "rest 10m", "5m off", "10 min break")
+    const sbPostRe = new RegExp(
+      `(?:^|\\s)(?:(?:and|with)\\s+)?(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})?\\s*${SB_KW}(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const sbPreRe = new RegExp(
+      `(?:^|\\s)(?:(?:and|with)\\s+)?${SB_KW}\\s*(?:of|:|=)?\\s*(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const mSbPost = working.match(sbPostRe);
+    const mSbPre = !mSbPost ? working.match(sbPreRe) : null;
+    if (mSbPost) {
+      const mins = parseUnitDurationToMinutes(mSbPost[1], mSbPost[2]);
+      if (mins !== null) {
+        short_break_minutes = clampNum(mins, 1, 60, short_break_minutes);
+        presetName = '';
+        working = working.replace(mSbPost[0], ' ');
+      }
+    } else if (mSbPre) {
+      const mins = parseUnitDurationToMinutes(mSbPre[1], mSbPre[2]);
+      if (mins !== null) {
+        short_break_minutes = clampNum(mins, 1, 60, short_break_minutes);
+        presetName = '';
+        working = working.replace(mSbPre[0], ' ');
+      }
+    }
+
+    // 6. Focus duration (composite "1h 30m", labeled "focus 45", "20 minutes focus", or unit "20 minutes", "1.5 hours")
+    const focusCompositeRe = new RegExp(
+      `(?:^|\\s)(?:${FOC_KW}\\s*(?:for|of|:|=)?\\s*)?(\\d+)\\s*(?:h|hr|hrs|hour|hours)\\s*(?:and\\s+)?(\\d{1,2})\\s*(?:m|min|mins|minute|minutes)?(?:\\s+${FOC_KW})?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const focusPreLabelRe = new RegExp(
+      `(?:^|\\s)${FOC_KW}\\s*(?:for|of|:|=)?\\s*(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const focusPostLabelRe = new RegExp(
+      `(?:^|\\s)(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})?\\s*${FOC_KW}(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const focusUnitOnlyRe = new RegExp(
+      `(?:^|\\s)(\\d+(?:\\.\\d+)?)\\s*(${DUR_UNIT})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+
+    const mComp = working.match(focusCompositeRe);
+    if (mComp) {
+      const mins = Number(mComp[1]) * 60 + Number(mComp[2]);
+      focus_minutes = clampNum(mins, 1, 180, focus_minutes);
+      focusExplicit = true;
+      presetName = '';
+      working = working.replace(mComp[0], ' ');
+    } else {
+      const mPre = working.match(focusPreLabelRe);
+      const mPost = !mPre ? working.match(focusPostLabelRe) : null;
+      const mUnit = !mPre && !mPost ? working.match(focusUnitOnlyRe) : null;
+      const matched = mPre || mPost || mUnit;
+      if (matched) {
+        const mins = parseUnitDurationToMinutes(matched[1], matched[2]);
+        if (mins !== null) {
+          focus_minutes = clampNum(mins, 1, 180, focus_minutes);
+          focusExplicit = true;
+          presetName = '';
+          working = working.replace(matched[0], ' ');
+        }
+      }
+    }
+
+    // 7. Leading bare number fallback for focus minutes (e.g. "+pomo 45 IT7001", avoids "week 4" or "chapter 3")
+    if (!focusExplicit) {
+      const bareNumRe = /^\s*(\d{1,3})(?=\s|$)/;
+      const mBare = working.match(bareNumRe);
+      if (mBare) {
+        const val = Number(mBare[1]);
+        if (val >= 1 && val <= 180) {
+          focus_minutes = val;
+          focusExplicit = true;
+          presetName = '';
+          working = working.replace(mBare[0], ' ');
+        }
+      }
+    }
+
+    // 8. Clean goal label: strip leftover connectors & intent intros like "to study for", "for", "goal:"
+    let label = working.replace(/\s+/g, ' ').trim();
+    const introCleanRe = /^(?:and|with|then|&|,|-|:|;|goal\s*:?|to\s+study(?:\s+for)?|to\s+revise(?:\s+for)?|to\s+focus(?:\s+on)?|to\s+work(?:\s+on)?|to\s+prepare(?:\s+for)?|to\s+review|studying(?:\s+for)?|revising(?:\s+for)?|focusing(?:\s+on)?|working(?:\s+on)?|preparing(?:\s+for)?|for|on|about)\s+/i;
+    let prevLabel = '';
+    while (label && label !== prevLabel) {
+      prevLabel = label;
+      label = label
+        .replace(introCleanRe, '')
+        .replace(/\s+(?:and|with|for|on|[,&\-:;]+)$/i, '')
+        .trim();
+    }
+    label = label.slice(0, 60).trim();
+    if (label) {
+      label = label.charAt(0).toUpperCase() + label.slice(1);
+    }
+
+    return {
+      label,
+      presetName,
+      focus_minutes,
+      short_break_minutes,
+      long_break_minutes,
+      cycles_before_long_break,
+    };
+  }
+
+  const api = {
+    SPOTLIGHT_FILTER_DEFS,
+    SPOTLIGHT_SCOPES,
+    parseSpotlightQuery,
+    applyFilterTokenToQuery,
+    detectSpotlightCommand,
+    parseSpotlightTaskInput,
+    parseSpotlightPomoInput,
+    buildCourseIndex,
+    matchCourseInText,
+  };
+
+  global.PolyKitSpotlight = api;
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = api;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/spotlight/view.js */
+// What Spotlight draws: its result rows and filter menu. The app's sheet and desktop Kip's Spotlight window both
+// call this, so the two cannot drift apart. Every value is escaped here.
+(function (root) {
+  'use strict';
+
+  function highlightSnippet(esc, text, terms = []) {
+    const clean = String(text || '').trim();
+    if (!clean) return '';
+    const escaped = esc(clean);
+    const validTerms = (Array.isArray(terms) ? terms : [])
+      .map((t) => String(t || '').trim())
+      .filter((t) => t.length >= 2)
+      .sort((a, b) => b.length - a.length);
+    if (!validTerms.length) return escaped;
+    const pattern = validTerms.map((t) => esc(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (!pattern) return escaped;
+    return escaped.replace(new RegExp(`(${pattern})`, 'gi'), '<mark class="spotlight-mark">$1</mark>');
+  }
+
+  function resultsHtml({ items, activeIdx, emptyMessage, esc }) {
+    if (!items.length) {
+      return `<div style="padding:18px; text-align:center; color:var(--text-tertiary); font-size:12.5px;">${esc(emptyMessage)}</div>`;
+    }
+    return items
+      .map((it, i) => {
+        const activeCls = i === activeIdx ? 'spotlight-active selected' : '';
+        if (it.kind === 'cmd-preview') {
+          return `
+            <div class="master-item spotlight-item is-cmd-preview ${activeCls}" data-sp-idx="${i}">
+              <div class="spotlight-cmd-head">
+                <div class="wrap-flex" style="gap:6px; align-items:center;">
+                  <span class="pill ${esc(it.badgeClass || 'pill-accent')} mono">${esc(it.badge || 'Action')}</span>
+                  ${it.subBadge ? `<span class="pill pill-neutral mono">${esc(it.subBadge)}</span>` : ''}
+                </div>
+                <div class="wrap-flex">
+                  <span class="spotlight-cmd-hint mono">${esc(it.enterHint || 'Press Enter')}</span>
+                  ${it.edit ? `<button type="button" class="btn btn-sm" data-sp-edit>Edit <kbd class="kbd">${esc(root.PolyKitPlatform.formatShortcut('Mod+E'))}</kbd></button>` : ''}
+                </div>
+              </div>
+              <div class="spotlight-cmd-title">${esc(it.title || it.label)}</div>
+              ${Array.isArray(it.chips) && it.chips.length ? `
+                <div class="spotlight-cmd-chips">
+                  ${it.chips.map((c) => `<span class="pill ${esc(c.cls || 'pill-neutral')} mono">${esc(c.text)}</span>`).join('')}
+                </div>
+              ` : ''}
+              ${it.footer ? `<div style="font-size:11.5px; color:var(--text-secondary);">${esc(it.footer)}</div>` : ''}
+            </div>
+          `;
+        }
+        if (it.kind === 'vault-hit') {
+          const loc = [it.courseShortname, it.locationLabel].filter(Boolean).join(' · ');
+          const metaBits = [it.moduleName, it.matchCount > 1 ? `${it.matchCount} matches` : '1 match'].filter(Boolean);
+          const snippetHtml = it.snippet ? highlightSnippet(esc, it.snippet, it.matchedTerms) : '';
+          return `
+            <div class="master-item spotlight-item is-vault-hit ${activeCls}" data-sp-idx="${i}">
+              <div class="spotlight-hit-head">
+                <span class="spotlight-hit-ext">${esc(it.ext || 'FILE')}</span>
+                <span class="spotlight-hit-file">${esc(it.filename || it.label)}</span>
+                ${loc ? `<span class="spotlight-hit-loc">${esc(loc)}</span>` : ''}
+              </div>
+              ${snippetHtml ? `<div class="spotlight-hit-snippet">${snippetHtml}</div>` : ''}
+              <div class="spotlight-hit-meta">${esc(metaBits.join(' · '))}</div>
+            </div>
+          `;
+        }
+        const showSub = it.sub && (!it.badge || String(it.sub).toLowerCase() !== String(it.badge).toLowerCase());
+        return `
+          <div class="master-item spotlight-item spotlight-item-std ${activeCls}" data-sp-idx="${i}">
+            <span class="spotlight-item-main">${it.badge ? `<span class="spotlight-badge">${esc(it.badge)}</span>` : ''}${esc(it.label)}</span>
+            ${showSub ? `<span class="spotlight-item-sub">${esc(it.sub)}</span>` : ''}
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function filterMenuHtml(defs, esc) {
+    return defs
+      .map((grp) => `
+        <div>
+          <div class="spotlight-filter-group-title">${esc(grp.section)}</div>
+          <div class="spotlight-filter-list">
+            ${grp.items.map((it) => `
+              <button type="button" class="spotlight-filter-opt" data-sp-filter="${esc(it.token)}" role="menuitem">
+                <span class="spotlight-filter-tok">${esc(it.label)}</span>
+                <span class="spotlight-filter-copy">
+                  <span class="spotlight-filter-title">${esc(it.title)}</span>
+                  <span class="spotlight-filter-desc">${esc(it.desc)}</span>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `)
+      .join('');
+  }
+
+  const RESIZE = { duration: 170, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' };
+
+  /**
+   * Draws the rows and glides the list to its new height. While a search is `pending` the height is held, so
+   * the list only resizes once results have settled.
+   */
+  function applyResults(box, html, pending) {
+    const from = box.firstElementChild ? box.offsetHeight : 0;
+    box.getAnimations?.().forEach((a) => a.cancel());
+    box.style.height = '';
+    box.innerHTML = html;
+    if (!from) return;
+    if (pending) {
+      box.style.height = `${from}px`;
+      return;
+    }
+    const to = box.offsetHeight;
+    if (!to || to === from || root.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    box.animate?.([{ height: `${from}px` }, { height: `${to}px` }], RESIZE);
+  }
+
+  root.PolyKitSpotlightView = { resultsHtml, filterMenuHtml, highlightSnippet, applyResults };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/icons.js */
+// Line icons for the docs (24 px grid, drawn with the text colour). Fixed strings, never user text.
+(function attachPolyKitHelpIcons(pkRoot) {
+  'use strict';
+  const PATHS = {
+    spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+    key: '<circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+    gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1-3-5-4-5-1.5S10 8 12 8zM12 8c1-3 5-4 5-1.5S14 8 12 8z"/>',
+    grid: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+    widget: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 10h17M10 10v10.5"/>',
+    kip: '<rect x="4" y="4" width="16" height="13" rx="3"/><path d="M9 21h6M12 17v4"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 01-8 0z"/><path d="M8 6H4.5a3 3 0 003.5 4M16 6h3.5a3 3 0 01-3.5 4M12 13v4M8.5 20h7M10 17h4"/>',
+    timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M9.5 2.5h5"/>',
+    check: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    book: '<path d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
+    repeat: '<path d="M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5"/>',
+    stack: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    shapes: '<circle cx="7.5" cy="7.5" r="4"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.5"/><path d="M17 3l4 7h-8z"/>',
+    exam: '<path d="M6 3.5h9l3.5 3.5v13.5H6z"/><path d="M9 11h6M9 14.5h6M9 18h3"/>',
+    notebook: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M9 3.5v17M12 8h4M12 11.5h4"/>',
+    pen: '<path d="M4 20l4.5-1L19 8.5a2.1 2.1 0 00-3-3L5.5 16zM14 7.5l3 3"/>',
+    cards: '<rect x="3.5" y="6" width="13" height="14" rx="2"/><path d="M8 3.5h10.5a2 2 0 012 2V17"/>',
+    link: '<path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/>',
+    export: '<path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M4.5 14v5a1.5 1.5 0 001.5 1.5h12a1.5 1.5 0 001.5-1.5v-5"/>',
+    cap: '<path d="M2.5 9.5L12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5v4.5c3 2 8 2 11 0v-4.5M21.5 9.5v5"/>',
+    vault: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7M12 17v-1.5M15.5 12H17M7 12h1.5"/>',
+    upload: '<path d="M12 16V4.5M7.5 9L12 4.5 16.5 9"/><path d="M4.5 15v3.5A2 2 0 006.5 20.5h11a2 2 0 002-2V15"/>',
+    chart: '<path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.7-3.5 3.3-5.5 6.5-5.5s5.8 2 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18.5 14.8c1.6.8 2.7 2.6 3 5.2"/>',
+    puzzle: '<path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>',
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7.5 14h9"/>',
+    bridge: '<path d="M3 17c3-6 15-6 18 0"/><path d="M3 17h18M7 13.5V17M12 12v5M17 13.5V17"/>',
+    tools: '<path d="M14.5 6.5a4 4 0 00-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 005.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/>',
+    magic: '<path d="M4 20L16 8M14 6l2-2 4 4-2 2z"/><path d="M6 4v3M4.5 5.5h3M18 15v3M16.5 16.5h3"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+    shield: '<path d="M12 3l7.5 3v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    scroll: '<path d="M7 3.5h11a2 2 0 012 2V8h-4M7 3.5a2 2 0 00-2 2V18.5a2 2 0 002 2h9a2 2 0 002-2V8"/><path d="M9 9.5h5M9 13h5M9 16.5h3"/>',
+    open: '<path d="M14 4h6v6M20 4l-8.5 8.5"/><path d="M18 14v4.5a2 2 0 01-2 2H5.5a2 2 0 01-2-2V8a2 2 0 012-2H10"/>',
+    arrowLeft: '<path d="M19.5 12h-15M10 6.5L4.5 12l5.5 5.5"/>',
+    arrowRight: '<path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+    replay: '<path d="M4 12a8 8 0 108-8 8.2 8.2 0 00-6 2.7"/><path d="M4 3.5v4.5h4.5"/>',
+    tip: '<path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/>',
+    note: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/>',
+    warn: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  };
+  const svg = (name, size = 18) =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] || PATHS.spark}</svg>`;
+  const api = { PATHS, svg, has: (name) => Boolean(PATHS[name]) };
+  pkRoot.PolyKitHelpIcons = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/stage.js */
+// Live demos for the docs: a small player that runs a demo's timeline with requestAnimationFrame, loops it, pauses
+// it while it is off screen, and honours reduced motion (a still frame until you press play). Demos are drawn from
+// the app's own parts and assets, never from video files.
+//
+// A demo registers a factory: PolyKitHelpShowcase.define(id, (host, ctx) => ({ duration, frame(t, dt), reset(),
+// poster, destroy() })). `host` is a fixed-size stage (WIDTH x HEIGHT design pixels) that the player scales to fit.
+// At the end of a loop the player holds the last frame, then fades the stage out and back in on frame 0, so a demo that
+// ends somewhere other than where it began never jumps. A demo whose last frame already matches its first can return
+// `seamless: true` to skip the fade.
+(function attachPolyKitHelpShowcase(pkRoot) {
+  'use strict';
+  const Icons = pkRoot.PolyKitHelpIcons;
+  const factories = Object.create(null);
+  const controllers = new WeakMap();
+  const WIDTH = 720;
+  const HEIGHT = 450;
+  const LOOP_GAP_MS = 900;
+
+  function define(id, factory) {
+    factories[id] = factory;
+  }
+  const has = (id) => Boolean(factories[id]);
+  const ids = () => Object.keys(factories);
+
+  // ---------------------------------------------------------------- motion helpers (pure)
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const span = (t, from, to) => clamp01((t - from) / (to - from));
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+  const easeIn = (t) => t * t * t;
+  /** A damped spring from 0 to 1 over `t` ms (overshoots a little, like the app's spring curves). */
+  const spring = (t, { stiffness = 180, damping = 14 } = {}) => {
+    if (t <= 0) return 0;
+    const s = t / 1000;
+    const w = Math.sqrt(stiffness);
+    const z = damping / (2 * w);
+    if (z >= 1) return 1 - Math.exp(-w * s) * (1 + w * s);
+    const wd = w * Math.sqrt(1 - z * z);
+    return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + (z * w / wd) * Math.sin(wd * s));
+  };
+  const quad = (a, c, b, t) => ({
+    x: (1 - t) * (1 - t) * a.x + 2 * (1 - t) * t * c.x + t * t * b.x,
+    y: (1 - t) * (1 - t) * a.y + 2 * (1 - t) * t * c.y + t * t * b.y,
+  });
+  const mixP = (a, b, t) => ({ x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) });
+  const motion = { clamp01, lerp, span, easeInOut, easeOut, easeIn, spring, quad, mixP };
+
+  const reduceMotion = () => Boolean(pkRoot.matchMedia && pkRoot.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  /**
+   * Mounts demo `id` into `figure` (an empty element). Returns { play, pause, replay, destroy } or null when the demo
+   * is not loaded.
+   */
+  function mount(id, figure, ctx = {}) {
+    const factory = factories[id];
+    if (!factory || !figure) return null;
+    const doc = figure.ownerDocument;
+
+    figure.classList.add('pk-show');
+    figure.innerHTML = `
+      <div class="pk-show-viewport"><div class="pk-show-stage" aria-hidden="true"></div></div>
+      <div class="pk-show-controls">
+        <button type="button" class="pk-show-btn" data-show="toggle" aria-label="Pause the demo">${Icons ? Icons.svg('pause', 15) : ''}</button>
+        <button type="button" class="pk-show-btn" data-show="replay" aria-label="Play the demo from the start">${Icons ? Icons.svg('replay', 15) : ''}</button>
+      </div>`;
+    const viewport = figure.querySelector('.pk-show-viewport');
+    const stage = figure.querySelector('.pk-show-stage');
+    const toggle = figure.querySelector('[data-show="toggle"]');
+    stage.style.width = `${WIDTH}px`;
+    stage.style.height = `${HEIGHT}px`;
+
+    const demo = factory(stage, { ...ctx, motion, WIDTH, HEIGHT });
+    let t = 0;
+    let last = 0;
+    let raf = 0;
+    let playing = false;
+    let visible = true;
+    let wantPlay = !reduceMotion();
+    let gapUntil = 0;
+
+    function fit() {
+      const w = viewport.clientWidth || WIDTH;
+      stage.style.transform = `scale(${(w / WIDTH).toFixed(4)})`;
+      viewport.style.height = `${Math.round((w / WIDTH) * HEIGHT)}px`;
+    }
+
+    function setToggle() {
+      figure.classList.toggle('is-paused', !wantPlay);
+      if (!toggle) return;
+      toggle.setAttribute('aria-label', wantPlay ? 'Pause the demo' : 'Play the demo');
+      if (Icons) toggle.innerHTML = Icons.svg(wantPlay ? 'pause' : 'play', 15);
+    }
+
+    function tick(now) {
+      raf = 0;
+      if (!playing) return;
+      const dt = last ? Math.min(64, now - last) : 16;
+      last = now;
+      if (gapUntil) {
+        if (now >= gapUntil) {
+          gapUntil = 0;
+          t = 0;
+          demo.reset?.();
+          figure.classList.remove('is-looping');
+        }
+      } else {
+        t += dt;
+        if (t >= demo.duration) {
+          t = demo.duration;
+          gapUntil = now + LOOP_GAP_MS;
+          if (!demo.seamless) figure.classList.add('is-looping');
+        }
+        demo.frame(t, dt);
+      }
+      raf = pkRoot.requestAnimationFrame(tick);
+    }
+
+    function run() {
+      const should = wantPlay && visible && !doc.hidden;
+      if (should && !playing) {
+        playing = true;
+        last = 0;
+        raf = pkRoot.requestAnimationFrame(tick);
+      } else if (!should && playing) {
+        playing = false;
+        if (raf) pkRoot.cancelAnimationFrame(raf);
+        raf = 0;
+      }
+    }
+
+    function still() {
+      // Reduced motion or paused before the first frame: show the demo's poster moment.
+      demo.reset?.();
+      t = demo.poster ?? Math.round(demo.duration / 2);
+      demo.frame(t, 0, { still: true });
+    }
+
+    // Paused or replayed in the pause between loops: show a frame, never the faded-out stage.
+    function leaveGap() {
+      gapUntil = 0;
+      figure.classList.remove('is-looping');
+    }
+
+    toggle?.addEventListener('click', () => {
+      wantPlay = !wantPlay;
+      if (!wantPlay) leaveGap();
+      setToggle();
+      run();
+    });
+    figure.querySelector('[data-show="replay"]')?.addEventListener('click', () => {
+      t = 0;
+      leaveGap();
+      demo.reset?.();
+      demo.frame(0, 0);
+      wantPlay = true;
+      setToggle();
+      run();
+    });
+
+    const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(fit) : null;
+    ro?.observe(viewport);
+    const io = typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver((entries) => {
+        visible = entries.some((e) => e.isIntersecting);
+        run();
+      }, { threshold: 0.15 })
+      : null;
+    io?.observe(figure);
+    const onVis = () => run();
+    doc.addEventListener('visibilitychange', onVis);
+
+    fit();
+    demo.reset?.();
+    if (wantPlay) demo.frame(0, 0);
+    else still();
+    setToggle();
+    run();
+
+    const controller = {
+      play() { wantPlay = true; setToggle(); run(); },
+      pause() { wantPlay = false; leaveGap(); setToggle(); run(); },
+      replay() { figure.querySelector('[data-show="replay"]')?.click(); },
+      seek(ms) { t = Math.max(0, Math.min(demo.duration, ms)); leaveGap(); demo.reset?.(); demo.frame(t, 0, { still: true }); },
+      destroy() {
+        playing = false;
+        if (raf) pkRoot.cancelAnimationFrame(raf);
+        ro?.disconnect();
+        io?.disconnect();
+        doc.removeEventListener('visibilitychange', onVis);
+        demo.destroy?.();
+        controllers.delete(figure);
+        figure.innerHTML = '';
+      },
+    };
+    controllers.set(figure, controller);
+    return controller;
+  }
+
+  /** The player mounted on `figure`, if any (tests and the docs page use it to seek or pause). */
+  const controllerFor = (figure) => controllers.get(figure) || null;
+
+  const api = { define, has, ids, mount, controllerFor, motion, WIDTH, HEIGHT };
+  pkRoot.PolyKitHelpShowcase = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/kip.js */
+// Docs demo "kip-dragout": Kip is pulled out of his card on Today, thrown at the side of the screen, clings, drops to
+// the bottom, walks, gets petted, opens his petals and saves a task, then is docked back. A port of the trailer's
+// "Meet Kip" chapter, drawn live from the app's own parts: the card's scene (kip/scene.js), desktop Kip's markup and
+// stylesheet (kipPet.html, 24-kip-pet.css), his limb sheet and poses (kipPet/poses.js) and his petal icons
+// (kipPet/petals.js). Motion follows the app's physics (src/main/kipPhysics.js): gravity, a 0.42 floor bounce, side
+// and floor squash, flight tilt from speed.
+(function attachHelpShowcaseKip(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  const TASK_TEXT = 'Print Sprint 2 brief';
+  const T = {
+    press: 1200, pop: 1900, wind: 2650, throwAt: 2950, wall: 3510, letGo: 4500,
+    legs: 5800, walkEnd: 7100, rubFrom: 7800, hearts: [8000, 8500, 9000], click: 9500,
+    ring: 9730, pick: 10600, type0: 10950, enter: 12300, dockGo: 13300, dockClick: 14200, home: 14950, end: 16200,
+  };
+  const CHAR_MS = 62;
+  const G = 0.0013; // px per ms^2 on this stage (the app's 2600 px/s^2, scaled to the demo's screen)
+  const FLOOR_BOUNCE = 0.42;
+
+  Show.define('kip-dragout', (host, ctx) => {
+    const { motion: M, WIDTH, HEIGHT } = ctx;
+    const doc = host.ownerDocument;
+    const Scene = pkRoot.PolyKitKipScene;
+    const Poses = pkRoot.PolyKitKipPetPoses;
+    const Petals = pkRoot.PolyKitKipPetals;
+    const mac = ctx.platform === 'darwin';
+    const esc = ctx.esc || ((s) => String(s));
+
+    // ---------------------------------------------------------------- geometry (stage px)
+    const WORK_BOTTOM = mac ? 404 : 420;
+    const WIN = { x: 40, y: mac ? 38 : 30, w: 440, h: 290 };
+    const CARD = { x: WIN.x + 200, y: WIN.y + 70, w: 220 };
+    CARD.h = (CARD.w * 214) / 360;
+    const K = CARD.w / 360; // card px per scene unit
+    const S0 = K / 0.8; // desktop Kip's scale that matches his size in the card (his body is 0.8 px per scene unit)
+    const SD = 0.8; // his size on this desktop
+    const HOME = { x: CARD.x + 175 * K, y: CARD.y + 117.5 * K }; // his body centre in the card
+    const FLOOR = WORK_BOTTOM - 56 * SD;
+    const WALL = { x: WIDTH - 64 * SD, y: 222 };
+    const SLIP_Y = 252;
+    const WIND = { x: 470, y: 236 };
+    const BACK = { x: 432, y: 258 };
+    const LAND_X = 640;
+    const WALK_X = 520;
+    const HOLD = 18; // he hangs this far below the pointer when carried
+
+    // ---------------------------------------------------------------- the scene
+    const sceneSvg = Scene
+      ? Scene.buildCompanionSceneSvg({ mood: 'due_study', vibe: 'study', lampOn: true, level: 1, idPrefix: 'docs_kd_', speakerOn: false, windowScene: 'stars' })
+      : '';
+    const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date());
+    host.classList.add('pk-kd');
+    host.dataset.os = mac ? 'mac' : 'win';
+    host.innerHTML = `
+      <div class="pk-kd-world">
+        <div class="pk-kd-wall"></div>
+        ${mac ? `<div class="pk-kd-menubar"><span class="pk-kd-apple"></span><b>PolyKit</b><span>File</span><span>Edit</span><span>View</span><span>Window</span><span class="pk-kd-clock">${esc(clock)}</span></div>` : ''}
+        <div class="pk-kd-window" style="left:${WIN.x}px;top:${WIN.y}px;width:${WIN.w}px;height:${WIN.h}px">
+          <div class="pk-kd-titlebar">${mac ? '<i></i><i></i><i></i>' : '<span class="pk-kd-wctl">&#8211;&nbsp;&nbsp;&#9633;&nbsp;&nbsp;&#10005;</span>'}</div>
+          <div class="pk-kd-side">
+            <div class="pk-kd-brand"><img src="${PK_ASSETS}/icon.png" alt="" /><span></span></div>
+            <i class="is-on"></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <div class="pk-kd-main">
+            <div class="pk-kd-kicker"></div>
+            <div class="pk-kd-hello">Good evening</div>
+            <div class="pk-kd-tiles"><div><span>DUE THIS WEEK</span><b class="pk-kd-due">5</b></div><div><span>NEXT CLASS</span><b>IT6012</b></div></div>
+            <div class="pk-kd-lines"><i></i><i></i><i></i></div>
+          </div>
+          <div class="pk-kd-card" style="left:${CARD.x - WIN.x}px;top:${CARD.y - WIN.y}px;width:${CARD.w}px;height:${CARD.h.toFixed(1)}px">
+            ${sceneSvg}
+            <div class="pk-kd-out">
+              <p>Kip is out on your desktop</p>
+              <div><span class="pk-kd-btn is-primary" data-kd="dock">Dock Kip back</span><span class="pk-kd-btn">Size and options</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="pk-kd-bar">${mac ? '<div class="pk-kd-dock"><i></i><i></i><img src="${PK_ASSETS}/icon.png" alt="" /><i></i><i></i></div>' : `<div class="pk-kd-taskicons"><i></i><i></i><img src="${PK_ASSETS}/icon.png" alt="" /><i></i></div><span class="pk-kd-clock">${esc(clock)}</span>`}</div>
+        <div class="pk-kd-pet">
+          <div class="pk-kip-pet-root" data-edge="bottom" data-pose="carried">
+            <div class="pet-stage">
+              <div class="pet-shadow"></div>
+              <div class="pet-wrap">
+                <div class="pet-limbs"></div>
+                <svg class="pet-body" viewBox="60 30 230 210" aria-hidden="true"></svg>
+              </div>
+            </div>
+            <div class="pet-petals" role="presentation"></div>
+          </div>
+        </div>
+        <div class="pk-kd-bubble"><span></span></div>
+        <div class="pk-kd-input"><div class="pk-kd-field"><span class="pk-kd-typed"></span><i class="pk-kd-caret"></i><span class="pk-kd-ph">New task, then Enter</span></div></div>
+        <div class="pk-kd-cursor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg><span class="pk-kd-ring"></span></div>
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-kd-world');
+    const card = $('.pk-kd-card');
+    const petBox = $('.pk-kd-pet');
+    const root = $('.pk-kip-pet-root');
+    const petStage = $('.pet-stage');
+    const wrap = $('.pet-wrap');
+    const limbs = $('.pet-limbs');
+    const body = $('.pet-body');
+    const ring = $('.pet-petals');
+    const bubble = $('.pk-kd-bubble');
+    const input = $('.pk-kd-input');
+    const typed = $('.pk-kd-typed');
+    const cursorEl = $('.pk-kd-cursor');
+    const dueEl = $('.pk-kd-due');
+    const kicker = $('.pk-kd-kicker');
+    kicker.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
+
+    // His body: the card's own chassis, so his look (screen colour, accessories) matches the card.
+    (function buildBody() {
+      const tpl = doc.createElement('template');
+      tpl.innerHTML = Scene ? Scene.buildCompanionSceneSvg({ mood: 'due_study', vibe: 'study', lampOn: true, level: 1, idPrefix: 'docs_kp_', speakerOn: false }) : '';
+      const src = tpl.content.querySelector('svg');
+      const defs = src && src.querySelector('defs');
+      const chassis = src && src.querySelector('.crt-chassis-group');
+      if (!chassis) return;
+      chassis.querySelectorAll('title').forEach((n) => n.remove());
+      chassis.querySelectorAll('[tabindex],[role]').forEach((n) => { n.removeAttribute('tabindex'); n.removeAttribute('role'); });
+      body.replaceChildren(...(defs ? [defs] : []), chassis);
+    })();
+    card.querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex'));
+
+    // His petals: the real ring (classes, layout and icons from the app), bloomed by the app's own CSS.
+    const items = Poses ? Poses.petalSet('main') : [];
+    const spots = Poses ? Poses.petalLayout(items.length, 'bottom') : [];
+    ring.innerHTML = items.map((it, i) => `
+      <span class="petal" data-index="${i}" style="--tx:${spots[i].x}px;--ty:${spots[i].y}px;--i:${i}">
+        ${Petals ? Petals.iconSvg(it.icon) : ''}<span class="petal-label">${esc(it.sub || it.label)}</span>
+      </span>`).join('');
+    const taskPetal = ring.querySelector('.petal[data-index="0"]');
+
+    // ---------------------------------------------------------------- Kip's path
+    const fall = (() => {
+      // drop from the slip point, then two smaller bounces (each FLOOR_BOUNCE of the speed)
+      const h = FLOOR - SLIP_Y;
+      const t1 = Math.sqrt((2 * h) / G);
+      const v1 = G * t1;
+      const v2 = v1 * FLOOR_BOUNCE;
+      const v3 = v2 * FLOOR_BOUNCE;
+      const b2 = (2 * v2) / G;
+      const b3 = (2 * v3) / G;
+      return { t1, v2, v3, b2, b3, total: t1 + b2 + b3 };
+    })();
+    const dropY = (d) => {
+      if (d < fall.t1) return SLIP_Y + 0.5 * G * d * d;
+      if (d < fall.t1 + fall.b2) { const u = d - fall.t1; return FLOOR - (fall.v2 * u - 0.5 * G * u * u); }
+      if (d < fall.total) { const u = d - fall.t1 - fall.b2; return FLOOR - (fall.v3 * u - 0.5 * G * u * u); }
+      return FLOOR;
+    };
+    const impacts = [0, fall.t1, fall.t1 + fall.b2, fall.total].slice(1);
+    const REST = T.letGo + fall.total;
+    const dropX = (d) => M.lerp(WALL.x, LAND_X, M.easeOut(M.clamp01(d / fall.total)));
+    const squash = (kind, amount, since) => {
+      if (since < 0 || since > 220) return [1, 1];
+      const u = since / 220;
+      const k = Math.sin(Math.PI * Math.min(1, u / 0.7)) * (1 - u) * amount * 1.6;
+      return kind === 'side' ? [1 - k, 1 + k * 0.6] : [1 + k, 1 - k];
+    };
+
+    function cursorAt(t, kip) {
+      const startP = { x: WIDTH - 90, y: HEIGHT - 120 };
+      const grabP = { x: HOME.x, y: HOME.y - 10 };
+      if (t < T.press) return M.mixP(startP, grabP, M.easeInOut(M.span(t, 150, 1100)));
+      if (t < T.pop) return { x: grabP.x, y: grabP.y + 22 * M.easeIn(M.span(t, T.press, T.pop)) };
+      const popP = { x: grabP.x, y: grabP.y + 22 };
+      if (t < T.wind) {
+        const u = M.easeInOut(M.span(t, T.pop + 60, T.wind));
+        const p = M.mixP(popP, WIND, u);
+        return { x: p.x, y: p.y - Math.sin(Math.PI * u) * 40 };
+      }
+      if (t < T.throwAt) {
+        const u = M.span(t, T.wind, T.throwAt);
+        return u < 0.6 ? M.mixP(WIND, BACK, M.easeOut(u / 0.6)) : M.mixP(BACK, { x: 520, y: 214 }, M.easeIn((u - 0.6) / 0.4));
+      }
+      const rest1 = { x: 540, y: 210 };
+      const rubC = { x: WALK_X, y: FLOOR - 4 };
+      if (t < T.rubFrom) {
+        const a = M.mixP({ x: 520, y: 214 }, rest1, M.easeOut(M.span(t, T.throwAt, T.throwAt + 400)));
+        return M.mixP(a, { x: rubC.x + 26, y: rubC.y }, M.easeInOut(M.span(t, T.walkEnd + 100, T.rubFrom)));
+      }
+      if (t < T.click - 250) {
+        const ph = (t - T.rubFrom) / 360;
+        return { x: rubC.x + 26 * Math.cos(Math.PI * 2 * ph), y: rubC.y + 3 * Math.sin(Math.PI * 4 * ph) };
+      }
+      const clickP = { x: WALK_X + 4, y: FLOOR - 6 };
+      if (t < T.ring) return M.mixP({ x: rubC.x + 26, y: rubC.y }, clickP, M.easeInOut(M.span(t, T.click - 250, T.click - 30)));
+      const petalP = { x: kip.x + spots[0].x * SD + 4, y: kip.y + spots[0].y * SD + 6 };
+      if (t < T.pick + 200) return M.mixP(clickP, petalP, M.easeInOut(M.span(t, T.ring + 250, T.pick - 80)));
+      const parked = { x: petalP.x + 60, y: petalP.y + 70 };
+      const dockP = dockButton();
+      if (t < T.dockGo) return M.mixP(petalP, parked, M.easeInOut(M.span(t, T.pick + 200, T.pick + 900)));
+      if (t < T.home + 100) return M.mixP(parked, dockP, M.easeInOut(M.span(t, T.dockGo, T.dockClick - 80)));
+      return M.mixP(dockP, { x: WIDTH - 120, y: HEIGHT - 140 }, M.easeInOut(M.span(t, T.home + 300, T.end - 300)));
+    }
+
+    let dockCache = null;
+    function dockButton() {
+      if (dockCache) return dockCache;
+      const btn = card.querySelector('[data-kd="dock"]');
+      let x = 0;
+      let y = 0;
+      for (let el = btn; el && el !== world; el = el.offsetParent) { x += el.offsetLeft; y += el.offsetTop; }
+      dockCache = btn && btn.offsetWidth ? { x: x + btn.offsetWidth / 2, y: y + btn.offsetHeight / 2 } : { x: CARD.x + 60, y: CARD.y + 78 };
+      return dockCache;
+    }
+
+    function kipAt(t, cur) {
+      const base = { on: true, x: HOME.x, y: HOME.y, s: S0, pose: 'carried', edge: 'bottom', step: 0, vx: 0, sq: [1, 1], face: 'due_study' };
+      if (t < T.press || t >= T.home) return { ...base, on: false };
+      if (t < T.pop) {
+        const u = M.easeIn(M.span(t, T.press, T.pop));
+        return { ...base, y: HOME.y + 12 * u, sq: [1 - 0.14 * u, 1 + 0.32 * u], face: u > 0.4 ? 'carried' : 'due_study' };
+      }
+      if (t < T.throwAt) {
+        const k = Math.min(1.05, M.spring(t - T.pop, { stiffness: 210, damping: 13 }));
+        const rec = M.spring(t - T.pop, { stiffness: 240, damping: 7 });
+        const s = M.lerp(S0, SD, M.spring(t - T.pop, { stiffness: 160, damping: 12 }));
+        const to = { x: cur.x, y: cur.y + HOLD + 40 * s };
+        const p = M.mixP({ x: HOME.x, y: HOME.y + 12 }, to, k);
+        const vx = t > T.wind ? (t < T.wind + 180 ? -900 : 1400) : 400;
+        return { ...base, x: p.x, y: p.y, s, sq: [M.lerp(0.86, 1, rec), M.lerp(1.32, 1, rec)], pose: 'flying', vx, face: 'carried' };
+      }
+      const from = { x: 520, y: 214 + HOLD + 40 * SD };
+      if (t < T.wall) {
+        const u = M.span(t, T.throwAt, T.wall);
+        const ctrl = { x: 640, y: 40 };
+        const p = M.quad(from, ctrl, WALL, u);
+        const p2 = M.quad(from, ctrl, WALL, Math.min(1, u + 0.03));
+        const vx = ((p2.x - p.x) / (0.03 * (T.wall - T.throwAt))) * 1000;
+        return { ...base, x: p.x, y: p.y, s: SD, pose: 'flying', vx, face: 'carried' };
+      }
+      const dizzy = t < T.wall + 2600;
+      if (t < T.letGo) {
+        const slide = M.easeInOut(M.span(t, T.wall + 200, T.letGo - 80)) * (SLIP_Y - WALL.y);
+        const pose = t < T.wall + 80 ? 'flying' : 'dangle';
+        return { ...base, x: WALL.x, y: WALL.y + slide, s: SD, pose, edge: 'right', sq: squash('side', 0.3, t - T.wall), face: 'dizzy' };
+      }
+      const d = t - T.letGo;
+      if (t < REST) {
+        let sq = [1, 1];
+        impacts.forEach((at, i) => { if (d >= at) sq = squash('floor', [0.24, 0.12, 0.05][i], d - at); });
+        const vx = (dropX(d + 8) - dropX(d - 8)) * 60;
+        return { ...base, x: dropX(d), y: dropY(d), s: SD, pose: 'flying', vx: -Math.abs(vx), sq, face: dizzy ? 'dizzy' : 'carried' };
+      }
+      let sq = squash('floor', 0.05, d - impacts[2]);
+      let pose = 'idle';
+      let step = 0;
+      let x = t >= T.walkEnd ? WALK_X : LAND_X;
+      if (t >= T.legs && t < T.walkEnd) {
+        const g = t - T.legs;
+        if (g < 220) { pose = 'grow'; step = g < 110 ? 0 : 1; } else { pose = 'walk'; step = Math.floor((g - 220) / 110); }
+        x = M.lerp(LAND_X, WALK_X, M.span(g, 220, T.walkEnd - T.legs));
+      } else if (t >= T.walkEnd && t < T.walkEnd + 220) {
+        pose = 'grow';
+        step = t - T.walkEnd < 110 ? 1 : 0;
+      }
+      if (t >= T.dockClick + 50) {
+        const u = M.easeInOut(M.span(t, T.dockClick + 50, T.home));
+        const p = M.quad({ x: WALK_X, y: FLOOR }, { x: 470, y: 120 }, HOME, u);
+        return { ...base, x: p.x, y: p.y, s: M.lerp(SD, S0, u), pose: 'carried', face: 'playful' };
+      }
+      let face = dizzy ? 'dizzy' : 'due_study';
+      if (T.hearts.some((h) => t >= h - 60 && t < h + 1500)) face = 'playful';
+      if (t >= T.ring && t < T.pick) face = 'curious';
+      if (t >= T.enter && t < T.enter + 1500) face = 'playful';
+      if (t >= T.wall && t < T.wall + 140) sq = squash('side', 0.3, t - T.wall);
+      return { ...base, x, y: FLOOR, s: SD, pose, step, sq, face };
+    }
+
+    // ---------------------------------------------------------------- drawing
+    const shown = { face: '', frame: undefined, out: null, lifted: null, ring: null, hot: null, bubble: '', input: null, typed: '', petOn: null };
+    let lastT = 0;
+    let sparks = [];
+
+    function setFace(face) {
+      if (shown.face === face || !Scene) return;
+      shown.face = face;
+      const content = body.querySelector('.crt-screen-content');
+      if (content) content.innerHTML = Scene.buildScreenFaceContent(face, { vibe: 'study', phosphorTheme: 'amber' });
+    }
+
+    function burst(kind, at) {
+      for (let i = 0; i < 3; i++) {
+        const el = doc.createElement('span');
+        el.className = `pet-spark is-${kind}`;
+        el.style.setProperty('--d', `${i * 90}ms`);
+        el.style.setProperty('--dx', `${Math.round((i - 1) * 26)}px`);
+        root.append(el);
+        sparks.push({ el, until: at + 1500 });
+      }
+    }
+
+    function clearSparks(t = Infinity) {
+      sparks = sparks.filter((s) => {
+        if (t < s.until) return true;
+        s.el.remove();
+        return false;
+      });
+    }
+
+    function frame(t, _dt, opts = {}) {
+      const crossed = (at) => !opts.still && lastT < at && t >= at;
+      if (t < lastT) clearSparks();
+      const placeholder = { x: HOME.x, y: HOME.y };
+      const kip0 = kipAt(t, placeholder);
+      const cur = cursorAt(t, kip0);
+      const kip = kipAt(t, cur);
+
+      // Kip
+      if (shown.petOn !== kip.on) { shown.petOn = kip.on; petBox.classList.toggle('is-on', kip.on); }
+      petBox.style.transform = `translate(${(kip.x - 230 * kip.s).toFixed(2)}px, ${(kip.y - 216 * kip.s).toFixed(2)}px) scale(${kip.s.toFixed(4)})`;
+      root.dataset.edge = kip.edge;
+      root.dataset.pose = kip.pose;
+      petStage.style.transform = `scale(${kip.sq[0].toFixed(4)}, ${kip.sq[1].toFixed(4)})`;
+      if (Poses) {
+        const b = Poses.bodyFor(kip.pose, { edge: kip.edge, step: kip.step, vx: kip.vx });
+        wrap.style.transform = `translateY(${b.oy}px) rotate(${b.rot.toFixed(2)}deg)`;
+        if (b.frame !== shown.frame) {
+          shown.frame = b.frame;
+          if (b.frame == null) limbs.classList.remove('is-shown');
+          else {
+            const p = Poses.framePosition(b.frame);
+            limbs.style.backgroundImage = `url("${Poses.SHEET.src}")`;
+            limbs.style.backgroundPosition = `${p.x}px ${p.y}px`;
+            limbs.classList.add('is-shown');
+          }
+        }
+      }
+      setFace(kip.face);
+
+      // His card: empty while he is out
+      const lifted = t >= T.press && t < T.home;
+      const out = t >= T.pop && t < T.home;
+      if (shown.lifted !== lifted) { shown.lifted = lifted; card.classList.toggle('is-kip-lifted', lifted); }
+      if (shown.out !== out) { shown.out = out; card.classList.toggle('is-kip-out', out); }
+      card.classList.toggle('is-home-flash', t >= T.home && t < T.home + 500);
+
+      // Sparks: stars on the hit, hearts per rub
+      if (crossed(T.wall)) burst('star', t);
+      T.hearts.forEach((h) => { if (crossed(h)) burst('heart', t); });
+      clearSparks(t);
+
+      // Shake on the hit
+      const dw = t - T.wall;
+      if (dw >= 0 && dw < 300) {
+        const k = Math.exp(-dw / 80);
+        world.style.transform = `translate(${(4 * k * Math.sin(dw / 18)).toFixed(2)}px, ${(1.6 * k * Math.cos(dw / 22)).toFixed(2)}px)`;
+      } else if (world.style.transform) world.style.transform = '';
+
+      // Petals
+      const ringOpen = t >= T.ring && t < T.pick + 60;
+      if (shown.ring !== ringOpen) { shown.ring = ringOpen; ring.classList.toggle('is-open', ringOpen); }
+      const hot = t >= T.pick - 420 && t < T.pick + 60;
+      if (shown.hot !== hot) { shown.hot = hot; taskPetal?.classList.toggle('is-hot', hot); }
+      taskPetal?.classList.toggle('is-pressed', t >= T.pick - 40 && t < T.pick + 60);
+
+      // His one-line task field, typed
+      const inputOn = t >= T.pick + 80 && t < T.enter;
+      if (shown.input !== inputOn) { shown.input = inputOn; input.classList.toggle('is-on', inputOn); }
+      const n = t < T.type0 ? 0 : Math.min(TASK_TEXT.length, Math.floor((t - T.type0) / CHAR_MS) + 1);
+      const text = TASK_TEXT.slice(0, n);
+      if (shown.typed !== text) { shown.typed = text; typed.textContent = text; input.classList.toggle('has-text', Boolean(text)); }
+      input.classList.toggle('is-blink', Math.floor(t / 530) % 2 === 1 && (t < T.type0 || t > T.type0 + TASK_TEXT.length * CHAR_MS + 200));
+      dueEl.textContent = t >= T.enter ? '6' : '5';
+      dueEl.classList.toggle('is-bumped', t >= T.enter && t < T.enter + 600);
+
+      // Speech
+      let say = '';
+      if (t >= T.wall + 40 && t < T.letGo + 120) say = 'Gently, please!';
+      if (t >= T.enter + 60 && t < T.enter + 1700) say = 'Saved to your tasks';
+      if (shown.bubble !== say) {
+        shown.bubble = say;
+        if (say) bubble.firstElementChild.textContent = say;
+        bubble.classList.toggle('is-on', Boolean(say));
+      }
+      const top = kip.y - 64 * kip.s;
+      const bx = Math.min(WIDTH - 90, Math.max(90, kip.x));
+      bubble.style.transform = `translate(${bx.toFixed(1)}px, ${top.toFixed(1)}px)`;
+      bubble.style.setProperty('--tail', `${(50 + ((kip.x - bx) / 180) * 100).toFixed(1)}%`);
+      input.style.transform = `translate(${bx.toFixed(1)}px, ${top.toFixed(1)}px)`;
+
+      // The pointer (pressed while carrying)
+      const clicks = [T.press, T.click, T.pick, T.dockClick];
+      const pressed = (t >= T.press && t < T.throwAt) || clicks.some((c) => t >= c && t < c + 110);
+      cursorEl.style.transform = `translate(${cur.x.toFixed(1)}px, ${cur.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+      cursorEl.classList.toggle('is-grab', t >= T.press && t < T.throwAt);
+      const ringing = clicks.some((c) => t >= c && t < c + 360);
+      cursorEl.classList.toggle('is-click', ringing);
+      cursorEl.style.opacity = String(M.clamp01(t / 300) * (1 - M.span(t, T.end - 500, T.end)));
+      lastT = t;
+    }
+
+    function reset() {
+      clearSparks();
+      lastT = 0;
+      // Forget what was drawn, so the next frame redraws everything (a seek can jump anywhere).
+      Object.assign(shown, { face: '', frame: undefined, out: null, lifted: null, ring: null, hot: null, bubble: null, input: null, typed: null, petOn: null });
+      ring.classList.remove('is-open');
+      world.style.transform = '';
+      dockCache = null;
+    }
+
+    return {
+      duration: T.end,
+      poster: T.ring + 700, // Kip on the desktop with his petals open
+      frame,
+      reset,
+      destroy: () => clearSparks(),
+    };
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/day.js */
+// Docs demos for the "day" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
+//   pomodoro-focus: a time-lapsed focus round on Today's Pomodoro card (widgets/pomodoro.js, 62-pomodoro-widget.css)
+//     and the top bar timer. The break begins, the Break Reward banner appears, and the Break Arcade opens on Coffee
+//     Drop (the arcade menu in arcade/core.js, its banner from arcade/menuHero.js, the real coffee sprites) for one
+//     quick merge.
+//   today-bento: the Today board in customize mode (today/bento/*.js, 50-bento.css, 52-bento-dock.css). A card is
+//     dragged to a new spot with its landing outline, the others reflow once it is let go, and a card is added from
+//     the widget shelf.
+(function attachHelpShowcase_day(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+  const Icons = pkRoot.PolyKitHelpIcons;
+  const icon = (name, size) => (Icons ? Icons.svg(name, size) : '');
+
+  // ---------------------------------------------------------------- shared parts
+  const WIN = { x: 14, y: 12, w: 692, h: 426 };
+  const CURSOR = '<div class="pk-sd-cursor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg><span class="pk-sd-ring"></span></div>';
+  const ASSET = PK_ASSETS;
+
+  function windowChrome(mac, inner) {
+    return `
+      <div class="pk-sd-win" style="left:${WIN.x}px;top:${WIN.y}px;width:${WIN.w}px;height:${WIN.h}px">
+        <div class="pk-sd-titlebar">${mac ? '<i></i><i></i><i></i>' : '<span class="pk-sd-wctl">&#8211;&nbsp;&nbsp;&#9633;&nbsp;&nbsp;&#10005;</span>'}</div>
+        <div class="pk-sd-side">
+          <div class="pk-sd-brand"><img src="${ASSET}/icon.png" alt="" /></div>
+          <i class="is-on"></i><i></i><i></i><i></i><i></i><i></i>
+        </div>
+        <div class="pk-sd-main">${inner}</div>
+      </div>`;
+  }
+
+  /** Where `el` sits on the stage (offsets ignore the player's scale and any transforms). */
+  function stagePos(el, world, fallback) {
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== world; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return el && el.offsetWidth ? { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2, w: el.offsetWidth, h: el.offsetHeight } : fallback;
+  }
+
+  /** The pointer: pressed scale and a click ring, both worked out from `t` alone. */
+  function drawCursor(el, M, t, p, clicks, { held = false, end = Infinity } = {}) {
+    const pressed = held || clicks.some((c) => t >= c && t < c + 120);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+    el.style.opacity = String(M.clamp01(t / 300) * (1 - M.span(t, end - 500, end)));
+    const ring = el.lastElementChild;
+    const c = clicks.find((at) => t >= at && t < at + 380);
+    if (c === undefined) ring.style.opacity = '0';
+    else {
+      const u = (t - c) / 380;
+      ring.style.opacity = (0.9 * (1 - u)).toFixed(3);
+      ring.style.transform = `scale(${M.lerp(0.3, 1.4, M.easeOut(u)).toFixed(3)})`;
+    }
+  }
+
+  /** A ring of small sparkles that bursts from (x, y) at `at`. `els` are spans made once. */
+  function sparkle(els, M, t, at, x, y, radius) {
+    const d = M.span(t, at, at + 760);
+    const live = t >= at && d < 1;
+    els.forEach((el, i) => {
+      if (!live) { el.style.opacity = '0'; return; }
+      const a = (i / els.length) * Math.PI * 2 + 0.35;
+      const r = radius * M.easeOut(d) * (i % 2 ? 0.78 : 1);
+      el.style.opacity = (1 - d).toFixed(3);
+      el.style.transform = `translate(${(x + Math.cos(a) * r).toFixed(1)}px, ${(y + Math.sin(a) * r).toFixed(1)}px) scale(${(1 - 0.6 * d).toFixed(3)})`;
+    });
+  }
+
+  const sparks = (n, cls = '') => Array.from({ length: n }, () => `<span class="pk-sd-spark ${cls}"></span>`).join('');
+  const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+  /** Text that only touches the DOM when it changes. */
+  function textCache() {
+    const shown = new Map();
+    return {
+      set(el, s) { if (shown.get(el) !== s) { shown.set(el, s); el.textContent = s; } },
+      clear() { shown.clear(); },
+    };
+  }
+
+  // ================================================================ pomodoro-focus
+  const P = {
+    start: 700, lapse0: 900, done: 4600, brk: 4950, banner: 5250, play: 6600, modal: 6800,
+    brew: 8600, game: 8750, drop: 9500, end: 11600,
+  };
+  const FOCUS_SEC = 25 * 60;
+  const BREAK_SEC = 5 * 60;
+  const BREAK_LAPSE = 100; // the break runs ten times faster than life
+  const G = 0.0016; // the falling bean, px per ms^2 on this stage
+  const TANK = { w: 176, h: 196 };
+  const BEAN = 30;
+  const CARDAMOM = 36;
+  const ESPRESSO = 46;
+
+  Show.define('pomodoro-focus', (host, ctx) => {
+    const { motion: M } = ctx;
+    const mac = ctx.platform === 'darwin';
+    host.classList.add('pk-sd', 'pk-sd-pomo');
+    host.dataset.os = mac ? 'mac' : 'win';
+    const piece = (file) => `<img class="pk-sd-a-piece" src="${ASSET}/arcade/coffee/${file}.png" alt="" />`;
+    host.innerHTML = `
+      <div class="pk-sd-world">
+        ${windowChrome(mac, `
+          <div class="pk-sd-bar">
+            <span class="pk-sd-bar-title">Today</span>
+            <span class="pk-sd-search">${icon('search', 12)}<span>Search</span></span>
+            <span class="pk-sd-tpomo">
+              <svg class="pk-sd-tpomo-ring" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
+                <rect class="pk-sd-tpomo-track" x="1" y="1" width="98" height="30" rx="8" pathLength="100"></rect>
+                <rect class="pk-sd-tpomo-fill" x="1" y="1" width="98" height="30" rx="8" pathLength="100"></rect>
+              </svg>
+              ${icon('timer', 14)}<span class="pk-sd-tpomo-time">25:00</span>
+            </span>
+            <span class="pk-sd-tgame">${icon('play', 11)}<span>Game</span></span>
+          </div>
+          <div class="pk-sd-p-card" data-phase="focus" data-run="idle">
+            <div class="pk-sd-p-head"><span class="pk-sd-p-phase">Focus</span><span class="pk-sd-p-pips"><i></i><i></i><i></i><i></i></span></div>
+            <div class="pk-sd-p-dial">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="pk-sd-p-ticks" cx="60" cy="60" r="56" pathLength="60"></circle>
+                <circle class="pk-sd-p-ticks is-major" cx="60" cy="60" r="55" pathLength="12"></circle>
+                <circle class="pk-sd-p-track" cx="60" cy="60" r="46"></circle>
+                <circle class="pk-sd-p-fill" cx="60" cy="60" r="46" pathLength="100"></circle>
+              </svg>
+              <div class="pk-sd-p-time">25:00</div>
+              <span class="pk-sd-p-lapse">${icon('repeat', 11)}Time-lapse</span>
+            </div>
+            <div class="pk-sd-p-slot">
+              <div class="pk-sd-p-presets"><b>15m</b><b class="is-on">25m</b><b>50m</b></div>
+              <div class="pk-sd-p-label">IT6012 Revision</div>
+            </div>
+            <div class="pk-sd-p-actions"><span class="pk-sd-btn is-primary" data-sd="main">Start</span><span class="pk-sd-btn">Skip</span><span class="pk-sd-btn is-ghost">Reset</span></div>
+            <div class="pk-sd-p-foot"><span class="pk-sd-p-done">0 done today</span><span class="pk-sd-btn is-primary is-xs pk-sd-p-play">Play Break Game</span><span class="pk-sd-btn is-ghost is-xs">Settings</span></div>
+          </div>
+          <div class="pk-sd-p-side">
+            <div class="pk-sd-kicker">FOCUS GOAL</div>
+            <div class="pk-sd-p-goal">IT6012 Revision</div>
+            <div class="pk-sd-p-sub">Classic 25 / 5, round <b class="pk-sd-p-round">1</b> of 4</div>
+            <div class="pk-sd-p-tiles">
+              <div><span>ROUNDS TODAY</span><b class="pk-sd-p-rounds">0</b></div>
+              <div><span>KIP XP TODAY</span><b class="pk-sd-p-xp">+0</b></div>
+            </div>
+            <div class="pk-sd-p-banner">
+              <div><b>Break Reward Unlocked</b><span>Focus sprint complete! Kip queued a random CRT break mini-game for you.</span></div>
+              <span class="pk-sd-btn is-primary is-xs" data-sd="play">Play Break Game</span>
+            </div>
+          </div>`)}
+        <div class="pk-sd-a-back"></div>
+        <div class="pk-sd-a-modal">
+          <div class="pk-sd-a-top">
+            <div><div class="pk-sd-a-mode">POMODORO BREAK REWARD · PHYSICS MERGE</div><div class="pk-sd-a-name">Coffee Drop</div></div>
+            <div class="pk-sd-a-topbtns"><span class="pk-sd-btn is-xs">Full Screen</span><span class="pk-sd-btn is-xs">Back to Dashboard</span></div>
+          </div>
+          <div class="pk-sd-a-panel">
+            <div class="pk-sd-a-menu">
+              <div class="pk-sd-a-hero">
+                <div class="pk-sd-a-grid"></div>
+                <div class="pk-sd-a-hero-copy">
+                  <div class="pk-sd-a-kick">ROASTERY SYNTHESIS LAB · EDITION 01</div>
+                  <div class="pk-sd-a-title">Coffee Drop</div>
+                  <div class="pk-sd-a-lead">Merge up the brew chain, from one bean to the Golden Grad Cap.</div>
+                </div>
+                <div class="pk-sd-a-art"><img src="${ASSET}/arcade/coffee/tier_0_bean.png" alt="" /><span>+</span><img class="is-big" src="${ASSET}/arcade/coffee/tier_2_espresso.png" alt="" /><span>=</span><i>?</i></div>
+              </div>
+              <div class="pk-sd-a-split">
+                <div class="pk-sd-a-box"><div class="pk-sd-a-mini">SELECT DIFFICULTY</div>
+                  <div class="pk-sd-a-diffs"><b>Easy</b><b class="is-on">Normal</b><b>Hard</b></div>
+                  <div class="pk-sd-a-note">Balanced physics and classic tank height.</div></div>
+                <div class="pk-sd-a-box"><div class="pk-sd-a-mini">HIGH SCORE (NORMAL)</div><div class="pk-sd-a-best">1,240</div><div class="pk-sd-a-note">9 plays · Overall Best: 1,580</div></div>
+              </div>
+              <div class="pk-sd-a-foot"><span>Move the mouse to aim, click to drop.</span><span class="pk-sd-btn is-primary" data-sd="brew">Start Brewing</span></div>
+            </div>
+            <div class="pk-sd-a-game">
+              <div class="pk-sd-a-tank" style="width:${TANK.w}px;height:${TANK.h}px">
+                <i class="pk-sd-a-guide"></i>
+                ${piece('tier_1_cardamom')}${piece('tier_0_bean')}${piece('tier_2_espresso')}
+                ${piece('tier_0_bean')}${piece('tier_1_cardamom')}${piece('tier_2_espresso')}
+                <div class="pk-sd-a-sparks">${sparks(8)}${sparks(10, 'is-big')}</div>
+              </div>
+              <div class="pk-sd-a-hud">
+                <div><span>SCORE</span><b class="pk-sd-a-score">0</b></div>
+                <div><span>NEXT</span><img src="${ASSET}/arcade/coffee/tier_1_cardamom.png" alt="" /></div>
+                <div><span>BREAK LEFT</span><b class="pk-sd-a-break">05:00</b></div>
+                <div class="pk-sd-a-combo">COMBO ×2</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pk-sd-p-sparks">${sparks(10)}</div>
+        ${CURSOR}
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-sd-world');
+    const card = $('.pk-sd-p-card');
+    const fill = $('.pk-sd-p-fill');
+    const timeEl = $('.pk-sd-p-time');
+    const phaseEl = $('.pk-sd-p-phase');
+    const pips = [...host.querySelectorAll('.pk-sd-p-pips i')];
+    const mainBtn = $('[data-sd="main"]');
+    const dial = $('.pk-sd-p-dial');
+    const lapse = $('.pk-sd-p-lapse');
+    const doneEl = $('.pk-sd-p-done');
+    const roundsEl = $('.pk-sd-p-rounds');
+    const xpEl = $('.pk-sd-p-xp');
+    const tpomo = $('.pk-sd-tpomo');
+    const tFill = $('.pk-sd-tpomo-fill');
+    const tTime = $('.pk-sd-tpomo-time');
+    const tGame = $('.pk-sd-tgame');
+    const banner = $('.pk-sd-p-banner');
+    const playBtn = banner.querySelector('[data-sd="play"]');
+    const back = $('.pk-sd-a-back');
+    const modal = $('.pk-sd-a-modal');
+    const menu = $('.pk-sd-a-menu');
+    const brewBtn = $('[data-sd="brew"]');
+    const game = $('.pk-sd-a-game');
+    const tank = $('.pk-sd-a-tank');
+    const guide = $('.pk-sd-a-guide');
+    const scoreEl = $('.pk-sd-a-score');
+    const breakEl = $('.pk-sd-a-break');
+    const combo = $('.pk-sd-a-combo');
+    const [cardA, beanA, espA, beanNew, cardNew, espNew] = [...host.querySelectorAll('.pk-sd-a-piece')];
+    const dialSparks = [...host.querySelectorAll('.pk-sd-p-sparks .pk-sd-spark')];
+    const mergeSparks = [...host.querySelectorAll('.pk-sd-a-sparks .pk-sd-spark:not(.is-big)')];
+    const comboSparks = [...host.querySelectorAll('.pk-sd-a-sparks .pk-sd-spark.is-big')];
+    const cursorEl = $('.pk-sd-cursor');
+    const text = textCache();
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      spots = {
+        main: stagePos(mainBtn, world, { x: 160, y: 352 }),
+        play: stagePos(playBtn, world, { x: 640, y: 300 }),
+        brew: stagePos(brewBtn, world, { x: 560, y: 380 }),
+        dial: stagePos(dial, world, { x: 220, y: 200 }),
+        tank: stagePos(tank, world, { x: 260, y: 290, w: TANK.w, h: TANK.h }),
+      };
+      return spots;
+    }
+
+    // The game: a bean drops onto a bean, the two merge to cardamom, which rolls into the other cardamom: espresso.
+    const FALL_TOP = 16;
+    const floor = (size) => TANK.h - size / 2;
+    const LAND_Y = TANK.h - BEAN - BEAN / 2;
+    const LAND = P.drop + Math.sqrt((2 * (LAND_Y - FALL_TOP)) / G);
+    const M1 = LAND + 90;
+    const M2 = M1 + 520;
+    const AIM_X = 58;
+    function place(el, x, y, size, s = 1, o = 1) {
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      el.style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px) scale(${s.toFixed(3)})`;
+      el.style.opacity = o.toFixed(3);
+    }
+
+    function cursorAt(t, L) {
+      const rest = { x: 470, y: 400 };
+      if (t < P.start) return M.mixP({ x: 300, y: 430 }, L.main, M.easeInOut(M.span(t, 100, P.start - 60)));
+      if (t < 5500) {
+        const p = M.mixP(L.main, rest, M.easeInOut(M.span(t, P.start + 250, 1800)));
+        const sway = M.span(t, 1800, 2400);
+        return { x: p.x + 4 * sway * Math.sin(t / 700), y: p.y + 3 * sway * Math.cos(t / 900) };
+      }
+      if (t < P.modal + 700) return M.mixP(rest, L.play, M.easeInOut(M.span(t, 5500, P.play - 60)));
+      if (t < P.game) return M.mixP(L.play, L.brew, M.easeInOut(M.span(t, P.modal + 700, P.brew - 60)));
+      const top = L.tank.y - L.tank.h / 2 - 6;
+      const aimHigh = { x: L.tank.x - L.tank.w / 2 + 130, y: top };
+      const aim = { x: L.tank.x - L.tank.w / 2 + AIM_X, y: top };
+      if (t < P.drop) {
+        const a = M.mixP(L.brew, aimHigh, M.easeInOut(M.span(t, P.game, P.game + 380)));
+        return M.mixP(a, aim, M.easeInOut(M.span(t, P.game + 420, P.drop - 80)));
+      }
+      return M.mixP(aim, { x: aim.x + 150, y: aim.y + 120 }, M.easeInOut(M.span(t, P.drop + 500, P.end - 300)));
+    }
+
+    function frame(t) {
+      const L = layout();
+      const running = t >= P.start;
+      const focus = t < P.brk;
+      const roundDone = t >= P.done;
+
+      // The round: 25 minutes in under four seconds, slowing down for the last few seconds.
+      const u = M.easeInOut(M.span(t, P.lapse0, P.done));
+      const breakLeft = BREAK_SEC - Math.max(0, t - P.brk) / BREAK_LAPSE;
+      const left = focus ? Math.ceil(FOCUS_SEC * (1 - u)) : Math.ceil(breakLeft);
+      // Done: the full ring holds and glows, then sweeps back for the break.
+      const filled = focus ? (roundDone ? 1 - M.easeIn(M.span(t, P.done + 150, P.brk)) : u) : (BREAK_SEC - breakLeft) / BREAK_SEC;
+      const offset = (100 - 100 * filled).toFixed(2);
+      fill.style.strokeDashoffset = offset;
+      tFill.style.strokeDashoffset = offset;
+      text.set(timeEl, clock(left));
+      text.set(tTime, clock(left));
+      card.dataset.phase = focus ? 'focus' : 'short_break';
+      card.dataset.run = running ? 'running' : 'idle';
+      tpomo.dataset.phase = !running ? 'idle' : focus ? 'focus' : 'break';
+      text.set(phaseEl, focus ? 'Focus' : 'Short break');
+      text.set(mainBtn, running ? 'Pause' : 'Start');
+      pips.forEach((pip, i) => {
+        const cls = i === 0 && roundDone ? 'is-done' : i === (roundDone ? 1 : 0) && running && focus ? 'is-current' : '';
+        if (pip.className !== cls) pip.className = cls;
+      });
+      text.set(doneEl, `${roundDone ? 1 : 0} done today`);
+      text.set(roundsEl, roundDone ? '1' : '0');
+      text.set(xpEl, roundDone ? '+25' : '+0');
+      host.classList.toggle('is-running', running);
+      host.classList.toggle('is-done', roundDone);
+      host.classList.toggle('is-bump', roundDone && t < P.done + 650);
+      lapse.style.opacity = String(M.span(t, P.lapse0 - 200, P.lapse0) * (1 - M.span(t, P.done - 100, P.done + 200)));
+
+      // The finish: a glow on the dial and a ring of sparkles.
+      const glow = M.span(t, P.done, P.done + 140) * (1 - M.span(t, P.done + 400, P.brk + 600));
+      dial.style.setProperty('--glow', glow.toFixed(3));
+      sparkle(dialSparks, M, t, P.done, L.dial.x, L.dial.y, 118);
+
+      // The break reward: the banner, the card's button and the top bar's Game button.
+      const b = t < P.banner ? 0 : Math.min(1.04, M.spring(t - P.banner, { stiffness: 200, damping: 15 }));
+      banner.style.opacity = M.clamp01(b * 1.4).toFixed(3);
+      banner.style.transform = `translateY(${((1 - b) * 18).toFixed(2)}px) scale(${(0.94 + 0.06 * b).toFixed(4)})`;
+      host.classList.toggle('has-game', t >= P.banner);
+      const gs = t < P.banner + 120 ? 0 : Math.min(1.08, M.spring(t - P.banner - 120, { stiffness: 260, damping: 14 }));
+      tGame.style.transform = `scale(${gs.toFixed(3)})`;
+      tGame.style.opacity = M.clamp01(gs * 2).toFixed(3);
+      playBtn.classList.toggle('is-hot', t >= P.play - 380 && t < P.modal);
+
+      // The arcade opens.
+      const m = t < P.modal ? 0 : M.spring(t - P.modal, { stiffness: 190, damping: 15 });
+      back.style.opacity = (0.55 * M.span(t, P.modal - 80, P.modal + 260)).toFixed(3);
+      modal.style.opacity = M.clamp01(m * 1.6).toFixed(3);
+      modal.style.transform = `translateY(${((1 - m) * 26).toFixed(2)}px) scale(${(0.86 + 0.14 * m).toFixed(4)})`;
+      modal.style.visibility = t >= P.modal ? 'visible' : 'hidden';
+      brewBtn.classList.toggle('is-hot', t >= P.brew - 400 && t < P.game);
+      const g = M.span(t, P.game, P.game + 260);
+      menu.style.opacity = (1 - g).toFixed(3);
+      game.style.opacity = g.toFixed(3);
+      game.style.transform = `scale(${(0.97 + 0.03 * g).toFixed(4)})`;
+
+      // Coffee Drop: the next bean follows the pointer along the top until the click.
+      const cur = cursorAt(t, L);
+      const tankLeft = L.tank.x - L.tank.w / 2;
+      const heldX = Math.max(BEAN / 2, Math.min(TANK.w - BEAN / 2, cur.x - tankLeft));
+      guide.style.opacity = t >= P.game + 200 && t < P.drop ? '1' : '0';
+      guide.style.transform = `translateX(${heldX.toFixed(1)}px)`;
+      place(espA, 128, floor(ESPRESSO), ESPRESSO);
+      // it falls, lands with a squash, then the two beans pull together and pop
+      const mid1 = { x: AIM_X, y: floor(BEAN) - BEAN / 2 };
+      const pull = M.easeIn(M.span(t, LAND + 20, M1));
+      if (t < P.drop) place(beanNew, heldX, FALL_TOP, BEAN, 1, M.span(t, P.game + 150, P.game + 350));
+      else if (t < LAND) { const d = t - P.drop; place(beanNew, AIM_X, FALL_TOP + 0.5 * G * d * d, BEAN); }
+      else {
+        const sq = t < LAND + 90 ? 1 - 0.12 * Math.sin(Math.PI * ((t - LAND) / 90)) : 1;
+        place(beanNew, AIM_X, M.lerp(LAND_Y, mid1.y, pull), BEAN, sq * (1 - 0.5 * pull), t < M1 ? 1 : 0);
+      }
+      place(beanA, AIM_X, M.lerp(floor(BEAN), mid1.y, pull), BEAN, 1 - 0.5 * pull, t < M1 ? 1 : 0);
+      // the new cardamom springs out, drops to the floor and rolls into the other one
+      const cS = t < M1 ? 0 : Math.min(1.12, M.spring(t - M1, { stiffness: 260, damping: 12 }));
+      const cDrop = M.easeIn(M.span(t, M1 + 80, M1 + 240));
+      const roll = M.easeInOut(M.span(t, M1 + 260, M2 - 40));
+      const pull2 = M.easeIn(M.span(t, M2 - 120, M2));
+      const cX = M.lerp(AIM_X, 50, roll);
+      const meet = (cX + 20) / 2;
+      place(cardNew, M.lerp(cX, meet, pull2), M.lerp(mid1.y, floor(CARDAMOM), cDrop), CARDAMOM, cS * (1 - 0.5 * pull2), t < M2 ? 1 : 0);
+      place(cardA, M.lerp(20, meet, pull2), floor(CARDAMOM), CARDAMOM, 1 - 0.5 * pull2, t < M2 ? 1 : 0);
+      const eS = t < M2 ? 0 : Math.min(1.14, M.spring(t - M2, { stiffness: 240, damping: 11 }));
+      place(espNew, M.lerp(meet, 50, M.easeOut(M.span(t, M2 + 100, M2 + 500))), floor(ESPRESSO), ESPRESSO, eS, t < M2 ? 0 : 1);
+      sparkle(mergeSparks, M, t, M1, AIM_X, mid1.y, 34);
+      sparkle(comboSparks, M, t, M2, meet, floor(ESPRESSO), 54);
+      text.set(scoreEl, String(t < M1 ? 0 : t < M2 ? 12 : 36));
+      scoreEl.classList.toggle('is-bump', (t >= M1 && t < M1 + 400) || (t >= M2 && t < M2 + 400));
+      const cb = t < M2 ? 0 : Math.min(1.1, M.spring(t - M2, { stiffness: 220, damping: 12 }));
+      combo.style.opacity = (M.clamp01(cb) * (1 - M.span(t, M2 + 1200, M2 + 1500))).toFixed(3);
+      combo.style.transform = `scale(${(0.6 + 0.4 * cb).toFixed(3)})`;
+      text.set(breakEl, clock(Math.ceil(breakLeft)));
+
+      drawCursor(cursorEl, M, t, cur, [P.start, P.play, P.brew, P.drop], { end: P.end });
+    }
+
+    function reset() {
+      text.clear();
+      spots = null;
+    }
+
+    return { duration: P.end, poster: P.modal + 900, frame, reset };
+  });
+
+  // ================================================================ today-bento
+  const B = { custom: 900, edit: 950, grab: 2450, dragEnd: 4200, drop: 4350, add: 6000, done: 8000, end: 9800 };
+  const COLS = 12;
+  const GAP = 10;
+  const ROW = 38;
+  // Cards as [col, row, width, height] on the 12-column board: where they start and where they end up.
+  const CARDS = {
+    schedule: { from: [0, 0, 5, 3], to: [3, 0, 5, 3] },
+    due: { from: [5, 0, 4, 3], to: [8, 0, 4, 3] },
+    focus: { from: [9, 0, 3, 3], to: [0, 2, 3, 3] },
+    note: { from: [0, 3, 3, 2], to: [0, 0, 3, 2] },
+    next: { from: [3, 3, 6, 2], to: [3, 3, 6, 2] },
+    study: { from: [9, 3, 3, 2], to: [9, 3, 3, 2] },
+  };
+  const ORDER = ['schedule', 'due', 'focus', 'note', 'next', 'study'];
+  const REFLOW_DELAY = { schedule: 0, due: 60, focus: 110, next: 0 };
+  // Shelf previews: the same miniature shapes as the real widget dock (bento/dock.js), on a 96 x 52 canvas.
+  const bars = (rows) => rows.map(([y, w, a]) => [8, y, w, 5, a]);
+  const SHELF = [
+    ['study', 'Study Hub', [[8, 8, 22, 14, 1], [37, 8, 22, 14, 0], [66, 8, 22, 14, 0], [8, 28, 80, 7, 0], [8, 39, 60, 7, 0]]],
+    ['cal', 'Month calendar', Array.from({ length: 28 }, (_, i) => [8 + (i % 7) * 11, 8 + Math.floor(i / 7) * 10, 8, 7, i === 10 ? 1 : 0])],
+    ['news', 'Announcements', bars([[9, 34, 1], [18, 78, 0], [31, 28, 1], [40, 70, 0]])],
+    ['links', 'Course links', [[8, 8, 38, 16, 0], [49, 8, 38, 16, 0], [8, 27, 38, 16, 0], [49, 27, 38, 16, 0], [14, 13, 20, 5, 1]]],
+    ['web', 'Web page', [[8, 8, 80, 7, 0], [11, 10, 3, 3, 1], [8, 19, 80, 25, 0], [20, 27, 56, 8, 1]]],
+  ];
+  const preview = (shapes) => `<svg viewBox="0 0 96 52" aria-hidden="true">${shapes.map(([x, y, w, h, a]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2"${a ? ' class="is-accent"' : ''}/>`).join('')}</svg>`;
+  // Card parts shared by the board demos (as the real cards in today/widgets/*.js).
+  // Narrow cards get the icon-only Remove, so the name chip keeps its line.
+  const edit = (title, narrow) => `<div class="pk-sd-b-edit"><span class="pk-sd-b-chip">${title}</span><span class="pk-sd-btn is-xs${narrow ? ' is-icon' : ''}">${narrow ? icon('close', 10) : 'Remove'}</span><i class="pk-sd-b-resize"></i></div>`;
+  const lesson = (code, name, at, c) => `<div class="pk-sd-b-class"><i style="background:var(--course-c${c})"></i><div><b>${code}</b><span>${name}</span></div><em>${at}</em></div>`;
+  const due = (name, when, hot) => `<div class="pk-sd-b-due"><i${hot ? ' class="is-hot"' : ''}></i><span>${name}</span><em${hot ? ' class="is-hot"' : ''}>${when}</em></div>`;
+  const bar = (code, pct, c) => `<div class="pk-sd-b-bar"><span>${code}</span><div><i data-pct="${pct}" style="background:var(--course-c${c})"></i></div><em>${pct}%</em></div>`;
+
+  Show.define('today-bento', (host, ctx) => {
+    const { motion: M } = ctx;
+    const mac = ctx.platform === 'darwin';
+    const esc = ctx.esc || ((s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`));
+    host.classList.add('pk-sd', 'pk-sd-bento');
+    host.dataset.os = mac ? 'mac' : 'win';
+    const day = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
+    host.innerHTML = `
+      <div class="pk-sd-world">
+        ${windowChrome(mac, `
+          <div class="pk-sd-b-head">
+            <div><div class="pk-sd-kicker">${esc(day)}</div><div class="pk-sd-b-hello">Good morning</div></div>
+            <span class="pk-sd-btn pk-sd-b-custom" data-sd="custom">${icon('grid', 13)}<span>Customize</span></span>
+          </div>
+          <div class="pk-sd-b-board">
+            <div class="pk-sd-b-landing"></div>
+            <div class="pk-sd-b-cell" data-card="schedule"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Today's classes</span><em>3</em></div>
+              ${lesson('IT6012', 'Web Dev Lab', '09:00', 0)}${lesson('IT6011', 'Security', '11:00', 1)}${lesson('IT7001', 'Databases', '14:00', 2)}
+            </div>${edit('Timetable')}</div>
+            <div class="pk-sd-b-cell" data-card="due"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Due soon</span><em>3</em></div>
+              ${due('Sprint 2 brief', 'Today', true)}${due('Lab 5 quiz', 'Tue')}${due('Report draft', 'Thu')}
+            </div>${edit('Deadlines')}</div>
+            <div class="pk-sd-b-cell" data-card="focus"><div class="pk-sd-b-card pk-sd-b-focus">
+              <div class="pk-sd-b-h"><span class="is-tone">Focus</span><span class="pk-sd-b-pips"><i></i><i></i><i></i><i></i></span></div>
+              <div class="pk-sd-b-dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46"></circle></svg><b>25:00</b></div>
+              <span class="pk-sd-btn is-primary is-xs">Start</span>
+            </div>${edit('Pomodoro', true)}</div>
+            <div class="pk-sd-b-cell" data-card="note"><div class="pk-sd-b-card pk-sd-b-note">
+              <div class="pk-sd-b-h"><span>Sticky note</span></div>
+              <div class="pk-sd-b-li">☐ Bring USB to lab</div><div class="pk-sd-b-li">☑ Email Sprint 2 team</div>
+            </div>${edit('Sticky note', true)}</div>
+            <div class="pk-sd-b-cell" data-card="next"><div class="pk-sd-b-card pk-sd-b-next">
+              <div><span class="pk-sd-b-pill">UP NEXT · CLASS</span><b>IT6012 Web Dev Lab</b><span class="pk-sd-b-sub">Room 36.104, Building 36</span></div>
+              <div class="pk-sd-b-count"><b class="pk-sd-b-clock">00:42:10</b><span>starts in</span></div>
+            </div>${edit('Up Next')}</div>
+            <div class="pk-sd-b-cell" data-card="study"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Study Hub</span><em>12 due</em></div>
+              ${bar('IT6013', 72, 3)}${bar('IT6011', 45, 1)}
+            </div>${edit('Study Hub', true)}</div>
+            <div class="pk-sd-b-sparks">${sparks(10)}</div>
+          </div>
+          <div class="pk-sd-b-shelf">
+            <div class="pk-sd-b-shelf-head">
+              <b>Widgets</b>
+              <span class="pk-sd-b-tabs"><i class="is-on">All</i><i>Overview</i><i>Schedule</i><i>Coursework</i><i>Tools</i></span>
+              <span class="pk-sd-b-hint">Drag onto the page, or press Add</span>
+              <span class="pk-sd-btn is-ghost is-xs">Hide</span>
+              <span class="pk-sd-btn is-primary is-xs" data-sd="done">${icon('check', 11)}<span>Done</span></span>
+            </div>
+            <div class="pk-sd-b-shelf-row">${SHELF.map(([id, name, shapes]) => `
+              <div class="pk-sd-b-dock" data-dock="${id}">${preview(shapes)}<div class="pk-sd-b-dock-name">${name}</div><span class="pk-sd-btn is-xs"${id === 'study' ? ' data-sd="add"' : ''}>Add</span></div>`).join('')}
+            </div>
+          </div>`)}
+        <div class="pk-sd-b-ghost">Study Hub</div>
+        ${CURSOR}
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-sd-world');
+    const board = $('.pk-sd-b-board');
+    const cells = Object.fromEntries(ORDER.map((id) => [id, host.querySelector(`[data-card="${id}"]`)]));
+    const landing = $('.pk-sd-b-landing');
+    const shelf = $('.pk-sd-b-shelf');
+    const studyDock = $('[data-dock="study"]');
+    const ghost = $('.pk-sd-b-ghost');
+    const customBtn = $('[data-sd="custom"]');
+    const addBtn = $('[data-sd="add"]');
+    const doneBtn = $('[data-sd="done"]');
+    const boardSparks = [...host.querySelectorAll('.pk-sd-b-sparks .pk-sd-spark')];
+    const attBars = [...host.querySelectorAll('.pk-sd-b-bar i')];
+    const cursorEl = $('.pk-sd-cursor');
+    const clockEl = $('.pk-sd-b-clock');
+    const text = textCache();
+
+    const colW = () => (board.offsetWidth ? (board.offsetWidth - (COLS - 1) * GAP) / COLS : 42);
+    const rect = ([c, r, w, h]) => {
+      const cw = colW();
+      return { x: c * (cw + GAP), y: r * (ROW + GAP), w: w * cw + (w - 1) * GAP, h: h * ROW + (h - 1) * GAP };
+    };
+    const put = (el, r, extra = '') => {
+      el.style.width = `${r.w.toFixed(1)}px`;
+      el.style.height = `${r.h.toFixed(1)}px`;
+      el.style.transform = `translate(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px)${extra}`;
+    };
+    const mix = (a, b, k) => ({ x: M.lerp(a.x, b.x, k), y: M.lerp(a.y, b.y, k), w: M.lerp(a.w, b.w, k), h: M.lerp(a.h, b.h, k) });
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      const bp = stagePos(board, world, { x: 391, y: 184, w: 614, h: 200 });
+      const origin = { x: bp.x - bp.w / 2, y: bp.y - bp.h / 2 };
+      const centre = (r) => ({ x: origin.x + r.x + r.w / 2, y: origin.y + r.y + r.h / 2 });
+      spots = {
+        origin,
+        custom: stagePos(customBtn, world, { x: 650, y: 60 }),
+        add: stagePos(addBtn, world, { x: 130, y: 410 }),
+        done: stagePos(doneBtn, world, { x: 670, y: 322 }),
+        dock: stagePos(studyDock, world, { x: 130, y: 380 }),
+        shelfDrop: (shelf.offsetHeight || 100) + 16,
+        noteFrom: centre(rect(CARDS.note.from)),
+        noteTo: centre(rect(CARDS.note.to)),
+        study: centre(rect(CARDS.study.to)),
+      };
+      return spots;
+    }
+
+    // Where the pointer holds the sticky note, and the curve it carries it along.
+    const GRAB = { x: -18, y: -6 };
+    function dragPoint(t, L) {
+      const u = M.easeInOut(M.span(t, B.grab + 120, B.dragEnd));
+      const a = { x: L.noteFrom.x + GRAB.x, y: L.noteFrom.y + GRAB.y };
+      const b = { x: L.noteTo.x + GRAB.x + 6, y: L.noteTo.y + GRAB.y + 4 };
+      return M.quad(a, { x: (a.x + b.x) / 2 + 210, y: Math.min(a.y, b.y) - 30 }, b, u);
+    }
+
+    function cursorAt(t, L) {
+      const start = { x: 560, y: 400 };
+      if (t < B.edit + 200) return M.mixP(start, L.custom, M.easeInOut(M.span(t, 120, B.custom - 60)));
+      const grabP = { x: L.noteFrom.x + GRAB.x, y: L.noteFrom.y + GRAB.y };
+      if (t < B.grab + 120) return M.mixP(L.custom, grabP, M.easeInOut(M.span(t, B.edit + 450, B.grab - 80)));
+      if (t < B.drop + 300) return dragPoint(Math.min(t, B.dragEnd), L);
+      const end = dragPoint(B.dragEnd, L);
+      if (t < B.add + 200) return M.mixP(end, L.add, M.easeInOut(M.span(t, B.drop + 500, B.add - 70)));
+      if (t < B.done) return M.mixP(L.add, L.done, M.easeInOut(M.span(t, B.add + 900, B.done - 70)));
+      return M.mixP(L.done, { x: 560, y: 260 }, M.easeInOut(M.span(t, B.done + 400, B.end - 300)));
+    }
+
+    function frame(t) {
+      const L = layout();
+      const editing = t >= B.edit && t < B.done + 60;
+      host.classList.toggle('is-editing', editing);
+      customBtn.classList.toggle('is-on', editing);
+
+      // Edit overlays fade in card by card, and out together on Done.
+      ORDER.forEach((id, i) => {
+        const on = M.span(t, B.edit + i * 45, B.edit + 220 + i * 45) * (1 - M.span(t, B.done + 40, B.done + 260));
+        cells[id].style.setProperty('--edit', on.toFixed(3));
+      });
+
+      // The shelf rises from the bottom of the window, and sinks again on Done.
+      const s = t < B.edit ? 0 : M.spring(t - B.edit - 40, { stiffness: 170, damping: 16 });
+      const sDown = M.easeIn(M.span(t, B.done + 60, B.done + 420));
+      shelf.style.transform = `translateY(${(((1 - s) + sDown) * L.shelfDrop).toFixed(1)}px)`;
+
+      // The sticky note: picked up, carried, then dropped onto its landing spot.
+      const cur = cursorAt(t, L);
+      const held = t >= B.grab && t < B.drop;
+      const note = cells.note;
+      const nFrom = rect(CARDS.note.from);
+      const nTo = rect(CARDS.note.to);
+      const carried = (p) => ({ x: p.x - L.origin.x - GRAB.x - nFrom.w / 2, y: p.y - L.origin.y - GRAB.y - nFrom.h / 2, w: nFrom.w, h: nFrom.h });
+      let lift = 0;
+      if (t < B.grab) put(note, nFrom);
+      else if (t < B.drop) {
+        const p = dragPoint(Math.min(t, B.dragEnd), L);
+        const prev = dragPoint(Math.min(t, B.dragEnd) - 40, L);
+        lift = M.clamp01(M.spring(t - B.grab, { stiffness: 260, damping: 16 }));
+        const tilt = Math.max(-5, Math.min(5, (p.x - prev.x) * 0.35));
+        put(note, carried(p), ` rotate(${tilt.toFixed(2)}deg) scale(${(1 + 0.04 * lift).toFixed(4)})`);
+      } else {
+        const k = M.spring(t - B.drop, { stiffness: 230, damping: 15 });
+        lift = 1 - M.clamp01(k);
+        put(note, mix(carried(dragPoint(B.dragEnd, L)), nTo, k), ` scale(${(1 + 0.04 * lift).toFixed(4)})`);
+      }
+      note.classList.toggle('is-dragging', held);
+      note.style.setProperty('--lift', lift.toFixed(3));
+
+      // The landing outline snaps to the spot under the pointer while it is carried.
+      const overAt = B.grab + 120 + (B.dragEnd - B.grab - 120) * 0.55;
+      put(landing, t < overAt ? nFrom : mix(nFrom, nTo, M.clamp01(M.spring(t - overAt, { stiffness: 320, damping: 20 }))));
+      landing.style.opacity = (M.span(t, B.grab, B.grab + 160) * (1 - M.span(t, B.drop, B.drop + 160))).toFixed(3);
+
+      // The others move only once it is let go, each on a spring.
+      ['schedule', 'due', 'focus', 'next'].forEach((id) => {
+        const { from, to } = CARDS[id];
+        // The long trip (Pomodoro, across the board) settles without overshoot, so it never swings past the board's edge.
+        const k = t < B.drop ? 0 : M.spring(t - B.drop - REFLOW_DELAY[id], { stiffness: 190, damping: id === 'focus' ? 24 : 16 });
+        put(cells[id], mix(rect(from), rect(to), k));
+      });
+
+      // Add from the shelf: a chip flies to the first free space, the card springs in and leaves the shelf.
+      const study = cells.study;
+      const aS = t < B.add + 380 ? 0 : M.spring(t - B.add - 380, { stiffness: 210, damping: 17 });
+      put(study, rect(CARDS.study.to), ` scale(${(0.6 + 0.4 * aS).toFixed(4)})`);
+      study.style.opacity = M.clamp01(aS * 1.5).toFixed(3);
+      study.style.setProperty('--glow', (M.span(t, B.add + 380, B.add + 520) * (1 - M.span(t, B.add + 900, B.add + 1700))).toFixed(3));
+      const gu = M.span(t, B.add + 40, B.add + 420);
+      const gp = M.quad(L.dock, { x: (L.dock.x + L.study.x) / 2, y: L.study.y - 80 }, L.study, M.easeInOut(gu));
+      ghost.style.opacity = t >= B.add + 40 && t < B.add + 440 ? String(Math.min(1, gu * 5)) : '0';
+      ghost.style.transform = `translate(${gp.x.toFixed(1)}px, ${gp.y.toFixed(1)}px) translate(-50%, -50%) scale(${(1 - 0.2 * gu).toFixed(3)})`;
+      sparkle(boardSparks, M, t, B.add + 420, L.study.x - L.origin.x, L.study.y - L.origin.y, 92);
+      // The tile fades before its slot closes, so it never sits half-faded over its neighbour.
+      const leave = M.easeInOut(M.span(t, B.add + 250, B.add + 650));
+      studyDock.style.opacity = (1 - M.span(t, B.add + 120, B.add + 320)).toFixed(3);
+      studyDock.style.marginRight = `${(-(studyDock.offsetWidth + 10 || 112) * leave).toFixed(1)}px`;
+      studyDock.style.transform = `scale(${(1 - 0.3 * leave).toFixed(3)})`;
+      const grow = M.easeOut(M.span(t, B.add + 700, B.add + 1700));
+      attBars.forEach((el) => { el.style.width = `${(Number(el.dataset.pct) * grow).toFixed(1)}%`; });
+
+      // What the pointer is about to press lights up.
+      customBtn.classList.toggle('is-hot', t >= B.custom - 350 && t < B.custom + 120);
+      addBtn.classList.toggle('is-hot', t >= B.add - 350 && t < B.add + 150);
+      doneBtn.classList.toggle('is-hot', t >= B.done - 350 && t < B.done + 150);
+
+      // Up Next keeps counting down.
+      const secs = 42 * 60 + 10 - Math.floor(t / 1000);
+      text.set(clockEl, `00:${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`);
+
+      drawCursor(cursorEl, M, t, cur, [B.custom, B.add, B.done], { held, end: B.end });
+      cursorEl.classList.toggle('is-grab', held);
+    }
+
+    function reset() {
+      text.clear();
+      spots = null;
+    }
+
+    return { duration: B.end, poster: B.grab + 120 + (B.dragEnd - B.grab - 120) * 0.62, frame, reset };
+  });
+
+  // ================================================================ bento-resize
+  // The corner handle in customize mode (today/bento/editMode.js): the card stays put while the landing outline snaps
+  // a row at a time under the pointer, then on release the card grows and the cards below it make room
+  // (shared/bentoGrid.js resizeItem + compact).
+  const RZ = { grab: 1250, rows: 1450, hold: 2550, rows2: 2950, release: 4300, done: 6700, end: 8000 };
+  const RZ_ROW = 32;
+  const RZ_GAP = 8;
+  const RZ_CARDS = {
+    schedule: { from: [0, 0, 5, 3], to: [0, 0, 5, 5] },
+    due: { from: [5, 0, 4, 3] },
+    focus: { from: [9, 0, 3, 3] },
+    note: { from: [0, 3, 2, 2], to: [0, 5, 2, 2] },
+    study: { from: [2, 3, 3, 2], to: [2, 5, 3, 2] },
+    next: { from: [5, 3, 7, 2] },
+  };
+  const RZ_ORDER = Object.keys(RZ_CARDS);
+
+  Show.define('bento-resize', (host, ctx) => {
+    const { motion: M } = ctx;
+    const mac = ctx.platform === 'darwin';
+    host.classList.add('pk-sd', 'pk-sd-bento', 'pk-sd-bsz');
+    host.dataset.os = mac ? 'mac' : 'win';
+    host.innerHTML = `
+      <div class="pk-sd-world">
+        ${windowChrome(mac, `
+          <div class="pk-sd-b-head">
+            <div><div class="pk-sd-kicker">TODAY</div><div class="pk-sd-b-hello">Good afternoon</div></div>
+            <span class="pk-sd-btn pk-sd-b-custom">${icon('grid', 13)}<span>Customize</span></span>
+          </div>
+          <div class="pk-sd-b-board">
+            <div class="pk-sd-b-landing"></div>
+            <div class="pk-sd-b-cell" data-card="schedule"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Today's classes</span><em>5</em></div>
+              ${lesson('IT6012', 'Web Dev Lab', '09:00', 0)}${lesson('IT6011', 'Security', '11:00', 1)}${lesson('IT7001', 'Databases', '13:00', 2)}
+              ${lesson('IT6013', 'Networks', '14:30', 3)}${lesson('IT5002', 'Statistics', '16:00', 4)}
+            </div>${edit('Timetable')}</div>
+            <div class="pk-sd-b-cell" data-card="due"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Due soon</span><em>3</em></div>
+              ${due('Sprint 2 brief', 'Today', true)}${due('Lab 5 quiz', 'Tue')}${due('Report draft', 'Thu')}
+            </div>${edit('Deadlines')}</div>
+            <div class="pk-sd-b-cell" data-card="focus"><div class="pk-sd-b-card pk-sd-b-focus">
+              <div class="pk-sd-b-h"><span class="is-tone">Focus</span><span class="pk-sd-b-pips"><i></i><i></i><i></i><i></i></span></div>
+              <div class="pk-sd-b-dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="46"></circle></svg><b>25:00</b></div>
+            </div>${edit('Pomodoro', true)}</div>
+            <div class="pk-sd-b-cell" data-card="note"><div class="pk-sd-b-card pk-sd-b-note">
+              <div class="pk-sd-b-h"><span>Note</span></div>
+              <div class="pk-sd-b-li">☐ USB for lab</div>
+            </div>${edit('Note', true)}</div>
+            <div class="pk-sd-b-cell" data-card="study"><div class="pk-sd-b-card">
+              <div class="pk-sd-b-h"><span>Study Hub</span><em>12 due</em></div>
+              ${bar('IT6013', 72, 3)}${bar('IT6011', 45, 1)}
+            </div>${edit('Study Hub', true)}</div>
+            <div class="pk-sd-b-cell" data-card="next"><div class="pk-sd-b-card pk-sd-b-next">
+              <div><span class="pk-sd-b-pill">UP NEXT · CLASS</span><b>IT6013 Networks</b><span class="pk-sd-b-sub">Room 36.104, Building 36</span></div>
+              <div class="pk-sd-b-count"><b>01:12:40</b><span>starts in</span></div>
+            </div>${edit('Up Next')}</div>
+            <div class="pk-sd-b-sparks">${sparks(10)}</div>
+          </div>
+          <div class="pk-sd-b-shelf">
+            <div class="pk-sd-b-shelf-head">
+              <b>Widgets</b>
+              <span class="pk-sd-b-hint">Drag onto the page, or press Add</span>
+              <span class="pk-sd-btn is-ghost is-xs">Show</span>
+              <span class="pk-sd-btn is-primary is-xs pk-sd-bsz-done">${icon('check', 11)}<span>Done</span></span>
+            </div>
+          </div>`)}
+        ${CURSOR}
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-sd-world');
+    const board = $('.pk-sd-b-board');
+    const cells = Object.fromEntries(RZ_ORDER.map((id) => [id, host.querySelector(`[data-card="${id}"]`)]));
+    const landing = $('.pk-sd-b-landing');
+    const shelf = $('.pk-sd-b-shelf');
+    const customBtn = $('.pk-sd-b-custom');
+    const doneBtn = $('.pk-sd-bsz-done');
+    const handle = cells.schedule.querySelector('.pk-sd-b-resize');
+    const boardSparks = [...host.querySelectorAll('.pk-sd-b-sparks .pk-sd-spark')];
+    const cursorEl = $('.pk-sd-cursor');
+    host.querySelectorAll('.pk-sd-b-bar i').forEach((el) => { el.style.width = `${el.dataset.pct}%`; });
+
+    const pitch = RZ_ROW + RZ_GAP;
+    const colW = () => (board.offsetWidth ? (board.offsetWidth - 11 * RZ_GAP) / 12 : 44);
+    const rect = ([c, r, w, h]) => {
+      const cw = colW();
+      return { x: c * (cw + RZ_GAP), y: r * pitch, w: w * cw + (w - 1) * RZ_GAP, h: h * RZ_ROW + (h - 1) * RZ_GAP };
+    };
+    const mix = (a, b, k) => ({ x: M.lerp(a.x, b.x, k), y: M.lerp(a.y, b.y, k), w: M.lerp(a.w, b.w, k), h: M.lerp(a.h, b.h, k) });
+    const put = (el, r) => {
+      el.style.width = `${r.w.toFixed(1)}px`;
+      el.style.height = `${r.h.toFixed(1)}px`;
+      el.style.transform = `translate(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px)`;
+    };
+
+    // The pointer's path, in board coordinates: onto the handle, down a row, a short pause, down one more.
+    const grip = (h) => { const r = rect([0, 0, 5, h]); return { x: r.w - 11, y: r.h - 11 }; };
+    function dragAt(t) {
+      const wob = 5 * Math.sin(M.span(t, RZ.rows, RZ.release) * Math.PI * 2);
+      const a = grip(3);
+      const b = grip(4);
+      const c = grip(5);
+      const p = t < RZ.hold ? M.mixP(a, b, M.easeInOut(M.span(t, RZ.rows, RZ.hold))) : M.mixP(b, c, M.easeInOut(M.span(t, RZ.rows2, RZ.release - 250)));
+      return { x: p.x + wob, y: p.y };
+    }
+    // The card height the landing shows for a pointer at board y (the row under the pointer, as drag.pointToCell).
+    const rowsAt = (y) => Math.max(3, Math.min(5, Math.floor(y / pitch) + 1));
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      const bp = stagePos(board, world, { x: 391, y: 232, w: 614, h: 272 });
+      const origin = { x: bp.x - bp.w / 2, y: bp.y - bp.h / 2 };
+      // When the landing reaches 4 and then 5 rows: the first moment the pointer enters each row.
+      const snaps = [];
+      let h = 3;
+      for (let t = RZ.rows; t <= RZ.release; t += 10) {
+        const next = rowsAt(dragAt(t).y);
+        if (next !== h) { snaps.push({ t, from: h, to: next }); h = next; }
+      }
+      spots = {
+        origin,
+        snaps,
+        custom: stagePos(customBtn, world, { x: 650, y: 60 }),
+        done: stagePos(doneBtn, world, { x: 670, y: 380 }),
+        handle: stagePos(handle, world, { x: 300, y: 170 }),
+        sched: rect(RZ_CARDS.schedule.to),
+      };
+      return spots;
+    }
+
+    function cursorAt(t, L) {
+      const o = L.origin;
+      const onBoard = (p) => ({ x: o.x + p.x, y: o.y + p.y });
+      const start = { x: 560, y: 410 };
+      if (t < RZ.grab) return M.mixP(start, onBoard(grip(3)), M.easeInOut(M.span(t, 150, RZ.grab - 80)));
+      if (t < RZ.release + 300) return onBoard(dragAt(t));
+      const end = onBoard(dragAt(RZ.release));
+      if (t < RZ.done + 150) return M.mixP(end, L.done, M.easeInOut(M.span(t, RZ.release + 700, RZ.done - 70)));
+      return M.mixP(L.done, { x: 560, y: 300 }, M.easeInOut(M.span(t, RZ.done + 400, RZ.end - 300)));
+    }
+
+    function frame(t) {
+      const L = layout();
+      const editing = t < RZ.done + 60;
+      customBtn.classList.toggle('is-on', editing);
+      host.classList.toggle('is-editing', editing);
+      const off = M.span(t, RZ.done + 40, RZ.done + 260);
+      // The demo opens already in customize mode (the overlays and the shelf are there from the first frame).
+      RZ_ORDER.forEach((id) => cells[id].style.setProperty('--edit', (1 - off).toFixed(3)));
+      shelf.style.transform = `translateY(${(M.easeIn(M.span(t, RZ.done + 60, RZ.done + 420)) * 70).toFixed(1)}px)`;
+
+      // While the handle is held, only the landing moves, snapping a row at a time.
+      const held = t >= RZ.grab && t < RZ.release;
+      const sched = cells.schedule;
+      sched.classList.toggle('is-dragging', held);
+      handle.classList.toggle('is-held', held || (t >= RZ.grab - 250 && t < RZ.grab));
+      let shown = rect(RZ_CARDS.schedule.from);
+      for (const s of L.snaps) {
+        if (t < s.t) break;
+        shown = mix(rect([0, 0, 5, s.from]), rect([0, 0, 5, s.to]), M.clamp01(M.spring(t - s.t, { stiffness: 340, damping: 20 })));
+      }
+      put(landing, shown);
+      landing.style.opacity = (M.span(t, RZ.grab, RZ.grab + 140) * (1 - M.span(t, RZ.release + 60, RZ.release + 260))).toFixed(3);
+
+      // Let go: the card grows into the outline, and the two cards under it step down on springs.
+      const grow = t < RZ.release ? 0 : M.spring(t - RZ.release, { stiffness: 200, damping: 15 });
+      put(sched, mix(rect(RZ_CARDS.schedule.from), rect(RZ_CARDS.schedule.to), grow));
+      sched.style.setProperty('--glow', (M.span(t, RZ.release + 120, RZ.release + 280) * (1 - M.span(t, RZ.release + 700, RZ.release + 1500))).toFixed(3));
+      ['note', 'study'].forEach((id, i) => {
+        const { from, to } = RZ_CARDS[id];
+        const k = t < RZ.release ? 0 : M.spring(t - RZ.release - 50 - i * 60, { stiffness: 190, damping: 14 });
+        put(cells[id], mix(rect(from), rect(to), k));
+      });
+      ['due', 'focus', 'next'].forEach((id) => put(cells[id], rect(RZ_CARDS[id].from)));
+      sparkle(boardSparks, M, t, RZ.release + 160, L.sched.x + L.sched.w, L.sched.y + L.sched.h, 46);
+
+      doneBtn.classList.toggle('is-hot', t >= RZ.done - 350 && t < RZ.done + 150);
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [RZ.done], { held, end: RZ.end });
+      cursorEl.classList.toggle('is-grab', held);
+    }
+
+    return { duration: RZ.end, poster: RZ.rows2 + 600, frame, reset() { spots = null; } };
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/study.js */
+// Docs demos for the "study" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
+//
+// "review-rate" (Daily Review): a flashcard flips to its answer, the pointer rates it Good, it slides away, the next
+// card arrives, Space reveals it, the pointer rates it Easy, and the queue ends on "All Caught Up". Mirrors
+// features/study/practice.js (renderStudyPractice, renderPracticeRatingBar) and its markup in index.html.
+//
+// "exam-mode" (Practice and Exam mode): a timed mock exam of four questions answered with Next, one of them wrong,
+// then Finish & Submit, the checkpoint sheet, and the grade with the score counting up; the Incorrect filter then
+// shows the missed question marked. Mirrors features/study/exam.js (renderExamQuestion, the confirm sheet,
+// renderExamResults).
+//
+// Both reuse the app's own study classes (study-arena-card, study-fsrs-rate-btn, study-mcq-opt, study-exam-dot, …)
+// so they look like the real thing; 70-help-show-study.css only lays them out on the stage. frame(t) is a pure
+// function of t: every class, text and transform is worked out from t alone, so the player can seek anywhere.
+(function attachHelpShowcase_study(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  // ---------------------------------------------------------------- shared bits
+  const CURSOR_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg>';
+  const POINTER = `<div class="pk-sds-cursor">${CURSOR_SVG}<span class="pk-sds-ring"></span></div>`;
+  const cls = (el, name, on) => { if (el && el.classList.contains(name) !== Boolean(on)) el.classList.toggle(name, Boolean(on)); };
+  const txt = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+
+  /** A point inside `el` in stage px (fx, fy are fractions of its box). Offsets ignore transforms, so this is where
+   *  the element settles. Null while it is not laid out. */
+  function pointIn(el, root, fx = 0.5, fy = 0.5) {
+    if (!el || !el.offsetWidth) return null;
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== root; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x: x + el.offsetWidth * fx, y: y + el.offsetHeight * fy };
+  }
+
+  /** pointIn for a control inside a sheet that is centred with translate(-50%, -50%): offsets ignore that shift, so
+   *  take half the sheet's size back off, or the pointer lands down and to the right of the sheet. */
+  function pointInSheet(el, sheet, root, fx, fy) {
+    const p = pointIn(el, root, fx, fy);
+    if (!p || !sheet.offsetWidth) return null;
+    return { x: p.x - sheet.offsetWidth / 2, y: p.y - sheet.offsetHeight / 2 };
+  }
+
+  /** The pointer glides between `stops` ([start, point, ms]) and clicks at `clicks`; drawn from t alone. */
+  function drawCursor(M, el, ring, t, stops, clicks, end) {
+    let p = stops[0][1];
+    for (let i = 1; i < stops.length; i++) {
+      const [at, to, dur = 700] = stops[i];
+      if (t >= at) p = M.mixP(p, to, M.easeInOut(M.span(t, at, at + dur)));
+    }
+    const since = clicks.reduce((best, c) => (t >= c && t - c < best ? t - c : best), Infinity);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${since < 110 ? 0.86 : 1})`;
+    el.style.opacity = (M.clamp01(t / 300) * (1 - M.span(t, end - 500, end))).toFixed(3);
+    const u = since < 420 ? since / 420 : 1;
+    ring.style.opacity = (0.9 * (1 - u)).toFixed(3);
+    ring.style.transform = `scale(${(0.3 + 1.1 * M.easeOut(u)).toFixed(3)})`;
+  }
+
+  /** A calm sparkle burst: dots drift out of `at` from `t0` and fade. */
+  const sparkles = (n) => Array.from({ length: n }, (_, i) => `<i class="pk-sds-spark" data-k="${i % 4}"></i>`).join('');
+  function drawSparkles(M, nodes, t, t0, at) {
+    nodes.forEach((el, i) => {
+      const a = (i / nodes.length) * Math.PI * 2 + 0.4;
+      const dist = 70 + (i % 3) * 22;
+      const u = M.span(t, t0 + i * 28, t0 + 950 + i * 28);
+      const k = M.easeOut(u);
+      el.style.opacity = u > 0 && u < 1 ? Math.sin(Math.PI * u).toFixed(3) : '0';
+      el.style.transform = `translate(${(at.x + Math.cos(a) * dist * 1.5 * k).toFixed(1)}px, ${(at.y + Math.sin(a) * dist * 0.7 * k).toFixed(1)}px) scale(${(1 - 0.6 * u).toFixed(3)})`;
+    });
+  }
+
+  // ================================================================ review-rate
+  const CARDS = [
+    {
+      deck: 'IT6012 · Networks', status: 'Due Review · 3 rev',
+      prompt: 'What does a router check first to pick a route?',
+      answer: 'The longest prefix match in its routing table.',
+      expl: 'Ties then go to administrative distance, then metric.',
+      intervals: ['10m', '2d', '5d', '12d'],
+    },
+    {
+      deck: 'IT6015 · Databases', status: 'New',
+      prompt: 'Which SQL clause filters groups after GROUP BY?',
+      answer: 'HAVING',
+      expl: 'WHERE filters rows before grouping; HAVING filters the groups.',
+      intervals: ['1m', '6m', '10m', '3d'],
+    },
+  ];
+  const RATINGS = ['Again', 'Hard', 'Good', 'Easy'];
+  const R = {
+    click1: 1150, bar1: 1800, hot1: 2500, rate1: 2800, out1: 3000, count: 3250, in2: 3350,
+    space: 4700, bar2: 5350, hot2: 6050, rate2: 6300, out2: 6500, done: 7050, end: 9300,
+  };
+  const FLIP_MS = 620;
+
+  Show.define('review-rate', (host, ctx) => {
+    const M = ctx.motion;
+    const cardHtml = (c, i) => `
+      <div class="study-arena-card pk-sds-card" data-card="${i}">
+        <div class="pk-sds-row">
+          <span class="study-type-badge">Flashcard</span>
+          <span class="pill pill-accent mono">${c.deck}</span>
+          <span class="pill pill-neutral mono">${c.status}</span>
+          <span class="pk-sds-grow"></span>
+          <span class="btn btn-ghost btn-xs">Edit</span>
+        </div>
+        <div class="study-prompt-text">${c.prompt}</div>
+        <div class="pk-sds-flip">
+          <div class="study-flashcard-box pk-sds-face is-front"><div class="pk-sds-hint">Click card or press <kbd class="kbd">Space</kbd> to show answer</div></div>
+          <div class="study-flashcard-box pk-sds-face is-back"><div class="pk-sds-ans">${c.answer}</div><div class="pk-sds-expl">${c.expl}</div></div>
+        </div>
+      </div>`;
+    host.classList.add('pk-sds', 'pk-sds-rr');
+    host.innerHTML = `
+      <div class="pk-sds-app">
+        <div class="card pk-sds-head">
+          <div class="pk-sds-row">
+            <span class="pill pill-accent mono">ALL SUBJECTS</span>
+            <span class="pill pill-neutral mono">46 cards</span>
+            <span class="pill pill-neutral mono pk-sds-limits">12/20 new · 78/200 rev</span>
+          </div>
+          <h2 class="pk-sds-title">Daily Review — All Subjects</h2>
+        </div>
+        <div class="pk-sds-progress">
+          <div class="study-progress-track"><div class="study-progress-fill"></div></div>
+          <span class="mono pk-sds-stats">4 due · 1 new · 3 rated</span>
+          <span class="mono pk-sds-count">4 / 5</span>
+        </div>
+        <div class="pk-sds-arena">
+          ${CARDS.map(cardHtml).join('')}
+          <div class="study-arena-card pk-sds-card pk-sds-done">
+            <span class="pill pill-submitted mono">Daily Queue Complete</span>
+            <h3>All Caught Up — 5 cards reviewed!</h3>
+            <p>Every due &amp; new card in this scope has been scheduled. Switch to All Cards to keep practicing anytime.</p>
+            <div class="pk-sds-row pk-sds-center">
+              <span class="btn btn-primary btn-sm">Practice All Cards (46)</span>
+              <span class="btn btn-sm">Refresh Due Queue</span>
+              <span class="btn btn-sm">Start Exam Mode</span>
+            </div>
+          </div>
+        </div>
+        <div class="pk-sds-under">
+          <div class="pk-sds-reveal"><span class="btn btn-primary btn-sm">Show Answer <span class="mono">[Space]</span></span></div>
+          <div class="study-fsrs-rating-bar pk-sds-rates">
+            ${RATINGS.map((r, i) => `<span class="study-fsrs-rate-btn${i === 2 ? ' is-suggested' : ''}" data-rating="${i + 1}"><b>${r} <span class="mono">[${i + 1}]</span></b><span class="mono pk-sds-ivl"></span></span>`).join('')}
+          </div>
+        </div>
+        <div class="study-fsrs-key-hints pk-sds-hints">
+          <span><kbd class="kbd pk-sds-space">Space</kbd> Reveal / Check</span>
+          <span><kbd class="kbd">1</kbd> Again</span><span><kbd class="kbd">2</kbd> Hard</span>
+          <span><kbd class="kbd">3</kbd> Good</span><span><kbd class="kbd">4</kbd> Easy</span>
+        </div>
+      </div>
+      <div class="pk-sds-keycap"><kbd class="kbd">Space</kbd></div>
+      <div class="pk-sds-float"></div>
+      ${sparkles(12)}
+      ${POINTER}`;
+
+    const $ = (s) => host.querySelector(s);
+    const cards = [...host.querySelectorAll('.pk-sds-card[data-card]')];
+    const done = $('.pk-sds-done');
+    const rates = $('.pk-sds-rates');
+    const rateBtns = [...rates.children];
+    const ivls = [...host.querySelectorAll('.pk-sds-ivl')];
+    const reveal = $('.pk-sds-reveal');
+    const hints = $('.pk-sds-hints');
+    const spaceKbd = $('.pk-sds-space');
+    const keycap = $('.pk-sds-keycap');
+    const floatEl = $('.pk-sds-float');
+    const fill = $('.study-progress-fill');
+    const count = $('.pk-sds-count');
+    const stats = $('.pk-sds-stats');
+    const limits = $('.pk-sds-limits');
+    const sparks = [...host.querySelectorAll('.pk-sds-spark')];
+    const cursor = $('.pk-sds-cursor');
+    const ring = $('.pk-sds-ring');
+
+    let spots = null;
+    function measure() {
+      if (spots) return spots;
+      const flip = pointIn(cards[0].querySelector('.pk-sds-flip'), host);
+      const good = pointIn(rateBtns[2], host);
+      const easy = pointIn(rateBtns[3], host);
+      const title = pointIn(done.querySelector('h3'), host);
+      const keyAt = pointIn(rates, host);
+      if (!flip || !good || !easy || !title || !keyAt) return { flip: { x: 360, y: 270 }, good: { x: 446, y: 372 }, easy: { x: 610, y: 372 }, title: { x: 360, y: 230 }, keyAt: { x: 360, y: 372 } };
+      spots = { flip, good, easy, title, keyAt };
+      return spots;
+    }
+
+    function flipCard(card, t, at) {
+      const u = M.easeInOut(M.span(t, at, at + FLIP_MS));
+      const a = 180 * u;
+      const s = (1 + 0.04 * Math.sin(Math.PI * u)).toFixed(4);
+      card.querySelector('.is-front').style.transform = `rotateX(${(-a).toFixed(2)}deg) scale(${s})`;
+      card.querySelector('.is-back').style.transform = `rotateX(${(180 - a).toFixed(2)}deg) scale(${s})`;
+    }
+
+    function slide(el, t, inAt, outAt) {
+      let x = 0;
+      let rot = 0;
+      let op = 1;
+      if (inAt != null) {
+        const s = M.spring(Math.max(0, t - inAt), { stiffness: 170, damping: 17 });
+        x = 280 * (1 - s);
+        op = M.span(t, inAt, inAt + 260);
+      }
+      if (outAt != null && t >= outAt) {
+        // Gone (faded) before the next card arrives, so the two never overlap.
+        const u = M.easeIn(M.span(t, outAt, outAt + 440));
+        x = -300 * u;
+        rot = -5 * u;
+        op = 1 - M.span(t, outAt + 60, outAt + 320);
+      }
+      el.style.opacity = op.toFixed(3);
+      el.style.transform = `translateX(${x.toFixed(1)}px) rotate(${rot.toFixed(2)}deg)`;
+    }
+
+    function frame(t) {
+      const S = measure();
+      const second = t >= R.count;
+
+      // Cards: the first slides away, the second arrives, then the finished card
+      slide(cards[0], t, null, R.out1);
+      slide(cards[1], t, R.in2, R.out2);
+      flipCard(cards[0], t, R.click1);
+      flipCard(cards[1], t, R.space);
+      const ds = M.spring(Math.max(0, t - R.done), { stiffness: 190, damping: 13 });
+      done.style.opacity = M.span(t, R.done, R.done + 220).toFixed(3);
+      done.style.transform = `translateY(${(18 * (1 - ds)).toFixed(1)}px) scale(${(0.94 + 0.06 * ds).toFixed(4)})`;
+      drawSparkles(M, sparks, t, R.done + 260, S.title);
+
+      // Show Answer, then the rating bar with the next interval on each button
+      const c = second ? CARDS[1] : CARDS[0];
+      ivls.forEach((el, i) => txt(el, c.intervals[i]));
+      cls(reveal, 'is-on', t < R.click1 || (t >= R.in2 + 250 && t < R.space));
+      const barAt = t >= R.bar2 ? R.bar2 : R.bar1;
+      const rateAt = t >= R.bar2 ? R.rate2 : R.rate1;
+      if (t >= barAt && t < rateAt + 160) {
+        const s = M.spring(t - barAt, { stiffness: 220, damping: 16 });
+        rates.style.opacity = M.span(t, barAt, barAt + 180).toFixed(3);
+        rates.style.transform = `translateY(${(14 * (1 - s)).toFixed(1)}px)`;
+      } else {
+        rates.style.opacity = '0';
+        rates.style.transform = 'translateY(14px)';
+      }
+      rateBtns.forEach((b, i) => {
+        cls(b, 'is-hot', (i === 2 && t >= R.hot1 && t < R.rate1 + 160) || (i === 3 && t >= R.hot2 && t < R.rate2 + 160));
+        cls(b, 'is-pressed', (i === 2 && t >= R.rate1 && t < R.rate1 + 130) || (i === 3 && t >= R.rate2 && t < R.rate2 + 130));
+      });
+
+      // "See again in …" rises from the rated button
+      const late = t >= R.rate2;
+      // It rises and fades before the next card (or the finished panel) arrives.
+      const fu = M.span(t, (late ? R.rate2 : R.rate1) + 60, (late ? R.rate2 : R.rate1) + 760);
+      if (t >= R.rate1 + 60 && fu < 1) {
+        const from = late ? S.easy : S.good;
+        txt(floatEl, `See again in ${late ? CARDS[1].intervals[3] : CARDS[0].intervals[2]}`);
+        floatEl.style.opacity = (M.span(fu, 0, 0.12) * (1 - M.span(fu, 0.4, 0.75))).toFixed(3);
+        floatEl.style.transform = `translate(${from.x.toFixed(1)}px, ${(from.y - 48 - 30 * M.easeOut(fu)).toFixed(1)}px)`;
+      } else floatEl.style.opacity = '0';
+      cls(floatEl, 'is-easy', late);
+
+      // Space reveals the second card
+      const k = t - (R.space - 260);
+      if (k >= 0 && k < 1000) {
+        const s = M.spring(k, { stiffness: 260, damping: 14 });
+        keycap.style.opacity = (1 - M.span(k, 700, 1000)).toFixed(3);
+        keycap.style.transform = `translate(${S.keyAt.x.toFixed(1)}px, ${S.keyAt.y.toFixed(1)}px) scale(${(0.6 + 0.4 * s).toFixed(3)})`;
+      } else keycap.style.opacity = '0';
+      cls(keycap, 'is-down', t >= R.space - 60 && t < R.space + 160);
+      cls(spaceKbd, 'is-down', t >= R.space - 60 && t < R.space + 200);
+      hints.style.opacity = (1 - M.span(t, R.done - 200, R.done + 100)).toFixed(3);
+
+      // Progress, counts and the daily budget pill
+      fill.style.width = `${M.lerp(80, 100, M.easeOut(M.span(t, R.count, R.count + 500))).toFixed(2)}%`;
+      cls(fill, 'is-glow', t >= R.done);
+      txt(count, second ? '5 / 5' : '4 / 5');
+      const bump = t >= R.count && t < R.count + 600 ? M.spring(t - R.count, { stiffness: 300, damping: 10 }) : 1;
+      count.style.transform = `scale(${(1 + 0.3 * (1 - bump)).toFixed(3)})`;
+      const rated = 3 + (t >= R.rate1 + 150 ? 1 : 0) + (t >= R.rate2 + 150 ? 1 : 0);
+      txt(stats, `4 due · 1 new · ${rated} rated`);
+      txt(limits, `${t >= R.rate2 + 150 ? 13 : 12}/20 new · ${75 + rated}/200 rev`);
+      cls(limits, 'is-bump', (t >= R.rate1 + 150 && t < R.rate1 + 650) || (t >= R.rate2 + 150 && t < R.rate2 + 650));
+
+      drawCursor(M, cursor, ring, t, [
+        [0, { x: 640, y: 440 }],
+        [300, { x: S.flip.x + 40, y: S.flip.y + 6 }, 800],
+        [1800, { x: S.good.x + 34, y: S.good.y + 10 }, 700],
+        [3050, { x: 668, y: 250 }, 900],
+        [5350, { x: S.easy.x + 34, y: S.easy.y + 10 }, 700],
+        [7300, { x: 600, y: 410 }, 1200],
+      ], [R.click1, R.rate1, R.rate2], R.end);
+    }
+
+    return {
+      duration: R.end,
+      poster: R.rate1 - 120, // the answer showing, Good about to be pressed
+      frame,
+      reset() { spots = null; },
+    };
+  });
+
+  // ================================================================ exam-mode
+  const QS = [
+    { type: 'MCQ', prompt: 'Which OSI layer does a switch work at?', opts: ['Physical', 'Data link', 'Network', 'Transport'], pick: 1 },
+    { type: 'True / False', prompt: 'A /26 subnet has 64 usable host addresses.', opts: ['True', 'False'], pick: 0 },
+    { type: 'MCQ', prompt: 'Which port does HTTPS use by default?', opts: ['21', '80', '443', '3389'], pick: 2 },
+    { type: 'MCQ', prompt: 'Which protocol gives a host its IP address automatically?', opts: ['DNS', 'DHCP', 'ARP', 'NAT'], pick: 1 },
+  ];
+  const E = {
+    picks: [950, 2650, 4350, 6050], nexts: [1650, 3350, 5050], submit: 6850, sheet: 6900, confirm: 7750,
+    results: 7950, scoreFrom: 8250, scoreTo: 9350, filter: 10200, end: 11600,
+  };
+  const SCORE = 75; // 3 of 4 auto-marked questions right
+  const LETTER = 'B';
+  const elapsedAt = (t) => 170 + Math.floor(Math.min(t, E.confirm) / 500); // fast-forwarded: 2 s a second
+  const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  const spoken = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${Math.floor(sec / 60)}m`);
+
+  Show.define('exam-mode', (host, ctx) => {
+    const M = ctx.motion;
+    const letter = (i) => String.fromCharCode(65 + i);
+    const qHtml = (q, i) => `
+      <div class="study-arena-card pk-sds-q" data-q="${i}">
+        <div class="pk-sds-row">
+          <span class="study-type-badge">${q.type}</span>
+          <span class="pk-sds-grow"></span>
+          <span class="mono pk-sds-meta">Question ${i + 1} of ${QS.length} · Exam Mode</span>
+          <span class="btn btn-xs">⚐ Flag</span>
+        </div>
+        <div class="study-prompt-text">${q.prompt}</div>
+        <div class="pk-sds-meta">Select one answer.</div>
+        <div class="pk-sds-opts">
+          ${q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
+        </div>
+      </div>`;
+    const finalSec = elapsedAt(E.confirm);
+    host.classList.add('pk-sds', 'pk-sds-ex');
+    host.innerHTML = `
+      <div class="pk-sds-app">
+        <div class="pk-sds-row pk-sds-top">
+          <span class="pill pill-accent mono">IT6012</span>
+          <b>Networks Midterm</b>
+          <span class="pill pill-neutral mono">38 cards</span>
+          <span class="segmented"><span>Practice</span><span class="active">Exam Mode</span><span>Question Bank</span></span>
+        </div>
+        <div class="pk-sds-runner">
+          <div class="card study-exam-bar pk-sds-bar">
+            <div class="pk-sds-row">
+              <span class="pill pill-accent mono pk-sds-timer">02:50</span>
+              <span class="mono pk-sds-meta pk-sds-answered">0 / 4 answered</span>
+            </div>
+            <div class="pk-sds-row">
+              <span class="pk-sds-sync"><i></i>Update review schedule</span>
+              <span class="btn btn-sm">Restart Exam</span>
+              <span class="btn btn-primary btn-sm pk-sds-submit">Finish &amp; Submit</span>
+            </div>
+          </div>
+          <div class="study-exam-nav">${QS.map((_, i) => `<span class="study-exam-dot">${i + 1}</span>`).join('')}</div>
+          <div class="pk-sds-qs">${QS.map(qHtml).join('')}</div>
+          <div class="pk-sds-nav">
+            <span class="btn btn-sm">← Previous</span>
+            <span class="btn btn-primary btn-sm pk-sds-next">Next Question →</span>
+          </div>
+        </div>
+        <div class="pk-sds-results">
+          <div class="card study-exam-score-hero">
+            <div class="pk-sds-scorebox">
+              <div class="pk-sds-row">
+                <span class="pill pill-accent mono">Latest Attempt</span>
+                <span class="pill pill-neutral mono">⏱ ${spoken(finalSec)} (${clock(finalSec)})</span>
+              </div>
+              <h2 class="pk-sds-score"><span class="pk-sds-pct">0%</span> <span class="pk-sds-grade">(${LETTER})</span></h2>
+              <div class="study-exam-breakdown-row">
+                <span class="pill pill-submitted mono">✓ 3 Correct</span>
+                <span class="pill pill-urgent mono">✗ 1 Incorrect</span>
+                <span class="mono pk-sds-meta">4 total questions</span>
+              </div>
+            </div>
+            <div class="pk-sds-row pk-sds-filters">
+              <span class="btn btn-sm pk-sds-all">All (4)</span>
+              <span class="btn btn-sm pk-sds-wrongbtn">Incorrect (1)</span>
+              <span class="btn btn-sm">Practice Missed →</span>
+              <span class="btn btn-primary btn-sm">Retake Exam</span>
+            </div>
+          </div>
+          <div class="pk-sds-list">
+            <div class="card study-review-card is-pass pk-sds-rv">
+              <div class="pk-sds-row"><span class="study-type-badge">#1 · MCQ</span><span class="pill pill-submitted mono">✓ Correct</span></div>
+              <div class="study-prompt-text">${QS[0].prompt}</div>
+              <span class="study-mcq-opt is-correct"><span class="mono pk-sds-letter">B.</span><span>${QS[0].opts[1]}</span></span>
+            </div>
+            <div class="card study-review-card is-fail pk-sds-rv">
+              <div class="pk-sds-row"><span class="study-type-badge">#2 · True / False</span><span class="pill pill-urgent mono">✗ Incorrect</span></div>
+              <div class="study-prompt-text">${QS[1].prompt}</div>
+              <div class="pk-sds-opts pk-sds-two">
+                <span class="study-mcq-opt is-wrong pk-sds-missed"><span class="mono pk-sds-letter">A.</span><span>True</span><span class="pk-sds-tag">Your answer</span></span>
+                <span class="study-mcq-opt is-correct"><span class="mono pk-sds-letter">B.</span><span>False</span></span>
+              </div>
+              <div class="study-review-correct-box"><div class="field-label">Correct Answer</div><div>False. A /26 has 64 addresses, and 62 of them are usable by hosts.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pk-sds-veil"></div>
+      <div class="pk-sds-sheet">
+        <div class="field-label mono pk-sds-eyebrow">FINISH &amp; SUBMIT</div>
+        <h2>Finish &amp; Submit Exam?</h2>
+        <div class="study-exam-confirm-stats"><span class="pill pill-submitted mono">4 / 4 Answered</span><span class="pill pill-neutral mono">⏱ ${spoken(finalSec)}</span></div>
+        <p>All 4 questions are answered. Ready to grade your attempt and save it to Review History?</p>
+        <div class="pk-sds-row pk-sds-end"><span class="btn btn-sm">Keep Working</span><span class="btn btn-sm btn-primary pk-sds-ok">Finish &amp; Submit</span></div>
+      </div>
+      ${sparkles(10)}
+      ${POINTER}`;
+
+    const $ = (s) => host.querySelector(s);
+    const qEls = [...host.querySelectorAll('.pk-sds-q')];
+    const dots = [...host.querySelectorAll('.study-exam-dot')];
+    const runner = $('.pk-sds-runner');
+    const results = $('.pk-sds-results');
+    const timer = $('.pk-sds-timer');
+    const answered = $('.pk-sds-answered');
+    const next = $('.pk-sds-next');
+    const submitBtn = $('.pk-sds-submit');
+    const veil = $('.pk-sds-veil');
+    const sheet = $('.pk-sds-sheet');
+    const okBtn = $('.pk-sds-ok');
+    const pct = $('.pk-sds-pct');
+    const grade = $('.pk-sds-grade');
+    const allBtn = $('.pk-sds-all');
+    const wrongBtn = $('.pk-sds-wrongbtn');
+    const rv = [...host.querySelectorAll('.pk-sds-rv')];
+    const missed = $('.pk-sds-missed');
+    const sparks = [...host.querySelectorAll('.pk-sds-spark')];
+    const cursor = $('.pk-sds-cursor');
+    const ring = $('.pk-sds-ring');
+
+    let spots = null;
+    function measure() {
+      if (spots) return spots;
+      const m = {
+        opts: QS.map((q, i) => pointIn(qEls[i].querySelector(`[data-o="${q.pick}"]`), host, 0.16, 0.55)),
+        next: pointIn(next, host, 0.55, 0.6),
+        submit: pointIn(submitBtn, host, 0.55, 0.6),
+        ok: pointInSheet(okBtn, sheet, host, 0.55, 0.6),
+        wrongBtn: pointIn(wrongBtn, host, 0.55, 0.6),
+        score: pointIn(pct, host),
+        lift: rv[0].offsetHeight,
+      };
+      if (m.opts.some((p) => !p) || !m.next || !m.submit || !m.ok || !m.wrongBtn || !m.score) {
+        return { opts: QS.map(() => ({ x: 120, y: 250 })), next: { x: 640, y: 410 }, submit: { x: 640, y: 40 }, ok: { x: 470, y: 290 }, wrongBtn: { x: 520, y: 60 }, score: { x: 120, y: 70 }, lift: 120 };
+      }
+      spots = m;
+      return spots;
+    }
+
+    function frame(t) {
+      const S = measure();
+      const cur = E.nexts.filter((n) => t >= n + 60).length;
+
+      // Questions slide left as Next is pressed; the next one springs in from the right
+      qEls.forEach((el, i) => {
+        el.querySelectorAll('.study-mcq-opt').forEach((o, j) => {
+          cls(o, 'is-selected', j === QS[i].pick && t >= E.picks[i]);
+          cls(o, 'is-hot', j === QS[i].pick && t >= E.picks[i] - 260 && t < E.picks[i]);
+        });
+        const inAt = i === 0 ? null : E.nexts[i - 1] + 60;
+        const outAt = i < E.nexts.length ? E.nexts[i] + 60 : null;
+        let x = 0;
+        let op = 1;
+        if (inAt != null) {
+          x = 60 * (1 - M.spring(Math.max(0, t - inAt), { stiffness: 200, damping: 18 }));
+          op = M.span(t, inAt + 140, inAt + 340);
+        }
+        if (outAt != null && t >= outAt) {
+          // The old question is gone before the next one shows, so their options never overlap.
+          const u = M.easeIn(M.span(t, outAt, outAt + 240));
+          x = -70 * u;
+          op = Math.min(op, 1 - M.span(t, outAt, outAt + 150));
+        }
+        el.style.opacity = op.toFixed(3);
+        el.style.transform = `translateX(${x.toFixed(1)}px)`;
+      });
+      dots.forEach((d, i) => {
+        cls(d, 'is-current', i === cur);
+        cls(d, 'is-answered', t >= E.picks[i]);
+        const pop = t >= E.picks[i] && t < E.picks[i] + 600 ? M.spring(t - E.picks[i], { stiffness: 320, damping: 11 }) : 1;
+        d.style.transform = `scale(${(1 + 0.22 * (1 - pop)).toFixed(3)})`;
+      });
+      txt(answered, `${E.picks.filter((p) => t >= p).length} / ${QS.length} answered`);
+      txt(timer, clock(elapsedAt(t)));
+      txt(next, cur === QS.length - 1 ? 'Review / Submit Exam' : 'Next Question →');
+      cls(next, 'is-hot', E.nexts.some((n) => t >= n - 250 && t < n + 120));
+      cls(next, 'is-pressed', E.nexts.some((n) => t >= n && t < n + 120));
+      cls(submitBtn, 'is-hot', t >= E.submit - 250 && t < E.submit + 140);
+      cls(submitBtn, 'is-pressed', t >= E.submit && t < E.submit + 120);
+
+      // The checkpoint sheet
+      const sheetOn = t >= E.sheet && t < E.confirm + 220;
+      const sOut = M.span(t, E.confirm + 40, E.confirm + 220);
+      veil.style.opacity = sheetOn ? (M.span(t, E.sheet, E.sheet + 200) * (1 - sOut)).toFixed(3) : '0';
+      if (sheetOn) {
+        const s = M.spring(t - E.sheet, { stiffness: 260, damping: 18 });
+        sheet.style.opacity = (M.span(t, E.sheet, E.sheet + 160) * (1 - sOut)).toFixed(3);
+        sheet.style.transform = `translate(-50%, -50%) translateY(${(8 * (1 - s)).toFixed(1)}px) scale(${(0.96 + 0.04 * s - 0.03 * sOut).toFixed(4)})`;
+      } else sheet.style.opacity = '0';
+      cls(okBtn, 'is-hot', t >= E.confirm - 250 && t < E.confirm + 140);
+      cls(okBtn, 'is-pressed', t >= E.confirm && t < E.confirm + 120);
+
+      // The runner gives way to the results
+      const rOut = M.span(t, E.results - 150, E.results + 100);
+      runner.style.opacity = (1 - rOut).toFixed(3);
+      runner.style.visibility = rOut >= 1 ? 'hidden' : '';
+      results.style.visibility = t < E.results ? 'hidden' : 'visible';
+      results.style.opacity = M.span(t, E.results + 90, E.results + 330).toFixed(3);
+      results.style.transform = `translateY(${(22 * (1 - M.spring(Math.max(0, t - E.results), { stiffness: 170, damping: 15 }))).toFixed(1)}px)`;
+      txt(pct, `${Math.round(SCORE * M.easeOut(M.span(t, E.scoreFrom, E.scoreTo)))}%`);
+      const g = t >= E.scoreTo ? M.spring(t - E.scoreTo, { stiffness: 280, damping: 11 }) : 0;
+      grade.style.opacity = M.clamp01(g * 2).toFixed(3);
+      grade.style.transform = `scale(${(0.5 + 0.5 * g).toFixed(3)})`;
+      drawSparkles(M, sparks, t, E.scoreTo + 40, { x: S.score.x + 30, y: S.score.y });
+
+      // The Incorrect filter: #1 drops out, #2 moves up and its wrong answer is marked
+      cls(allBtn, 'btn-primary', t < E.filter);
+      cls(wrongBtn, 'btn-primary', t >= E.filter);
+      cls(wrongBtn, 'is-hot', t >= E.filter - 250 && t < E.filter);
+      cls(wrongBtn, 'is-pressed', t >= E.filter && t < E.filter + 120);
+      const fu = M.easeInOut(M.span(t, E.filter + 60, E.filter + 460));
+      rv[0].style.opacity = (1 - fu).toFixed(3);
+      rv[0].style.transform = `scale(${(1 - 0.04 * fu).toFixed(4)})`;
+      rv[1].style.transform = `translateY(${(-(S.lift + 10) * fu).toFixed(1)}px)`;
+      const pulse = M.span(t, E.filter + 450, E.filter + 1650);
+      cls(missed, 'is-marked', t >= E.filter + 450);
+      missed.style.setProperty('--pk-sds-pulse', pulse > 0 && pulse < 1 ? Math.sin(Math.PI * pulse).toFixed(3) : '0');
+
+      drawCursor(M, cursor, ring, t, [
+        [0, { x: 600, y: 440 }],
+        [200, S.opts[0], 650],
+        [1050, S.next, 500],
+        [1900, S.opts[1], 650],
+        [2750, S.next, 500],
+        [3600, S.opts[2], 650],
+        [4450, S.next, 500],
+        [5300, S.opts[3], 650],
+        [6150, S.submit, 600],
+        [7050, S.ok, 600],
+        [8000, { x: 640, y: 330 }, 900],
+        [9450, S.wrongBtn, 650],
+        [10800, { x: 660, y: 420 }, 900],
+      ], [...E.picks, ...E.nexts, E.submit, E.confirm, E.filter], E.end);
+    }
+
+    return {
+      duration: E.end,
+      poster: E.filter + 1100, // the grade, with the missed question marked
+      frame,
+      reset() { spots = null; },
+    };
+  });
+
+  // ================================================================ deck-merge
+  // Select two decks in the Decks sidebar, Merge, confirm the sheet, and the two rows fold into one merged deck that
+  // keeps the Exam priority. Mirrors features/study/hub.js (renderStudyDeckSidebar, syncMultiDeckBar) and
+  // features/study/decks.js (the merge sheet's summary and its toast), with the app's own deck-list classes.
+  const DM = { select: 800, pickA: 1700, pickB: 2500, merge: 3400, sheet: 3550, confirm: 5300, fold: 5450, end: 8600 };
+  const DM_DECKS = [
+    { id: 'a', code: 'IT6011', prio: 'Exam · 9d', counts: [8, 3, 14], title: 'Midterm 1 Revision', tags: ['midterm'] },
+    { id: 'b', code: 'IT6011', cards: 36, title: 'IT6011 Quiz Question Bank', tags: ['quiz-bank'] },
+    { id: 'c', code: 'IT6012', counts: [5, 0, 9], title: 'Web Dev Lab Notes', tags: ['lab'] },
+    { id: 'd', code: 'IT7001', prio: 'Maintaining', cards: 22, title: 'SQL Joins', tags: ['sql'] },
+    { id: 'm', code: 'IT6011', prio: 'Exam · 9d', counts: [8, 3, 14], title: 'Midterm 1 Revision + IT6011 Quiz Question Bank', tags: ['midterm', 'quiz-bank'] },
+  ];
+  const DM_TITLE = 'Midterm 1 Revision + IT6011 Quiz Question Bank';
+
+  Show.define('deck-merge', (host, ctx) => {
+    const M = ctx.motion;
+    const deckRow = (d) => {
+      const [n = 0, l = 0, du = 0] = d.counts || [];
+      const counts = d.counts
+        ? `<div class="study-anki-counts">${n ? `<span class="study-cnt-pill is-new mono">${n}</span>` : ''}${l ? `<span class="study-cnt-pill is-learn mono">${l}</span>` : ''}${du ? `<span class="study-cnt-pill is-due mono">${du}</span>` : ''}</div>`
+        : `<span class="mono pk-sdm-cards">${d.cards} cards</span>`;
+      const prio = d.prio ? `<span class="study-prio-pill ${d.prio.startsWith('Exam') ? 'is-exam' : 'is-maintaining'} mono">${d.prio}</span>` : '';
+      return `
+        <div class="study-deck-row pk-sdm-row" data-dm="${d.id}">
+          <div class="study-deck-item">
+            <div class="study-deck-item-top">
+              <div class="pk-sdm-code"><span class="mono">${d.code}</span>${prio}</div>
+              <div class="study-deck-right-meta">${counts}<span class="study-deck-check-badge">✓</span></div>
+            </div>
+            <div class="study-deck-item-title">${d.title}</div>
+          </div>
+        </div>`;
+    };
+    host.classList.add('pk-sds', 'pk-sdm');
+    host.innerHTML = `
+      <div class="pk-sds-app">
+        <div class="card pk-sdm-side">
+          <div class="pk-sdm-head"><b>Decks</b><span class="pill pill-neutral mono pk-sdm-n">4</span></div>
+          <div class="input pk-sdm-search">Search decks, course codes, or #tags...</div>
+          <div class="study-deck-list-bar pk-sdm-bar"><span class="mono pk-sdm-sum">4 decks</span><span class="btn btn-ghost btn-xs pk-sdm-select">Select</span></div>
+          <div class="pk-sdm-fold"><div class="study-multi-bar pk-sdm-multi">
+            <div class="pk-sds-row"><span class="mono pk-sdm-count">Select decks to manage</span><span class="btn btn-ghost btn-xs">All Visible</span><span class="btn btn-ghost btn-xs">Clear</span></div>
+            <div class="pk-sds-row"><span class="btn btn-primary btn-xs">Study Selected</span><span class="btn btn-xs pk-sdm-merge">Merge</span><span class="btn btn-danger btn-xs">Delete</span></div>
+          </div></div>
+          <div class="pk-sdm-list">${DM_DECKS.map(deckRow).join('')}</div>
+        </div>
+        <div class="card pk-sdm-main">
+          <div class="field-label">Active Recall · Spaced Repetition</div>
+          <h2>Start Studying or Build a Deck</h2>
+          <p>Review flashcards, MCQs, matching pairs and short answers with spaced repetition, or simulate a timed exam.</p>
+          <div class="pk-sds-row"><span class="btn btn-primary btn-sm">Start Daily Review</span><span class="btn btn-sm">New Deck</span></div>
+        </div>
+        <div class="pk-sdm-back"></div>
+        <div class="pk-sdm-sheet">
+          <div class="field-label">Combine Deck Library</div>
+          <h2>Merge Selected Decks</h2>
+          <div class="pk-sdm-summary">Combining 2 decks (84 cards total): Midterm 1 Revision, IT6011 Quiz Question Bank</div>
+          <span class="field-label">Merged Deck Title</span><div class="input">${DM_TITLE}</div>
+          <span class="field-label">Course Code</span><div class="input mono">IT6011</div>
+          <div class="pk-sdm-toggle"><i></i>Delete original source decks after merging</div>
+          <div class="pk-sdm-toggle"><i></i>Deduplicate overlapping questions while preserving FSRS history</div>
+          <div class="pk-sdm-foot"><span class="btn btn-sm">Cancel</span><span class="btn btn-primary btn-sm pk-sdm-confirm">Merge Decks</span></div>
+        </div>
+        <div class="pk-sdm-toast">Merged 2 decks into "${DM_TITLE}" (78 cards)</div>
+        <div class="pk-sdm-sparks">${sparkles(10)}</div>
+        ${POINTER}
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const app = $('.pk-sds-app');
+    const rows = Object.fromEntries(DM_DECKS.map((d) => [d.id, host.querySelector(`[data-dm="${d.id}"]`)]));
+    const items = Object.fromEntries(DM_DECKS.map((d) => [d.id, rows[d.id].firstElementChild]));
+    const selectBtn = $('.pk-sdm-select');
+    const multi = $('.pk-sdm-multi');
+    const fold = $('.pk-sdm-fold');
+    const count = $('.pk-sdm-count');
+    const mergeBtn = $('.pk-sdm-merge');
+    const confirmBtn = $('.pk-sdm-confirm');
+    const back = $('.pk-sdm-back');
+    const sheet = $('.pk-sdm-sheet');
+    const toast = $('.pk-sdm-toast');
+    const n = $('.pk-sdm-n');
+    const sum = $('.pk-sdm-sum');
+    const sparkNodes = [...host.querySelectorAll('.pk-sdm-sparks .pk-sds-spark')];
+    const cursor = $('.pk-sds-cursor');
+    const ring = $('.pk-sds-ring');
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      const pitch = (rows.a.offsetHeight || 54) + 6;
+      // The decks are clicked after Select has opened the bar, which pushes the list down, so measure with the bar
+      // open. Every row sits at the top of the list and is moved into place by a transform, so deck B is one pitch
+      // below deck A.
+      const was = [fold.style.height, fold.style.marginTop];
+      fold.style.height = `${multi.offsetHeight || 56}px`;
+      fold.style.marginTop = '0px';
+      const a = pointIn(items.a, app, 0.42, 0.55);
+      spots = {
+        pitch,
+        select: pointIn(selectBtn, app) || { x: 270, y: 96 },
+        a: a || { x: 140, y: 250 },
+        b: a ? { x: a.x, y: a.y + pitch } : { x: 140, y: 320 },
+        merge: pointIn(mergeBtn, app) || { x: 200, y: 140 },
+        confirm: pointInSheet(confirmBtn, sheet, app) || { x: 520, y: 400 },
+      };
+      [fold.style.height, fold.style.marginTop] = was;
+      spots.rowA = pointIn(rows.a, app) || { x: 160, y: 190 }; // the sparkles come after the bar has closed again
+      return spots;
+    }
+
+    function frame(t) {
+      const L = layout();
+      const combine = t >= DM.select && t < DM.fold;
+      const picked = (t >= DM.pickA ? 1 : 0) + (t >= DM.pickB ? 1 : 0);
+      selectBtn.classList.toggle('btn-primary', combine);
+      selectBtn.classList.toggle('btn-ghost', !combine);
+      txt(selectBtn, combine ? 'Done' : 'Select');
+      cls(host, 'is-combine', combine);
+      const mb = t < DM.select ? 0 : combine ? M.spring(t - DM.select, { stiffness: 230, damping: 18 }) : 1 - M.easeInOut(M.span(t, DM.fold, DM.fold + 260));
+      // The bar opens in the sidebar's flow and pushes the list down, as the real one does.
+      fold.style.height = `${(Math.max(0, mb) * (multi.offsetHeight || 56)).toFixed(1)}px`;
+      fold.style.marginTop = `${(-8 * (1 - M.clamp01(mb))).toFixed(1)}px`;
+      multi.style.opacity = M.clamp01(mb).toFixed(3);
+      txt(count, picked ? `${picked} selected` : 'Select decks to manage');
+      cls(mergeBtn, 'is-off', picked < 2);
+      cls(items.a, 'is-combine-checked', t >= DM.pickA && t < DM.fold);
+      cls(items.b, 'is-combine-checked', t >= DM.pickB && t < DM.fold);
+      cls(mergeBtn, 'is-hot', t >= DM.merge - 350 && t < DM.merge + 120);
+      cls(confirmBtn, 'is-hot', t >= DM.confirm - 350 && t < DM.confirm + 120);
+
+      // The sheet springs up over a dim backdrop, then closes on Merge Decks.
+      const open = t >= DM.sheet && t < DM.confirm + 200;
+      const m = t < DM.sheet ? 0 : M.spring(t - DM.sheet, { stiffness: 200, damping: 17 }) * (1 - M.easeIn(M.span(t, DM.confirm + 60, DM.confirm + 260)));
+      sheet.style.visibility = open ? 'visible' : 'hidden';
+      sheet.style.opacity = M.clamp01(m * 1.5).toFixed(3);
+      sheet.style.transform = `translate(-50%, -50%) translateY(${((1 - m) * 22).toFixed(1)}px) scale(${(0.94 + 0.06 * m).toFixed(4)})`;
+      back.style.opacity = (0.45 * M.clamp01(m)).toFixed(3);
+
+      // The fold: the second deck slides up into the first, both give way to the merged deck, and the rest close up.
+      const slide = M.easeInOut(M.span(t, DM.fold, DM.fold + 420));
+      const swap = M.span(t, DM.fold + 380, DM.fold + 560);
+      const pop = t < DM.fold + 400 ? 0 : M.spring(t - DM.fold - 400, { stiffness: 260, damping: 13 });
+      const lift = t < DM.fold + 380 ? 0 : M.spring(t - DM.fold - 380, { stiffness: 200, damping: 16 });
+      const place = (el, y, s = 1, o = 1) => {
+        el.style.transform = `translateY(${y.toFixed(1)}px) scale(${s.toFixed(4)})`;
+        el.style.opacity = o.toFixed(3);
+      };
+      place(rows.a, 0, 1 - 0.03 * slide, 1 - swap);
+      place(rows.b, L.pitch * (1 - slide), 1 - 0.03 * slide, 1 - swap);
+      place(rows.c, L.pitch * (2 - lift), 1, 1);
+      place(rows.d, L.pitch * (3 - lift), 1, 1);
+      place(rows.m, 0, 0.94 + 0.06 * pop, t < DM.fold + 380 ? 0 : M.clamp01(pop * 1.4));
+      items.m.style.setProperty('--glow', (M.span(t, DM.fold + 400, DM.fold + 560) * (1 - M.span(t, DM.fold + 1100, DM.fold + 1900))).toFixed(3));
+      txt(n, t >= DM.fold + 400 ? '3' : '4');
+      txt(sum, t >= DM.fold + 400 ? '3 decks' : '4 decks');
+      drawSparkles(M, sparkNodes, t, DM.fold + 420, L.rowA);
+
+      const ts = t < DM.fold + 500 ? 0 : M.clamp01(M.spring(t - DM.fold - 500, { stiffness: 220, damping: 18 }));
+      toast.style.opacity = (ts * (1 - M.span(t, DM.end - 900, DM.end - 500))).toFixed(3);
+      toast.style.transform = `translateY(${((1 - ts) * 10).toFixed(1)}px)`;
+
+      drawCursor(M, cursor, ring, t, [
+        [0, { x: 520, y: 420 }],
+        [100, L.select, DM.select - 160],
+        [DM.select + 300, L.a, DM.pickA - DM.select - 420],
+        [DM.pickA + 250, L.b, DM.pickB - DM.pickA - 380],
+        [DM.pickB + 250, L.merge, DM.merge - DM.pickB - 380],
+        [DM.sheet + 500, L.confirm, DM.confirm - DM.sheet - 640],
+        [DM.confirm + 500, { x: 560, y: 330 }, 1200],
+      ], [DM.select, DM.pickA, DM.pickB, DM.merge, DM.confirm], DM.end);
+    }
+
+    return { duration: DM.end, poster: DM.fold + 1300, frame, reset() { spots = null; } };
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/notebooks.js */
+// Docs demos for the "notebooks" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
+//
+// "slash-menu": a line in a notebook page, `/` opens the block menu (Insert a block), typing filters it the way
+// notebook/editor/commands.js `filterCommands` does, Task list is picked and a task list grows and gets ticked.
+// "note-to-card": a `front :: back` line is typed under two cards already in the deck; the caret leaves it, so `::`
+// reads as the arrow and the New pill shows (notebook/editor/recall/badges.js); the page saves, the pill reads
+// In deck, the card flies into the notebook's deck and Practice counts it (notebook/page.js, notebook/ribbon.js).
+(function attachHelpShowcase_notebooks(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  const NOTEBOOK = 'IT6012 Networks';
+  const CURSOR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg>';
+  const TICK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.3l2.3 2.3 4.7-5"/></svg>';
+  // The slash menu's own list, in its own order (notebook/editor/commands.js COMMANDS).
+  const COMMANDS = [
+    'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6', 'Bulleted list',
+    'Numbered list', 'Task list', 'Quote', 'Code block', 'Divider', 'Table', 'Math block', 'Inline math', 'Callout',
+    'Picture', 'Flashcard (front :: back)', 'Reveal card (Q >> A)', 'Cloze ({{blank}})',
+  ];
+  // What `filterCommands` returns for each query typed in the demo.
+  const FILTERED = {
+    '': COMMANDS,
+    t: ['Text', 'Task list', 'Table', 'Bulleted list', 'Numbered list', 'Quote', 'Math block', 'Inline math', 'Callout', 'Picture', 'Flashcard (front :: back)', 'Heading 1'],
+    ta: ['Task list', 'Table'],
+  };
+  const MENU_ROWS = 8;
+
+  // ---------------------------------------------------------------- the Notebooks view, shared by both demos
+  const big = (icon, label, attrs = '') => `<span class="pk-sdn-big"${attrs}><i>${icon}</i><span>${label}</span></span>`;
+  const group = (label, body) => `<span class="pk-sdn-group"><span class="pk-sdn-gbody">${body}</span><span class="pk-sdn-glabel">${label}</span></span>`;
+
+  function appHtml({ pageTitle, pages, prose }) {
+    const tree = [
+      '<li class="pk-sdn-row"><b>&#9670;</b>Today\'s Journal</li>',
+      '<li class="pk-sdn-head">Notebooks</li>',
+      `<li class="pk-sdn-row"><b>&#9662;</b>${NOTEBOOK}</li>`,
+      ...pages.map((p) => `<li class="pk-sdn-row is-page${p === pageTitle ? ' is-on' : ''}"><b></b>${p}</li>`),
+      '<li class="pk-sdn-row"><b>&#9656;</b>IT6011 Security</li>',
+      '<li class="pk-sdn-row"><b>&#9656;</b>IT6014 Programming</li>',
+    ].join('');
+    return `
+      <div class="pk-sdn-app">
+        <div class="pk-sdn-tabs"><span>Overview</span><span class="is-on">Notebooks</span><span>Decks</span></div>
+        <div class="pk-sdn-ribbon">
+          ${group('View', big('&#9776;', 'Sidebar'))}
+          ${group('Page', big('&#10004;', 'Save') + big('&#10697;', 'Copy ID'))}
+          ${group('Text', big('Aa', 'Text &#9662;'))}
+          ${group('Lists &amp; Align', big('&#8801;', 'Lists &#9662;'))}
+          ${group('Insert', big('&#9638;', 'Insert &#9662;'))}
+          ${group('Recall', big('&#10697;', 'Recall &#9662;'))}
+          ${group('Study', big('&#9678;', 'Focus') + big('&#9654;', 'Practice Deck', ' data-sdn="practice"'))}
+        </div>
+        <aside class="pk-sdn-side">
+          <div class="pk-sdn-create"><span class="is-primary">+ New Page</span><span>Notebook</span></div>
+          <div class="pk-sdn-filter">Filter notes...</div>
+          <ul class="pk-sdn-tree">${tree}</ul>
+        </aside>
+        <div class="pk-sdn-main">
+          <div class="pk-sdn-dochead"><span>${NOTEBOOK} / ${pageTitle}</span><span class="pk-sdn-save">Saved</span></div>
+          <div class="pk-sdn-title">${pageTitle}</div>
+          <div class="pk-sdn-prose">${prose}</div>
+        </div>
+        <div class="pk-sdn-cursor">${CURSOR}<span class="pk-sdn-ring"></span></div>
+      </div>`;
+  }
+
+  /** Where `el` sits inside `root`, in design px (offsets ignore the player's scale). */
+  function stagePos(el, root) {
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== root; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+  }
+
+  /** The part of `text` typed by time `t`, starting at `from`, one character every `per` ms. */
+  const typedAt = (text, t, from, per) => (t < from ? '' : text.slice(0, Math.min(text.length, Math.floor((t - from) / per) + 1)));
+
+  /** The pointer: position, pressed look and a click ring after each click. */
+  function drawCursor(el, p, t, clicks, fade) {
+    const pressed = clicks.some((c) => t >= c && t < c + 110);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+    el.style.opacity = fade.toFixed(3);
+    const ring = el.lastElementChild;
+    const since = clicks.map((c) => t - c).find((d) => d >= 0 && d < 380);
+    if (since === undefined) ring.style.opacity = '0';
+    else {
+      const u = since / 380;
+      ring.style.opacity = (0.9 * (1 - u)).toFixed(3);
+      ring.style.transform = `scale(${(0.3 + 1.1 * u).toFixed(3)})`;
+    }
+  }
+
+  /** A few calm sparks around a point, a pure function of the time since they started. */
+  function drawSparks(els, since, spread) {
+    els.forEach((el, i) => {
+      if (since < 0 || since > 700) { el.style.opacity = '0'; return; }
+      const u = since / 700;
+      const a = (Math.PI * 2 * i) / els.length + 0.4;
+      const r = spread * (0.35 + 0.65 * (1 - Math.pow(1 - u, 3)));
+      el.style.opacity = (u < 0.15 ? u / 0.15 : 1 - (u - 0.15) / 0.85).toFixed(3);
+      el.style.transform = `translate(${(Math.cos(a) * r).toFixed(1)}px, ${(Math.sin(a) * r).toFixed(1)}px) rotate(45deg) scale(${(1 - 0.5 * u).toFixed(3)})`;
+    });
+  }
+
+  const sparkHtml = (n) => `<span class="pk-sdn-sparks">${'<i></i>'.repeat(n)}</span>`;
+
+  /** Puts the caret right after `after`, or at the end of `inside`. */
+  function placeCaret(caret, { after = null, inside = null }) {
+    if (after) { if (caret.previousElementSibling !== after || caret.parentElement !== after.parentElement) after.after(caret); }
+    else if (inside && (caret.parentElement !== inside || caret.nextSibling)) inside.append(caret);
+  }
+
+  // ================================================================ slash-menu
+  const S = {
+    click: 1000, slash: 1400, t1: 2350, t2: 2600, pick: 3700, type1: 4000, enter: 5500, type2: 5700,
+    tick: 7750, saved: 8500, end: 9700,
+  };
+  const ITEM1 = 'Finish Packet Tracer lab';
+  const ITEM2 = 'Revise OSPF areas';
+  const PER = 52;
+
+  Show.define('slash-menu', (host, ctx) => {
+    const { motion: M, WIDTH, HEIGHT } = ctx;
+    const esc = ctx.esc || ((s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
+    host.classList.add('pk-sdn');
+    host.innerHTML = appHtml({
+      pageTitle: 'Week 9 · Routing',
+      pages: ['Week 8 · Subnetting', 'Week 9 · Routing', 'Lab notes'],
+      prose: `
+        <p>Routers forward packets using a routing table.</p>
+        <div class="pk-sdn-line"><span class="pk-sdn-typed"></span><i class="pk-sdn-caret"></i></div>
+        <ul class="pk-sdn-tasks">
+          <li><span class="pk-sdn-box">${TICK}${sparkHtml(6)}</span><span class="pk-sdn-ttext"></span></li>
+          <li><span class="pk-sdn-box">${TICK}</span><span class="pk-sdn-ttext"></span></li>
+        </ul>
+        <h3>Routing protocols</h3>
+        <ul><li>RIP: distance vector, counts hops</li><li>OSPF: link state, uses cost</li></ul>
+        <p>Static routes are typed in by hand. Dynamic routes are learned from neighbours.</p>
+        <div class="pk-sdn-menu"><div class="pk-sdn-menu-list"></div><span class="pk-sdn-scroll"></span></div>`,
+    });
+
+    const $ = (sel) => host.querySelector(sel);
+    const app = $('.pk-sdn-app');
+    const line = $('.pk-sdn-line');
+    const typed = $('.pk-sdn-typed');
+    const caret = $('.pk-sdn-caret');
+    const tasks = $('.pk-sdn-tasks');
+    const rows = [...tasks.children];
+    const texts = rows.map((r) => r.querySelector('.pk-sdn-ttext'));
+    const box = rows[0].querySelector('.pk-sdn-box');
+    const sparks = [...box.querySelectorAll('.pk-sdn-sparks i')];
+    const menu = $('.pk-sdn-menu');
+    const list = $('.pk-sdn-menu-list');
+    const thumb = $('.pk-sdn-scroll');
+    const save = $('.pk-sdn-save');
+    const cursorEl = $('.pk-sdn-cursor');
+
+    let geo = null;
+    function layout() {
+      if (geo && geo.ready) return geo;
+      // Each is measured as it stands when it is used: the line before the pick, the task list after it.
+      const lineWas = line.style.display;
+      const tasksWas = tasks.style.display;
+      line.style.display = '';
+      tasks.style.display = 'none';
+      const l = stagePos(line, app);
+      line.style.display = 'none';
+      tasks.style.display = '';
+      const b = stagePos(box, app);
+      line.style.display = lineWas;
+      tasks.style.display = tasksWas;
+      // The menu hangs 6 px under the line, like the real popup.
+      geo = { line: l, menu: { x: l.x - 2, y: l.y + l.h + 6 }, box: { x: b.x + b.w / 2, y: b.y + b.h / 2 }, ready: l.w > 0 };
+      return geo;
+    }
+
+    const shown = { q: null, typed: null, t1: null, t2: null, save: null };
+
+    function paintMenu(q) {
+      if (shown.q === q) return;
+      shown.q = q;
+      const items = FILTERED[q];
+      list.innerHTML = items.map((label, i) => `<div class="pk-sdn-item${i === 0 ? ' is-active' : ''}">${esc(label)}</div>`).join('');
+      // The real list scrolls past its height; a thin thumb shows that more is below.
+      const more = items.length > MENU_ROWS;
+      thumb.style.display = more ? '' : 'none';
+      if (more) thumb.style.height = `${Math.round((MENU_ROWS / items.length) * 100)}%`;
+    }
+
+    function cursorAt(t, g) {
+      const start = { x: WIDTH - 70, y: HEIGHT - 40 };
+      const clickP = { x: g.line.x + 30, y: g.line.y + g.line.h / 2 };
+      const rest = { x: g.menu.x + 300, y: g.menu.y + 40 };
+      const rowP = { x: g.menu.x + 70, y: g.menu.y + 19 };
+      const tickP = { x: g.box.x - 2, y: g.box.y - 1 };
+      const away = { x: WIDTH - 110, y: HEIGHT - 60 };
+      if (t < S.slash) return M.mixP(start, clickP, M.easeInOut(M.span(t, 150, S.click - 60)));
+      if (t < S.t2 + 250) return M.mixP(clickP, rest, M.easeInOut(M.span(t, S.slash + 50, S.t1 - 100)));
+      if (t < S.pick + 150) return M.mixP(rest, rowP, M.easeInOut(M.span(t, S.t2 + 250, S.pick - 80)));
+      if (t < S.type2 + 500) return M.mixP(rowP, rest, M.easeInOut(M.span(t, S.pick + 150, S.type1 + 600)));
+      if (t < S.tick + 300) return M.mixP(rest, tickP, M.easeInOut(M.span(t, S.type2 + 1000, S.tick - 80)));
+      return M.mixP(tickP, away, M.easeInOut(M.span(t, S.tick + 400, S.end - 600)));
+    }
+
+    function frame(t) {
+      const g = layout();
+      const picked = t >= S.pick;
+
+      // The line: "/" and the filter typed after it, until a block is picked.
+      let lineText = '';
+      if (t >= S.slash && !picked) lineText = `/${t >= S.t2 ? 'ta' : t >= S.t1 ? 't' : ''}`;
+      if (shown.typed !== lineText) { shown.typed = lineText; typed.textContent = lineText; }
+      line.style.display = picked ? 'none' : '';
+
+      // The task list: the line becomes its first item, Enter adds the second.
+      const t1 = picked ? typedAt(ITEM1, t, S.type1, PER) : '';
+      const t2 = t >= S.enter ? typedAt(ITEM2, t, S.type2, PER) : '';
+      if (shown.t1 !== t1) { shown.t1 = t1; texts[0].textContent = t1; }
+      if (shown.t2 !== t2) { shown.t2 = t2; texts[1].textContent = t2; }
+      tasks.style.display = picked ? '' : 'none';
+      const k1 = M.spring(t - S.pick, { stiffness: 220, damping: 15 });
+      rows[0].style.opacity = M.clamp01((t - S.pick) / 120).toFixed(3);
+      rows[0].style.transform = `translateY(${(6 * (1 - k1)).toFixed(2)}px) scale(${(0.94 + 0.06 * k1).toFixed(4)})`;
+      const k2 = M.spring(t - S.enter, { stiffness: 220, damping: 15 });
+      rows[1].style.display = t >= S.enter ? '' : 'none';
+      rows[1].style.opacity = M.clamp01((t - S.enter) / 120).toFixed(3);
+      rows[1].style.transform = `translateY(${(6 * (1 - k2)).toFixed(2)}px)`;
+      const ticked = t >= S.tick;
+      box.classList.toggle('is-on', ticked);
+      box.style.transform = ticked ? `scale(${(0.7 + 0.3 * M.spring(t - S.tick, { stiffness: 260, damping: 11 })).toFixed(4)})` : '';
+      drawSparks(sparks, t - S.tick, 19);
+
+      // The caret, and its blink while nothing is typed.
+      if (!picked) placeCaret(caret, { inside: line });
+      else placeCaret(caret, { after: t < S.enter ? texts[0] : texts[1] });
+      const busy = (t >= S.slash - 40 && t < S.t2 + 100) || (t >= S.type1 && t < S.type1 + ITEM1.length * PER + 150)
+        || (t >= S.type2 && t < S.type2 + ITEM2.length * PER + 150);
+      caret.style.opacity = t >= S.click && t < S.tick && (busy || Math.floor(t / 530) % 2 === 0) ? '1' : '0';
+
+      // The menu springs open on "/", filters as you type, and closes on the pick.
+      const open = t >= S.slash && t < S.pick + 140;
+      menu.style.display = open ? '' : 'none';
+      if (open) {
+        paintMenu(t >= S.t2 ? 'ta' : t >= S.t1 ? 't' : '');
+        const kin = M.spring(t - S.slash, { stiffness: 240, damping: 17 });
+        const out = M.easeIn(M.span(t, S.pick, S.pick + 140));
+        menu.style.left = `${g.menu.x}px`;
+        menu.style.top = `${g.menu.y}px`;
+        menu.style.opacity = (M.clamp01((t - S.slash) / 90) * (1 - out)).toFixed(3);
+        menu.style.transform = `translateY(${(-6 * (1 - kin)).toFixed(2)}px) scale(${(0.92 + 0.08 * kin - 0.04 * out).toFixed(4)})`;
+        list.firstElementChild?.classList.toggle('is-pressed', t >= S.pick - 40);
+      }
+
+      // Autosave, as the page header shows it.
+      const state = t >= S.slash && t < S.saved ? (t >= S.saved - 350 ? 'Saving…' : 'Editing…') : 'Saved';
+      if (shown.save !== state) { shown.save = state; save.textContent = state; }
+
+      drawCursor(cursorEl, cursorAt(t, g), t, [S.click, S.pick, S.tick], M.clamp01(t / 300) * (1 - M.span(t, S.end - 450, S.end)));
+    }
+
+    function reset() {
+      if (geo && !geo.ready) geo = null;
+      Object.keys(shown).forEach((k) => { shown[k] = null; });
+    }
+
+    return { duration: S.end, poster: 2000, frame, reset };
+  });
+
+  // ================================================================ note-to-card
+  const C = {
+    type: 500, enter: 2550, saving: 3150, saved: 3500, lift: 3550, land: 4850, toast: 4950, toastOff: 7500,
+    hover: 8200, end: 10400,
+  };
+  const FRONT = 'Port 443';
+  const BACK = 'HTTPS';
+  const LINE = `${FRONT} :: ${BACK}`;
+  const LPER = 78;
+  const DECK_BEFORE = 12;
+
+  Show.define('note-to-card', (host, ctx) => {
+    const { motion: M, WIDTH, HEIGHT } = ctx;
+    const cardLine = (front, back) => `${front}<span class="pk-sdn-sep">::</span>${back}<span class="pk-sdn-pill is-synced">In deck</span>`;
+    host.classList.add('pk-sdn');
+    host.innerHTML = appHtml({
+      pageTitle: 'Week 10 · Transport',
+      pages: ['Week 9 · Routing', 'Week 10 · Transport', 'Lab notes'],
+      prose: `
+        <p>TCP is reliable and keeps order. UDP is quicker and never waits for a reply.</p>
+        <h3>Ports to know</h3>
+        <ul>
+          <li>${cardLine('Port 22', 'SSH')}</li>
+          <li>${cardLine('Port 53', 'DNS')}</li>
+          <li class="pk-sdn-newline"><span class="pk-sdn-front"></span><span class="pk-sdn-raw"></span><span class="pk-sdn-sep">::</span><span class="pk-sdn-back"></span><span class="pk-sdn-pill">New</span></li>
+          <li class="pk-sdn-nextline"></li>
+        </ul>
+        <i class="pk-sdn-caret"></i>`,
+    });
+    const app = host.querySelector('.pk-sdn-app');
+    app.querySelector('.pk-sdn-cursor').insertAdjacentHTML('beforebegin', `
+      <div class="pk-sdn-deck">
+        <span class="pk-sdn-deckcard"></span><span class="pk-sdn-deckcard"></span>
+        <div class="pk-sdn-decktop"><small>Deck</small><b>${NOTEBOOK}</b><span><em class="pk-sdn-count">${DECK_BEFORE}</em> cards</span></div>
+        <span class="pk-sdn-glow"></span>${sparkHtml(8)}
+      </div>
+      <div class="pk-sdn-fly"><span>${FRONT}</span><i></i><span>${BACK}</span></div>
+      <div class="pk-sdn-tip">Flashcard in deck “${NOTEBOOK}”</div>
+      <div class="pk-sdn-toast">1 card synced to deck ${NOTEBOOK}</div>`);
+
+    const $ = (sel) => host.querySelector(sel);
+    const newLi = $('.pk-sdn-newline');
+    const nextLi = $('.pk-sdn-nextline');
+    const front = $('.pk-sdn-front');
+    const raw = $('.pk-sdn-raw');
+    const sep = newLi.querySelector('.pk-sdn-sep');
+    const back = $('.pk-sdn-back');
+    const pill = newLi.querySelector('.pk-sdn-pill');
+    const caret = $('.pk-sdn-caret');
+    const save = $('.pk-sdn-save');
+    const practice = $('[data-sdn="practice"]');
+    const practiceLabel = practice.lastElementChild;
+    const deck = $('.pk-sdn-deck');
+    const deckTop = $('.pk-sdn-decktop');
+    const count = $('.pk-sdn-count');
+    const glow = $('.pk-sdn-glow');
+    const sparks = [...deck.querySelectorAll('.pk-sdn-sparks i')];
+    const fly = $('.pk-sdn-fly');
+    const tip = $('.pk-sdn-tip');
+    const toast = $('.pk-sdn-toast');
+    const cursorEl = $('.pk-sdn-cursor');
+
+    let geo = null;
+    function layout() {
+      if (geo && geo.ready) return geo;
+      const li = stagePos(newLi, app);
+      const d = stagePos(deck, app);
+      geo = { li, deck: { x: d.x + d.w / 2, y: d.y + d.h / 2 }, ready: li.w > 0 };
+      return geo;
+    }
+
+    const shown = { front: null, raw: null, back: null, save: null, count: null, practice: null, pill: null };
+
+    function cursorAt(t, g, pillAt) {
+      const park = { x: 330, y: HEIGHT - 24 };
+      const near = { x: g.li.x + 240, y: g.li.y + 70 };
+      if (t < C.hover - 700) return M.mixP(park, near, M.easeInOut(M.span(t, C.toast, C.toast + 900)));
+      if (t < C.end - 900) return M.mixP(near, pillAt, M.easeInOut(M.span(t, C.hover - 700, C.hover - 60)));
+      return M.mixP(pillAt, park, M.easeInOut(M.span(t, C.end - 900, C.end - 200)));
+    }
+
+    function frame(t) {
+      const g = layout();
+
+      // Typing the line. While the caret is on it `::` stays as typed; once the caret leaves, it reads as the arrow.
+      const txt = typedAt(LINE, t, C.type, LPER);
+      const off = t >= C.enter;
+      const f = txt.slice(0, FRONT.length);
+      const sepTxt = txt.slice(FRONT.length, FRONT.length + 4);
+      const b = txt.slice(FRONT.length + 4);
+      const rawTxt = off ? '' : sepTxt;
+      if (shown.front !== f) { shown.front = f; front.textContent = f; }
+      if (shown.raw !== rawTxt) { shown.raw = rawTxt; raw.textContent = rawTxt; }
+      if (shown.back !== b) { shown.back = b; back.textContent = b; }
+      sep.style.display = off ? '' : 'none';
+
+      // Its pill: New as soon as the line is a card, In deck once the save has made it one.
+      const isCard = b.length > 0;
+      const synced = t >= C.saved;
+      pill.style.display = isCard ? '' : 'none';
+      const label = synced ? 'In deck' : 'New';
+      if (shown.pill !== label) { shown.pill = label; pill.textContent = label; pill.classList.toggle('is-synced', synced); }
+      const born = C.type + (FRONT.length + 4) * LPER;
+      const kp = M.spring(t - (synced ? C.saved : born), { stiffness: 260, damping: synced ? 11 : 14 });
+      pill.style.transform = `scale(${(0.6 + 0.4 * kp).toFixed(4)})`;
+      newLi.classList.toggle('is-lit', t >= C.saved && t < C.saved + 1100);
+
+      // The caret: at the end of what is typed, then on the new empty bullet under it.
+      nextLi.style.display = off ? '' : 'none';
+      if (off) placeCaret(caret, { inside: nextLi });
+      else placeCaret(caret, { after: isCard ? back : rawTxt ? raw : front });
+      const busy = t >= C.type - 40 && t < C.type + LINE.length * LPER + 150;
+      caret.style.opacity = t < C.hover - 700 && (busy || Math.floor(t / 530) % 2 === 0) ? '1' : '0';
+
+      // Autosave, then the sync.
+      const state = t < C.type ? 'Saved' : t < C.saving ? 'Editing…' : t < C.saved ? 'Saving…' : 'Saved';
+      if (shown.save !== state) { shown.save = state; save.textContent = state; }
+
+      // The card leaves its line and flies into the notebook's deck.
+      const flying = t >= C.lift && t < C.land + 60;
+      fly.style.display = flying ? '' : 'none';
+      if (flying) {
+        const from = { x: g.li.x + 90, y: g.li.y + g.li.h / 2 };
+        const to = g.deck;
+        const u = M.easeInOut(M.span(t, C.lift + 250, C.land));
+        const pop = M.spring(t - C.lift, { stiffness: 200, damping: 13 });
+        const ctrl = { x: (from.x + to.x) / 2 + 30, y: Math.min(from.y, to.y) - 120 };
+        const p = M.quad({ x: from.x, y: from.y - 30 * pop }, ctrl, to, u);
+        const s = M.lerp(0.55 + 0.45 * pop, 0.6, M.easeIn(u));
+        const rot = -7 * Math.sin(Math.PI * u) + 5 * u;
+        fly.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%) rotate(${rot.toFixed(2)}deg) scale(${s.toFixed(4)})`;
+        fly.style.opacity = (M.clamp01((t - C.lift) / 120) * (1 - M.span(t, C.land - 80, C.land + 60))).toFixed(3);
+      }
+
+      // The deck takes it: a bump, a glow, a few sparks, and one more card.
+      const dl = t - C.land;
+      const bump = dl >= 0 ? Math.sin(Math.min(1, dl / 420) * Math.PI) * Math.exp(-dl / 420) : 0;
+      deck.style.transform = `translateY(${(5 * bump).toFixed(2)}px) scale(${(1 + 0.06 * bump).toFixed(4)})`;
+      glow.style.opacity = dl >= 0 && dl < 900 ? (0.9 * (1 - dl / 900)).toFixed(3) : '0';
+      drawSparks(sparks, dl, 70);
+      const n = String(dl >= 60 ? DECK_BEFORE + 1 : DECK_BEFORE);
+      if (shown.count !== n) { shown.count = n; count.textContent = n; }
+      deckTop.classList.toggle('is-bumped', dl >= 60 && dl < 800);
+
+      // Practice on the ribbon counts this page's cards.
+      const pl = t >= C.land + 120 ? 'Practice (3)' : 'Practice (2)';
+      if (shown.practice !== pl) { shown.practice = pl; practiceLabel.textContent = pl; }
+      practice.classList.toggle('is-bumped', t >= C.land + 120 && t < C.land + 900);
+
+      // The message after the save, then the pill's tooltip under the pointer.
+      const tv = M.easeOut(M.span(t, C.toast, C.toast + 260)) * (1 - M.span(t, C.toastOff, C.toastOff + 220));
+      toast.style.opacity = tv.toFixed(3);
+      toast.style.transform = `translateY(${(10 * (1 - tv)).toFixed(2)}px)`;
+      const pp = stagePos(pill, app);
+      const pillAt = { x: pp.x + pp.w / 2 - 3, y: pp.y + pp.h / 2 };
+      const tipOn = M.span(t, C.hover + 350, C.hover + 550) * (1 - M.span(t, C.end - 950, C.end - 800));
+      tip.style.opacity = tipOn.toFixed(3);
+      tip.style.left = `${pillAt.x.toFixed(1)}px`;
+      tip.style.top = `${(pp.y + pp.h + 16).toFixed(1)}px`;
+
+      drawCursor(cursorEl, cursorAt(t, g, pillAt), t, [], M.clamp01((t - C.toast) / 300) * (1 - M.span(t, C.end - 450, C.end)));
+    }
+
+    function reset() {
+      if (geo && !geo.ready) geo = null;
+      Object.keys(shown).forEach((k) => { shown[k] = null; });
+    }
+
+    return { duration: C.end, poster: C.toast + 600, frame, reset }; // the card in its deck, the pill reading In deck
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/coursework.js */
+// Docs demos for the "coursework" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
+//
+// "vault-search": a course is kept offline from its header button (moodle/offlineButton.js), its files download two
+// at a time and file into the course's folders, then Search Course Files… opens Spotlight in files: mode and the
+// matching files light up with the words highlighted (the vault hits of spotlight/view.js).
+(function attachHelpShowcase_coursework(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  // ---------------------------------------------------------------- shared bits
+  const CURSOR = '<div class="pk-sd-cwk-cursor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg><span class="pk-sd-cwk-ring"></span></div>';
+  const SPARKS = (n) => `<div class="pk-sd-cwk-sparks">${'<i></i>'.repeat(n)}</div>`;
+  const DOWN_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>';
+  const FOLDER_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.5a1.5 1.5 0 011.5-1.5h4l2 2.5h8a1.5 1.5 0 011.5 1.5v8.5a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/></svg>';
+  const CHECK_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  /** Where `el` sits on the stage (design px), by its offset chain, so the stage's scale never matters. */
+  function stagePos(el, host) {
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== host; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 };
+  }
+
+  /** The pointer: placed at `p`, pressed and ringing just after each click time. Pure in t. */
+  function drawCursor(el, t, p, clicks, opacity) {
+    const pressed = clicks.some((c) => t >= c && t < c + 110);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+    el.style.opacity = opacity.toFixed(3);
+    const ring = el.lastElementChild;
+    const since = clicks.map((c) => t - c).find((d) => d >= 0 && d < 380);
+    if (since === undefined) {
+      ring.style.opacity = '0';
+      return;
+    }
+    const u = since / 380;
+    ring.style.opacity = (0.9 * (1 - u)).toFixed(3);
+    ring.style.transform = `scale(${(0.3 + 1.1 * u).toFixed(3)})`;
+  }
+
+  /** A calm burst of dots around (x, y) that starts at t0. Pure in t. */
+  function drawSparks(box, M, t, t0, x, y, radius = 30) {
+    const u = M.span(t, t0, t0 + 760);
+    const on = u > 0 && u < 1;
+    box.style.display = on ? '' : 'none';
+    if (!on) return;
+    [...box.children].forEach((dot, i, all) => {
+      const a = (Math.PI * 2 * i) / all.length + 0.4;
+      const r = 6 + radius * M.easeOut(u);
+      dot.style.transform = `translate(${(x + Math.cos(a) * r).toFixed(1)}px, ${(y + Math.sin(a) * r).toFixed(1)}px) scale(${(1 - 0.6 * u).toFixed(3)})`;
+      dot.style.opacity = Math.sin(Math.PI * u).toFixed(3);
+    });
+  }
+
+  const typedAt = (text, t, t0, perChar) => (t < t0 ? '' : text.slice(0, Math.min(text.length, Math.floor((t - t0) / perChar) + 1)));
+
+  // ================================================================ vault-search
+  Show.define('vault-search', (host, ctx) => {
+    const { motion: M } = ctx;
+    const esc = ctx.esc || ((s) => String(s));
+    const Platform = pkRoot.PolyKitPlatform;
+    const fm = Platform && Platform.fileManagerName ? Platform.fileManagerName(ctx.platform) : 'Folder';
+    const Icons = pkRoot.PolyKitHelpIcons;
+
+    const T = {
+      keep: 1050, dl0: 1350, synced: 5650, toastOff: 7300, menuGo: 5750, menuClick: 6350, menuOpen: 6420,
+      pick: 7120, spotIn: 7260, type0: 7750, results: 8700, active: 9600, badge: 9950, end: 11300,
+    };
+    const QUERY = 'subnet mask';
+    const CHAR_MS = 68;
+    const SECTIONS = [
+      { name: 'Week 1 · Introduction', files: [['PDF', 'Course Outline.pdf'], ['PPTX', 'Lecture 1 OSI Model.pptx']] },
+      { name: 'Week 2 · IP Addressing', files: [['PPTX', 'Lecture 2 IPv4.pptx'], ['PDF', 'Lab 2 Packet Tracer.pdf'], ['DOCX', 'IPv4 Quick Reference.docx']] },
+      { name: 'Week 3 · Subnetting', files: [['PPTX', 'Lecture 3 Subnetting.pptx'], ['PDF', 'Lab 3 Worksheet.pdf'], ['XLSX', 'Subnet Calculator.xlsx']] },
+    ];
+    // Two downloads at a time, each pair a little apart, like DownloadManager's polite queue.
+    const FILES = SECTIONS.flatMap((s, si) => s.files.map(([ext, name], fi) => ({ ext, name, si, fi })));
+    FILES.forEach((f, i) => {
+      f.start = T.dl0 + Math.floor(i / 2) * 980 + (i % 2) * 280;
+      f.done = f.start + 620 + ((i * 137) % 180);
+      f.land = f.done + 520;
+    });
+    const HITS = [
+      ['PPTX', 'Lecture 3 Subnetting.pptx', 'IT6012 · Slide 14', 'A [subnet] [mask] of 255.255.255.192 splits one /24 network into four [subnet]s of 62 hosts each.', 'Week 3 · Subnetting · 6 matches'],
+      ['XLSX', 'Subnet Calculator.xlsx', 'IT6012 · Sheet 1', 'Prefix /27 · [subnet] [mask] 255.255.255.224 · 30 usable hosts per [subnet]', 'Week 3 · Subnetting · 3 matches'],
+      ['PDF', 'Lab 3 Worksheet.pdf', 'IT6012 · Page 2', 'Task 2: write the [subnet] [mask] for each department LAN in the table below.', 'Week 3 · Subnetting · 2 matches'],
+    ];
+    const marked = (s) => esc(s).replace(/\[([^\]]+)\]/g, '<mark class="spotlight-mark">$1</mark>');
+
+    host.classList.add('pk-sd-cwk', 'pk-sd-vs');
+    host.innerHTML = `
+      <div class="pk-sd-cwk-win">
+        <div class="pk-sd-cwk-bar"><i></i><i></i><i></i><span>Moodle Hub</span></div>
+        <div class="pk-sd-vs-body">
+          <div class="course-ws-header pk-sd-vs-head">
+            <div class="pk-sd-vs-name"><div class="mono">IT6012</div><b>Network Fundamentals</b></div>
+            <div class="pk-sd-vs-actions">
+              <span class="btn btn-sm course-offline-btn btn-primary" data-vs="keep"></span>
+              <span class="btn btn-sm">Course Notebook</span>
+              <span class="btn btn-sm">☆ Star</span>
+            </div>
+          </div>
+          <div class="course-ws-tabs pk-sd-vs-tabs"><span class="btn btn-sm btn-primary">Content &amp; Files</span><span class="btn btn-sm">Forums</span><span class="btn btn-sm">Participants</span></div>
+          <div class="pk-sd-vs-cols">
+            <div class="pk-sd-vs-files">
+              ${SECTIONS.map((s) => `<div class="pk-sd-vs-sec"><div class="pk-sd-vs-sec-name">${esc(s.name)}</div>${s.files.map(([ext, name]) => `
+                <div class="pk-sd-vs-file"><span class="spotlight-hit-ext">${esc(ext)}</span><span class="pk-sd-vs-fname">${esc(name)}</span><span class="pk-sd-vs-prog"><i></i></span><span class="pk-sd-vs-ok">${CHECK_ICON}</span></div>`).join('')}</div>`).join('')}
+            </div>
+            <div class="pk-sd-vs-vault">
+              <div class="pk-sd-vs-vhead">${Icons ? Icons.svg('vault', 16) : ''}<b>Offline Vault</b></div>
+              <div class="pk-sd-vs-status mono"></div>
+              <div class="pk-sd-vs-bar"><i></i></div>
+              <div class="pk-sd-vs-root">${FOLDER_ICON}<span>IT6012</span></div>
+              ${SECTIONS.map((s) => `<div class="pk-sd-vs-folder">
+                <div class="pk-sd-vs-fhead">${FOLDER_ICON}<span>${esc(s.name)}</span><b class="mono">0</b></div>
+                <div class="pk-sd-vs-chips">${s.files.map(([ext]) => `<span class="pk-sd-vs-chip">${esc(ext)}</span>`).join('')}</div>
+              </div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="pk-sd-vs-toast">Offline vault synced (8 new) — 8 total files</div>
+      </div>
+      <div class="pk-menu pk-sd-vs-menu">
+        <span class="pk-menu-item">Sync Now</span>
+        <span class="pk-menu-item" data-vs="search">Search Course Files…</span>
+        <span class="pk-menu-item">Open in ${esc(fm)}</span>
+        <span class="pk-menu-divider"></span>
+        <span class="pk-menu-item is-danger">Remove Offline Files</span>
+      </div>
+      <div class="pk-sd-vs-fly">${FILES.map((f) => `<span class="pk-sd-vs-flyer"><b>${esc(f.ext)}</b>${esc(f.name)}</span>`).join('')}</div>
+      <div class="pk-sd-vs-scrim"></div>
+      <div class="spotlight-modal pk-sd-vs-spot">
+        <div class="spotlight-input-row">
+          <svg class="spotlight-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <div class="pk-sd-vs-q"><span class="pk-sd-vs-pre">in:IT6012 files:</span>&nbsp;<span class="pk-sd-vs-typed"></span><i class="pk-sd-vs-caret"></i></div>
+          <span class="pill pill-submitted pk-sd-vs-badge">${CHECK_ICON}Available offline</span>
+        </div>
+        <div class="spotlight-results pk-sd-vs-results">
+          ${HITS.map(([ext, file, loc, snip, meta]) => `
+            <div class="master-item spotlight-item is-vault-hit">
+              <div class="spotlight-hit-head"><span class="spotlight-hit-ext">${esc(ext)}</span><span class="spotlight-hit-file">${esc(file)}</span><span class="spotlight-hit-loc">${esc(loc)}</span></div>
+              <div class="spotlight-hit-snippet">${marked(snip)}</div>
+              <div class="spotlight-hit-meta">${esc(meta)}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+      ${SPARKS(7)}${SPARKS(8)}
+      ${CURSOR}`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const $$ = (sel) => [...host.querySelectorAll(sel)];
+    const keep = $('[data-vs="keep"]');
+    const rows = $$('.pk-sd-vs-file');
+    const bars = rows.map((r) => r.querySelector('.pk-sd-vs-prog > i'));
+    const flyers = $$('.pk-sd-vs-flyer');
+    const folders = $$('.pk-sd-vs-folder');
+    const counts = folders.map((f) => f.querySelector('.pk-sd-vs-fhead b'));
+    const chips = folders.map((f) => [...f.querySelectorAll('.pk-sd-vs-chip')]);
+    const status = $('.pk-sd-vs-status');
+    const barFill = $('.pk-sd-vs-bar > i');
+    const menu = $('.pk-sd-vs-menu');
+    const searchItem = $('[data-vs="search"]');
+    const toastEl = $('.pk-sd-vs-toast');
+    const scrim = $('.pk-sd-vs-scrim');
+    const spot = $('.pk-sd-vs-spot');
+    const typedEl = $('.pk-sd-vs-typed');
+    const caret = $('.pk-sd-vs-caret');
+    const badge = $('.pk-sd-vs-badge');
+    const hits = $$('.pk-sd-vs-results .spotlight-item');
+    const marks = hits.map((h) => [...h.querySelectorAll('.spotlight-mark')]);
+    const [sparkKeep, sparkBadge] = $$('.pk-sd-cwk-sparks');
+    const cursorEl = $('.pk-sd-cwk-cursor');
+
+    let geo = null;
+    function measure() {
+      if (geo && geo.keep.w) return geo;
+      const k = stagePos(keep, host);
+      menu.style.left = `${k.x}px`;
+      menu.style.top = `${k.y + k.h + 6}px`;
+      const item = stagePos(searchItem, host);
+      geo = {
+        keep: k,
+        rows: rows.map((r) => stagePos(r, host)),
+        folders: folders.map((f) => stagePos(f.querySelector('.pk-sd-vs-fhead'), host)),
+        badge: stagePos(badge, host),
+        item: { x: item.x + 46, y: item.cy + 2 },
+      };
+      return geo;
+    }
+
+    const shown = { keep: '', status: '', typed: null, menu: null, counts: [] };
+    function setKeep(state) {
+      if (shown.keep === state) return;
+      shown.keep = state;
+      keep.classList.toggle('btn-primary', state !== 'synced');
+      keep.classList.toggle('is-synced', state === 'synced');
+      keep.classList.toggle('is-busy', state === 'syncing');
+      keep.innerHTML = state === 'off' ? `${DOWN_ICON}<span>Keep Offline</span>` : state === 'syncing' ? 'Syncing…' : '<span>✓ Kept Offline ▾</span>';
+      geo = null; // the button changed size
+    }
+
+    function cursorAt(t, g) {
+      const start = { x: 600, y: 360 };
+      const keepP = { x: g.keep.cx + 6, y: g.keep.cy + 4 };
+      const rest = { x: 655, y: 392 };
+      if (t < T.keep + 200) return M.mixP(start, keepP, M.easeInOut(M.span(t, 150, T.keep - 60)));
+      if (t < T.menuGo) return M.mixP(keepP, rest, M.easeInOut(M.span(t, T.keep + 250, T.keep + 1300)));
+      if (t < T.menuClick + 120) return M.mixP(rest, keepP, M.easeInOut(M.span(t, T.menuGo, T.menuClick - 60)));
+      if (t < T.pick + 120) return M.mixP(keepP, g.item, M.easeInOut(M.span(t, T.menuOpen + 120, T.pick - 60)));
+      return M.mixP(g.item, { x: g.item.x + 40, y: g.item.y + 90 }, M.easeOut(M.span(t, T.pick + 150, T.pick + 900)));
+    }
+
+    function frame(t) {
+      // The header button: Keep Offline, then Syncing…, then ✓ Kept Offline ▾ (marked open while its menu shows)
+      setKeep(t < T.keep ? 'off' : t < T.synced ? 'syncing' : 'synced');
+      const g = measure();
+      const menuOpen = t >= T.menuOpen && t < T.pick + 60;
+      keep.setAttribute('aria-expanded', String(menuOpen));
+      const pop = M.spring(t - T.synced, { stiffness: 260, damping: 12 });
+      keep.style.transform = t >= T.synced && t < T.synced + 1200 ? `scale(${(0.9 + 0.1 * pop).toFixed(4)})` : '';
+      keep.classList.toggle('is-glow', t >= T.synced && t < T.synced + 900);
+      drawSparks(sparkKeep, M, t, T.synced, g.keep.cx, g.keep.cy, 40);
+
+      // Each file: a bar while it downloads, a tick when done, and a copy that flies into its folder.
+      const perFolder = SECTIONS.map(() => 0);
+      FILES.forEach((f, i) => {
+        const row = rows[i];
+        row.classList.toggle('is-loading', t >= f.start && t < f.done);
+        row.classList.toggle('is-done', t >= f.done);
+        bars[i].style.width = `${(M.span(t, f.start, f.done) * 100).toFixed(1)}%`;
+        const fly = flyers[i];
+        const u = M.span(t, f.done, f.land);
+        if (u <= 0 || u >= 1) fly.style.opacity = '0';
+        else {
+          const a = { x: g.rows[i].x + 22, y: g.rows[i].cy };
+          const b = { x: g.folders[f.si].x + 10, y: g.folders[f.si].cy };
+          const c = { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 46 };
+          const q = M.quad(a, c, b, M.easeInOut(u));
+          fly.style.opacity = Math.min(1, u * 10, (1 - u) * 8).toFixed(3);
+          fly.style.transform = `translate(${q.x.toFixed(1)}px, ${q.y.toFixed(1)}px) translateY(-50%) scale(${(1 - 0.45 * u).toFixed(3)})`;
+        }
+        const chip = chips[f.si][f.fi];
+        const k = t >= f.land ? Math.max(0, M.spring(t - f.land, { stiffness: 280, damping: 13 })) : 0;
+        chip.style.opacity = t >= f.land ? '1' : '0';
+        chip.style.transform = `scale(${k.toFixed(4)})`;
+        if (t >= f.land) perFolder[f.si] += 1;
+      });
+      const landed = perFolder.reduce((a, b) => a + b, 0);
+      folders.forEach((el, si) => {
+        el.classList.toggle('is-bump', FILES.some((f) => f.si === si && t >= f.land && t < f.land + 420));
+        el.classList.toggle('has-files', perFolder[si] > 0);
+        if (shown.counts[si] !== perFolder[si]) { shown.counts[si] = perFolder[si]; counts[si].textContent = String(perFolder[si]); }
+      });
+
+      // The vault's own line, worded as the button's hover card words it
+      const s = t < T.keep ? 'Not saved on this computer yet'
+        : t < T.synced ? `Downloading 2 at a time · ${landed} of ${FILES.length}`
+          : `${FILES.length} files · 14.6 MB saved`;
+      if (shown.status !== s) { shown.status = s; status.textContent = s; }
+      status.classList.toggle('is-done', t >= T.synced);
+      barFill.style.width = `${((landed / FILES.length) * 100).toFixed(1)}%`;
+      barFill.parentElement.classList.toggle('is-done', t >= T.synced);
+
+      // The toast after the sync
+      const toastIn = M.easeOut(M.span(t, T.synced + 80, T.synced + 380)) * (1 - M.span(t, T.toastOff - 250, T.toastOff));
+      toastEl.style.opacity = toastIn.toFixed(3);
+      toastEl.style.transform = `translateY(${(10 * (1 - toastIn)).toFixed(1)}px)`;
+
+      // The Offline files menu
+      if (shown.menu !== menuOpen) { shown.menu = menuOpen; menu.classList.toggle('is-on', menuOpen); }
+      searchItem.classList.toggle('is-hot', t >= T.pick - 380 && t < T.pick + 60);
+
+      // Spotlight, opened in files: mode for this course, and the words typed
+      const sIn = M.easeOut(M.span(t, T.spotIn, T.spotIn + 220));
+      scrim.style.opacity = sIn.toFixed(3);
+      spot.style.opacity = sIn.toFixed(3);
+      spot.style.transform = `translateX(-50%) scale(${(0.97 + 0.03 * sIn).toFixed(4)})`;
+      spot.style.visibility = t >= T.spotIn ? '' : 'hidden';
+      const text = typedAt(QUERY, t, T.type0, CHAR_MS);
+      if (shown.typed !== text) { shown.typed = text; typedEl.textContent = text; }
+      const typing = t >= T.type0 && t < T.type0 + QUERY.length * CHAR_MS + 120;
+      caret.style.opacity = typing || Math.floor(t / 530) % 2 === 0 ? '1' : '0';
+
+      // Results arrive, their words light up, the first is chosen, and all of it is on this computer.
+      hits.forEach((h, i) => {
+        const at = T.results + i * 170;
+        const u = M.easeOut(M.span(t, at, at + 320));
+        h.style.display = t >= at ? '' : 'none'; // Spotlight grows as results arrive
+        h.style.opacity = u.toFixed(3);
+        h.style.transform = `translateY(${(10 * (1 - u)).toFixed(1)}px)`;
+        h.classList.toggle('spotlight-active', t >= T.active && i === 0);
+        marks[i].forEach((m, j) => {
+          const litAt = at + 260 + j * 120;
+          m.classList.toggle('is-lit', t >= litAt);
+          m.classList.toggle('is-glow', t >= litAt && t < litAt + 700);
+        });
+      });
+      const b = t >= T.badge ? M.spring(t - T.badge, { stiffness: 230, damping: 12 }) : 0;
+      badge.style.opacity = M.clamp01(b * 1.5).toFixed(3);
+      badge.style.transform = `scale(${(0.6 + 0.4 * b).toFixed(4)})`;
+      drawSparks(sparkBadge, M, t, T.badge + 60, g.badge.cx, g.badge.cy, 40);
+
+      // The pointer, put away while typing
+      const op = M.clamp01(t / 300) * (1 - M.span(t, T.pick + 450, T.pick + 900));
+      drawCursor(cursorEl, t, cursorAt(t, g), [T.keep, T.menuClick, T.pick], op);
+    }
+
+    function reset() {
+      geo = null;
+      Object.assign(shown, { keep: '', status: '', typed: null, menu: null, counts: [] });
+    }
+
+    return { duration: T.end, poster: T.badge + 900, frame, reset, destroy() {} };
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/power.js */
+// Docs demos for the "power" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
+//   spotlight-plus: Spotlight opens over Today, a one-line +task is typed and the real parser (spotlightParser.js)
+//     fills the preview as you type, drawn by Spotlight's own row renderer (features/spotlight/view.js). Enter adds
+//     it, a toast confirms and the task lands on Today. A second pass runs the is:overdue filter.
+//   mcp-connect: a generic AI app connects to PolyKit's local MCP server, is asked what is due, calls the real
+//     read-only tool (polykit_moodle_courses, action "dashboard") and answers from that data.
+(function attachHelpShowcase_power(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  // ---------------------------------------------------------------- shared bits
+  const CURSOR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg>';
+  const SEARCH_ICON = '<svg class="spotlight-search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+  const SPARKS = 7;
+  const pad = (n) => String(n).padStart(2, '0');
+  const isoDay = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() + offset);
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const escText = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  /** Top-left, size and centre of `el` on the stage (offsets ignore the player's scale). */
+  function boxOf(el, stop) {
+    if (!el || !el.offsetWidth) return null;
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== stop; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 };
+  }
+
+  /** Characters of a text typed by time t (one every `per` ms from `from`). */
+  const typedCount = (t, from, len, per) => (t < from ? 0 : Math.min(len, Math.floor((t - from) / per) + 1));
+
+  /** A small burst of sparks from point `at`, a pure function of the time since `t0`. */
+  function drawSparks(els, t, t0, at, M) {
+    const u = (t - t0) / 760;
+    els.forEach((el, i) => {
+      if (!at || u < 0 || u > 1) { el.style.opacity = '0'; return; }
+      const a = (i / els.length) * Math.PI * 2 + 0.4;
+      const d = 16 + 26 * M.easeOut(u) * (i % 2 ? 1 : 0.7);
+      const s = (1 - u) * (i % 2 ? 1 : 0.7);
+      el.style.opacity = String((1 - u) * 0.95);
+      el.style.transform = `translate(${(at.x + Math.cos(a) * d * 1.6).toFixed(1)}px, ${(at.y + Math.sin(a) * d * 0.7).toFixed(1)}px) scale(${s.toFixed(3)}) rotate(45deg)`;
+    });
+  }
+
+  /** The pointer: placed, pressed and its click ring, all drawn from time alone. */
+  function drawCursor(el, ring, p, t, clicks, opacity) {
+    const pressed = clicks.some((c) => t >= c && t < c + 110);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+    el.style.opacity = String(opacity);
+    const since = clicks.map((c) => t - c).find((d) => d >= 0 && d < 380);
+    if (since == null) ring.style.opacity = '0';
+    else {
+      const u = since / 380;
+      ring.style.opacity = String(0.9 * (1 - u));
+      ring.style.transform = `scale(${(0.3 + 1.1 * u).toFixed(3)})`;
+    }
+  }
+
+  /** Writes a value to the DOM only when it changed since the last frame. */
+  function memo(shown, key, value, apply) {
+    if (shown[key] === value) return;
+    shown[key] = value;
+    apply(value);
+  }
+
+  // ================================================================ spotlight-plus
+  Show.define('spotlight-plus', (host, ctx) => {
+    const { motion: M } = ctx;
+    const esc = ctx.esc || escText;
+    const Parser = pkRoot.PolyKitSpotlight;
+    const View = pkRoot.PolyKitSpotlightView;
+    const Keys = pkRoot.PolyKitShortcutState;
+    const Platform = pkRoot.PolyKitPlatform;
+    // The user's own key for Spotlight, formatted for their OS; none at all when they unbound it.
+    const openKey = Keys
+      ? (Keys.binding('nav.spotlight') ? Keys.label('nav.spotlight') : '')
+      : (Platform ? Platform.formatShortcut('Mod+K', ctx.platform) : '');
+
+    const CMD = '+task IT6012 lab report fri 2pm !high';
+    const FILTER = 'is:overdue';
+    const CHAR = 56;
+    const CHAR2 = 70;
+    const COURSES = [
+      { shortname: 'IT6012', fullname: 'IT6012 Web Development' },
+      { shortname: 'IT6024', fullname: 'IT6024 Cloud Systems' },
+      { shortname: 'IT6030', fullname: 'IT6030 Data Security' },
+    ];
+    const T = {
+      click1: 950, open1: 1000, type1: 1400, enter: 4700, close1: 4880, toast: 4950, row: 5000, toastEnd: 7000,
+      key2: 7300, open2: 7380, type2: 7700, rows: 8500, down: 9500, close2: 10600, end: 11400,
+    };
+    T.typed1 = T.type1 + (CMD.length - 1) * CHAR;
+    const BEAT2 = 6400;
+
+    // ---------------------------------------------------------------- the preview, built as Spotlight builds it
+    function previewItem(text) {
+      const cmd = Parser ? Parser.detectSpotlightCommand(text) : (text.startsWith('+task') ? { kind: 'task', body: text.slice(5) } : null);
+      if (!cmd || cmd.kind !== 'task') return null;
+      const p = Parser
+        ? Parser.parseSpotlightTaskInput(cmd.body, { forceExam: cmd.forceExam, courses: COURSES })
+        : { title: 'Lab report', courseCode: 'IT6012', courseName: 'IT6012 Web Development', dueDate: isoDay(5), dueTime: '14:00', priority: 'high', isExam: false };
+      const hasTitle = Boolean(p.title);
+      const chips = [];
+      const keys = [];
+      if (p.courseCode) { chips.push({ text: p.courseCode, cls: 'pill-accent' }); keys.push('course'); }
+      if (p.dueDate) {
+        chips.push({ text: `Due ${p.dueDate}${p.dueTime ? ` · ${p.dueTime}` : ''}`, cls: 'pill-neutral' });
+        keys.push(p.dueTime ? 'time' : 'due');
+      } else if (p.dueTime) {
+        chips.push({ text: `At ${p.dueTime}`, cls: 'pill-neutral' });
+        keys.push('time');
+      }
+      chips.push({ text: `Priority: ${p.priority.charAt(0).toUpperCase() + p.priority.slice(1)}`, cls: p.priority === 'high' ? 'pill-urgent' : 'pill-neutral' });
+      keys.push(`prio-${p.priority}`);
+      return {
+        parsed: p,
+        keys,
+        item: {
+          kind: 'cmd-preview',
+          badge: p.isExam ? 'EXAM' : 'TASK',
+          badgeClass: p.isExam ? 'pill-urgent' : 'pill-submitted',
+          subBadge: p.examDetectedBy === 'keyword' ? 'Auto-detected Exam' : p.examDetectedBy === 'command' ? 'Forced Exam' : 'Personal Task',
+          enterHint: hasTitle ? 'Enter ↵ to Create' : 'Type task details...',
+          title: hasTitle ? p.title : 'Type task details (title, course, due date/time, priority)',
+          label: p.title || 'New Task',
+          chips,
+          footer: hasTitle
+            ? (p.courseName ? `Matched course: ${p.courseName}` : 'Ready to add to Tasks & Calendar')
+            : 'Examples: "+task IT7001 midterm Friday 2pm !high" or "+ database revision tomorrow"',
+          edit: true,
+        },
+      };
+    }
+    const render = (items, active = 0) => (View && items.length ? View.resultsHtml({ items, activeIdx: active, emptyMessage: '', esc }) : '');
+
+    // Every typed prefix, worked out once: its rows, and when each chip first showed up.
+    const steps = [];
+    const born = {};
+    for (let n = 0; n <= CMD.length; n++) {
+      const pv = previewItem(CMD.slice(0, n));
+      steps.push({ html: pv ? render([pv.item]) : '', keys: pv ? pv.keys : [] });
+      (pv ? pv.keys : []).forEach((k) => { if (born[k] == null) born[k] = T.type1 + (n - 1) * CHAR; });
+    }
+    const final = previewItem(CMD);
+    const task = final ? final.parsed : { title: 'Lab report', courseCode: 'IT6012', dueDate: isoDay(5), dueTime: '14:00' };
+    const dueDay = task.dueDate ? new Intl.DateTimeFormat(undefined, { weekday: 'short' }).format(new Date(`${task.dueDate}T12:00`)) : '';
+    const overdue = [
+      { badge: 'Task', label: 'Read chapter 4 notes', sub: `Task · ${isoDay(-3)}` },
+      { badge: 'Assignment', label: 'IT6030: Packet capture lab', sub: `${isoDay(-1)} 23:59` },
+    ];
+    const overdueHtml = [render(overdue, 0), render(overdue, 1)];
+
+    // ---------------------------------------------------------------- the scene
+    const kicker = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
+    host.classList.add('pk-sdp-spot');
+    host.innerHTML = `
+      <div class="pk-sdp-app">
+        <div class="pk-sdp-side"><img src="${PK_ASSETS}/icon.png" alt="" /><i class="is-on"></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="pk-sdp-top">
+          <b>Today</b>
+          <span class="btn btn-sm toolbar-search-btn pk-sdp-search">${SEARCH_ICON.replace('spotlight-search-icon', 'toolbar-search-icon')}<span class="toolbar-search-label">Search</span>${openKey ? `<span class="kbd">${esc(openKey)}</span>` : ''}</span>
+          <i></i><i></i><i></i>
+        </div>
+        <div class="pk-sdp-main">
+          <div class="pk-sdp-kicker">${esc(kicker)}</div>
+          <div class="pk-sdp-hello">Good evening</div>
+          <div class="pk-sdp-tiles">
+            <div><span>DUE THIS WEEK</span><b class="pk-sdp-due">4</b></div>
+            <div><span>OVERDUE</span><b class="is-red">2</b></div>
+            <div><span>NEXT CLASS</span><b>IT6012</b></div>
+          </div>
+          <div class="pk-sdp-card">
+            <div class="pk-sdp-card-h">Tasks</div>
+            <div class="pk-sdp-list">
+              <div class="pk-sdp-row is-new"><i></i><span>${esc(task.title)}</span><em class="pill pill-accent mono">${esc(task.courseCode || '')}</em><small>${esc(`${dueDay} ${task.dueTime || ''}`.trim())}</small></div>
+              <div class="pk-sdp-row"><i></i><span>Read chapter 4 notes</span><em class="pill pill-neutral mono">IT6024</em><small class="is-red">Overdue</small></div>
+              <div class="pk-sdp-row"><i></i><span>Subnetting practice set</span><em class="pill pill-neutral mono">IT6030</em><small>Tomorrow</small></div>
+              <div class="pk-sdp-row"><i></i><span>Book a group study room</span><em class="pill pill-neutral mono">IT6012</em><small>Thu</small></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="pk-sdp-dim"></div>
+      <div class="pk-sdp-sheet">
+        <div class="spotlight-modal">
+          <div class="spotlight-input-row">
+            ${SEARCH_ICON}
+            <div class="spotlight-input pk-sdp-input"><span class="pk-sdp-typed"></span><i class="pk-sdp-caret"></i><span class="pk-sdp-ph">Search PolyKit, or type +task / +note / +pomo...</span></div>
+            <span class="btn btn-xs spotlight-filter-btn"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg><span>Filter</span></span>
+          </div>
+          <div class="spotlight-results pk-sdp-results"></div>
+        </div>
+      </div>
+      <div class="pk-sdp-keycap"><span class="kbd"></span></div>
+      <div class="pk-sdp-toast"></div>
+      ${'<span class="pk-sdp-spark"></span>'.repeat(SPARKS)}
+      <div class="pk-sdp-cursor">${CURSOR}<span class="pk-sdp-ring"></span></div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const searchBtn = $('.pk-sdp-search');
+    const dim = $('.pk-sdp-dim');
+    const sheet = $('.pk-sdp-sheet');
+    const modal = $('.spotlight-modal');
+    const input = $('.pk-sdp-input');
+    const typed = $('.pk-sdp-typed');
+    const results = $('.pk-sdp-results');
+    const keycap = $('.pk-sdp-keycap');
+    const keyText = keycap.firstElementChild;
+    const toast = $('.pk-sdp-toast');
+    const newRow = $('.pk-sdp-row.is-new');
+    const list = $('.pk-sdp-list');
+    const dueEl = $('.pk-sdp-due');
+    const sparks = [...host.querySelectorAll('.pk-sdp-spark')];
+    const cursorEl = $('.pk-sdp-cursor');
+    const ringEl = $('.pk-sdp-ring');
+    toast.textContent = `Task created: ${task.title}${task.courseCode ? ` (${task.courseCode})` : ''}`;
+
+    const shown = {};
+    let boxes = null;
+    function measure() {
+      if (!boxes) {
+        const s = boxOf(searchBtn, host);
+        const l = boxOf(list, host);
+        boxes = { search: s ? { x: s.x + 22, y: s.cy } : { x: 560, y: 22 }, list: l || { x: 90, y: 250 } };
+      }
+      return boxes;
+    }
+
+    function cursorAt(t) {
+      const { search } = measure();
+      const start = { x: 600, y: 330 };
+      const park = { x: 668, y: 418 };
+      if (t < T.click1) return M.mixP(start, search, M.easeInOut(M.span(t, 120, T.click1 - 60)));
+      if (!openKey && t >= T.key2 - 900) {
+        // No key bound: the pointer opens Spotlight the second time too.
+        if (t < T.key2) return M.mixP(park, search, M.easeInOut(M.span(t, T.key2 - 900, T.key2 - 60)));
+        return M.mixP(search, park, M.easeInOut(M.span(t, T.key2 + 250, T.key2 + 1000)));
+      }
+      return M.mixP(search, park, M.easeInOut(M.span(t, T.click1 + 250, T.click1 + 1000)));
+    }
+
+    function frame(t) {
+      const beat2 = t >= BEAT2;
+      // Spotlight in and out
+      const k = beat2
+        ? Math.min(M.easeOut(M.span(t, T.open2, T.open2 + 180)), 1 - M.span(t, T.close2, T.close2 + 150))
+        : Math.min(M.easeOut(M.span(t, T.open1, T.open1 + 180)), 1 - M.span(t, T.close1, T.close1 + 150));
+      sheet.style.opacity = k.toFixed(3);
+      dim.style.opacity = k.toFixed(3);
+      modal.style.transform = `scale(${(0.97 + 0.03 * k).toFixed(4)})`;
+
+      // What is typed, and what Spotlight shows for it
+      const n = beat2 ? typedCount(t, T.type2, FILTER.length, CHAR2) : typedCount(t, T.type1, CMD.length, CHAR);
+      const text = (beat2 ? FILTER : CMD).slice(0, n);
+      memo(shown, 'text', text, (v) => { typed.textContent = v; input.classList.toggle('has-text', Boolean(v)); });
+      const typing = beat2 ? t >= T.type2 && n < FILTER.length : t >= T.type1 && n < CMD.length;
+      input.classList.toggle('is-blink', !typing && Math.floor(t / 530) % 2 === 1);
+      let html = steps[n].html;
+      if (beat2) html = n === FILTER.length && t >= T.rows ? overdueHtml[t >= T.down ? 1 : 0] : '';
+      memo(shown, 'html', html, (v) => { results.innerHTML = v; results.classList.toggle('has-rows', Boolean(v)); });
+
+      if (!beat2) {
+        // A chip pops in when the parser recognises its part, and the chips are swept once before Enter.
+        const keys = steps[n].keys;
+        results.querySelectorAll('.spotlight-cmd-chips .pill').forEach((chip, i) => {
+          const b = born[keys[i]];
+          const since = b == null ? 9999 : t - b;
+          const s = since < 0 ? 1 : 0.55 + 0.45 * M.spring(since, { stiffness: 260, damping: 13 });
+          chip.style.transform = `scale(${s.toFixed(4)})`;
+          const sweep = T.typed1 + 200 + i * 220;
+          chip.classList.toggle('pk-sdp-lit', (since >= 0 && since < 520) || (t >= sweep && t < sweep + 360));
+        });
+        const card = results.querySelector('.is-cmd-preview');
+        if (card) {
+          card.style.transform = t >= T.enter && t < T.enter + 140 ? 'scale(0.985)' : '';
+          card.classList.toggle('pk-sdp-go', t >= T.enter - 40);
+        }
+      } else {
+        results.querySelectorAll('.spotlight-item').forEach((row, i) => {
+          const u = M.easeOut(M.span(t, T.rows + i * 110, T.rows + i * 110 + 260));
+          row.style.opacity = u.toFixed(3);
+          row.style.transform = `translateY(${((1 - u) * 6).toFixed(2)}px)`;
+        });
+      }
+
+      // A keycap for each key press: Enter to create, then the open-Spotlight key
+      const capAt = beat2 ? T.key2 : T.enter;
+      const capLabel = beat2 ? openKey : 'Enter ↵';
+      const ck = capLabel ? Math.min(M.easeOut(M.span(t, capAt - 120, capAt + 40)), 1 - M.span(t, capAt + 560, capAt + 760)) : 0;
+      memo(shown, 'cap', capLabel, (v) => { keyText.textContent = v; });
+      keycap.style.opacity = ck.toFixed(3);
+      const down = t >= capAt && t < capAt + 130;
+      keycap.style.transform = `translate(-50%, ${((1 - ck) * 10).toFixed(2)}px) scale(${down ? 0.92 : 1})`;
+      keycap.classList.toggle('is-down', down);
+
+      // The toast, and the new task on Today
+      const tk = Math.min(M.easeOut(M.span(t, T.toast, T.toast + 260)), 1 - M.span(t, T.toastEnd, T.toastEnd + 220));
+      toast.style.opacity = tk.toFixed(3);
+      toast.style.transform = `translateY(${((1 - tk) * 10).toFixed(2)}px)`;
+      const rk = t < T.row ? 0 : Math.min(1, M.spring(t - T.row, { stiffness: 190, damping: 17 }));
+      newRow.style.height = `${(34 * rk).toFixed(2)}px`;
+      newRow.style.opacity = M.span(t, T.row + 80, T.row + 320).toFixed(3);
+      newRow.style.setProperty('--glow', (t < T.row ? 0 : 1 - M.span(t, T.row + 500, T.row + 2200)).toFixed(3));
+      memo(shown, 'due', t >= T.row ? '5' : '4', (v) => { dueEl.textContent = v; });
+      dueEl.style.transform = `scale(${(1 + 0.22 * Math.sin(Math.PI * M.span(t, T.row, T.row + 420))).toFixed(3)})`;
+      const lb = measure().list;
+      drawSparks(sparks, t, T.row + 120, { x: lb.x + 150, y: lb.y + 17 }, M);
+
+      // The pointer opens Spotlight, then steps aside for the keyboard
+      const clicks = openKey ? [T.click1] : [T.click1, T.key2];
+      drawCursor(cursorEl, ringEl, cursorAt(t), t, clicks, M.clamp01(t / 300) * (1 - M.span(t, T.end - 500, T.end)));
+    }
+
+    function reset() {
+      Object.keys(shown).forEach((key) => { delete shown[key]; });
+      boxes = null;
+    }
+
+    return { duration: T.end, poster: T.typed1 + 1080, frame, reset }; // the full preview, before Enter
+  });
+
+  // ================================================================ mcp-connect
+  Show.define('mcp-connect', (host, ctx) => {
+    const { motion: M } = ctx;
+    const esc = ctx.esc || escText;
+    const Icons = pkRoot.PolyKitHelpIcons;
+    const icon = (name, size) => (Icons ? Icons.svg(name, size) : '');
+
+    const ASK = 'What is due this week?';
+    const CHAR = 48;
+    const T = {
+      link: 500, linked: 1150, type: 1500, click: 2780, sent: 2830, call: 3250, out: 3350, hit: 3850, back: 4300,
+      done: 4800, answer: 5100, rows: [5900, 6350, 6800], tip: 7300, source: 8300, end: 10000,
+    };
+    const INTRO = 'You have 3 assignments due this week:';
+    const TIP = 'Start with the IT6012 lab report. It is due first.';
+    const DUE = [
+      ['IT6012', 'Lab 4 report', 'Thu 23:59'],
+      ['IT6024', 'Cloud cost worksheet', 'Fri 12:00'],
+      ['IT6030', 'Risk register draft', 'Sun 23:59'],
+    ];
+    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks'];
+
+    // The wire between the two windows (stage px), a cubic curve.
+    const A = { x: 352, y: 50 };
+    const B = { x: 432, y: 118 };
+    const C1 = { x: 398, y: 50 };
+    const C2 = { x: 386, y: 118 };
+    const WIRE = `M ${A.x} ${A.y} C ${C1.x} ${C1.y}, ${C2.x} ${C2.y}, ${B.x} ${B.y}`;
+    const wireAt = (u) => {
+      const v = 1 - u;
+      return {
+        x: v * v * v * A.x + 3 * v * v * u * C1.x + 3 * v * u * u * C2.x + u * u * u * B.x,
+        y: v * v * v * A.y + 3 * v * v * u * C1.y + 3 * v * u * u * C2.y + u * u * u * B.y,
+      };
+    };
+
+    host.classList.add('pk-sdp-mcp');
+    host.innerHTML = `
+      <div class="pk-sdp-bg"></div>
+      <svg class="pk-sdp-wire" viewBox="0 0 720 450" aria-hidden="true">
+        <path class="pk-sdp-wire-base" d="${WIRE}" />
+        <path class="pk-sdp-wire-live" d="${WIRE}" pathLength="100" />
+      </svg>
+      <span class="pk-sdp-wire-tag">MCP</span>
+      <span class="pk-sdp-pulse"></span>
+      <div class="pk-sdp-ai">
+        <div class="pk-sdp-ai-head">
+          <span class="pk-sdp-ai-logo"><i></i><i></i><i></i></span>
+          <b>AI assistant</b>
+          <span class="pk-sdp-conn"><i></i><span>PolyKit</span><em></em></span>
+        </div>
+        <div class="pk-sdp-chat">
+          <div class="pk-sdp-msg">${esc(ASK)}</div>
+          <div class="pk-sdp-call">
+            <div class="pk-sdp-call-h">${icon('tools', 13)}<code>polykit_moodle_courses</code><span class="pk-sdp-call-state"></span></div>
+            <div class="pk-sdp-call-args"><code>{ "action": "dashboard" }</code><span>Read only</span></div>
+          </div>
+          <div class="pk-sdp-answer">
+            <p class="pk-sdp-intro"></p>
+            <ul>${DUE.map(([c, n, d]) => `<li><em class="pill pill-accent mono">${esc(c)}</em><span>${esc(n)}</span><small>${esc(d)}</small></li>`).join('')}</ul>
+            <p class="pk-sdp-tip"></p>
+            <div class="pk-sdp-source">${icon('bridge', 12)}<span>From PolyKit · Moodle dashboard</span></div>
+          </div>
+        </div>
+        <div class="pk-sdp-compose"><span class="pk-sdp-typed"></span><i class="pk-sdp-caret"></i><span class="pk-sdp-ph">Ask anything</span><span class="pk-sdp-send">${icon('arrowRight', 14)}</span></div>
+      </div>
+      <div class="pk-sdp-pk">
+        <div class="pk-sdp-pk-head"><img src="${PK_ASSETS}/icon.png" alt="" /><b>AI Integration &amp; MCP</b></div>
+        <div class="pk-sdp-pk-row"><span>Local Bridge</span><i class="pk-sdp-switch"></i></div>
+        <div class="pk-sdp-pk-row"><span class="pill pill-submitted mono">Running · :7799</span></div>
+        <div class="pk-sdp-pk-row is-stack"><small>Last client request</small><b class="pk-sdp-last"></b></div>
+        <div class="pk-sdp-pk-tools">
+          <small>Inspect Tools</small>
+          ${TOOLS.map((name, i) => `<div class="pk-sdp-tool${i ? '' : ' is-target'}"><code>${esc(name)}</code></div>`).join('')}
+          <div class="pk-sdp-tool is-more"><span>and 5 more</span></div>
+        </div>
+      </div>
+      ${'<span class="pk-sdp-spark"></span>'.repeat(SPARKS)}
+      <div class="pk-sdp-cursor">${CURSOR}<span class="pk-sdp-ring"></span></div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const live = $('.pk-sdp-wire-live');
+    const tag = $('.pk-sdp-wire-tag');
+    const pulse = $('.pk-sdp-pulse');
+    const conn = $('.pk-sdp-conn');
+    const connText = conn.querySelector('em');
+    const me = $('.pk-sdp-msg');
+    const call = $('.pk-sdp-call');
+    const callState = $('.pk-sdp-call-state');
+    const answer = $('.pk-sdp-answer');
+    const intro = $('.pk-sdp-intro');
+    const rows = [...host.querySelectorAll('.pk-sdp-answer li')];
+    const tip = $('.pk-sdp-tip');
+    const source = $('.pk-sdp-source');
+    const compose = $('.pk-sdp-compose');
+    const typed = compose.querySelector('.pk-sdp-typed');
+    const send = $('.pk-sdp-send');
+    const last = $('.pk-sdp-last');
+    const target = $('.pk-sdp-tool.is-target');
+    const sparks = [...host.querySelectorAll('.pk-sdp-spark')];
+    const cursorEl = $('.pk-sdp-cursor');
+    const ringEl = $('.pk-sdp-ring');
+
+    const shown = {};
+    let sendBox = null;
+    const reveal = (el, t, at, dy) => {
+      const u = M.easeOut(M.span(t, at, at + 320));
+      el.style.opacity = u.toFixed(3);
+      el.style.transform = `translateY(${((1 - u) * dy).toFixed(2)}px)`;
+    };
+
+    function cursorAt(t) {
+      if (!sendBox) sendBox = boxOf(send, host) || { cx: 330, cy: 400 };
+      const start = { x: 250, y: 300 };
+      const p = { x: sendBox.cx - 2, y: sendBox.cy - 2 };
+      const park = { x: 230, y: 425 };
+      if (t < T.click) return M.mixP(start, p, M.easeInOut(M.span(t, T.type + 500, T.click - 60)));
+      return M.mixP(p, park, M.easeInOut(M.span(t, T.click + 300, T.click + 1100)));
+    }
+
+    function frame(t) {
+      // The link: the wire draws from the AI app to PolyKit, and the connector turns green
+      live.style.strokeDashoffset = (100 - 100 * M.easeInOut(M.span(t, T.link, T.linked))).toFixed(2);
+      tag.style.opacity = M.span(t, T.linked - 150, T.linked + 150).toFixed(3);
+      const linked = t >= T.linked;
+      memo(shown, 'linked', linked, (v) => {
+        conn.classList.toggle('is-on', v);
+        connText.textContent = v ? '10 tools' : 'Connecting…';
+        last.textContent = v ? 'Just now' : 'Never';
+        last.classList.toggle('is-fresh', v);
+      });
+
+      // The question, typed and sent
+      const n = t >= T.sent ? 0 : typedCount(t, T.type, ASK.length, CHAR);
+      memo(shown, 'typed', ASK.slice(0, n), (v) => { typed.textContent = v; compose.classList.toggle('has-text', Boolean(v)); });
+      compose.classList.toggle('is-blink', (t < T.type || t >= T.sent) && Math.floor(t / 530) % 2 === 1);
+      send.classList.toggle('is-ready', n > 0);
+      const mk = t < T.sent ? 0 : Math.min(1, M.spring(t - T.sent, { stiffness: 220, damping: 16 }));
+      me.style.opacity = M.clamp01(mk * 1.4).toFixed(3);
+      me.style.transform = `translateY(${((1 - mk) * 14).toFixed(2)}px) scale(${(0.94 + 0.06 * mk).toFixed(4)})`;
+
+      // The tool call: out along the wire, the tool lights up in PolyKit, and the data comes back
+      reveal(call, t, T.call, 8);
+      const state = t < T.call ? '' : t < T.done ? 'Running…' : 'Done';
+      memo(shown, 'state', state, (v) => { callState.textContent = v; call.classList.toggle('is-done', v === 'Done'); });
+      call.classList.toggle('is-busy', t >= T.call && t < T.done);
+      let p = null;
+      if (t >= T.out && t < T.hit) p = wireAt(M.easeInOut(M.span(t, T.out, T.hit)));
+      else if (t >= T.back && t < T.done) p = wireAt(1 - M.easeInOut(M.span(t, T.back, T.done)));
+      pulse.style.opacity = p ? '1' : '0';
+      if (p) pulse.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`;
+      pulse.classList.toggle('is-back', t >= T.back);
+      target.style.setProperty('--glow', (t < T.hit ? 0 : 1 - M.span(t, T.done + 200, T.done + 1400)).toFixed(3));
+      last.style.transform = `scale(${(1 + 0.12 * Math.sin(Math.PI * M.span(t, T.hit, T.hit + 360))).toFixed(3)})`;
+
+      // The answer, streamed in from PolyKit's data
+      answer.style.opacity = t >= T.answer ? '1' : '0';
+      memo(shown, 'intro', INTRO.slice(0, typedCount(t, T.answer, INTRO.length, 22)), (v) => { intro.textContent = v; });
+      rows.forEach((row, i) => reveal(row, t, T.rows[i], 6));
+      memo(shown, 'tip', TIP.slice(0, typedCount(t, T.tip, TIP.length, 20)), (v) => { tip.textContent = v; });
+      reveal(source, t, T.source, 4);
+
+      drawSparks(sparks, t, T.linked, B, M);
+      drawCursor(cursorEl, ringEl, cursorAt(t), t, [T.click], M.span(t, T.type + 400, T.type + 700) * (1 - M.span(t, T.end - 500, T.end)));
+    }
+
+    function reset() {
+      Object.keys(shown).forEach((key) => { delete shown[key]; });
+      sendBox = null;
+    }
+
+    return { duration: T.end, poster: 8700, frame, reset };
+  });
+
+  // ================================================================ shortcut-rebind
+  // Settings → Keyboard Shortcuts (features/settings/shortcuts.js, 64-shortcuts.css, drawn with its own classes):
+  // New task is selected, a combination already used by Daily Review is pressed, the conflict is named, and Replace
+  // moves the keys over. Keys are the platform's defaults (shared/shortcuts.js), written the way that OS writes them.
+  const SK = { click: 950, k1: 1750, k2: 2100, k3: 2500, replace: 4500, end: 7400 };
+
+  Show.define('shortcut-rebind', (host, ctx) => {
+    const { motion: M } = ctx;
+    const esc = ctx.esc || escText;
+    const Sc = pkRoot.PolyKitShortcuts;
+    const Platform = pkRoot.PolyKitPlatform;
+    const mac = ctx.platform === 'darwin';
+    const plat = ctx.platform || (mac ? 'darwin' : 'win32');
+    const keyOf = (id, fallback) => {
+      const a = Sc?.getAction(id);
+      return (a && (mac ? a.defaults.mac : a.defaults.win)) || fallback;
+    };
+    const fmt = (part) => (Sc ? Sc.format(part, plat) : part);
+    const caps = (accel) => String(accel).split('+').filter(Boolean).map((p) => `<kbd class="kbd pk-sc-key">${esc(fmt(p))}</kbd>`).join('');
+    const del = Platform?.deleteKeyName ? Platform.deleteKeyName(plat) : 'Backspace';
+    const TASK = keyOf('general.newTask', 'Mod+Shift+N');
+    const REVIEW = keyOf('study.dailyReview', 'Mod+Shift+D');
+    const parts = REVIEW.split('+');
+    const RESET = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+    const row = (key, name, desc, accel, extra = '') => `
+      <li class="pk-sc-row" data-sk="${key}">
+        <div class="pk-sc-text"><div class="pk-sc-name">${name}${extra}</div>${desc ? `<div class="pk-sc-desc">${desc}</div>` : ''}</div>
+        <div class="pk-sc-controls"><span class="btn btn-ghost btn-xs pk-sdk-reset">${RESET}</span><span class="pk-sc-binding">${caps(accel)}</span></div>
+      </li>`;
+    host.classList.add('pk-shortcuts', 'pk-sdk');
+    host.innerHTML = `
+      <div class="pk-sdk-world">
+        <div class="sheet pk-sc-sheet pk-sdk-sheet">
+          <div class="pk-sc-head"><div class="pk-sc-intro">
+            <h2 class="pk-sc-title">Keyboard Shortcuts</h2>
+            <div class="pk-sc-sub">Select a key combination to change it.</div>
+          </div><span class="btn btn-ghost btn-sm">×</span></div>
+          <div class="input pk-sc-filter pk-sdk-filter">Filter shortcuts by name or key…</div>
+          <div class="pk-sdk-list">
+            <div class="pk-sdk-sec">Study Hub and Pomodoro</div>
+            <ul>
+              ${row('review', 'Daily Review', 'Open the Study Hub review queue.', REVIEW)}
+            </ul>
+            <div class="pk-sdk-sec">General</div>
+            <ul>
+              ${row('task', 'New task', '', TASK)}
+              ${row('sync', 'Sync all portals', '', keyOf('general.sync', 'Mod+Shift+S'))}
+            </ul>
+          </div>
+          <div class="pk-sc-foot"><div class="pk-sc-foot-left"><span class="btn btn-sm">Reset All to Defaults</span><span class="btn btn-ghost btn-sm">Pause Global</span></div><span class="btn btn-primary btn-sm">Done</span></div>
+        </div>
+        <div class="pk-sdk-keys">${parts.map((p) => `<kbd class="kbd pk-sdk-cap">${esc(fmt(p))}</kbd>`).join('')}</div>
+        ${'<span class="pk-sdp-spark"></span>'.repeat(SPARKS)}
+        <div class="pk-sdp-cursor">${CURSOR}<span class="pk-sdp-ring"></span></div>
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-sdk-world');
+    const rowTask = $('[data-sk="task"]');
+    const rowReview = $('[data-sk="review"]');
+    const taskBinding = rowTask.querySelector('.pk-sc-binding');
+    const reviewBinding = rowReview.querySelector('.pk-sc-binding');
+    const taskReset = rowTask.querySelector('.pk-sdk-reset');
+    const reviewReset = rowReview.querySelector('.pk-sdk-reset');
+    const note = host.ownerDocument.createElement('div');
+    note.style.display = 'none';
+    rowTask.appendChild(note);
+    const keyCaps = [...host.querySelectorAll('.pk-sdk-cap')];
+    const sparks = [...host.querySelectorAll('.pk-sdp-spark')];
+    const cursorEl = $('.pk-sdp-cursor');
+    const ring = $('.pk-sdp-ring');
+    const shown = {};
+
+    // What the row and its note show at t, as the real recorder renders them.
+    const NOTE_REC = `<span>Esc cancels. ${esc(del)} removes the shortcut.</span><span class="pk-sc-actions"><span class="btn btn-ghost btn-xs">Remove</span><span class="btn btn-ghost btn-xs">Cancel</span></span>`;
+    const NOTE_CONFLICT = '<span>Already used by <strong>Daily Review</strong>.</span><span class="pk-sc-actions"><span class="btn btn-primary btn-xs pk-sdk-replace">Replace</span><span class="btn btn-ghost btn-xs">Cancel</span></span>';
+    function stateAt(t) {
+      if (t < SK.click) return 'idle';
+      if (t < SK.k3) return 'rec';
+      if (t < SK.replace) return 'conflict';
+      return 'done';
+    }
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      spots = {
+        task: boxOf(taskBinding, world) || { cx: 560, cy: 250 },
+        review: boxOf(reviewBinding, world) || { cx: 560, cy: 140 },
+      };
+      return spots;
+    }
+
+    function frame(t) {
+      const st = stateAt(t);
+      const held = t < SK.k1 ? 0 : t < SK.k2 ? 1 : t < SK.k3 ? 2 : 3;
+      memo(shown, 'state', st, () => {
+        rowTask.classList.toggle('is-editing', st === 'rec' || st === 'conflict');
+        note.className = st === 'conflict' ? 'pk-sc-note is-conflict' : 'pk-sc-note';
+        note.innerHTML = st === 'rec' ? NOTE_REC : st === 'conflict' ? NOTE_CONFLICT : '';
+        note.style.display = st === 'rec' || st === 'conflict' ? '' : 'none';
+        reviewBinding.innerHTML = st === 'done' ? '<span class="pk-sc-unset">Not set</span>' : caps(REVIEW);
+        spots = null;
+      });
+      memo(shown, 'held', `${st}:${held}`, () => {
+        taskBinding.classList.toggle('is-recording', st === 'rec');
+        taskBinding.innerHTML = st === 'idle' ? caps(TASK)
+          : st === 'rec' ? (held ? caps(parts.slice(0, held).join('+')) : '<span class="pk-sc-prompt">Press keys…</span>')
+            : caps(REVIEW);
+      });
+      const L = layout();
+      const replaceBtn = note.querySelector('.pk-sdk-replace');
+      const replaceAt = replaceBtn ? boxOf(replaceBtn, world) : null;
+      if (replaceAt) spots.replace = replaceAt;
+      const rp = spots.replace || { cx: 470, cy: 300 };
+
+      // The row that owns the keys pulses while the conflict is shown.
+      const pulse = st === 'conflict' ? 0.5 + 0.5 * Math.sin((t - SK.k3) / 230) : 0;
+      rowReview.style.setProperty('--pulse', pulse.toFixed(3));
+      rowReview.classList.toggle('is-owner', st === 'conflict');
+      note.querySelector('.pk-sdk-replace')?.classList.toggle('is-hot', t >= SK.replace - 350);
+      taskBinding.style.setProperty('--glow', (M.span(t, SK.replace + 60, SK.replace + 200) * (1 - M.span(t, SK.replace + 700, SK.replace + 1500))).toFixed(3));
+      taskReset.style.opacity = st === 'done' ? M.span(t, SK.replace + 100, SK.replace + 400).toFixed(3) : '0';
+      reviewReset.style.opacity = taskReset.style.opacity;
+      drawSparks(sparks, t, SK.replace + 80, st === 'done' ? { x: L.task.cx, y: L.task.cy } : null, M);
+
+      // The keys being pressed, shown big at the bottom while they are held.
+      keyCaps.forEach((el, i) => {
+        const at = [SK.k1, SK.k2, SK.k3][i] ?? SK.k3;
+        const k = t < at ? 0 : M.clamp01(M.spring(t - at, { stiffness: 320, damping: 16 }));
+        const out = M.span(t, SK.k3 + 700, SK.k3 + 1000);
+        el.style.opacity = (k * (1 - out)).toFixed(3);
+        el.style.transform = `translateY(${((1 - k) * 10 + (t >= at && t < at + 140 ? 2 : 0)).toFixed(1)}px)`;
+      });
+
+      // The pointer: onto New task's keys, away while typing, then onto Replace.
+      let p = M.mixP({ x: 640, y: 420 }, { x: L.task.cx, y: L.task.cy }, M.easeInOut(M.span(t, 120, SK.click - 70)));
+      if (t >= SK.click + 300) p = M.mixP(p, { x: L.task.cx - 210, y: L.task.cy + 100 }, M.easeInOut(M.span(t, SK.click + 300, SK.k1)));
+      if (t >= SK.k3 + 500) p = M.mixP(p, { x: rp.cx, y: rp.cy }, M.easeInOut(M.span(t, SK.k3 + 500, SK.replace - 80)));
+      if (t >= SK.replace + 500) p = M.mixP(p, { x: 640, y: 400 }, M.easeInOut(M.span(t, SK.replace + 500, SK.end - 400)));
+      drawCursor(cursorEl, ring, p, t, [SK.click, SK.replace], M.clamp01(t / 300) * (1 - M.span(t, SK.end - 500, SK.end)));
+    }
+
+    function reset() {
+      for (const k of Object.keys(shown)) delete shown[k];
+      spots = null;
+    }
+
+    return { duration: SK.end, poster: SK.k3 + 450, frame, reset }; // the clash named, the keys still held
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/extra.js */
+// More docs demos, for pages whose group file is already full. Built on features/help/showcase/stage.js and drawn
+// from the app's own parts; the window, pointer and sparkle styles come from the day demos (69-help-show-day.css).
+//   kip-unlock: Kip's card on Today (index.html #dash-companion-card, 14-today-companion.css, kip/scene.js). Two
+//     rewards fill his XP bar, he reaches level 5 with a party and a toast, then Customize opens on Wardrobe, where
+//     the Round Study Glasses (kip/data.js KIP_ACCESSORIES) have just unlocked and are put on him.
+//   task-filter: the Tasks page (features/tasks.js renderTasksView, 06-tasks-calendar.css). A task is ticked off and
+//     leaves Active, then the due-date filter narrows the list to what is due today and the counter says so.
+(function attachHelpShowcase_extra(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  // ---------------------------------------------------------------- shared parts
+  const CURSOR = '<div class="pk-sd-cursor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg><span class="pk-sd-ring"></span></div>';
+  const sparks = (n) => Array.from({ length: n }, () => '<span class="pk-sd-spark"></span>').join('');
+
+  /** Where `el` sits on the stage (offsets ignore the player's scale and any transforms). */
+  function stagePos(el, world, fallback) {
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== world; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return el && el.offsetWidth ? { x: x + el.offsetWidth / 2, y: y + el.offsetHeight / 2, w: el.offsetWidth, h: el.offsetHeight } : fallback;
+  }
+
+  /** The pointer: pressed scale and a click ring, both worked out from `t` alone. */
+  function drawCursor(el, M, t, p, clicks, end) {
+    const pressed = clicks.some((c) => t >= c && t < c + 120);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+    el.style.opacity = String(M.clamp01(t / 300) * (1 - M.span(t, end - 500, end)));
+    const ring = el.lastElementChild;
+    const c = clicks.find((at) => t >= at && t < at + 380);
+    if (c === undefined) ring.style.opacity = '0';
+    else {
+      const u = (t - c) / 380;
+      ring.style.opacity = (0.9 * (1 - u)).toFixed(3);
+      ring.style.transform = `scale(${M.lerp(0.3, 1.4, M.easeOut(u)).toFixed(3)})`;
+    }
+  }
+
+  /** A ring of small sparkles that bursts from (x, y) at `at`. */
+  function sparkle(els, M, t, at, x, y, radius) {
+    const d = M.span(t, at, at + 760);
+    const live = t >= at && d < 1;
+    els.forEach((el, i) => {
+      if (!live) { el.style.opacity = '0'; return; }
+      const a = (i / els.length) * Math.PI * 2 + 0.35;
+      const r = radius * M.easeOut(d) * (i % 2 ? 0.78 : 1);
+      el.style.opacity = (1 - d).toFixed(3);
+      el.style.transform = `translate(${(x + Math.cos(a) * r).toFixed(1)}px, ${(y + Math.sin(a) * r).toFixed(1)}px) scale(${(1 - 0.6 * d).toFixed(3)})`;
+    });
+  }
+
+  /** Text that only touches the DOM when it changes. */
+  function textCache() {
+    const shown = new Map();
+    return {
+      set(el, s) { if (shown.get(el) !== s) { shown.set(el, s); el.textContent = s; } },
+      clear() { shown.clear(); },
+    };
+  }
+
+  // ================================================================ kip-unlock
+  // Level 4 runs from 480 to 800 XP and level 5 from 800 to 1,200 (kip/levels.js).
+  const KU = { gain1: 700, gain2: 1800, level: 2350, toast: 2600, custom: 4300, sheet: 4450, equip: 6100, end: 8600 };
+  const KU_GAINS = [[KU.gain1, 'Task done'], [KU.gain2, 'Pomodoro done']];
+  const KU_CONFETTI = 22;
+
+  Show.define('kip-unlock', (host, ctx) => {
+    const { motion: M } = ctx;
+    const Scene = pkRoot.PolyKitKipScene;
+    const Data = pkRoot.PolyKitKipData;
+    const scene = (accessories, idPrefix) => (Scene
+      ? Scene.buildCompanionSceneSvg({
+        mood: 'due_study', vibe: 'study', lampOn: true, level: 5, idPrefix, speakerOn: false, windowScene: 'stars', accessories,
+        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars', arcadeFlair: 'classic' },
+      })
+      : '');
+    const unlockedAt5 = Data ? Data.LEVEL_UNLOCKS.filter((u) => u.level <= 5).length : 5;
+    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 23;
+    const acc = (name, desc, tag) => `<div class="pk-sx-ku-acc${tag ? ' is-locked' : ''}"><div><b>${name}</b><span>${desc}</span></div>${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : '<em class="pk-sx-ku-equip">EQUIP</em>'}</div>`;
+    const chip = (name, tag, on) => `<span class="pk-sx-ku-chip${on ? ' is-on' : ''}${tag ? ' is-locked' : ''}"><i></i>${name}${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : on ? '<em class="pk-sx-ku-lock">ON</em>' : ''}</span>`;
+    host.classList.add('pk-sd', 'pk-sx-ku');
+    host.innerHTML = `
+      <div class="pk-sd-world">
+        <div class="pk-sx-ku-card">
+          <div class="pk-sx-ku-pills"><span class="pk-sx-ku-pill is-accent">Lv. 4 · Caffeine Sage</span><span class="pk-sx-ku-pill">Study Mode</span><span class="pk-sx-ku-pill">Warm Studio</span></div>
+          <div class="pk-sx-ku-scene">${scene({}, 'docs_ku_a_')}</div>
+          <div class="pk-sx-ku-bubble">Twelve cards reviewed already. Nice pace.</div>
+          <div class="pk-sx-ku-xp">
+            <div class="pk-sx-ku-row"><span><b class="pk-sx-ku-total">750 XP total</b><em class="pk-sx-ku-meta">270 / 320 XP</em></span><span class="pk-sx-ku-custom">Customize</span></div>
+            <div class="pk-sx-ku-track"><i class="pk-sx-ku-fill"></i></div>
+          </div>
+          <div class="pk-sx-ku-confetti">${Array.from({ length: KU_CONFETTI }, (_, i) => `<i class="c${i % 4}"></i>`).join('')}</div>
+        </div>
+        ${KU_GAINS.map(([, why]) => `<div class="pk-sx-ku-gain"><b>+25 XP</b>${why}</div>`).join('')}
+        <div class="pk-sx-ku-toast">Kip reached Lv. 5 (Desk Alchemist)!</div>
+        <div class="pk-sx-ku-back"></div>
+        <div class="pk-sx-ku-sheet">
+          <div class="pk-sx-ku-head"><b>Customize Kip</b><span class="pk-sx-ku-x">✕</span></div>
+          <div class="pk-sx-ku-body">
+            <div class="pk-sx-ku-controls">
+              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio &amp; Arcade</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
+              <div class="pk-sx-ku-label">SCREEN COLOUR</div>
+              <div class="pk-sx-ku-chips">${chip('Amber', '', true)}${chip('Mint', '')}${chip('Coral', 'Lv.9')}${chip('Ice', 'Lv.13')}</div>
+              <div class="pk-sx-ku-label">ACCESSORIES</div>
+              ${acc('Round Study Glasses', 'Wireframe study frames perched on Kip.', '')}
+              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.11')}
+              ${acc('Mini Grad Cap', 'Tiny scholar cap worn proudly atop the shell.', 'Unlock Lv.17')}
+            </div>
+            <div class="pk-sx-ku-preview">
+              <div class="pk-sx-ku-label">LIVE STUDIO PREVIEW</div>
+              <div class="pk-sx-ku-stage"><div>${scene({}, 'docs_ku_b_')}</div><div class="pk-sx-ku-worn">${scene({ glasses: true }, 'docs_ku_c_')}</div></div>
+              <div class="pk-sx-ku-says"><b>KIP SAYS</b><span class="pk-sx-ku-said">Level 5! Something new is in the wardrobe.</span></div>
+              <div class="pk-sx-ku-fit"><span class="is-accent">Warm Amber</span><span class="pk-sx-ku-wear">No wearables</span></div>
+            </div>
+          </div>
+          <div class="pk-sx-ku-sparks">${sparks(10)}</div>
+        </div>
+        ${CURSOR}
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-sd-world');
+    const card = $('.pk-sx-ku-card');
+    const levelPill = $('.pk-sx-ku-pill');
+    const total = $('.pk-sx-ku-total');
+    const meta = $('.pk-sx-ku-meta');
+    const fill = $('.pk-sx-ku-fill');
+    const customBtn = $('.pk-sx-ku-custom');
+    const gains = [...host.querySelectorAll('.pk-sx-ku-gain')];
+    const confetti = [...host.querySelectorAll('.pk-sx-ku-confetti i')];
+    const toast = $('.pk-sx-ku-toast');
+    const back = $('.pk-sx-ku-back');
+    const sheet = $('.pk-sx-ku-sheet');
+    const glassesRow = $('.pk-sx-ku-acc');
+    const equip = $('.pk-sx-ku-equip');
+    const worn = $('.pk-sx-ku-worn');
+    const said = $('.pk-sx-ku-said');
+    const wear = $('.pk-sx-ku-wear');
+    const stageEl = $('.pk-sx-ku-stage');
+    const sheetSparks = [...host.querySelectorAll('.pk-sx-ku-sparks .pk-sd-spark')];
+    const cursorEl = $('.pk-sd-cursor');
+    const text = textCache();
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      const s = stagePos(stageEl, sheet, { x: 470, y: 170, w: 250, h: 150 });
+      spots = {
+        custom: stagePos(customBtn, world, { x: 380, y: 384 }),
+        equip: stagePos(equip, world, { x: 330, y: 230 }),
+        preview: { x: s.x, y: s.y },
+      };
+      return spots;
+    }
+
+    function cursorAt(t, L) {
+      const rest = { x: 610, y: 330 };
+      if (t < KU.custom + 150) return M.mixP({ x: 650, y: 420 }, L.custom, M.easeInOut(M.span(t, 3300, KU.custom - 70)));
+      if (t < KU.equip + 150) return M.mixP(L.custom, L.equip, M.easeInOut(M.span(t, KU.sheet + 600, KU.equip - 70)));
+      return M.mixP(L.equip, rest, M.easeInOut(M.span(t, KU.equip + 700, KU.end - 300)));
+    }
+
+    function frame(t) {
+      const L = layout();
+      const up = t >= KU.level;
+
+      // The bar: two rewards fill it, it holds full for a moment, then empties into the new level.
+      const g1 = M.easeOut(M.span(t, KU.gain1 + 150, KU.gain1 + 650));
+      const g2 = M.easeOut(M.span(t, KU.gain2 + 150, KU.gain2 + 550));
+      const inLevel = Math.round(270 + 25 * g1 + 25 * g2);
+      const empty = M.easeInOut(M.span(t, KU.level + 300, KU.level + 700));
+      fill.style.width = `${(up ? (1 - empty) * 100 : (inLevel / 320) * 100).toFixed(2)}%`;
+      text.set(total, `${up ? 800 : 480 + inLevel} XP total`);
+      text.set(meta, up ? '0 / 400 XP' : `${inLevel} / 320 XP`);
+      text.set(levelPill, up ? 'Lv. 5 · Desk Alchemist' : 'Lv. 4 · Caffeine Sage');
+      const pop = up ? M.spring(t - KU.level, { stiffness: 260, damping: 11 }) : 1;
+      levelPill.style.transform = `scale(${(up ? 0.7 + 0.3 * pop : 1).toFixed(3)})`;
+
+      // Each reward rises from the bar as a small chip.
+      gains.forEach((el, i) => {
+        const at = KU_GAINS[i][0];
+        const k = M.span(t, at, at + 1300);
+        const s = M.clamp01(M.spring(t - at, { stiffness: 240, damping: 14 }));
+        el.style.opacity = (t < at ? 0 : Math.min(s, 1 - M.span(t, at + 900, at + 1300))).toFixed(3);
+        el.style.transform = `translateY(${(-44 * M.easeOut(k)).toFixed(1)}px) scale(${(0.8 + 0.2 * s).toFixed(3)})`;
+      });
+
+      // The party: a ring of glow around the card and confetti falling through it.
+      card.style.setProperty('--glow', (M.span(t, KU.level, KU.level + 160) * (1 - M.span(t, KU.level + 900, KU.level + 1900))).toFixed(3));
+      confetti.forEach((el, i) => {
+        const d = t - KU.level - (i % 5) * 45;
+        if (d < 0 || d > 2100) { el.style.opacity = '0'; return; }
+        const seed = (i * 73) % 100 / 100;
+        const vx = (seed - 0.5) * 0.36;
+        const vy = -0.42 - ((i * 37) % 10) / 40;
+        const x = 190 + vx * d;
+        const y = 150 + vy * d + 0.00042 * d * d;
+        el.style.opacity = (1 - M.span(d, 1500, 2100)).toFixed(3);
+        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${((seed * 720 + d * 0.4) % 360).toFixed(0)}deg)`;
+      });
+
+      // The toast, as appApi.toast shows it.
+      const ts = t < KU.toast ? 0 : M.clamp01(M.spring(t - KU.toast, { stiffness: 220, damping: 18 }));
+      const tOut = M.span(t, KU.sheet - 150, KU.sheet + 150);
+      toast.style.opacity = (ts * (1 - tOut)).toFixed(3);
+      toast.style.transform = `translateY(${((1 - ts) * 10).toFixed(1)}px)`;
+
+      // Customize opens on Wardrobe; the glasses have just unlocked.
+      customBtn.classList.toggle('is-hot', t >= KU.custom - 350 && t < KU.custom + 120);
+      const m = t < KU.sheet ? 0 : M.spring(t - KU.sheet, { stiffness: 190, damping: 16 });
+      back.style.opacity = (0.5 * M.span(t, KU.sheet - 60, KU.sheet + 240)).toFixed(3);
+      sheet.style.visibility = t >= KU.sheet ? 'visible' : 'hidden';
+      sheet.style.opacity = M.clamp01(m * 1.6).toFixed(3);
+      sheet.style.transform = `translateY(${((1 - m) * 24).toFixed(1)}px) scale(${(0.92 + 0.08 * m).toFixed(4)})`;
+      const fresh = t >= KU.sheet + 500 && t < KU.equip;
+      glassesRow.style.setProperty('--fresh', fresh ? (0.55 + 0.45 * Math.sin((t - KU.sheet) / 260)).toFixed(3) : '0');
+      equip.classList.toggle('is-hot', t >= KU.equip - 350 && t < KU.equip + 120);
+
+      // Equip: the glasses go on in the preview.
+      const on = t >= KU.equip;
+      glassesRow.classList.toggle('is-active', on);
+      text.set(equip, on ? 'EQUIPPED' : 'EQUIP');
+      equip.classList.toggle('is-on', on);
+      text.set(wear, on ? 'Round Study Glasses' : 'No wearables');
+      text.set(said, on ? 'Round Study Glasses perched on the bezel! Focus sharpens and typos tremble.' : 'Level 5! Something new is in the wardrobe.');
+      worn.style.opacity = M.span(t, KU.equip + 40, KU.equip + 320).toFixed(3);
+      sparkle(sheetSparks, M, t, KU.equip + 60, L.preview.x, L.preview.y - 18, 70);
+
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [KU.custom, KU.equip], KU.end);
+    }
+
+    function reset() {
+      text.clear();
+      spots = null;
+    }
+
+    return { duration: KU.end, poster: KU.equip + 1400, frame, reset }; // the glasses on, the pointer moved off the pill
+  });
+
+  // ================================================================ task-filter
+  const TK = { tick: 1100, gone: 1500, open: 2900, pick: 4000, end: 6400 };
+  const TK_TASKS = [
+    { id: 'brief', title: 'Print Sprint 2 brief', code: 'IT6012', prio: 'High', at: '09:00', today: true },
+    { id: 'quiz', title: 'Lab 5 quiz', code: 'IT6011', moodle: true, at: '23:59', today: true },
+    { id: 'report', title: 'Report draft', code: 'IT7001', day: 3 },
+    { id: 'subnet', title: 'Revise subnetting', code: 'IT6013', at: '18:00', today: true },
+    { id: 'email', title: 'Email the Sprint 2 team' },
+  ];
+  const TK_DUE = ['Any Due Date', 'Overdue', 'Due Today', 'Due Within 7 Days', 'No Due Date'];
+
+  Show.define('task-filter', (host, ctx) => {
+    const { motion: M } = ctx;
+    const pad = (v) => String(v).padStart(2, '0');
+    const iso = (offset) => {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+    const row = (task) => `
+      <div class="pk-sx-tk-slot" data-tk="${task.id}"><div class="task-row pk-sx-tk-row">
+        <div class="pk-sx-tk-main">
+          <span class="task-check pk-sx-tk-check"></span>
+          <div class="pk-sx-tk-body">
+            <div class="task-title">${task.title}</div>
+            <div class="pk-sx-tk-tags">
+              ${task.moodle ? '<span class="pill pill-upcoming">Moodle</span>' : ''}
+              ${task.code ? `<span class="pill pill-neutral mono">${task.code}</span>` : ''}
+              ${task.prio ? '<span class="pill pill-urgent">High</span>' : ''}
+              ${task.today || task.day ? `<span class="mono pk-sx-tk-due">${iso(task.day || 0)}${task.at ? ` · ${task.at}` : ''}</span>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="pk-sx-tk-acts"><span class="btn btn-ghost btn-xs">Edit</span><span class="btn btn-sm">.ics ↗</span><span class="btn btn-ghost btn-xs">✕</span></div>
+      </div></div>`;
+    host.classList.add('pk-sd', 'pk-sx-tk');
+    host.innerHTML = `
+      <div class="pk-sd-world pk-sx-tk-app">
+        <div class="pk-sx-tk-head">
+          <div><div class="pk-sx-tk-kicker">Personal Planner &amp; Deadlines</div><div class="pk-sx-tk-title">Tasks</div></div>
+          <div class="pk-sx-tk-tools">
+            <span class="btn btn-primary btn-sm">+ Add Task</span>
+            <div class="segmented"><button type="button" class="active" tabindex="-1">Active</button><button type="button" tabindex="-1">Completed</button><button type="button" tabindex="-1">All</button></div>
+          </div>
+        </div>
+        <div class="card pk-sx-tk-card">
+          <div class="pk-sx-tk-cardhead"><span>Your Tasks</span><span class="pill pill-neutral mono pk-sx-tk-count">5 active</span></div>
+          <div class="tasks-filter-bar pk-sx-tk-filters">
+            <div class="input pk-sx-tk-search">Search tasks by title, notes, or course...</div>
+            <div class="select pk-sx-tk-select pk-sx-tk-due-sel">Any Due Date</div>
+            <div class="select pk-sx-tk-select">All Priorities</div>
+            <div class="select pk-sx-tk-select">All Sources / Courses</div>
+            <span class="btn btn-ghost btn-sm pk-sx-tk-clear">Clear</span>
+          </div>
+          <div class="pk-sx-tk-list">${TK_TASKS.map(row).join('')}</div>
+        </div>
+        <div class="pk-sx-tk-menu">${TK_DUE.map((d) => `<div>${d}</div>`).join('')}</div>
+        ${CURSOR}
+      </div>`;
+
+    const $ = (sel) => host.querySelector(sel);
+    const world = $('.pk-sd-world');
+    const slots = Object.fromEntries(TK_TASKS.map((x) => [x.id, host.querySelector(`[data-tk="${x.id}"]`)]));
+    const briefRow = slots.brief.firstElementChild;
+    const check = briefRow.querySelector('.pk-sx-tk-check');
+    const count = $('.pk-sx-tk-count');
+    const clear = $('.pk-sx-tk-clear');
+    const dueSel = $('.pk-sx-tk-due-sel');
+    const menu = $('.pk-sx-tk-menu');
+    const options = [...menu.children];
+    const cursorEl = $('.pk-sd-cursor');
+    const text = textCache();
+
+    let spots = null;
+    function layout() {
+      if (spots) return spots;
+      const sel = stagePos(dueSel, world, { x: 300, y: 150, w: 150, h: 28 });
+      spots = {
+        check: stagePos(check, world, { x: 60, y: 210 }),
+        sel,
+        today: { x: sel.x - 10, y: sel.y + sel.h / 2 + 8 + 2.5 * 26 },
+        heights: Object.fromEntries(TK_TASKS.map((x) => [x.id, slots[x.id].firstElementChild.offsetHeight + 8])),
+      };
+      menu.style.left = `${(sel.x - sel.w / 2).toFixed(1)}px`;
+      menu.style.top = `${(sel.y + sel.h / 2 + 4).toFixed(1)}px`;
+      menu.style.width = `${sel.w.toFixed(1)}px`;
+      return spots;
+    }
+
+    function cursorAt(t, L) {
+      if (t < TK.tick + 150) return M.mixP({ x: 620, y: 420 }, L.check, M.easeInOut(M.span(t, 150, TK.tick - 70)));
+      if (t < TK.open + 150) return M.mixP(L.check, L.sel, M.easeInOut(M.span(t, TK.gone + 400, TK.open - 70)));
+      if (t < TK.pick + 150) return M.mixP(L.sel, L.today, M.easeInOut(M.span(t, TK.open + 250, TK.pick - 120)));
+      return M.mixP(L.today, { x: 470, y: 405 }, M.easeInOut(M.span(t, TK.pick + 500, TK.end - 300)));
+    }
+
+    // A row folds away: it fades, then its slot closes so the rows under it slide up.
+    function collapse(id, t, at, L) {
+      const f = M.span(t, at, at + 180);
+      const c = M.easeInOut(M.span(t, at + 120, at + 480));
+      const el = slots[id];
+      el.style.opacity = (1 - f).toFixed(3);
+      el.style.height = `${(L.heights[id] * (1 - c)).toFixed(1)}px`;
+      el.firstElementChild.style.transform = `scale(${(1 - 0.03 * f).toFixed(3)})`;
+    }
+
+    function frame(t) {
+      const L = layout();
+      const done = t >= TK.tick;
+      check.classList.toggle('is-on', done);
+      briefRow.classList.toggle('completed', done);
+      check.style.transform = `scale(${(done ? 0.85 + 0.21 * Math.min(1.1, M.spring(t - TK.tick, { stiffness: 320, damping: 12 })) : 1).toFixed(3)})`;
+      collapse('brief', t, TK.gone, L);
+      const filtered = t >= TK.pick;
+      ['report', 'email'].forEach((id, i) => collapse(id, t, TK.pick + 120 + i * 60, L));
+      ['quiz', 'subnet'].forEach((id) => { slots[id].style.height = `${L.heights[id]}px`; slots[id].style.opacity = '1'; });
+      text.set(count, filtered ? '2 shown · 4 active' : done && t >= TK.gone + 200 ? '4 active' : '5 active');
+      count.classList.toggle('is-bump', (t >= TK.gone + 200 && t < TK.gone + 500) || (t >= TK.pick + 100 && t < TK.pick + 400));
+      const cl = filtered ? M.clamp01(M.spring(t - TK.pick - 80, { stiffness: 260, damping: 16 })) : 0;
+      clear.style.opacity = cl.toFixed(3);
+      clear.style.transform = `scale(${(0.7 + 0.3 * cl).toFixed(3)})`;
+      text.set(dueSel, filtered ? 'Due Today' : 'Any Due Date');
+      dueSel.classList.toggle('is-on', filtered);
+
+      // The due-date menu, as the native list the select opens.
+      // It unrolls from the select, fully opaque so no rows show through it, and rolls back up on the pick.
+      const open = t >= TK.open && t < TK.pick + 200;
+      const mo = open ? M.clamp01(M.spring(t - TK.open, { stiffness: 300, damping: 22 })) : 0;
+      const shown = open ? M.easeOut(M.span(t, TK.open, TK.open + 200)) * (1 - M.easeIn(M.span(t, TK.pick + 60, TK.pick + 200))) : 0;
+      menu.style.opacity = open ? '1' : '0';
+      menu.style.clipPath = shown >= 1 ? 'none' : `inset(0 0 ${((1 - shown) * 100).toFixed(1)}% 0 round 8px)`;
+      menu.style.transform = `translateY(${((1 - mo) * -4).toFixed(1)}px)`;
+      menu.style.visibility = open ? 'visible' : 'hidden';
+      const hover = t < TK.open + 500 ? 0 : Math.min(2, Math.floor(M.span(t, TK.open + 500, TK.pick - 250) * 3));
+      options.forEach((el, i) => el.classList.toggle('is-hot', open && i === hover));
+      dueSel.classList.toggle('is-open', open);
+
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [TK.tick, TK.open, TK.pick], TK.end);
+    }
+
+    function reset() {
+      text.clear();
+      spots = null;
+    }
+
+    return { duration: TK.end, poster: TK.pick + 900, frame, reset };
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/sandbox.js */
+// Try-it sandboxes for the docs: small live copies of a feature that the reader can touch (flip a card, resize a
+// widget, run a short timer). Unlike the demos in showcase/, nothing plays by itself and nothing loops. Each sandbox
+// is built from the app's own look, keeps its state to itself and never changes the reader's real data.
+//
+// A sandbox registers a factory: PolyKitHelpSandbox.define(id, (host, ctx) => ({ destroy() })). `host` is an empty
+// element inside the page; the factory fills it and wires its own events, and destroy() removes timers and listeners.
+//
+// mount() draws a small frame around the sandbox: a "Try it" tag, a hint line and a Reset button. Reset destroys the
+// sandbox and builds it again from scratch, so a sandbox needs no reset code of its own. Besides the page's ctx, a
+// factory gets:
+//   ctx.signal                                 aborted on destroy (pass it to addEventListener)
+//   ctx.timeout(fn, ms), ctx.raf(fn), ctx.clear(id)   timers that end with the sandbox
+//   ctx.hint(text)                             sets the hint line (plain text)
+//   ctx.reducedMotion()                        true when the reader asked for less motion
+//   ctx.key(accel)                             an OS-aware key label ('Shift' reads ⇧ on macOS)
+(function attachPolyKitHelpSandbox(pkRoot) {
+  'use strict';
+  const factories = Object.create(null);
+
+  function define(id, factory) {
+    factories[id] = factory;
+  }
+  const has = (id) => Boolean(factories[id]);
+  const ids = () => Object.keys(factories);
+
+  const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const HAND = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5.5a1.5 1.5 0 013 0V11M12 10.5V4.5a1.5 1.5 0 013 0v6M15 10.5V7a1.5 1.5 0 013 0v7a7 7 0 01-7 7h-.6a6 6 0 01-4.8-2.4L3.3 15.4a1.6 1.6 0 012.4-2.1L9 16V8.5a1.5 1.5 0 013 0"/></svg>';
+  const RESET = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 108-8 8.2 8.2 0 00-6 2.7"/><path d="M4 3.5v4.5h4.5"/></svg>';
+
+  /** The timers and listeners of one sandbox build; end() stops them all. */
+  function lifetime() {
+    const abort = typeof AbortController === 'function' ? new AbortController() : null;
+    const timeouts = new Set();
+    const frames = new Set();
+    return {
+      signal: abort?.signal,
+      timeout(fn, ms) {
+        const id = setTimeout(() => { timeouts.delete(id); fn(); }, ms);
+        timeouts.add(id);
+        return id;
+      },
+      raf(fn) {
+        const id = requestAnimationFrame((t) => { frames.delete(id); fn(t); });
+        frames.add(id);
+        return id;
+      },
+      clear(id) {
+        if (timeouts.delete(id)) clearTimeout(id);
+        if (frames.delete(id)) cancelAnimationFrame(id);
+      },
+      end() {
+        abort?.abort();
+        timeouts.forEach((id) => clearTimeout(id));
+        frames.forEach((id) => cancelAnimationFrame(id));
+        timeouts.clear();
+        frames.clear();
+      },
+    };
+  }
+
+  /** Fills `host` with sandbox `id`. Returns a controller with destroy() and reset(), or null when the id is unknown. */
+  function mount(id, host, ctx = {}) {
+    const factory = factories[id];
+    if (!factory || !host) return null;
+    host.classList.add('pk-try');
+    host.innerHTML = `
+      <div class="pk-try-bar">
+        <span class="pk-try-tag">${HAND}<span>Try it</span></span>
+        <span class="pk-try-hint" aria-live="polite"></span>
+        <button type="button" class="pk-try-reset" title="Start this example again">${RESET}<span>Reset</span></button>
+      </div>
+      <div class="pk-try-body"></div>`;
+    const body = host.querySelector('.pk-try-body');
+    const hintEl = host.querySelector('.pk-try-hint');
+    const resetBtn = host.querySelector('.pk-try-reset');
+    const Platform = pkRoot.PolyKitPlatform;
+    const key = (accel) => (Platform?.formatShortcut ? Platform.formatShortcut(accel, ctx.platform || 'win32') : accel);
+
+    let inst = null;
+    let life = null;
+    function build() {
+      life = lifetime();
+      body.innerHTML = '';
+      hintEl.textContent = '';
+      try {
+        inst = factory(body, {
+          ...ctx,
+          reducedMotion,
+          key,
+          signal: life.signal,
+          timeout: life.timeout,
+          raf: life.raf,
+          clear: life.clear,
+          hint: (text) => { const s = String(text || ''); if (hintEl.textContent !== s) hintEl.textContent = s; },
+        }) || {};
+      } catch (err) {
+        inst = {};
+        body.innerHTML = '';
+        pkRoot.console?.error?.('[help sandbox]', id, err);
+      }
+    }
+    function teardown() {
+      try { inst?.destroy?.(); } catch (_) { /* a sandbox that fails to clean up must not break the page */ }
+      life?.end();
+      inst = null;
+    }
+    function reset() {
+      teardown();
+      build();
+      // A short fade tells the reader that it started over.
+      host.classList.remove('is-fresh');
+      void host.offsetWidth;
+      host.classList.add('is-fresh');
+    }
+    resetBtn.addEventListener('click', reset);
+    build();
+
+    return {
+      reset,
+      destroy() {
+        resetBtn.removeEventListener('click', reset);
+        teardown();
+        host.innerHTML = '';
+        host.classList.remove('pk-try', 'is-fresh');
+      },
+    };
+  }
+
+  pkRoot.PolyKitHelpSandbox = { define, has, ids, mount, reducedMotion };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/sandboxes/basics.js */
+// Try-it sandboxes for the docs. Registered on PolyKitHelpSandbox (features/help/sandbox.js).
+//
+// "flip-card" (Daily Review): a flashcard to flip with a click or Space, rated with the four FSRS buttons (or 1 to 4,
+//   Enter for the suggested Good). Each rating says when the card would come back, and the next of three sample cards
+//   slides in; the queue ends on "All Caught Up". The intervals are fixed, realistic FSRS numbers: the real scheduler
+//   runs in the main process, and a sandbox must never touch the reader's decks.
+// "bento-play" (Today board): a small customize-mode board of three cards and a two-card shelf, laid out by the real
+//   layout model (shared/bentoGrid.js: moveItem, resizeItem, insertItem). Drag a card, drag its corner, pull a card
+//   from the shelf or press Add; the outline shows where it lands and the others make room on release, as on Today.
+//   The keys are the board's own (bento/editMode.js): arrows move, Shift and arrows resize, Delete removes, Escape
+//   undoes.
+// "mini-pomodoro" (Pomodoro): the Today card's dial (62-pomodoro-widget.css) running a 10-second focus round, then a
+//   5-second break with a small celebration. It pauses by itself while the page is hidden.
+//
+// Every sandbox keeps its state in its own closure: no prefs, no IPC, no app state.
+(function attachHelpSandboxes(pkRoot) {
+  'use strict';
+  const Box = pkRoot.PolyKitHelpSandbox;
+  if (!Box) return;
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const sparks = (n) => Array.from({ length: n }, (_, i) => `<i style="--a:${Math.round((360 / n) * i + 12)}deg;--d:${i % 2 ? 30 : 42}px" data-k="${i % 3}"></i>`).join('');
+
+  // ================================================================ flip-card
+  const FC_CARDS = [
+    {
+      deck: 'IT6012 · Networks', status: 'Due Review · 4 rev',
+      prompt: 'Which OSI layer does a switch work at?',
+      answer: 'Layer 2, the data link layer.',
+      expl: 'It forwards frames by MAC address. A multilayer switch can also route at layer 3.',
+      ivl: ['10m', '1d', '4d', '9d'],
+    },
+    {
+      deck: 'IT6015 · Databases', status: 'Due Review · 2 rev',
+      prompt: 'When is a table in third normal form (3NF)?',
+      answer: 'It is in 2NF, and no non-key column depends on another non-key column.',
+      expl: 'Move those columns into their own table, keyed by the column they depend on.',
+      ivl: ['10m', '2d', '6d', '15d'],
+    },
+    {
+      deck: 'IT6013 · Programming', status: 'Due Review · 6 rev',
+      prompt: 'What does final do to a Java variable?',
+      answer: 'It can be assigned only once.',
+      expl: 'A final reference cannot point to another object, but that object can still change.',
+      ivl: ['10m', '3d', '11d', '1.2mo'],
+    },
+  ];
+  // A card you missed comes back in the same sitting, with the short steps of relearning.
+  const FC_RELEARN = ['10m', '1d', '2d', '4d'];
+  const FC_RATINGS = ['Again', 'Hard', 'Good', 'Easy'];
+  const UNITS = { m: ['minute', 60e3], d: ['day', 864e5], mo: ['month', 30 * 864e5] };
+
+  function intervalWords(ivl) {
+    const [, n, u] = /^([\d.]+)(mo|m|d)$/.exec(ivl) || [null, '1', 'd'];
+    const [word, ms] = UNITS[u];
+    const num = Number(n);
+    const when = new Date(Date.now() + num * ms);
+    const day = u === 'm' ? 'later in this session' : when.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+    return { text: `${n} ${word}${num === 1 ? '' : 's'}`, day, soon: u === 'm' };
+  }
+
+  Box.define('flip-card', (host, ctx) => {
+    const calm = ctx.reducedMotion();
+    host.innerHTML = `
+      <div class="pk-tfc">
+        <div class="pk-tfc-top">
+          <span class="pill pill-neutral mono">Daily Review</span>
+          <div class="study-progress-track pk-tfc-track"><div class="study-progress-fill"></div></div>
+          <span class="mono pk-tfc-count"></span>
+        </div>
+        <div class="pk-tfc-stage"></div>
+        <div class="study-fsrs-rating-bar pk-tfc-rates" role="group" aria-label="Rate this card">
+          ${FC_RATINGS.map((r, i) => `<button type="button" class="study-fsrs-rate-btn${i === 2 ? ' is-suggested' : ''}" data-rating="${i + 1}" tabindex="-1"><b>${r} <span class="mono">[${i + 1}]</span></b><span class="mono pk-tfc-ivl"></span></button>`).join('')}
+        </div>
+        <div class="pk-tfc-note" aria-live="polite"></div>
+        <span class="pk-try-sr" aria-live="polite"></span>
+      </div>`;
+    const $ = (s) => host.querySelector(s);
+    const stage = $('.pk-tfc-stage');
+    const rates = $('.pk-tfc-rates');
+    const note = $('.pk-tfc-note');
+    const fill = $('.study-progress-fill');
+    const count = $('.pk-tfc-count');
+
+    const queue = FC_CARDS.map((c) => ({ ...c }));
+    const done = [];
+    let card = null;
+    let el = null;
+    let revealed = false;
+    let busy = false;
+
+    const total = () => done.length + queue.length + (card ? 1 : 0);
+    function progress() {
+      fill.style.width = `${Math.round((done.length / Math.max(1, total())) * 100)}%`;
+      count.textContent = `${Math.min(done.length + 1, total())} / ${total()}`;
+    }
+
+    function cardEl(c) {
+      const div = host.ownerDocument.createElement('div');
+      div.className = 'study-arena-card pk-tfc-card';
+      div.innerHTML = `
+        <div class="pk-tfc-row">
+          <span class="study-type-badge">Flashcard</span>
+          <span class="pill pill-neutral mono">${esc(c.deck)}</span>
+          <span class="pill ${c.relearn ? 'pill-warning' : 'pill-neutral'} mono">${esc(c.relearn ? 'Relearning' : c.status)}</span>
+        </div>
+        <div class="study-prompt-text">${esc(c.prompt)}</div>
+        <div class="pk-tfc-flip" role="button" tabindex="0" aria-label="Show the answer">
+          <div class="pk-tfc-inner">
+            <div class="study-flashcard-box pk-tfc-face is-front">
+              <span class="pk-tfc-tap">Click the card or press <kbd class="kbd">Space</kbd> to show the answer</span>
+            </div>
+            <div class="study-flashcard-box pk-tfc-face is-back" aria-hidden="true">
+              <div class="pk-tfc-ans">${esc(c.answer)}</div>
+              <div class="pk-tfc-expl">${esc(c.expl)}</div>
+            </div>
+          </div>
+        </div>`;
+      return div;
+    }
+
+    function setRates(on) {
+      rates.classList.toggle('is-on', on);
+      const ivl = card?.relearn ? FC_RELEARN : card?.ivl || [];
+      rates.querySelectorAll('.study-fsrs-rate-btn').forEach((b, i) => {
+        b.tabIndex = on ? 0 : -1;
+        b.disabled = !on;
+        b.querySelector('.pk-tfc-ivl').textContent = ivl[i] || '';
+      });
+    }
+
+    function deal(focus) {
+      card = queue.shift();
+      revealed = false;
+      setRates(false);
+      progress();
+      const old = el;
+      el = cardEl(card);
+      if (old && !calm) {
+        old.classList.add('is-leaving');
+        el.classList.add('is-entering');
+        ctx.timeout(() => old.remove(), 420);
+      } else old?.remove();
+      stage.appendChild(el);
+      if (!calm) {
+        void el.offsetWidth;
+        el.classList.remove('is-entering');
+      }
+      const flip = el.querySelector('.pk-tfc-flip');
+      flip.addEventListener('click', reveal, { signal: ctx.signal });
+      if (focus) flip.focus({ preventScroll: true });
+      host.querySelector('.pk-try-sr').textContent = '';
+      ctx.hint('Click the card or press Space');
+    }
+
+    function reveal() {
+      if (revealed || busy || !el) return;
+      revealed = true;
+      el.classList.add('is-flipped');
+      // The card stops being a button once it is turned, so a screen reader reads the answer inside it, and says it now.
+      const flip = el.querySelector('.pk-tfc-flip');
+      flip.setAttribute('role', 'group');
+      flip.setAttribute('aria-label', 'Answer');
+      host.querySelector('.pk-try-sr').textContent = `Answer: ${card.answer} ${card.expl}`;
+      el.querySelector('.is-back').removeAttribute('aria-hidden');
+      el.querySelector('.is-front').setAttribute('aria-hidden', 'true');
+      setRates(true);
+      ctx.hint('Rate it: click a button or press 1 to 4');
+    }
+
+    function rate(n) {
+      if (!revealed || busy) return;
+      busy = true;
+      const btn = rates.querySelector(`[data-rating="${n}"]`);
+      btn.classList.add('is-chosen');
+      const ivl = (card.relearn ? FC_RELEARN : card.ivl)[n - 1];
+      const words = intervalWords(ivl);
+      note.innerHTML = `<span class="pk-tfc-note-tag" data-rating="${n}">${FC_RATINGS[n - 1]}</span> Back in <b>${esc(words.text)}</b>${words.soon ? ', later in this session' : ` (${esc(words.day)})`}.`;
+      note.classList.remove('is-on');
+      void note.offsetWidth;
+      note.classList.add('is-on');
+      if (n === 1) queue.push({ ...card, relearn: true }); // slipped back into this sitting
+      else done.push({ card, ivl, day: words.day });
+      const hadFocus = host.contains(host.ownerDocument.activeElement);
+      ctx.timeout(() => {
+        btn.classList.remove('is-chosen');
+        busy = false;
+        if (queue.length) deal(hadFocus);
+        else finish(hadFocus);
+      }, calm ? 350 : 520);
+    }
+
+    function finish(focus) {
+      card = null;
+      revealed = false;
+      setRates(false);
+      fill.style.width = '100%';
+      count.textContent = `${done.length} / ${done.length}`;
+      const old = el;
+      el = host.ownerDocument.createElement('div');
+      el.className = 'study-arena-card pk-tfc-card pk-tfc-done';
+      el.tabIndex = -1;
+      el.innerHTML = `
+        <div class="pk-try-burst pk-tfc-burst" aria-hidden="true">${sparks(10)}</div>
+        <span class="pill pill-submitted mono">Daily Queue Complete</span>
+        <h3>All Caught Up for Today!</h3>
+        <ul class="pk-tfc-sched">${done.map((d) => `<li><span>${esc(d.card.prompt)}</span><b class="mono">${esc(d.ivl)} · ${esc(d.day)}</b></li>`).join('')}</ul>`;
+      if (old && !calm) {
+        old.classList.add('is-leaving');
+        el.classList.add('is-entering');
+        ctx.timeout(() => old.remove(), 420);
+      } else old?.remove();
+      stage.appendChild(el);
+      if (!calm) {
+        void el.offsetWidth;
+        el.classList.remove('is-entering');
+      }
+      host.querySelector('.pk-tfc').classList.add('is-done');
+      if (focus) el.focus({ preventScroll: true });
+      ctx.hint('Done. Reset deals the cards again');
+    }
+
+    rates.addEventListener('click', (e) => {
+      const b = e.target.closest('.study-fsrs-rate-btn');
+      if (b) rate(Number(b.dataset.rating));
+    }, { signal: ctx.signal });
+
+    host.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const onButton = e.target.closest('button');
+      if ((e.key === ' ' || e.key === 'Enter') && !revealed && card) {
+        e.preventDefault();
+        e.stopPropagation();
+        reveal();
+      } else if (revealed && /^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        e.stopPropagation();
+        rate(Number(e.key));
+      } else if (revealed && e.key === 'Enter' && !onButton) {
+        e.preventDefault();
+        e.stopPropagation();
+        rate(3);
+      } else if (revealed && e.key === ' ' && !onButton) {
+        e.preventDefault(); // keep the page from scrolling
+      }
+    }, { signal: ctx.signal });
+
+    deal(false);
+    return { destroy() {} };
+  });
+
+  // ================================================================ bento-play
+  const BR = { cols: 6, row: 30, gap: 10, minRows: 6, maxH: 6, startPx: 4 };
+  const BR_WIDGETS = {
+    next: { title: 'Up Next', min: { w: 3, h: 2 }, size: { w: 4, h: 2 } },
+    study: { title: 'Study Hub', min: { w: 2, h: 3 }, size: { w: 2, h: 4 } },
+    tasks: { title: 'Quick Tasks', min: { w: 2, h: 2 }, size: { w: 2, h: 3 } },
+    pomodoro: { title: 'Pomodoro', min: { w: 2, h: 3 }, size: { w: 2, h: 3 } },
+    sticky: { title: 'Sticky note', min: { w: 1, h: 2 }, size: { w: 2, h: 2 } },
+  };
+  const BR_START = [
+    { i: 'next', widget: 'next', x: 0, y: 0, w: 4, h: 2 },
+    { i: 'study', widget: 'study', x: 4, y: 0, w: 2, h: 4 },
+    { i: 'tasks', widget: 'tasks', x: 0, y: 2, w: 2, h: 3 },
+  ];
+  // Shelf previews, drawn like the real dock's (bento/dock.js) on its 96 x 52 canvas.
+  const BR_SHAPES = {
+    pomodoro: [[30, 6, 36, 14, 1], [16, 26, 64, 4, 0], [16, 26, 30, 4, 1], [22, 36, 24, 9, 1], [50, 36, 24, 9, 0]],
+    sticky: [[20, 6, 56, 40, 0], [28, 14, 36, 3, 1], [28, 23, 40, 3, 1], [28, 32, 28, 3, 1]],
+    next: [[8, 8, 18, 6, 1], [8, 19, 56, 8, 0], [8, 33, 24, 11, 0], [36, 33, 20, 8, 1]],
+    study: [[8, 8, 22, 14, 1], [37, 8, 22, 14, 0], [66, 8, 22, 14, 0], [8, 28, 80, 7, 0], [8, 39, 60, 7, 0]],
+    tasks: [10, 23, 36].flatMap((y) => [[8, y, 7, 7, 0], [21, y + 1, 58, 5, 0]]).concat([[9, 11, 5, 5, 1]]),
+  };
+  const shelfSvg = (key) => `<svg class="pk-dock-preview" viewBox="0 0 96 52" aria-hidden="true">${(BR_SHAPES[key] || []).map(([x, y, w, h, a]) =>
+    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" class="${a ? 'pk-dock-accent' : 'pk-dock-shape'}"></rect>`).join('')}</svg>`;
+  const BR_BODY = {
+    next: `<div class="pk-tbr-next"><b>IT6012 Networks Lab</b><span class="pk-tbr-sub">10:00 · Room S20</span><span class="pk-tbr-count mono">42:10</span></div>`,
+    study: `${[['IT6012', 82, ''], ['IT6015', 64, ''], ['IT6013', 31, ' is-warn']].map(([c, p, k]) =>
+      `<div class="pk-tbr-bar${k}"><span class="mono">${c}</span><i><s style="width:${p}%"></s></i><span class="mono">${p}%</span></div>`).join('')}`,
+    tasks: `${[['Lab 4 report', 1], ['Read chapter 7', 0], ['Email my advisor', 0]].map(([t, d]) =>
+      `<div class="pk-tbr-task${d ? ' is-done' : ''}"><i></i><span>${t}</span></div>`).join('')}`,
+    pomodoro: `<div class="pk-tbr-dial"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"></circle><circle cx="20" cy="20" r="16" pathLength="100"></circle></svg><span class="mono">25:00</span></div>`,
+    sticky: `<div class="pk-tbr-sticky">Bring a USB stick to the lab</div>`,
+  };
+
+  Box.define('bento-play', (host, ctx) => {
+    const Grid = pkRoot.PolyKitBentoGrid;
+    if (!Grid) return {};
+    const calm = ctx.reducedMotion();
+    const doc = host.ownerDocument;
+    host.innerHTML = `
+      <div class="pk-tbr${calm ? ' is-calm' : ''}">
+        <div class="pk-tbr-board" aria-label="Sample Today board"><div class="pk-tbr-slots" aria-hidden="true"></div></div>
+        <div class="pk-dock pk-tbr-dock">
+          <div class="pk-dock-head"><span class="pk-dock-title">Widgets</span><span class="pk-dock-hint">Drag a card onto the board, or press Add.</span></div>
+          <div class="pk-dock-row pk-tbr-shelf" role="list"></div>
+        </div>
+        <div class="pk-tbr-keys">No mouse? Press Tab to reach a card, then the arrow keys move it and <kbd class="kbd">${esc(ctx.key('Shift'))}</kbd> with an arrow key resizes it.</div>
+      </div>`;
+    const root = host.querySelector('.pk-tbr');
+    const board = host.querySelector('.pk-tbr-board');
+    const slots = host.querySelector('.pk-tbr-slots');
+    const shelf = host.querySelector('.pk-tbr-shelf');
+    const cells = new Map();
+    const shelfCards = new Map();
+    let items = BR_START.map((it) => ({ ...it }));
+    let landing = null;
+    let focusSnapshot = null;
+    ctx.hint('Drag a card, or the corner to resize');
+
+    const minOf = (it) => BR_WIDGETS[it.widget].min;
+    const rowsFor = (list) => Math.max(BR.minRows, ...list.map((it) => it.y + it.h));
+    const place = (node, it) => {
+      node.style.setProperty('--x', it.x);
+      node.style.setProperty('--y', it.y);
+      node.style.setProperty('--w', it.w);
+      node.style.setProperty('--h', it.h);
+    };
+
+    function setRows(n) {
+      board.style.setProperty('--rows', n);
+      while (slots.children.length < n * BR.cols) slots.appendChild(doc.createElement('i'));
+      while (slots.children.length > n * BR.cols) slots.lastChild.remove();
+    }
+
+    function cellFor(it) {
+      const spec = BR_WIDGETS[it.widget];
+      const cell = doc.createElement('div');
+      cell.className = 'pk-tbr-cell pk-tbr-place';
+      cell.dataset.i = it.i;
+      cell.innerHTML = `
+        <div class="card pk-tbr-card">${BR_BODY[it.widget]}</div>
+        <div class="pk-bento-edit" tabindex="0" role="group" aria-label="${esc(spec.title)}. Arrow keys move, Shift and arrow keys resize, Delete removes.">
+          <span class="pk-bento-edit-title">${esc(spec.title)}</span>
+          <span class="pk-bento-edit-actions"><button type="button" class="btn btn-xs pk-bento-remove">Remove</button></span>
+          <span class="pk-bento-resize" title="Drag to resize"></span>
+        </div>`;
+      const overlay = cell.querySelector('.pk-bento-edit');
+      overlay.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        overlay.focus({ preventScroll: true });
+        e.preventDefault();
+        startDrag(e, overlay, cell);
+      }, { signal: ctx.signal });
+      overlay.addEventListener('click', (e) => { if (e.target.closest('.pk-bento-remove')) remove(it.i, e.detail === 0); }, { signal: ctx.signal });
+      overlay.addEventListener('focus', () => { focusSnapshot = { id: it.i, items }; }, { signal: ctx.signal });
+      overlay.addEventListener('keydown', (e) => onKey(e, it.i, overlay), { signal: ctx.signal });
+      return cell;
+    }
+
+    function shelfCardFor(key) {
+      const spec = BR_WIDGETS[key];
+      const card = doc.createElement('div');
+      card.className = 'pk-dock-card pk-tbr-shelfcard';
+      card.setAttribute('role', 'listitem');
+      card.dataset.key = key;
+      card.innerHTML = `${shelfSvg(key)}<div class="pk-dock-name">${esc(spec.title)}</div><div class="pk-dock-actions"><button type="button" class="btn btn-xs" aria-label="Add ${esc(spec.title)}">Add</button></div>`;
+      card.querySelector('button').addEventListener('click', (e) => add(key, null, e.detail === 0), { signal: ctx.signal });
+      card.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0 || e.target.closest('button')) return;
+        e.preventDefault();
+        startShelfDrag(e, card, key);
+      }, { signal: ctx.signal });
+      return card;
+    }
+
+    /** Draws `next` as the board. `from` (id -> client rect) lets a card glide in from where it was dropped. */
+    function sync(next, from = null) {
+      items = next;
+      setRows(rowsFor(items));
+      const present = new Set(items.map((it) => it.i));
+      for (const [id, cell] of cells) {
+        if (present.has(id)) continue;
+        cells.delete(id);
+        if (calm) cell.remove();
+        else {
+          cell.classList.add('is-leaving');
+          ctx.timeout(() => cell.remove(), 240);
+        }
+      }
+      for (const it of items) {
+        let cell = cells.get(it.i);
+        const fresh = !cell;
+        if (fresh) {
+          cell = cellFor(it);
+          cells.set(it.i, cell);
+          cell.classList.add('is-instant');
+          board.appendChild(cell);
+        }
+        const before = from?.[it.i];
+        if (before && !calm) {
+          // Start where the pointer let go, then glide into the slot.
+          cell.classList.add('is-instant');
+          place(cell, it);
+          const now = cell.getBoundingClientRect();
+          cell.style.transform = `translate(${before.left - now.left}px, ${before.top - now.top}px) scale(${fresh ? 0.92 : 1})`;
+          void cell.offsetWidth;
+          cell.classList.remove('is-instant');
+          cell.style.transform = '';
+        } else {
+          place(cell, it);
+          if (fresh) {
+            void cell.offsetWidth;
+            cell.classList.remove('is-instant');
+          }
+        }
+      }
+      // The shelf holds every card that is not on the board.
+      for (const key of Object.keys(BR_WIDGETS)) {
+        const on = present.has(key);
+        const card = shelfCards.get(key);
+        if (on && card) {
+          shelfCards.delete(key);
+          card.remove();
+        } else if (!on && !card) {
+          const fresh = shelfCardFor(key);
+          shelfCards.set(key, fresh);
+          const order = Object.keys(BR_WIDGETS);
+          const after = [...shelf.children].find((c) => order.indexOf(c.dataset.key) > order.indexOf(key));
+          shelf.insertBefore(fresh, after || null);
+        }
+      }
+      root.classList.toggle('is-shelf-empty', shelfCards.size === 0);
+    }
+
+    function showLanding(it) {
+      if (!it) {
+        landing?.remove();
+        landing = null;
+        return;
+      }
+      const fresh = !landing;
+      if (fresh) {
+        landing = doc.createElement('div');
+        landing.className = 'pk-bento-landing pk-tbr-place pk-tbr-landing is-instant';
+        landing.setAttribute('aria-hidden', 'true');
+        landing.innerHTML = '<span class="mono"></span>';
+        board.appendChild(landing);
+      }
+      place(landing, it);
+      landing.firstChild.textContent = `${it.w} × ${it.h}`;
+      setRows(Math.max(rowsFor(items), it.y + it.h));
+      if (fresh) {
+        void landing.offsetWidth;
+        landing.classList.remove('is-instant');
+      }
+    }
+
+    function pointToCell(x, y) {
+      const r = board.getBoundingClientRect();
+      const colW = (r.width - BR.gap * (BR.cols - 1)) / BR.cols;
+      const col = Math.max(0, Math.min(BR.cols - 1, Math.floor((x - r.left + BR.gap / 2) / (colW + BR.gap))));
+      const row = Math.max(0, Math.floor((y - r.top + BR.gap / 2) / (BR.row + BR.gap)));
+      return { col, row };
+    }
+    const overBoard = (x, y) => {
+      const r = board.getBoundingClientRect();
+      return x >= r.left - 8 && x <= r.right + 8 && y >= r.top - 16 && y <= r.bottom + 12;
+    };
+
+    /** Follows one pointer from `down` until release, on `handle` (which holds the capture). */
+    function track(handle, down, { start, move, drop, cancel }) {
+      const pid = down.pointerId;
+      let dragging = false;
+      const stop = new AbortController();
+      const opts = { signal: stop.signal };
+      ctx.signal?.addEventListener('abort', () => stop.abort(), opts);
+      const end = () => stop.abort();
+      handle.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== pid) return;
+        if (!dragging) {
+          if (Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) < BR.startPx) return;
+          dragging = true;
+          start();
+        }
+        move(e.clientX, e.clientY);
+      }, opts);
+      handle.addEventListener('pointerup', (e) => {
+        if (e.pointerId !== pid) return;
+        end();
+        if (dragging) drop(e.clientX, e.clientY);
+        else cancel(false);
+      }, opts);
+      handle.addEventListener('pointercancel', () => { end(); cancel(dragging); }, opts);
+      handle.addEventListener('lostpointercapture', () => { if (!stop.signal.aborted) { end(); cancel(dragging); } }, opts);
+      // Switching windows mid-drag drops nothing: the card goes back.
+      pkRoot.addEventListener('blur', () => { end(); cancel(dragging); }, opts);
+      doc.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        e.preventDefault();
+        e.stopPropagation();
+        end();
+        cancel(dragging);
+      }, { signal: stop.signal, capture: true });
+      try { handle.setPointerCapture(pid); } catch (_) { /* the pointer is gone; pointerup still ends it */ }
+    }
+
+    // Move or resize a card, as on Today: the outline shows where it lands, the rest moves on release.
+    function startDrag(e, overlay, cell) {
+      const id = cell.dataset.i;
+      const start = items;
+      const item = start.find((it) => it.i === id);
+      if (!item) return;
+      const resize = Boolean(e.target.closest('.pk-bento-resize'));
+      const at = pointToCell(e.clientX, e.clientY);
+      const offset = { x: at.col - item.x, y: at.row - item.y };
+      let next = start;
+      let target = '';
+      track(overlay, e, {
+        start: () => {
+          cell.classList.add('is-dragging', resize ? 'is-resizing' : 'is-moving');
+          ctx.hint(resize ? 'Let go to resize. Escape cancels' : 'Let go to drop it. Escape cancels');
+        },
+        move(x, y) {
+          if (!resize) cell.style.transform = `translate(${x - e.clientX}px, ${y - e.clientY}px)`;
+          const to = pointToCell(x, y);
+          const key = `${to.col},${to.row}`;
+          if (key === target) return;
+          target = key;
+          next = resize
+            ? Grid.resizeItem(start, id, { w: to.col - item.x + 1, h: Math.min(BR.maxH, to.row - item.y + 1) }, BR.cols, minOf(item))
+            : Grid.moveItem(start, id, { x: to.col - offset.x, y: Math.max(0, to.row - offset.y) }, BR.cols);
+          showLanding(next.find((it) => it.i === id));
+        },
+        drop() {
+          const rect = cell.getBoundingClientRect();
+          cell.classList.remove('is-dragging', 'is-moving', 'is-resizing');
+          showLanding(null);
+          sync(next, resize ? null : { [id]: rect });
+          ctx.hint('Drag a card, or the corner to resize');
+        },
+        cancel() {
+          const rect = cell.getBoundingClientRect();
+          cell.classList.remove('is-dragging', 'is-moving', 'is-resizing');
+          showLanding(null);
+          sync(start, resize ? null : { [id]: rect }); // glides back
+          ctx.hint('Drag a card, or the corner to resize');
+        },
+      });
+    }
+
+    function landingFor(key, cell) {
+      const size = BR_WIDGETS[key].size;
+      const it = { i: key, widget: key, w: size.w, h: size.h };
+      return Grid.insertItem(items, it, { x: cell.col - Math.floor(it.w / 2), y: cell.row }, BR.cols);
+    }
+
+    // Pull a card from the shelf: a label follows the pointer and the outline shows where it lands.
+    function startShelfDrag(e, card, key) {
+      const ghost = doc.createElement('div');
+      ghost.className = 'pk-tbr-ghost';
+      ghost.textContent = BR_WIDGETS[key].title;
+      let next = null;
+      const origin = root.getBoundingClientRect();
+      const follow = (x, y) => { ghost.style.transform = `translate(${x - origin.left + 12}px, ${y - origin.top + 12}px)`; };
+      const clear = () => {
+        card.classList.remove('is-dragging');
+        showLanding(null);
+      };
+      track(card, e, {
+        start() {
+          card.classList.add('is-dragging');
+          follow(e.clientX, e.clientY);
+          root.appendChild(ghost);
+          ctx.hint('Let go over a free spot. Escape cancels');
+        },
+        move(x, y) {
+          follow(x, y);
+          next = overBoard(x, y) ? landingFor(key, pointToCell(x, y)) : null;
+          showLanding(next?.find((it) => it.i === key) || null);
+        },
+        drop() {
+          const rect = ghost.getBoundingClientRect();
+          ghost.remove();
+          clear();
+          if (next) sync(next, { [key]: rect });
+          ctx.hint('Drag a card, or the corner to resize');
+        },
+        cancel() {
+          ghost.remove();
+          clear();
+          ctx.hint('Drag a card, or the corner to resize');
+        },
+      });
+    }
+
+    /** Add: the first free space, reading left to right and then down (as Today's Add button). */
+    function add(key, at, keyboard) {
+      const size = BR_WIDGETS[key].size;
+      const bottom = items.reduce((m, it) => Math.max(m, it.y + it.h), 0);
+      let spot = { x: 0, y: bottom };
+      search: for (let y = 0; y <= bottom; y += 1) {
+        for (let x = 0; x + size.w <= BR.cols; x += 1) {
+          const cand = { i: key, x, y, w: size.w, h: size.h };
+          if (!items.some((it) => Grid.collides(cand, it))) { spot = { x, y }; break search; }
+        }
+      }
+      const from = shelfCards.get(key)?.getBoundingClientRect();
+      sync(Grid.insertItem(items, { i: key, widget: key, ...size }, at || spot, BR.cols), from ? { [key]: from } : null);
+      if (keyboard) {
+        cells.get(key)?.querySelector('.pk-bento-edit')?.focus({ preventScroll: true });
+        sayWhere(key);
+      }
+    }
+
+    function remove(id, keyboard) {
+      sync(Grid.compact(items.filter((it) => it.i !== id), BR.cols));
+      if (keyboard) {
+        shelfCards.get(id)?.querySelector('button')?.focus({ preventScroll: true });
+        ctx.hint(`${BR_WIDGETS[id].title} is back on the shelf`);
+      }
+    }
+
+    /** Says where a card is after a key moved or resized it (the hint line is a polite live region). */
+    function sayWhere(id) {
+      const it = items.find((x) => x.i === id);
+      if (it) ctx.hint(`${BR_WIDGETS[it.widget].title}: column ${it.x + 1}, row ${it.y + 1}, ${it.w} × ${it.h}`);
+    }
+
+    // The board's own keys (bento/editMode.js).
+    function onKey(e, id, overlay) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (focusSnapshot?.id === id) sync(focusSnapshot.items);
+        overlay.blur();
+        return;
+      }
+      if (e.target !== overlay) return;
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        remove(id, true);
+        return;
+      }
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const item = items.find((it) => it.i === id);
+      if (!item) return;
+      let next;
+      if (e.shiftKey) {
+        next = Grid.resizeItem(items, id, { w: item.w + step[0], h: Math.min(BR.maxH, item.h + step[1]) }, BR.cols, minOf(item));
+      } else if (step[1]) {
+        // Up and down hop past the neighbour, or compaction would undo a one-row step.
+        const column = items.filter((it) => it.i !== id && it.x < item.x + item.w && it.x + it.w > item.x);
+        const target = step[1] < 0
+          ? column.filter((it) => it.y < item.y).sort((a, b) => b.y - a.y)[0]
+          : column.filter((it) => it.y > item.y).sort((a, b) => a.y - b.y)[0];
+        if (!target) return;
+        next = Grid.moveItem(items, id, { y: step[1] < 0 ? target.y : target.y + target.h - item.h + 1 }, BR.cols);
+      } else {
+        next = Grid.moveItem(items, id, { x: item.x + step[0] }, BR.cols);
+      }
+      sync(next);
+      sayWhere(id);
+    }
+
+    sync(Grid.compact(items, BR.cols));
+    return { destroy() { showLanding(null); } };
+  });
+
+  // ================================================================ mini-pomodoro
+  const MP = { focus: 10, rest: 5, rounds: 4 };
+
+  Box.define('mini-pomodoro', (host, ctx) => {
+    const calm = ctx.reducedMotion();
+    const doc = host.ownerDocument;
+    host.innerHTML = `
+      <div class="pk-tmp">
+        <div class="pk-tmp-cell">
+          <div class="card pk-pomo" data-phase="focus" data-run="idle">
+            <div class="pk-pomo-head"><span class="pk-pomo-phase">Focus</span><span class="pk-pomo-cycle" role="img"></span></div>
+            <div class="pk-pomo-dial">
+              <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="pk-pomo-ticks" cx="60" cy="60" r="56" pathLength="60"></circle>
+                <circle class="pk-pomo-ticks is-major" cx="60" cy="60" r="55" pathLength="12"></circle>
+                <circle class="pk-pomo-track" cx="60" cy="60" r="46"></circle>
+                <circle class="pk-pomo-fill" cx="60" cy="60" r="46" pathLength="100"></circle>
+              </svg>
+              <div class="pk-pomo-time mono" role="timer" aria-live="off"></div>
+              <div class="pk-try-burst pk-tmp-burst" aria-hidden="true">${sparks(12)}</div>
+            </div>
+            <div class="pk-pomo-slot"><div class="pk-pomo-label"></div></div>
+            <div class="pk-pomo-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-pomo="main">Start</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-pomo="reset">Reset</button>
+            </div>
+            <div class="pk-pomo-foot"><span class="pk-pomo-done"></span><span class="pk-tmp-note">A 10-second round, just to try</span></div>
+          </div>
+        </div>
+      </div>`;
+    const $ = (s) => host.querySelector(s);
+    const card = $('.pk-pomo');
+    const timeEl = $('.pk-pomo-time');
+    const fillEl = $('.pk-pomo-fill');
+    const label = $('.pk-pomo-label');
+    const main = $('[data-pomo="main"]');
+    const resetBtn = $('[data-pomo="reset"]');
+    const note = $('.pk-tmp-note');
+    const cycle = $('.pk-pomo-cycle');
+    for (let i = 0; i < MP.rounds; i++) cycle.appendChild(doc.createElement('i'));
+
+    // phase: focus | short_break; run: idle | running | paused. Like the real timer, it counts to a fixed end time.
+    const s = { phase: 'focus', run: 'idle', round: 1, done: 0, endAt: 0, left: MP.focus * 1000, why: '' };
+    let frame = 0;
+    const total = () => (s.phase === 'focus' ? MP.focus : MP.rest) * 1000;
+    const clock = (ms) => `00:${String(Math.ceil(ms / 1000)).padStart(2, '0')}`;
+
+    function render() {
+      card.dataset.phase = s.phase;
+      card.dataset.run = s.run;
+      $('.pk-pomo-phase').textContent = s.phase === 'focus' ? 'Focus' : 'Short break';
+      const done = Math.min(MP.rounds, s.phase === 'focus' ? s.round - 1 : s.round);
+      [...cycle.children].forEach((pip, i) => { pip.className = i < done ? 'is-done' : s.phase === 'focus' && i === done ? 'is-current' : ''; });
+      cycle.setAttribute('aria-label', `Round ${s.round} of ${MP.rounds}`);
+      const left = s.run === 'running' ? Math.max(0, s.endAt - performance.now()) : s.left;
+      const t = clock(left);
+      if (timeEl.textContent !== t) timeEl.textContent = t;
+      fillEl.style.strokeDashoffset = String(Math.max(0, Math.min(100, (left / total()) * 100)));
+      label.textContent = s.run === 'running' ? (s.phase === 'focus' ? 'IT6012 Revision' : 'Round done. Nice focus!') : s.run === 'paused' ? (s.why || 'Paused') : s.phase === 'focus' && s.done ? 'Ready for round 2' : 'Ready when you are';
+      note.textContent = s.phase === 'short_break' ? 'A real round unlocks an arcade game' : 'A 10-second round, just to try';
+      main.textContent = s.run === 'running' ? 'Pause' : s.run === 'paused' ? 'Resume' : s.phase === 'focus' ? 'Start Focus' : 'Start Break';
+      resetBtn.disabled = s.run === 'idle' && s.left === total() && !s.done && s.phase === 'focus';
+      $('.pk-pomo-done').textContent = `${s.done} done`;
+    }
+
+    function tick() {
+      frame = 0;
+      if (s.run !== 'running') return;
+      // Hidden with the Help view (or the page): hold the clock where it is.
+      if (!host.isConnected || !host.offsetParent) return pause('Paused while you were away');
+      if (performance.now() >= s.endAt) {
+        s.left = 0;
+        render();
+        return phaseEnd();
+      }
+      render();
+      frame = ctx.raf(tick);
+    }
+
+    function run() {
+      s.run = 'running';
+      s.why = '';
+      s.endAt = performance.now() + s.left;
+      render();
+      if (!frame) frame = ctx.raf(tick);
+    }
+    function pause(why = '') {
+      if (s.run !== 'running') return;
+      s.left = Math.max(0, s.endAt - performance.now());
+      s.run = 'paused';
+      s.why = why;
+      if (frame) ctx.clear(frame);
+      frame = 0;
+      render();
+    }
+
+    // The payoff: the dial glows, the time pops and a few sparks fly. Less motion keeps only the words.
+    function celebrate() {
+      if (calm) return;
+      card.classList.remove('is-cheer');
+      void card.offsetWidth;
+      card.classList.add('is-cheer');
+      ctx.timeout(() => card.classList.remove('is-cheer'), 1400);
+    }
+
+    function phaseEnd() {
+      if (s.phase === 'focus') {
+        s.done += 1;
+        s.phase = 'short_break';
+        s.left = MP.rest * 1000;
+        celebrate();
+        ctx.hint('The break starts by itself, like Auto-start Break');
+        run(); // Auto-start Break is on by default
+      } else {
+        s.round = Math.min(MP.rounds, s.round + 1);
+        s.phase = 'focus';
+        s.run = 'idle';
+        s.left = MP.focus * 1000;
+        ctx.hint('Break over. Start the next round when you are ready');
+        render();
+      }
+    }
+
+    function reset() {
+      if (frame) ctx.clear(frame);
+      frame = 0;
+      Object.assign(s, { phase: 'focus', run: 'idle', round: 1, done: 0, left: MP.focus * 1000, why: '' });
+      card.classList.remove('is-cheer');
+      ctx.hint('Press Start Focus. It takes 10 seconds');
+      render();
+    }
+
+    main.addEventListener('click', () => {
+      if (s.run === 'running') pause();
+      else {
+        if (s.run === 'idle' && s.phase === 'focus') ctx.hint('Focusing. Pause any time');
+        run();
+      }
+    }, { signal: ctx.signal });
+    resetBtn.addEventListener('click', reset, { signal: ctx.signal });
+    doc.addEventListener('visibilitychange', () => { if (doc.visibilityState === 'hidden') pause('Paused while you were away'); }, { signal: ctx.signal });
+
+    reset();
+    return { destroy() { if (frame) ctx.clear(frame); frame = 0; } };
+  });
+})(typeof window !== 'undefined' ? window : globalThis);

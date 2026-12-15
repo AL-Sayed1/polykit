@@ -1,0 +1,136 @@
+<svg class="pk-kip-art" viewBox="82 43 178 146" aria-hidden="true" focusable="false"><defs>
+          <linearGradient id="home_kip_crtSkyRain" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#11242B"></stop>
+            <stop offset="100%" stop-color="#1D363D"></stop>
+          </linearGradient>
+          <linearGradient id="home_kip_crtSkyStars" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#0E1821"></stop>
+            <stop offset="100%" stop-color="#192A33"></stop>
+          </linearGradient>
+          <linearGradient id="home_kip_crtSkySunset" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#362228"></stop>
+            <stop offset="55%" stop-color="#9A4528"></stop>
+            <stop offset="100%" stop-color="#E08E3B"></stop>
+          </linearGradient>
+          <radialGradient id="home_kip_crtLampCone" cx="50%" cy="0%" r="92%">
+            <stop offset="0%" stop-color="#FFCA70" stop-opacity="0.46"></stop>
+            <stop offset="55%" stop-color="#E09132" stop-opacity="0.16"></stop>
+            <stop offset="100%" stop-color="#E09132" stop-opacity="0"></stop>
+          </radialGradient>
+          <linearGradient id="home_kip_crtChassisGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#D9643A"></stop>
+            <stop offset="55%" stop-color="#B04221"></stop>
+            <stop offset="100%" stop-color="#742812"></stop>
+          </linearGradient>
+          <linearGradient id="home_kip_crtBezelGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2B211C"></stop>
+            <stop offset="100%" stop-color="#191310"></stop>
+          </linearGradient>
+          <radialGradient id="home_kip_crtPhosphorGrad" cx="48%" cy="44%" r="60%">
+            <stop offset="0%" stop-color="#2D1D10"></stop>
+            <stop offset="70%" stop-color="#1C120A"></stop>
+            <stop offset="100%" stop-color="#120B06"></stop>
+          </radialGradient>
+          <linearGradient id="home_kip_crtBrassGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#F7D382"></stop>
+            <stop offset="55%" stop-color="#D99B38"></stop>
+            <stop offset="100%" stop-color="#8C5B14"></stop>
+          </linearGradient>
+          <linearGradient id="home_kip_crtDeskGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#33221A"></stop>
+            <stop offset="100%" stop-color="#1B120E"></stop>
+          </linearGradient>
+          <radialGradient id="home_kip_crtScreenGlow" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#FFBE55" stop-opacity="0.28"></stop>
+            <stop offset="100%" stop-color="#FFBE55" stop-opacity="0"></stop>
+          </radialGradient>
+        </defs><g class="crt-chassis-group">
+          <!-- Rubber feet -->
+          <rect x="112" y="175" width="22" height="9" rx="3" fill="#17120F"></rect>
+          <rect x="218" y="175" width="22" height="9" rx="3" fill="#17120F"></rect>
+
+          <!-- Squat rounded terracotta & espresso CRT housing -->
+          <rect x="96" y="48" width="160" height="130" rx="24" fill="url(#home_kip_crtChassisGrad)" stroke="#3D170C" stroke-width="2"></rect>
+          <!-- Subtle top ventilation grooves -->
+          <g stroke="#5A1F0E" stroke-width="2" stroke-linecap="round" opacity="0.65">
+            <line x1="126" y1="56" x2="144" y2="56"></line>
+            <line x1="150" y1="56" x2="168" y2="56"></line>
+            <line x1="174" y1="56" x2="192" y2="56"></line>
+            <line x1="198" y1="56" x2="216" y2="56"></line>
+          </g>
+
+          <!-- Clickable Screen Area -->
+          <g class="comp-hit">
+            
+            <!-- Recessed dark espresso bezel -->
+            <rect x="107" y="64" width="114" height="96" rx="15" fill="url(#home_kip_crtBezelGrad)" stroke="#4A271B" stroke-width="1.5"></rect>
+            <!-- Curved phosphor glass -->
+            <rect x="113" y="70" width="102" height="84" rx="11" fill="url(#home_kip_crtPhosphorGrad)" stroke="#703E1A" stroke-width="1.4"></rect>
+
+            <!-- Face / Mood on Phosphor Screen -->
+            <g class="crt-screen-content" data-mood="happy" data-poke="">
+              
+      <g class="crt-eyes-blink">
+        <path d="M128 96 L144 103 L128 110" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+        <rect x="163" y="108" width="18" height="4.5" rx="2" fill="#FFBE55" class="crt-cursor-blink"></rect>
+      </g>
+      <path d="M146 122 Q157 128 168 122" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round"></path>
+      <rect x="120" y="114" width="9" height="4" rx="2" fill="#E46032" opacity="0.55"></rect>
+      <rect x="184" y="114" width="9" height="4" rx="2" fill="#E46032" opacity="0.55"></rect>
+    
+            </g>
+
+            <!-- Scanlines overlay -->
+            <g opacity="0.14" stroke="#FFBE55" stroke-width="0.7">
+              <line x1="115" y1="78" x2="213" y2="78"></line>
+              <line x1="115" y1="84" x2="213" y2="84"></line>
+              <line x1="115" y1="90" x2="213" y2="90"></line>
+              <line x1="115" y1="96" x2="213" y2="96"></line>
+              <line x1="115" y1="102" x2="213" y2="102"></line>
+              <line x1="115" y1="108" x2="213" y2="108"></line>
+              <line x1="115" y1="114" x2="213" y2="114"></line>
+              <line x1="115" y1="120" x2="213" y2="120"></line>
+              <line x1="115" y1="126" x2="213" y2="126"></line>
+              <line x1="115" y1="132" x2="213" y2="132"></line>
+              <line x1="115" y1="138" x2="213" y2="138"></line>
+              <line x1="115" y1="144" x2="213" y2="144"></line>
+            </g>
+            <!-- Glass highlight reflection -->
+            <path d="M120 75 Q148 72 192 75" fill="none" stroke="rgba(255, 240, 210, 0.16)" stroke-width="2" stroke-linecap="round"></path>
+          </g>
+
+          <!-- Bottom-left tiny PolyKit badge + LED power dot -->
+          <rect x="114" y="164" width="32" height="6" rx="3" fill="#2A1812"></rect>
+          <circle cx="204" cy="167" r="2.6" fill="#6FB07F"></circle>
+
+          <!-- Brushed-Brass Rotary Dial on right bezel -->
+          <g class="comp-hit">
+            
+            <rect x="225" y="69" width="24" height="86" rx="8" fill="#241914" stroke="#4D291C" stroke-width="1"></rect>
+            <circle cx="237" cy="92" r="9.5" fill="url(#home_kip_crtBrassGrad)" stroke="#5A390D" stroke-width="1.3"></circle>
+            <g transform="translate(237, 92) rotate(-35)" class="crt-dial-knob">
+              <line x1="0" y1="-2" x2="0" y2="-7.5" stroke="#241508" stroke-width="2.2" stroke-linecap="round"></line>
+            </g>
+            <!-- Secondary small brass button + speaker grille slits -->
+            <circle cx="237" cy="114" r="4.2" fill="#8C5B14" stroke="#E0A545" stroke-width="1"></circle>
+            <g stroke="#0E0A08" stroke-width="1.8" stroke-linecap="round">
+              <line x1="230" y1="130" x2="244" y2="130"></line>
+              <line x1="230" y1="136" x2="244" y2="136"></line>
+              <line x1="230" y1="142" x2="244" y2="142"></line>
+              <line x1="230" y1="148" x2="244" y2="148"></line>
+            </g>
+          </g>
+
+          <!-- Golden Graduation Tassel draped off top-left corner -->
+          <g class="comp-hit ">
+            
+            <circle cx="110" cy="52" r="4.5" fill="url(#home_kip_crtBrassGrad)" stroke="#6B420D" stroke-width="1.2"></circle>
+            <g class="crt-tassel-pendulum" style="transform-origin: 110px 52px;">
+              <path d="M108 55 Q95 66 94 84" fill="none" stroke="#E5A93B" stroke-width="3.2" stroke-linecap="round"></path>
+              <path d="M89 84 L99 84 L102 100 Q94 103 86 100 Z" fill="url(#home_kip_crtBrassGrad)" stroke="#70470F" stroke-width="1"></path>
+            </g>
+          </g>
+
+          <!-- Unlockable Wearable Kip Accessories -->
+          
+        </g></svg>
