@@ -422,6 +422,25 @@
     });
   }
 
+  /** The weekend pick, with "Automatic" naming the days it lands on (the campus or region default). */
+  function showWeekend() {
+    const sel = $('set-timetable-weekend');
+    if (!sel || !CS()?.getWeekendChoice) return;
+    // Named Monday-first, so a Saturday–Sunday weekend reads in that order.
+    const label = (days) => CS().orderedDays('MON').filter((d) => days.includes(d)).map((d) => LONG_DAY[d]).join(' & ');
+    const auto = sel.querySelector('option[value=""]');
+    if (auto) auto.textContent = `Automatic (${label(CS().automaticWeekend())})`;
+    const pick = CS().getWeekendChoice();
+    const key = pick.join(',');
+    // Option values may list the days in any order; match them as sets.
+    let opt = key ? [...sel.options].find((o) => o.value && CS().normalizeDays(o.value).join(',') === key) : null;
+    if (key && !opt) {
+      opt = el('option', { value: key, text: label(pick) });
+      sel.append(opt);
+    }
+    sel.value = opt ? opt.value : '';
+  }
+
   /** The pick, with "Automatic" naming the day it lands on (the campus or region default). */
   function showWeekStart() {
     const sel = $('set-week-start');
@@ -434,12 +453,7 @@
   function render() {
     wire();
     rows = toRows(appCtx?.state?.classSchedule);
-    const sel = $('set-timetable-weekend');
-    if (sel && CS()) {
-      const cur = CS().getWeekend().join(',');
-      if (![...sel.options].some((o) => o.value === cur)) sel.append(el('option', { value: cur, text: cur.split(',').map((d) => CS().DAY_LABELS[d]).join(' & ') }));
-      sel.value = cur;
-    }
+    showWeekend();
     showWeekStart();
     draw();
   }

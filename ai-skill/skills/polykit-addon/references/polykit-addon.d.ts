@@ -1100,7 +1100,7 @@ interface AppApi {
      */
     decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;
     /**
-     * Sets default weekend days and week start day when the user has not chosen their own.
+     * Sets the campus default weekend days and week start day. It applies while the user leaves them on Automatic, in place of the region's defaults.
      */
     setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;
   };

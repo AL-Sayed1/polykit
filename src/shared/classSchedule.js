@@ -94,10 +94,10 @@
   }
 
   // Weekend days (renderer only; stored per device). The user picks them in Settings → Calendar → Class Timetable.
-  // An addon may supply a campus default with setDefaultWeekend(); the user's own pick always wins.
+  // With no pick ("Automatic") they follow an addon's campus default, then the region the computer is set to.
   const WEEKEND_KEY = 'polykit_weekend_v1';
   const FALLBACK_WEEKEND = ['SAT', 'SUN'];
-  let defaultWeekend = FALLBACK_WEEKEND;
+  let defaultWeekend = null;
   const store = () => {
     try {
       return global.localStorage || null;
@@ -105,30 +105,55 @@
       return null;
     }
   };
+  const validWeekend = (list) => list.length > 0 && list.length < 7;
+
+  /** The region's weekend, from the computer's language and region settings (Saturday & Sunday if it gives none). */
+  function regionWeekend(locale) {
+    try {
+      const tag = locale || global.navigator?.language || Intl.DateTimeFormat().resolvedOptions().locale;
+      const loc = new Intl.Locale(tag);
+      const info = typeof loc.getWeekInfo === 'function' ? loc.getWeekInfo() : loc.weekInfo;
+      // weekInfo counts 1 = Monday … 7 = Sunday.
+      const days = normalizeDays((info?.weekend || []).map((n) => DAY_CODES[Number(n) % 7]));
+      return validWeekend(days) ? days : FALLBACK_WEEKEND.slice();
+    } catch (_) {
+      return FALLBACK_WEEKEND.slice();
+    }
+  }
+
+  /** The stored pick, or [] when it is automatic. */
+  function getWeekendChoice() {
+    const raw = store()?.getItem(WEEKEND_KEY);
+    const days = raw ? normalizeDays(raw) : [];
+    return validWeekend(days) ? days : [];
+  }
+
+  /** The days "Automatic" means: the campus default, else the region's. */
+  function automaticWeekend() {
+    return defaultWeekend ? defaultWeekend.slice() : regionWeekend();
+  }
 
   function getWeekend() {
-    const raw = store()?.getItem(WEEKEND_KEY);
-    if (raw) {
-      const days = normalizeDays(raw);
-      if (days.length && days.length < 7) return days;
-    }
-    return defaultWeekend.slice();
+    const pick = getWeekendChoice();
+    return pick.length ? pick : automaticWeekend();
   }
 
   function hasWeekendChoice() {
-    return !!store()?.getItem(WEEKEND_KEY);
+    return getWeekendChoice().length > 0;
   }
 
+  /** Saves the days; an empty or full-week list goes back to automatic. */
   function setWeekend(days) {
     const list = normalizeDays(days);
-    if (!list.length || list.length >= 7) store()?.removeItem(WEEKEND_KEY);
+    if (!validWeekend(list)) store()?.removeItem(WEEKEND_KEY);
     else store()?.setItem(WEEKEND_KEY, list.join(','));
     return getWeekend();
   }
 
+  /** A campus default for people who have not picked one; null goes back to the region's. */
   function setDefaultWeekend(days) {
-    const list = normalizeDays(days);
-    if (list.length && list.length < 7) defaultWeekend = list;
+    const list = normalizeDays(days || []);
+    defaultWeekend = validWeekend(list) ? list : null;
     return getWeekend();
   }
 
@@ -226,6 +251,9 @@
     getWeekend,
     setWeekend,
     hasWeekendChoice,
+    getWeekendChoice,
+    automaticWeekend,
+    regionWeekend,
     setDefaultWeekend,
     isWeekendDay,
     WEEK_STARTS,

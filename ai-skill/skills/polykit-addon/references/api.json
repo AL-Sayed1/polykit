@@ -634,7 +634,7 @@
         {
           "path": "api.schedule.setDefaultWeek",
           "ts": "setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;",
-          "summary": "Sets default weekend days and week start day when the user has not chosen their own."
+          "summary": "Sets the campus default weekend days and week start day. It applies while the user leaves them on Automatic, in place of the region's defaults."
         },
         {
           "path": "api.render",

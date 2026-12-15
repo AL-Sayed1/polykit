@@ -689,7 +689,7 @@ const APP = [
   M('api.schedule.decorateCourse', 'decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;', 'Adds small status badges to courses on Today\'s weekly timetable.', {
     throws: 'schedule.decorateCourse needs a function',
   }),
-  M('api.schedule.setDefaultWeek', 'setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;', 'Sets default weekend days and week start day when the user has not chosen their own.'),
+  M('api.schedule.setDefaultWeek', 'setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;', 'Sets the campus default weekend days and week start day. It applies while the user leaves them on Automatic, in place of the region\'s defaults.'),
   M('api.render', 'render(): void;', 'Redraws Today, the menu bar summary and the status chips after you changed state.'),
 ];
 

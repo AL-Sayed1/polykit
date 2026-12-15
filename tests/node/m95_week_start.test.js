@@ -76,3 +76,31 @@ test('every week view reads the setting instead of assuming Sunday', () => {
   assert.match(read('src/renderer/features/today/widgets/timetable.js'), /orderedDays\?\.\(\)/);
   assert.match(read('src/renderer/index.html'), /id="set-week-start"/);
 });
+
+// The weekend works the same way: a pick, else an addon's campus default, else the region's.
+test('the weekend follows the region until someone picks one', () => withStorage(() => {
+  try {
+    assert.deepEqual(CS.regionWeekend('ar-BH'), ['FRI', 'SAT']);
+    assert.deepEqual(CS.regionWeekend('en-US'), ['SUN', 'SAT']);
+    assert.deepEqual(CS.regionWeekend('not a locale!'), ['SAT', 'SUN'], 'falls back to Saturday and Sunday');
+    assert.deepEqual(CS.getWeekendChoice(), []);
+    assert.equal(CS.hasWeekendChoice(), false);
+    assert.deepEqual(CS.getWeekend(), CS.regionWeekend());
+    CS.setDefaultWeekend(['FRI', 'SAT']);
+    assert.deepEqual(CS.automaticWeekend(), ['FRI', 'SAT']);
+    assert.deepEqual(CS.getWeekend(), ['FRI', 'SAT']);
+    assert.deepEqual(CS.setWeekend('THU,FRI'), ['THU', 'FRI']);
+    assert.equal(CS.hasWeekendChoice(), true);
+    assert.deepEqual(CS.setWeekend(''), ['FRI', 'SAT'], 'an empty pick goes back to automatic');
+    assert.deepEqual(CS.setWeekend(CS.DAY_CODES), ['FRI', 'SAT'], 'a whole week is not a weekend');
+    CS.setDefaultWeekend(null);
+    assert.deepEqual(CS.getWeekend(), CS.regionWeekend());
+  } finally {
+    CS.setDefaultWeekend(null);
+  }
+}));
+
+test('Settings offers an Automatic weekend', () => {
+  const html = fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/index.html'), 'utf8');
+  assert.match(html, /<select id="set-timetable-weekend"[^>]*>\s*<option value="">Automatic<\/option>/);
+});

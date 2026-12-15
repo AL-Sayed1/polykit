@@ -94,7 +94,7 @@
               'In Settings, open **Calendar**. **Class Timetable** is the first card.',
               'Press {ui:Set Up Timetable…}, then {ui:Add Your First Class}. Give it a code and a name, pick its days, its start and end time and the room, then press {ui:Save}. Use {ui:+ Another Time} for a class that meets at different times.',
               'Add the rest with {ui:+ Add Class}. Each class is one line in the list; {ui:Edit} changes it and **✕** removes it. Press {ui:Done} when you are finished.',
-              'Pick your **Weekend** and the day your **Week starts on**, so the week grid shows the days you have classes on.',
+              'Pick your **Weekend** and the day your **Week starts on**, so the week grid shows the days you have classes on. **Automatic** follows your computer\'s region (Friday & Saturday in Bahrain, for example).',
             ]],
             ['p', 'Every change is saved straight away, and you can open the list again any time with {ui:Edit Timetable…}, or from {ui:Edit Timetable} in the {ui:•••} menu on Today. Your timetable shows on Today, in the Calendar and in Kip\'s reminders, and your class alerts use it too.'],
             ['tip', 'An addon for your campus can fill the timetable in for you from your student portal. The card then says where it came from.'],
