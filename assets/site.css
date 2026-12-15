@@ -689,7 +689,7 @@ body { padding-top: var(--nav-h); }
     var(--band-2);
   box-shadow: inset 0 0 0 1px var(--border-hairline);
 }
-.demo-frame .pk-show { margin: 0; }
+.demo-frame .pk-show { margin: 0; font-size: 13.5px; line-height: 1.48; } /* the docs text metrics, so demos fit their stage */
 .demo-frame .pk-show-viewport { border-radius: 14px; box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .7), 0 0 0 1px var(--border-medium); overflow: hidden; }
 .demo-slot { position: relative; aspect-ratio: 720 / 450; border-radius: 14px; background: var(--bg-canvas); box-shadow: 0 0 0 1px var(--border-medium); }
 /* room for the pause and replay buttons that come in under the picture, so nothing below jumps when a demo loads */
