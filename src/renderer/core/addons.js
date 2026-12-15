@@ -807,8 +807,8 @@
         /** The timetable PolyKit shows: { term, termDescription, courses: [{ id, subject, courseNumber, title, instructor, meetings: [...] }] } */
         get: () => appCtx.state.classSchedule,
         /**
-         * Replaces what is shown and refreshes Today. Stored in the shape above (other fields are dropped); a manual
-         * timetable is replaced, another addon's is not (returns false). Persist it from your main module with
+         * Replaces what is shown and refreshes Today. Stored in the shape above (other fields are dropped); it takes the
+         * place of a typed timetable (kept aside), never another addon's (returns false). Persist it from your main module with
          * api.campusData.update('schedule', …).
          */
         set(data) {

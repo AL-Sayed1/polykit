@@ -11,6 +11,31 @@ const { writeJsonAtomic, readJsonStrict, StoreReadError } = require('../services
 const SECTION_RE = /^[a-zA-Z][a-zA-Z0-9_:.-]{0,79}$/;
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
 
+// The timetable the person typed is never lost to an addon: when an addon fills in `schedule`, the typed one is
+// kept aside under `manualSchedule`, and it comes back when that addon clears its timetable or is removed. A new
+// save from the editor is the person's own timetable again, so the copy kept aside is dropped then.
+const isAddonSource = (source) => Boolean(source) && source !== 'manual';
+
+function keepManualAside(cur, nextSource) {
+  if (!isAddonSource(nextSource) || cur.manualSchedule !== undefined) return;
+  const typed = cur.schedule && !isAddonSource(cur.scheduleSource) ? cur.schedule : null;
+  if (typed && Array.isArray(typed.courses) && typed.courses.length) {
+    cur.manualSchedule = typed;
+    cur.manualScheduleSavedAt = cur.scheduleSyncedAt || new Date().toISOString();
+  }
+}
+
+/** Puts the typed timetable back in place of an addon's. Returns true when there was one. */
+function restoreManual(cur) {
+  if (cur.manualSchedule === undefined) return false;
+  cur.schedule = cur.manualSchedule;
+  cur.scheduleSource = 'manual';
+  cur.scheduleSyncedAt = cur.manualScheduleSavedAt || new Date().toISOString();
+  delete cur.manualSchedule;
+  delete cur.manualScheduleSavedAt;
+  return true;
+}
+
 function createCampusData({ store }) {
   let cachedSnap = null;
   let cachedStamp = '';
@@ -90,6 +115,23 @@ function createCampusData({ store }) {
         console.warn(`[campusData] ${err.message}; starting a new campus_data.json`);
       }
       const nowIso = new Date().toISOString();
+      if (key === 'schedule') {
+        const nextSource = meta && typeof meta === 'object' ? meta.scheduleSource : undefined;
+        if (nextSource === 'manual') {
+          // The editor saved: that is the person's timetable now.
+          delete cur.manualSchedule;
+          delete cur.manualScheduleSavedAt;
+        } else if (data !== null && data !== undefined) {
+          keepManualAside(cur, nextSource);
+        } else if (isAddonSource(cur.scheduleSource) && restoreManual(cur)) {
+          // An addon cleared its timetable: the typed one comes back.
+          cur.updated_at = nowIso;
+          writeJsonAtomic(snapPath, cur, { mode: 0o600, pretty: true });
+          cachedSnap = null;
+          cachedStamp = '';
+          return true;
+        }
+      }
       if (data === null || data === undefined) {
         delete cur[key];
         delete cur[`${key}SyncedAt`];
@@ -114,7 +156,7 @@ function createCampusData({ store }) {
     }
   }
 
-  /** Removes every section belonging to an uninstalled addon, leaving manual schedule and other addons intact. */
+  /** Removes every section belonging to an uninstalled addon, leaving other addons intact; a typed timetable kept aside comes back. */
   function clearAddonSections(addonId) {
     const id = String(addonId || '');
     if (!id) return false;
@@ -134,9 +176,11 @@ function createCampusData({ store }) {
         }
       }
       if (cur.schedule !== undefined && cur.scheduleSource === id) {
-        delete cur.schedule;
-        delete cur.scheduleSyncedAt;
-        delete cur.scheduleSource;
+        if (!restoreManual(cur)) {
+          delete cur.schedule;
+          delete cur.scheduleSyncedAt;
+          delete cur.scheduleSource;
+        }
         changed = true;
       }
       if (!changed) return false;

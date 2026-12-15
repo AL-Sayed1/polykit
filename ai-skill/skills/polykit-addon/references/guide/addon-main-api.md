@@ -42,7 +42,7 @@ exports.deactivate = async () => {};
 | `api.completeMoodleLogin({ baseUrl, token, userInfo? })` | Saves a Moodle sign-in your own login method made. See guide/addon-login.md. |
 | `api.campusData.read()` | A copy of the shared campus snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`. |
 | `api.campusData.update(section, data)` | Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. Returns `false` when `schedule` belongs to another addon. |
-| `api.campusData.clear(section)` | Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it). |
+| `api.campusData.clear(section)` | Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it; a timetable the user typed comes back). |
 | `api.notify(title, body, { category?, once? })` | Shows a desktop notification. With `category` (an id from addon.json `notifications`) it follows that switch in Settings; with `once` each key shows only one time. See guide/addon-places.md. |
 | `api.menu.add({ label, view?, url?, where?, after? })` | Adds an item to the menu bar menu (`where: 'tray'`), the View menu (`'view'`) or both (`'both'`). It opens one of your views or an `https://` link. In the View menu it goes after the page `after` names (`'calendar'`, `'study'`…), or at the end, and shows the keys of your shortcut that opens the same view. |
 | `api.electron` | Electron's `app`, `BrowserWindow`, `session`, `shell`, `Notification` and `dialog`, for things like a sign-in window or a file picker. |
@@ -106,7 +106,7 @@ exports.deactivate = () => {
 | Section | Read by | Shape |
 | --- | --- | --- |
 | `schedule` | Today timetable, Calendar, class alerts, menu bar, AI tool | The class timetable, saved in the shape in data shapes (see guide/addon-mcp.md). Other fields are dropped, so keep your own extra data (emails, credits, grades) in your own section or `api.data`. |
-| `<your-id>:<name>` | Your own sections (`'myuni:attendance'`, `'myuni:academics'`…) | Any JSON, up to 8 MB for the whole file. Sections other than `schedule` must start with `<addon id>:`. Removing an addon clears all of its `<id>:*` sections (plus `schedule` only if that addon owned it) along with its config and `api.dataDir`. |
+| `<your-id>:<name>` | Your own sections (`'myuni:attendance'`, `'myuni:academics'`…) | Any JSON, up to 8 MB for the whole file. Sections other than `schedule` must start with `<addon id>:`. Removing an addon clears all of its `<id>:*` sections (plus `schedule` only if that addon owned it, bringing back a timetable the user typed) along with its config and `api.dataDir`. |
 
 `main.js`:
 
@@ -119,7 +119,7 @@ const ok = api.campusData.update('schedule', {
 });
 ```
 
-`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It replaces a manual timetable but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, leaving a manual timetable untouched. If the user saves their own timetable in Settings, it replaces yours until your next sync.
+`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It takes the place of a timetable the user typed, which PolyKit keeps aside, but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, and brings back the typed timetable kept aside; removing your addon does the same. If the user saves their own timetable in Settings, it replaces yours until your next sync.
 
 > **Tip:** The window keeps its own copy for drawing. After saving, call `api.schedule.set(data)` in your app scripts, or run a sync, so Today updates at once.
 

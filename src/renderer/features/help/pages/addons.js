@@ -724,7 +724,7 @@
                 ],
                 [
                   "`api.campusData.clear(section)`",
-                  "Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it)."
+                  "Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it; a timetable the user typed comes back)."
                 ],
                 [
                   "`api.notify(title, body, { category?, once? })`",
@@ -802,7 +802,7 @@
                 [
                   "`<your-id>:<name>`",
                   "Your own sections (`'myuni:attendance'`, `'myuni:academics'`…)",
-                  "Any JSON, up to 8 MB for the whole file. Sections other than `schedule` must start with `<addon id>:`. Removing an addon clears all of its `<id>:*` sections (plus `schedule` only if that addon owned it) along with its config and `api.dataDir`."
+                  "Any JSON, up to 8 MB for the whole file. Sections other than `schedule` must start with `<addon id>:`. Removing an addon clears all of its `<id>:*` sections (plus `schedule` only if that addon owned it, bringing back a timetable the user typed) along with its config and `api.dataDir`."
                 ]
               ]
             ],
@@ -813,7 +813,7 @@
             ],
             [
               "p",
-              "`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It replaces a manual timetable but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, leaving a manual timetable untouched. If the user saves their own timetable in Settings, it replaces yours until your next sync."
+              "`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It takes the place of a timetable the user typed, which PolyKit keeps aside, but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, and brings back the typed timetable kept aside; removing your addon does the same. If the user saves their own timetable in Settings, it replaces yours until your next sync."
             ],
             [
               "tip",

@@ -414,7 +414,18 @@ function mainApi(h, opts) {
         if (extra !== undefined) h.warn('api.campusData.update', 'PolyKit ignores a third argument: it records only which addon wrote the section.');
         // PolyKit saves the timetable in its own shape (src/shared/classSchedule.js) and drops other fields.
         const value = s === 'schedule' ? ClassSchedule.normalizeClassSchedule(data, { source: m.id }) : clone(data);
-        campus = { ...(campus || {}), [s]: value, [`${s}Source`]: m.id };
+        campus = { ...(campus || {}) };
+        if (s === 'schedule') {
+          const owner = campus.scheduleSource;
+          if (owner && owner !== 'manual' && owner !== m.id) {
+            h.warn('api.campusData.update', `campusData.update("schedule") returned false: the timetable belongs to "${owner}".`);
+            return false;
+          }
+          // A typed timetable is kept aside, as in PolyKit, and comes back when you clear yours.
+          if (campus.schedule && (!owner || owner === 'manual') && campus.manualSchedule === undefined) campus.manualSchedule = campus.schedule;
+        }
+        campus[s] = value;
+        campus[`${s}Source`] = m.id;
         return true;
       },
       clear(section) {
@@ -426,6 +437,12 @@ function mainApi(h, opts) {
           throw new AddonApiError(`Cannot clear "schedule": it belongs to "${campus.scheduleSource || 'manual'}", not "${m.id}".`);
         }
         if (!campus || !(s in campus)) return false;
+        if (s === 'schedule' && campus.manualSchedule !== undefined) {
+          campus.schedule = campus.manualSchedule;
+          campus.scheduleSource = 'manual';
+          delete campus.manualSchedule;
+          return true;
+        }
         delete campus[s];
         delete campus[`${s}Source`];
         return true;

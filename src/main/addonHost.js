@@ -500,7 +500,8 @@ function createAddonHost({
           const key = validateCampusSection(id, section);
           if (data === null || data === undefined) return api.campusData.clear(key);
           if (key === 'schedule') {
-            // Replaces a manual timetable (until the user saves their own again), never another addon's.
+            // Takes the place of a typed timetable (campusData keeps it aside and brings it back when this addon clears its
+            // timetable or is removed), never another addon's.
             const owner = campusData?.readSnapshot?.()?.scheduleSource;
             if (owner && owner !== 'manual' && owner !== id) {
               logLine('warn', id, `campusData.update("schedule"): the timetable belongs to "${owner}"`);

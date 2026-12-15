@@ -180,7 +180,7 @@
     const meta = $('set-timetable-meta');
     if (meta) {
       const from = sourceLabel(st.classScheduleSource);
-      meta.textContent = from ? `Filled in by the ${from} addon. A change here makes it your own copy until that addon syncs again.` : '';
+      meta.textContent = from ? `Filled in by the ${from} addon. A change here makes it your own copy until that addon syncs again. A timetable you typed before is kept, and comes back if you remove the addon.` : '';
       meta.classList.toggle('hidden', !from);
     }
   }

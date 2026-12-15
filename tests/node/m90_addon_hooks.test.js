@@ -521,7 +521,7 @@ test('campusData namespacing & ownership: addons must prefix sections and cannot
     assert.equal(snap['myuni:attendanceSource'], 'myuni');
     await assert.rejects(() => host.invoke('myuni', 'clear-manual', []), /scheduleSource|another source|manual/i);
     assert.equal(await host.invoke('myuni', 'own-and-clear', []), true);
-    assert.equal(campusData.readSnapshot().schedule, undefined);
+    assert.deepEqual(campusData.readSnapshot().schedule, { courses: [{ subject: 'CS', courseNumber: '101' }] }, 'clearing its own timetable brings the typed one back');
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
@@ -613,6 +613,21 @@ test('uninstall cleanup removes addon-data and owned campus_data sections while 
   host2.loadAll();
   host2.markRemove('myuni2');
   host2.applyPending();
+  const afterRemove = campusData.readSnapshot();
+  assert.equal(afterRemove.schedule.courses[0].subject, 'CS', "removing the addon that owned the timetable brings back the one typed before it");
+  assert.equal(afterRemove.scheduleSource, 'manual');
+  assert.equal(afterRemove.manualSchedule, undefined);
+
+  // With nothing typed before, the addon's timetable simply goes.
+  campusData.updateSection('schedule', null, { scheduleSource: 'manual' });
+  const addonDir3 = path.join(addonsDir, 'myuni3');
+  fs.mkdirSync(addonDir3, { recursive: true });
+  fs.writeFileSync(path.join(addonDir3, 'addon.json'), JSON.stringify({ id: 'myuni3', name: 'My Uni 3', version: '1.0.0' }));
+  campusData.updateSection('schedule', { courses: [{ subject: 'PHYS', courseNumber: '101' }] }, { scheduleSource: 'myuni3' });
+  const host3 = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  host3.loadAll();
+  host3.markRemove('myuni3');
+  host3.applyPending();
   assert.equal(campusData.readSnapshot().schedule, undefined, 'addon-owned schedule is removed on uninstall');
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
@@ -852,6 +867,7 @@ test('campusData: addon timetables are saved in the core shape, never over anoth
             meetings: [{ days: ['SUN'], beginTime: '0900', endTime: '1000', room: 'R1', portalOnly: 'y' }] }],
         }));
         api.ipc.handle('mutate', () => { api.campusData.read().schedule.courses[0].title = 'changed'; return true; });
+        api.ipc.handle('clear', () => api.campusData.clear('schedule'));
       };
     `);
   }
@@ -869,6 +885,22 @@ test('campusData: addon timetables are saved in the core shape, never over anoth
     assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'From uni-a');
     assert.equal(await host.invoke('uni-a', 'mutate', []), true);
     assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'From uni-a', 'changing read() changes nothing in PolyKit');
+
+    // The typed timetable is kept aside, never lost, and comes back when the addon clears its own.
+    assert.equal(campusData.readSnapshot().manualSchedule.courses[0].title, 'Mine', 'the typed timetable is kept aside');
+    assert.equal(await host.invoke('uni-a', 'sync', []), true);
+    assert.equal(campusData.readSnapshot().manualSchedule.courses[0].title, 'Mine', 'a second sync keeps the typed one, not the addon copy');
+    assert.equal(await host.invoke('uni-a', 'clear', []), true);
+    const back = campusData.readSnapshot();
+    assert.equal(back.schedule.courses[0].title, 'Mine', 'clearing the addon timetable brings the typed one back');
+    assert.equal(back.scheduleSource, 'manual');
+    assert.equal(back.manualSchedule, undefined);
+
+    // Saving from the editor makes it the person's own again: nothing is kept aside any more.
+    assert.equal(await host.invoke('uni-a', 'sync', []), true);
+    campusData.updateSection('schedule', { courses: [{ id: 'm2', subject: 'CS', courseNumber: '102', title: 'Edited', meetings: [] }] }, { scheduleSource: 'manual' });
+    assert.equal(campusData.readSnapshot().manualSchedule, undefined, 'a save from the editor drops the copy kept aside');
+    assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'Edited');
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }

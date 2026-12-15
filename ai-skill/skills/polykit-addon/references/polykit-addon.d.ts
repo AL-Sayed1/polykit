@@ -743,13 +743,13 @@ interface MainApi {
     read(): { schedule?: Schedule; [section: string]: unknown } | null;
     /**
      * Saves one namespaced section (or "schedule"). Returns true on success.
-     * 'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), replaces a manual timetable, and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
+     * 'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), takes the place of a timetable the person typed (PolyKit keeps that one aside and brings it back when you clear yours or the addon is removed), and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
      * Throws: campusData section "<section>" must be "schedule" or start with "<addon id>:"
      * See references/guide/addon-main-api.md#campus
      */
     update(section: string, data: Json): boolean;
     /**
-     * Removes your own namespaced section (or "schedule" only when your addon owns it).
+     * Removes your own namespaced section (or "schedule" only when your addon owns it, which brings back a timetable the person typed).
      * Throws: campusData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".
      */
     clear(section: string): boolean;
