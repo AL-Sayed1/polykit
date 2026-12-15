@@ -90,7 +90,25 @@
     const byId = (id) => buttons().find((b) => b.dataset.nav === id) || null;
     const titleOf = (btn) => btn?.dataset.navTitle || btn?.querySelector('.nav-label')?.textContent.trim() || btn?.dataset.nav || '';
     const ids = () => buttons().map((b) => b.dataset.nav);
-    const current = () => arrange(ids(), saved);
+    // Keep the initial DOM/insertion order so reset() puts pages back even after render() has moved DOM nodes.
+    const defaultOrder = [];
+    const recordDefaults = () => {
+      for (const btn of buttons()) {
+        const id = btn.dataset.nav;
+        if (!id || defaultOrder.includes(id)) continue;
+        const prevId = btn.previousElementSibling?.dataset?.nav;
+        const prevIdx = prevId ? defaultOrder.indexOf(prevId) : -1;
+        if (prevIdx >= 0) defaultOrder.splice(prevIdx + 1, 0, id);
+        else defaultOrder.push(id);
+      }
+    };
+    const defaultIds = () => {
+      recordDefaults();
+      const present = new Set(ids());
+      return defaultOrder.filter((id) => present.has(id));
+    };
+    recordDefaults();
+    const current = () => arrange(defaultIds(), saved);
     const visible = () => { const { order, hidden } = current(); return order.filter((id) => !hidden.includes(id)); };
 
     /** The shortcut that opens a page now: its number in the sidebar, else keys of its own. */
@@ -187,9 +205,11 @@
     }
 
     function reset() {
+      const before = snapshot();
       saved = { order: [], hidden: [] };
       prefs?.remove?.(STORAGE_KEY);
       render();
+      glideAll(before);
       listeners.forEach((fn) => fn());
     }
 

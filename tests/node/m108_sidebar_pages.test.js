@@ -49,3 +49,44 @@ test('without a #sidebar-pages element there is nothing to run', () => {
   assert.equal(Pages.create({ doc: { getElementById: () => null } }), null);
   assert.equal(Pages.create({}), null);
 });
+
+test('reset restores the original sidebar order and unhides removed pages even after DOM reordering', () => {
+  const { createDocument } = require('../../ai-skill/skills/polykit-addon/scripts/lib/dom.js');
+  const doc = createDocument();
+  const nav = doc.createElement('div');
+  nav.id = 'sidebar-pages';
+  for (const id of DEFAULT) {
+    const btn = doc.createElement('button');
+    btn.className = 'nav-btn';
+    btn.dataset.nav = id;
+    btn.dataset.navTitle = id;
+    nav.appendChild(btn);
+  }
+  doc.body.appendChild(nav);
+
+  const store = new Map();
+  let removedKey = null;
+  const prefs = {
+    getJSON: (k, fb) => (store.has(k) ? JSON.parse(store.get(k)) : fb),
+    setJSON: (k, v) => store.set(k, JSON.stringify(v)),
+    remove: (k) => { removedKey = k; store.delete(k); },
+  };
+  const domOrder = () => [...nav.children].filter((el) => el.dataset?.nav).map((el) => el.dataset.nav);
+
+  const ctrl = Pages.create({ doc, prefs });
+  assert.deepEqual(domOrder(), DEFAULT);
+  assert.equal(ctrl.movePage('study', -3), true);
+  assert.equal(ctrl.removePage('calendar'), true);
+  assert.notDeepEqual(domOrder(), DEFAULT);
+  assert.deepEqual(ctrl.removed().map((r) => r.id), ['calendar']);
+
+  ctrl.reset();
+  assert.equal(removedKey, Pages.STORAGE_KEY);
+  assert.deepEqual(ctrl.order(), DEFAULT);
+  assert.deepEqual(ctrl.removed(), []);
+  assert.deepEqual(domOrder(), DEFAULT);
+  for (const btn of nav.children) {
+    assert.equal(btn.hidden, false);
+    assert.equal(btn.classList.contains('is-removed'), false);
+  }
+});
