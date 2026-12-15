@@ -1,6 +1,6 @@
 {
   "name": "polykit",
-  "version": "3.0.3",
+  "version": "3.0.4",
   "description": "PolyKit: a free desktop app for Moodle students with classes, deadlines, notes, flashcards, focus timer, addons and an MCP server for AI assistants",
   "keywords": [
     "moodle",
@@ -30,6 +30,9 @@
     "url": "https://github.com/AL-Sayed1/polykit"
   },
   "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "main": "src/main/main.js",
   "bin": {
     "polykit-mcp": "src/mcp/mcpServer.js"
@@ -38,6 +41,9 @@
     "prestart": "node scripts/build-mac-native.js --optional",
     "start": "electron .",
     "docs:sync": "node scripts/sync-docs.js",
+    "site:build": "node site/build.mjs",
+    "version:bump": "node scripts/bump-version.js",
+    "version": "node scripts/sync-docs.js",
     "mcp": "node src/mcp/mcpServer.js",
     "mcp:http": "node src/mcp/mcpServer.js --http",
     "test": "node --require ./tests/shared/isolate.js --test --test-reporter=./tests/node/quietReporter.js tests/node/*.test.js",

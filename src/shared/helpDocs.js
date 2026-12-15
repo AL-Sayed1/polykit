@@ -46,8 +46,43 @@
   ];
   const GUIDE_MAX = 90;
   const BLOCK_KINDS = ['map', 'p', 'steps', 'list', 'tip', 'note', 'warn', 'keys', 'table', 'facts', 'code', 'cards', 'showcase', 'figure', 'open', 'launch', 'shortcuts', 'try', 'showme', 'aiskill'];
-  // The shortcut registry, looked up when needed (loaded by its own <script> in the renderer).
-  const shortcutRegistry = () => global.PolyKitShortcuts || (typeof module !== 'undefined' && module.exports ? require('./shortcuts') : null);
+  // The registries, looked up when needed (loaded by their own <script> in the renderer or require() in Node).
+  const loadShared = (globalName, relPath) => global[globalName] || (typeof module !== 'undefined' && module.exports ? require(relPath) : null);
+  const shortcutRegistry = () => loadShared('PolyKitShortcuts', './shortcuts');
+
+  function builtInFacts() {
+    const views = loadShared('PolyKitViews', './views');
+    const meta = loadShared('PolyKitProjectMeta', './projectMeta');
+    const qtypes = loadShared('PolyKitQuestionTypes', './questionTypes');
+    const mcp = loadShared('PolyKitMcpCatalog', './mcpCatalog');
+    const tabCount = views?.WORKSPACE_TAB_ORDER?.length || 6;
+    const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+    return {
+      workspaceTabCount: String(tabCount),
+      workspaceTabCountWord: NUMBER_WORDS[tabCount] || String(tabCount),
+      workspaceTabRange: `1–${tabCount}`,
+      mcpToolCount: String(mcp?.MCP_TOOL_COUNT || 10),
+      mcpPort: String(meta?.DEFAULT_MCP_PORT || 7799),
+      questionTypeCount: String(qtypes?.QUESTION_TYPE_COUNT || 15),
+      repoSlug: meta?.REPO?.slug || 'AL-Sayed1/polykit',
+      license: meta?.LICENSE || 'GPL-3.0-only',
+      aiToolNames: meta?.formatAiToolList?.() || 'Claude Code, Codex, Antigravity, GitHub Copilot and Cursor',
+      addonMaxPkgMb: String(meta?.ADDON_LIMITS?.maxPackageMb || 20),
+      addonMaxUnpackedMb: String(meta?.ADDON_LIMITS?.maxUnpackedMb || 60),
+      addonMaxFiles: Number(meta?.ADDON_LIMITS?.maxFiles || 2000).toLocaleString('en-US'),
+      addonMaxShortcuts: String(meta?.ADDON_LIMITS?.maxShortcuts || 30),
+      addonMaxNotifications: String(meta?.ADDON_LIMITS?.maxNotifications || 10),
+    };
+  }
+
+  function resolveTokens(text, opts = {}) {
+    const facts = opts.facts ? { ...builtInFacts(), ...opts.facts } : builtInFacts();
+    let s = String(text ?? '');
+    if (opts.version !== undefined && opts.version !== null && opts.version !== '') {
+      s = s.replace(/\{version\}/g, String(opts.version));
+    }
+    return s.replace(/\{fact:([a-zA-Z0-9_]+)\}/g, (match, key) => (Object.prototype.hasOwnProperty.call(facts, key) ? facts[key] : match));
+  }
 
   const pages = [];
   const byId = new Map();
@@ -160,7 +195,7 @@
     const keys = opts.keys || ((a) => a);
     const action = opts.action || ((id) => id);
     const title = opts.title || ((id) => (get(id) ? get(id).title : id));
-    let s = esc(pickOs(text, opts.platform));
+    let s = esc(resolveTokens(pickOs(text, opts.platform), opts));
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
     s = s.replace(/\{key:([A-Za-z0-9+=\-[\]\\/,.;']+)\}/g, (_, accel) => `<kbd class="pk-doc-kbd" data-kbd="${accel}">${esc(keys(accel))}</kbd>`);
     s = s.replace(/\{kbd:([a-zA-Z.]+)\}/g, (_, id) => `<kbd class="pk-doc-kbd" data-shortcut="${id}">${esc(action(id))}</kbd>`);
@@ -178,7 +213,7 @@
   function plain(text, opts = {}) {
     const keys = opts.keys || ((a) => a);
     const action = opts.action || ((id) => id);
-    return pickOs(text, opts.platform)
+    return resolveTokens(pickOs(text, opts.platform), opts)
       .replace(/`([^`]+)`/g, '$1')
       .replace(/\{key:([^}]+)\}/g, (_, a) => keys(a))
       .replace(/\{kbd:([^}]+)\}/g, (_, id) => action(id))
@@ -190,7 +225,7 @@
   /** Every string a block holds, for search. */
   function blockText(block) {
     const [kind, a, b] = block;
-    if (kind === 'p' || kind === 'tip' || kind === 'note' || kind === 'warn') return [a, b].filter(Boolean);
+    if (kind === 'p' || kind === 'tip' || kind === 'note' || kind === 'warn') return [a, typeof b === 'string' ? b : null].filter(Boolean);
     if (kind === 'steps' || kind === 'list') return a || [];
     if (kind === 'keys') return (a || []).map((r) => r[1]);
     if (kind === 'table') return [...(a || []), ...(b || []).flat()];
@@ -279,8 +314,11 @@
   function validate({ showcaseIds = null, sandboxIds = null, showmeIds = null, views = null } = {}) {
     const problems = [];
     const linkRe = /\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g;
+    const factRe = /\{fact:([a-zA-Z0-9_]+)\}/g;
+    const knownFacts = builtInFacts();
     const checkText = (page, text) => {
       for (const m of String(text || '').matchAll(linkRe)) if (!byId.has(m[1])) problems.push(`${page.id}: link to missing page "${m[1]}"`);
+      for (const m of String(text || '').matchAll(factRe)) if (!Object.prototype.hasOwnProperty.call(knownFacts, m[1])) problems.push(`${page.id}: unknown fact "${m[1]}"`);
       if (/\b(Ctrl|Cmd)\s*\/\s*(Cmd|Ctrl)\b/.test(text)) problems.push(`${page.id}: hedged OS wording "${text}"`);
     };
     for (const page of pages) {
@@ -343,7 +381,7 @@
     }
   }
 
-  const api = { GROUPS, BLOCK_KINDS, GUIDE_MAX, inviteDecision, esc, addPages, addSections, removeByAddon, get, ordered, nav, neighbours, pickOs, inline, plain, blockText, search, validate, words, _pages: pages };
+  const api = { GROUPS, BLOCK_KINDS, GUIDE_MAX, inviteDecision, esc, addPages, addSections, removeByAddon, get, ordered, nav, neighbours, pickOs, resolveTokens, builtInFacts, inline, plain, blockText, search, validate, words, _pages: pages };
 
   global.PolyKitHelpDocs = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

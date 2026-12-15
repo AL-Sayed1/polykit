@@ -2,6 +2,9 @@
 (function attachHelpPagesPower(pkRoot) {
   'use strict';
   const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
+  const Views = pkRoot.PolyKitViews || require('../../../../shared/views.js');
+  const McpCatalog = pkRoot.PolyKitMcpCatalog || require('../../../../shared/mcpCatalog.js');
+  const TAB_KEY_RANGE = `key:Mod+1–${Views?.WORKSPACE_TAB_ORDER?.length || 6}`;
 
   Docs.addPages([
   {
@@ -65,16 +68,17 @@
     title: 'Keyboard shortcuts',
     kicker: 'Every key',
     guide: 'Click any key on this page to try it right now.',
+    webGuide: 'These are the keys PolyKit starts with. Change any of them in Settings.',
     icon: 'keyboard',
     summary: 'Every shortcut in PolyKit, which ones work from anywhere on your computer, and how to change them.',
     open: { view: 'settings', label: 'Change shortcuts' },
     keywords: ['keys', 'hotkeys', 'rebind', 'global', 'zoom', 'sidebar', 'tabs', 'shortcut'],
     sections: [
       { id: 'first', title: 'Learn these first', blocks: [
-        ['p', 'A handful of keys cover most of a day in PolyKit. Every key on this page is the one set on your computer right now, so if you change one in Settings, this page changes with it. Click a key to try it.'],
+        ['p', 'A handful of keys cover most of a day in PolyKit. Every key on this page is the one set on your computer right now, so if you change one in Settings, this page changes with it. Click a key to try it.', { web: 'A handful of keys cover most of a day in PolyKit. These are the keys it starts with. In the app, this page shows the keys set on your computer, and clicking one tries it.' }],
         ['keys', [
           ['nav.spotlight', 'Search everything with Spotlight', 'help-key-spotlight-list'],
-          ['key:Mod+1–8', 'Jump to a workspace tab'],
+          [TAB_KEY_RANGE, 'Jump to a workspace tab'],
           ['nav.prevTab', 'Previous workspace tab'],
           ['nav.nextTab', 'Next workspace tab'],
           ['general.newTask', 'New task'],
@@ -148,7 +152,7 @@
         ['cards', [
           ['cap', 'Reads your coursework', 'Moodle courses, assignments, files, quizzes and grades, plus your class timetable. It never submits or changes anything there.'],
           ['notebook', 'Writes notes', 'Makes new notebooks and pages, and edits a page only when you hand it that page\'s ID.'],
-          ['cards', 'Builds decks', 'Makes Study Hub decks in any of the 15 question types, and edits a deck you hand it by ID.'],
+          ['cards', 'Builds decks', 'Makes Study Hub decks in any of the {fact:questionTypeCount} question types, and edits a deck you hand it by ID.'],
           ['widget', 'Builds widgets', 'Writes small Today cards that only run once you approve them. See [[ai-widgets]].'],
         ]],
         ['p', 'Everything happens on the **AI Integration & MCP** page. Open it from the sidebar or with {kbd:view.ide}.'],
@@ -156,7 +160,7 @@
       ] },
       { id: 'connect', title: 'Connect your AI app', blocks: [
         ['steps', [
-          'Open **AI Integration & MCP**. Leave **Local Bridge** switched on and wait for the green **Running · :7799** pill.',
+          'Open **AI Integration & MCP**. Leave **Local Bridge** switched on and wait for the green **Running · :{fact:mcpPort}** pill.',
           'Under **Connect a Client**, pick your app.',
           'Press {ui:Copy Config} and paste it where the hint below the buttons says. If the file already has other servers, merge PolyKit in next to them.',
           'Restart your AI app, then ask it something like "What is due this week?"',
@@ -173,9 +177,9 @@
         ['open', 'ide', 'Open AI Integration & MCP'],
       ] },
       { id: 'check', title: 'Check the connection', blocks: [
-        ['p', 'Press {ui:Test MCP Server}. PolyKit connects to its own server the way an AI app would, and the pill should read **Ready · 10 tools**.'],
+        ['p', 'Press {ui:Test MCP Server}. PolyKit connects to its own server the way an AI app would, and the pill should read **Ready · {fact:mcpToolCount} tools**.'],
         ['table', ['You see', 'What it means'], [
-          ['**Running · :7799**', 'The server is up on that port.'],
+          ['**Running · :{fact:mcpPort}**', 'The server is up on that port.'],
           ['**Disabled**', '**Local Bridge** is off. Turn it on to connect.'],
           ['**Port Error**', 'Something stopped the server. If another program has the port, choose {ui:Use Free Port}: PolyKit moves to a free one, and you copy the config again.'],
           ['**Last client request**', 'When an AI app last talked to PolyKit. It turns green when that was in the last 15 minutes.'],
@@ -215,24 +219,13 @@
     title: 'MCP tools',
     kicker: 'What your AI can do',
     icon: 'tools',
-    summary: 'The 10 tools your AI app gets through PolyKit, plus any that addons add, what each one can read or change, how Copy ID keeps your notes private, and what Turbo Mode really does.',
+    summary: 'The {fact:mcpToolCount} tools your AI app gets through PolyKit, plus any that addons add, what each one can read or change, how Copy ID keeps your notes private, and what Turbo Mode really does.',
     open: { view: 'ide', label: 'Open AI Integration' },
     keywords: ['tools', 'turbo', 'read only', 'permissions', 'copy id', 'page id', 'deck id', 'moodle', 'timetable', 'addon', 'schema'],
     sections: [
-      { id: 'all', title: 'All 10 tools', blocks: [
+      { id: 'all', title: 'All {fact:mcpToolCount} tools', blocks: [
         ['p', 'Your AI app sees these tools once it is connected. On the **AI Integration & MCP** page, {ui:Inspect Tools ▾} shows them in three groups.'],
-        ['table', ['Tool', 'What it does', 'Changes'], [
-          ['`polykit_moodle_courses`', 'Your courses, upcoming deadlines, announcements and unread notifications.', 'Nothing'],
-          ['`polykit_moodle_assignments`', 'Assignments with due dates and submission status. Opening one also downloads its starter files.', 'Files on your computer'],
-          ['`polykit_moodle_materials`', 'Lists, searches, reads and downloads course files.', 'Files on your computer'],
-          ['`polykit_moodle_assessments`', 'Quiz dates and attempts, and your Moodle grades.', 'Nothing'],
-          ['`polykit_timetable`', 'Your class timetable for the week or one day, from Settings or an addon.', 'Nothing'],
-          ['`polykit_notes_read`', 'Reads one notebook page by its ID.', 'Nothing'],
-          ['`polykit_notes_write`', 'Makes notebooks and pages, and edits a page by its ID.', 'Your notes'],
-          ['`polykit_study_decks`', 'Makes decks, and reads, edits or deletes a deck by its ID.', 'Your decks'],
-          ['`polykit_dashboard_widgets`', 'Lists and saves Today widgets.', 'Your widgets'],
-          ['`polykit_schema_guide`', 'A how-to for writing notes, cards and widgets. Holds none of your data.', 'Nothing'],
-        ]],
+        ['table', ['Tool', 'What it does', 'Changes'], (McpCatalog?.MCP_TOOLS || []).map((t) => [`\`${t.name}\``, t.helpDesc, t.changes])],
         ['note', 'No tool can submit, post or change anything on Moodle, run code or commands, or open a file path or web address of its choosing.', 'What none of them can do'],
         ['p', 'Installed addons can add tools of their own. They show up in {ui:Inspect Tools ▾} next to these, and each addon\'s own help page says what its tools do.'],
       ] },

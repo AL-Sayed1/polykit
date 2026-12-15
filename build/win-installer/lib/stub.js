@@ -6,13 +6,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { toCSharp } = require('./hints');
+const { pkg } = require('../../../src/services/appVersion');
 
 const SOURCE_DIR = path.join(__dirname, '..', 'src');
 const MANIFEST_PATH = path.join(__dirname, '..', 'app.manifest');
 const XAML_NAME = 'InstallerWindow.xaml';
 
 function toAssemblyVersion(rawVersion) {
-  const core = String(rawVersion || '2.0.0').split('-')[0].split('+')[0];
+  const core = String(rawVersion || '').split('-')[0].split('+')[0];
   const parts = core
     .split('.')
     .map((p) => Number.parseInt(p, 10))
@@ -28,10 +29,41 @@ function fillPlaceholders(text, { version, installSizeMb }) {
     .replace(/__POLYKIT_INSTALL_SIZE_MB__/g, installSizeMb);
 }
 
+function fileTypesToCSharp(fileAssociations = pkg.build?.fileAssociations || []) {
+  const escCs = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+  const rows = fileAssociations.map((a) => {
+    const ext = `.${String(a.ext || '').replace(/^\./, '')}`;
+    const iconFile = `${path.basename(String(a.icon || a.ext))}.ico`;
+    return `            new PolyKitFileType("${escCs(ext)}", "${escCs(a.name)}", "${escCs(a.description)}", "${escCs(a.mimeType)}", "${escCs(iconFile)}")`;
+  });
+  return [
+    '// Generated from package.json build.fileAssociations by build/win-installer/lib/stub.js.',
+    'namespace PolyKitInstaller',
+    '{',
+    '    public partial class Program',
+    '    {',
+    '        private static readonly PolyKitFileType[] FILE_TYPES = new PolyKitFileType[]',
+    '        {',
+    rows.join(',\n'),
+    '        };',
+    '    }',
+    '}',
+    '',
+  ].join('\n');
+}
+
 function prepareSources(outDir, values, hints) {
+  if (!values || !String(values.version || '').trim()) {
+    throw new Error('prepareSources requires a non-empty PolyKit version.');
+  }
   const copy = (from, name) => {
     const target = path.join(outDir, name);
-    fs.writeFileSync(target, fillPlaceholders(fs.readFileSync(from, 'utf8'), values), 'utf8');
+    const rendered = fillPlaceholders(fs.readFileSync(from, 'utf8'), values);
+    const leftover = rendered.match(/__POLYKIT_[A-Z_]+__/);
+    if (leftover) {
+      throw new Error(`Unreplaced placeholder "${leftover[0]}" in ${name}`);
+    }
+    fs.writeFileSync(target, rendered, 'utf8');
     return target;
   };
   const sources = fs
@@ -42,6 +74,9 @@ function prepareSources(outDir, values, hints) {
   const hintsPath = path.join(outDir, 'InstallerHints.g.cs');
   fs.writeFileSync(hintsPath, toCSharp(hints), 'utf8');
   sources.push(hintsPath);
+  const fileTypesPath = path.join(outDir, 'FileTypes.g.cs');
+  fs.writeFileSync(fileTypesPath, fileTypesToCSharp(), 'utf8');
+  sources.push(fileTypesPath);
   return {
     sources,
     xamlPath: copy(path.join(SOURCE_DIR, XAML_NAME), XAML_NAME),
@@ -68,4 +103,4 @@ function cscArgs({ outPath, iconIco, iconPng, sevenZa, fxDir, wpfDir, sources, x
   ];
 }
 
-module.exports = { SOURCE_DIR, toAssemblyVersion, fillPlaceholders, prepareSources, cscArgs };
+module.exports = { SOURCE_DIR, toAssemblyVersion, fillPlaceholders, fileTypesToCSharp, prepareSources, cscArgs };

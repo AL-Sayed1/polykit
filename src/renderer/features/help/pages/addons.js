@@ -212,10 +212,17 @@
             [
               "list",
               [
-                "{ui:Install for AI Tools} adds the skill to Claude Code, Codex, Antigravity, GitHub Copilot and Cursor on this computer.",
+                "{ui:Install for AI Tools} adds the skill to {fact:aiToolNames} on this computer.",
                 "{ui:Copy Prompt} works with any other AI: paste it into the chat and the AI installs the skill itself.",
-                "In Claude Code you can also add it as a plugin: `/plugin marketplace add AL-Sayed1/polykit`, then `/plugin install polykit-addon@polykit`."
-              ]
+                "In Claude Code you can also add it as a plugin: `/plugin marketplace add {fact:repoSlug}`, then `/plugin install polykit-addon@polykit`."
+              ],
+              {
+                "web": [
+                  "In PolyKit, {ui:Install for AI Tools} on this card adds the skill to {fact:aiToolNames} on your computer. It is on the AI Integration & MCP page too.",
+                  "{ui:Copy Prompt} works with any other AI: paste it into the chat and the AI installs the skill itself.",
+                  "In Claude Code you can also add it as a plugin: `/plugin marketplace add {fact:repoSlug}`, then `/plugin install polykit-addon@polykit`."
+                ]
+              }
             ]
           ]
         },
@@ -314,7 +321,7 @@
             [
               "code",
               "addon.json",
-              "{\n  \"id\": \"hello-addon\",\n  \"name\": \"Hello Addon\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Says hello from both sides of PolyKit.\",\n  \"author\": \"Your Name\",\n  \"polykit\": \">=3.0.0\",\n  \"main\": \"main.js\",\n  \"renderer\": {\n    \"scripts\": [\"app.js\"]\n  }\n}"
+              "{\n  \"id\": \"hello-addon\",\n  \"name\": \"Hello Addon\",\n  \"version\": \"1.0.0\",\n  \"description\": \"Says hello from both sides of PolyKit.\",\n  \"author\": \"Your Name\",\n  \"polykit\": \">={version}\",\n  \"main\": \"main.js\",\n  \"renderer\": {\n    \"scripts\": [\"app.js\"]\n  }\n}"
             ],
             [
               "code",
@@ -456,7 +463,7 @@
                 [
                   "`polykit`",
                   "No",
-                  "The oldest PolyKit it works with, like `>=3.0.0`. Older versions refuse to install it."
+                  "The oldest PolyKit it works with, like `>={version}`. Older versions refuse to install it."
                 ],
                 [
                   "`main`",
@@ -481,12 +488,12 @@
                 [
                   "`shortcuts`",
                   "No",
-                  "Up to 30 keyboard shortcuts: `{ name, label, description?, keys, view?, after? }`. See [[addon-fit]]."
+                  "Up to {fact:addonMaxShortcuts} keyboard shortcuts: `{ name, label, description?, keys, view?, after? }`. See [[addon-fit]]."
                 ],
                 [
                   "`notifications`",
                   "No",
-                  "Up to 10 kinds of alerts: `{ id, label, description?, default? }`. Each gets its own switch in Settings → Notifications. See [[addon-places]]."
+                  "Up to {fact:addonMaxNotifications} kinds of alerts: `{ id, label, description?, default? }`. Each gets its own switch in Settings → Notifications. See [[addon-places]]."
                 ],
                 [
                   "`windows`",
@@ -541,15 +548,15 @@
               [
                 [
                   "Package",
-                  "20 MB"
+                  "{fact:addonMaxPkgMb} MB"
                 ],
                 [
                   "Unpacked",
-                  "60 MB"
+                  "{fact:addonMaxUnpackedMb} MB"
                 ],
                 [
                   "Files",
-                  "2,000"
+                  "{fact:addonMaxFiles}"
                 ]
               ]
             ],

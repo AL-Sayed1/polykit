@@ -31,14 +31,7 @@ namespace PolyKitInstaller
             }
         }
 
-        private static readonly PolyKitFileType[] FILE_TYPES = new PolyKitFileType[]
-        {
-            new PolyKitFileType(".pkaddon", "PolyKit.Addon", "PolyKit Addon", "application/x-polykit-addon", "pkaddon.ico"),
-            new PolyKitFileType(".polydeck", "PolyKit.Deck", "PolyKit Deck", "application/x-polykit-deck", "polydeck.ico"),
-            new PolyKitFileType(".polynote", "PolyKit.Notebook", "PolyKit Notebook", "application/x-polykit-notebook", "polynote.ico"),
-            new PolyKitFileType(".pkwidget", "PolyKit.Widget", "PolyKit Widget", "application/x-polykit-widget", "pkwidget.ico"),
-        };
-
+        // FILE_TYPES is generated into FileTypes.g.cs from package.json build.fileAssociations at build time.
         private const string CLASSES_KEY = @"Software\Classes";
         private const string APP_CLASS_KEY = @"Software\Classes\Applications\PolyKit.exe";
 

@@ -14,7 +14,7 @@ body:
     attributes:
       label: PolyKit version
       description: Shown in Settings.
-      placeholder: "3.0.0"
+      placeholder: "e.g. 3.x.x (from Settings → About)"
     validations:
       required: true
   - type: dropdown

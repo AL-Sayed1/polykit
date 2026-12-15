@@ -25,23 +25,7 @@
   // =========================================================================
   // PHASE B: STUDY HUB & MULTI-TYPE QUESTION BANKS
   // =========================================================================
-  const QTYPE_LABELS = window.PolyKitStudyWidgets?.QTYPE_LABELS || {
-    flashcard: 'Flashcard',
-    mcq: 'MCQ',
-    truefalse: 'True / False',
-    shortanswer: 'Short Answer',
-    numerical: 'Numerical',
-    calculated: 'Calculated',
-    match: 'Matching',
-    cloze: 'Cloze (Blanks)',
-    gapselect: 'Select Missing Words',
-    ddwtos: 'Drag Words into Text',
-    ordering: 'Ordering',
-    ddimageortext: 'Drag onto Image',
-    ddmarker: 'Drag Markers',
-    essay: 'Essay',
-    coderunner: 'CodeRunner',
-  };
+  const QTYPE_LABELS = window.PolyKitStudyWidgets?.QTYPE_LABELS || window.PolyKitQuestionTypes?.QTYPE_LABELS || {};
 
   function renderStudyTypeFilters() {
     const btn = $('btn-study-type-dropdown');

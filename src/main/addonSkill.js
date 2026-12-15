@@ -6,17 +6,9 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { AI_SKILL_TOOLS: TOOLS } = require('../shared/projectMeta');
 
 const SKILL_NAME = 'polykit-addon';
-
-/** AI tools that load skills from a folder in the home directory. Found when their own folder exists. */
-const TOOLS = [
-  { id: 'claude', name: 'Claude Code', home: ['.claude'], skills: ['.claude', 'skills'] },
-  { id: 'codex', name: 'Codex', home: ['.codex'], skills: ['.codex', 'skills'] },
-  { id: 'antigravity', name: 'Antigravity', home: ['.gemini', 'antigravity'], skills: ['.gemini', 'antigravity', 'skills'] },
-  { id: 'copilot', name: 'GitHub Copilot', home: ['.copilot'], skills: ['.copilot', 'skills'] },
-  { id: 'cursor', name: 'Cursor', home: ['.cursor'], skills: ['.cursor', 'skills'] },
-];
 
 // Plain read/write copy: works when the source is inside app.asar, where fs.cpSync does not.
 function copyDir(src, dest) {

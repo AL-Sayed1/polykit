@@ -157,7 +157,7 @@
 
   // ------------------------------------------------------------------ the per-addon API
 
-  const SETTINGS_SECTIONS = ['accounts', 'addons', 'calendar', 'appearance', 'general', 'notifications', 'study', 'data', 'about'];
+  const SETTINGS_SECTIONS = pkRoot.PolyKitProjectMeta?.SETTINGS_SECTIONS || [];
   function builtInSection(section) {
     const name = String(section || '');
     if (!SETTINGS_SECTIONS.includes(name)) throw new Error(`Settings has no section "${name}". Use one of: ${SETTINGS_SECTIONS.join(', ')}`);

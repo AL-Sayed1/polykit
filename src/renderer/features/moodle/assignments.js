@@ -73,6 +73,20 @@
   }
 
 
+  function syncAssignExtension(a, st) {
+    if (!a || !st) return;
+    const ext = Number(st.extension_duedate || 0);
+    const baseDue = Number(a.duedate || 0);
+    if (ext > 0 && ext > baseDue) {
+      const nowSec = Date.now() / 1000;
+      a.effective_duedate = ext;
+      a.extension_duedate = ext;
+      a.extension_duedate_formatted = st.extension_duedate_formatted || '';
+      a.hours_left = Math.round(((ext - nowSec) / 3600) * 10) / 10;
+      a.is_overdue = Boolean(ext < nowSec);
+    }
+  }
+
   let assignHydrateRun = 0;
 
   async function hydrateMissingAssignmentStatuses(force = false) {
@@ -90,6 +104,7 @@
             const stRes = await polykit.moodle.submissionStatus(a.id, force);
             if (stRes?.success && stRes.status) {
               a.submission_status = stRes.status;
+              syncAssignExtension(a, a.submission_status);
             } else {
               a.submission_status = { status: 'new', grading_status: 'notgraded' };
             }
@@ -118,7 +133,7 @@
           </div>
         </div>
         <div style="font-weight:600; font-size:13px; margin-bottom:2px;">${esc(a.name)}</div>
-        <div style="font-size:11px; color:var(--text-secondary);">${esc(safeText(a.duedate_formatted, 'No due date'))}</div>
+        <div style="font-size:11px; color:var(--text-secondary);">${esc(a.extension_duedate_formatted ? `Extended: ${a.extension_duedate_formatted}` : safeText(a.duedate_formatted, 'No due date'))}</div>
       </div>
     `;
   }
@@ -302,6 +317,7 @@
       const stRes = await polykit.moodle.submissionStatus(assignId, false);
       if (stRes.success) {
         a.submission_status = stRes.status;
+        syncAssignExtension(a, a.submission_status);
         renderAssignMasterList();
       }
     }
@@ -414,6 +430,7 @@
           <div class="card" style="padding:12px 14px;">
             <div class="field-label">Due Date</div>
             <div class="mono" style="font-size:12px; margin-top:2px;">${esc(safeText(a.duedate_formatted, 'None'))}</div>
+            ${st?.extension_duedate_formatted ? `<div class="mono" style="font-size:11px; color:var(--green); margin-top:3px;">Extended: ${esc(st.extension_duedate_formatted)}</div>` : ''}
           </div>
           <div class="card" style="padding:12px 14px;">
             <div class="field-label">Grading</div>
@@ -428,10 +445,29 @@
         ${submittedFilesHtml}
 
         ${
-          st?.feedback_text
+          st?.feedback_text || (st?.feedback_files || []).length
             ? `<div style="margin-top:18px;">
                 <div class="field-label" style="color:var(--green);">Instructor Feedback</div>
-                <div class="brief-box" style="margin-top:6px; border-color:var(--green-soft);">${esc(st.feedback_text)}</div>
+                ${st?.feedback_text ? `<div class="brief-box" style="margin-top:6px; border-color:var(--green-soft);">${esc(st.feedback_text)}</div>` : ''}
+                ${
+                  (st?.feedback_files || []).length
+                    ? `<div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+                        ${st.feedback_files
+                          .map(
+                            (f) => `
+                            <div class="card" style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                              <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                                <span style="font-weight:500; overflow:hidden; text-overflow:ellipsis;">${esc(f.filename)}</span>
+                                ${f.kind === 'annotated_pdf' ? `<span class="pill pill-submitted" style="font-size:10.5px;">Annotated PDF</span>` : ''}
+                              </div>
+                              ${f.fileurl ? `<button class="btn btn-sm" data-dl-url="${esc(f.fileurl)}" data-dl-name="${esc(f.filename)}">Download</button>` : ''}
+                            </div>
+                          `
+                          )
+                          .join('')}
+                      </div>`
+                    : ''
+                }
               </div>`
             : ''
         }

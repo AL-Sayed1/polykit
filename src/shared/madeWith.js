@@ -3,8 +3,9 @@
 (function attachPolyKitMadeWith(global) {
   'use strict';
 
-  const URL = 'https://github.com/AL-Sayed1/polykit';
-  const LABEL = 'AL-Sayed1/polykit';
+  const Meta = global.PolyKitProjectMeta || (typeof module !== 'undefined' && module.exports ? require('./projectMeta') : null);
+  const URL = Meta?.REPO?.url || 'https://github.com/AL-Sayed1/polykit';
+  const LABEL = Meta?.REPO?.slug || 'AL-Sayed1/polykit';
   const TEXT = 'Made with PolyKit';
 
   /** A quiet two-line credit for the end of a printed page: the words, then the link. */

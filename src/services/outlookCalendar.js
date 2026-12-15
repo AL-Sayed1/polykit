@@ -2,6 +2,9 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
+const { APP_VERSION } = require('./appVersion');
+
+const USER_AGENT = `PolyKit/${APP_VERSION}`;
 
 const FEED_CACHE = new Map();
 const FEED_CACHE_TTL_MS = 60 * 60 * 1000;
@@ -330,7 +333,7 @@ async function fetchOutlookFeedEvents(
   }
 
   const res = await fetch(cleanUrl, {
-    headers: { 'User-Agent': 'PolyKit/2.0' },
+    headers: { 'User-Agent': USER_AGENT },
   });
   if (!res.ok) {
     throw new Error(`Outlook ICS feed returned HTTP ${res.status}`);

@@ -22,7 +22,7 @@ jobs:
       - name: Run unit & service tests
         run: npm test
 
-      - name: Build Windows NSIS installer
+      - name: Build Windows Setup installer
         run: npm run build:win -- --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false

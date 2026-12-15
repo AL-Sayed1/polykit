@@ -298,7 +298,7 @@ function mainApi(h, opts) {
     manifest: clone(m),
     dir: h.dir,
     dataDir: h.dataDir,
-    appVersion: BUILTINS.polykit,
+    appVersion: require('./catalog').API.polykit,
     log: {
       info: (...a) => h.log('info', ...a),
       warn: (...a) => h.log('warn', ...a),
@@ -362,7 +362,7 @@ function mainApi(h, opts) {
       signOut.push(fn);
     },
     updates: {
-      status: () => ({ status: 'idle', current: BUILTINS.polykit, latest: null, progress: 0, error: null, checkedAt: null, installable: false, mode: 'notify' }),
+      status: () => ({ status: 'idle', current: require('./catalog').API.polykit, latest: null, progress: 0, error: null, checkedAt: null, installable: false, mode: 'notify' }),
       check: async () => api.updates.status(),
       onStatus(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('onStatus needs a function');
@@ -511,7 +511,7 @@ function electronStub(h) {
     static getAllWindows() { return []; }
   }
   return {
-    app: { getVersion: () => BUILTINS.polykit, getPath: () => h.userDataDir, on() {}, isPackaged: false },
+    app: { getVersion: () => require('./catalog').API.polykit, getPath: () => h.userDataDir, on() {}, isPackaged: false },
     BrowserWindow,
     session: { defaultSession: { cookies: { get: async () => [], set: async () => {}, remove: async () => {} }, webRequest: { onBeforeRequest() {}, onHeadersReceived() {} } }, fromPartition: () => ({ cookies: { get: async () => [], set: async () => {}, remove: async () => {} }, clearStorageData: async () => {} }) },
     shell: { openExternal: async (u) => { h.electronCalls.push({ what: 'shell.openExternal', args: [String(u)] }); }, openPath: async (p) => { h.electronCalls.push({ what: 'shell.openPath', args: [String(p)] }); return ''; }, showItemInFolder: note('shell.showItemInFolder') },
@@ -906,8 +906,8 @@ function appWindow(h, opts) {
       },
     },
     updates: {
-      status: async () => ({ status: 'idle', current: BUILTINS.polykit, latest: null }),
-      check: async () => ({ status: 'idle', current: BUILTINS.polykit, latest: null }),
+      status: async () => ({ status: 'idle', current: require('./catalog').API.polykit, latest: null }),
+      check: async () => ({ status: 'idle', current: require('./catalog').API.polykit, latest: null }),
       onStatus: () => () => {},
     },
     settings: {

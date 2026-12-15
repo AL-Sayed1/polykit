@@ -17,6 +17,67 @@
   function safeText() { return appApi.safeText.apply(this, arguments); }
   function toast() { return appApi.toast.apply(this, arguments); }
 
+  function gradeKeyFor(g) {
+    return String(g.course_id ?? g.course_shortname ?? g.course_name ?? '');
+  }
+
+  function formatWeightChip(it) {
+    const wf = String(it.weight_formatted || '').trim();
+    if (wf && wf !== '-' && wf !== '0%' && wf !== '0.00%' && wf !== '0.00 %') return `Weight ${wf}`;
+    if (it.weight_raw != null && Number(it.weight_raw) > 0) {
+      return `Weight ${Math.round(Number(it.weight_raw) * 1000) / 10}%`;
+    }
+    return '';
+  }
+
+  function renderCourseGradeCard(g, { showCourseHeader = true } = {}) {
+    const courseKey = gradeKeyFor(g);
+    const items = Array.isArray(g.items) ? g.items : [];
+    const totalLabel = safeText(g.course_total?.percentage || g.course_total?.grade_formatted, '—');
+
+    return `
+      <div class="card" data-grade-card="${esc(courseKey)}">
+        <div class="grade-card-head">
+          <div>
+            ${
+              showCourseHeader
+                ? `<div class="mono" style="font-size:11px; color:${courseColor(g.course_shortname)};">${esc(g.course_shortname)}</div>
+                   <div style="font-weight:700; font-size:14px;">${esc(g.course_name)}</div>`
+                : `<strong>Course Grade Breakdown</strong>`
+            }
+          </div>
+          <div class="grade-card-actions">
+            <span class="pill pill-submitted mono">${showCourseHeader ? '' : 'Total: '}${esc(totalLabel)}</span>
+          </div>
+        </div>
+        <table class="mac-table">
+          <tbody>
+            ${items
+              .map((it) => {
+                const metaParts = [
+                  formatWeightChip(it),
+                  it.letter_grade ? `Letter ${it.letter_grade}` : '',
+                  it.average_formatted ? `Avg ${it.average_formatted}` : '',
+                  it.range_formatted ? `Range ${it.range_formatted}` : '',
+                ].filter(Boolean);
+                return `
+                  <tr class="${it.is_category ? 'grade-row-category' : ''}">
+                    <td>
+                      <div>${esc(it.name)}</div>
+                      ${metaParts.length ? `<div class="grade-item-meta mono">${metaParts.map((m) => `<span>${esc(m)}</span>`).join('<span>·</span>')}</div>` : ''}
+                      ${it.feedback ? `<div class="grade-item-feedback">${esc(it.feedback)}</div>` : ''}
+                    </td>
+                    <td class="mono" style="text-align:right; white-space:nowrap;">${esc(it.grade_formatted)} ${it.percentage ? `<span style="color:var(--text-tertiary);">(${esc(it.percentage)})</span>` : ''}</td>
+                  </tr>
+                `;
+              })
+              .join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
   // =========================================================================
   // MOODLE HUB: GRADES
   // =========================================================================
@@ -27,8 +88,7 @@
     const container = $('grades-container');
     if (!container) return;
 
-    const keyFor = (g) => String(g.course_id ?? g.course_shortname ?? g.course_name ?? '');
-    if (state.selectedGradesCourseId !== 'all' && !list.some((g) => keyFor(g) === state.selectedGradesCourseId)) {
+    if (state.selectedGradesCourseId !== 'all' && !list.some((g) => gradeKeyFor(g) === state.selectedGradesCourseId)) {
       state.selectedGradesCourseId = 'all';
     }
 
@@ -48,7 +108,7 @@
         </div>
         `,
         ...filteredCourses.map((g) => {
-          const k = keyFor(g);
+          const k = gradeKeyFor(g);
           const totalStr = safeText(g.course_total?.percentage || g.course_total?.grade_formatted, '—');
           return `
             <div class="master-item ${state.selectedGradesCourseId === k ? 'selected' : ''}" data-grade-course="${esc(k)}">
@@ -72,41 +132,13 @@
 
     const shownGrades = state.selectedGradesCourseId === 'all'
       ? list
-      : list.filter((g) => keyFor(g) === state.selectedGradesCourseId);
+      : list.filter((g) => gradeKeyFor(g) === state.selectedGradesCourseId);
 
     if (!shownGrades.length) {
       container.innerHTML = `<div class="card">No grades posted yet.</div>`;
       return;
     }
-    container.innerHTML = shownGrades
-      .map(
-        (g) => `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <div>
-              <div class="mono" style="font-size:11px; color:${courseColor(g.course_shortname)};">${esc(g.course_shortname)}</div>
-              <div style="font-weight:700; font-size:14px;">${esc(g.course_name)}</div>
-            </div>
-            <span class="pill pill-submitted mono">${esc(safeText(g.course_total?.percentage || g.course_total?.grade_formatted, '—'))}</span>
-          </div>
-          <table class="mac-table">
-            <tbody>
-              ${(g.items || [])
-                .map(
-                  (it) => `
-                  <tr>
-                    <td>${esc(it.name)}</td>
-                    <td class="mono" style="text-align:right; white-space:nowrap;">${esc(it.grade_formatted)} ${it.percentage ? `<span style="color:var(--text-tertiary);">(${esc(it.percentage)})</span>` : ''}</td>
-                  </tr>
-                `
-                )
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      `
-      )
-      .join('');
+    container.innerHTML = shownGrades.map((g) => renderCourseGradeCard(g, { showCourseHeader: true })).join('');
   }
 
 
@@ -137,28 +169,7 @@
       body.innerHTML = `<div class="card">No grades posted yet for ${esc(course.shortname)}.</div>`;
       return;
     }
-    body.innerHTML = `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-            <strong>Course Grade Breakdown</strong>
-            <span class="pill pill-submitted mono">Total: ${esc(safeText(courseGrades.course_total?.percentage || courseGrades.course_total?.grade_formatted, '—'))}</span>
-          </div>
-          <table class="mac-table">
-            <tbody>
-              ${(courseGrades.items || [])
-              .map(
-                (it) => `
-                  <tr>
-                    <td>${esc(it.name)}</td>
-                    <td class="mono" style="text-align:right; white-space:nowrap;">${esc(it.grade_formatted)} ${it.percentage ? `(${esc(it.percentage)})` : ''}</td>
-                  </tr>
-                `
-              )
-              .join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
+    body.innerHTML = renderCourseGradeCard(courseGrades, { showCourseHeader: false });
   }
 
 

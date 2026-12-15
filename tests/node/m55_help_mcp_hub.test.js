@@ -21,6 +21,7 @@ const Platform = require('../../src/shared/platform.js');
 const { supports, CLIENTS, PROMPTS } = require('../../src/renderer/features/mcp/workspace.js');
 const mcpIpc = require('../../src/main/ipc/moodle/mcp.js');
 const { getIdeConfigPaths } = require('../../src/main/mcpEmbedded.js');
+const { LICENSE } = require('../../src/shared/projectMeta.js');
 const { EXPECTED_MCP_TOOL_NAMES } = require('../shared/contracts');
 
 const html = fs.readFileSync(path.join(RENDERER, 'index.html'), 'utf8');
@@ -54,7 +55,7 @@ test('Help: each platform reads its own shortcuts only', () => {
 test('Help: the license page matches the vendored libraries', () => {
   const page = Docs.get('licenses');
   assert.match(Docs.plain(page.summary), /GPL version 3/);
-  assert.ok(page.sections.some((s) => s.blocks.some((b) => b[0] === 'p' && b[1].includes('**GPL-3.0-only**'))));
+  assert.ok(page.sections.some((s) => s.blocks.some((b) => b[0] === 'p' && Docs.resolveTokens(b[1]).includes(`**${LICENSE}**`))));
   const rows = page.sections.flatMap((s) => s.blocks.filter((b) => b[0] === 'table').flatMap((b) => b[2]));
   const licenseOf = (name) => rows.find((r) => r[0].includes(name))[2];
   assert.equal(licenseOf('KaTeX'), 'MIT');

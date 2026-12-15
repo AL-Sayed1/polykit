@@ -98,6 +98,7 @@ test('app API catalog matches the real renderer API (src/renderer/core/addons.js
     document,
     console: { log() {}, warn() {}, error() {}, info() {} },
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON,
+    PolyKitProjectMeta: require('../../src/shared/projectMeta'),
     polykit: { addons: { rendererList: async () => ({ success: true, addons: [{ id: 'probe', name: 'Probe', version: '1.0.0', scripts: [], styles: ['polykit-addon://probe/a.css'] }] }) } },
   };
   win.window = win;

@@ -16,6 +16,8 @@ const Paths = require('./paths');
 
 const SKILL_DIR = path.resolve(__dirname, '..', '..');
 const BUILTINS = require(path.join(SKILL_DIR, 'references', 'builtins.json'));
+const MANIFEST_SCHEMA = require(path.join(SKILL_DIR, 'references', 'manifest.schema.json'));
+const POLYKIT_VERSION = Catalog.API.polykit;
 
 // Every check, with a stable code. references/checks.md is generated from this table.
 const CHECKS = {
@@ -66,11 +68,11 @@ const CHECKS = {
   PK080: { severity: 'error', title: 'PolyKit refused the manifest', docs: 'references/manifest.md' },
 };
 
-const KNOWN_FIELDS = ['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', '$schema'];
-const SHORTCUT_FIELDS = ['name', 'label', 'description', 'keys', 'view', 'after'];
+const KNOWN_FIELDS = Object.keys(MANIFEST_SCHEMA.properties);
+const SHORTCUT_FIELDS = Object.keys(MANIFEST_SCHEMA.properties.shortcuts.items.properties);
 const HANDLER_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const MCP_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-const NOT_FOR_ADDONS = ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
+const NOT_FOR_ADDONS = BUILTINS.notForAddons || ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
 const PLATFORMS = [['win32', 'Windows'], ['darwin', 'macOS'], ['linux', 'Linux']];
 const PACK_SKIP_DIRS = new Set(['dist', 'test', 'tests', 'node_modules']);
 const PACK_SKIP_FILES = new Set(['jsconfig.json', 'package-lock.json', 'tsconfig.json']);
@@ -172,9 +174,9 @@ function checkManifest(r) {
   if (!/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(String(m.version || ''))) bad('version', `version ${JSON.stringify(m.version ?? null)} must look like 1.0.0.`, 'Example: "version": "1.0.0"');
   if (m.homepage !== undefined && !/^https:\/\//i.test(String(m.homepage))) bad('homepage', 'homepage must start with https://, or PolyKit drops it.', 'Use an https:// address or remove the field.');
   if (m.description !== undefined && String(m.description).length > 300) bad('description', 'description is longer than 300 characters; PolyKit cuts it.', 'Shorten it.');
-  if (m.polykit === undefined) r.add('PK007', { file, line: 1, column: 1, message: 'addon.json has no "polykit" range, so older PolyKit versions will try to load it.', fix: `Add "polykit": ">=${BUILTINS.polykit}"` });
-  else if (!/^>=\s*\d+\.\d+\.\d+/.test(String(m.polykit))) bad('polykit', `polykit ${JSON.stringify(m.polykit)} must look like ">=${BUILTINS.polykit}".`, `Use ">=${BUILTINS.polykit}"`);
-  else if (Pkg.compareVersions(String(m.polykit).replace(/^>=\s*/, ''), BUILTINS.polykit) > 0) r.add('PK008', { ...at('polykit'), message: `polykit ${m.polykit} is newer than the PolyKit ${BUILTINS.polykit} this skill describes, so the API listed here may not match.`, fix: `Use ">=${BUILTINS.polykit}", or update the skill (pkaddon doctor).` });
+  if (m.polykit === undefined) r.add('PK007', { file, line: 1, column: 1, message: 'addon.json has no "polykit" range, so older PolyKit versions will try to load it.', fix: `Add "polykit": ">=${POLYKIT_VERSION}"` });
+  else if (!/^>=\s*\d+\.\d+\.\d+/.test(String(m.polykit))) bad('polykit', `polykit ${JSON.stringify(m.polykit)} must look like ">=${POLYKIT_VERSION}".`, `Use ">=${POLYKIT_VERSION}"`);
+  else if (Pkg.compareVersions(String(m.polykit).replace(/^>=\s*/, ''), POLYKIT_VERSION) > 0) r.add('PK008', { ...at('polykit'), message: `polykit ${m.polykit} is newer than the PolyKit ${POLYKIT_VERSION} this skill describes, so the API listed here may not match.`, fix: `Use ">=${POLYKIT_VERSION}", or update the skill (pkaddon doctor).` });
 
   const fileField = (p, value, kind) => {
     if (typeof value !== 'string' || !value) { bad(p, `${p} must be a file path.`, `Example: "${kind === 'css' ? 'app/style.css' : 'main.js'}"`); return null; }

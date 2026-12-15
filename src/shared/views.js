@@ -12,15 +12,17 @@
       title: 'Today',
       accelerator: 'CmdOrCtrl+1',
       workspaceTab: true,
+      docPage: 'today-board',
       spotlight: [{ label: 'Today (Dashboard)' }],
     },
-    { id: 'tasks', title: 'Tasks', accelerator: 'CmdOrCtrl+2', workspaceTab: true, spotlight: [{ label: 'Tasks' }] },
-    { id: 'calendar', title: 'Calendar', accelerator: 'CmdOrCtrl+3', workspaceTab: true, spotlight: [{ label: 'Calendar' }] },
+    { id: 'tasks', title: 'Tasks', accelerator: 'CmdOrCtrl+2', workspaceTab: true, docPage: 'tasks', spotlight: [{ label: 'Tasks' }] },
+    { id: 'calendar', title: 'Calendar', accelerator: 'CmdOrCtrl+3', workspaceTab: true, docPage: 'calendar', spotlight: [{ label: 'Calendar' }] },
     {
       id: 'moodle',
       title: 'Moodle Hub',
       accelerator: 'CmdOrCtrl+4',
       workspaceTab: true,
+      docPage: 'moodle-courses',
       // Moodle lives outside #workspace-scroll (its own full-height container).
       standalone: true,
       spotlight: [
@@ -35,6 +37,7 @@
       title: 'Study Hub',
       accelerator: 'CmdOrCtrl+5',
       workspaceTab: true,
+      docPage: 'study-hub',
       spotlight: [{ label: 'Study Hub & Question Banks' }],
     },
     {
@@ -42,6 +45,7 @@
       title: 'AI Integration & MCP',
       accelerator: 'CmdOrCtrl+6',
       workspaceTab: true,
+      docPage: 'ai-mcp',
       spotlight: [{ label: 'AI Integration & MCP' }],
     },
     {
@@ -49,6 +53,7 @@
       title: 'Settings',
       accelerator: 'CmdOrCtrl+,',
       workspaceTab: false,
+      docPage: 'settings',
       spotlight: [{ label: 'Settings & Accounts' }],
     },
     {
@@ -56,6 +61,7 @@
       title: 'Help & Guide',
       accelerator: 'CmdOrCtrl+/',
       workspaceTab: false,
+      docPage: 'welcome',
       spotlight: [{ label: 'Help & Power Guide' }],
     },
   ].map((v) => Object.freeze(v)));

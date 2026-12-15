@@ -2,6 +2,8 @@
 (function attachHelpPagesStart(pkRoot) {
   'use strict';
   const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
+  const Views = pkRoot.PolyKitViews || require('../../../../shared/views.js');
+  const TAB_KEY_RANGE = `key:Mod+1–${Views?.WORKSPACE_TAB_ORDER?.length || 6}`;
 
   Docs.addPages([
     {
@@ -26,7 +28,7 @@
           id: 'first-keys',
           title: 'Keys worth learning first',
           blocks: [
-            ['p', 'Click a key to try it right now.'],
+            ['p', 'Click a key to try it right now.', { web: 'These are the keys PolyKit starts with. Each one can be changed in [[keyboard-shortcuts|Settings]].' }],
             ['keys', [
               ['nav.spotlight', 'Jump anywhere, search files and run actions', 'help-key-spotlight'],
               ['general.newTask', 'Add a task', 'help-key-new-task'],
@@ -157,13 +159,13 @@
           title: 'Move with the keyboard',
           blocks: [
             ['keys', [
-              ['key:Mod+1–8', 'Jump to a workspace'],
+              [TAB_KEY_RANGE, 'Jump to a workspace'],
               ['nav.prevTab', 'Previous workspace'],
               ['nav.nextTab', 'Next workspace'],
               ['nav.spotlight', 'Search for anything with Spotlight'],
               ['nav.sidebar', 'Collapse or expand the sidebar'],
             ]],
-            ['p', 'The previous and next keys go round the eight workspaces in sidebar order and wrap at the ends.'],
+            ['p', 'The previous and next keys go round the {fact:workspaceTabCountWord} workspaces in sidebar order and wrap at the ends.'],
             ['tip', 'Press {key:/} when you are not typing to jump into the search box of the page you are on. Pages without one open Spotlight instead.', 'Search the page you are on'],
             ['p', 'The full list, and how to change any key, is in [[keyboard-shortcuts]].'],
           ],

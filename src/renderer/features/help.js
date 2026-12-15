@@ -75,10 +75,17 @@
   const icon = (name, size) => (Icons ? Icons.svg(name, size) : '');
   const fmt = {
     platform,
+    version: '',
     keys: (accel) => (Keys ? Keys.labelForToken(accel) : Platform?.formatShortcut(accel, platform) || accel),
     action: (id) => (Keys ? Keys.label(id) : id),
   };
   const inline = (text) => Docs.inline(text, fmt);
+  polykit?.settings?.about?.().then((res) => {
+    if (res?.success && res.version && !fmt.version) {
+      fmt.version = String(res.version);
+      if (['addons', 'addon-guide', 'addon-manifest'].includes(current)) open(current, { keepScroll: true });
+    }
+  }).catch(() => {});
   const groupTitle = (id) => Docs.GROUPS.find((g) => g.id === id)?.title || '';
 
   let current = prefs?.get(PREF_PAGE, HOME) || HOME;
@@ -185,7 +192,10 @@
       }
       case 'keys': return `<div class="pk-doc-keys">${a.map(keyRow).join('')}</div>`;
       case 'table': return `<div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr>${a.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${c.map((r) => `<tr>${r.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-      case 'code': return `<figure class="pk-doc-code"><div class="pk-doc-code-head"><span>${esc(a || 'code')}</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>${esc(c)}</code></pre></figure>`;
+      case 'code': {
+        const src = Docs.resolveTokens ? Docs.resolveTokens(c, fmt) : c;
+        return `<figure class="pk-doc-code"><div class="pk-doc-code-head"><span>${esc(a || 'code')}</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>${esc(src)}</code></pre></figure>`;
+      }
       case 'facts': return `<dl class="pk-doc-facts">${a.map(([k, v]) => `<div><dt>${inline(k)}</dt><dd>${inline(v)}</dd></div>`).join('')}</dl>`;
       case 'cards': return `<div class="pk-doc-cards">${a.map(([ic, title, text]) => `<div class="pk-doc-card"><span class="pk-doc-card-icon">${icon(ic, 18)}</span><strong>${inline(title)}</strong><p>${inline(text)}</p></div>`).join('')}</div>`;
       case 'try': return Sandbox?.has(a) ? `<figure class="pk-doc-figure pk-doc-tryfig"><div class="pk-doc-sandbox" data-sandbox="${esc(a)}"></div>${c ? `<figcaption>${inline(c)}</figcaption>` : ''}</figure>` : '';

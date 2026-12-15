@@ -4,6 +4,7 @@ Each icon is a white page with a folded corner, the PolyKit logo in the middle a
 naming the kind of file. Run from the repository root:  python3 scripts/filetype-icons/build.py
 Needs Pillow and the Inter Bold font (fonts-inter on Debian and Ubuntu).
 """
+import json
 import os
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
@@ -13,12 +14,22 @@ LOGO = Image.open(os.path.join(ROOT, 'assets', 'icon.png')).convert('RGBA')
 FONT = next(p for p in ('/usr/share/fonts/opentype/inter/Inter-Bold.otf',
                         '/usr/share/fonts/truetype/inter/Inter-Bold.ttf') if os.path.exists(p))
 
-TYPES = {
+BADGE_STYLES = {
     'pkaddon': ('ADDON', (232, 140, 30)),
     'polydeck': ('DECK', (52, 120, 246)),
     'polynote': ('NOTEBOOK', (46, 160, 98)),
     'pkwidget': ('WIDGET', (150, 82, 230)),
 }
+
+with open(os.path.join(ROOT, 'package.json'), 'r', encoding='utf-8') as f:
+    _pkg = json.load(f)
+_assocs = _pkg.get('build', {}).get('fileAssociations', [])
+TYPES = {}
+for _a in _assocs:
+    _ext = _a['ext']
+    if _ext not in BADGE_STYLES:
+        raise RuntimeError(f'Missing badge style for fileAssociations ext: {_ext}')
+    TYPES[_ext] = BADGE_STYLES[_ext]
 
 S = 1024  # drawn at 1024 and scaled down for every smaller size
 

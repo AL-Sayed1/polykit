@@ -3,9 +3,11 @@
 // Turns PolyKit's Help pages (src/shared/helpDocs.js format) into Markdown for the polykit-addon AI skill, so the
 // skill's guide always says what the app's own developer guide says.
 
+const Docs = require('../../src/shared/helpDocs');
+
 /** Inline Help format → Markdown. */
-function inline(text) {
-  return String(text ?? '')
+function inline(text, opts = {}) {
+  return Docs.resolveTokens(String(text ?? ''), opts)
     .replace(/\{key:([^}]+)\}/g, (_m, k) => `\`${k}\``)
     .replace(/\{kbd:([^}]+)\}/g, (_m, k) => `the keys of shortcut \`${k}\``)
     .replace(/\{ui:([^}]+)\}/g, (_m, k) => `**${k}**`)
@@ -18,35 +20,36 @@ function link(id, sec) {
   return sec ? `guide/${id}.md#${sec}` : `guide/${id}.md`;
 }
 
-const cell = (t) => inline(t).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (t, opts) => inline(t, opts).replace(/\|/g, '\\|').replace(/\n/g, ' ');
 
-function block(b) {
+function block(b, opts = {}) {
   const [kind, a, c] = b;
   switch (kind) {
     case 'p':
-      return inline(a);
+      return inline(a, opts);
     case 'steps':
-      return a.map((t, i) => `${i + 1}. ${inline(t)}`).join('\n');
+      return a.map((t, i) => `${i + 1}. ${inline(t, opts)}`).join('\n');
     case 'list':
-      return a.map((t) => `- ${inline(t)}`).join('\n');
+      return a.map((t) => `- ${inline(t, opts)}`).join('\n');
     case 'tip':
     case 'note':
     case 'warn': {
       const label = { tip: 'Tip', note: 'Note', warn: 'Warning' }[kind];
-      return `> **${c ? inline(c) : label}:** ${inline(a)}`;
+      return `> **${c ? inline(c, opts) : label}:** ${inline(a, opts)}`;
     }
     case 'table':
-      return [`| ${a.map(cell).join(' | ')} |`, `| ${a.map(() => '---').join(' | ')} |`, ...c.map((row) => `| ${row.map(cell).join(' | ')} |`)].join('\n');
+      return [`| ${a.map((h) => cell(h, opts)).join(' | ')} |`, `| ${a.map(() => '---').join(' | ')} |`, ...c.map((row) => `| ${row.map((x) => cell(x, opts)).join(' | ')} |`)].join('\n');
     case 'facts':
-      return a.map(([k, v]) => `- **${inline(k)}:** ${inline(v)}`).join('\n');
+      return a.map(([k, v]) => `- **${inline(k, opts)}:** ${inline(v, opts)}`).join('\n');
     case 'code': {
       const lang = /\.json$|^addon\.json$|manifest/i.test(String(a)) ? 'json' : /\.css$/.test(String(a)) ? 'css' : /\.html$/.test(String(a)) ? 'html' : 'js';
-      return `${a ? `\`${a}\`:\n\n` : ''}\`\`\`${lang}\n${c}\n\`\`\``;
+      const src = Docs.resolveTokens(c, opts);
+      return `${a ? `\`${a}\`:\n\n` : ''}\`\`\`${lang}\n${src}\n\`\`\``;
     }
     case 'cards':
-      return a.map(([, title, text]) => `- **${inline(title)}:** ${inline(text)}`).join('\n');
+      return a.map(([, title, text]) => `- **${inline(title, opts)}:** ${inline(text, opts)}`).join('\n');
     case 'keys':
-      return a.map(([actionId, label]) => `- ${inline(label)}: shortcut \`${actionId}\``).join('\n');
+      return a.map(([actionId, label]) => `- ${inline(label, opts)}: shortcut \`${actionId}\``).join('\n');
     case 'open':
       return '';
     case 'showcase':
@@ -64,13 +67,13 @@ function block(b) {
 }
 
 /** One Help page → a Markdown document. */
-function pageToMarkdown(page) {
+function pageToMarkdown(page, opts = {}) {
   const out = [`# ${page.title}`, ''];
-  if (page.summary) out.push(inline(page.summary), '');
+  if (page.summary) out.push(inline(page.summary, opts), '');
   for (const sec of page.sections || []) {
     out.push(`<a id="${sec.id}"></a>`, `## ${sec.title}`, '');
     for (const b of sec.blocks || []) {
-      const md = block(b);
+      const md = block(b, opts);
       if (md) out.push(md, '');
     }
   }

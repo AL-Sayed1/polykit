@@ -1,5 +1,4 @@
 {
-  "polykit": "3.0.3",
   "views": [
     "dashboard",
     "tasks",
@@ -151,6 +150,14 @@
     "grades",
     "announcements",
     "inbox"
+  ],
+  "notForAddons": [
+    "clearCache",
+    "loginWithCredentials",
+    "loginWithToken",
+    "logout",
+    "reloadConfig",
+    "saveConfig"
   ],
   "kipMessageBanks": [
     "afternoonSlump",

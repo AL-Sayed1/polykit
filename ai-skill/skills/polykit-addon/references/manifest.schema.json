@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/AL-Sayed1/polykit/ai-skill/skills/polykit-addon/references/manifest.schema.json",
   "title": "PolyKit addon manifest (addon.json)",
-  "description": "PolyKit 3.0.3. Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
+  "description": "Every field: references/guide/addon-manifest.md. Validate with: node <skill>/scripts/pkaddon.js check",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -46,16 +46,16 @@
     "polykit": {
       "type": "string",
       "pattern": "^(?:>=\\s*)?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
-      "description": "The oldest PolyKit that runs the addon, like \">=3.0.3\". Older PolyKit versions refuse to install it."
+      "description": "The oldest PolyKit that runs the addon, like \">=3.0.0\" (see api.json `polykit`). Older PolyKit versions refuse to install it."
     },
     "main": {
       "type": "string",
-      "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+      "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
       "description": "Node.js module run in PolyKit's main process: exports.activate = async (api) => {…}. references/api-main.md"
     },
     "mcp": {
       "type": "string",
-      "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+      "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
       "description": "Module that adds AI tools to PolyKit's MCP server: exports.register = (opts) => {…}. references/api-mcp.md"
     },
     "renderer": {
@@ -66,7 +66,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+            "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
             "description": "A path inside the addon folder, with forward slashes."
           },
           "description": "Classic scripts loaded in order into the PolyKit window."
@@ -75,7 +75,7 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
+            "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
             "description": "A path inside the addon folder, with forward slashes."
           },
           "description": "Stylesheets for the PolyKit window."
@@ -96,7 +96,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+                "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
                 "description": "A path inside the addon folder, with forward slashes."
               },
               "description": "Classic scripts loaded in order into the desktop Kip window."
@@ -105,7 +105,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
+                "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
                 "description": "A path inside the addon folder, with forward slashes."
               },
               "description": "Stylesheets for the desktop Kip window."
@@ -120,7 +120,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
+                "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
                 "description": "A path inside the addon folder, with forward slashes."
               },
               "description": "Classic scripts loaded in order into the Kip panel."
@@ -129,7 +129,7 @@
               "type": "array",
               "items": {
                 "type": "string",
-                "pattern": "^(?!.*\\.\\.)(?!/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
+                "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,196}\\.css$",
                 "description": "A path inside the addon folder, with forward slashes."
               },
               "description": "Stylesheets for the Kip panel."

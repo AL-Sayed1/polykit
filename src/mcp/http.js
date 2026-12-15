@@ -2,6 +2,7 @@
 
 const http = require('http');
 const path = require('path');
+const { DEFAULT_MCP_PORT } = require('../shared/projectMeta');
 const { StreamableHTTPServerTransport } = require('@modelcontextprotocol/sdk/server/streamableHttp.js');
 const configStore = require('../services/configStore');
 const { getSharedDownloadContext, getDefaultClient, getDefaultDownloadsDir } = require('./context');
@@ -94,7 +95,7 @@ function sendJsonResponse(res, statusCode, payload) {
   res.end(JSON.stringify(payload));
 }
 
-async function startHttpServer({ port = 7799, host = '127.0.0.1', token = '', deps = {}, silent = false } = {}) {
+async function startHttpServer({ port = DEFAULT_MCP_PORT, host = '127.0.0.1', token = '', deps = {}, silent = false } = {}) {
   const bindHost = host || '127.0.0.1';
   const bearerExpected = token ? `Bearer ${token}` : '';
   const serverDataDir = deps.dataDir

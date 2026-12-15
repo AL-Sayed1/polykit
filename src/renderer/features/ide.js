@@ -38,7 +38,8 @@
     if ($('mcp-turbo-row')) $('mcp-turbo-row').classList.toggle('turbo-active', Boolean(res.turbo_mode));
     if ($('mcp-port') && res.port) $('mcp-port').value = res.port;
     if ($('mcp-endpoint-label')) {
-      $('mcp-endpoint-label').textContent = res.http_endpoint || `http://127.0.0.1:${res.port || 7799}/mcp`;
+      const defaultPort = pkRoot.PolyKitProjectMeta?.DEFAULT_MCP_PORT || 7799;
+      $('mcp-endpoint-label').textContent = res.http_endpoint || `http://127.0.0.1:${res.port || defaultPort}/mcp`;
     }
 
     renderPortAlert(res);

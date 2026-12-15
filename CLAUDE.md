@@ -47,10 +47,10 @@ A change that weakens any invariant below is rejected regardless of test results
 | **IPC handler** | `src/main/ipc/<namespace>.js`, registered from `src/main/ipc/index.js` | Validate every argument; add matching `ipcRenderer.invoke` in `src/main/preload.js`. Only `main.js` and `preload.js` may `require('electron')`. **Never add handlers to `main.js`.** |
 | **Main-process helper** | `src/main/<name>.js` | Inject dependencies; no module-scope side effects. |
 | **Backend service** | `src/services/<name>.js` (storage helpers in `src/services/storage/`) | Pure Node, no Electron imports; take `{ dataDir }`; unit-testable in `node --test`. |
-| **MCP tool** | `src/mcp/tools/<domain>.js` (`register(server, ctx)` + `TOOL_NAMES`), listed in `src/mcp/toolManifest.js` | Follow §4. Reuse `ctx.deps.*`. Update `tests/shared/contracts.js` `EXPECTED_MCP_TOOL_NAMES`. |
+| **MCP tool** | `src/mcp/tools/<domain>.js` (`register(server, ctx)` + `TOOL_NAMES`), `src/shared/mcpCatalog.js`, listed in `src/mcp/toolManifest.js` | Follow §4. Reuse `ctx.deps.*`. `tests/shared/contracts.js` derives `EXPECTED_MCP_TOOL_NAMES` from `src/shared/mcpCatalog.js`. |
 | **Renderer view** | Feature factory `src/renderer/features/<view>.js` + `src/shared/views.js` + `src/main/topbar.js` + `index.html` | Register via `appCtx.views.registerView({ id, onShow, onHide, lazyLoad })`. Wire script between `<!-- features:begin -->` / `<!-- features:end -->`. |
 | **Today widget** | `src/renderer/features/today/widgets/<id>.js` | Register with `TODAY_WIDGETS.registerWidget` + `mount`. Use `w.timers` and `{ signal: w.signal }`. |
-| **Addon hook** | `src/renderer/core/{addonSlots.js, addons.js}`, `src/main/addonHost.js`, `src/mcp/createServer.js` | Follow `handover.md` §10 Playbook 7; run `npm run docs:sync -- --check`. |
+| **Addon hook** | `src/renderer/core/{addonSlots.js, addons.js}`, `src/main/addonHost.js`, `src/mcp/createServer.js` | Follow `handover.md` §10 Playbook 7; run `npm run docs:sync -- --check --check-site`. |
 | **CSS** | `src/renderer/styles/NN-<feature>.css` | Use `--*` tokens and `--z-*` scale only; no raw hex in Today/Study partials; **no `@layer`**; no new inline `style=` in `index.html` (`m19` enforces). |
 
 ### File-size rules (monoliths must not grow back)
@@ -99,7 +99,7 @@ All persistent state lives under `getUserDataDir()` (`src/services/configStore.j
 
 ```powershell
 Remove-Item Env:ELECTRON_RUN_AS_NODE -ErrorAction SilentlyContinue
-npm run docs:sync -- --check
+npm run docs:sync -- --check --check-site
 npm test
 node tests/e2e/run.js --tier=all
 ```

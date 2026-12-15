@@ -140,10 +140,6 @@
               <div><span>ROUNDS TODAY</span><b class="pk-sd-p-rounds">0</b></div>
               <div><span>KIP XP TODAY</span><b class="pk-sd-p-xp">+0</b></div>
             </div>
-            <div class="pk-sd-p-banner">
-              <div><b>Break Reward Unlocked</b><span>Focus sprint complete! Kip queued a random CRT break mini-game for you.</span></div>
-              <span class="pk-sd-btn is-primary is-xs" data-sd="play">Play Break Game</span>
-            </div>
           </div>`)}
         <div class="pk-sd-a-back"></div>
         <div class="pk-sd-a-modal">
@@ -207,8 +203,7 @@
     const tFill = $('.pk-sd-tpomo-fill');
     const tTime = $('.pk-sd-tpomo-time');
     const tGame = $('.pk-sd-tgame');
-    const banner = $('.pk-sd-p-banner');
-    const playBtn = banner.querySelector('[data-sd="play"]');
+    const playBtn = host.querySelector('.pk-sd-p-play');
     const back = $('.pk-sd-a-back');
     const modal = $('.pk-sd-a-modal');
     const menu = $('.pk-sd-a-menu');
@@ -231,7 +226,7 @@
       if (spots) return spots;
       spots = {
         main: stagePos(mainBtn, world, { x: 160, y: 352 }),
-        play: stagePos(playBtn, world, { x: 640, y: 300 }),
+        play: (() => { const had = host.classList.contains('has-game'); host.classList.add('has-game'); const p = stagePos(playBtn, world, { x: 300, y: 420 }); host.classList.toggle('has-game', had); return p; })(),
         brew: stagePos(brewBtn, world, { x: 560, y: 380 }),
         dial: stagePos(dial, world, { x: 220, y: 200 }),
         tank: stagePos(tank, world, { x: 260, y: 290, w: TANK.w, h: TANK.h }),
@@ -313,10 +308,7 @@
       dial.style.setProperty('--glow', glow.toFixed(3));
       sparkle(dialSparks, M, t, P.done, L.dial.x, L.dial.y, 118);
 
-      // The break reward: the banner, the card's button and the top bar's Game button.
-      const b = t < P.banner ? 0 : Math.min(1.04, M.spring(t - P.banner, { stiffness: 200, damping: 15 }));
-      banner.style.opacity = M.clamp01(b * 1.4).toFixed(3);
-      banner.style.transform = `translateY(${((1 - b) * 18).toFixed(2)}px) scale(${(0.94 + 0.06 * b).toFixed(4)})`;
+      // The break reward: the card's button and the top bar's Game button.
       host.classList.toggle('has-game', t >= P.banner);
       const gs = t < P.banner + 120 ? 0 : Math.min(1.08, M.spring(t - P.banner - 120, { stiffness: 260, damping: 14 }));
       tGame.style.transform = `scale(${gs.toFixed(3)})`;

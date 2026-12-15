@@ -6,6 +6,8 @@
   const SPARK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18.5 9.4l-4.7 1.8L12 16l-1.8-4.8L5.5 9.4l4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
 
   function html() {
+    const Meta = pkRoot.PolyKitProjectMeta || (typeof module !== 'undefined' && module.exports ? require('../../../shared/projectMeta') : null);
+    const toolNames = Meta?.formatAiToolList?.() || 'Claude Code, Codex, Antigravity, GitHub Copilot and Cursor';
     return `<div class="card pk-ai-skill" data-ai-skill-card>
   <div class="pk-ai-skill-head">
     <span class="pk-ai-skill-icon">${SPARK}</span>
@@ -15,7 +17,7 @@
     </div>
   </div>
   <div class="pk-ai-skill-actions">
-    <button type="button" class="btn btn-primary btn-sm" data-ai-skill="install" title="Adds the skill to Claude Code, Codex, Antigravity, GitHub Copilot and Cursor on this computer">Install for AI Tools</button>
+    <button type="button" class="btn btn-primary btn-sm" data-ai-skill="install" title="Adds the skill to ${toolNames} on this computer">Install for AI Tools</button>
     <button type="button" class="btn btn-sm" data-ai-skill="prompt" title="A prompt that installs the skill in any other AI">Copy Prompt</button>
   </div>
   <p class="pk-ai-skill-status" role="status" aria-live="polite"></p>

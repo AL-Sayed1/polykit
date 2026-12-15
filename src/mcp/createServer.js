@@ -9,15 +9,8 @@ const { describeToolResult, recordActivity, touchHeartbeat } = require('../servi
 const { z } = require('zod');
 const { registerTool, describeActions } = require('./lib/actionTool');
 const annotations = require('./annotations');
+const { APP_VERSION: PACKAGE_VERSION } = require('../services/appVersion');
 const { listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile } = require('../main/addonHost');
-
-const PACKAGE_VERSION = (() => {
-  try {
-    return String(require('../../package.json').version || '0.0.0');
-  } catch {
-    return '0.0.0';
-  }
-})();
 
 const registeredToolNames = new WeakMap();
 

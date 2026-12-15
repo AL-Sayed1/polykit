@@ -76,6 +76,9 @@ test('the help scripts are loaded by index.html in a working order and no MP4 is
   const at = (src) => html.indexOf(`<script src="${src}"></script>`);
   for (const src of ['../shared/helpDocs.js', './features/help/icons.js', './kipPet/poses.js', './kipPet/petals.js',
     './features/help/showcase/stage.js', './features/help/showcase/kip.js', './features/help.js']) assert.ok(at(src) > 0, `${src} loaded`);
+  for (const pageFile of fs.readdirSync(path.join(HELP, 'pages')).filter((f) => f.endsWith('.js'))) {
+    assert.ok(at(`./features/help/pages/${pageFile}`) > 0, `help/pages/${pageFile} loaded by index.html`);
+  }
   assert.ok(at('./kipPet/poses.js') < at('./kipPet/petals.js'), 'petals read poses when they load');
   assert.ok(at('./kip/scene.js') < at('./features/help/showcase/kip.js'));
   assert.ok(at('./features/help/showcase/stage.js') < at('./features/help/showcase/kip.js'));

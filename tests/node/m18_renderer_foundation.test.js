@@ -35,8 +35,7 @@ function featureFiles() {
 /** Plain UMD modules under features/ that are not PolyKitFeatures factories. */
 // Not feature factories: the Today widget registry and per-type Study Hub question plugins (Stage R4 seam).
 const NON_FEATURE_MODULES = new Set([
-  'help/icons.js', 'help/pages/start.js', 'help/pages/day.js', 'help/pages/study.js', 'help/pages/notebooks.js', 'help/pages/coursework.js',
-  'help/pages/power.js', 'help/pages/trust.js', 'help/pages/addons.js', 'help/pages/addonHooks.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/showcase/stage.js', 'help/showcase/kip.js', 'help/showcase/day.js', 'help/showcase/study.js', 'help/showcase/notebooks.js', 'help/showcase/coursework.js', 'help/showcase/power.js', 'help/showcase/extra.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'moodle/offlineButton.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
+  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'moodle/offlineButton.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
   'today/bento/sheet.js', 'today/bento/persistence.js', 'today/bento/editMode.js', 'today/bento/drag.js', 'today/bento/dock.js',
   'today/widgets/stickyNote.js', 'today/widgets/calendarFull.js', 'today/widgets/starred.js',
   'today/widgets/courseLinks.js', 'today/widgets/iframe.js',
@@ -44,7 +43,7 @@ const NON_FEATURE_MODULES = new Set([
   'today/widgets/custom/bridge.js', 'today/widgets/custom/watchdog.js',
   'today/widgets/custom/consent.js', 'today/widgets/custom/host.js',
 ]);
-const isQuestionTypePlugin = (f) => f.startsWith('study/questionTypes/');
+const isNonFeatureModule = (f) => NON_FEATURE_MODULES.has(f) || f.startsWith('help/pages/') || f.startsWith('help/showcase/') || f.startsWith('study/questionTypes/');
 
 function legacyEsc(str) {
   if (str === null || str === undefined) return '';
@@ -174,7 +173,7 @@ test('core/features registry + every features/*.js registers a factory loadable 
   const html = fs.readFileSync(path.join(RENDERER, 'index.html'), 'utf8');
   const files = featureFiles();
   for (const f of files) {
-    if (NON_FEATURE_MODULES.has(f) || isQuestionTypePlugin(f)) {
+    if (isNonFeatureModule(f)) {
       assert.ok(html.includes(`<script src="./features/${f}"></script>`), `${f} must be loaded by index.html`);
       continue;
     }

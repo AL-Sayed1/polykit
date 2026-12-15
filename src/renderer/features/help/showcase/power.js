@@ -343,7 +343,12 @@
       ['IT6024', 'Cloud cost worksheet', 'Fri 12:00'],
       ['IT6030', 'Risk register draft', 'Sun 23:59'],
     ];
-    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks'];
+    const toolCount = pkRoot.PolyKitMcpCatalog?.MCP_TOOL_COUNT || 10;
+    const mcpPort = pkRoot.PolyKitProjectMeta?.DEFAULT_MCP_PORT || 7799;
+    const allTools = (pkRoot.PolyKitMcpCatalog?.MCP_TOOLS || []).map((t) => t.name);
+    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks']
+      .filter((name) => !allTools.length || allTools.includes(name));
+    const remainingTools = Math.max(0, toolCount - TOOLS.length);
 
     // The wire between the two windows (stage px), a cubic curve.
     const A = { x: 352, y: 50 };
@@ -392,12 +397,12 @@
       <div class="pk-sdp-pk">
         <div class="pk-sdp-pk-head"><img src="../../assets/icon.png" alt="" /><b>AI Integration &amp; MCP</b></div>
         <div class="pk-sdp-pk-row"><span>Local Bridge</span><i class="pk-sdp-switch"></i></div>
-        <div class="pk-sdp-pk-row"><span class="pill pill-submitted mono">Running · :7799</span></div>
+        <div class="pk-sdp-pk-row"><span class="pill pill-submitted mono">Running · :${mcpPort}</span></div>
         <div class="pk-sdp-pk-row is-stack"><small>Last client request</small><b class="pk-sdp-last"></b></div>
         <div class="pk-sdp-pk-tools">
           <small>Inspect Tools</small>
           ${TOOLS.map((name, i) => `<div class="pk-sdp-tool${i ? '' : ' is-target'}"><code>${esc(name)}</code></div>`).join('')}
-          <div class="pk-sdp-tool is-more"><span>and 5 more</span></div>
+          ${remainingTools ? `<div class="pk-sdp-tool is-more"><span>and ${remainingTools} more</span></div>` : ''}
         </div>
       </div>
       ${'<span class="pk-sdp-spark"></span>'.repeat(SPARKS)}
@@ -450,7 +455,7 @@
       const linked = t >= T.linked;
       memo(shown, 'linked', linked, (v) => {
         conn.classList.toggle('is-on', v);
-        connText.textContent = v ? '10 tools' : 'Connecting…';
+        connText.textContent = v ? `${toolCount} tools` : 'Connecting…';
         last.textContent = v ? 'Just now' : 'Never';
         last.classList.toggle('is-fresh', v);
       });

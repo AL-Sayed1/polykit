@@ -639,7 +639,7 @@
                 </div>
                 <div class="pk-mcp-row">
                   <span class="pill pill-neutral" id="mcp-server-status">Checking...</span>
-                  <code class="selectable mono" id="mcp-endpoint-label">http://127.0.0.1:7799/mcp</code>
+                  <code class="selectable mono" id="mcp-endpoint-label"></code>
                 </div>
                 <div class="pk-mcp-alert hidden" id="mcp-port-alert" role="alert">
                   <span id="mcp-port-alert-text"></span>
@@ -680,7 +680,7 @@
                   <div class="pk-mcp-raw-block is-wide">
                     <div class="pk-mcp-row">
                       <label for="mcp-port">Port</label>
-                      <input type="number" id="mcp-port" min="1024" max="65535" value="7799" class="input mono pk-mcp-port" />
+                      <input type="number" id="mcp-port" min="1024" max="65535" value="" class="input mono pk-mcp-port" />
                       <button type="button" class="btn btn-sm" id="btn-save-mcp-port">Save Port</button>
                       <button type="button" class="btn btn-sm" id="btn-regen-mcp-token">Regenerate Token</button>
                     </div>
@@ -747,38 +747,25 @@
               </section>
             </div>
 
-            <section class="card pk-mcp-tiers" id="mcp-tiers"><!-- m21 checks every tool is listed -->
+            <section class="card pk-mcp-tiers" id="mcp-tiers"><!-- populated by features/mcp/workspace.js from shared/mcpCatalog.js -->
               <div class="pk-mcp-row is-split">
-                <h2>10 Built-In MCP Tools</h2>
+                <h2 id="mcp-tools-heading">Built-In MCP Tools</h2>
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-mcp-inspect" aria-expanded="false">Inspect Tools &#9662;</button>
               </div>
             <div class="pk-mcp-tier">
               <strong>Read-Only Moodle &amp; Timetable</strong>
               <p>Courses, deadlines, grades, files and your class timetable. Nothing is ever submitted or changed there; downloads are saved to this computer.</p>
-              <div class="pk-mcp-tier-tools">
-                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_courses</code><span>Courses, dashboard, announcements &amp; messages</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_assignments</code><span>Deadlines, briefs &amp; starter files</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_materials</code><span>Search, read &amp; download course files</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_moodle_assessments</code><span>Quiz windows &amp; grades</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_timetable</code><span>Your weekly class timetable</span></div>
-              </div>
+              <div class="pk-mcp-tier-tools" data-mcp-tier="readOnly"></div>
             </div>
             <div class="pk-mcp-tier">
               <strong>ID-Scoped PolyNotebooks</strong>
               <p>Creates new notebooks and pages. Reads or edits an existing one only by the ID you give with <strong>Copy ID &#9662;</strong>. No browsing, searching or deleting of notes.</p>
-              <div class="pk-mcp-tier-tools">
-                <div class="mcp-tool-tile"><code class="mono">polykit_notes_read</code><span>Read the one page whose ID you copied</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_notes_write</code><span>Add notebooks &amp; pages; edit a page by its ID</span></div>
-              </div>
+              <div class="pk-mcp-tier-tools" data-mcp-tier="notes"></div>
             </div>
             <div class="pk-mcp-tier">
               <strong>Decks &amp; Bento Widgets</strong>
               <p>Creates Study Hub decks; reads or edits an existing deck only by its ID. New Today widgets wait for your approval.</p>
-              <div class="pk-mcp-tier-tools">
-                <div class="mcp-tool-tile"><code class="mono">polykit_study_decks</code><span>Create decks; read &amp; edit a deck by its ID</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_dashboard_widgets</code><span>Build Today widgets; you add &amp; approve them</span></div>
-                <div class="mcp-tool-tile"><code class="mono">polykit_schema_guide</code><span>How to write notes, cards &amp; widgets</span></div>
-              </div>
+              <div class="pk-mcp-tier-tools" data-mcp-tier="build"></div>
             </div>
             <div class="pk-mcp-tier hidden" id="mcp-addon-tools-tier">
               <strong>Addon MCP Tools</strong>
@@ -2579,6 +2566,9 @@
 
   <!-- Script order (Stage 8): shared/* → core/* → existing modules → features/* → app.js -->
   <script src="../shared/escape.js"></script>
+  <script src="../shared/projectMeta.js"></script>
+  <script src="../shared/questionTypes.js"></script>
+  <script src="../shared/mcpCatalog.js"></script>
   <script src="../shared/views.js"></script>
   <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script>
   <script src="../shared/codeLanguages.js"></script><script src="../shared/helpDocs.js"></script>

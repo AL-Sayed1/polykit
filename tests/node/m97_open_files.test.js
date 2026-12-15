@@ -74,14 +74,25 @@ test('the installers register each type with its own name and icon', () => {
   }
 });
 
-test('the Windows installer writes the same file types, with icons it can find on disk', () => {
-  // PolyKit's Windows setup is its own program (build/win-installer), not electron-builder's NSIS, so
-  // fileAssociations alone never reach Explorer: FileTypes.cs has to list them too.
+test('the Windows installer generates the same file types from package.json, with icons it can find on disk', () => {
+  // PolyKit's Windows setup generates FileTypes.g.cs directly from package.json build.fileAssociations.
+  const { fileTypesToCSharp } = require('../../build/win-installer/lib/stub');
   const src = (name) => fs.readFileSync(path.join(__dirname, '../../build/win-installer/src', name), 'utf8');
   const fileTypes = src('FileTypes.cs');
+  const generated = fileTypesToCSharp(pkg.build.fileAssociations);
+  assert.equal(fileTypes.includes('new PolyKitFileType('), false, 'FileTypes.cs must not hardcode FILE_TYPES');
   for (const a of pkg.build.fileAssociations) {
     const line = `new PolyKitFileType(".${a.ext}", "${a.name}", "${a.description}", "${a.mimeType}", "${path.basename(a.icon)}.ico")`;
-    assert.ok(fileTypes.includes(line), `FileTypes.cs lists .${a.ext} as ${a.name}`);
+    assert.ok(generated.includes(line), `FileTypes.g.cs lists .${a.ext} as ${a.name}`);
+  }
+  const utis = pkg.build.mac?.extendInfo?.UTExportedTypeDeclarations || [];
+  assert.equal(utis.length, pkg.build.fileAssociations.length, 'macOS UTExportedTypeDeclarations matches fileAssociations count');
+  for (const a of pkg.build.fileAssociations) {
+    const uti = utis.find((u) => u.UTTypeTagSpecification?.['public.filename-extension']?.includes(a.ext));
+    assert.ok(uti, `UTExportedTypeDeclarations has .${a.ext}`);
+    assert.equal(uti.UTTypeDescription, a.description);
+    assert.deepEqual(uti.UTTypeTagSpecification?.['public.mime-type'], [a.mimeType]);
+    assert.equal(uti.UTTypeIconFile, `${path.basename(a.icon)}.icns`);
   }
   const extra = pkg.build.win.extraResources || [];
   assert.ok(

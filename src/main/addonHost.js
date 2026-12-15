@@ -21,14 +21,13 @@ const { writeJsonAtomic } = require('../services/storage/atomicJson');
 const { ADDON_PRIVILEGE } = require('./assetProtocol');
 const { registerFirstQuestionParser } = require('../services/moodle/questionParsers');
 const shortcutRegistry = require('../shared/shortcuts');
-const { createDataProviders, NOT_PROVIDABLE } = require('../services/moodle/dataProviders');
+const { createDataProviders, NOT_PROVIDABLE, MOODLE_BLOCKED_PROPS } = require('../services/moodle/dataProviders');
 const { createTodoStore } = require('../services/todoStore');
 const { normalizeClassSchedule } = require('../shared/classSchedule');
 
 const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', 'priority', 'cardCount', 'dueCount', 'newCount', 'learningCount', 'masteredCount', 'typeCounts', 'createdAt', 'updatedAt'];
 const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
 const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
-const MOODLE_BLOCKED_PROPS = new Set([...NOT_PROVIDABLE, 'downloadFile', 'config']);
 const ACTIVATE_TIMEOUT_MS = 8000;
 const CAMPUS_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
 
@@ -1135,4 +1134,4 @@ function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = proces
   return out.filter((m) => !off.has(m.id));
 }
 
-module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE };
+module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE, MOODLE_BLOCKED_PROPS };

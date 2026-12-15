@@ -1,25 +1,11 @@
 /* eslint-disable no-use-before-define */
-// Interactive Practice, Exam, Review, Zoom & Creator Widgets for all 14 Moodle Question Types.
+// Interactive Practice, Exam, Review, Zoom & Creator Widgets for all built-in Question Types.
 (function attachPolyKitStudyWidgets(global) {
   'use strict';
 
-  const QTYPE_LABELS = {
-    flashcard: 'Flashcard',
-    mcq: 'MCQ',
-    truefalse: 'True / False',
-    shortanswer: 'Short Answer',
-    numerical: 'Numerical',
-    calculated: 'Calculated',
-    match: 'Matching',
-    cloze: 'Cloze (Blanks)',
-    gapselect: 'Select Missing Words',
-    ddwtos: 'Drag Words into Text',
-    ordering: 'Ordering',
-    ddimageortext: 'Drag onto Image',
-    ddmarker: 'Drag Markers',
-    essay: 'Essay',
-    coderunner: 'CodeRunner',
-  };
+  const QuestionTypes = global.PolyKitQuestionTypes || (typeof module !== 'undefined' && module.exports ? require('../shared/questionTypes') : null);
+  // Cloned so addon question types can append labels without mutating the shared registry.
+  const QTYPE_LABELS = { ...(QuestionTypes?.QTYPE_LABELS || {}) };
 
   const GROUP_COLORS = [
     '#e07a3d',

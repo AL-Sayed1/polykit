@@ -212,9 +212,9 @@
     id: 'question-types',
     group: 'study',
     title: 'Question types',
-    kicker: '15 ways to ask',
+    kicker: '{fact:questionTypeCount} ways to ask',
     icon: 'shapes',
-    summary: 'From flashcards and multiple choice to code that runs, drag and drop and pins on a diagram: all 15 question types, how to write each one and how it is marked.',
+    summary: 'From flashcards and multiple choice to code that runs, drag and drop and pins on a diagram: all {fact:questionTypeCount} question types, how to write each one and how it is marked.',
     open: { view: 'study', section: 'practice', label: 'Open decks' },
     keywords: ['mcq', 'cloze', 'coderunner', 'matching', 'ordering', 'numerical', 'calculated', 'drag and drop', 'markers', 'essay', 'true false', 'short answer', 'diagram'],
     sections: [

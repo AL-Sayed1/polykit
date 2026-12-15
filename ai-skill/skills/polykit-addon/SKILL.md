@@ -7,7 +7,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 PolyKit is an Electron desktop app for students (Moodle courses, assignments, timetable, tasks, calendar, study tools, and an MCP server for AI assistants). An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Addons can add almost anything and change much of how PolyKit works.
 
-This skill describes the PolyKit **3.0.3** addon API (references/api.json `polykit`). Addons it starts ask for `">=3.0.3"`, the first PolyKit with every hook listed here.
+This skill describes the PolyKit **3.0.4** addon API (references/api.json `polykit`). Addons it starts ask for `">=3.0.4"`, the first PolyKit with every hook listed here.
 
 ## You decide how to build it
 

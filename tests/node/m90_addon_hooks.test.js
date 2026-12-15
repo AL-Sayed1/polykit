@@ -767,6 +767,7 @@ test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.par
       removeByAddon(id) { this._removed = id; },
     },
     PolyKitHelpShowMe: { add() {} },
+    PolyKitProjectMeta: require('../../src/shared/projectMeta'),
     PolyKitThemes: { register(d) { return d.id; }, unregister(t) { unregisteredTheme = t; }, dropMissing() {} },
     polykit: {
       addons: {

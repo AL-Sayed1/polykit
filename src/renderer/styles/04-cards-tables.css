@@ -72,4 +72,10 @@
 }
 .mac-table tr:last-child td { border-bottom: none; }
 .mac-table tbody tr:hover td { background: var(--bg-hover); }
+.grade-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.grade-card-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.grade-item-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; font-size: 11px; color: var(--text-tertiary); }
+.grade-item-feedback { margin-top: 5px; padding: 5px 8px; border-radius: 6px; background: var(--bg-segment); font-size: 11.5px; color: var(--text-secondary); line-height: 1.4; }
+.grade-row-category td { background: var(--bg-segment); font-weight: 600; color: var(--text-secondary); }
+
 

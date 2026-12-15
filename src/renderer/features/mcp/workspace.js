@@ -72,6 +72,11 @@
 
     // Promote 3-badge safety summary + heartbeat pill, and tuck Turbo Mode under Advanced unless enabled.
     (function enhanceMcpLayout() {
+      const defaultPort = pkRoot.PolyKitProjectMeta?.DEFAULT_MCP_PORT || 7799;
+      if ($('mcp-port') && !$('mcp-port').value) $('mcp-port').value = String(defaultPort);
+      if ($('mcp-endpoint-label') && !$('mcp-endpoint-label').textContent.trim()) {
+        $('mcp-endpoint-label').textContent = `http://127.0.0.1:${defaultPort}/mcp`;
+      }
       const statusPill = $('mcp-server-status');
       if (statusPill && !$('mcp-heartbeat-pill')) {
         const hb = document.createElement('span');
@@ -252,6 +257,29 @@
       if (state.view === 'ide') loadActivity();
     });
 
+    function renderBuiltInTools() {
+      const catalog = pkRoot.PolyKitMcpCatalog || (typeof module !== 'undefined' && module.exports ? require('../../../shared/mcpCatalog') : null);
+      if (!catalog) return;
+      const heading = $('mcp-tools-heading');
+      if (heading) heading.textContent = `${catalog.MCP_TOOL_COUNT} Built-In MCP Tools`;
+      for (const tier of catalog.MCP_TIERS) {
+        const container = pkRoot.document?.querySelector?.(`#mcp-tiers [data-mcp-tier="${tier.id}"]`);
+        if (!container) continue;
+        const tools = catalog.MCP_TOOLS.filter((t) => t.tier === tier.id);
+        container.replaceChildren(...tools.map((t) => {
+          const tile = document.createElement('div');
+          tile.className = 'mcp-tool-tile';
+          const code = document.createElement('code');
+          code.className = 'mono';
+          code.textContent = t.name;
+          const span = document.createElement('span');
+          span.textContent = t.tileDesc;
+          tile.append(code, span);
+          return tile;
+        }));
+      }
+    }
+
     function renderAddonTools() {
       const tier = $('mcp-addon-tools-tier');
       const list = $('mcp-addon-tools-list');
@@ -271,14 +299,17 @@
         return tile;
       }));
     }
+    renderBuiltInTools();
     renderAddonTools();
     pkRoot.PolyKitAddonSlots?.onChange?.((what) => what === 'mcpToolCards' && renderAddonTools());
 
     return {
       renderClient,
+      renderBuiltInTools,
       refresh() {
         renderClient();
         renderPrompts();
+        renderBuiltInTools();
         renderAddonTools();
         return loadActivity();
       },

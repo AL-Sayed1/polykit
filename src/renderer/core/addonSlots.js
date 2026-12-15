@@ -25,7 +25,8 @@
     }
   });
 
-  const BUILT_IN_MOODLE_TABS = Object.freeze(['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox']);
+  const Meta = global.PolyKitProjectMeta || (typeof module !== 'undefined' && module.exports ? require('../../shared/projectMeta') : null);
+  const BUILT_IN_MOODLE_TABS = Meta?.BUILT_IN_MOODLE_TABS || Object.freeze([]);
   // Today's own stat cards, which an addon card may stand in for with `replaces`.
   const BUILT_IN_STATS = Object.freeze(['classes', 'due-48h', 'due-week']);
   const KIP_EXPRESSIONS = Object.freeze(['addon_alert', 'addon_warn', 'addon_ok', 'addon_milestone', 'urgent_sweat', 'victory_stars', 'scholar_wink', 'deep_think']);

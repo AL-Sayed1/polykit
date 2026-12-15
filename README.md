@@ -9,13 +9,13 @@
 Classes, Moodle, deadlines, notes, revision and a tiny CRT companion called Kip.<br />
 A free, open-source desktop app for students at any school, college or university that uses Moodle.
 
-![Version 3.0.3](https://img.shields.io/badge/version-3.0.3-D9872F?style=for-the-badge)
+[![Latest Release](https://img.shields.io/github/v/release/AL-Sayed1/polykit?style=for-the-badge&color=D9872F&label=version)](https://github.com/AL-Sayed1/polykit/releases/latest)
 ![Windows, macOS and Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-315E51?style=for-the-badge)
 ![GPL-3.0-only License](https://img.shields.io/badge/license-GPL--3.0--only-7A6E65?style=for-the-badge)
 
 **[⬇ Download the latest release](https://github.com/AL-Sayed1/polykit/releases/latest)**
 
-<img src="images/today-v3.0.0.png" alt="The Today dashboard with the next class, Kip's desk, an exam countdown and the Pomodoro timer" width="920" />
+<img src="images/today.png" alt="The Today dashboard with the next class, Kip's desk, an exam countdown and the Pomodoro timer" width="920" />
 
 <sub>Every screenshot here shows a made-up student and sample data.</sub>
 
@@ -51,7 +51,9 @@ Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/relea
 
 When PolyKit opens, enter your school's Moodle address and sign in, or look around first: notes, decks and tasks work without signing in.
 
-## ✨ What's new in 3.0.0
+## ✨ Highlights
+
+See every release note in [**What's new**](https://al-sayed1.github.io/polykit/whats-new.html) or on [**GitHub Releases**](https://github.com/AL-Sayed1/polykit/releases).
 
 - 🌍 **Works with any Moodle site.** Enter your school's Moodle address when you sign in.
 - 🗓️ **Your own class timetable:** set it up once in **Settings**, and it shows on Today, the calendar and Kip.
@@ -63,10 +65,10 @@ When PolyKit opens, enter your school's Moodle address and sign in, or look arou
 Today is a **bento board**: every card is a widget you can drag, resize, add or remove. Press the pencil, pick from the widget shelf, and arrange your week your way.
 
 <div align="center">
-<img src="images/today-schedule-v3.0.0.png" alt="Today scrolled to the class timetable widget, a weekly timetable with rooms, beside Quick Tasks" width="920" />
+<img src="images/today-schedule.png" alt="Today scrolled to the class timetable widget, a weekly timetable with rooms, beside Quick Tasks" width="920" />
 <p><b>Your class schedule, right on Today,</b> with times and rooms at a glance.</p>
 
-<img src="images/today-edit-v3.0.0.png" alt="Today in edit mode with removable cards and the widget shelf open" width="920" />
+<img src="images/today-edit.png" alt="Today in edit mode with removable cards and the widget shelf open" width="920" />
 <p><b>Edit layout:</b> month calendar, announcements, course links, sticky notes and more.</p>
 </div>
 
@@ -77,7 +79,7 @@ Want something that isn't on the shelf? A connected AI assistant can build a wid
 Write `front :: back` or `{{answer}}` and the line becomes a flashcard that stays in step with your note. Add math, tables, callouts, pictures and Arabic text, attach lecture slides to the page, and export it all as a PDF or a shareable `.polynote` file.
 
 <div align="center">
-<img src="images/notebooks-v3.0.0.png" alt="A notebook page with a callout, flashcard lines, math, a table and a checklist" width="920" />
+<img src="images/notebooks.png" alt="A notebook page with a callout, flashcard lines, math, a table and a checklist" width="920" />
 </div>
 
 Had a thought in the middle of something else? Send it to today's journal:
@@ -92,12 +94,12 @@ Every shortcut can be changed under **Settings → Keyboard Shortcuts**, includi
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="images/study-overview-v3.0.0.png" alt="Study Hub overview with today's review, a streak and an exam radar" />
+<img src="images/study-overview.png" alt="Study Hub overview with today's review, a streak and an exam radar" />
 <p><b>Know what to study today.</b> Your due cards, your streak and the exams and quizzes coming up, each with a Study button.</p>
 </td>
 <td width="50%" valign="top">
-<img src="images/decks-v3.0.0.png" alt="A study deck in exam priority showing a flashcard" />
-<p><b>14 question types.</b> Flashcards, multiple choice, matching, drag and drop and more, with spaced repetition that tightens up before an exam.</p>
+<img src="images/decks.png" alt="A study deck in exam priority showing a flashcard" />
+<p><b>15 question types.</b> Flashcards, multiple choice, matching, drag and drop, CodeRunner and more, with spaced repetition that tightens up before an exam.</p>
 </td>
 </tr>
 </table>
@@ -109,11 +111,11 @@ Bring in finished Moodle quizzes, sit a timed **Exam Mode** with flags and attem
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="images/moodle-v3.0.0.png" alt="A Moodle course with its lecturer, files and a Keep Offline button" />
+<img src="images/moodle.png" alt="A Moodle course with its lecturer, files and a Keep Offline button" />
 <p><b>Moodle without the tab pile.</b> Courses, assignments, quizzes, grades, announcements and messages. Press <b>Keep Offline</b> beside a course title to save its files and search inside them.</p>
 </td>
 <td width="50%" valign="top">
-<img src="images/calendar-v3.0.0.png" alt="A month calendar with classes, deadlines and tasks" />
+<img src="images/calendar.png" alt="A month calendar with classes, deadlines and tasks" />
 <p><b>One calendar for everything.</b> Classes, Moodle deadlines, your tasks, and your Google or Outlook calendar.</p>
 </td>
 </tr>
@@ -135,11 +137,11 @@ Want to build one? The full guide is at the end of **Help**, under **Build addon
 <table>
 <tr>
 <td width="50%" valign="top">
-<img src="images/tasks-v3.0.0.png" alt="The task list with priorities, courses and due dates" />
+<img src="images/tasks.png" alt="The task list with priorities, courses and due dates" />
 <p><b>Tasks and exams</b> with priorities, courses and linked study decks.</p>
 </td>
 <td width="50%" valign="top">
-<img src="images/spotlight-v3.0.0.png" alt="Spotlight search finding a task, assignments and a file" />
+<img src="images/spotlight.png" alt="Spotlight search finding a task, assignments and a file" />
 <p><b>Spotlight finds it:</b> <code>Ctrl+K</code> on Windows, <code>⌘K</code> on macOS. Type <code>+task</code> to add a task, or <code>+note</code> to jot into today's journal.</p>
 </td>
 </tr>
@@ -150,11 +152,11 @@ Want to build one? The full guide is at the end of **Help**, under **Build addon
 <table>
 <tr>
 <td width="50%" align="center" valign="top">
-<img src="images/pomodoro-v3.0.0.png" alt="The Pomodoro dial during a focus round" width="320" />
+<img src="images/pomodoro.png" alt="The Pomodoro dial during a focus round" width="320" />
 <p><b>Pomodoro on your Today page.</b> 15, 25 or 50 minutes in one click, or your own cycle. Finish a round and a break game unlocks.</p>
 </td>
 <td width="50%" align="center" valign="top">
-<img src="images/kip-desktop-v3.0.0.png" alt="Desktop Kip with his round menu of shortcuts" width="360" />
+<img src="images/kip-desktop.png" alt="Desktop Kip with his round menu of shortcuts" width="360" />
 <p><b>Kip comes with you.</b> Drag Kip onto your desktop for quick tasks, notes, timers and search. Kip levels up as you study, and keeps a few surprises.</p>
 </td>
 </tr>
@@ -170,13 +172,13 @@ Connect Claude, Gemini, Antigravity, VS Code or any other MCP client and ask for
 - An assistant can create new notes and decks, but opens one of yours only when you give it that ID.
 
 <div align="center">
-<img src="images/ai-mcp-v3.0.0.png" alt="The AI Integration page with the local bridge, client choices and ready-made prompts" width="920" />
+<img src="images/ai-mcp.png" alt="The AI Integration page with the local bridge, client choices and ready-made prompts" width="920" />
 </div>
 
 ## 🧭 Stuck? Help is built in
 
 <div align="center">
-<img src="images/help-v3.0.0.png" alt="Help and Guide" width="920" />
+<img src="images/help.png" alt="Help and Guide" width="920" />
 </div>
 
 ## 🔒 Your data stays yours

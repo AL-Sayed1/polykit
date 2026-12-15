@@ -5,6 +5,7 @@
 const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
+const { DEFAULT_MCP_PORT } = require('../shared/projectMeta');
 const { startHttpServer } = require('../mcp/mcpServer');
 
 function generateMcpToken() {
@@ -118,8 +119,8 @@ function createEmbeddedMcp({
 }) {
   const mcpRuntime = {
     httpServer: null,
-    port: 7799,
-    url: 'http://127.0.0.1:7799/mcp',
+    port: DEFAULT_MCP_PORT,
+    url: `http://127.0.0.1:${DEFAULT_MCP_PORT}/mcp`,
     token: '',
     enabled: true,
     running: false,
@@ -151,7 +152,7 @@ function createEmbeddedMcp({
     const configuredPort =
       Number.isInteger(cfg.mcp?.port) && cfg.mcp.port >= 1024 && cfg.mcp.port <= 65535
         ? cfg.mcp.port
-        : 7799;
+        : DEFAULT_MCP_PORT;
 
     let token = typeof cfg.mcp?.token === 'string' ? cfg.mcp.token.trim() : '';
     if (regenerateToken || (enabled && !token)) {

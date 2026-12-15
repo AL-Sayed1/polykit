@@ -31,6 +31,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check docs, AI skill & website build
+        run: npm run docs:sync -- --check --check-site
+
       - name: Unit & service tests
         shell: pwsh
         run: |
@@ -76,6 +79,9 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Check docs, AI skill & website build
+        run: npm run docs:sync -- --check --check-site
 
       - name: Unit & service tests
         run: npm test

@@ -5,6 +5,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { windowsSetupName, WINDOWS_LEFTOVERS } = require('./artifactNames');
+const { pkg, APP_VERSION } = require('../src/services/appVersion');
 const { loadHints } = require('./win-installer/lib/hints');
 const { resolveTools, requireTools, createStepRunner } = require('./win-installer/lib/tools');
 const { computeDirSizeBytes, compressArgs, assembleInstaller } = require('./win-installer/lib/payload');
@@ -28,8 +29,7 @@ function main() {
     throw new Error('Windows custom installer build must run on Windows.');
   }
 
-  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'package.json'), 'utf8'));
-  const version = String(pkg.version || '2.0.0').trim();
+  const version = APP_VERSION;
   const productName = String((pkg.build && pkg.build.productName) || 'PolyKit').trim();
   const tools = resolveTools(ROOT_DIR);
   const runStep = createStepRunner(ROOT_DIR);

@@ -3,6 +3,7 @@
 const fs = require('fs');
 const os = require('os');
 const { applyAutostart, getAutostartState } = require('../../services/osIntegration');
+const { APP_VERSION } = require('../../services/appVersion');
 
 // What each "Restore defaults" button puts back. Sign-ins, addons, MCP access, folders and approved web widgets
 // are never part of a reset.
@@ -91,7 +92,7 @@ function register(ctx) {
     return getSafeSettings();
   });
 
-  ipcMain.handle('app:about', () => ({ success: true, version: app?.getVersion?.() || '' }));
+  ipcMain.handle('app:about', () => ({ success: true, version: app?.getVersion?.() || APP_VERSION }));
 
   ipcMain.handle('app:showDataFolder', async () => {
     const error = await shell.openPath(store.getUserDataDir());

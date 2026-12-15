@@ -1,6 +1,8 @@
 'use strict';
 
 const net = require('net');
+const { DEFAULT_MCP_PORT } = require('../../../shared/projectMeta');
+const { APP_VERSION } = require('../../../services/appVersion');
 const { readActivity, readHeartbeat } = require('../../../services/mcpActivity');
 
 /** A port nothing is listening on right now, chosen by the operating system. */
@@ -31,7 +33,7 @@ function register(ctx) {
       codexConfigPath,
     } = getIdeConfigPaths();
     const enabled = cfg.mcp?.enabled !== false;
-    const port = mcpRuntime.port || cfg.mcp?.port || 7799;
+    const port = mcpRuntime.port || cfg.mcp?.port || DEFAULT_MCP_PORT;
     const endpointUrl = `http://127.0.0.1:${port}/mcp`;
     const token = mcpRuntime.token || cfg.mcp?.token || '';
     const mcpServersConfig = {
@@ -178,7 +180,7 @@ function register(ctx) {
           params: {
             protocolVersion: '2024-11-05',
             capabilities: {},
-            clientInfo: { name: 'polykit-desktop-test', version: '3.0.0' },
+            clientInfo: { name: 'polykit-desktop-test', version: app?.getVersion?.() || APP_VERSION },
           },
         }),
       });

@@ -1,4 +1,5 @@
 const path = require('path');
+const { APP_VERSION } = require('../services/appVersion');
 const {
   app,
   BrowserWindow,
@@ -140,7 +141,7 @@ let alertNotifier = null; // the DeadlineNotifier below, once it exists
 // Addons: unpack staged installs and removals before anything else reads them (src/main/addonHost.js).
 const addonHost = createAddonHost({
   store,
-  appVersion: app?.getVersion?.() || require('../../package.json').version,
+  appVersion: app?.getVersion?.() || APP_VERSION,
   electron: { app, BrowserWindow, session, shell, Notification, dialog },
   moodleClient,
   downloadManager,

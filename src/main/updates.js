@@ -14,6 +14,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn } = require('child_process');
 const U = require('../services/updates');
+const { pkg: defaultPkg, APP_VERSION } = require('../services/appVersion');
 
 const FIRST_CHECK_MS = 20 * 1000;
 const EVERY_MS = 6 * 60 * 60 * 1000;
@@ -29,13 +30,13 @@ function createUpdateManager({
   quitForUpdate = () => app?.quit?.(),
   fetchImpl = (...args) => globalThis.fetch(...args),
   spawnImpl = spawn,
-  pkg = require('../../package.json'),
+  pkg = defaultPkg,
   platform = process.platform,
   arch = process.arch,
   env = process.env,
   execPath = process.execPath,
 } = {}) {
-  const currentVersion = String(pkg.version || app?.getVersion?.() || '0.0.0'); // package.json is the app's version, also in dev runs
+  const currentVersion = String(pkg.version || app?.getVersion?.() || APP_VERSION); // package.json is the app's version, also in dev runs
   const repo = U.repoFromPackage(pkg);
   const feedUrl = env.POLYKIT_UPDATE_FEED || (repo ? `https://api.github.com/repos/${repo.owner}/${repo.repo}/releases?per_page=30` : '');
   const pageUrl = repo ? `https://github.com/${repo.owner}/${repo.repo}/releases` : '';

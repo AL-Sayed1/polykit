@@ -1,20 +1,26 @@
 name: Deploy Docs & Website (gh-pages)
 
 on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: 'Published release tag (vX.Y.Z) to build public docs from'
+        required: false
+        type: string
+  release:
+    types: [published, edited]
   push:
     branches: [main]
     paths:
-      - 'src/renderer/features/help/**'
-      - 'src/shared/helpDocs.js'
-      - 'src/shared/shortcuts.js'
-      - 'src/shared/views.js'
-      - 'src/renderer/styles.css'
-      - 'src/renderer/styles/**'
-      - 'src/renderer/kip/**'
-      - 'scripts/addon-skill/apiCatalog.js'
-      - '.github/release-notes/**'
-      - 'package.json'
+      - 'site/**'
+      - '.github/workflows/pages.yml'
   workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Release tag to build from (leave blank for newest published release)'
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: write
@@ -27,46 +33,106 @@ jobs:
   build-and-publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout main (source of truth)
+      - name: Checkout main (website builder & templates)
         uses: actions/checkout@v4
         with:
           path: polykit-main
-
-      - name: Checkout gh-pages
-        uses: actions/checkout@v4
-        with:
-          ref: gh-pages
-          path: gh-pages
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
 
-      - name: Install site builder dependencies
-        working-directory: gh-pages/tools
-        run: npm install --no-audit --no-fund
-
-      - name: Verify AI skill matches source of truth
+      - name: Install builder dependencies
         working-directory: polykit-main
-        run: node scripts/build-addon-skill.js --check
+        run: npm ci
 
-      - name: Build website & docs from main
-        working-directory: gh-pages/tools
+      - name: Resolve latest published release tag
+        id: release
+        working-directory: polykit-main
         env:
-          POLYKIT_SRC: ${{ github.workspace }}/polykit-main
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node build.mjs
+          REPO: ${{ github.repository }}
+          INPUT_TAG: ${{ inputs.release_tag || inputs.ref || '' }}
+          EVENT_TAG: ${{ github.event_name == 'release' && github.event.release.tag_name || '' }}
+          EVENT_DRAFT: ${{ github.event_name == 'release' && github.event.release.draft || false }}
+          EVENT_PRERELEASE: ${{ github.event_name == 'release' && github.event.release.prerelease || false }}
+        run: |
+          OUT=$(node -e '
+            const { parseVersion, newestRelease } = require("./src/services/updates");
+            async function run() {
+              const explicit = String(process.env.INPUT_TAG || "").trim();
+              if (explicit) {
+                if (!parseVersion(explicit)) {
+                  console.log("SKIP:" + explicit);
+                  return;
+                }
+                console.log("TAG:" + (explicit.startsWith("v") ? explicit : `v${explicit}`));
+                return;
+              }
+              if (process.env.EVENT_TAG) {
+                if (process.env.EVENT_DRAFT === "true" || process.env.EVENT_PRERELEASE === "true" || !parseVersion(process.env.EVENT_TAG)) {
+                  console.log("SKIP:" + process.env.EVENT_TAG);
+                  return;
+                }
+              }
+              const headers = { Accept: "application/vnd.github+json", "User-Agent": "polykit-pages-workflow" };
+              if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+              const res = await fetch(`https://api.github.com/repos/${process.env.REPO}/releases?per_page=30`, { headers });
+              if (!res.ok) throw new Error(`GitHub releases API returned ${res.status}`);
+              const best = newestRelease(await res.json());
+              if (!best) throw new Error("No published semver release found.");
+              console.log("TAG:" + best.tag_name);
+            }
+            run().catch((err) => { console.error(err); process.exit(1); });
+          ')
+          if [[ "$OUT" == SKIP:* ]]; then
+            echo "Skipping non-semver release tag: ${OUT#SKIP:}"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "tag=${OUT#TAG:}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout published release (${{ steps.release.outputs.tag }})
+        if: steps.release.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
+          path: polykit-release
+
+      - name: Checkout gh-pages
+        if: steps.release.outputs.skip != 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - name: Build website & docs from published release
+        if: steps.release.outputs.skip != 'true'
+        working-directory: polykit-main
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node site/build.mjs --src ../polykit-release --out ../gh-pages
+
+      - name: Verify Search Console file & trailer media are preserved
+        if: steps.release.outputs.skip != 'true'
+        run: |
+          cmp -s polykit-main/site/googlec92cc55088d81f41.html gh-pages/googlec92cc55088d81f41.html
+          test -s gh-pages/assets/media/polykit-trailer.mp4
 
       - name: Commit and push updated gh-pages if changed
+        if: steps.release.outputs.skip != 'true'
         working-directory: gh-pages
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           if [ -z "$(git status --porcelain)" ]; then
-            echo "Website & docs are already up to date."
+            echo "Website & docs are already up to date (${RELEASE_TAG})."
             exit 0
           fi
           git config user.name "AL-Sayed1"
           git config user.email "AL-Sayed1@users.noreply.github.com"
           git add -A
-          git commit -m "Sync docs and website from main (${GITHUB_SHA::7})"
+          git commit -m "Sync docs and website from ${RELEASE_TAG}"
           git push origin gh-pages

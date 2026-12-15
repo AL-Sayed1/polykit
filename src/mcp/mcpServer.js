@@ -11,6 +11,7 @@
  */
 
 const crypto = require('crypto');
+const { DEFAULT_MCP_PORT } = require('../shared/projectMeta');
 const { StdioServerTransport } = require('@modelcontextprotocol/sdk/server/stdio.js');
 const { extractMaterialText } = require('../services/documentExtractor');
 const { resolveCustomDestDir } = require('./lib/common');
@@ -27,7 +28,7 @@ function getStdioServer() {
 
 function parseCliArgs(argv = process.argv.slice(2)) {
   let httpMode = false;
-  let port = Number(process.env.POLYKIT_MCP_PORT) || 7799;
+  let port = Number(process.env.POLYKIT_MCP_PORT) || DEFAULT_MCP_PORT;
   let token = process.env.POLYKIT_MCP_TOKEN ? String(process.env.POLYKIT_MCP_TOKEN) : '';
   let insecureNoToken = false;
 

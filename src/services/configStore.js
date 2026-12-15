@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 
 const { sanitizeOverrides } = require('../shared/shortcuts');
+const { DEFAULT_MCP_PORT } = require('../shared/projectMeta');
 const { writeJsonAtomic } = require('./storage/atomicJson');
 const { withLock } = require('./storage/revisionedFile');
 const { normalizeAddonCategories } = require('./addonNotifyCategories');
@@ -119,7 +120,7 @@ function getDefaultConfig() {
     },
     mcp: {
       enabled: true,
-      port: 7799,
+      port: DEFAULT_MCP_PORT,
       token: '',
       turbo_mode: false,
     },

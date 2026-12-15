@@ -157,14 +157,21 @@ test('rejections list the expected fields: camelCase key, blanks on gapselect, r
   });
 });
 
-test('the AI Integration page lists every MCP tool and the right count', () => {
+test('the AI Integration page renders every MCP tool and the right count from mcpCatalog.js', () => {
   const fs = require('node:fs');
   const path = require('node:path');
-  const { EXPECTED_MCP_TOOL_NAMES } = require('../shared/contracts');
+  const { EXPECTED_MCP_TOOL_NAMES, EXPECTED_MCP_TOOL_COUNT } = require('../shared/contracts');
+  const mcpCatalog = require('../../src/shared/mcpCatalog');
+  const { ALL_TOOL_NAMES } = require('../../src/mcp/toolManifest');
+  assert.deepEqual([...ALL_TOOL_NAMES].sort(), [...EXPECTED_MCP_TOOL_NAMES].sort());
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'index.html'), 'utf8');
-  const tiles = [...html.matchAll(/class="mcp-tool-tile[^"]*"><code class="[^"]*">(polykit_\w+)</g)].map((m) => m[1]);
-  assert.deepEqual([...tiles].sort(), [...EXPECTED_MCP_TOOL_NAMES].sort());
-  assert.ok(html.includes(`${EXPECTED_MCP_TOOL_NAMES.length} Built-In MCP Tools`));
+  for (const tier of mcpCatalog.MCP_TIERS) {
+    assert.ok(html.includes(`data-mcp-tier="${tier.id}"`), `index.html has container for tier "${tier.id}"`);
+  }
+  assert.ok(html.includes('id="mcp-tools-heading"'), 'index.html has #mcp-tools-heading');
+  const workspace = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'features', 'mcp', 'workspace.js'), 'utf8');
+  assert.ok(workspace.includes('renderBuiltInTools()'), 'workspace.js renders built-in MCP tool tiles dynamically');
+  assert.equal(mcpCatalog.MCP_TOOLS.length, EXPECTED_MCP_TOOL_COUNT);
 });
 
 test('create freely, edit by id: only creating actions work without an existing id', async () => {

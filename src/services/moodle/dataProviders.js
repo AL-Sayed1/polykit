@@ -12,6 +12,7 @@ const WS_FUNCTION_RE = /^[a-z][a-z0-9]*_[a-z0-9_]+$/;
 const NOT_PROVIDABLE = new Set([
   'constructor', 'loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache',
 ]);
+const MOODLE_BLOCKED_PROPS = new Set([...NOT_PROVIDABLE, 'downloadFile', 'config']);
 
 function createDataProviders(client) {
   const functions = new Map(); // ws function → { addonId, handler }
@@ -80,4 +81,4 @@ function createDataProviders(client) {
   return { provide, list, kindOf };
 }
 
-module.exports = { createDataProviders, WS_FUNCTION_RE, NOT_PROVIDABLE };
+module.exports = { createDataProviders, WS_FUNCTION_RE, NOT_PROVIDABLE, MOODLE_BLOCKED_PROPS };

@@ -12,7 +12,12 @@ const {
 } = require('./moodleWebActivities');
 const { parseReviewQuestion, parseWithFirstParser } = require('./moodle/questionParsers');
 const { STALE_KEEP_MS, isStaleRead } = require('./moodle/staleCache');
-const { MOODLE_URL_HINT, normalizeMoodleUrl } = require('./moodle/moodleUrl');
+const { MOODLE_URL_HINT, normalizeMoodleUrl, discoverMoodleSite } = require('./moodle/moodleUrl');
+const { APP_VERSION } = require('./appVersion');
+const { parseCourseGrades } = require('./moodle/gradeHelpers');
+const { parseSubmissionStatus, applyExtensionDueDate } = require('./moodle/submissionHelpers');
+
+const USER_AGENT = `PolyKit/${APP_VERSION}`;
 
 const { DEFAULT_MOODLE_URL, createConfigStore } = defaultConfigStore;
 const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour to stay lenient on university servers
@@ -295,22 +300,48 @@ class MoodleClient {
 
   async loginWithCredentials(username, password, moodleUrl = null) {
     this._useMoodleUrl(moodleUrl);
-    const body = new URLSearchParams({
-      username: String(username || '').trim(),
-      password: String(password || ''),
-      service: 'moodle_mobile_app',
-    });
-    const res = await fetch(`${this.baseUrl}/login/token.php`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'PolyKit/2.1',
-      },
-      body,
-    });
-    if (!res.ok) throw new MoodleError(`Moodle login HTTP ${res.status}`);
-    const data = await res.json();
+    const requestToken = async (targetBase) => {
+      const body = new URLSearchParams({
+        username: String(username || '').trim(),
+        password: String(password || ''),
+        service: 'moodle_mobile_app',
+      });
+      return fetch(`${targetBase}/login/token.php`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': USER_AGENT,
+        },
+        body,
+      });
+    };
+
+    let res = await requestToken(this.baseUrl);
+    let data = null;
+    try { data = await res.json(); } catch { data = null; }
+
+    let discovered = null;
+    if (!data && (!res.ok || res.status === 404)) {
+      discovered = await discoverMoodleSite(this.baseUrl, { userAgent: USER_AGENT }).catch(() => null);
+      if (discovered?.baseUrl && discovered.baseUrl !== this.baseUrl) {
+        this._useMoodleUrl(discovered.baseUrl);
+        res = await requestToken(this.baseUrl);
+        try { data = await res.json(); } catch { data = null; }
+      }
+    }
+
+    if (!data) {
+      const cfg = discovered?.publicConfig;
+      if (cfg && Number(cfg.typeoflogin) > 1) {
+        throw new MoodleError('This Moodle site uses browser SSO sign-in. Sign in via Moodle in your browser and paste your mobile security token under Token Login.');
+      }
+      if (!res.ok) throw new MoodleError(`Moodle login HTTP ${res.status}`);
+      throw new MoodleError('Unexpected non-JSON response from Moodle login endpoint.');
+    }
     if (data.error || !data.token) {
+      if (discovered?.publicConfig && Number(discovered.publicConfig.typeoflogin) > 1) {
+        throw new MoodleError(`${data.error || 'SSO sign-in required.'} Paste your Moodle mobile security token under Token Login.`);
+      }
       throw new MoodleError(data.error || 'Invalid Moodle credentials.');
     }
     return this.loginWithToken(data.token, this.baseUrl);
@@ -375,7 +406,7 @@ class MoodleClient {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'User-Agent': 'PolyKit/2.1',
+        'User-Agent': USER_AGENT,
       },
       body: form,
     });
@@ -462,57 +493,7 @@ class MoodleClient {
     if (hit) return hit;
 
     const raw = await this.call('mod_assign_get_submission_status', { assignid: Number(assignId) });
-    const lastAttempt = raw.lastattempt || {};
-    // Support BOTH individual submissions and group/team submissions!
-    const submission = lastAttempt.teamsubmission || lastAttempt.submission || {};
-    const feedback = raw.feedback || {};
-
-    const rawStatus = submission.status || 'new';
-    const gradingStatus = lastAttempt.gradingstatus || (lastAttempt.graded ? 'graded' : 'notgraded');
-
-    const submitted_files = [];
-    let online_text = '';
-    for (const plugin of submission.plugins || []) {
-      if (plugin.type === 'file') {
-        for (const area of plugin.fileareas || []) {
-          for (const f of area.files || []) {
-            submitted_files.push({
-              filename: f.filename,
-              filesize: f.filesize || 0,
-              fileurl: f.fileurl || '',
-            });
-          }
-        }
-      } else if (plugin.type === 'onlinetext') {
-        for (const ef of plugin.editorfields || []) {
-          if (ef.text) online_text = htmlToCleanText(ef.text);
-        }
-      }
-    }
-
-    let feedback_text = '';
-    for (const plugin of feedback.plugins || []) {
-      if (plugin.type === 'comments') {
-        for (const ef of plugin.editorfields || []) {
-          if (ef.text) feedback_text = htmlToCleanText(ef.text);
-        }
-      }
-    }
-
-    const result = {
-      status: rawStatus, // 'submitted' | 'draft' | 'new'
-      grading_status: gradingStatus,
-      is_team: Boolean(lastAttempt.teamsubmission),
-      can_edit: Boolean(lastAttempt.canedit),
-      can_submit: Boolean(lastAttempt.cansubmit),
-      locked: Boolean(lastAttempt.locked),
-      timemodified: submission.timemodified || 0,
-      timemodified_formatted: formatTimestamp(submission.timemodified),
-      grade: htmlToCleanText(String(feedback.gradefordisplay || '')),
-      feedback_text,
-      submitted_files,
-      online_text,
-    };
+    const result = parseSubmissionStatus(raw, { htmlToCleanText, formatTimestamp });
 
     this._setCached(key, result);
     return result;
@@ -588,6 +569,7 @@ class MoodleClient {
       await runWithConcurrency(toFetch, 3, async (assign) => {
         try {
           assign.submission_status = await this.getSubmissionStatus(assign.id, forceRefresh);
+          applyExtensionDueDate(assign, assign.submission_status, nowSec);
         } catch {
           assign.submission_status = { status: 'new', grading_status: 'notgraded' };
         }
@@ -1208,31 +1190,7 @@ class MoodleClient {
           courseid: Number(course.id),
           userid,
         });
-        const ug = (raw.usergrades || [])[0];
-        if (!ug) return null;
-        let course_total = null;
-        const items = [];
-        for (const gi of ug.gradeitems || []) {
-          const entry = {
-            name: gi.itemname || (gi.itemtype === 'course' ? 'Course Total' : 'Grade Item'),
-            itemtype: gi.itemtype,
-            itemmodule: gi.itemmodule || '',
-            grade_raw: gi.graderaw ?? null,
-            grade_formatted: htmlToCleanText(String(gi.gradeformatted || '-')),
-            grade_max: gi.grademax ?? 100,
-            percentage: htmlToCleanText(String(gi.percentageformatted || '')),
-            feedback: htmlToCleanText(gi.feedback || ''),
-          };
-          if (gi.itemtype === 'course') course_total = entry;
-          else if (gi.itemname) items.push(entry);
-        }
-        return {
-          course_id: course.id,
-          course_name: course.fullname,
-          course_shortname: course.shortname,
-          course_total,
-          items,
-        };
+        return parseCourseGrades(raw, course, { htmlToCleanText });
       } catch {
         return null;
       }
@@ -1377,7 +1335,7 @@ class MoodleClient {
 
     try {
       const res = await fetch(authed, {
-        headers: { 'User-Agent': 'PolyKit/2.1' },
+        headers: { 'User-Agent': USER_AGENT },
         signal: controller.signal,
       });
       if (!res.ok) throw new MoodleError(`Download failed HTTP ${res.status}`);
@@ -2865,7 +2823,7 @@ class MoodleClient {
       try {
         await this._throttleRequest();
         const authed = this.buildAuthedFileUrl(ch.fileurl);
-        const res = await fetch(authed, { headers: { 'User-Agent': 'PolyKit/2.1' } });
+        const res = await fetch(authed, { headers: { 'User-Agent': USER_AGENT } });
         if (!res.ok) return { id: ch.id, title: ch.title, html: '<p>Unable to load chapter.</p>' };
         const rawHtml = await res.text();
         let html = rawHtml;
@@ -2954,7 +2912,7 @@ class MoodleClient {
       const timer = setTimeout(() => controller.abort(), 15000);
       try {
         const res = await fetch(authed, {
-          headers: { 'User-Agent': 'PolyKit/2.1' },
+          headers: { 'User-Agent': USER_AGENT },
           signal: controller.signal,
         });
         if (!res.ok) throw new MoodleError(`Image HTTP ${res.status}`);

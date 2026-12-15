@@ -125,7 +125,7 @@
           id: 'polykit',
           title: 'PolyKit\'s license',
           blocks: [
-            ['p', 'PolyKit is licensed under **GPL-3.0-only**. You are free to use it, study how it works, share it and change it. If you share a changed version, it has to stay under the same license, with its source code available.'],
+            ['p', 'PolyKit is licensed under **{fact:license}**. You are free to use it, study how it works, share it and change it. If you share a changed version, it has to stay under the same license, with its source code available.'],
           ],
         },
         {

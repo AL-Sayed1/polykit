@@ -1,5 +1,7 @@
 'use strict';
 
+const { RELEASE_ARTIFACTS } = require('../shared/projectMeta');
+
 // Update checks against the app's own GitHub releases. Pure helpers here; src/main/updates.js runs them.
 // A release counts when it is published (not a draft), not a pre-release, and its tag is a plain version
 // such as v3.0.1. Other releases, such as one that only holds extra files, are ignored.
@@ -37,13 +39,7 @@ function newestRelease(releases) {
   return best;
 }
 
-const ASSET_PATTERNS = {
-  'win32-x64': /-Windows-x64-Setup\.exe$/i,
-  'darwin-arm64': /-macOS-arm64\.dmg$/i,
-  'darwin-x64': /-macOS-x64\.dmg$/i,
-  'linux-x64-appimage': /-Linux-x86_64\.AppImage$/i,
-  'linux-arm64-appimage': /-Linux-arm64\.AppImage$/i,
-};
+const ASSET_PATTERNS = RELEASE_ARTIFACTS.ASSET_PATTERNS;
 
 /** The release file for this computer, or null. kind 'appimage' picks the AppImage on Linux. */
 function pickAsset(release, { platform, arch, appImage = false } = {}) {
