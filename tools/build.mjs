@@ -180,7 +180,7 @@ const OPEN_TO_PAGE = {
 const WEB_TEXT = {
   'welcome/first-keys#0': 'These are the keys PolyKit starts with. Each one can be changed in [[keyboard-shortcuts|Settings]].',
   'keyboard-shortcuts/first#0': 'A handful of keys cover most of a day in PolyKit. These are the keys it starts with. In the app, this page shows the keys set on your computer, and clicking one tries it.',
-  'keyboard-shortcuts:guide': 'Pick Windows or macOS at the top of the page to see your keys.',
+  'keyboard-shortcuts:guide': 'These are the keys PolyKit starts with. Change any of them in Settings.',
   'addon-guide/ai#2': [
     'In PolyKit, {ui:Install for AI Tools} on this card adds the skill to Claude Code, Codex, Antigravity, GitHub Copilot and Cursor on your computer. It is on the AI Integration & MCP page too.',
     '{ui:Copy Prompt} works with any other AI: paste it into the chat and the AI installs the skill itself.',
@@ -189,7 +189,7 @@ const WEB_TEXT = {
 };
 const DROP_GUIDE = new Set([]);
 
-/** {os:Windows|macOS} → both, shown by the reader's choice. Runs before Docs.inline, which escapes everything. */
+/** {os:Windows|macOS} → the Windows words only: the site has one version of the docs, not one per system. Runs before Docs.inline, which escapes everything. */
 const OS_OPEN = '\u0001'; const OS_MID = '\u0002'; const OS_END = '\u0003';
 const KEY_OPEN = '\u0004';
 function webInline(text) {
@@ -200,7 +200,7 @@ function webInline(text) {
     action: (id) => id,
     title: (id) => (Docs.get(id) ? Docs.get(id).title : id),
   });
-  html = html.replace(new RegExp(`${OS_OPEN}([\\s\\S]*?)${OS_MID}([\\s\\S]*?)${OS_END}`, 'g'), '<span data-os="win">$1</span><span data-os="mac">$2</span>');
+  html = html.replace(new RegExp(`${OS_OPEN}([\\s\\S]*?)${OS_MID}([\\s\\S]*?)${OS_END}`, 'g'), '$1');
   html = html.replace(/<kbd class="pk-doc-kbd" data-kbd="([^"]+)">[^<]*<\/kbd>/g, (_, accel) => kbdFor(accel, 'pk-doc-kbd'));
   html = html.replace(/<kbd class="pk-doc-kbd" data-shortcut="([^"]+)">[^<]*<\/kbd>/g, (_, id) => kbdForAction(id, 'pk-doc-kbd'));
   html = html.replace(/<a href="#" class="pk-doc-link" data-doc-link="([a-z0-9-]+)">/g, (_, id) => `<a href="${pageFile(id)}" class="pk-doc-link">`);
@@ -208,9 +208,7 @@ function webInline(text) {
 }
 const fmtKeys = (accel, os) => Platform.formatShortcut(accel, os === 'mac' ? 'darwin' : 'win32');
 function kbdFor(accel, cls = '') {
-  const win = fmtKeys(accel, 'win');
-  const mac = fmtKeys(accel, 'mac');
-  return `<kbd${cls ? ` class="${cls}"` : ''} data-win="${esc(win)}" data-mac="${esc(mac)}">${esc(win)}</kbd>`;
+  return `<kbd${cls ? ` class="${cls}"` : ''}>${esc(fmtKeys(accel, 'win'))}</kbd>`;
 }
 function actionKeys(id) {
   const a = Shortcuts.getAction ? Shortcuts.getAction(id) : Shortcuts.ACTIONS.find((x) => x.id === id);
@@ -221,7 +219,7 @@ function kbdForAction(id, cls = '') {
   const k = actionKeys(id);
   if (!k) return `<kbd${cls ? ` class="${cls}"` : ''}>${esc(id)}</kbd>`;
   const show = (s) => s || 'Not set';
-  return `<kbd${cls ? ` class="${cls}"` : ''} data-win="${esc(show(k.win))}" data-mac="${esc(show(k.mac))}">${esc(show(k.win))}</kbd>`;
+  return `<kbd${cls ? ` class="${cls}"` : ''}>${esc(show(k.win))}</kbd>`;
 }
 
 function keyRow([id, label]) {
@@ -405,10 +403,6 @@ function docsBody(page) {
             ${SEARCH_ICON}
             <input type="search" id="help-search-input" class="pk-docs-search-input" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
             <button type="button" class="pk-docs-search-clear hidden" id="btn-help-search-clear" aria-label="Clear search">&times;</button>
-          </div>
-          <div class="docs-os" role="group" aria-label="Show keys for">
-            <button type="button" data-set-os="win" aria-pressed="true">Windows / Linux</button>
-            <button type="button" data-set-os="mac" aria-pressed="false">macOS</button>
           </div>
           <div class="pk-docs-panel" id="help-docs-panel">
             <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages">${nav.html}</nav>

@@ -93,10 +93,6 @@
             <input type="search" id="help-search-input" class="pk-docs-search-input" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
             <button type="button" class="pk-docs-search-clear hidden" id="btn-help-search-clear" aria-label="Clear search">&times;</button>
           </div>
-          <div class="docs-os" role="group" aria-label="Show keys for">
-            <button type="button" data-set-os="win" aria-pressed="true">Windows / Linux</button>
-            <button type="button" data-set-os="mac" aria-pressed="false">macOS</button>
-          </div>
           <div class="pk-docs-panel" id="help-docs-panel">
             <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages">
       <div class="pk-docs-navgroup" data-group="Get started">
@@ -302,11 +298,11 @@
       </section>
       <section class="pk-doc-sec" id="keep" data-sec="keep">
         <h2>Keep a course offline</h2>
-        <ol class="pk-doc-steps"><li>Open Moodle Hub, go to <span class="pk-doc-ui">Courses</span> and pick a course.</li><li>Press <span class="pk-doc-ui">Keep Offline</span> in the course header. It shows <strong>Syncing…</strong> while it downloads.</li><li>When it is done, the button reads <span class="pk-doc-ui">✓ Kept Offline ▾</span> and a message tells you how many files are new, updated or removed.</li></ol><p>Click <span class="pk-doc-ui">✓ Kept Offline ▾</span> again for the <strong>Offline files</strong> menu: <span class="pk-doc-ui">Sync Now</span>, <span class="pk-doc-ui">Search Course Files…</span>, <span data-os="win"><strong>Open in File Explorer</strong></span><span data-os="mac"><strong>Open in Finder</strong></span> and <span class="pk-doc-ui">Remove Offline Files</span>. Point at the button to see how many files you have and how much space they use.</p><a class="btn btn-sm pk-doc-open-inline" href="moodle-courses.html">Moodle courses <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+        <ol class="pk-doc-steps"><li>Open Moodle Hub, go to <span class="pk-doc-ui">Courses</span> and pick a course.</li><li>Press <span class="pk-doc-ui">Keep Offline</span> in the course header. It shows <strong>Syncing…</strong> while it downloads.</li><li>When it is done, the button reads <span class="pk-doc-ui">✓ Kept Offline ▾</span> and a message tells you how many files are new, updated or removed.</li></ol><p>Click <span class="pk-doc-ui">✓ Kept Offline ▾</span> again for the <strong>Offline files</strong> menu: <span class="pk-doc-ui">Sync Now</span>, <span class="pk-doc-ui">Search Course Files…</span>, <strong>Open in File Explorer</strong> and <span class="pk-doc-ui">Remove Offline Files</span>. Point at the button to see how many files you have and how much space they use.</p><a class="btn btn-sm pk-doc-open-inline" href="moodle-courses.html">Moodle courses <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
       </section>
       <section class="pk-doc-sec" id="search" data-sec="search">
         <h2>Search inside your files</h2>
-        <p>Open Spotlight with <kbd class="pk-doc-kbd" data-win="Ctrl+K" data-mac="⌘K">Ctrl+K</kbd> and start with <code>files:</code>, then type what you are looking for. Every word has to appear in the file, and files whose names match come first.</p><p>Each result shows the course, where it is (such as <strong>Slide 14</strong>) and a snippet with your words highlighted. Pick one to preview it.</p><div class="pk-doc-launch is-web" role="list" aria-label="Type these in Spotlight"><div class="pk-doc-launch-btn" role="listitem"><code>files:</code><span>Search inside your course files</span></div><div class="pk-doc-launch-btn" role="listitem"><code>materials:</code><span>Search file names on Moodle</span></div></div><p>Slides (speaker notes too), PDFs, Word and Excel files and plain text all get searched. Your kept courses also stay up to date by themselves while PolyKit is open.</p>
+        <p>Open Spotlight with <kbd class="pk-doc-kbd">Ctrl+K</kbd> and start with <code>files:</code>, then type what you are looking for. Every word has to appear in the file, and files whose names match come first.</p><p>Each result shows the course, where it is (such as <strong>Slide 14</strong>) and a snippet with your words highlighted. Pick one to preview it.</p><div class="pk-doc-launch is-web" role="list" aria-label="Type these in Spotlight"><div class="pk-doc-launch-btn" role="listitem"><code>files:</code><span>Search inside your course files</span></div><div class="pk-doc-launch-btn" role="listitem"><code>materials:</code><span>Search file names on Moodle</span></div></div><p>Slides (speaker notes too), PDFs, Word and Excel files and plain text all get searched. Your kept courses also stay up to date by themselves while PolyKit is open.</p>
       </section>
       <section class="pk-doc-sec" id="storage" data-sec="storage">
         <h2>Manage your storage</h2>
@@ -314,7 +310,7 @@
       </section>
       <section class="pk-doc-sec" id="power" data-sec="power">
         <h2>Power tips</h2>
-        <ul class="pk-doc-list"><li>Press <kbd class="pk-doc-kbd" data-win="Ctrl+Shift+F" data-mac="⇧⌘F">Ctrl+Shift+F</kbd> anywhere outside a Study deck to open Spotlight straight in <code>files:</code> mode.</li><li>Add <code>course:</code> and a course code to search one course only. <span class="pk-doc-ui">Search Course Files…</span> in the course menu types that for you.</li><li>If <code>files:</code> finds nothing and you are signed in, Spotlight offers to look for the words in file names on Moodle instead.</li></ul>
+        <ul class="pk-doc-list"><li>Press <kbd class="pk-doc-kbd">Ctrl+Shift+F</kbd> anywhere outside a Study deck to open Spotlight straight in <code>files:</code> mode.</li><li>Add <code>course:</code> and a course code to search one course only. <span class="pk-doc-ui">Search Course Files…</span> in the course menu types that for you.</li><li>If <code>files:</code> finds nothing and you are signed in, Spotlight offers to look for the words in file names on Moodle instead.</li></ul>
       </section>
       
         <section class="pk-doc-related" aria-label="Related pages">

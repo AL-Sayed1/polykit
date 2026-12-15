@@ -122,7 +122,7 @@
   // ---------------------------------------------------------------- the app's own demos, loaded when needed
   let demosLoading = null;
   const loadDemos = () => demosLoading || (demosLoading = new Promise((resolve, reject) => {
-    window.polykit = { platform: site.device === 'mac' ? 'darwin' : 'win32' };
+    window.polykit = { platform: 'win32' };
     const s = document.createElement('script');
     s.src = 'assets/app/demos.js';
     s.onload = () => resolve(window.PolyKitHelpShowcase);
@@ -175,10 +175,16 @@
       link.href = `docs/${tab.dataset.doc}.html`;
       link.firstChild.textContent = `Read about ${tab.dataset.name} `;
       started = performance.now();
+      // A later pick wins: wait for the demos, then mount only if nothing newer was picked meanwhile.
+      const mine = ++picks;
+      await loadDemos().catch(() => null);
+      if (mine !== picks) return;
       try { ctl?.destroy(); } catch { /* gone */ }
-      ctl = null;
-      ctl = await mountDemo(tab.dataset.tab, stageEl);
+      const made = await mountDemo(tab.dataset.tab, stageEl);
+      if (mine !== picks) { try { made?.destroy(); } catch { /* gone */ } return; }
+      ctl = made;
     };
+    let picks = 0;
     tabs.forEach((t, i) => t.addEventListener('click', () => { auto = false; select(i); }));
     tour.addEventListener('keydown', (e) => {
       if (!e.target.matches('[role="tab"]')) return;
@@ -187,7 +193,7 @@
       if (e.key === 'Home') { e.preventDefault(); auto = false; select(0, true); }
       if (e.key === 'End') { e.preventDefault(); auto = false; select(tabs.length - 1, true); }
     });
-    near(tour, () => select(0));
+    near(tour, () => { if (!picks) select(0); });
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       if (visible) started = performance.now() - (started ? 0 : 0);

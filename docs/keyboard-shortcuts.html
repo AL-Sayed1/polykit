@@ -93,10 +93,6 @@
             <input type="search" id="help-search-input" class="pk-docs-search-input" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
             <button type="button" class="pk-docs-search-clear hidden" id="btn-help-search-clear" aria-label="Clear search">&times;</button>
           </div>
-          <div class="docs-os" role="group" aria-label="Show keys for">
-            <button type="button" data-set-os="win" aria-pressed="true">Windows / Linux</button>
-            <button type="button" data-set-os="mac" aria-pressed="false">macOS</button>
-          </div>
           <div class="pk-docs-panel" id="help-docs-panel">
             <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages">
       <div class="pk-docs-navgroup" data-group="Get started">
@@ -154,7 +150,7 @@
         <p class="pk-doc-lead">Every shortcut in PolyKit, which ones work from anywhere on your computer, and how to change them.</p>
         <div class="pk-doc-head-foot">
       <div class="pk-doc-guide" data-guide>
-        <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>Pick Windows or macOS at the top of the page to see your keys.</p><button type="button" class="pk-doc-guide-x" data-guide-close aria-label="Close Kip's tip" title="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>These are the keys PolyKit starts with. Change any of them in Settings.</p><button type="button" class="pk-doc-guide-x" data-guide-close aria-label="Close Kip's tip" title="Close"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
         <div class="pk-doc-guide-peek"><svg class="pk-kip-art" viewBox="82 43 178 146" aria-hidden="true" focusable="false"><defs>
           <linearGradient id="docs_guide_crtSkyRain" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stop-color="#11242B"></stop>
@@ -298,11 +294,11 @@
       
       <section class="pk-doc-sec" id="first" data-sec="first">
         <h2>Learn these first</h2>
-        <p>A handful of keys cover most of a day in PolyKit. These are the keys it starts with. In the app, this page shows the keys set on your computer, and clicking one tries it.</p><div class="pk-doc-keys"><div class="pk-doc-key"><span>Search everything with Spotlight</span><kbd data-win="Ctrl+K" data-mac="⌘K">Ctrl+K</kbd></div><div class="pk-doc-key"><span>Jump to a workspace tab</span><kbd data-win="Ctrl+1–8" data-mac="⌘1–8">Ctrl+1–8</kbd></div><div class="pk-doc-key"><span>Previous workspace tab</span><kbd data-win="Ctrl+[" data-mac="⌘[">Ctrl+[</kbd></div><div class="pk-doc-key"><span>Next workspace tab</span><kbd data-win="Ctrl+]" data-mac="⌘]">Ctrl+]</kbd></div><div class="pk-doc-key"><span>New task</span><kbd data-win="Ctrl+Shift+N" data-mac="⇧⌘N">Ctrl+Shift+N</kbd></div><div class="pk-doc-key"><span>Show or hide the focus timer</span><kbd data-win="Ctrl+Shift+P" data-mac="⇧⌘P">Ctrl+Shift+P</kbd></div><div class="pk-doc-key"><span>Add a line to today&#39;s journal</span><kbd data-win="Ctrl+Shift+J" data-mac="⇧⌘J">Ctrl+Shift+J</kbd></div><div class="pk-doc-key"><span>Sync Moodle and your timetable</span><kbd data-win="Ctrl+Shift+S" data-mac="⇧⌘S">Ctrl+Shift+S</kbd></div><div class="pk-doc-key"><span>Open these docs</span><kbd data-win="Ctrl+/" data-mac="⌘/">Ctrl+/</kbd></div><div class="pk-doc-key"><span>Open Settings</span><kbd data-win="Ctrl+," data-mac="⌘,">Ctrl+,</kbd></div></div><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Which number is which</strong><p>The number keys follow the sidebar from the top: Today, Tasks, Calendar, Moodle Hub, Study Hub, then AI Integration. The tab keys go round the same list and wrap at the ends. Workspaces that addons add have no number key.</p></div></aside><p>Press <kbd class="pk-doc-kbd" data-win="/" data-mac="/">/</kbd> when you are not typing to jump to the search box of the page you are on. Pages without one open Spotlight instead.</p>
+        <p>A handful of keys cover most of a day in PolyKit. These are the keys it starts with. In the app, this page shows the keys set on your computer, and clicking one tries it.</p><div class="pk-doc-keys"><div class="pk-doc-key"><span>Search everything with Spotlight</span><kbd>Ctrl+K</kbd></div><div class="pk-doc-key"><span>Jump to a workspace tab</span><kbd>Ctrl+1–8</kbd></div><div class="pk-doc-key"><span>Previous workspace tab</span><kbd>Ctrl+[</kbd></div><div class="pk-doc-key"><span>Next workspace tab</span><kbd>Ctrl+]</kbd></div><div class="pk-doc-key"><span>New task</span><kbd>Ctrl+Shift+N</kbd></div><div class="pk-doc-key"><span>Show or hide the focus timer</span><kbd>Ctrl+Shift+P</kbd></div><div class="pk-doc-key"><span>Add a line to today&#39;s journal</span><kbd>Ctrl+Shift+J</kbd></div><div class="pk-doc-key"><span>Sync Moodle and your timetable</span><kbd>Ctrl+Shift+S</kbd></div><div class="pk-doc-key"><span>Open these docs</span><kbd>Ctrl+/</kbd></div><div class="pk-doc-key"><span>Open Settings</span><kbd>Ctrl+,</kbd></div></div><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Which number is which</strong><p>The number keys follow the sidebar from the top: Today, Tasks, Calendar, Moodle Hub, Study Hub, then AI Integration. The tab keys go round the same list and wrap at the ends. Workspaces that addons add have no number key.</p></div></aside><p>Press <kbd class="pk-doc-kbd">/</kbd> when you are not typing to jump to the search box of the page you are on. Pages without one open Spotlight instead.</p>
       </section>
       <section class="pk-doc-sec" id="anywhere" data-sec="anywhere">
         <h2>From any app</h2>
-        <p>Four shortcuts can also work while another app is in front, so you can catch a task or start a focus session without switching windows. They are off until you turn them on, one at a time.</p><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Shortcut</th><th>From another app it</th></tr></thead><tbody><tr><td><kbd class="pk-doc-kbd" data-win="Ctrl+K" data-mac="⌘K">Ctrl+K</kbd></td><td>Opens a floating Spotlight.</td></tr><tr><td><kbd class="pk-doc-kbd" data-win="Ctrl+Shift+N" data-mac="⇧⌘N">Ctrl+Shift+N</kbd></td><td>Makes a task.</td></tr><tr><td><kbd class="pk-doc-kbd" data-win="Ctrl+Shift+P" data-mac="⇧⌘P">Ctrl+Shift+P</kbd></td><td>Starts or pauses the timer.</td></tr><tr><td><kbd class="pk-doc-kbd" data-win="Ctrl+Shift+J" data-mac="⇧⌘J">Ctrl+Shift+J</kbd></td><td>Adds a line to today&#39;s journal.</td></tr></tbody></table></div><ol class="pk-doc-steps"><li>Open Settings, find <strong>Keyboard Shortcuts</strong> and choose <span class="pk-doc-ui">Manage Shortcuts…</span>.</li><li>Turn on <span class="pk-doc-ui">Work from any app</span> under the shortcut. It uses the same keys unless you pick <span class="pk-doc-ui">Customize…</span> to give it different ones.</li><li>Those shortcuts now show a <strong>Global</strong> tag.</li></ol><p>Kip&#39;s three keys always work from any app, because Kip lives on your desktop. They are listed under <strong>Desktop Kip</strong> below.</p><aside class="pk-doc-callout is-tip"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></span><div><strong>Need your keys back for a while?</strong><p>Playing a game or using an app that needs the same keys? Choose <span class="pk-doc-ui">Pause Global</span> in the shortcut list. Every key still works inside PolyKit, and other apps get theirs back until you choose <span class="pk-doc-ui">Resume Global</span>.</p></div></aside><aside class="pk-doc-callout is-warn"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg></span><div><strong>Careful</strong><p>If another app or your system already owns a key, PolyKit cannot take it and shows <strong>Taken by another app or the system</strong>. It also tells you when a key is common in other apps, and offers one that is free.</p></div></aside>
+        <p>Four shortcuts can also work while another app is in front, so you can catch a task or start a focus session without switching windows. They are off until you turn them on, one at a time.</p><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Shortcut</th><th>From another app it</th></tr></thead><tbody><tr><td><kbd class="pk-doc-kbd">Ctrl+K</kbd></td><td>Opens a floating Spotlight.</td></tr><tr><td><kbd class="pk-doc-kbd">Ctrl+Shift+N</kbd></td><td>Makes a task.</td></tr><tr><td><kbd class="pk-doc-kbd">Ctrl+Shift+P</kbd></td><td>Starts or pauses the timer.</td></tr><tr><td><kbd class="pk-doc-kbd">Ctrl+Shift+J</kbd></td><td>Adds a line to today&#39;s journal.</td></tr></tbody></table></div><ol class="pk-doc-steps"><li>Open Settings, find <strong>Keyboard Shortcuts</strong> and choose <span class="pk-doc-ui">Manage Shortcuts…</span>.</li><li>Turn on <span class="pk-doc-ui">Work from any app</span> under the shortcut. It uses the same keys unless you pick <span class="pk-doc-ui">Customize…</span> to give it different ones.</li><li>Those shortcuts now show a <strong>Global</strong> tag.</li></ol><p>Kip&#39;s three keys always work from any app, because Kip lives on your desktop. They are listed under <strong>Desktop Kip</strong> below.</p><aside class="pk-doc-callout is-tip"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></span><div><strong>Need your keys back for a while?</strong><p>Playing a game or using an app that needs the same keys? Choose <span class="pk-doc-ui">Pause Global</span> in the shortcut list. Every key still works inside PolyKit, and other apps get theirs back until you choose <span class="pk-doc-ui">Resume Global</span>.</p></div></aside><aside class="pk-doc-callout is-warn"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg></span><div><strong>Careful</strong><p>If another app or your system already owns a key, PolyKit cannot take it and shows <strong>Taken by another app or the system</strong>. It also tells you when a key is common in other apps, and offers one that is free.</p></div></aside>
       </section>
       <section class="pk-doc-sec" id="change" data-sec="change">
         <h2>Change a shortcut</h2>
@@ -314,89 +310,89 @@
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Spotlight search<small>Search views, courses, tasks and files.</small></span>
         <span class="pk-doc-sc-tag">Can work in any app</span>
-        <kbd data-win="Ctrl+K" data-mac="⌘K">Ctrl+K</kbd>
+        <kbd>Ctrl+K</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Today</span>
         
-        <kbd data-win="Ctrl+1" data-mac="⌘1">Ctrl+1</kbd>
+        <kbd>Ctrl+1</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Tasks</span>
         
-        <kbd data-win="Ctrl+2" data-mac="⌘2">Ctrl+2</kbd>
+        <kbd>Ctrl+2</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Calendar</span>
         
-        <kbd data-win="Ctrl+3" data-mac="⌘3">Ctrl+3</kbd>
+        <kbd>Ctrl+3</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Moodle Hub</span>
         
-        <kbd data-win="Ctrl+4" data-mac="⌘4">Ctrl+4</kbd>
+        <kbd>Ctrl+4</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Study Hub</span>
         
-        <kbd data-win="Ctrl+5" data-mac="⌘5">Ctrl+5</kbd>
+        <kbd>Ctrl+5</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open AI Integration &amp; MCP</span>
         
-        <kbd data-win="Ctrl+6" data-mac="⌘6">Ctrl+6</kbd>
+        <kbd>Ctrl+6</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Settings</span>
         
-        <kbd data-win="Ctrl+," data-mac="⌘,">Ctrl+,</kbd>
+        <kbd>Ctrl+,</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Help &amp; Guide</span>
         
-        <kbd data-win="Ctrl+/" data-mac="⌘/">Ctrl+/</kbd>
+        <kbd>Ctrl+/</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Previous workspace tab</span>
         
-        <kbd data-win="Ctrl+[" data-mac="⌘[">Ctrl+[</kbd>
+        <kbd>Ctrl+[</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Next workspace tab</span>
         
-        <kbd data-win="Ctrl+]" data-mac="⌘]">Ctrl+]</kbd>
+        <kbd>Ctrl+]</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Collapse or expand sidebar</span>
         
-        <kbd data-win="Ctrl+\" data-mac="⌘\">Ctrl+\</kbd>
+        <kbd>Ctrl+\</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Zoom in</span>
         
-        <kbd data-win="Ctrl+=" data-mac="⌘=">Ctrl+=</kbd>
+        <kbd>Ctrl+=</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Zoom out</span>
         
-        <kbd data-win="Ctrl+-" data-mac="⌘-">Ctrl+-</kbd>
+        <kbd>Ctrl+-</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Reset zoom</span>
         
-        <kbd data-win="Ctrl+0" data-mac="⌘0">Ctrl+0</kbd>
+        <kbd>Ctrl+0</kbd>
       </div><div class="pk-doc-sc-group">On one page only</div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Focus the current view’s search, or open Spotlight</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="/" data-mac="/">/</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>/</kbd></span>
       </div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Switch Moodle Hub sub-tabs</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Alt+1–6" data-mac="⌥1–6">Alt+1–6</kbd><kbd data-win="Alt+[" data-mac="⌥[">Alt+[</kbd><kbd data-win="Alt+]" data-mac="⌥]">Alt+]</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Alt+1–6</kbd><kbd>Alt+[</kbd><kbd>Alt+]</kbd></span>
       </div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Calendar: today, month, week, agenda, previous, next</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="T" data-mac="T">T</kbd><kbd data-win="M" data-mac="M">M</kbd><kbd data-win="W" data-mac="W">W</kbd><kbd data-win="A" data-mac="A">A</kbd><kbd data-win="Left" data-mac="Left">Left</kbd><kbd data-win="Right" data-mac="Right">Right</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>T</kbd><kbd>M</kbd><kbd>W</kbd><kbd>A</kbd><kbd>Left</kbd><kbd>Right</kbd></span>
       </div></div>
       </section>
       <section class="pk-doc-sec" id="list-study" data-sec="list-study">
@@ -405,29 +401,29 @@
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Daily Review<small>Open the Study Hub review queue.</small></span>
         
-        <kbd data-win="Ctrl+Shift+D" data-mac="⇧⌘D">Ctrl+Shift+D</kbd>
+        <kbd>Ctrl+Shift+D</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Study full screen or file search<small>Full screen while studying a deck, file search elsewhere.</small></span>
         
-        <kbd data-win="Ctrl+Shift+F" data-mac="⇧⌘F">Ctrl+Shift+F</kbd>
+        <kbd>Ctrl+Shift+F</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Pomodoro timer<small>Show or hide the focus timer.</small></span>
         <span class="pk-doc-sc-tag">Can work in any app</span>
-        <kbd data-win="Ctrl+Shift+P" data-mac="⇧⌘P">Ctrl+Shift+P</kbd>
+        <kbd>Ctrl+Shift+P</kbd>
       </div><div class="pk-doc-sc-group">On one page only</div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Reveal, rate, flag and shuffle cards</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Space" data-mac="Space">Space</kbd><kbd data-win="1–4" data-mac="1–4">1–4</kbd><kbd data-win="F" data-mac="F">F</kbd><kbd data-win="S" data-mac="S">S</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Space</kbd><kbd>1–4</kbd><kbd>F</kbd><kbd>S</kbd></span>
       </div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Decks: Practice, Exam Mode or Question Bank</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Alt+1–3" data-mac="⌥1–3">Alt+1–3</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Alt+1–3</kbd></span>
       </div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Study full screen</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Shift+F" data-mac="⇧F">Shift+F</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Shift+F</kbd></span>
       </div></div>
       </section>
       <section class="pk-doc-sec" id="list-notebooks" data-sec="list-notebooks">
@@ -436,7 +432,7 @@
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Capture to journal<small>Add a line to today’s journal.</small></span>
         <span class="pk-doc-sc-tag">Can work in any app</span>
-        <kbd data-win="Ctrl+Shift+J" data-mac="⇧⌘J">Ctrl+Shift+J</kbd>
+        <kbd>Ctrl+Shift+J</kbd>
       </div></div>
       </section>
       <section class="pk-doc-sec" id="list-general" data-sec="list-general">
@@ -445,34 +441,34 @@
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">New task</span>
         <span class="pk-doc-sc-tag">Can work in any app</span>
-        <kbd data-win="Ctrl+Shift+N" data-mac="⇧⌘N">Ctrl+Shift+N</kbd>
+        <kbd>Ctrl+Shift+N</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Sync all portals<small>Refresh Moodle and addon data.</small></span>
         
-        <kbd data-win="Ctrl+Shift+S" data-mac="⇧⌘S">Ctrl+Shift+S</kbd>
+        <kbd>Ctrl+Shift+S</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Refresh portals</span>
         
-        <kbd data-win="Not set" data-mac="⌘R">Not set</kbd>
+        <kbd>Not set</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Toggle light or dark theme</span>
         
-        <kbd data-win="Ctrl+Shift+L" data-mac="⇧⌘L">Ctrl+Shift+L</kbd>
+        <kbd>Ctrl+Shift+L</kbd>
       </div><div class="pk-doc-sc-group">On one page only</div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Edit a Spotlight +task, +note or +pomo before creating it</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Ctrl+E" data-mac="⌘E">Ctrl+E</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Ctrl+E</kbd></span>
       </div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Tasks: select all shown, delete the selected, stop selecting</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Ctrl+A" data-mac="⌘A">Ctrl+A</kbd><kbd data-win="Delete" data-mac="Delete">Delete</kbd><kbd data-win="Escape" data-mac="⎋">Escape</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Ctrl+A</kbd><kbd>Delete</kbd><kbd>Escape</kbd></span>
       </div>
       <div class="pk-doc-sc-row is-fixed">
         <span class="pk-doc-sc-name">Exit full screen or close the open window</span>
-        <span class="pk-doc-sc-keys"><kbd data-win="Escape" data-mac="⎋">Escape</kbd></span>
+        <span class="pk-doc-sc-keys"><kbd>Escape</kbd></span>
       </div></div>
       </section>
       <section class="pk-doc-sec" id="list-kip" data-sec="list-kip">
@@ -481,18 +477,18 @@
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Pop Kip out or dock him</span>
         <span class="pk-doc-sc-tag">Any app</span>
-        <kbd data-win="Ctrl+Shift+K" data-mac="⇧⌘K">Ctrl+Shift+K</kbd>
+        <kbd>Ctrl+Shift+K</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Open Kip’s round menu<small>Then press 1 to 9 to pick an item.</small></span>
         <span class="pk-doc-sc-tag">Any app</span>
-        <kbd data-win="Ctrl+Alt+K" data-mac="⌥⌘K">Ctrl+Alt+K</kbd>
+        <kbd>Ctrl+Alt+K</kbd>
       </div>
       <div class="pk-doc-sc-row">
         <span class="pk-doc-sc-name">Tuck Kip away</span>
         <span class="pk-doc-sc-tag">Any app</span>
-        <kbd data-win="Ctrl+Alt+Shift+K" data-mac="⌥⇧⌘K">Ctrl+Alt+Shift+K</kbd>
-      </div></div><p>After <kbd class="pk-doc-kbd" data-win="Ctrl+Alt+K" data-mac="⌥⌘K">Ctrl+Alt+K</kbd> opens Kip&#39;s round menu, press 1 to 9 to pick an item. More in <a href="kip.html" class="pk-doc-link">Kip</a>.</p>
+        <kbd>Ctrl+Alt+Shift+K</kbd>
+      </div></div><p>After <kbd class="pk-doc-kbd">Ctrl+Alt+K</kbd> opens Kip&#39;s round menu, press 1 to 9 to pick an item. More in <a href="kip.html" class="pk-doc-link">Kip</a>.</p>
       </section>
       <section class="pk-doc-sec" id="list-addons" data-sec="list-addons">
         <h2>From addons</h2>

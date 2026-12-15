@@ -69,9 +69,6 @@ img, svg, video { display: block; max-width: 100%; }
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-[data-os="mac"] { display: none; }
-html[data-os="mac"] [data-os="mac"] { display: inline; }
-html[data-os="mac"] [data-os="win"] { display: none; }
 
 .kicker {
   color: var(--accent);
@@ -982,6 +979,7 @@ body { padding-top: var(--nav-h); }
 .split-text .h-display { margin-top: 0; font-size: clamp(36px, 4.2vw, 58px); }
 .split-text .lead { margin-top: 18px; font-size: 18px; }
 .split-text .text-link { margin-top: 26px; }
+.split-text code { white-space: nowrap; }
 .ticks { display: flex; flex-direction: column; gap: 12px; margin: 26px 0 0; padding: 0; list-style: none; }
 .ticks li { display: flex; gap: 12px; color: var(--text-secondary); font-size: 16px; }
 .ticks li::before {
@@ -1070,6 +1068,7 @@ body { padding-top: var(--nav-h); }
   .tour-tab strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-width: 639px) { .tour-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .tour-tab { gap: 0 8px; padding: 8px 10px 8px 8px; } .tour-tab strong { font-size: 14px; } }
 
 /* ------------------------------------------------------------------ Kip: an iris opens onto his desk */
 .kip-section { padding: 0; background: var(--band); }
@@ -1334,24 +1333,7 @@ body { padding-top: var(--nav-h); }
 .is-docs .pk-docs-toc { top: calc(var(--nav-h) + 24px); max-height: calc(100vh - var(--nav-h) - 48px); }
 .is-docs .pk-docs-navlink, .is-docs .pk-docs-toc-link, .is-docs .pk-doc-link { cursor: pointer; }
 .is-docs .pk-doc-sec { scroll-margin-top: calc(var(--nav-h) + 24px); }
-.docs-os {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--bg-segment);
-}
-.docs-os button {
-  height: 26px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-secondary);
-  font: 500 11.5px var(--font-sans);
-  cursor: pointer;
-}
-.docs-os button[aria-pressed="true"] { background: var(--bg-segment-active); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+
 .pk-doc-launch.is-web .pk-doc-launch-btn { cursor: default; }
 .pk-doc-launch.is-web .pk-doc-launch-btn:hover { transform: none; }
 .pk-doc-launch.is-web::before {
@@ -1367,8 +1349,6 @@ body { padding-top: var(--nav-h); }
 .pk-doc-open-inline { text-decoration: none; }
 @container pkdocs (max-width: 720px) {
   .is-docs .pk-docs-rail { top: var(--nav-h); margin-top: -28px; padding-top: 12px; }
-  .docs-os { display: none; }
-  .pk-docs-rail.is-open .docs-os { display: grid; }
 }
 
 /* ------------------------------------------------------------------ a small note at the bottom of the page */

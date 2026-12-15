@@ -80,32 +80,19 @@
   window.matchMedia('(min-width: 1024px)').addEventListener?.('change', (e) => { if (e.matches) setMenu(false); });
 
   // ---------------------------------------------------------------- your computer: keys and downloads
-  const OS_KEY = 'pk-site-os';
   const guessOs = () => {
-    const p = (navigator.userAgentData?.platform || navigator.platform || navigator.userAgent || '').toLowerCase();
-    if (/mac|iphone|ipad/.test(p)) return 'mac';
+    const ua = (navigator.userAgent || '').toLowerCase();
+    // Phones and tablets can't run PolyKit, so they get the general download, not a Linux or Mac one.
+    if (/android|iphone|ipad|ipod|mobile/.test(ua) || navigator.userAgentData?.mobile || (/macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'other';
+    const p = (navigator.userAgentData?.platform || navigator.platform || ua).toLowerCase();
+    if (/mac/.test(p)) return 'mac';
     if (/linux|x11|cros/.test(p) && !/android/.test(p)) return 'linux';
     if (/win/.test(p)) return 'win';
     return 'other';
   };
   const device = guessOs();
-  const keyOs = () => {
-    let s = null;
-    try { s = localStorage.getItem(OS_KEY); } catch { /* private mode */ }
-    return s === 'mac' || s === 'win' ? s : (device === 'mac' ? 'mac' : 'win');
-  };
-  const applyKeys = (os) => {
-    root.dataset.os = os;
-    document.querySelectorAll('kbd[data-win][data-mac]').forEach((k) => { k.textContent = os === 'mac' ? k.dataset.mac : k.dataset.win; });
-    document.querySelectorAll('[data-set-os]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setOs === os)));
-  };
-  applyKeys(keyOs());
-  document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-set-os]');
-    if (!b) return;
-    try { localStorage.setItem(OS_KEY, b.dataset.setOs); } catch { /* private mode */ }
-    applyKeys(b.dataset.setOs);
-  });
+  // The docs and demos show one version, with Windows keys, on every device.
+  const keyOs = () => 'win';
 
   // ---------------------------------------------------------------- a small note at the bottom of the page
   let toastEl = null;

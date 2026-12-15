@@ -93,10 +93,6 @@
             <input type="search" id="help-search-input" class="pk-docs-search-input" placeholder="Search the docs" aria-label="Search the docs" autocomplete="off" spellcheck="false" />
             <button type="button" class="pk-docs-search-clear hidden" id="btn-help-search-clear" aria-label="Clear search">&times;</button>
           </div>
-          <div class="docs-os" role="group" aria-label="Show keys for">
-            <button type="button" data-set-os="win" aria-pressed="true">Windows / Linux</button>
-            <button type="button" data-set-os="mac" aria-pressed="false">macOS</button>
-          </div>
           <div class="pk-docs-panel" id="help-docs-panel">
             <nav class="pk-docs-nav" id="help-doc-nav" aria-label="Docs pages">
       <div class="pk-docs-navgroup" data-group="Get started">
@@ -368,7 +364,7 @@ node pkaddon.js pack hello-addon</code></pre></figure><aside class="pk-doc-callo
         <h2>A faster way to work</h2>
         <p>Run <code>pkaddon dev</code> in your addon folder. PolyKit loads the addon straight from that folder, and every time you save a file that passes <code>pkaddon check</code>, it reloads the window (app scripts and styles) or restarts (everything else). The first time, PolyKit asks before it loads the folder.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>Terminal</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>node pkaddon.js dev          # load this folder and watch it
 node pkaddon.js test         # run every page, card and tool without PolyKit
-node pkaddon.js dev --stop   # back to the installed version</code></pre></figure><aside class="pk-doc-callout is-tip"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></span><div><strong>Tip</strong><p>Open the developer tools with <kbd class="pk-doc-kbd" data-win="Ctrl+Shift+I" data-mac="⇧⌘I">Ctrl+Shift+I</kbd> to see <code>console</code> output and errors from your app scripts. Main module output from <code>api.log</code> goes to PolyKit&#39;s log file.</p></div></aside>
+node pkaddon.js dev --stop   # back to the installed version</code></pre></figure><aside class="pk-doc-callout is-tip"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0012 3z"/></svg></span><div><strong>Tip</strong><p>Open the developer tools with <kbd class="pk-doc-kbd">Ctrl+Shift+I</kbd> to see <code>console</code> output and errors from your app scripts. Main module output from <code>api.log</code> goes to PolyKit&#39;s log file.</p></div></aside>
       </section>
       <section class="pk-doc-sec" id="next" data-sec="next">
         <h2>Where to go next</h2>

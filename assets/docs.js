@@ -13,7 +13,7 @@
   // ---------------------------------------------------------------- live demos and try-it sandboxes
   // The demos draw keys for the computer the reader picked; switching remounts them.
   let mounted = [];
-  const platform = () => (site.keyOs() === 'mac' ? 'darwin' : 'win32');
+  const platform = () => 'win32';
   function mountDemos() {
     mounted.forEach((m) => { try { m.destroy(); } catch { /* already gone */ } });
     mounted = [];
@@ -37,17 +37,6 @@
     });
   }
   mountDemos();
-  let lastOs = site.keyOs();
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('[data-set-os]')) return;
-    requestAnimationFrame(() => {
-      if (site.keyOs() !== lastOs) {
-        lastOs = site.keyOs();
-        mountDemos();
-        renderSearch();
-      }
-    });
-  });
 
   // ---------------------------------------------------------------- Kip's tip
   const guide = article.querySelector('[data-guide]');
