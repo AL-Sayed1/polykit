@@ -305,8 +305,8 @@
   const QS = [
     { type: 'MCQ', prompt: 'Which OSI layer does a switch work at?', opts: ['Physical', 'Data link', 'Network', 'Transport'], pick: 1 },
     { type: 'True / False', prompt: 'A /26 subnet has 64 usable host addresses.', opts: ['True', 'False'], pick: 0 },
-    { type: 'MCQ', prompt: 'Which port does HTTPS use by default?', opts: ['21', '80', '443', '3389'], pick: 2 },
-    { type: 'MCQ', prompt: 'Which protocol gives a host its IP address automatically?', opts: ['DNS', 'DHCP', 'ARP', 'NAT'], pick: 1 },
+    { type: 'Short answer', prompt: 'Which protocol gives a host its IP address automatically?', typed: 'DHCP', pick: 0 },
+    { type: 'Numerical', prompt: 'How many usable host addresses does a /27 subnet have?', typed: '30', pick: 0 },
   ];
   const E = {
     picks: [950, 2650, 4350, 6050], nexts: [1650, 3350, 5050], submit: 6850, sheet: 6900, confirm: 7750,
@@ -330,9 +330,9 @@
           <span class="btn btn-xs">⚐ Flag</span>
         </div>
         <div class="study-prompt-text">${q.prompt}</div>
-        <div class="pk-sds-meta">Select one answer.</div>
+        <div class="pk-sds-meta">${q.typed ? (q.type === 'Numerical' ? 'Enter a number.' : 'Type your answer.') : 'Select one answer.'}</div>
         <div class="pk-sds-opts">
-          ${q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
+          ${q.typed ? '<span class="study-mcq-opt pk-sds-input" data-o="0"><span class="mono pk-sds-typed"></span><span class="pk-sds-caret"></span></span>' : q.opts.map((o, j) => `<span class="study-mcq-opt" data-o="${j}"><span class="mono pk-sds-letter">${letter(j)}.</span><span>${o}</span></span>`).join('')}
         </div>
       </div>`;
     const finalSec = elapsedAt(E.confirm);
@@ -465,6 +465,8 @@
           cls(o, 'is-selected', j === QS[i].pick && t >= E.picks[i]);
           cls(o, 'is-hot', j === QS[i].pick && t >= E.picks[i] - 260 && t < E.picks[i]);
         });
+        // Typed answers appear a key at a time after the click
+        if (QS[i].typed) txt(el.querySelector('.pk-sds-typed'), QS[i].typed.slice(0, Math.max(0, Math.floor((t - E.picks[i]) / 110) + 1)));
         const inAt = i === 0 ? null : E.nexts[i - 1] + 60;
         const outAt = i < E.nexts.length ? E.nexts[i] + 60 : null;
         let x = 0;

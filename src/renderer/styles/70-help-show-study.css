@@ -390,6 +390,10 @@
     font-size: 13px;
   }
   .study-mcq-opt.is-hot { border-color: var(--accent); }
+  .pk-sds-input { min-height: 34px; gap: 2px; }
+  .pk-sds-input.is-selected { border-color: var(--accent); }
+  .pk-sds-caret { width: 1.5px; height: 15px; background: var(--accent); opacity: 0; }
+  .pk-sds-input.is-selected .pk-sds-caret { opacity: 1; }
   .pk-sds-letter {
     min-width: 22px;
     font-weight: 700;
