@@ -453,13 +453,6 @@ const index = pages.map((p) => ({
 write(path.join(ROOT, 'docs/search.json'), JSON.stringify(index));
 
 // ------------------------------------------------------------------ the shared frame
-const NAV_FEATURES = [
-  ['Your day', [['today-board', 'Today'], ['kip', 'Kip'], ['pomodoro', 'Pomodoro'], ['tasks', 'Tasks'], ['calendar', 'Calendar']]],
-  ['Study', [['study-hub', 'Study Hub'], ['daily-review', 'Daily Review'], ['notebook-cards', 'Cards from notes'], ['practice-exam', 'Exam Mode']]],
-  ['Coursework', [['moodle-courses', 'Moodle courses'], ['offline-vault', 'Offline files'], ['assignments', 'Assignments'], ['quizzes-grades', 'Quizzes and grades']]],
-  ['Power tools', [['spotlight', 'Spotlight'], ['keyboard-shortcuts', 'Shortcuts'], ['ai-mcp', 'AI and MCP'], ['addons', 'Addons']]],
-];
-for (const [, links] of NAV_FEATURES) for (const [id] of links) if (!Docs.get(id)) throw new Error(`nav: no docs page ${id}`);
 
 const DOWNLOADS = {
   win: { label: 'Windows', file: `PolyKit-${VERSION}-Windows-x64-Setup.exe` },
@@ -470,39 +463,26 @@ const dl = (os) => `https://github.com/${REPO}/releases/download/v${VERSION}/${D
 const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
 
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
 const SUN = '<svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
 const MOON = '<svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>';
 const GH = '<svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8a10.2 10.2 0 00-3.2 19.9c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.3-.3-4.6-1.1-4.6-5a3.9 3.9 0 011-2.7 3.6 3.6 0 01.1-2.7s.9-.3 2.8 1a9.6 9.6 0 015.1 0c1.9-1.3 2.8-1 2.8-1 .6 1.4.2 2.4.1 2.7a3.9 3.9 0 011 2.7c0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.8v2.7c0 .3.2.6.7.5A10.2 10.2 0 0012 1.8z"/></svg>';
 
 function siteNav(rel, active) {
-  const mega = NAV_FEATURES.map(([title, links]) => `
-          <div class="mega-col">
-            <div class="mega-title">${esc(title)}</div>
-            ${links.map(([id, label]) => `<a class="mega-link" href="${rel}docs/${pageFile(id) === './' ? '' : pageFile(id)}"><span class="mega-icon">${icon(Docs.get(id).icon, 16)}</span><span><strong>${esc(label)}</strong><small>${esc(Docs.get(id).kicker || '')}</small></span></a>`).join('')}
-          </div>`).join('');
   const cur = (k) => (active === k ? ' aria-current="page"' : '');
+  const links = [
+    [`${rel}#features`, 'Features', ''],
+    [`${rel}docs/`, 'Docs', 'docs'],
+    [`${rel}whats-new.html`, "What's new", 'new'],
+    [`${rel}#download`, 'Downloads', ''],
+    [`https://github.com/${REPO}`, 'GitHub', ''],
+  ];
   return `
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-nav" data-nav>
     <div class="wrap nav-row">
       <a class="brand" href="${rel}./" aria-label="PolyKit home"><img src="${rel}assets/app/img/icon-96.png" alt="" width="30" height="30" /><span>PolyKit</span></a>
       <nav class="nav-links" aria-label="Main">
-        <div class="nav-item has-mega">
-          <button type="button" class="nav-link" aria-expanded="false" aria-controls="mega-features" data-mega>Features ${CHEV}</button>
-          <div class="mega" id="mega-features">
-            <div class="mega-grid">${mega}
-              <a class="mega-feature" href="${rel}whats-new.html">
-                <span class="mega-feature-kicker">New in ${esc(VERSION)}</span>
-                <strong>A rebuilt Settings page and backups of everything</strong>
-                <span class="mega-feature-more">See what's new ${ARROW}</span>
-              </a>
-            </div>
-          </div>
-        </div>
-        <a class="nav-link" href="${rel}docs/"${cur('docs')}>Docs</a>
-        <a class="nav-link" href="${rel}whats-new.html"${cur('new')}>What's new</a>
-        <a class="nav-link" href="https://github.com/${REPO}">GitHub</a>
+        ${links.map(([href, label, k]) => `<a class="nav-link" href="${href}"${k ? cur(k) : ''}>${label}</a>`).join('\n        ')}
       </nav>
       <div class="nav-end">
         <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Switch to light theme" title="Switch theme">${SUN}${MOON}</button>
@@ -512,8 +492,7 @@ function siteNav(rel, active) {
     </div>
     <div class="phone-menu" id="phone-menu" hidden>
       <div class="wrap">
-        ${NAV_FEATURES.map(([title, links]) => `<div class="phone-group"><div class="mega-title">${esc(title)}</div>${links.map(([id, label]) => `<a href="${rel}docs/${pageFile(id) === './' ? '' : pageFile(id)}">${esc(label)}</a>`).join('')}</div>`).join('')}
-        <div class="phone-group"><div class="mega-title">PolyKit</div><a href="${rel}docs/">Docs</a><a href="${rel}whats-new.html">What's new</a><a href="https://github.com/${REPO}">GitHub</a></div>
+        <nav class="phone-group" aria-label="Menu">${links.map(([href, label, k]) => `<a href="${href}"${k ? cur(k) : ''}>${label}</a>`).join('')}</nav>
       </div>
     </div>
   </header>`;

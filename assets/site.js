@@ -31,34 +31,6 @@
     try { localStorage.setItem(THEME_KEY, next); } catch { /* private mode */ }
   });
 
-  // ---------------------------------------------------------------- the Features menu
-  const megaBtn = document.querySelector('[data-mega]');
-  const megaItem = megaBtn?.closest('.has-mega');
-  let megaTimer = 0;
-  const setMega = (on) => {
-    if (!megaItem) return;
-    clearTimeout(megaTimer);
-    megaItem.classList.toggle('is-open', on);
-    megaBtn.setAttribute('aria-expanded', String(on));
-  };
-  if (megaItem) {
-    const hover = window.matchMedia('(hover: hover) and (pointer: fine)');
-    megaBtn.addEventListener('click', () => setMega(!megaItem.classList.contains('is-open')));
-    megaItem.addEventListener('pointerenter', () => { if (hover.matches) setMega(true); });
-    megaItem.addEventListener('pointerleave', () => {
-      if (!hover.matches) return;
-      megaTimer = setTimeout(() => setMega(false), 160);
-    });
-    megaItem.addEventListener('focusout', (e) => { if (!megaItem.contains(e.relatedTarget)) setMega(false); });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && megaItem.classList.contains('is-open')) {
-        setMega(false);
-        megaBtn.focus();
-      }
-    });
-    document.addEventListener('click', (e) => { if (!megaItem.contains(e.target)) setMega(false); });
-  }
-
   // ---------------------------------------------------------------- the phone menu
   const menuBtn = document.querySelector('[data-menu]');
   const phoneMenu = document.getElementById('phone-menu');
