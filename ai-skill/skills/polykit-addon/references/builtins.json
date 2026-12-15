@@ -199,6 +199,18 @@
     "window_stars",
     "window_sunset"
   ],
+  "mcpTools": [
+    "polykit_dashboard_widgets",
+    "polykit_moodle_assessments",
+    "polykit_moodle_assignments",
+    "polykit_moodle_courses",
+    "polykit_moodle_materials",
+    "polykit_notes_read",
+    "polykit_notes_write",
+    "polykit_schema_guide",
+    "polykit_study_decks",
+    "polykit_timetable"
+  ],
   "configKeys": [
     "addons",
     "arcade_fullscreen",

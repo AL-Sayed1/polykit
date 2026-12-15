@@ -454,6 +454,8 @@ function builtinsData() {
     settingsSections: sections,
     moodleTabs: tabs,
     kipMessageBanks,
+    // PolyKit's own MCP tools: what an addon tool can run with opts.polykit.call(name, args).
+    mcpTools: [...require(path.join(ROOT, 'src', 'mcp', 'toolManifest.js')).ALL_TOOL_NAMES].sort(),
     // Top-level config.json keys PolyKit owns: api.store.legacyConfig refuses them.
     configKeys: [...require(path.join(ROOT, 'src', 'services', 'configStore.js')).CORE_CONFIG_KEYS].sort(),
     // Every CSS variable PolyKit defines, so a theme or stylesheet with a misspelled name can be flagged.

@@ -98,6 +98,19 @@ function readAddonDataJson(dataDir, relFile, fallback = null) {
   }
 }
 
+function writeAddonDataJson(dataDir, relFile, value) {
+  const abs = confinedDataPath(dataDir, relFile);
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  writeJsonAtomic(abs, value, { mode: 0o600, pretty: true });
+  return true;
+}
+
+function deleteAddonDataFile(dataDir, relFile) {
+  const abs = confinedDataPath(dataDir, relFile);
+  if (fs.existsSync(abs)) fs.rmSync(abs, { force: true });
+  return true;
+}
+
 /**
  * Folders linked for development by the addon skill's `pkaddon dev` (<userData>/addons/.dev.json:
  * { links: [{ dir }] }). A linked folder is loaded in place of an installed addon with the same id, so its
@@ -346,15 +359,10 @@ function createAddonHost({
           return readAddonDataJson(dataDir, file, fallback);
         },
         writeJson(file, value) {
-          const abs = confinedDataPath(dataDir, file);
-          fs.mkdirSync(path.dirname(abs), { recursive: true });
-          writeJsonAtomic(abs, value, { mode: 0o600, pretty: true });
-          return true;
+          return writeAddonDataJson(dataDir, file, value);
         },
         deleteFile(file) {
-          const abs = confinedDataPath(dataDir, file);
-          if (fs.existsSync(abs)) fs.rmSync(abs, { force: true });
-          return true;
+          return deleteAddonDataFile(dataDir, file);
         },
       },
       /** HTML parser backed by PolyKit's bundled cheerio, so addons never need to bundle or probe for cheerio. */
@@ -1126,4 +1134,4 @@ function listAddonMcpModules(userDataDir, { appVersion = '999.0.0', env = proces
   return out.filter((m) => !off.has(m.id));
 }
 
-module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, ADDON_SCHEME, ADDON_PRIVILEGE };
+module.exports = { createAddonHost, listAddonMcpModules, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE };

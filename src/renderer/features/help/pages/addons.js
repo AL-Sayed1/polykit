@@ -1359,15 +1359,19 @@
                 ],
                 [
                   "`data`",
-                  "`{ dir, readJson(file, fallback?) }`: reads JSON files from your addon's `api.dataDir` cleanly."
+                  "`{ dir, readJson(file, fallback?), writeJson(file, value), deleteFile(file) }`: your addon's own `api.dataDir`, the same folder your main module uses."
                 ],
                 [
                   "`html`",
                   "`{ parse(html) }`: parses HTML with PolyKit's bundled cheerio, even in the stand-alone stdio MCP server."
                 ],
                 [
+                  "`polykit`",
+                  "PolyKit's own AI tools, so yours can do anything they do. `polykit.list()` names them; `await polykit.call('polykit_notes_write', { action: 'create_page', title: 'Week 3' })` runs one with the same checks and gives back the same result an AI app gets. A refused call throws an `Error` with the tool's own message."
+                ],
+                [
                   "`tasks`, `study`",
-                  "Read-only helpers (`tasks.list()`, `study.decks()`, `study.deck(id)`)."
+                  "Quick reads (`tasks.list()`, `study.decks()`, `study.deck(id)`). To change things, call PolyKit's tool through `polykit.call`."
                 ],
                 [
                   "`campusData`",
@@ -1385,7 +1389,7 @@
             ],
             [
               "p",
-              "Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that throws while registering is skipped, and the rest of the server keeps working."
+              "Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that changes things, itself or through `polykit.call`, gets `WRITE_ANNOTATIONS` (or `DESTRUCTIVE_WRITE_ANNOTATIONS`), so the AI app asks the person as it would for PolyKit's own tool. A tool that throws while registering is skipped, and the rest of the server keeps working."
             ]
           ]
         },

@@ -56,6 +56,50 @@ readJson<T = Json>(file: string, fallback?: T): T;
 
 Reads a JSON file from your addon's data directory, returning fallback when missing or unreadable.
 
+### `opts.data.writeJson`
+
+```ts
+writeJson(file: string, value: Json): boolean;
+```
+
+Atomically writes JSON to a file in your addon's data directory (the same folder and rules as api.data.writeJson in main).
+
+Relative paths only. Removing the addon deletes the folder.
+
+### `opts.data.deleteFile`
+
+```ts
+deleteFile(file: string): boolean;
+```
+
+Deletes a file in your addon's data directory if it exists.
+
+## opts.polykit
+
+### `opts.polykit.list`
+
+```ts
+list(): string[];
+```
+
+The names of PolyKit's own MCP tools (polykit_notes_write, polykit_study_decks, ...).
+
+The same list as builtins.json mcpTools. Other addons' tools are not in it: addons stand alone.
+
+### `opts.polykit.call`
+
+```ts
+call(name: string, args?: { [key: string]: Json }): Promise<any>;
+```
+
+Runs one of PolyKit's own MCP tools with the same checks and result an AI client gets, so your tools can do anything PolyKit's tools do.
+
+Resolves with the tool's JSON result (the object the AI would read). A refused call (bad arguments, a tool error) rejects with an Error whose message is the tool's own. The tool descriptions in PolyKit (or polykit_schema_guide) say which arguments each takes. When your tool changes things through call(), give it WRITE_ANNOTATIONS or DESTRUCTIVE_WRITE_ANNOTATIONS so the AI client asks the person as it would for PolyKit's own tool.
+
+Throws: PolyKit has no tool "<name>". Its tools: ...
+
+Example: guide/addon-mcp.md
+
 ## opts.html
 
 ### `opts.html.parse`
@@ -76,7 +120,7 @@ read(): { schedule?: Schedule; [section: string]: unknown } | null;
 
 A copy of the shared campus snapshot (the timetable and every addon's sections), read fresh on each call (works while the app is closed).
 
-Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.campusData.update.
+Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.campusData.update. Keep what only your tools need in opts.data.
 
 ## opts.tasks
 

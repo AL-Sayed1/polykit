@@ -171,3 +171,54 @@ test('the schema guide covers notes, cards and widgets', async () => {
     assert.match(res.body.guide, expected, topic);
   }
 });
+
+test('an addon tool can call PolyKit\'s own tools (opts.polykit) and write its own data', async () => {
+  const dataDir = fs.mkdtempSync(path.join(TMP, 'addon-'));
+  const mDir = path.join(dataDir, 'addons', 'notes-addon');
+  fs.mkdirSync(mDir, { recursive: true });
+  fs.writeFileSync(path.join(mDir, 'mcp.js'), `
+    exports.register = ({ server, z, polykit, data, registerTool, annotations }) => {
+      registerTool(server, {
+        name: 'notes_addon_make',
+        description: 'Makes a notebook and a page through PolyKit.',
+        shape: { title: z.string() },
+        annotations: annotations.WRITE_ANNOTATIONS,
+        run: async ({ title }) => {
+          const nb = await polykit.call('polykit_notes_write', { action: 'create_notebook', title });
+          const pg = await polykit.call('polykit_notes_write', { action: 'create_page', notebook_id: nb.notebook.id, title: 'First', markdown: 'Hi' });
+          data.writeJson('made.json', { page: pg.page.id });
+          let refused = '';
+          try { await polykit.call('polykit_notes_read', { page_id: 'pg_missing' }); } catch (err) { refused = err.message; }
+          let unknown = '';
+          try { await polykit.call('notes_addon_make', {}); } catch (err) { unknown = err.message; }
+          let badArgs = '';
+          try { await polykit.call('polykit_notes_write', { action: 'create_page', nope: 1 }); } catch (err) { badArgs = err.message; }
+          const saved = data.readJson('made.json');
+          data.deleteFile('made.json');
+          return { page: pg.page.id, saved, refused, unknown, badArgs, tools: polykit.list(), left: data.readJson('made.json', 'gone') };
+        },
+      });
+    };
+  `);
+  const server = createPolykitMcpServer({
+    client: {},
+    dataDir,
+    turboMode: false,
+    addonMcpModules: () => [{ id: 'notes-addon', name: 'Notes addon', file: path.join(mDir, 'mcp.js') }],
+  });
+  const [a, b] = InMemoryTransport.createLinkedPair();
+  const client = new Client({ name: 'm53-addon', version: '0.0.0' });
+  await Promise.all([server.connect(a), client.connect(b)]);
+  const res = await client.callTool({ name: 'notes_addon_make', arguments: { title: 'From an addon' } });
+  const body = JSON.parse(res.content[0].text);
+  assert.ok(!res.isError, res.content[0].text);
+  assert.match(body.page, /^pg_/);
+  assert.deepEqual(body.saved, { page: body.page }, 'data.writeJson saved into the addon folder');
+  assert.equal(body.left, 'gone', 'data.deleteFile removed it');
+  assert.ok(body.refused.length > 0, "a core tool's error reaches the addon as a thrown Error");
+  assert.match(body.unknown, /PolyKit has no tool "notes_addon_make"/, 'only PolyKit\'s own tools, not addon tools');
+  assert.match(body.badArgs, /nope|Unknown parameter/i, 'arguments are checked like a client call');
+  assert.ok(body.tools.includes('polykit_notes_write') && body.tools.includes('polykit_study_decks'));
+  const store = new NotebookStore({ dataDir });
+  assert.equal(store.readPage({ id: body.page }).markdown, 'Hi', 'the page really exists');
+});

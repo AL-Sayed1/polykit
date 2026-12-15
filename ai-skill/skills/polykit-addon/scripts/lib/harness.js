@@ -1198,6 +1198,35 @@ function mcpRun(h) {
       if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) return fallback;
       try { return JSON.parse(fs.readFileSync(abs, 'utf8')); } catch { return fallback; }
     },
+    writeJson: (file, value) => {
+      const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
+      if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`opts.data.writeJson("${file}"): the path must stay inside your data folder`);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, JSON.stringify(value, null, 2));
+      return true;
+    },
+    deleteFile: (file) => {
+      const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
+      if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`opts.data.deleteFile("${file}"): the path must stay inside your data folder`);
+      fs.rmSync(abs, { force: true });
+      return true;
+    },
+  };
+  // PolyKit's own tools do not run in the harness: a test gives answers with opts.polykitTools { name: value | fn(args) }.
+  h.polykitCalls = [];
+  const polykit = {
+    list: () => BUILTINS.mcpTools.slice(),
+    async call(name, args = {}) {
+      const n = String(name || '');
+      if (!BUILTINS.mcpTools.includes(n)) throw new AddonApiError(`PolyKit has no tool "${n}". Its tools: ${BUILTINS.mcpTools.join(', ')}`);
+      h.polykitCalls.push({ name: n, args: clone(args) });
+      const given = (h.opts.polykitTools || {})[n];
+      if (given === undefined) {
+        h.warn('opts.polykit.call', `opts.polykit.call("${n}") ran in the test harness, which does not run PolyKit's tools; it answered { success: true }. Give answers with the polykitTools option to test what your tool does with real results.`);
+        return { success: true };
+      }
+      return clone(typeof given === 'function' ? await given(clone(args)) : given);
+    },
   };
   const html = {
     parse(markup) {
@@ -1211,7 +1240,7 @@ function mcpRun(h) {
       }
     },
   };
-  const opts = strict({ server, z: zStub(), addon: { id: m.id, name: m.name }, data, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, campusData, registerTool, describeActions, annotations }, 'mcp', 'opts');
+  const opts = strict({ server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, campusData, registerTool, describeActions, annotations }, 'mcp', 'opts');
   try {
     const mod = runCommonJs(h, m.mcp);
     if (typeof mod.register !== 'function') h.error(m.mcp, `${m.mcp} must export register(opts): exports.register = ({ server, z, registerTool }) => { ... }`);

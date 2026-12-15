@@ -58,6 +58,7 @@ Runs the main module's `activate`, the MCP module's `register`, the app scripts'
 | `now` | real time | Sets the clock (a Date, an ISO time or milliseconds): `new Date()` and `Date.now()` in your addon read it, and the Moodle sample data is dated around it. See `h.clock`. |
 | `dialogs` | cancel | Answers for `api.electron.dialog`: `{ open: ['/path/file.pdf'] or (options) => [...], save: '/path/out.pdf' or (options) => path, message: 1 or (options) => buttonIndex }`. Without them, open and save dialogs are cancelled and message boxes answer with the first button. Each call is in `h.electronCalls`. |
 | `schedule` | `null` | The timetable (`api.schedule.get()`, card `update` data). |
+| `polykitTools` | `{ success: true }` | Answers for `opts.polykit.call(name, args)` in the MCP module: `{ polykit_notes_write: { success: true, page: { id: 'pg_1' } } }` (a value) or `{ polykit_notes_write: async (args) => ... }` (a function). PolyKit's own tools never run in the harness; an unanswered call warns and gives `{ success: true }`. Each call is in `h.polykitCalls` as `{ name, args }`. |
 | `platform` | this computer | `'win'`, `'mac'` or `'linux'` (affects shortcut keys). |
 | `quiet` | `false` | Hide the addon's own `console` output. |
 
