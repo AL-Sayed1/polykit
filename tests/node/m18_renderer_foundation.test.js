@@ -70,20 +70,26 @@ test('shared/views.js is the single ordered view list and topbar.js View menu ca
   const topbar = require('../../src/main/topbar.js');
   const navigated = [];
   const tpl = topbar.buildApplicationMenuTemplate({ navigate: (id) => navigated.push(id) });
-  const items = tpl.flatMap((m) => m.submenu || []).filter((i) => typeof i.click === 'function' && i.accelerator);
+  const viewOf = (item) => { navigated.length = 0; item.click(); return navigated.length === 1 ? navigated[0] : null; };
+  // Settings and Help keep their own keys; the workspace pages have none of their own, because
+  // Mod+1–9 open whatever page is in that place in the sidebar (nav.page1–9). Today is pinned first,
+  // so its menu item shows the nav.page1 keys.
   const accelByView = {};
-  for (const item of items) {
-    navigated.length = 0;
-    item.click();
-    if (navigated.length === 1) accelByView[navigated[0]] = item.accelerator;
+  for (const item of tpl.flatMap((m) => m.submenu || []).filter((i) => typeof i.click === 'function' && i.accelerator)) {
+    const id = viewOf(item);
+    if (id) accelByView[id] = item.accelerator;
   }
   for (const v of views.VIEWS) {
-    assert.equal(accelByView[v.id], v.accelerator, `topbar accelerator for "${v.id}" must match src/shared/views.js`);
+    const want = v.id === 'dashboard' ? 'CmdOrCtrl+1' : v.accelerator;
+    assert.equal(accelByView[v.id], want, `topbar accelerator for "${v.id}" must match src/shared/views.js`);
+  }
+  for (const id of views.WORKSPACE_TAB_ORDER) {
+    if (id !== 'dashboard') assert.equal(views.VIEWS.find((v) => v.id === id).accelerator, undefined, `${id} has no fixed number key`);
   }
   // Zoom, sidebar and theme items share the menu; only the ones that change view are checked here.
   const viewMenu = tpl.find((m) => m.label === 'View').submenu.filter((i) => i.click && !/Zoom|Actual Size|Sidebar|Theme/.test(i.label));
   for (const item of viewMenu) {
-    const v = views.VIEWS.find((x) => x.accelerator === item.accelerator);
+    const v = views.VIEWS.find((x) => x.id === viewOf(item));
     assert.ok(v, `View menu item ${item.label} has no matching shared view`);
     assert.equal(item.label, v.title, `View menu label for ${v.id}`);
   }
@@ -205,7 +211,7 @@ test('every renderer setInterval in app.js + features goes through a timer scope
   }
 });
 
-test('B-3: config.json is the single source for pomodoro + arcade_fullscreen (no localStorage mirrors written)', () => {
+test('B-3: config.json is the single source for pomodoro (no localStorage mirrors written)', () => {
   const { readSourceGroup } = require('../shared/sourceTree');
   const src = readSourceGroup('renderer');
   assert.equal(src.includes("localStorage.setItem('polykit_pomodoro_cfg_v1'"), false);
@@ -220,7 +226,7 @@ test('extracted features: app.js shrank and keeps a generated api-bindings block
   assert.ok(app.split('\n').length < 1500, 'app.js should be < 1,500 lines after Stages 9–15 (bootstrap + stubs)');
   assert.ok(app.includes('// <polykit:api-bindings>') && app.includes('// </polykit:api-bindings>'));
   const manifest = require('../../scripts/refactor/feature-manifest.json');
-  for (const name of ['help', 'ide', 'tasks', 'calendar', 'pomodoro', 'arcadeGlue', 'spotlight', 'settings', 'shell', 'dataLoaders', 'moodleLayout', 'moodleContent', 'moodleInbox', 'moodleAssignments', 'moodleCourses', 'moodleActivities', 'moodleAnnouncements', 'moodleQuizzes', 'moodleGrades', 'studyHub', 'studyPractice', 'studyExam', 'studyExamHistory', 'studyDecks', 'studyQuizImport', 'studyCardEditor', 'studyGuards',
+  for (const name of ['help', 'ide', 'tasks', 'calendar', 'pomodoro', 'spotlight', 'settings', 'shell', 'dataLoaders', 'moodleLayout', 'moodleContent', 'moodleInbox', 'moodleAssignments', 'moodleCourses', 'moodleActivities', 'moodleAnnouncements', 'moodleQuizzes', 'moodleGrades', 'studyHub', 'studyPractice', 'studyExam', 'studyExamHistory', 'studyDecks', 'studyQuizImport', 'studyCardEditor', 'studyGuards',
     'todayCore', 'todayGreeting', 'todayConnectBanners', 'todayStatCards', 'todaySpotlightHero', 'todayPinnedStrip', 'todayInstructors',
     'todayTimetable', 'todayQuickTasks', 'todayDeadlines', 'todayAnnouncements', 'todayMoodleUpdates',
     'todayKipCompanion', 'todayKipCustomize', 'todayMilestones']) {

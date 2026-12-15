@@ -15,7 +15,6 @@
   // app.js functions (late-bound, hoisted)
   function toast() { return appApi.toast.apply(this, arguments); }
   function renderDeskCompanionCard() { return appApi.renderDeskCompanionCard.apply(this, arguments); }
-  // app.js mutable bindings, referenced live as appApi.<name>: arcadeController
 
   // =========================================================================
   // CUSTOMIZABLE POMODORO FOCUS TIMER & TOPBAR RING
@@ -48,8 +47,6 @@
           label: String(p.label || ''),
           completedToday: Math.max(0, Number(p.completedToday || 0)),
           completedDate: getPomodoroTodayKey(),
-          breakGameUnlocked: Boolean(p.breakGameUnlocked),
-          assignedBreakGameId: p.assignedBreakGameId || null,
           // Snapshot of the config.json-sourced config this run used, so a restore before
           // settings load computes phase lengths / long-break cadence with the user's values.
           config: { ...p.config },
@@ -79,9 +76,6 @@
       if (Number.isFinite(Number(raw.cycle)) && Number(raw.cycle) >= 1) {
         p.cycle = Math.min(20, Math.max(1, Math.round(Number(raw.cycle))));
       }
-      p.breakGameUnlocked = Boolean(raw.breakGameUnlocked);
-      p.assignedBreakGameId = typeof raw.assignedBreakGameId === 'string' ? raw.assignedBreakGameId : null;
-
       const phaseDur = getPomodoroPhaseSeconds(p.phase, cfg);
       p.totalSec = Math.max(1, Math.round(Number(raw.totalSec) || phaseDur));
 
@@ -101,14 +95,9 @@
         } else if (Date.now() - Number(raw.endTs) < 30 * 60 * 1000) {
           if (p.phase === 'focus') {
             p.completedToday += 1;
-            p.breakGameUnlocked = true;
-            p.assignedBreakGameId =
-              p.assignedBreakGameId || (window.PolyKitArcade ? window.PolyKitArcade.pickRandomGameId() : 'coffee_drop');
             const isLong = p.cycle >= cfg.cycles_before_long_break;
             p.phase = isLong ? 'long_break' : 'short_break';
           } else {
-            p.breakGameUnlocked = false;
-            p.assignedBreakGameId = null;
             p.cycle = p.phase === 'long_break' ? 1 : p.cycle + 1;
             p.phase = 'focus';
           }
@@ -293,22 +282,12 @@
     const total = Math.max(1, Number(p.totalSec) || getPomodoroPhaseSeconds(p.phase, cfg));
     const pct = Math.max(0, Math.min(100, (p.remainingSec / total) * 100));
 
-    // Topbar button state (red ticking focus border, green ticking break border, split Game button on break)
+    // Topbar button state (red ticking focus border, green ticking break border)
     const btn = $('btn-pomodoro');
-    const pomoGroup = $('toolbar-pomo-group');
-    const topBreakBtn = $('btn-topbar-break-game');
     const tbTime = $('pomo-toolbar-time');
-    const showBreakSplit = Boolean(isBreak && p.breakGameUnlocked && p.assignedBreakGameId);
-    if (pomoGroup) {
-      pomoGroup.classList.toggle('is-split', showBreakSplit);
-    }
-    if (topBreakBtn) {
-      topBreakBtn.classList.toggle('hidden', !showBreakSplit);
-      topBreakBtn.title = "Play Kip's Break Game";
-    }
     if (btn) {
       btn.classList.toggle('is-pomo-focus', hasProgress && !isBreak);
-      btn.classList.toggle('is-pomo-break', showBreakSplit || (hasProgress && isBreak));
+      btn.classList.toggle('is-pomo-break', hasProgress && isBreak);
       btn.classList.toggle('is-pomo-paused', Boolean(p.paused));
       btn.style.setProperty('--pomo-pct', pct.toFixed(2));
     }
@@ -387,10 +366,6 @@
     if ($('pomo-stats-label')) {
       $('pomo-stats-label').textContent = `${p.completedToday} focus session${p.completedToday === 1 ? '' : 's'} completed today`;
     }
-    const breakBanner = $('pomo-break-arcade-banner');
-    if (breakBanner) {
-      breakBanner.classList.toggle('hidden', !Boolean(p.breakGameUnlocked && p.assignedBreakGameId));
-    }
   }
 
   function stopPomodoroTicker() {
@@ -419,8 +394,6 @@
     if (finishedPhase === 'focus') {
       p.completedToday += 1;
       p.justCompletedUntil = Date.now() + 7000;
-      p.breakGameUnlocked = true;
-      p.assignedBreakGameId = window.PolyKitArcade ? window.PolyKitArcade.pickRandomGameId() : 'coffee_drop';
       const isLong = p.cycle >= cfg.cycles_before_long_break;
       const nextPhase = isLong ? 'long_break' : 'short_break';
       const nextDur = getPomodoroPhaseSeconds(nextPhase, cfg);
@@ -432,7 +405,7 @@
           body: `Nice work${p.label ? ` on ${p.label}` : ''}! Time for a ${breakMins}m ${isLong ? 'long ' : ''}break.`,
         }).catch(() => {});
       }
-      toast(`Focus complete! Time for a ${breakMins}m break — Play Break Game unlocked!`);
+      toast(`Focus complete! Time for a ${breakMins}m break.`);
 
       p.phase = nextPhase;
       p.totalSec = nextDur;
@@ -442,8 +415,6 @@
         return;
       }
     } else {
-      p.breakGameUnlocked = false;
-      p.assignedBreakGameId = null;
       p.cycle = finishedPhase === 'long_break' ? 1 : p.cycle + 1;
       const nextDur = getPomodoroPhaseSeconds('focus', cfg);
       if (cfg.desktop_notification && polykit?.notifier?.send) {
@@ -453,9 +424,6 @@
         }).catch(() => {});
       }
       toast(`Break complete! Ready for Cycle ${p.cycle}.`);
-      if (!$('arcade-sheet')?.classList.contains('hidden')) {
-        appApi.arcadeController?.notifyBreakOver?.();
-      }
 
       p.phase = 'focus';
       p.totalSec = nextDur;
@@ -499,10 +467,6 @@
     const cfg = readPomodoroFormConfig();
     savePomodoroConfig(cfg);
     if (phaseOverride) p.phase = phaseOverride;
-    if (p.phase === 'focus') {
-      p.breakGameUnlocked = false;
-      p.assignedBreakGameId = null;
-    }
     p.label = String($('pomo-session-label')?.value || p.label || '').trim();
     const dur = getPomodoroPhaseSeconds(p.phase, state.pomodoro.config);
     p.totalSec = dur;
@@ -548,12 +512,8 @@
     p.paused = false;
     p.endTs = 0;
     if (p.phase === 'focus') {
-      p.breakGameUnlocked = false;
-      p.assignedBreakGameId = null;
       p.phase = p.cycle >= cfg.cycles_before_long_break ? 'long_break' : 'short_break';
     } else {
-      p.breakGameUnlocked = false;
-      p.assignedBreakGameId = null;
       p.cycle = p.phase === 'long_break' ? 1 : p.cycle + 1;
       p.phase = 'focus';
     }
@@ -574,8 +534,6 @@
     p.endTs = 0;
     p.phase = 'focus';
     p.cycle = 1;
-    p.breakGameUnlocked = false;
-    p.assignedBreakGameId = null;
     const dur = getPomodoroPhaseSeconds('focus', cfg);
     p.totalSec = dur;
     p.remainingSec = dur;

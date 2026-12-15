@@ -246,15 +246,11 @@
             btn.appendChild(badge);
           }
           btn.addEventListener('click', () => appApi.switchView(viewId));
-          el('addon-nav-slot')?.appendChild(btn);
-          // The tooltip shows the keys of any shortcut that opens this view, as built-in buttons do.
-          const keys = pkRoot.PolyKitShortcutState;
-          const setTip = () => {
-            const action = pkRoot.PolyKitShortcuts?.ACTIONS.find((a) => a.addonId === id && a.view === viewId && keys?.binding(a.id));
-            btn.title = action ? `${title} (${keys.label(action.id)})` : title;
-          };
-          setTip();
-          const offTip = keys?.onChange?.(setTip);
+          btn.dataset.navTitle = title;
+          // The page joins the sidebar's pages: people can move or remove it in Customize on Today, and its
+          // tooltip shows the keys that open it, by its number in the sidebar or a shortcut of its own.
+          el('sidebar-pages')?.appendChild(btn);
+          pkRoot.PolyKitSidebarPages?.get?.(doc())?.refreshTitles();
 
           VIEWS.registerView({
             id: viewId,
@@ -266,7 +262,6 @@
             lazyLoad: def.lazyLoad,
           });
           cleanups.push(() => {
-            if (typeof offTip === 'function') offTip();
             section.remove();
             btn.remove();
             VIEWS.unregisterView?.(viewId);

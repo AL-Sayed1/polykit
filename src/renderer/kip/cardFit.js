@@ -34,7 +34,7 @@
       frame = global.requestAnimationFrame(() => fit(card));
     });
     observer.observe(card);
-    card.querySelectorAll('.companion-top-pills, .companion-speech-bubble, .companion-xp-wrap, .companion-pulse-panel, #btn-kip-play-break-game')
+    card.querySelectorAll('.companion-top-pills, .companion-speech-bubble, .companion-xp-wrap, .companion-pulse-panel')
       .forEach((el) => observer.observe(el));
     signal?.addEventListener('abort', () => {
       observer.disconnect();

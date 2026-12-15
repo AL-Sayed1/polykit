@@ -8,7 +8,7 @@ const { APP_VERSION } = require('../../services/appVersion');
 // What each "Restore defaults" button puts back. Sign-ins, addons, MCP access, folders and approved web widgets
 // are never part of a reset.
 const RESET_KEYS = {
-  general: ['autostart', 'close_to_tray', 'auto_update', 'arcade_fullscreen', 'pdf_credit', 'topbar', 'start_view', 'start_hidden'],
+  general: ['autostart', 'close_to_tray', 'auto_update', 'pdf_credit', 'topbar', 'start_view', 'start_hidden'],
   appearance: ['theme'],
   notifications: ['notifier'],
   study: ['study'],

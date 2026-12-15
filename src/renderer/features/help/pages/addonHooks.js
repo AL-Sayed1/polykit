@@ -153,7 +153,7 @@
             ],
             [
               "p",
-              "A shortcut with `view` opens that page. It is listed with the built-in page shortcuts under **Navigation**, after the one `after` names (or after the last of them), and the page's sidebar button and View menu item show its keys. Other shortcuts are grouped under your addon's name; run your own code when their keys are pressed:"
+              "A shortcut with `view` opens that page. It is listed with the built-in page shortcuts under **Navigation**, after the one `after` names (or after the last of them), and the page's View menu item shows its keys. Other shortcuts are grouped under your addon's name; run your own code when their keys are pressed:"
             ],
             [
               "code",

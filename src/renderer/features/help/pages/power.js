@@ -4,7 +4,8 @@
   const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
   const Views = pkRoot.PolyKitViews || require('../../../../shared/views.js');
   const McpCatalog = pkRoot.PolyKitMcpCatalog || require('../../../../shared/mcpCatalog.js');
-  const TAB_KEY_RANGE = `key:Mod+1–${Views?.WORKSPACE_TAB_ORDER?.length || 6}`;
+  const Shortcuts = pkRoot.PolyKitShortcuts || require('../../../../shared/shortcuts.js');
+  const TAB_KEY_RANGE = `key:Mod+1–${Shortcuts.PAGE_KEY_COUNT}`;
 
   Docs.addPages([
   {
@@ -78,9 +79,9 @@
         ['p', 'A handful of keys cover most of a day in PolyKit. Every key on this page is the one set on your computer right now, so if you change one in Settings, this page changes with it. Click a key to try it.', { web: 'A handful of keys cover most of a day in PolyKit. These are the keys it starts with. In the app, this page shows the keys set on your computer, and clicking one tries it.' }],
         ['keys', [
           ['nav.spotlight', 'Search everything with Spotlight', 'help-key-spotlight-list'],
-          [TAB_KEY_RANGE, 'Jump to a workspace tab'],
-          ['nav.prevTab', 'Previous workspace tab'],
-          ['nav.nextTab', 'Next workspace tab'],
+          [TAB_KEY_RANGE, 'Open the page in that place in the sidebar'],
+          ['nav.prevTab', 'Previous sidebar page'],
+          ['nav.nextTab', 'Next sidebar page'],
           ['general.newTask', 'New task'],
           ['study.pomodoro', 'Show or hide the focus timer'],
           ['notebook.quickCapture', 'Add a line to today\'s journal'],
@@ -155,8 +156,7 @@
           ['cards', 'Builds decks', 'Makes Study Hub decks in any of the {fact:questionTypeCount} question types, and edits a deck you hand it by ID.'],
           ['widget', 'Builds widgets', 'Writes small Today cards that only run once you approve them. See [[ai-widgets]].'],
         ]],
-        ['p', 'Everything happens on the **AI Integration & MCP** page. Open it from the sidebar or with {kbd:view.ide}.'],
-        ['keys', [['view.ide', 'Open AI Integration & MCP']]],
+        ['p', 'Everything happens on the **AI Integration & MCP** page. Open it from the sidebar.'],
       ] },
       { id: 'connect', title: 'Connect your AI app', blocks: [
         ['steps', [
@@ -343,7 +343,7 @@
         ['p', 'Open Settings with {kbd:view.settings} or the Settings button at the bottom of the sidebar. Pick a section from the list on the left (a dropdown when the window is narrow), or search them all. Changes save as you make them.'],
         ['table', ['Part', 'What is there'], [
           ['**Accounts**', 'Your Moodle sign-in, and the sign-ins addons add.'],
-          ['**General**', 'Updates, start-up, background, the menu bar item, Break Arcade, PDF credit and keyboard shortcuts.'],
+          ['**General**', 'Updates, start-up, background, the menu bar item, PDF credit and keyboard shortcuts.'],
           ['**Appearance**', 'Theme and interface zoom.'],
           ['**Notifications**', 'Which desktop alerts you get, and when.'],
           ['**Study**', 'How flashcard reviews are scheduled, and the code runner.'],
@@ -371,7 +371,6 @@
           ['**Start PolyKit Automatically**', 'Opens PolyKit when you log in. On by default.'],
           ['**Keep Running in Background**', '{os:Closing the window keeps PolyKit in the system tray.|Closing the window keeps PolyKit running. With the menu bar item on, even quitting keeps it running, and only Quit in its menu bar menu stops it.} Timers, notifications and the AI server keep working. On by default.'],
           ['**Menu Bar Item**', '{os:Only on macOS.|Shows PolyKit and your next class or deadline in the menu bar.}'],
-          ['**Launch Break Arcade in Full Screen**', 'Opens Kip\'s break games full screen, or in a window when off.'],
           ['**Open PolyKit To**', 'The page you see at start-up: Today, another page, or the one you left open.'],
           ['**Start Hidden at Login**', 'Starts without opening the window. Shown when automatic start and background running are both on.'],
         ]],

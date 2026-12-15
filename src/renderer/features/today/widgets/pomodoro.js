@@ -58,8 +58,6 @@
     main.textContent = running ? 'Pause' : p.paused ? 'Resume' : 'Start';
     main.dataset.action = running ? 'pause' : p.paused ? 'resume' : 'start';
     card.querySelector('[data-pomo="reset"]').disabled = !p.active && !p.paused && left === total;
-    const arcadeBtn = card.querySelector('[data-pomo="arcade"]');
-    if (arcadeBtn) arcadeBtn.hidden = !Boolean(p.breakGameUnlocked && p.assignedBreakGameId);
   }
 
   TODAY_WIDGETS.registerWidget({
@@ -95,7 +93,7 @@
           <button type="button" class="btn btn-sm" data-pomo="skip">Skip</button>
           <button type="button" class="btn btn-ghost btn-sm" data-pomo="reset">Reset</button>
         </div>
-        <div class="pk-pomo-foot"><span class="pk-pomo-done"></span><div class="row-flex" style="gap:4px;"><button type="button" class="btn btn-primary btn-xs" data-pomo="arcade" hidden>Play Break Game</button><button type="button" class="btn btn-ghost btn-xs" data-pomo="settings">Settings</button></div></div>`;
+        <div class="pk-pomo-foot"><span class="pk-pomo-done"></span><div class="row-flex" style="gap:4px;"><button type="button" class="btn btn-ghost btn-xs" data-pomo="settings">Settings</button></div></div>`;
       return card;
     },
     mount(el, w) {
@@ -117,8 +115,7 @@
           if ((!p?.active && !p?.paused) || await root.PolyKitSheet.confirm({ title: 'Reset Pomodoro timer?', text: 'Your active timer progress and round count will reset to Round 1.', confirmLabel: 'Reset timer', danger: true })) {
             timer.resetPomodoroTimer();
           }
-        } else if (action === 'arcade') root.document.getElementById('btn-pomo-play-break-game')?.click();
-        else if (action === 'settings') timer.openPomodoroSheet();
+        } else if (action === 'settings') timer.openPomodoroSheet();
         else if (action === 'preset') timer.applyPomodoroPreset(button.dataset.preset);
         render(w);
       }, { signal: w.signal });

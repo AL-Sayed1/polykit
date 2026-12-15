@@ -26,7 +26,6 @@
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
   function armOutlookFeedAutoSync() { return appApi.armOutlookFeedAutoSync.apply(this, arguments); }
   function loadCourseMaterials() { return appApi.loadCourseMaterials.apply(this, arguments); }
-  function setArcadeFullscreen() { return appApi.setArcadeFullscreen.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
   // app.js mutable bindings, referenced live as appApi.<name>: appZoomFactor
 
@@ -260,12 +259,6 @@
     const pdfCredit = settings?.pdf_credit !== false;
     if ($('set-pdf-credit')) $('set-pdf-credit').checked = pdfCredit;
     if ($('set-pdf-credit-label')) $('set-pdf-credit-label').textContent = pdfCredit ? 'On' : 'Off';
-
-    const arcadeFs = settings?.arcade_fullscreen !== false;
-    if ($('set-arcade-fullscreen')) $('set-arcade-fullscreen').checked = arcadeFs;
-    if ($('set-arcade-fullscreen-label')) {
-      $('set-arcade-fullscreen-label').textContent = arcadeFs ? 'Full Screen' : 'Windowed';
-    }
 
     const nCfg = settings?.notifier || {};
     const nCats = nCfg.categories || {};
@@ -638,21 +631,6 @@
     if (state.settings) state.settings.pdf_credit = enabled;
     await polykit?.settings?.save?.({ pdf_credit: enabled }).catch(() => null);
     toast(enabled ? 'PDFs you export will credit PolyKit' : 'PDFs you export will not mention PolyKit');
-  });
-
-  $('set-arcade-fullscreen')?.addEventListener('change', async (e) => {
-    const enabled = Boolean(e.target.checked);
-    if ($('set-arcade-fullscreen-label')) {
-      $('set-arcade-fullscreen-label').textContent = enabled ? 'Full Screen' : 'Windowed';
-    }
-    if (state.settings) state.settings.arcade_fullscreen = enabled;
-    if (polykit?.settings?.save) {
-      await polykit.settings.save({ arcade_fullscreen: enabled }).catch(() => null);
-    }
-    if (!$('arcade-sheet')?.classList.contains('hidden')) {
-      setArcadeFullscreen(enabled);
-    }
-    toast(enabled ? 'Break Arcade will launch in Full Screen' : 'Break Arcade will launch in Windowed mode');
   });
 
   $('btn-set-notif-test')?.addEventListener('click', async () => {

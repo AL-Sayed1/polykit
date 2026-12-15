@@ -28,7 +28,7 @@ test('styles.css keeps fonts + theme tokens (first stylesheet)', () => {
 
 test('z-index values only go through the scale tokens', () => {
   const all = [fs.readFileSync(path.join(RENDERER, 'styles.css'), 'utf8'), ...partials.map(partialText)].join('\n');
-  for (const t of ['--z-base', '--z-raised', '--z-sticky', '--z-dropdown', '--z-overlay', '--z-modal', '--z-toast', '--z-arcade']) {
+  for (const t of ['--z-base', '--z-raised', '--z-sticky', '--z-dropdown', '--z-overlay', '--z-modal', '--z-toast', '--z-lightbox']) {
     assert.ok(all.includes(`${t}:`), `${t} defined`);
   }
   const bad = [...all.matchAll(/z-index:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => !/^(auto|-?\d+|var\(--z-[a-z]+\)|calc\(var\(--z-[a-z]+\) \+ \d+\))( !important)?$/.test(v) || /^-?\d+$/.test(v));
@@ -37,7 +37,7 @@ test('z-index values only go through the scale tokens', () => {
 
 test('component tokens replace the light-theme overrides; no .bento-* left', () => {
   const css = readSourceGroup('styles');
-  for (const t of ['--btn-ai-bg', '--pomo-focus-fg', '--pomo-break-fg', '--break-game-bg']) {
+  for (const t of ['--btn-ai-bg', '--pomo-focus-fg', '--pomo-break-fg']) {
     assert.equal((css.match(new RegExp(`${t}:`, 'g')) || []).length, 2, `${t} defined in both themes`);
   }
   for (const f of partials) assert.equal(/\[data-theme="light"\]/.test(partialText(f)), false, `${f} has no out-of-band light override`);

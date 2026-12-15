@@ -121,18 +121,13 @@
   --z-overlay: 90;
   --z-modal: 260;
   --z-toast: 950;
-  --z-arcade: 1400;
+  --z-lightbox: 1400;
 
   /* component tokens (Stage 17): replace out-of-band [data-theme="light"] overrides */
   --btn-ai-fg: #E8A64E;
   --btn-ai-border: rgba(212, 165, 92, 0.42);
   --btn-ai-bg: rgba(212, 165, 92, 0.12);
   --btn-ai-bg-hover: rgba(212, 165, 92, 0.22);
-  --break-game-fg: #7AE099;
-  --break-game-bg: rgba(88, 184, 124, 0.16);
-  --break-game-border: rgba(88, 184, 124, 0.55);
-  --break-game-bg-hover: rgba(88, 184, 124, 0.28);
-  --break-game-border-hover: #7AE099;
   --pomo-focus-fg: #F2746B;
   --pomo-break-fg: #7AE099;
 
@@ -311,11 +306,6 @@
   --btn-ai-border: rgba(154, 98, 22, 0.42);
   --btn-ai-bg: rgba(212, 165, 92, 0.16);
   --btn-ai-bg-hover: rgba(212, 165, 92, 0.26);
-  --break-game-fg: #215734;
-  --break-game-bg: rgba(88, 184, 124, 0.2);
-  --break-game-border: rgba(46, 112, 68, 0.45);
-  --break-game-bg-hover: rgba(88, 184, 124, 0.32);
-  --break-game-border-hover: #215734;
   --pomo-focus-fg: #AE3720;
   --pomo-break-fg: #2B663F;
   --bg-app: #F6F2EB;

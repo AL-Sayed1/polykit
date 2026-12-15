@@ -38,13 +38,16 @@
     { id: 'focus', title: 'Study & focus', widgets: ['study-hub', 'pomodoro-timer'] },
     { id: 'tools', title: 'Tools', widgets: ['quick-tasks', 'sticky-note', 'web-page'] },
     { id: 'ai', title: 'Made by AI', widgets: [], empty: 'Widgets your AI assistant builds appear here.' },
+    { id: 'sidebar', title: 'Sidebar', widgets: [], empty: 'Drag pages in the sidebar to move them. Pages you remove wait here.' },
   ];
+  const OWN_SECTIONS = ['ai', 'sidebar'];
   // A widget that is not listed above (an addon's) picks its section with `category`, or goes under Tools.
   const categoryOf = (entry) => {
+    if (entry.page) return 'sidebar';
     if (entry.custom) return 'ai';
     const listed = CATEGORIES.find((c) => c.widgets.includes(entry.key))?.id;
     if (listed) return listed;
-    return CATEGORIES.some((c) => c.id === entry.category && c.id !== 'ai') ? entry.category : 'tools';
+    return CATEGORIES.some((c) => c.id === entry.category && !OWN_SECTIONS.includes(c.id)) ? entry.category : 'tools';
   };
 
   /** An addon widget's own preview: up to 12 [x, y, width, height, accent] boxes on the 96 x 52 canvas. */
@@ -115,7 +118,8 @@
   /**
    * `host` receives the dock. `drag` is the bento drag layer; `landingFor(key, cell)` says where a
    * card dragged there would land; `onAdd(key, { at, keyboard })` adds it.
-   * entries: [{ key, title, description, category?, preview?, custom?, onDelete? }]
+   * entries: [{ key, title, description, category?, preview?, custom?, onDelete?, page?, icon? }]. A `page` entry is
+   * a sidebar page that was removed: it shows its own `icon` (an svg element) and goes back with Add, not by dragging.
    */
   function createDock({ host, drag, landingFor, onAdd, onDone, onReset, onImport }) {
     const doc = host.ownerDocument;
@@ -126,7 +130,7 @@
     const toggle = el(doc, 'button', 'btn btn-ghost btn-xs pk-dock-toggle', 'Hide');
     toggle.type = 'button';
     toggle.setAttribute('aria-expanded', 'true');
-    head.append(el(doc, 'span', 'pk-dock-title', 'Widgets'), el(doc, 'span', 'pk-dock-hint', 'Drag onto the page, or press Add'), toggle);
+    head.append(el(doc, 'span', 'pk-dock-title', 'Widgets'), el(doc, 'span', 'pk-dock-hint', 'Drag onto the page, or press Add. Drag sidebar pages to move them.'), toggle);
     const reset = iconButton(doc, { id: 'btn-bento-reset', icon: 'reset', title: 'Reset layout', text: 'Put Today back to its default cards and places.', up: true });
     const done = iconButton(doc, { id: 'btn-bento-done', icon: 'done', title: 'Done', text: 'Keep this layout and stop editing.', up: true, label: 'Done', primary: true });
     const open = iconButton(doc, { id: 'btn-bento-import', icon: 'open', title: 'Add a shared widget', text: 'Open a .pkwidget file a classmate sent you. You can also drop it on Today.', up: true });
@@ -218,7 +222,10 @@
       item.setAttribute('role', 'listitem');
       item.dataset.key = entry.key;
       item.title = entry.description || entry.title;
-      item.append(preview(doc, entry.custom ? 'custom' : entry.key, entry.custom ? null : ownShapes(entry.preview)), el(doc, 'div', 'pk-dock-name', entry.title));
+      const art = entry.page ? el(doc, 'div', 'pk-dock-page-icon') : preview(doc, entry.custom ? 'custom' : entry.key, entry.custom ? null : ownShapes(entry.preview));
+      if (entry.page && entry.icon) art.appendChild(entry.icon);
+      item.append(art, el(doc, 'div', 'pk-dock-name', entry.title));
+      if (entry.page) item.classList.add('is-page');
       const actions = el(doc, 'div', 'pk-dock-actions');
       const add = el(doc, 'button', 'btn btn-xs', 'Add');
       add.type = 'button';
@@ -235,7 +242,7 @@
       }
       item.appendChild(actions);
       item.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0 || e.target.closest('button')) return;
+        if (entry.page || e.button !== 0 || e.target.closest('button')) return;
         e.preventDefault();
         startDrag(e, item, entry);
       });

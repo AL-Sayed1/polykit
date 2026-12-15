@@ -1,6 +1,6 @@
 {
   "name": "polykit-addon",
-  "version": "3.0.4",
+  "version": "3.0.5",
   "description": "Build, test and pack PolyKit addons (.pkaddon): exact API references, a checker, a test harness, a mock Moodle, live reload and a packer.",
   "author": {
     "name": "PolyKit"

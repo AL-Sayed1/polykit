@@ -3,7 +3,8 @@
   'use strict';
   const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
   const Views = pkRoot.PolyKitViews || require('../../../../shared/views.js');
-  const TAB_KEY_RANGE = `key:Mod+1–${Views?.WORKSPACE_TAB_ORDER?.length || 6}`;
+  const Shortcuts = pkRoot.PolyKitShortcuts || require('../../../../shared/shortcuts.js');
+  const TAB_KEY_RANGE = `key:Mod+1–${Shortcuts.PAGE_KEY_COUNT}`;
 
   Docs.addPages([
     {
@@ -140,17 +141,17 @@
           id: 'sidebar',
           title: 'The sidebar',
           blocks: [
-            ['p', 'Everything in PolyKit lives in six workspaces, listed down the sidebar under **Workspace**. Click one to open it, or press its number.'],
-            ['table', ['Workspace', 'What is there', 'Key'], [
-              ['Today', 'Your day at a glance: classes, deadlines, Kip and your focus timer.', '{kbd:view.dashboard}'],
-              ['Tasks', 'Your own tasks and exams.', '{kbd:view.tasks}'],
-              ['Calendar', 'Tasks, your timetable, Moodle deadlines and the calendar feeds you add.', '{kbd:view.calendar}'],
-              ['Moodle', 'Courses, files, assignments, quizzes and grades.', '{kbd:view.moodle}'],
-              ['Study Hub', 'PolyNotebooks, flashcard decks and your daily review.', '{kbd:view.study}'],
-              ['AI Integration & MCP', 'Connect an AI assistant to your coursework.', '{kbd:view.ide}'],
+            ['p', 'Everything in PolyKit lives in six workspaces, listed down the sidebar under **Workspace**. Click one to open it, or press {key:Mod+1} for the first, {key:Mod+2} for the second and so on.'],
+            ['table', ['Workspace', 'What is there'], [
+              ['Today', 'Your day at a glance: classes, deadlines, Kip and your focus timer.'],
+              ['Tasks', 'Your own tasks and exams.'],
+              ['Calendar', 'Tasks, your timetable, Moodle deadlines and the calendar feeds you add.'],
+              ['Moodle', 'Courses, files, assignments, quizzes and grades.'],
+              ['Study Hub', 'PolyNotebooks, flashcard decks and your daily review.'],
+              ['AI Integration & MCP', 'Connect an AI assistant to your coursework.'],
             ]],
             ['p', 'Small counters keep you posted: **Tasks** shows how many tasks are still open, and **Moodle** how much is due this week.'],
-            ['p', 'Addons can add their own workspaces under **Addons** in the sidebar. They open by clicking or from Spotlight, and have no number key.'],
+            ['p', 'Pages that addons add join the list after these. You can put the pages in any order, or take out the ones you never use, from Today\'s Customize mode. See [[today-board#sidebar|Arrange the sidebar]].'],
             ['p', 'Settings and these docs sit at the very bottom of the sidebar, next to your account card.'],
           ],
         },
@@ -159,13 +160,13 @@
           title: 'Move with the keyboard',
           blocks: [
             ['keys', [
-              [TAB_KEY_RANGE, 'Jump to a workspace'],
-              ['nav.prevTab', 'Previous workspace'],
-              ['nav.nextTab', 'Next workspace'],
+              [TAB_KEY_RANGE, 'Open the page in that place in the sidebar'],
+              ['nav.prevTab', 'Previous sidebar page'],
+              ['nav.nextTab', 'Next sidebar page'],
               ['nav.spotlight', 'Search for anything with Spotlight'],
               ['nav.sidebar', 'Collapse or expand the sidebar'],
             ]],
-            ['p', 'The previous and next keys go round the {fact:workspaceTabCountWord} workspaces in sidebar order and wrap at the ends.'],
+            ['p', 'The number keys follow the sidebar as you have arranged it, so they always match what you see. The previous and next keys go round the sidebar\'s pages in order and wrap at the ends.'],
             ['tip', 'Press {key:/} when you are not typing to jump into the search box of the page you are on. Pages without one open Spotlight instead.', 'Search the page you are on'],
             ['p', 'The full list, and how to change any key, is in [[keyboard-shortcuts]].'],
           ],

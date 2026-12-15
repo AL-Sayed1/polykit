@@ -87,7 +87,6 @@ function getDefaultConfig() {
     theme: 'system',
     autostart: true,
     close_to_tray: true,
-    arcade_fullscreen: true,
     auto_update: true,
     pdf_credit: true,
     // Which page opens first ('' is Today, 'last' the one left open), and whether a login start stays out of sight.
@@ -460,8 +459,6 @@ function normalizeRawConfig(raw = {}) {
   const theme = src.theme === 'light' || src.theme === 'dark' || src.theme === 'system' ? src.theme : def.theme;
   const autostart = src.autostart !== undefined ? Boolean(src.autostart) : Boolean(def.autostart);
   const closeToTray = src.close_to_tray !== undefined ? Boolean(src.close_to_tray) : Boolean(def.close_to_tray);
-  const arcadeFullscreen =
-    src.arcade_fullscreen !== undefined ? Boolean(src.arcade_fullscreen) : Boolean(def.arcade_fullscreen);
   const autoUpdate = src.auto_update !== undefined ? Boolean(src.auto_update) : Boolean(def.auto_update);
   const pdfCredit = src.pdf_credit !== undefined ? Boolean(src.pdf_credit) : Boolean(def.pdf_credit);
   const startView = normalizeStartView(src.start_view);
@@ -474,7 +471,6 @@ function normalizeRawConfig(raw = {}) {
     theme,
     autostart,
     close_to_tray: closeToTray,
-    arcade_fullscreen: arcadeFullscreen,
     auto_update: autoUpdate,
     pdf_credit: pdfCredit,
     start_view: startView,
@@ -588,7 +584,6 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
         theme: existingDisk.theme,
         autostart: Boolean(existingDisk.autostart),
         close_to_tray: existingDisk.close_to_tray !== false,
-        arcade_fullscreen: existingDisk.arcade_fullscreen !== false,
         auto_update: existingDisk.auto_update !== false,
         pdf_credit: existingDisk.pdf_credit !== false,
         start_view: existingDisk.start_view,
@@ -664,10 +659,6 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
 
       if (incoming.close_to_tray !== undefined) {
         next.close_to_tray = Boolean(incoming.close_to_tray);
-      }
-
-      if (incoming.arcade_fullscreen !== undefined) {
-        next.arcade_fullscreen = Boolean(incoming.arcade_fullscreen);
       }
 
       if (incoming.pdf_credit !== undefined) {

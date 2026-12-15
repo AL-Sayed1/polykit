@@ -72,11 +72,11 @@
     const scene = (accessories, idPrefix) => (Scene
       ? Scene.buildCompanionSceneSvg({
         mood: 'due_study', vibe: 'study', lampOn: true, level: 5, idPrefix, speakerOn: false, windowScene: 'stars', accessories,
-        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars', arcadeFlair: 'classic' },
+        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars' },
       })
       : '');
     const unlockedAt5 = Data ? Data.LEVEL_UNLOCKS.filter((u) => u.level <= 5).length : 5;
-    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 23;
+    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 20;
     const acc = (name, desc, tag) => `<div class="pk-sx-ku-acc${tag ? ' is-locked' : ''}"><div><b>${name}</b><span>${desc}</span></div>${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : '<em class="pk-sx-ku-equip">EQUIP</em>'}</div>`;
     const chip = (name, tag, on) => `<span class="pk-sx-ku-chip${on ? ' is-on' : ''}${tag ? ' is-locked' : ''}"><i></i>${name}${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : on ? '<em class="pk-sx-ku-lock">ON</em>' : ''}</span>`;
     host.classList.add('pk-sd', 'pk-sx-ku');
@@ -99,12 +99,12 @@
           <div class="pk-sx-ku-head"><b>Customize Kip</b><span class="pk-sx-ku-x">✕</span></div>
           <div class="pk-sx-ku-body">
             <div class="pk-sx-ku-controls">
-              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio &amp; Arcade</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
+              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
               <div class="pk-sx-ku-label">SCREEN COLOUR</div>
               <div class="pk-sx-ku-chips">${chip('Amber', '', true)}${chip('Mint', '')}${chip('Coral', 'Lv.9')}${chip('Ice', 'Lv.13')}</div>
               <div class="pk-sx-ku-label">ACCESSORIES</div>
               ${acc('Round Study Glasses', 'Wireframe study frames perched on Kip.', '')}
-              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.11')}
+              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.7')}
               ${acc('Mini Grad Cap', 'Tiny scholar cap worn proudly atop the shell.', 'Unlock Lv.17')}
             </div>
             <div class="pk-sx-ku-preview">

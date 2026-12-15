@@ -13,16 +13,25 @@ If your default keys are already used, PolyKit leaves your shortcut unbound and 
 | Id | Category | Label | Scope | Windows / Linux | macOS |
 | --- | --- | --- | --- | --- | --- |
 | `nav.spotlight` | navigation | Spotlight search | app | `Mod+K` | `Mod+K` |
-| `view.dashboard` | navigation | Open Today | app | `Mod+1` | `Mod+1` |
-| `view.tasks` | navigation | Open Tasks | app | `Mod+2` | `Mod+2` |
-| `view.calendar` | navigation | Open Calendar | app | `Mod+3` | `Mod+3` |
-| `view.moodle` | navigation | Open Moodle Hub | app | `Mod+4` | `Mod+4` |
-| `view.study` | navigation | Open Study Hub | app | `Mod+5` | `Mod+5` |
-| `view.ide` | navigation | Open AI Integration & MCP | app | `Mod+6` | `Mod+6` |
+| `nav.page1` | navigation | Open sidebar page 1 (Today) | app | `Mod+1` | `Mod+1` |
+| `nav.page2` | navigation | Open sidebar page 2 | app | `Mod+2` | `Mod+2` |
+| `nav.page3` | navigation | Open sidebar page 3 | app | `Mod+3` | `Mod+3` |
+| `nav.page4` | navigation | Open sidebar page 4 | app | `Mod+4` | `Mod+4` |
+| `nav.page5` | navigation | Open sidebar page 5 | app | `Mod+5` | `Mod+5` |
+| `nav.page6` | navigation | Open sidebar page 6 | app | `Mod+6` | `Mod+6` |
+| `nav.page7` | navigation | Open sidebar page 7 | app | `Mod+7` | `Mod+7` |
+| `nav.page8` | navigation | Open sidebar page 8 | app | `Mod+8` | `Mod+8` |
+| `nav.page9` | navigation | Open sidebar page 9 | app | `Mod+9` | `Mod+9` |
+| `view.dashboard` | navigation | Open Today | app |  |  |
+| `view.tasks` | navigation | Open Tasks | app |  |  |
+| `view.calendar` | navigation | Open Calendar | app |  |  |
+| `view.moodle` | navigation | Open Moodle Hub | app |  |  |
+| `view.study` | navigation | Open Study Hub | app |  |  |
+| `view.ide` | navigation | Open AI Integration & MCP | app |  |  |
 | `view.settings` | navigation | Open Settings | app | `Mod+,` | `Mod+,` |
 | `view.help` | navigation | Open Help & Guide | app | `Mod+/` | `Mod+/` |
-| `nav.prevTab` | navigation | Previous workspace tab | app | `Mod+[` | `Mod+[` |
-| `nav.nextTab` | navigation | Next workspace tab | app | `Mod+]` | `Mod+]` |
+| `nav.prevTab` | navigation | Previous sidebar page | app | `Mod+[` | `Mod+[` |
+| `nav.nextTab` | navigation | Next sidebar page | app | `Mod+]` | `Mod+]` |
 | `nav.sidebar` | navigation | Collapse or expand sidebar | app | `Mod+\` | `Mod+\` |
 | `nav.zoomIn` | navigation | Zoom in | app | `Mod+=` | `Mod+=` |
 | `nav.zoomOut` | navigation | Zoom out | app | `Mod+-` | `Mod+-` |

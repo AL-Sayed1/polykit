@@ -374,11 +374,8 @@
       ]);
 
       state.settings = settings;
-      // B-3: config.json is the single source for pomodoro + arcade_fullscreen; drop legacy mirrors.
+      // B-3: config.json is the single source for pomodoro settings.
       syncPomodoroFromSettings(settings);
-      if (typeof settings?.arcade_fullscreen === 'boolean') {
-        window.PolyKitPrefs.remove(window.PolyKitPrefs.KEYS.arcadeFullscreen);
-      }
       state.moodleAuth = Boolean(mStatus?.authenticated);
       state.user = mStatus?.user || null;
       // The timetable you typed in Settings, or the one an addon saved for you.

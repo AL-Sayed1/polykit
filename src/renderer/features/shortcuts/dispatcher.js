@@ -32,7 +32,6 @@
   function closeExamHistoryModal() { return appApi.closeExamHistoryModal.apply(this, arguments); }
   function closeExamConfirmModal() { return appApi.closeExamConfirmModal.apply(this, arguments); }
   function closeKipCustomizeModal() { return appApi.closeKipCustomizeModal.apply(this, arguments); }
-  function closeArcadeSheet() { return appApi.closeArcadeSheet.apply(this, arguments); }
   function closeBbbRecordingsSheet() { return appApi.closeBbbRecordingsSheet.apply(this, arguments); }
   function closeInstructorPopover() { return appApi.closeInstructorPopover.apply(this, arguments); }
   function startPomodoroPhase() { return appApi.startPomodoroPhase.apply(this, arguments); }
@@ -48,7 +47,8 @@
   function isFilterMenuOpen() { return appCtx.features.spotlight.isFilterMenuOpen.apply(this, arguments); }
   function setSpotlightFilterMenuOpen() { return appCtx.features.spotlight.setSpotlightFilterMenuOpen.apply(this, arguments); }
 
-  const WORKSPACE_TAB_ORDER = VIEW_REGISTRY.workspaceTabOrder(); // derived from src/shared/views.js
+  // The pages in the order the sidebar shows them now (core/sidebarPages.js), addon pages included.
+  const pageOrder = () => pkRoot.PolyKitSidebarPages?.get()?.visible() || VIEW_REGISTRY.workspaceTabOrder();
   // Read from the tab bar each time, so tabs that addons add take the next Alt+number.
   const moodleTabOrder = () => appCtx.features.moodleLayout?.moodleTabIds?.() || ['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox'];
 
@@ -58,9 +58,17 @@
   };
 
   function cycleTab(step) {
-    const curIdx = WORKSPACE_TAB_ORDER.indexOf(state.view);
-    const count = WORKSPACE_TAB_ORDER.length;
-    goTo(WORKSPACE_TAB_ORDER[curIdx === -1 ? (step > 0 ? 0 : count - 1) : (curIdx + step + count) % count]);
+    const pages = pageOrder();
+    const curIdx = pages.indexOf(state.view);
+    const count = pages.length;
+    if (!count) return;
+    goTo(pages[curIdx === -1 ? (step > 0 ? 0 : count - 1) : (curIdx + step + count) % count]);
+  }
+
+  /** Mod+1 to Mod+9: the page at that place in the sidebar, if there is one. */
+  function openPage(n) {
+    const id = pageOrder()[n - 1];
+    if (id) goTo(id);
   }
 
   function openHelp() {
@@ -90,6 +98,7 @@
   // One entry per action in src/shared/shortcuts.js that the window carries out.
   const handlers = {
     'nav.spotlight': () => ($('spotlight-sheet').classList.contains('hidden') ? openSpotlight() : closeSpotlight()),
+    ...Object.fromEntries(Array.from({ length: Shortcuts.PAGE_KEY_COUNT }, (_, i) => [Shortcuts.pageActionId(i + 1), () => openPage(i + 1)])),
     ...Object.fromEntries(VIEW_REGISTRY.workspaceTabOrder().map((id) => [`view.${id}`, () => goTo(id)])),
     'view.settings': () => goTo('settings'),
     'view.help': openHelp,
@@ -259,7 +268,6 @@
         ['friend-overlap-sheet', () => closeFriendOverlapSheet()],
         ['kip-customize-sheet', () => closeKipCustomizeModal()],
         ['pomodoro-sheet', () => closePomodoroSheet()],
-        ['arcade-sheet', () => closeArcadeSheet()],
         ['bbb-recordings-sheet', () => closeBbbRecordingsSheet()],
         ['section-drawer', () => closeSectionDrawer()],
         ['instructor-card-popover', () => closeInstructorPopover()],

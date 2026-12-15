@@ -6,7 +6,6 @@ const os = require('node:os');
 const path = require('node:path');
 
 const deskCompanion = require('../../src/renderer/deskCompanion');
-const kipArcade = require('../../src/renderer/kipArcade');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 
@@ -92,7 +91,6 @@ test('Kip companion level-up unlocks, zero-em-dash level-up dialogue, customizat
     ['accessory_on', { id: 'glasses', level: 5 }],
     ['accessory_off', { id: 'headphones', level: 10 }],
     ['scene', { id: 'shooting_stars', level: 8 }],
-    ['flair', { id: 'sunset_gold', level: 15 }],
     ['poke', { level: 9 }],
     ['reset', { level: 6 }],
   ]) {
@@ -115,79 +113,30 @@ test('Kip companion level-up unlocks, zero-em-dash level-up dialogue, customizat
   };
   try {
     const lv2 = deskCompanion.saveKipCustomization(
-      { phosphorTheme: 'ice', accessories: { glasses: true, grad_cap: true }, arcadeFlair: 'starlight' },
+      { phosphorTheme: 'ice', accessories: { glasses: true, grad_cap: true } },
       2
     );
     assert.equal(lv2.phosphorTheme, 'amber', 'Ice phosphor (Lv 11) must not equip at Lv 2');
     assert.equal(lv2.accessories.glasses, false, 'Glasses (Lv 4) must not equip at Lv 2');
-    assert.equal(lv2.arcadeFlair, 'classic', 'Starlight flair (Lv 18) must not equip at Lv 2');
+    assert.equal('arcadeFlair' in lv2, false, 'no arcade frame setting left in Kip customization');
 
     const lv18 = deskCompanion.saveKipCustomization(
-      { phosphorTheme: 'ice', accessories: { glasses: true, grad_cap: true }, arcadeFlair: 'starlight' },
+      { phosphorTheme: 'ice', accessories: { glasses: true, grad_cap: true } },
       18
     );
     assert.equal(lv18.phosphorTheme, 'ice');
     assert.equal(lv18.accessories.glasses, true);
     assert.equal(lv18.accessories.grad_cap, true);
-    assert.equal(lv18.arcadeFlair, 'starlight');
   } finally {
     if (prevLS === undefined) delete globalThis.localStorage;
     else globalThis.localStorage = prevLS;
   }
 });
 
-test('Kip Arcade: zoom colors fix, Warm-Studio Kip SVG, CRT overlay, countdowns, break bubble & Late to Lecture patterns', () => {
-  const audit = kipArcade.getArcadeTextAudit();
-  assert.equal(audit.emDashCount, 0, 'Arcade text must have zero em/en dashes');
-
-  assert.deepEqual(kipArcade.COUNTDOWN_GAMES, ['late_lecture', 'lofi_tapper', 'cup_shuffle']);
-  assert.equal(kipArcade.GAMES_WITH_ONSCREEN_KIP.includes('coffee_drop'), false);
-  assert.equal(kipArcade.GAMES_WITH_ONSCREEN_KIP.includes('late_lecture'), true);
-  assert.equal(kipArcade.GAMES_WITH_ONSCREEN_KIP.includes('lofi_tapper'), true);
-  assert.equal(kipArcade.GAMES_WITH_ONSCREEN_KIP.includes('cup_shuffle'), true);
-  assert.equal(kipArcade.GAMES_WITH_ONSCREEN_KIP.includes('signal_untangle'), true);
-
-  // Authentic Warm-Studio Kip SVG helper
-  const kipSvg = kipArcade.buildMiniKipSvg({ face: '^_^', phosphorTheme: 'mint', accessories: { glasses: true }, idPrefix: 'testmk_', solved: true });
-  assert.equal(kipSvg.includes('testmk_chassis'), true);
-  assert.equal(kipSvg.includes('#7CF2B8'), true);
-
-  // Expanded Late to Lecture bounds & FOV
-  assert.ok(kipArcade.LATE_LECTURE_BOUNDS.W >= 800);
-  assert.ok(kipArcade.LATE_LECTURE_BOUNDS.H >= 320);
-
-  // Obstacle rhythm director produces non-uniform spacing and always satisfies min fair gap
-  const allGaps = new Set();
-  const allPatterns = new Set();
-  for (let i = 0; i < 60; i++) {
-    const r = (i * 0.137) % 1;
-    let calls = 0;
-    const pat = kipArcade.generateLateLecturePattern({
-      speed: 7.5,
-      score: 140,
-      diff: 'normal',
-      rng: () => {
-        calls += 1;
-        return ((r + calls * 0.193) % 1);
-      },
-    });
-    allPatterns.add(pat.patternType);
-    assert.ok(pat.items.length >= 1);
-    for (const item of pat.items) {
-      const minGap = kipArcade.computeLateLectureMinFairGap(7.5, item.kind);
-      assert.ok(item.gapAfter >= minGap, `Gap ${item.gapAfter} below minimum fair gap ${minGap} for ${item.kind}`);
-      allGaps.add(item.gapAfter);
-    }
-  }
-  assert.ok(allPatterns.size >= 4, `Expected varied pattern types, got ${allPatterns.size}`);
-  assert.ok(allGaps.size >= 10, `Expected non-predictable obstacle spacing, got ${allGaps.size} distinct gaps`);
-});
-
-test('Renderer & CSS contracts for ambient animation stability, celebrations, CRT overlay, countdown & true fullscreen', () => {
+test('Renderer & CSS contracts for ambient animation stability and celebrations; no built-in arcade', () => {
   const html = readSourceGroup('html');
   const css = readSourceGroup('styles');
   const appJs = readSourceGroup('renderer');
-  const arcadeJs = readSourceGroup('arcade');
 
   // 1. Ambient animations decoupled from 1s Pomodoro / speech updates
   assert.equal(appJs.includes('companionSceneKey'), true);
@@ -213,53 +162,14 @@ test('Renderer & CSS contracts for ambient animation stability, celebrations, CR
   assert.equal(appJs.includes('openExamHistoryModal'), true);
   assert.equal(appJs.includes('openExamConfirmModal'), true);
 
-  // 3. Launch zoom ID prefixing & CRT overlay & Fullscreen & Countdown & Break-over bubble
-  assert.equal(arcadeJs.includes("idPrefix: 'zoom_'"), true);
-  assert.equal(arcadeJs.includes('arcade-crt-overlay'), true);
-  assert.equal(arcadeJs.includes('id="btn-arcade-menu-fullscreen"'), true);
-  assert.equal(arcadeJs.includes('id="btn-arcade-pause-fullscreen"'), true);
-  assert.equal(arcadeJs.includes('id="arcade-countdown-overlay"'), true);
-  assert.equal(arcadeJs.includes("'arcade-kip-break-bubble'"), true);
-  assert.equal(css.includes('.arcade-crt-overlay'), true);
-  assert.equal(css.includes('.arcade-countdown-overlay'), true);
-  assert.equal(css.includes('.arcade-kip-break-bubble.is-kip-popin'), true);
-  assert.equal(css.includes('width: 100vw !important;'), true);
-
-  // 4. Fullscreen scaling, menu CRT overlay, pointerdown jump & Kip card Customize placement
-  assert.equal(arcadeJs.includes("addEventListener('pointerdown'"), true);
-  assert.equal(arcadeJs.includes('Practice Mode (0 XP)'), true);
-  assert.equal(css.includes('--tile-sz:'), true);
-  assert.equal(css.includes('body.arcade-fullscreen .arcade-circuit-board'), true);
+  // 3. Kip card Customize placement; the arcade now lives in the Kip's Break Arcade addon
+  assert.equal(html.includes('arcade-sheet'), false);
+  assert.equal(css.includes('.arcade-'), false);
   assert.equal(html.includes('<div class="companion-xp-row">'), true);
   assert.equal(html.includes('companion-customize-btn'), true);
 });
 
-test('Arcade free-play zero XP, 6-cup scaling, and strict Study Hub MCP schemas (no silent drops)', async () => {
-  // Zero XP when awardXp: false (free play)
-  const mem = new Map();
-  globalThis.localStorage = {
-    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
-    setItem: (k, v) => mem.set(k, String(v)),
-    removeItem: (k) => mem.delete(k),
-  };
-  try {
-    const r1 = kipArcade.recordGameResult('coffee_drop', 420, 'normal', { awardXp: false });
-    assert.equal(r1.xpAwarded, 0);
-    assert.equal(r1.highScore, 420);
-    assert.equal(kipArcade.loadArcadeStats().totalXpEarned, 0);
-
-    const r2 = kipArcade.recordGameResult('coffee_drop', 500, 'normal', { awardXp: true });
-    assert.ok(r2.xpAwarded > 0);
-    assert.equal(kipArcade.loadArcadeStats().totalXpEarned, r2.xpAwarded);
-  } finally {
-    delete globalThis.localStorage;
-  }
-
-  // Cup Shuffle late-round cup scaling up to 6 cups
-  assert.equal(kipArcade.getCupCountForRound(1, 'normal'), 3);
-  assert.equal(kipArcade.getCupCountForRound(10, 'normal'), 6);
-  assert.equal(kipArcade.getCupCountForRound(7, 'hard'), 6);
-
+test('Strict Study Hub MCP schemas (no silent drops)', async () => {
   // Study Hub MCP strict schema & round-trip checks
   const { createPolykitMcpServer } = require(path.join(REPO_ROOT, 'src', 'mcp', 'mcpServer.js'));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-mcp-strict-'));

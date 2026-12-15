@@ -19,7 +19,6 @@
   function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
   function loadSettingsView() { return appApi.loadSettingsView.apply(this, arguments); }
   function openPomodoroSheet() { return appApi.openPomodoroSheet.apply(this, arguments); }
-  function setArcadeFullscreen() { return appApi.setArcadeFullscreen.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
   function setStudyFullscreen() { return appApi.setStudyFullscreen.apply(this, arguments); }
 
@@ -306,6 +305,8 @@
   document.querySelectorAll('.nav-btn[data-nav]').forEach((b) => {
     b.addEventListener('click', () => switchView(b.dataset.nav));
   });
+  // Puts the sidebar's pages in the order this person gave them (core/sidebarPages.js).
+  pkRoot.PolyKitSidebarPages?.get(document);
   // Delegate [data-jump] so dynamically rendered buttons (e.g. Today's Up Next hero) always work.
   document.addEventListener('click', (e) => {
     const btn = e.target?.closest?.('[data-jump]');
@@ -343,9 +344,6 @@
     polykit.window.onFullscreenChanged((isFs) => {
       if (!isFs && state.studyFullscreen) {
         setStudyFullscreen(false, { syncNative: false });
-      }
-      if (!isFs && state.arcadeFullscreen) {
-        setArcadeFullscreen(false, { syncNative: false });
       }
     });
   }

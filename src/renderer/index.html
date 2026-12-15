@@ -27,7 +27,6 @@
   <link rel="stylesheet" href="./styles/17-question-types.css" />
   <link rel="stylesheet" href="./styles/18-v202-study-moodle.css" />
   <link rel="stylesheet" href="./styles/19-topbar-pomodoro.css" />
-  <link rel="stylesheet" href="./styles/20-arcade.css" />
   <link rel="stylesheet" href="./styles/21-moodle-activities-vault.css" />
   <link rel="stylesheet" href="./styles/22-inline-extracted.css" />
   <link rel="stylesheet" href="./styles/23-coderunner.css" />
@@ -73,7 +72,10 @@
         <nav class="sidebar-nav">
           <div class="nav-section-label">Workspace</div>
 
-          <button class="nav-btn active" data-nav="dashboard" data-view="dashboard" title="Today (Ctrl+1)" data-title-tpl="Today ({KBD:Mod+1})">
+          <!-- Every page in the sidebar, addon pages included. People move, remove and re-add them in Customize on
+               Today (core/sidebarPages.js); Today is pinned first. -->
+          <div class="sidebar-pages" id="sidebar-pages" role="group" aria-label="Pages">
+          <button class="nav-btn active" data-nav="dashboard" data-view="dashboard" title="Today (Ctrl+1)" data-nav-title="Today" data-pinned="true">
             <span class="nav-btn-left">
               <span class="nav-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
@@ -82,7 +84,7 @@
             </span>
           </button>
 
-          <button class="nav-btn" data-nav="tasks" data-view="tasks" title="Tasks (Ctrl+2)" data-title-tpl="Tasks ({KBD:Mod+2})">
+          <button class="nav-btn" data-nav="tasks" data-view="tasks" title="Tasks (Ctrl+2)" data-nav-title="Tasks">
             <span class="nav-btn-left">
               <span class="nav-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
@@ -92,7 +94,7 @@
             <span class="nav-badge hidden ix-1" id="nav-tasks-badge">0</span>
           </button>
 
-          <button class="nav-btn" data-nav="calendar" data-view="calendar" title="Calendar (Ctrl+3)" data-title-tpl="Calendar ({KBD:Mod+3})">
+          <button class="nav-btn" data-nav="calendar" data-view="calendar" title="Calendar (Ctrl+3)" data-nav-title="Calendar">
             <span class="nav-btn-left">
               <span class="nav-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
@@ -101,7 +103,7 @@
             </span>
           </button>
 
-          <button class="nav-btn" data-nav="moodle" data-view="moodle" title="Moodle Hub (Ctrl+4)" data-title-tpl="Moodle Hub ({KBD:Mod+4})">
+          <button class="nav-btn" data-nav="moodle" data-view="moodle" title="Moodle Hub (Ctrl+4)" data-nav-title="Moodle Hub">
             <span class="nav-btn-left">
               <span class="nav-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
@@ -111,7 +113,7 @@
             <span class="nav-badge hidden" id="nav-due-badge">0</span>
           </button>
 
-          <button class="nav-btn" data-nav="study" data-view="study" title="Study Hub &amp; Question Banks (Ctrl+5)" data-title-tpl="Study Hub &amp; Question Banks ({KBD:Mod+5})">
+          <button class="nav-btn" data-nav="study" data-view="study" title="Study Hub &amp; Question Banks (Ctrl+5)" data-nav-title="Study Hub &amp; Question Banks">
             <span class="nav-btn-left">
               <span class="nav-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
@@ -120,7 +122,7 @@
             </span>
           </button>
 
-          <button class="nav-btn" data-nav="ide" data-view="ide" title="AI Integration &amp; MCP (Ctrl+6)" data-title-tpl="AI Integration &amp; MCP ({KBD:Mod+6})">
+          <button class="nav-btn" data-nav="ide" data-view="ide" title="AI Integration &amp; MCP (Ctrl+6)" data-nav-title="AI Integration &amp; MCP">
             <span class="nav-btn-left">
               <span class="nav-icon">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
@@ -128,7 +130,7 @@
               <span class="nav-label">AI Integration &amp; MCP</span>
             </span>
           </button>
-          <div id="addon-nav-slot" class="addon-nav-slot"></div>
+          </div>
 
           <div class="nav-section-label">Web Links</div>
           <button class="nav-btn hidden" id="nav-moodle-web" data-open-url="" title="Moodle Web">
@@ -165,13 +167,13 @@
         </div>
         <button type="button" class="sidebar-update-btn" id="sidebar-update-btn" hidden></button>
         <div class="sidebar-footer-actions">
-          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="settings" data-view="settings" title="Settings (Ctrl+,)" data-title-tpl="Settings ({KBD:Mod+,})" aria-label="Settings">
+          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="settings" data-view="settings" data-pinned="true" title="Settings (Ctrl+,)" data-title-tpl="Settings ({KBD:Mod+,})" aria-label="Settings">
             <span class="nav-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.84 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             </span>
             <span class="nav-label">Settings</span>
           </button>
-          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="help" data-view="help" title="Help &amp; Guide (Ctrl+/)" data-title-tpl="Help &amp; Guide ({KBD:Mod+/})" aria-label="Help &amp; Guide">
+          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="help" data-view="help" data-pinned="true" title="Help &amp; Guide (Ctrl+/)" data-title-tpl="Help &amp; Guide ({KBD:Mod+/})" aria-label="Help &amp; Guide">
             <span class="nav-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </span>
@@ -213,15 +215,6 @@
                   <path d="M12 9.5V13.5L14.8 15.2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
                 </svg>
                 <span class="pomo-toolbar-time mono hidden" id="pomo-toolbar-time">25:00</span>
-              </button>
-              <button type="button" class="btn-toolbar-break-game hidden" id="btn-topbar-break-game" aria-label="Play Kip Break Game" title="Play Kip's Break Game">
-                <svg class="pomo-game-svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <rect x="2" y="6" width="20" height="12" rx="4"/>
-                  <path d="M6 12h4M8 10v4"/>
-                  <circle cx="15.5" cy="11" r="0.9" fill="currentColor"/>
-                  <circle cx="17.8" cy="13" r="0.9" fill="currentColor"/>
-                </svg>
-                <span class="pomo-break-game-label">Game</span>
               </button>
             </div>
             <div class="toolbar-hover-card" id="pomo-hover-detail" role="tooltip">
@@ -358,7 +351,6 @@
                     <span class="companion-speech-head" aria-hidden="true"><span class="companion-speech-led"></span><span class="companion-speech-name mono">KIP</span></span>
                     <span class="companion-speech-text" id="dash-companion-speech-text" aria-live="polite">Systems warm and ready on today's desk.</span>
                   </div>
-                  <button type="button" class="btn btn-primary btn-xs companion-break-game-btn hidden" id="btn-kip-play-break-game">Play Break Game</button>
                   <div class="companion-xp-wrap">
                     <div class="companion-xp-row">
                       <div class="companion-xp-stats">
@@ -885,16 +877,6 @@
           </div>
           <h3 class="pk-set-sub">Extras</h3>
           <div class="settings-group">
-            <div class="settings-row" id="settings-arcade-fs-row">
-              <div>
-                <div class="ix-85">Launch Break Arcade in Full Screen</div>
-                <div class="ix-4">Kip's Pomodoro mini-games open full screen.</div>
-              </div>
-              <label class="row-flex ix-109">
-                <input type="checkbox" class="toggle-switch" id="set-arcade-fullscreen" checked />
-                <span id="set-arcade-fullscreen-label">Full Screen</span>
-              </label>
-            </div>
             <div class="settings-row" id="settings-pdf-credit-row">
               <div>
                 <div class="ix-85">Credit PolyKit in PDFs</div>
@@ -1249,6 +1231,7 @@
               <label class="btn btn-primary btn-sm" for="set-addon-file">Install Addon File…</label>
               <input type="file" id="set-addon-file" accept=".pkaddon" class="hidden" />
               <button type="button" class="btn btn-sm hidden" id="btn-set-addons-restart">Restart PolyKit Now</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-official" data-jump="help" data-help-page="addons" data-help-section="official">Get Official Addons</button>
               <span class="pk-hint-wrap is-left" id="set-addons-build-wrap">
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-build" data-jump="help" data-help-page="addon-guide" aria-describedby="set-addons-build-hint">Build Your Own</button>
                 <span class="toolbar-hover-card" id="set-addons-build-hint" role="tooltip">
@@ -2421,14 +2404,6 @@
         </div>
       </div>
 
-      <div class="pomo-break-arcade-banner hidden" id="pomo-break-arcade-banner">
-        <div class="ix-12">
-          <div class="ix-225">Break Reward Unlocked</div>
-          <div class="ix-61">Focus sprint complete! Kip queued a random CRT break mini-game for you.</div>
-        </div>
-        <button type="button" class="btn btn-primary btn-xs" id="btn-pomo-play-break-game">Play Break Game</button>
-      </div>
-
       <details class="pomo-config-section">
         <summary class="field-label ix-7">Customize Timer &amp; Alerts ▾</summary>
         <div class="pomo-config-grid">
@@ -2496,13 +2471,6 @@
           <button type="button" class="btn btn-primary btn-sm" id="btn-pomo-footer-start">Start Focus</button>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- KIP'S POMODORO BREAK ARCADE MODAL -->
-  <div class="sheet-backdrop hidden" id="arcade-sheet">
-    <div class="sheet arcade-modal" role="dialog" aria-modal="true" aria-label="Kip Arcade">
-      <div id="arcade-cabinet-host"></div>
     </div>
   </div>
 
@@ -2587,7 +2555,7 @@
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
   <script src="./core/companionStorage.js"></script>
   <script src="./core/viewRegistry.js"></script>
-  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/addons.js"></script>
+  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/addons.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>
@@ -2603,10 +2571,6 @@
   <script src="./kip/petFaces.js"></script><script src="./kip/pomodoroScreen.js"></script><script src="./kip/scene.js"></script><script src="./kip/deadlineMemory.js"></script><script src="./kip/cardFit.js"></script>
   <script src="./kipPet/poses.js"></script><script src="./kipPet/petals.js"></script>
   <script src="./deskCompanion.js"></script>
-  <script src="./arcade/catalog.js"></script><script src="./arcade/registry.js"></script><script src="./arcade/stats.js"></script><script src="./arcade/audio.js"></script><script src="./arcade/art.js"></script><script src="./arcade/kipSprites.js"></script>
-  <script src="./arcade/games/coffeeDrop.js"></script><script src="./arcade/games/cupShuffle.js"></script><script src="./arcade/games/signalUntangle.js"></script><script src="./arcade/games/lateLecture.js"></script><script src="./arcade/lofiMusic.js"></script><script src="./arcade/games/lofiTapper.js"></script>
-  <script src="./arcade/menuHero.js"></script><script src="./arcade/core.js"></script>
-  <script src="./kipArcade.js"></script>
   <script src="./spotlightParser.js"></script>
   <!-- features:begin -->
   <script src="./features/today/widgetRegistry.js"></script>
@@ -2620,7 +2584,6 @@
   <script src="./features/tasks/select.js"></script><script src="./features/tasks.js"></script>
   <script src="./features/calendar.js"></script>
   <script src="./features/pomodoro.js"></script>
-  <script src="./features/arcadeGlue.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
   <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>

@@ -75,8 +75,22 @@ test('defaults are unique, and views keep their accelerators', () => {
     assert.equal(new Set(bound).size, bound.length, platform);
   }
   for (const view of views.VIEWS) {
-    assert.equal(shortcuts.toElectron(shortcuts.getAction(`view.${view.id}`).defaults.win, 'win32'), view.accelerator);
+    assert.equal(shortcuts.toElectron(shortcuts.getAction(`view.${view.id}`).defaults.win, 'win32') || undefined, view.accelerator);
   }
+});
+
+test('Mod+1–9 open the sidebar page in that place, not a fixed view', () => {
+  assert.equal(shortcuts.PAGE_KEY_COUNT, 9);
+  const bindings = shortcuts.resolveBindings({}, 'win32');
+  for (let n = 1; n <= shortcuts.PAGE_KEY_COUNT; n++) {
+    const id = shortcuts.pageActionId(n);
+    assert.equal(id, `nav.page${n}`);
+    assert.ok(shortcuts.getAction(id), id);
+    assert.equal(bindings[id], `Mod+${n}`, id);
+  }
+  // The workspace views give their old number keys up to the sidebar positions.
+  for (const id of ['tasks', 'calendar', 'moodle', 'study', 'ide']) assert.equal(bindings[`view.${id}`] || '', '', id);
+  assert.equal(bindings['view.settings'], 'Mod+,');
 });
 
 test('overrides resolve over defaults, take keys from them, and reset when removed', () => {

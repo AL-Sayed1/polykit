@@ -14,7 +14,7 @@
       summary: 'Today puts your next class, deadlines, tasks and study queue on one board of cards. Move them, resize them, add more from the widget shelf, and keep only what helps you.',
       open: { view: 'dashboard', label: 'Open Today' },
       hero: { showcase: 'today-bento', caption: 'In customize mode, drag a card to a new spot and the others make room once you let go. Then add a card from the widget shelf.' },
-      keywords: ['dashboard', 'bento', 'home', 'customize', 'layout', 'arrange', 'resize', 'shelf', 'reset'],
+      keywords: ['dashboard', 'bento', 'home', 'customize', 'layout', 'arrange', 'resize', 'shelf', 'reset', 'sidebar', 'reorder', 'pages'],
       sections: [
         { id: 'glance', title: 'Your day at a glance', blocks: [
             ['p', 'Today is the first thing you see when PolyKit opens. It is a board of cards, and each card answers a question you would otherwise go and look up: what is next, what is due, and what to study.'],
@@ -24,7 +24,7 @@
               ['check', 'Quick Tasks', 'Add a task in one line and tick off what is done.'],
             ]],
             ['p', 'Out of the box you also get your pinned assignments, a row of numbers (classes, what is due in 48 hours and this week), what is new in Moodle, Kip, upcoming deadlines and announcements. Every one of them can move, grow, shrink or go.'],
-            ['keys', [['view.dashboard', 'Open Today']]],
+            ['keys', [['nav.page1', 'Open Today']]],
         ] },
         { id: 'customize', title: 'Rearrange it', blocks: [
             ['steps', [
@@ -40,7 +40,7 @@
             ['tip', 'Changed your mind halfway through a move? Press {key:Escape} and the card glides back to where it was.', 'Take back a move'],
         ] },
         { id: 'add', title: 'Add cards from the shelf', blocks: [
-            ['p', 'While you customize, the shelf at the bottom holds every card you can add, sorted into tabs: {ui:Overview}, {ui:Schedule}, {ui:Coursework}, {ui:Study & focus}, {ui:Tools} and {ui:Made by AI}.'],
+            ['p', 'While you customize, the shelf at the bottom holds every card you can add, sorted into tabs: {ui:Overview}, {ui:Schedule}, {ui:Coursework}, {ui:Study & focus}, {ui:Tools} and {ui:Made by AI}. The {ui:Sidebar} tab holds pages you took out of the sidebar.'],
             ['list', [
               'Pull a card from the shelf to the exact spot you want it.',
               'Or press its {ui:Add} button, and it takes the first free space.',
@@ -67,9 +67,22 @@
               ['{key:Escape}', 'Put the card back where it was when you reached it.'],
             ]],
         ] },
+        { id: 'sidebar', title: 'Arrange the sidebar', blocks: [
+            ['p', 'Customize mode also lets you arrange the pages in the sidebar, including pages that addons add.'],
+            ['list', [
+              'Drag a page up or down the sidebar to move it.',
+              'Press the small cross on a page to take it out of the sidebar. It waits in the {ui:Sidebar} tab of the shelf, and {ui:Add} puts it back.',
+              '{ui:Today}, {ui:Settings} and {ui:Help} stay where they are, so you can always find your way back.',
+            ]],
+            ['p', '{kbd:nav.page1} to {kbd:nav.page9} follow the order you choose: the first key opens the first page in the sidebar, the second key the second, and so on. A page you take out is still in Spotlight.'],
+            ['table', ['Keys', 'What happens'], [
+              ['{key:Alt+Up} or {key:Alt+Down}', 'Move the page in focus up or down.'],
+              ['{key:Delete} or {key:Backspace}', 'Take the page in focus out of the sidebar.'],
+            ]],
+        ] },
         { id: 'reset', title: 'Start over', blocks: [
             ['p', 'Cards float up to fill any gap, and your layout saves itself as you go, so there is nothing to tidy or save.'],
-            ['p', 'Want a clean slate? Click {ui:Reset layout} on the shelf and confirm. Every card goes back to its first place, and cards you added are taken off the page.'],
+            ['p', 'Want a clean slate? Click {ui:Reset layout} on the shelf and confirm. Every card goes back to its first place, cards you added are taken off the page, and the sidebar\'s pages go back to their first order.'],
             ['open', 'dashboard', 'Customize Today'],
         ] },
       ],
@@ -266,7 +279,7 @@
       title: 'Kip\'s levels and looks',
       kicker: 'XP, unlocks and customizing',
       icon: 'trophy',
-      summary: 'Everything you do in PolyKit earns Kip XP. As he levels up he unlocks new screen colours, accessories, desk items, scenes and arcade games.',
+      summary: 'Everything you do in PolyKit earns Kip XP. As he levels up he unlocks new screen colours, accessories, desk items and scenes.',
       open: { view: 'dashboard', label: 'Open Today' },
       keywords: ['xp', 'level', 'unlock', 'customize', 'phosphor', 'accessories', 'rewards', 'wardrobe'],
       sections: [
@@ -274,7 +287,7 @@
           id: 'xp',
           title: 'How Kip earns XP',
           blocks: [
-            ['p', 'Kip\'s XP comes from your real progress. Review cards, finish tasks, submit assignments, keep your study streak going, finish focus rounds and play the Break Arcade, and he grows with you. No grinding needed, just doing your work.'],
+            ['p', 'Kip\'s XP comes from your real progress. Review cards, finish tasks, submit assignments, keep your study streak going, and finish focus rounds, and he grows with you. No grinding needed, just doing your work.'],
           ],
         },
         {
@@ -292,11 +305,11 @@
             ['steps', [
               'On Today, open the {ui:Customize} button on Kip\'s card.',
               '**Wardrobe**: pick his screen colour (Amber, Mint, Coral, Ice or Paper) and his accessories.',
-              '**Studio & Arcade**: choose the window backdrop and the Break Arcade cabinet frame.',
+              '**Studio**: choose the window backdrop.',
               '**Rewards**: see what unlocks next and the full level roadmap.',
             ]],
             ['showme', 'kip-customize', 'Show me the Customize button on Kip\'s card'],
-            ['p', 'Locked items show the level they open at, so you know what you are working towards: new screen colours, glasses, headphones, plants, desk goodies and two more arcade games. {ui:Reset} puts his original look back.'],
+            ['p', 'Locked items show the level they open at, so you know what you are working towards: new screen colours, glasses, headphones, plants and desk goodies. {ui:Reset} puts his original look back.'],
             ['tip', 'His look follows him onto your desktop: desktop Kip is drawn from the same parts as his card.'],
           ],
         },
@@ -306,13 +319,13 @@
     {
       id: 'pomodoro',
       group: 'day',
-      title: 'Pomodoro and the Break Arcade',
+      title: 'Pomodoro',
       kicker: 'Focus sessions',
-      guide: 'Finish a focus round and I\'ll pick a break game for you. It earns me XP too!',
+      guide: 'Finish a focus round and I get XP too. Then go stretch!',
       icon: 'timer',
-      summary: 'Work in focused rounds with short and long breaks, from the top bar, Today, Kip or Spotlight. Every round you finish unlocks a quick arcade game that earns Kip XP.',
-      hero: { showcase: 'pomodoro-focus', caption: 'A focus round runs to the end (sped up here), the break starts, and a Break Arcade game unlocks to play while you rest.' },
-      keywords: ['focus', 'timer', 'break', 'arcade', 'games', 'pomo', 'round', 'alarm', 'sound', 'study session'],
+      summary: 'Work in focused rounds with short and long breaks, from the top bar, Today, Kip or Spotlight. Every round you finish earns Kip XP.',
+      hero: { showcase: 'pomodoro-focus', caption: 'A focus round runs to the end (sped up here), Kip gets his XP, and the short break starts.' },
+      keywords: ['focus', 'timer', 'break', 'pomo', 'round', 'alarm', 'sound', 'study session'],
       sections: [
         { id: 'start', title: 'Start a focus session', blocks: [
             ['p', 'A Pomodoro is a block of focused work followed by a short break. After a few rounds you earn a longer one. PolyKit\'s timer lives in the top bar, so it keeps counting whichever page you are on.'],
@@ -334,7 +347,7 @@
               ['{ui:50 / 10 Deep}', '50 min', '10 min', '20 min'],
             ]],
             ['p', 'For your own timings, open {ui:Customize Timer & Alerts} in the sheet. Set the focus, break and long break lengths, pick the alert sound (or {ui:Silent}), and choose whether breaks and focus rounds start by themselves.'],
-            ['tip', 'Leave {ui:Auto-start Focus} off. The break then waits for you, so a long game or a coffee never eats into your next round.'],
+            ['tip', 'Leave {ui:Auto-start Focus} off. The break then waits for you, so a coffee or a stretch never eats into your next round.'],
         ] },
         { id: 'running', title: 'While it runs', blocks: [
             ['cards', [
@@ -345,28 +358,7 @@
             ]],
             ['try', 'mini-pomodoro', 'The Today card\'s dial, running a 10-second round. Start it, pause it, and see the break begin. It does not count towards your real rounds.'],
             ['p', 'In the sheet, {ui:Pause} holds the clock, {ui:Skip Phase} jumps to the next phase and {ui:Reset} starts again from Round 1. Skip and Reset ask first, so a stray click never costs you a round.'],
-            ['note', 'Skipping a focus round moves you on to the break, but the round does not count and no game unlocks. Let it finish to get the credit.'],
-        ] },
-        { id: 'arcade', title: 'Play the Break Arcade', blocks: [
-            ['p', 'Every focus round you finish unlocks a break game. Kip picks one at random from the games you have unlocked.'],
-            ['steps', [
-              'When the round ends, click {ui:Play Break Game}. It is on the Pomodoro sheet, the Pomodoro card, Kip\'s card and next to the timer in the top bar.',
-              'Choose a difficulty: {ui:Easy}, {ui:Normal} or {ui:Hard}.',
-              'Play, then get back to work when the break ends. If it ends mid-game, the arcade lets you know.',
-            ]],
-            ['cards', [
-              ['cards', 'Coffee Drop', 'Drop and merge coffee, from a single bean up to the Golden Grad Cap.'],
-              ['shapes', 'Espresso Cup Shuffle', 'Follow the Golden Bean as the cups shuffle, from 3 cups up to 5.'],
-              ['puzzle', 'Late to Lecture', 'An endless runner: hop textbooks and warning signs, duck paper planes.'],
-              ['play', 'Lo-Fi Beat Tapper', 'Tap and hold falling notes in time with lo-fi chimes. Opens at Kip level 4.'],
-              ['bridge', 'Untangle Kip\'s Signal', 'Rotate tiles to power Kip back on before the clock runs out. Opens at level 7.'],
-            ]],
-            ['note', 'The game belongs to that break. Starting the next focus round, skipping or resetting puts it away, and so does the break ending.'],
-        ] },
-        { id: 'xp', title: 'Scores, XP and full screen', blocks: [
-            ['p', 'The better you score, the more XP Kip gets, and a new best adds a bonus. Best scores are kept for each difficulty. Lo-Fi Beat Tapper also has a {ui:Hardcore} difficulty with one life, and lets you choose {ui:Timed (45s)} or {ui:3-Strike Endless}. See [[kip-levels]] for what XP unlocks.'],
-            ['p', 'The arcade opens full screen. To play in a window instead, turn off {ui:Launch Break Arcade in Full Screen} in Settings. To practice unlocked games anytime (0 XP), open Spotlight ({kbd:nav.spotlight}) and type `arcade`.'],
-            ['tip', 'Spotlight listens for more than commands. They say a word from a very old game opens a door somewhere in here. You did not hear it from us.', 'Psst'],
+            ['note', 'Skipping a focus round moves you on to the break, but the round does not count. Let it finish to get the credit.'],
         ] },
         { id: 'anywhere', title: 'From any app', blocks: [
             ['p', 'Turn on {ui:Work from any app} for the Pomodoro shortcut in [[keyboard-shortcuts]]. From then on, {kbd:study.pomodoro} starts or pauses the timer while you work in another app, without bringing PolyKit to the front.'],
@@ -392,7 +384,7 @@
               'Click {ui:Add Task}. It lands at the top of your list.',
             ]],
             ['showme', 'tasks-add', 'Show me + Add Task'],
-            ['keys', [['general.newTask', 'New task'], ['view.tasks', 'Open Tasks']]],
+            ['keys', [['general.newTask', 'New task']]],
             ['p', 'Even faster, type it into Spotlight the way you would say it: `+task IT6012 report Friday 2pm !high`. PolyKit works out the course, the date, the time and the priority.'],
             ['launch', [['+task ', 'Make a task'], ['+exam ', 'Add an exam']]],
             ['tip', 'Tasks also come in from the Quick Tasks card on Today, the Task petal on desktop Kip, the day box in [[calendar|Calendar]], and {ui:+ Add to Tasks} on any Moodle assignment or quiz.', 'More ways in'],
@@ -454,7 +446,6 @@
               ['link', 'ICS Subscriptions', 'Calendars you add from Google, Outlook, Apple or a file.'],
             ]],
             ['p', 'Finished tasks and submitted assignments are crossed out, so you can see what is left at a glance. Calendar remembers your layers and your view for next time.'],
-            ['keys', [['view.calendar', 'Open Calendar']]],
         ] },
         { id: 'views', title: 'Month, week and agenda', blocks: [
             ['table', ['View', 'Best for', 'Key'], [

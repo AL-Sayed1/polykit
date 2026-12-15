@@ -12,7 +12,7 @@ const Reminders = require('../shared/kipReminders');
 // These open the desktop panel (kipPanel.js) and leave the main window where it is.
 const PANEL_ACTIONS = { quickTask: 'task', quickNote: 'note', spotlight: 'spotlight', pomodoroSetup: 'pomodoro' };
 const ACTIONS = ['quickTask', 'quickNote', 'togglePomodoro', 'pomodoroSetup', 'timer', 'pickColor', 'spotlight', 'studyHub', 'dockBack', 'bubble'];
-const BUBBLE_KINDS = ['tasks', 'pomodoro', 'course', 'timetable', 'arcade', 'study', 'today'];
+const BUBBLE_KINDS = ['tasks', 'pomodoro', 'course', 'timetable', 'study', 'today'];
 const MAX_SNAPSHOT_CHARS = 32 * 1024;
 const MAX_SPEECH_CHARS = 240;
 const MAX_TITLE_CHARS = 40;

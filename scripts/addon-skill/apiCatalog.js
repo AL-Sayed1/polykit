@@ -621,7 +621,7 @@ const APP = [
   M('api.storage.clear', 'clear(): void;', 'Removes all your keys.'),
   M('api.invoke', 'invoke(name: string, ...args: Json[]): Promise<any>;', 'Calls the handler your main module registered with api.ipc.handle(name, fn).', { details: "Resolves with the handler's return value. If the handler throws, or there is no handler with that name, it resolves { success: false, message } (it does not reject)." }),
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Listens for api.emit(name, payload) from your main module. Returns a function that stops listening.'),
-  M('api.views.add', 'add(def: ViewDef): HTMLElement;', 'Adds a page with a button under Addons in the sidebar. Returns its <section> element.', {
+  M('api.views.add', 'add(def: ViewDef): HTMLElement;', 'Adds a page with a button in the sidebar, after PolyKit\'s own pages. People can move or remove it in Today\'s Customize mode. Returns its <section> element.', {
     details: 'Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.',
     throws: 'View id must be lower-case letters, digits and dashes | A view called "<id>" already exists',
     guide: 'guide/addon-app-api.md#views',

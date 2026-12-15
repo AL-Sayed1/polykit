@@ -18,15 +18,15 @@
   // =========================================================================
   // TODAY: KIP CUSTOMIZE SHEET (PHOSPHOR, ACCESSORIES, WINDOW SCENE)
   // =========================================================================
-  // Cell order of assets/kip/unlock_icons.png (5 per row, one per LEVEL_UNLOCKS entry).
+  // Cell order of assets/kip/unlock_icons.png (5 per row). null marks a cell no unlock uses.
   const KIP_UNLOCK_ICON_ORDER = [
-    'amber', 'succulent_1', 'mint', 'lofi_tapper', 'glasses', 'string_lights', 'signal_untangle', 'shooting_stars', 'coral',
-    'desk_mat_accent', 'phosphor_mint', 'headphones', 'succulent_2', 'synth', 'ice', 'golden_mug', 'skyline_lights',
-    'sunset_gold', 'polaroids', 'paper', 'succulent_3', 'grad_cap', 'brew', 'shelf_trophy', 'starlight',
+    'amber', 'succulent_1', 'mint', null, 'glasses', 'string_lights', null, 'shooting_stars', 'coral',
+    'desk_mat_accent', null, 'headphones', 'succulent_2', 'synth', 'ice', 'golden_mug', 'skyline_lights',
+    null, 'polaroids', 'paper', 'succulent_3', 'grad_cap', 'brew', 'shelf_trophy', null,
   ];
 
   function kipUnlockArtHtml(id) {
-    const index = KIP_UNLOCK_ICON_ORDER.indexOf(id);
+    const index = id ? KIP_UNLOCK_ICON_ORDER.indexOf(id) : -1;
     if (index < 0) return '';
     return `<svg class="kip-unlock-art" width="40" height="40" viewBox="${(index % 5) * 56} ${Math.floor(index / 5) * 56} 56 56" style="flex:none;" aria-hidden="true"><image href="../../assets/kip/unlock_icons.png" width="280" height="280" /></svg>`;
   }
@@ -96,20 +96,6 @@
       })
       .join('');
 
-    const flairHtml = Object.values(Comp.ARCADE_FLAIRS)
-      .map((f) => {
-        const unlocked = lv >= f.unlockLevel;
-        const active = (custom.arcadeFlair || 'classic') === f.id;
-        return `
-          <button type="button" class="kip-custom-chip ${active ? 'is-active' : ''} ${!unlocked ? 'is-locked' : ''}"
-            data-custom-flair="${f.id}" ${!unlocked ? 'disabled' : ''}>
-            <span>${f.name}</span>
-            ${!unlocked ? `<span class="kip-lock-tag mono">Lv.${f.unlockLevel}</span>` : active ? `<span class="kip-state-tag mono">ON</span>` : ''}
-          </button>
-        `;
-      })
-      .join('');
-
     const nextPerk = Comp.LEVEL_UNLOCKS.find((u) => u.level > lv) || null;
     const xpRemaining = Math.max(0, prog.span - prog.inLevelXp);
     const nextUnlockHtml = nextPerk
@@ -165,10 +151,6 @@
               <div class="field-label">Window Backdrop</div>
               <div class="kip-custom-grid">${sceneHtml}</div>
             </div>
-            <div class="kip-custom-section">
-              <div class="field-label">Break Arcade Cabinet Frame</div>
-              <div class="kip-custom-grid">${flairHtml}</div>
-            </div>
           `
           : `
             ${nextUnlockHtml}
@@ -201,7 +183,7 @@
       <div class="kip-custom-controls-pane">
         <div class="kip-custom-tabs" role="tablist" aria-label="Customization categories">
           <button type="button" class="kip-custom-tab-btn ${activeTab === 'wardrobe' ? 'is-active' : ''}" data-kip-tab="wardrobe">Wardrobe</button>
-          <button type="button" class="kip-custom-tab-btn ${activeTab === 'studio' ? 'is-active' : ''}" data-kip-tab="studio">Studio &amp; Arcade</button>
+          <button type="button" class="kip-custom-tab-btn ${activeTab === 'studio' ? 'is-active' : ''}" data-kip-tab="studio">Studio</button>
           <button type="button" class="kip-custom-tab-btn ${activeTab === 'rewards' ? 'is-active' : ''}" data-kip-tab="rewards">Rewards (${unlockedPerks.length}/${Comp.LEVEL_UNLOCKS.length})</button>
         </div>
         ${leftPaneHtml}
@@ -282,15 +264,6 @@
         renderKipCustomizeModal();
       });
     });
-    body.querySelectorAll('[data-custom-flair]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const flairId = btn.dataset.customFlair;
-        Comp.saveKipCustomization({ arcadeFlair: flairId }, lv);
-        state.kipCustomChanged = true;
-        state.kipCustomSpeech = Comp.buildCustomizeDialogue ? Comp.buildCustomizeDialogue('flair', { id: flairId, level: lv }) : '';
-        renderKipCustomizeModal();
-      });
-    });
   }
 
   function openKipCustomizeModal() {
@@ -322,7 +295,7 @@
     if (!Comp) return;
     const prog = computeCompanionProgress();
     Comp.saveKipCustomization(
-      { phosphorTheme: 'amber', accessories: { glasses: false, headphones: false, grad_cap: false }, windowScene: 'auto', arcadeFlair: 'classic' },
+      { phosphorTheme: 'amber', accessories: { glasses: false, headphones: false, grad_cap: false }, windowScene: 'auto' },
       prog.level
     );
     state.kipCustomChanged = true;

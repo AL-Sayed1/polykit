@@ -56,7 +56,7 @@ This addon adds a page to the sidebar with a button that asks the main process f
   "version": "1.0.0",
   "description": "Says hello from both sides of PolyKit.",
   "author": "Your Name",
-  "polykit": ">=3.0.4",
+  "polykit": ">=3.0.5",
   "main": "main.js",
   "renderer": {
     "scripts": ["app.js"]
@@ -103,7 +103,7 @@ PolyKitAddons.register('hello-addon', async (api) => {
 });
 ```
 
-Check and pack it with `pkaddon`, then install the file from Settings → **Addons** and restart PolyKit. **Hello** appears under **Addons** in the sidebar.
+Check and pack it with `pkaddon`, then install the file from Settings → **Addons** and restart PolyKit. **Hello** appears in the sidebar, after PolyKit's own pages.
 
 `Terminal`:
 

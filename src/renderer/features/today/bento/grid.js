@@ -38,6 +38,9 @@
   let aiWidgets = [];
   let relayoutQueued = false;
   const cells = new Map(); // instance id -> { cell, root, item, observer }
+  // The sidebar's pages are arranged here too: move them in the sidebar, re-add removed ones from the dock.
+  const pages = pkRoot.PolyKitSidebarPages?.get(view?.ownerDocument);
+  const PAGE_KEY = 'page:';
 
   const persistence = pkRoot.PolyKitBentoPersistence.createPersistence({
     api: polykit?.dashboard,
@@ -278,6 +281,13 @@
 
   function catalogEntries() {
     const present = new Set(layout.breakpoints.lg.map((it) => it.widget));
+    const removedPages = (pages?.removed() || []).map((p) => ({
+      key: `${PAGE_KEY}${p.id}`,
+      title: p.title,
+      description: `Put ${p.title} back in the sidebar.`,
+      page: true,
+      icon: p.icon,
+    }));
     const entries = registry.list()
       .filter((s) => !Grid.FIXED_WIDGETS.includes(s.id) && s.id !== 'ai-widget')
       .filter((s) => (s.multiple && !s.single) || !present.has(s.id))
@@ -292,7 +302,7 @@
         onDelete: () => deleteAiWidget(w),
       });
     }
-    return entries;
+    return [...entries, ...removedPages];
   }
 
   async function deleteAiWidget(widget) {
@@ -308,6 +318,10 @@
   }
 
   async function addWidget(key, { at, keyboard, preset } = {}) {
+    if (key.startsWith(PAGE_KEY)) {
+      pages?.restorePage(key.slice(PAGE_KEY.length));
+      return undefined;
+    }
     const custom = key.startsWith('custom:');
     const spec = custom ? registry.get('ai-widget') : registry.get(key);
     if (!spec) return;
@@ -430,6 +444,7 @@
       editing = on;
       dragLayer.cancel();
       dock?.show(on);
+      pages?.setArranging(on);
       view.classList.toggle('is-editing', on);
       const btn = $('btn-bento-edit');
       if (btn) {
@@ -450,13 +465,14 @@
 
   async function resetLayout() {
     const ok = await Sheet.confirm({
-      title: 'Reset Today to the default layout?',
-      text: 'Cards go back to their original places. Widgets you added are taken off the page.',
+      title: 'Reset Today and the sidebar?',
+      text: 'Cards go back to their original places and widgets you added are taken off the page. The sidebar shows every page again, in its first order.',
       confirmLabel: 'Reset layout',
       danger: true,
     });
     if (!ok) return;
     layout = (await persistence.reset()) || Grid.defaultLayout();
+    pages?.reset();
     // The default layout includes the cards addons place on their first run.
     try {
       const auto = new Set(registry.list().filter((s) => s.autoAdd).map((s) => s.id));
@@ -559,6 +575,7 @@
     }).observe(view, { attributes: true, attributeFilter: ['class'] });
   }
   polykit?.dashboard?.onChanged?.(() => { syncAiWidgets(); });
+  pages?.onChange(() => { if (editing) dock?.update(catalogEntries()); });
 
   if (gridEl) render();
 

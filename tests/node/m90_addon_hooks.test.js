@@ -270,7 +270,8 @@ test('addon pages join the View menu after the page they name, with the keys of 
     assert.deepEqual(viewMenu.slice(0, 8).map((i) => i.label), ['Today', 'Tasks', 'Calendar', 'Grades', 'Moodle Hub', 'Study Hub', 'AI Integration & MCP', 'Planner']);
     const keyOf = (label) => viewMenu.find((i) => i.label === label).accelerator;
     assert.equal(keyOf('Grades'), 'CmdOrCtrl+Alt+4');
-    assert.equal(keyOf('Moodle Hub'), 'CmdOrCtrl+4');
+    assert.equal(keyOf('Moodle Hub'), undefined, 'Mod+1–9 follow the sidebar, so workspace pages have no fixed keys');
+    assert.equal(keyOf('Today'), 'CmdOrCtrl+1', 'Today is pinned first in the sidebar');
     assert.equal(keyOf('Planner'), undefined);
   } finally {
     S.setAddonActions([]);
@@ -741,7 +742,7 @@ test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.par
   };
   doc.body.innerHTML = `
     <div id="addon-views-slot"></div>
-    <div id="addon-nav-slot"></div>
+    <div id="sidebar-pages"></div>
     <div id="addon-links-slot"></div>
     <div id="addon-status-slot"></div>
     <div id="set-sec-calendar"></div>
@@ -963,7 +964,7 @@ test('renderer api: schedule.set keeps the core shape and owner, kip.addLines st
   const vm = require('vm');
   const { createDocument } = require(path.join(ROOT, 'ai-skill/skills/polykit-addon/scripts/lib/dom.js'));
   const doc = createDocument();
-  doc.body.innerHTML = '<div id="addon-views-slot"></div><div id="addon-nav-slot"></div>';
+  doc.body.innerHTML = '<div id="addon-views-slot"></div><div id="sidebar-pages"></div>';
   const win = {
     document: doc,
     console: { log() {}, warn() {}, error() {}, info() {} },

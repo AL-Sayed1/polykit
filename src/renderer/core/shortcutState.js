@@ -54,8 +54,9 @@
    */
   function labelForToken(token) {
     const raw = String(token || '');
-    if (raw === 'Mod+1–8') {
-      const moved = Shortcuts.ACTIONS.some((a) => a.id.startsWith('view.') && binding(a.id) !== defaults[a.id]);
+    // The keys that open the sidebar's pages by their place, shown as one range while none of them was changed.
+    if (raw === `Mod+1–${Shortcuts.PAGE_KEY_COUNT}`) {
+      const moved = Shortcuts.ACTIONS.some((a) => a.id.startsWith('nav.page') && binding(a.id) !== defaults[a.id]);
       return moved ? 'Custom' : Shortcuts.format(raw, platform);
     }
     // Markup names a built-in action by the keys it had before any addon moved them.

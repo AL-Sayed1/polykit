@@ -16,7 +16,6 @@
     moodleSidebarWidth: 'polykit_moodle_sidebar_w',
     pomodoroCfg: 'polykit_pomodoro_cfg_v1',
     pomodoroRuntime: 'polykit_pomodoro_runtime_v1',
-    arcadeFullscreen: 'polykit_arcade_fullscreen_v1',
   });
 
   function storage() {

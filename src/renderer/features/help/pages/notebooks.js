@@ -18,7 +18,7 @@
       { id: 'start', title: 'Your first notebook', blocks: [
         ['p', 'Notebooks live in the **Study Hub**, on its {ui:Notebooks} tab. A notebook is a folder, and a page is one note inside it. The simplest setup that works well: one notebook per course, one page per lecture or lab.'],
         ['steps', [
-          'Open Study Hub with {kbd:view.study} and choose the {ui:Notebooks} tab.',
+          'Open **Study Hub** from the sidebar and choose the {ui:Notebooks} tab.',
           'Choose {ui:Notebook} at the top of the sidebar, type a name like `IT6011 Networks` and press Enter.',
           'Choose {ui:New Page}. An "Untitled" page appears in the selected notebook, with its title ready to type over.',
           'Type the title and press Enter to jump down into the page. Start writing.',
@@ -58,7 +58,7 @@
       ] },
       { id: 'keys', title: 'Keys for the tree', blocks: [
         ['p', 'With the tree focused, the arrow keys move around, Enter opens a page and F2 renames it.'],
-        ['keys', [['view.study', 'Open Study Hub'], ['notebook.quickCapture', 'Add a line to today\'s journal']]],
+        ['keys', [['notebook.quickCapture', 'Add a line to today\'s journal']]],
         ['p', 'You can also open any page from [[spotlight|Spotlight]] by typing part of its title. It shows with a **Note** badge.'],
       ] },
     ],

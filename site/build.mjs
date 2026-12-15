@@ -197,7 +197,6 @@ write(path.join(OUT, 'assets/app/app.css'), `/* PolyKit's own stylesheets (GPL-3
 copyDir(path.join(SRC, 'assets/fonts'), path.join(OUT, 'assets/app/fonts'), (f) => f.endsWith('.woff2'));
 copyDir(path.join(SRC, 'assets/kip'), path.join(OUT, 'assets/app/img/kip'));
 copyDir(path.join(SRC, 'assets/kip-pet'), path.join(OUT, 'assets/app/img/kip-pet'));
-copyDir(path.join(SRC, 'assets/arcade/coffee'), path.join(OUT, 'assets/app/img/arcade/coffee'));
 fs.copyFileSync(path.join(SRC, 'assets/logo.svg'), path.join(OUT, 'assets/app/img/logo.svg'));
 
 // Static site assets from main's site/ folder (never touching OUT/assets/media/polykit-trailer.mp4)

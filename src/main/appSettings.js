@@ -63,7 +63,6 @@ function createAppSettings({ app, nativeTheme, store, rootDir, readCampusSnapsho
       notifier: cfg.notifier,
       autostart: Boolean(cfg.autostart),
       close_to_tray: cfg.close_to_tray !== false,
-      arcade_fullscreen: cfg.arcade_fullscreen !== false,
       auto_update: cfg.auto_update !== false,
       pdf_credit: cfg.pdf_credit !== false,
       start_view: cfg.start_view || '',

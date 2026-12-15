@@ -1,5 +1,5 @@
 {
-  "polykit": "3.0.4",
+  "polykit": "3.0.5",
   "contexts": {
     "main": {
       "title": "Main module (Node.js, main process)",
@@ -374,7 +374,7 @@
         {
           "path": "api.views.add",
           "ts": "add(def: ViewDef): HTMLElement;",
-          "summary": "Adds a page with a button under Addons in the sidebar. Returns its <section> element.",
+          "summary": "Adds a page with a button in the sidebar, after PolyKit's own pages. People can move or remove it in Today's Customize mode. Returns its <section> element.",
           "details": "Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.",
           "throws": "View id must be lower-case letters, digits and dashes | A view called \"<id>\" already exists",
           "guide": "guide/addon-app-api.md#views"

@@ -1,5 +1,5 @@
 'use strict';
-// Stage K7: the painted Kip / arcade art exists, fits its budget, carries no metadata and stays offline.
+// Stage K7: the painted Kip art exists, fits its budget, carries no metadata and stays offline.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -8,7 +8,7 @@ const path = require('node:path');
 const { readSourceGroup } = require('../shared/sourceTree');
 
 const ROOT = path.join(__dirname, '..', '..');
-const ART_DIRS = ['assets/kip', 'assets/kip-pet', 'assets/arcade/kip', 'assets/arcade/runner', 'assets/arcade/shuffle', 'assets/arcade/lofi', 'assets/arcade/signal'];
+const ART_DIRS = ['assets/kip', 'assets/kip-pet'];
 
 const artFiles = () => ART_DIRS.flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).map((name) => `${dir}/${name}`));
 
@@ -30,18 +30,6 @@ test('new art stays within 256 KB per PNG and 2 MB in total, with no metadata ch
     total += png.size;
   }
   assert.ok(total <= 2 * 1024 * 1024, `art totals ${total} bytes`);
-});
-
-test('arcade sprite sheets exist and divide evenly into their declared cells', () => {
-  const { ARCADE_ART } = require('../../src/renderer/arcade/art');
-  for (const [key, spec] of Object.entries(ARCADE_ART)) {
-    const png = readPng(spec.src.replace('../../', ''));
-    const cellW = png.width / spec.cols;
-    const cellH = png.height / spec.rows;
-    assert.ok(Number.isInteger(cellW) && Number.isInteger(cellH), `${key} cells are whole pixels`);
-    assert.ok(Math.abs(cellW / cellH - spec.w / spec.h) < 0.01, `${key} cell aspect`);
-    assert.ok(cellW >= spec.w * 2, `${key} is at least 2x`);
-  }
 });
 
 test('every desk scene image resolves to a bundled file', () => {
@@ -66,13 +54,14 @@ test('every level unlock has its own thumbnail in the Customize Kip sheet', () =
   const companion = require('../../src/renderer/deskCompanion');
   const source = fs.readFileSync(path.join(ROOT, 'src/renderer/features/today/kipCustomize.js'), 'utf8');
   const list = source.match(/KIP_UNLOCK_ICON_ORDER = \[([^\]]+)\]/)[1];
+  const cells = list.split(',').map((c) => c.trim()).filter(Boolean);
   const order = [...list.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
   assert.deepEqual([...order].sort(), companion.LEVEL_UNLOCKS.map((u) => u.id).sort());
   const png = readPng('assets/kip/unlock_icons.png');
-  assert.equal(png.height / (png.width / 5), Math.ceil(order.length / 5));
+  assert.equal(png.height / (png.width / 5), Math.ceil(cells.length / 5));
 });
 
 test('art is referenced from bundled paths only', () => {
-  const source = readSourceGroup('arcade') + readSourceGroup('renderer');
+  const source = readSourceGroup('renderer');
   assert.doesNotMatch(source, /(?:href|src)=["']https?:\/\/[^"']+\.(?:png|jpe?g|webp|svg)/i);
 });

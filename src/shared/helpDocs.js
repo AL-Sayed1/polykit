@@ -28,7 +28,8 @@
 //   ['map']                              every group and page, as cards (the welcome page)
 //   ['aiskill']                          the "Build Addons with AI" card (features/mcp/aiSkillCard.js)
 // Inline text (escaped first, then): **bold**, `code`, {key:Mod+Shift+J} (static keys), {kbd:actionId} (the
-// action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text}.
+// action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text},
+// [link text](https://...) (a web page or download, opened in the browser; https only).
 (function attachPolyKitHelpDocs(global) {
   'use strict';
 
@@ -181,6 +182,8 @@
   // ---------------------------------------------------------------- inline text
 
   const isMac = (platform) => platform === 'darwin';
+  // [link text](https://...): a web address after the text is escaped, so it holds no quote or angle bracket.
+  const WEB_LINK = /\[([^[\]]+)\]\((https:\/\/[^\s()"'<>]+)\)/g;
 
   /** Picks the OS half of {os:Windows text|macOS text}. Linux reads the Windows half. */
   function pickOs(text, platform) {
@@ -198,13 +201,14 @@
     let s = esc(resolveTokens(pickOs(text, opts.platform), opts));
     s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
     s = s.replace(/\{key:([A-Za-z0-9+=\-[\]\\/,.;']+)\}/g, (_, accel) => `<kbd class="pk-doc-kbd" data-kbd="${accel}">${esc(keys(accel))}</kbd>`);
-    s = s.replace(/\{kbd:([a-zA-Z.]+)\}/g, (_, id) => `<kbd class="pk-doc-kbd" data-shortcut="${id}">${esc(action(id))}</kbd>`);
+    s = s.replace(/\{kbd:([a-zA-Z0-9.]+)\}/g, (_, id) => `<kbd class="pk-doc-kbd" data-shortcut="${id}">${esc(action(id))}</kbd>`);
     s = s.replace(/\{ui:([^{}]+)\}/g, '<span class="pk-doc-ui">$1</span>');
     s = s.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, label) => {
       const known = Boolean(get(id));
       const text2 = label || esc(title(id));
       return known ? `<a href="#" class="pk-doc-link" data-doc-link="${id}">${text2}</a>` : `<span class="pk-doc-link is-missing">${text2}</span>`;
     });
+    s = s.replace(WEB_LINK, (_, label, url) => `<a class="pk-doc-link is-web" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`);
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     return s;
   }
@@ -219,6 +223,7 @@
       .replace(/\{kbd:([^}]+)\}/g, (_, id) => action(id))
       .replace(/\{ui:([^}]+)\}/g, '$1')
       .replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, label) => label || (get(id) ? get(id).title : id))
+      .replace(WEB_LINK, '$1')
       .replace(/\*\*([^*]+)\*\*/g, '$1');
   }
 

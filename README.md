@@ -130,6 +130,8 @@ PolyKit stays small and works with any Moodle site. Addons add what only your ca
 
 Install addons only from people you trust: an addon runs with the same access as PolyKit. Start PolyKit with `POLYKIT_ADDONS=off` to skip every addon once.
 
+Want a game for your breaks? [Kip's Break Arcade](https://github.com/AL-Sayed1/polykit-kip-arcade) is the official addon with five short CRT games: [download kip-arcade.pkaddon](https://github.com/AL-Sayed1/polykit-kip-arcade/releases/latest/download/kip-arcade.pkaddon).
+
 Want to build one? The full guide is at the end of **Help**, under **Build addons**.
 
 ## ✅ Never lose track
@@ -147,13 +149,13 @@ Want to build one? The full guide is at the end of **Help**, under **Build addon
 </tr>
 </table>
 
-## 🍅 Focus, then play
+## 🍅 Focus, then rest
 
 <table>
 <tr>
 <td width="50%" align="center" valign="top">
 <img src="images/pomodoro.png" alt="The Pomodoro dial during a focus round" width="320" />
-<p><b>Pomodoro on your Today page.</b> 15, 25 or 50 minutes in one click, or your own cycle. Finish a round and a break game unlocks.</p>
+<p><b>Pomodoro on your Today page.</b> 15, 25 or 50 minutes in one click, or your own cycle. Every round you finish earns Kip XP.</p>
 </td>
 <td width="50%" align="center" valign="top">
 <img src="images/kip-desktop.png" alt="Desktop Kip with his round menu of shortcuts" width="360" />

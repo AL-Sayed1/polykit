@@ -144,7 +144,8 @@ function buildTopbarMenuTemplate(summary = null, actions = {}) {
     shortcutItem('New Task…', 'general.newTask'),
     shortcutItem('Capture to Journal…', 'notebook.quickCapture'),
     { type: 'separator' },
-    item('Today / Schedule', 'view.dashboard', () => navigate('dashboard')),
+    // Today is pinned first in the sidebar, so it is always page 1.
+    item('Today / Schedule', 'nav.page1', () => navigate('dashboard')),
     ...addonItems.filter((it) => it.view).map((it) => ({ label: it.label, click: () => navigate(it.view) })),
     {
       label: 'Go To',
@@ -273,7 +274,7 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
       submenu: [
         ...withAddonViews(
           [
-            ['dashboard', view('Today', 'dashboard')],
+            ['dashboard', item('Today', 'nav.page1', () => navigate('dashboard'))],
             ['tasks', view('Tasks', 'tasks')],
             ['calendar', view('Calendar', 'calendar')],
             ['moodle', view('Moodle Hub', 'moodle')],

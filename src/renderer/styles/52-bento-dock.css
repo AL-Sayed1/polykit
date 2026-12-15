@@ -166,3 +166,21 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+/* A page removed from the sidebar, waiting in the dock's Sidebar section. */
+.pk-dock-page-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  aspect-ratio: 96 / 52;
+  border-radius: 7px;
+  background: var(--bg-card-subtle);
+  color: var(--accent);
+}
+.pk-dock-page-icon svg {
+  width: 26px;
+  height: 26px;
+}
+.pk-dock-card.is-page {
+  cursor: default;
+}

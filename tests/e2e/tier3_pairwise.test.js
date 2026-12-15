@@ -3762,4 +3762,78 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       await ctx.cleanup();
     }
   });
+
+  it('T3-PW-64: sidebar x Customize x Mod+1–9 — pages move and come back from the dock, Today stays put, and number keys follow the sidebar', async () => {
+    const ctx = await setupContext();
+    try {
+      const smoke = await runElectronSmoke({
+        dataDir: ctx.env.dataDir,
+        configPath: ctx.env.configPath,
+        electronUserData: ctx.env.electronUserData,
+        rewriteMap: ctx.suite.rewriteMap,
+        timeoutMs: 40000,
+        script: `(async () => {
+          const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+          const $ = (id) => document.getElementById(id);
+          const shown = () => [...document.querySelectorAll('#sidebar-pages .nav-btn[data-nav]')].filter((b) => !b.hidden).map((b) => b.dataset.nav);
+          const btn = (id) => document.querySelector('#sidebar-pages .nav-btn[data-nav="' + id + '"]');
+          const view = () => document.querySelector('.view.active, section.view:not(.hidden)')?.id || '';
+          const key = (n) => document.dispatchEvent(new KeyboardEvent('keydown', { key: String(n), code: 'Digit' + n, ctrlKey: true, bubbles: true, cancelable: true }));
+          await wait(1000);
+          const before = shown();
+          key(3); await wait();
+          const third = view();
+          btn('dashboard').click(); await wait();
+          $('btn-bento-edit').click(); await wait(400);
+          const arranging = $('sidebar-pages').classList.contains('is-arranging');
+          const badges = [...document.querySelectorAll('#sidebar-pages .nav-remove')].map((b) => b.closest('.nav-btn').dataset.nav);
+          const pinned = ['dashboard', 'settings', 'help'].map((id) => document.querySelector('.nav-btn[data-nav="' + id + '"]').dataset.pinned);
+          // A click while arranging does not navigate.
+          btn('tasks').click(); await wait();
+          const stayed = view();
+          btn('calendar').querySelector('.nav-remove').click(); await wait();
+          const afterRemove = shown();
+          document.querySelector('.pk-dock-tabs button[data-category="sidebar"]')?.click(); await wait();
+          const dockCards = [...document.querySelectorAll('.pk-dock-card.is-page')].map((c) => c.dataset.key);
+          btn('study').focus();
+          btn('study').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true, cancelable: true })); await wait();
+          const afterMove = shown();
+          btn('tasks').focus();
+          btn('tasks').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', altKey: true, bubbles: true, cancelable: true })); await wait();
+          const todayStays = shown()[0];
+          $('btn-bento-edit').click(); await wait(400);
+          const doneArranging = $('sidebar-pages').classList.contains('is-arranging');
+          key(3); await wait();
+          const thirdNow = view();
+          const tip = btn('study').title;
+          $('btn-bento-edit').click(); await wait(400);
+          document.querySelector('.pk-dock-tabs button[data-category="sidebar"]')?.click(); await wait();
+          document.querySelector('.pk-dock-card.is-page [data-catalog-add="page:calendar"]')?.click(); await wait();
+          const restored = shown();
+          $('btn-bento-edit').click(); await wait(400);
+          return { before, third, arranging, badges, pinned, stayed, afterRemove, dockCards, afterMove, todayStays, doneArranging, thirdNow, tip, restored };
+        })()`,
+      });
+      assert.ok(smoke.report, smoke.stderr);
+      assert.deepEqual(smoke.report.pageErrors, []);
+      assert.deepEqual(smoke.report.consoleErrors, []);
+      const r = smoke.report.customResult;
+      assert.deepEqual(r.before, ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide']);
+      assert.equal(r.third, 'view-calendar', 'Mod+3 opens the third page');
+      assert.equal(r.arranging, true);
+      assert.deepEqual(r.badges, ['tasks', 'calendar', 'moodle', 'study', 'ide'], 'Today has no remove badge');
+      assert.deepEqual(r.pinned, ['true', 'true', 'true']);
+      assert.equal(r.stayed, 'view-dashboard', 'clicking a page while arranging does not leave Today');
+      assert.deepEqual(r.afterRemove, ['dashboard', 'tasks', 'moodle', 'study', 'ide']);
+      assert.deepEqual(r.dockCards, ['page:calendar'], 'the removed page waits in the dock');
+      assert.deepEqual(r.afterMove, ['dashboard', 'tasks', 'study', 'moodle', 'ide']);
+      assert.equal(r.todayStays, 'dashboard', 'nothing moves in front of Today');
+      assert.equal(r.doneArranging, false);
+      assert.equal(r.thirdNow, 'view-study', 'Mod+3 follows the new order');
+      assert.match(r.tip, /Study Hub/);
+      assert.deepEqual(r.restored, ['dashboard', 'tasks', 'calendar', 'study', 'moodle', 'ide'], 'a page comes back to its place');
+    } finally {
+      await ctx.cleanup();
+    }
+  });
 });

@@ -52,7 +52,6 @@
   function resetPomodoroTimer() { return appApi.resetPomodoroTimer.apply(this, arguments); }
   function openPomodoroSheet() { return appApi.openPomodoroSheet.apply(this, arguments); }
   function closePomodoroSheet() { return appApi.closePomodoroSheet.apply(this, arguments); }
-  function closeArcadeSheet() { return appApi.closeArcadeSheet.apply(this, arguments); }
   function setStudyFullscreen() { return appApi.setStudyFullscreen.apply(this, arguments); }
   function closeExamHistoryModal() { return appApi.closeExamHistoryModal.apply(this, arguments); }
   function closeExamConfirmModal() { return appApi.closeExamConfirmModal.apply(this, arguments); }
@@ -939,23 +938,6 @@
         searchText: 'pomodoro pomo focus timer break countdown study session alert',
         action: () => openPomodoroSheet(),
       });
-      items.push({
-        badge: 'Arcade',
-        label: "Kip's Break Arcade (Free Play)",
-        sub: 'Practice unlocked mini-games (0 XP)',
-        searchText: 'arcade kip break game free play practice mini games coffee drop shuffle signal runner lofi',
-        action: () => appApi.openArcadeMenu({ header: "KIP'S BREAK ARCADE (FREE PLAY)", mode: 'FREE PLAY', note: 'free play' }),
-      });
-      // Easter egg: only the whole word "iddqd" shows the cheat entry (never a prefix such as "idd").
-      if (String(q || '').trim().toLowerCase() === 'iddqd') {
-        items.push({
-          badge: 'Arcade',
-          label: 'Secret Cheat Unlocked (IDDQD)',
-          sub: 'Free Play in cheat mode (0 XP)',
-          searchText: 'iddqd',
-          action: () => appApi.openArcadeMenu({ header: 'SECRET CHEAT UNLOCKED (IDDQD)', mode: 'ARCADE CHEAT MODE', note: 'IDDQD mode' }),
-        });
-      }
       if (pomo.active && !pomo.paused) {
         items.push({
           badge: 'Timer',

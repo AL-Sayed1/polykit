@@ -44,16 +44,31 @@
     });
   };
 
-  const viewAction = (v) => action(`view.${v.id}`, 'navigation', `Open ${v.title}`, '', v.accelerator.replace('CmdOrCtrl', 'Mod'));
+  // Every view can have its own keys. Workspace pages start without any, because Mod+1 to Mod+9 open the pages
+  // in the order the sidebar shows them (pageAction below).
+  const viewAction = (v) => action(`view.${v.id}`, 'navigation', `Open ${v.title}`, '', String(v.accelerator || '').replace('CmdOrCtrl', 'Mod'));
+
+  // Mod+1 to Mod+9 open the first nine pages in the sidebar, in the order it shows them. Today is pinned first,
+  // so it is always page 1; a page someone moves, removes or an addon adds changes which page a number opens.
+  const PAGE_KEY_COUNT = 9;
+  const pageActionId = (n) => `nav.page${n}`;
+  const pageAction = (n) => action(
+    pageActionId(n),
+    'navigation',
+    n === 1 ? 'Open sidebar page 1 (Today)' : `Open sidebar page ${n}`,
+    n === 1 ? 'Today is pinned first in the sidebar.' : 'Pages follow the order you give them in Customize on Today.',
+    `Mod+${n}`,
+  );
 
   const CORE_ACTIONS = Object.freeze([
     action('nav.spotlight', 'navigation', 'Spotlight search', 'Search views, courses, tasks and files.', 'Mod+K', {
       globalCapable: true,
       globalDescription: 'Opens floating Spotlight without switching apps.',
     }),
+    ...Array.from({ length: PAGE_KEY_COUNT }, (_, i) => pageAction(i + 1)),
     ...Views.VIEWS.map(viewAction),
-    action('nav.prevTab', 'navigation', 'Previous workspace tab', '', 'Mod+['),
-    action('nav.nextTab', 'navigation', 'Next workspace tab', '', 'Mod+]'),
+    action('nav.prevTab', 'navigation', 'Previous sidebar page', '', 'Mod+['),
+    action('nav.nextTab', 'navigation', 'Next sidebar page', '', 'Mod+]'),
     action('nav.sidebar', 'navigation', 'Collapse or expand sidebar', '', 'Mod+\\'),
     action('nav.zoomIn', 'navigation', 'Zoom in', '', 'Mod+='),
     action('nav.zoomOut', 'navigation', 'Zoom out', '', 'Mod+-'),
@@ -512,7 +527,7 @@
       return ACTIONS;
     },
     CORE_CATEGORIES, CORE_ACTIONS, CONTEXT_KEYS, LEGACY_GLOBAL_IDS,
-    setAddonActions, isAddonActionId, addonActionId, blockedDefault, defaultMovedBy, builtInDefaultFor,
+    setAddonActions, isAddonActionId, PAGE_KEY_COUNT, pageActionId, addonActionId, blockedDefault, defaultMovedBy, builtInDefaultFor,
     addonProblems: () => addonProblems.slice(),
     getAction, globalKey, baseActionId,
     normalize, modifiersOf, eventToAccelerator, matchesEvent,

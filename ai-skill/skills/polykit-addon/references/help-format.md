@@ -35,7 +35,8 @@ A block is an array whose first item names it:
   ['map']                              every group and page, as cards (the welcome page)
   ['aiskill']                          the "Build Addons with AI" card (features/mcp/aiSkillCard.js)
 Inline text (escaped first, then): **bold**, `code`, {key:Mod+Shift+J} (static keys), {kbd:actionId} (the
-action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text}.
+action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text},
+[link text](https://...) (a web page or download, opened in the browser; https only).
 ```
 
 Groups (`group`): `start`, `day`, `study`, `notebooks`, `coursework`, `power`, `trust`, `addons`, `developers`. Addon pages default to `addons`.

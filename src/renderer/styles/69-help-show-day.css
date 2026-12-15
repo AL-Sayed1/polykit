@@ -1,10 +1,10 @@
 /* ================================================================
    Docs demos for the day pages (features/help/showcase/day.js):
-   "pomodoro-focus" (Today's Pomodoro card, the top bar timer and the
-   Break Arcade) and "today-bento" (the Today board in customize mode
-   with its widget shelf). Drawn to match 62-pomodoro-widget.css,
-   19-topbar-pomodoro.css, 20-arcade.css, 50-bento.css and
-   52-bento-dock.css. Every moving part is placed from JS per frame.
+   "pomodoro-focus" (Today's Pomodoro card and the top bar timer) and
+   "today-bento" (the Today board in customize mode with its widget
+   shelf). Drawn to match 62-pomodoro-widget.css,
+   19-topbar-pomodoro.css, 50-bento.css and 52-bento-dock.css. Every
+   moving part is placed from JS per frame.
    ================================================================ */
 
 @scope (.pk-sd) {
@@ -99,11 +99,6 @@
   .pk-sd-tpomo-track { stroke: var(--border-medium); }
   .pk-sd-tpomo-fill { stroke: currentColor; stroke-dasharray: 100; stroke-linecap: round; }
   .pk-sd-tpomo-time { font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
-  .pk-sd-tgame {
-    display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 9px;
-    border: 1px solid var(--break-game-border); border-radius: 8px; background: var(--break-game-bg);
-    color: var(--break-game-fg); font-size: 11px; font-weight: 700; opacity: 0;
-  }
 
   /* Today's Pomodoro card */
   .pk-sd-p-card {
@@ -147,8 +142,6 @@
   .pk-sd-p-actions { display: flex; justify-content: center; gap: 6px; }
   .pk-sd-p-actions [data-sd="main"] { min-width: 84px; }
   .pk-sd-p-card[data-phase="short_break"] [data-sd="main"] { border-color: var(--green); background: var(--green); color: var(--green-on); }
-  .pk-sd-p-play { display: none; }
-  :scope.has-game .pk-sd-p-play { display: inline-flex; }
 
   /* the column beside it */
   .pk-sd-p-side { position: absolute; left: 318px; right: 18px; top: 60px; display: flex; flex-direction: column; gap: 6px; }
@@ -160,105 +153,7 @@
   .pk-sd-p-tiles b { display: inline-block; font-family: var(--font-display); font-size: 24px; line-height: 1; transform-origin: 0 70%; transition: transform 380ms var(--ease-spring), color 300ms ease; }
   :scope.is-done .pk-sd-p-tiles b { color: var(--accent); }
   :scope.is-bump .pk-sd-p-tiles b { transform: scale(1.25); }
-  .pk-sd-p-banner {
-    display: flex; align-items: center; gap: 12px; padding: 11px 12px;
-    border: 1px solid color-mix(in srgb, var(--kip-c-e09132) 45%, transparent); border-radius: 10px;
-    background: linear-gradient(135deg, color-mix(in srgb, var(--kip-c-e09132) 16%, var(--bg-card)), color-mix(in srgb, var(--green) 14%, var(--bg-card)));
-    opacity: 0; transform-origin: 50% 0;
-  }
-  .pk-sd-p-banner > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-  .pk-sd-p-banner b { font-size: 12.5px; }
-  .pk-sd-p-banner span { color: var(--text-secondary); font-size: 10.5px; line-height: 1.35; }
   .pk-sd-p-sparks { position: absolute; inset: 0; pointer-events: none; }
-
-  /* ------------------------------------------------ the Break Arcade (always its dark cabinet) */
-  .pk-sd-a-back { position: absolute; inset: 0; background: color-mix(in srgb, black 100%, transparent); opacity: 0; }
-  .pk-sd-a-modal {
-    position: absolute; left: 92px; top: 50px; display: flex; flex-direction: column; gap: 10px; width: 536px;
-    height: 352px; padding: 14px; border: 1px solid var(--border-medium); border-radius: 16px;
-    background: var(--bg-surface); box-shadow: var(--shadow-sheet); opacity: 0; visibility: hidden;
-  }
-  .pk-sd-a-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .pk-sd-a-mode { margin-bottom: 2px; color: var(--accent); font: 700 8.5px var(--font-mono); letter-spacing: 0.08em; }
-  .pk-sd-a-name { font-family: var(--font-display); font-size: 19px; font-weight: 700; }
-  .pk-sd-a-topbtns { display: flex; gap: 6px; }
-  .pk-sd-a-panel { position: relative; flex: 1; overflow: hidden; border-radius: 12px; background: var(--kip-c-191311); color: var(--kip-c-dfd6ca); }
-  .pk-sd-a-menu,
-  .pk-sd-a-game { position: absolute; inset: 0; display: flex; padding: 12px; }
-  .pk-sd-a-menu { flex-direction: column; gap: 10px; }
-  .pk-sd-a-game { align-items: center; justify-content: center; gap: 22px; opacity: 0; }
-  .pk-sd-a-hero {
-    position: relative; display: flex; align-items: center; gap: 14px; padding: 13px 16px; overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--kip-c-ffbe55) 28%, transparent); border-radius: 12px;
-    background: linear-gradient(135deg, var(--kip-c-261814), var(--kip-c-191311));
-  }
-  .pk-sd-a-grid {
-    position: absolute;
-    inset: 0;
-    opacity: 0.24;
-    background-image:
-      linear-gradient(to right, color-mix(in srgb, var(--kip-c-ffbe55) 14%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in srgb, var(--kip-c-ffbe55) 14%, transparent) 1px, transparent 1px);
-    background-size: 22px 22px;
-  }
-  .pk-sd-a-hero-copy { position: relative; display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; }
-  .pk-sd-a-kick { color: var(--kip-c-ffbe55); font: 700 8.5px var(--font-mono); letter-spacing: 0.08em; }
-  .pk-sd-a-title { color: var(--kip-c-f6f1ea); font-family: var(--font-display); font-size: 20px; font-weight: 700; }
-  .pk-sd-a-lead { color: var(--kip-c-f6f1ea); font-size: 11px; font-weight: 600; }
-  .pk-sd-a-art { position: relative; display: flex; align-items: center; gap: 6px; color: var(--kip-c-a99e92); font-weight: 700; }
-  .pk-sd-a-art img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 6px color-mix(in srgb, black 45%, transparent)); }
-  .pk-sd-a-art img.is-big { width: 40px; height: 40px; }
-  .pk-sd-a-art i {
-    display: grid; place-items: center; width: 32px; height: 32px;
-    border: 1.5px dashed color-mix(in srgb, var(--kip-c-ffbe55) 65%, transparent); border-radius: 50%;
-    background: color-mix(in srgb, var(--kip-c-ffbe55) 10%, transparent); color: var(--kip-c-ffbe55);
-    font: 700 14px var(--font-mono);
-  }
-  .pk-sd-a-split { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; }
-  .pk-sd-a-box {
-    display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
-    border: 1px solid color-mix(in srgb, var(--kip-c-ffbe55) 16%, transparent); border-radius: 9px;
-    background: var(--kip-c-201a17);
-  }
-  .pk-sd-a-mini { color: var(--kip-c-a99e92); font: 700 8px var(--font-mono); letter-spacing: 0.06em; }
-  .pk-sd-a-diffs { display: flex; gap: 6px; }
-  .pk-sd-a-diffs b {
-    padding: 5px 11px; border: 1px solid color-mix(in srgb, var(--kip-c-ffbe55) 25%, transparent); border-radius: 7px;
-    background: var(--kip-c-191311); color: var(--kip-c-dfd6ca); font-size: 10.5px;
-  }
-  .pk-sd-a-diffs b.is-on { border-color: var(--kip-c-ffbe55); background: color-mix(in srgb, var(--kip-c-e09132) 22%, transparent); color: var(--kip-c-ffbe55); }
-  .pk-sd-a-note { color: var(--kip-c-a99e92); font-size: 10px; }
-  .pk-sd-a-best { color: var(--kip-c-ffbe55); font: 700 24px var(--font-mono); line-height: 1.1; }
-  .pk-sd-a-foot { display: flex; align-items: center; justify-content: space-between; margin-top: auto; color: var(--kip-c-a99e92); font: 500 10px var(--font-mono); }
-
-  /* Coffee Drop: its tank and score */
-  .pk-sd-a-tank {
-    position: relative; flex: none; border: 2px solid color-mix(in srgb, var(--kip-c-ffbe55) 32%, transparent);
-    border-top-color: transparent; border-radius: 4px 4px 14px 14px;
-    background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--kip-c-e09132) 12%, transparent));
-  }
-  .pk-sd-a-piece { position: absolute; left: 0; top: 0; object-fit: contain; filter: drop-shadow(0 2px 4px color-mix(in srgb, black 50%, transparent)); }
-  .pk-sd-a-guide {
-    position: absolute; left: 0; top: 30px; bottom: 0;
-    border-left: 1.5px dashed color-mix(in srgb, var(--kip-c-ffbe55) 45%, transparent); opacity: 0;
-  }
-  .pk-sd-a-sparks { position: absolute; inset: 0; }
-  .pk-sd-a-sparks .is-big { width: 10px; height: 10px; }
-  .pk-sd-a-hud { position: relative; display: flex; flex-direction: column; gap: 10px; width: 130px; }
-  .pk-sd-a-hud > div:not(.pk-sd-a-combo) {
-    display: flex; flex-direction: column; gap: 3px; padding: 8px 11px;
-    border: 1px solid color-mix(in srgb, var(--kip-c-ffbe55) 16%, transparent); border-radius: 9px;
-    background: var(--kip-c-201a17);
-  }
-  .pk-sd-a-hud span { color: var(--kip-c-a99e92); font: 700 8px var(--font-mono); letter-spacing: 0.08em; }
-  .pk-sd-a-hud b { color: var(--kip-c-f6f1ea); font: 700 18px var(--font-mono); }
-  .pk-sd-a-hud img { width: 26px; height: 26px; object-fit: contain; }
-  .pk-sd-a-score { display: inline-block; transform-origin: 0 60%; transition: transform 300ms var(--ease-spring), color 200ms ease; }
-  .pk-sd-a-score.is-bump { color: var(--kip-c-ffbe55); transform: scale(1.3); }
-  .pk-sd-a-combo {
-    position: absolute; left: -6px; top: -30px; padding: 3px 9px; border-radius: 999px; background: var(--kip-c-e09132);
-    color: var(--kip-c-191311); font: 800 10px var(--font-mono); letter-spacing: 0.06em; opacity: 0;
-  }
 
   /* ================================================ today-bento */
   .pk-sd-b-head { display: flex; align-items: flex-end; justify-content: space-between; height: 48px; padding: 8px 16px 0; }
@@ -389,6 +284,5 @@
 @media (prefers-reduced-motion: reduce) {
   .pk-sd .pk-sd-btn,
   .pk-sd .pk-sd-p-pips i,
-  .pk-sd .pk-sd-p-tiles b,
-  .pk-sd .pk-sd-a-score { transition: none; }
+  .pk-sd .pk-sd-p-tiles b { transition: none; }
 }

@@ -1,8 +1,6 @@
 // Docs demos for the "day" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
 //   pomodoro-focus: a time-lapsed focus round on Today's Pomodoro card (widgets/pomodoro.js, 62-pomodoro-widget.css)
-//     and the top bar timer. The break begins, the Break Reward banner appears, and the Break Arcade opens on Coffee
-//     Drop (the arcade menu in arcade/core.js, its banner from arcade/menuHero.js, the real coffee sprites) for one
-//     quick merge.
+//     and the top bar timer. The round finishes with a glow, and the short break starts counting down.
 //   today-bento: the Today board in customize mode (today/bento/*.js, 50-bento.css, 52-bento-dock.css). A card is
 //     dragged to a new spot with its landing outline, the others reflow once it is let go, and a card is added from
 //     the widget shelf.
@@ -79,25 +77,16 @@
   }
 
   // ================================================================ pomodoro-focus
-  const P = {
-    start: 700, lapse0: 900, done: 4600, brk: 4950, banner: 5250, play: 6600, modal: 6800,
-    brew: 8600, game: 8750, drop: 9500, end: 11600,
-  };
+  const P = { start: 700, lapse0: 900, done: 4600, brk: 4950, end: 7600 };
   const FOCUS_SEC = 25 * 60;
   const BREAK_SEC = 5 * 60;
   const BREAK_LAPSE = 100; // the break runs ten times faster than life
-  const G = 0.0016; // the falling bean, px per ms^2 on this stage
-  const TANK = { w: 176, h: 196 };
-  const BEAN = 30;
-  const CARDAMOM = 36;
-  const ESPRESSO = 46;
 
   Show.define('pomodoro-focus', (host, ctx) => {
     const { motion: M } = ctx;
     const mac = ctx.platform === 'darwin';
     host.classList.add('pk-sd', 'pk-sd-pomo');
     host.dataset.os = mac ? 'mac' : 'win';
-    const piece = (file) => `<img class="pk-sd-a-piece" src="${ASSET}/arcade/coffee/${file}.png" alt="" />`;
     host.innerHTML = `
       <div class="pk-sd-world">
         ${windowChrome(mac, `
@@ -111,7 +100,6 @@
               </svg>
               ${icon('timer', 14)}<span class="pk-sd-tpomo-time">25:00</span>
             </span>
-            <span class="pk-sd-tgame">${icon('play', 11)}<span>Game</span></span>
           </div>
           <div class="pk-sd-p-card" data-phase="focus" data-run="idle">
             <div class="pk-sd-p-head"><span class="pk-sd-p-phase">Focus</span><span class="pk-sd-p-pips"><i></i><i></i><i></i><i></i></span></div>
@@ -130,7 +118,7 @@
               <div class="pk-sd-p-label">IT6012 Revision</div>
             </div>
             <div class="pk-sd-p-actions"><span class="pk-sd-btn is-primary" data-sd="main">Start</span><span class="pk-sd-btn">Skip</span><span class="pk-sd-btn is-ghost">Reset</span></div>
-            <div class="pk-sd-p-foot"><span class="pk-sd-p-done">0 done today</span><span class="pk-sd-btn is-primary is-xs pk-sd-p-play">Play Break Game</span><span class="pk-sd-btn is-ghost is-xs">Settings</span></div>
+            <div class="pk-sd-p-foot"><span class="pk-sd-p-done">0 done today</span><span class="pk-sd-btn is-ghost is-xs">Settings</span></div>
           </div>
           <div class="pk-sd-p-side">
             <div class="pk-sd-kicker">FOCUS GOAL</div>
@@ -141,47 +129,6 @@
               <div><span>KIP XP TODAY</span><b class="pk-sd-p-xp">+0</b></div>
             </div>
           </div>`)}
-        <div class="pk-sd-a-back"></div>
-        <div class="pk-sd-a-modal">
-          <div class="pk-sd-a-top">
-            <div><div class="pk-sd-a-mode">POMODORO BREAK REWARD · PHYSICS MERGE</div><div class="pk-sd-a-name">Coffee Drop</div></div>
-            <div class="pk-sd-a-topbtns"><span class="pk-sd-btn is-xs">Full Screen</span><span class="pk-sd-btn is-xs">Back to Dashboard</span></div>
-          </div>
-          <div class="pk-sd-a-panel">
-            <div class="pk-sd-a-menu">
-              <div class="pk-sd-a-hero">
-                <div class="pk-sd-a-grid"></div>
-                <div class="pk-sd-a-hero-copy">
-                  <div class="pk-sd-a-kick">ROASTERY SYNTHESIS LAB · EDITION 01</div>
-                  <div class="pk-sd-a-title">Coffee Drop</div>
-                  <div class="pk-sd-a-lead">Merge up the brew chain, from one bean to the Golden Grad Cap.</div>
-                </div>
-                <div class="pk-sd-a-art"><img src="${ASSET}/arcade/coffee/tier_0_bean.png" alt="" /><span>+</span><img class="is-big" src="${ASSET}/arcade/coffee/tier_2_espresso.png" alt="" /><span>=</span><i>?</i></div>
-              </div>
-              <div class="pk-sd-a-split">
-                <div class="pk-sd-a-box"><div class="pk-sd-a-mini">SELECT DIFFICULTY</div>
-                  <div class="pk-sd-a-diffs"><b>Easy</b><b class="is-on">Normal</b><b>Hard</b></div>
-                  <div class="pk-sd-a-note">Balanced physics and classic tank height.</div></div>
-                <div class="pk-sd-a-box"><div class="pk-sd-a-mini">HIGH SCORE (NORMAL)</div><div class="pk-sd-a-best">1,240</div><div class="pk-sd-a-note">9 plays · Overall Best: 1,580</div></div>
-              </div>
-              <div class="pk-sd-a-foot"><span>Move the mouse to aim, click to drop.</span><span class="pk-sd-btn is-primary" data-sd="brew">Start Brewing</span></div>
-            </div>
-            <div class="pk-sd-a-game">
-              <div class="pk-sd-a-tank" style="width:${TANK.w}px;height:${TANK.h}px">
-                <i class="pk-sd-a-guide"></i>
-                ${piece('tier_1_cardamom')}${piece('tier_0_bean')}${piece('tier_2_espresso')}
-                ${piece('tier_0_bean')}${piece('tier_1_cardamom')}${piece('tier_2_espresso')}
-                <div class="pk-sd-a-sparks">${sparks(8)}${sparks(10, 'is-big')}</div>
-              </div>
-              <div class="pk-sd-a-hud">
-                <div><span>SCORE</span><b class="pk-sd-a-score">0</b></div>
-                <div><span>NEXT</span><img src="${ASSET}/arcade/coffee/tier_1_cardamom.png" alt="" /></div>
-                <div><span>BREAK LEFT</span><b class="pk-sd-a-break">05:00</b></div>
-                <div class="pk-sd-a-combo">COMBO ×2</div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div class="pk-sd-p-sparks">${sparks(10)}</div>
         ${CURSOR}
       </div>`;
@@ -202,22 +149,7 @@
     const tpomo = $('.pk-sd-tpomo');
     const tFill = $('.pk-sd-tpomo-fill');
     const tTime = $('.pk-sd-tpomo-time');
-    const tGame = $('.pk-sd-tgame');
-    const playBtn = host.querySelector('.pk-sd-p-play');
-    const back = $('.pk-sd-a-back');
-    const modal = $('.pk-sd-a-modal');
-    const menu = $('.pk-sd-a-menu');
-    const brewBtn = $('[data-sd="brew"]');
-    const game = $('.pk-sd-a-game');
-    const tank = $('.pk-sd-a-tank');
-    const guide = $('.pk-sd-a-guide');
-    const scoreEl = $('.pk-sd-a-score');
-    const breakEl = $('.pk-sd-a-break');
-    const combo = $('.pk-sd-a-combo');
-    const [cardA, beanA, espA, beanNew, cardNew, espNew] = [...host.querySelectorAll('.pk-sd-a-piece')];
     const dialSparks = [...host.querySelectorAll('.pk-sd-p-sparks .pk-sd-spark')];
-    const mergeSparks = [...host.querySelectorAll('.pk-sd-a-sparks .pk-sd-spark:not(.is-big)')];
-    const comboSparks = [...host.querySelectorAll('.pk-sd-a-sparks .pk-sd-spark.is-big')];
     const cursorEl = $('.pk-sd-cursor');
     const text = textCache();
 
@@ -226,47 +158,17 @@
       if (spots) return spots;
       spots = {
         main: stagePos(mainBtn, world, { x: 160, y: 352 }),
-        play: (() => { const had = host.classList.contains('has-game'); host.classList.add('has-game'); const p = stagePos(playBtn, world, { x: 300, y: 420 }); host.classList.toggle('has-game', had); return p; })(),
-        brew: stagePos(brewBtn, world, { x: 560, y: 380 }),
         dial: stagePos(dial, world, { x: 220, y: 200 }),
-        tank: stagePos(tank, world, { x: 260, y: 290, w: TANK.w, h: TANK.h }),
       };
       return spots;
-    }
-
-    // The game: a bean drops onto a bean, the two merge to cardamom, which rolls into the other cardamom: espresso.
-    const FALL_TOP = 16;
-    const floor = (size) => TANK.h - size / 2;
-    const LAND_Y = TANK.h - BEAN - BEAN / 2;
-    const LAND = P.drop + Math.sqrt((2 * (LAND_Y - FALL_TOP)) / G);
-    const M1 = LAND + 90;
-    const M2 = M1 + 520;
-    const AIM_X = 58;
-    function place(el, x, y, size, s = 1, o = 1) {
-      el.style.width = `${size}px`;
-      el.style.height = `${size}px`;
-      el.style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px) scale(${s.toFixed(3)})`;
-      el.style.opacity = o.toFixed(3);
     }
 
     function cursorAt(t, L) {
       const rest = { x: 470, y: 400 };
       if (t < P.start) return M.mixP({ x: 300, y: 430 }, L.main, M.easeInOut(M.span(t, 100, P.start - 60)));
-      if (t < 5500) {
-        const p = M.mixP(L.main, rest, M.easeInOut(M.span(t, P.start + 250, 1800)));
-        const sway = M.span(t, 1800, 2400);
-        return { x: p.x + 4 * sway * Math.sin(t / 700), y: p.y + 3 * sway * Math.cos(t / 900) };
-      }
-      if (t < P.modal + 700) return M.mixP(rest, L.play, M.easeInOut(M.span(t, 5500, P.play - 60)));
-      if (t < P.game) return M.mixP(L.play, L.brew, M.easeInOut(M.span(t, P.modal + 700, P.brew - 60)));
-      const top = L.tank.y - L.tank.h / 2 - 6;
-      const aimHigh = { x: L.tank.x - L.tank.w / 2 + 130, y: top };
-      const aim = { x: L.tank.x - L.tank.w / 2 + AIM_X, y: top };
-      if (t < P.drop) {
-        const a = M.mixP(L.brew, aimHigh, M.easeInOut(M.span(t, P.game, P.game + 380)));
-        return M.mixP(a, aim, M.easeInOut(M.span(t, P.game + 420, P.drop - 80)));
-      }
-      return M.mixP(aim, { x: aim.x + 150, y: aim.y + 120 }, M.easeInOut(M.span(t, P.drop + 500, P.end - 300)));
+      const p = M.mixP(L.main, rest, M.easeInOut(M.span(t, P.start + 250, 1800)));
+      const sway = M.span(t, 1800, 2400);
+      return { x: p.x + 4 * sway * Math.sin(t / 700), y: p.y + 3 * sway * Math.cos(t / 900) };
     }
 
     function frame(t) {
@@ -308,63 +210,8 @@
       dial.style.setProperty('--glow', glow.toFixed(3));
       sparkle(dialSparks, M, t, P.done, L.dial.x, L.dial.y, 118);
 
-      // The break reward: the card's button and the top bar's Game button.
-      host.classList.toggle('has-game', t >= P.banner);
-      const gs = t < P.banner + 120 ? 0 : Math.min(1.08, M.spring(t - P.banner - 120, { stiffness: 260, damping: 14 }));
-      tGame.style.transform = `scale(${gs.toFixed(3)})`;
-      tGame.style.opacity = M.clamp01(gs * 2).toFixed(3);
-      playBtn.classList.toggle('is-hot', t >= P.play - 380 && t < P.modal);
-
-      // The arcade opens.
-      const m = t < P.modal ? 0 : M.spring(t - P.modal, { stiffness: 190, damping: 15 });
-      back.style.opacity = (0.55 * M.span(t, P.modal - 80, P.modal + 260)).toFixed(3);
-      modal.style.opacity = M.clamp01(m * 1.6).toFixed(3);
-      modal.style.transform = `translateY(${((1 - m) * 26).toFixed(2)}px) scale(${(0.86 + 0.14 * m).toFixed(4)})`;
-      modal.style.visibility = t >= P.modal ? 'visible' : 'hidden';
-      brewBtn.classList.toggle('is-hot', t >= P.brew - 400 && t < P.game);
-      const g = M.span(t, P.game, P.game + 260);
-      menu.style.opacity = (1 - g).toFixed(3);
-      game.style.opacity = g.toFixed(3);
-      game.style.transform = `scale(${(0.97 + 0.03 * g).toFixed(4)})`;
-
-      // Coffee Drop: the next bean follows the pointer along the top until the click.
       const cur = cursorAt(t, L);
-      const tankLeft = L.tank.x - L.tank.w / 2;
-      const heldX = Math.max(BEAN / 2, Math.min(TANK.w - BEAN / 2, cur.x - tankLeft));
-      guide.style.opacity = t >= P.game + 200 && t < P.drop ? '1' : '0';
-      guide.style.transform = `translateX(${heldX.toFixed(1)}px)`;
-      place(espA, 128, floor(ESPRESSO), ESPRESSO);
-      // it falls, lands with a squash, then the two beans pull together and pop
-      const mid1 = { x: AIM_X, y: floor(BEAN) - BEAN / 2 };
-      const pull = M.easeIn(M.span(t, LAND + 20, M1));
-      if (t < P.drop) place(beanNew, heldX, FALL_TOP, BEAN, 1, M.span(t, P.game + 150, P.game + 350));
-      else if (t < LAND) { const d = t - P.drop; place(beanNew, AIM_X, FALL_TOP + 0.5 * G * d * d, BEAN); }
-      else {
-        const sq = t < LAND + 90 ? 1 - 0.12 * Math.sin(Math.PI * ((t - LAND) / 90)) : 1;
-        place(beanNew, AIM_X, M.lerp(LAND_Y, mid1.y, pull), BEAN, sq * (1 - 0.5 * pull), t < M1 ? 1 : 0);
-      }
-      place(beanA, AIM_X, M.lerp(floor(BEAN), mid1.y, pull), BEAN, 1 - 0.5 * pull, t < M1 ? 1 : 0);
-      // the new cardamom springs out, drops to the floor and rolls into the other one
-      const cS = t < M1 ? 0 : Math.min(1.12, M.spring(t - M1, { stiffness: 260, damping: 12 }));
-      const cDrop = M.easeIn(M.span(t, M1 + 80, M1 + 240));
-      const roll = M.easeInOut(M.span(t, M1 + 260, M2 - 40));
-      const pull2 = M.easeIn(M.span(t, M2 - 120, M2));
-      const cX = M.lerp(AIM_X, 50, roll);
-      const meet = (cX + 20) / 2;
-      place(cardNew, M.lerp(cX, meet, pull2), M.lerp(mid1.y, floor(CARDAMOM), cDrop), CARDAMOM, cS * (1 - 0.5 * pull2), t < M2 ? 1 : 0);
-      place(cardA, M.lerp(20, meet, pull2), floor(CARDAMOM), CARDAMOM, 1 - 0.5 * pull2, t < M2 ? 1 : 0);
-      const eS = t < M2 ? 0 : Math.min(1.14, M.spring(t - M2, { stiffness: 240, damping: 11 }));
-      place(espNew, M.lerp(meet, 50, M.easeOut(M.span(t, M2 + 100, M2 + 500))), floor(ESPRESSO), ESPRESSO, eS, t < M2 ? 0 : 1);
-      sparkle(mergeSparks, M, t, M1, AIM_X, mid1.y, 34);
-      sparkle(comboSparks, M, t, M2, meet, floor(ESPRESSO), 54);
-      text.set(scoreEl, String(t < M1 ? 0 : t < M2 ? 12 : 36));
-      scoreEl.classList.toggle('is-bump', (t >= M1 && t < M1 + 400) || (t >= M2 && t < M2 + 400));
-      const cb = t < M2 ? 0 : Math.min(1.1, M.spring(t - M2, { stiffness: 220, damping: 12 }));
-      combo.style.opacity = (M.clamp01(cb) * (1 - M.span(t, M2 + 1200, M2 + 1500))).toFixed(3);
-      combo.style.transform = `scale(${(0.6 + 0.4 * cb).toFixed(3)})`;
-      text.set(breakEl, clock(Math.ceil(breakLeft)));
-
-      drawCursor(cursorEl, M, t, cur, [P.start, P.play, P.brew, P.drop], { end: P.end });
+      drawCursor(cursorEl, M, t, cur, [P.start], { end: P.end });
     }
 
     function reset() {
@@ -372,7 +219,7 @@
       spots = null;
     }
 
-    return { duration: P.end, poster: P.modal + 900, frame, reset };
+    return { duration: P.end, poster: P.brk + 900, frame, reset };
   });
 
   // ================================================================ today-bento

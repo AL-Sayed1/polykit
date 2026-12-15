@@ -111,7 +111,6 @@
     studyDecksExpanded: false,
     studyCombineHadSelection: false,
     studyFullscreen: false,
-    arcadeFullscreen: false,
     selectedBankCardKeys: new Set(),
     studyQueueIndex: 0,
     studyOrder: [],
@@ -147,7 +146,7 @@
     companionTempMood: '',
     companionTempMoodUntil: 0,
     pendingKipLevelUp: null,
-    companionCustom: window.PolyKitCompanion ? window.PolyKitCompanion.loadKipCustomization(99) : { phosphorTheme: 'amber', accessories: {}, windowScene: 'auto', arcadeFlair: 'classic' },
+    companionCustom: window.PolyKitCompanion ? window.PolyKitCompanion.loadKipCustomization(99) : { phosphorTheme: 'amber', accessories: {}, windowScene: 'auto' },
     companionClassTargetTs: null,
     companionExamTargetTs: null,
     companionUi: window.PolyKitCompanion ? window.PolyKitCompanion.loadUiState() : { vibe: 'study', lampOn: true, weather: 'rain', speakerOn: true, pokeFace: null, pokeStreak: 0, dialStep: 0 },
@@ -167,8 +166,6 @@
       endTs: 0,
       label: '',
       justCompletedUntil: 0,
-      breakGameUnlocked: false,
-      assignedBreakGameId: null,
       config: {
         focus_minutes: 25,
         short_break_minutes: 5,
@@ -445,7 +442,6 @@
     applyThemeDom,
     armOutlookFeedAutoSync,
     bindMoodleLinks,
-    closeArcadeSheet,
     closePomodoroSheet,
     closeTaskCreateSheet,
     computeCompanionProgress,
@@ -483,7 +479,6 @@
     openDocPreview,
     openPomodoroSheet,
     openStudyScope,
-    openArcadeMenu,
     openTaskCreateSheet,
     pausePomodoroTimer,
     refreshActiveStudyScope,
@@ -505,7 +500,6 @@
     savePomodoroConfig,
     selectAssignment,
     sendTodoToOutlook,
-    setArcadeFullscreen,
     setStudyFullscreen,
     skipPomodoroPhase,
     startExamSession,
@@ -534,7 +528,6 @@
     TODAY_WIDGETS: { get: () => TODAY_WIDGETS, enumerable: true },
     VIEW_REGISTRY: { get: () => VIEW_REGISTRY, enumerable: true },
     appZoomFactor: { get: () => FEAT.shell.appZoomFactor, set: (v) => { FEAT.shell.appZoomFactor = v; }, enumerable: true },
-    arcadeController: { get: () => FEAT.arcadeGlue.arcadeController, set: (v) => { FEAT.arcadeGlue.arcadeController = v; }, enumerable: true },
     buildMailtoUrl: { get: () => FEAT.todayInstructors.buildMailtoUrl, enumerable: true },
     checkPendingKipCelebration: { get: () => FEAT.todayKipCompanion.checkPendingKipCelebration, enumerable: true },
     closeBbbRecordingsSheet: { get: () => FEAT.todayInstructors.closeBbbRecordingsSheet, enumerable: true },
@@ -1018,22 +1011,6 @@
   }
   function closePomodoroSheet() {
     return FEAT.pomodoro.closePomodoroSheet.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // KIP'S POMODORO BREAK ARCADE & FREE-PLAY MENU
-  // =========================================================================
-  // Extracted to src/renderer/features/arcadeGlue.js (Stage 11). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('arcadeGlue', appCtx);
-  function setArcadeFullscreen() {
-    return FEAT.arcadeGlue.setArcadeFullscreen.apply(this, arguments);
-  }
-  function closeArcadeSheet() {
-    return FEAT.arcadeGlue.closeArcadeSheet.apply(this, arguments);
-  }
-  function openArcadeMenu() {
-    return FEAT.arcadeGlue.openArcadeMenu.apply(this, arguments);
   }
 
   // =========================================================================

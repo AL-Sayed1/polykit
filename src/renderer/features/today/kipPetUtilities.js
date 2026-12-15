@@ -58,9 +58,7 @@
       }
       appApi.switchView('dashboard');
       if (act.kind === 'timetable') return doc.getElementById('dash-university-schedule')?.scrollIntoView({ block: 'center' });
-      const game = doc.getElementById('btn-kip-play-break-game');
-      if (state.pomodoro.breakGameUnlocked && game) game.click();
-      else appApi.openArcadeMenu();
+      return undefined;
     }
 
     function runAction({ id, payload = {} }) {
@@ -99,7 +97,7 @@
       // Only the ends of a timer: what the user starts or pauses themselves needs no commentary.
       const meta = { title: 'Pomodoro', urgent: true };
       const finishedFocus = prev.active && prev.phase === 'focus' && p.phase !== 'focus';
-      if (finishedFocus) return speak('Focus done. Time for a break.', 15000, { kind: 'arcade' }, meta);
+      if (finishedFocus) return speak('Focus done. Time for a break.', 15000, null, meta);
       if (!p.active && !p.paused && prev.active) return speak('Break over. Ready for the next round?', 12000, { kind: 'pomodoro' }, meta);
       return undefined;
     }

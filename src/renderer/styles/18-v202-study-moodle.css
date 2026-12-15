@@ -371,7 +371,7 @@ body.study-fullscreen .study-arena-card {
 .study-zoom-backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--z-arcade);
+  z-index: var(--z-lightbox);
   background: rgba(8, 8, 8, 0.82);
   backdrop-filter: blur(6px);
   display: flex;

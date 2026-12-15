@@ -436,26 +436,24 @@ test('Windows & macOS background close-to-tray config, main process behavior & O
     const safeDef = await harness.invokeIpc('settings:get');
     assert.equal(safeDef.close_to_tray, true);
     assert.equal(safeDef.autostart, true);
-    assert.equal(safeDef.arcade_fullscreen, true);
+    assert.equal('arcade_fullscreen' in safeDef, false, 'the old arcade setting left with the arcade');
 
-    const updated = await harness.invokeIpc('settings:save', { close_to_tray: false, arcade_fullscreen: false });
+    const updated = await harness.invokeIpc('settings:save', { close_to_tray: false });
     assert.equal(updated.close_to_tray, false);
-    assert.equal(updated.arcade_fullscreen, false);
 
     const store = configStore.createConfigStore({ dataDir: tmp });
     assert.equal(store.loadConfig().close_to_tray, false);
-    assert.equal(store.loadConfig().arcade_fullscreen, false);
     const savedBack = store.saveConfig({ close_to_tray: true, arcade_fullscreen: true });
     assert.equal(savedBack.close_to_tray, true);
-    assert.equal(savedBack.arcade_fullscreen, true);
+    assert.equal('arcade_fullscreen' in savedBack, false, 'an old config key is not kept');
 
     // Settings UI contracts: Background keep-alive offered on Windows and macOS, with OS-specific wording
     const html = readSourceGroup('html');
     const appJs = readSourceGroup('renderer');
     assert.equal(html.includes('id="settings-win-bg-row"'), true);
     assert.equal(html.includes('id="set-close-to-tray"'), true);
-    assert.equal(html.includes('id="settings-arcade-fs-row"'), true);
-    assert.equal(html.includes('id="set-arcade-fullscreen"'), true);
+    assert.equal(html.includes('id="settings-arcade-fs-row"'), false);
+    assert.equal(html.includes('id="set-arcade-fullscreen"'), false);
     assert.equal(appJs.includes('syncBackgroundSettingRow'), true);
     assert.equal(appJs.includes("const supported = !plat || plat === 'win32' || plat === 'darwin';"), true);
     assert.equal(appJs.includes('only Quit in its menu bar menu stops it'), true);

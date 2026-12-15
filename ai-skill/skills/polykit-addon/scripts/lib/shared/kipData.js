@@ -43,37 +43,31 @@
     { minLevel: 18, title: 'Campus Icon' },
   ];
 
-  // Level table: something new at every level from 2 to 18; the two mini-games get a level to themselves.
-  //   2 succulent   3 mint        4 LO-FI TAPPER   5 glasses      6 string lights  7 SIGNAL PUZZLE
-  //   8 meteors     9 coral+keys  10 mint frame    11 headphones+plant             12 synth dial
-  //   13 ice+gold mug             14 skyline       15 gold frame+polaroids         16 paper+bloom
-  //   17 cap+brew   18 trophy+starlight
+  // Level table: something new at every level from 2 to 18.
+  //   2 succulent   3 mint        4 desk mat+keys  5 glasses      6 string lights  7 headphones
+  //   8 meteors     9 coral       10 gold mug      11 bigger plant 12 synth dial   13 ice
+  //   14 skyline    15 polaroids  16 paper+bloom   17 cap+brew     18 trophy
   const LEVEL_UNLOCKS = [
     { level: 1, category: 'theme', id: 'amber', name: 'Warm Amber Phosphor', desc: 'Signature Warm-Studio CRT screen glow.' },
     { level: 2, category: 'prop', id: 'succulent_1', name: 'Potted Desk Succulent', desc: 'A tiny terracotta sprout appears beside Kip.' },
     { level: 3, category: 'theme', id: 'mint', name: 'Mint Green Phosphor', desc: 'Unlock Mint Green CRT screen color in Customize.' },
-    { level: 4, category: 'game', id: 'lofi_tapper', name: 'Lo-Fi Beat Tapper', desc: 'New break mini-game: tap along to the lo-fi tape.' },
+    { level: 4, category: 'prop', id: 'desk_mat_accent', name: 'Artisan Desk Mat & Keys', desc: 'Mini low-profile studio keyboard accent on the mat.' },
     { level: 5, category: 'accessory', id: 'glasses', name: 'Round Study Glasses', desc: 'Toggleable brass-rimmed spectacles for Kip.' },
     { level: 6, category: 'prop', id: 'string_lights', name: 'Twinkling String Lights', desc: 'Warm fairy bulbs draped across the evening window.' },
-    { level: 7, category: 'game', id: 'signal_untangle', name: "Untangle Kip's Signal", desc: 'New break mini-game: rewire the circuit before the clock runs out.' },
+    { level: 7, category: 'accessory', id: 'headphones', name: 'Lo-Fi Studio Headphones', desc: 'Toggleable analog headphones resting on Kip.' },
     { level: 8, category: 'scene', id: 'shooting_stars', name: 'Shooting Stars Window', desc: 'Meteors streak silently across Kip night window.' },
     { level: 9, category: 'theme', id: 'coral', name: 'Warm Coral Phosphor', desc: 'Unlock Warm Coral CRT screen color in Customize.' },
-    { level: 9, category: 'prop', id: 'desk_mat_accent', name: 'Artisan Desk Mat & Keys', desc: 'Mini low-profile studio keyboard accent on the mat.' },
-    { level: 10, category: 'arcade', id: 'phosphor_mint', name: 'Arcade Mint Phosphor Flair', desc: 'Cosmetic mint CRT frame & glow in Break Arcade.' },
-    { level: 11, category: 'accessory', id: 'headphones', name: 'Lo-Fi Studio Headphones', desc: 'Toggleable analog headphones resting on Kip.' },
+    { level: 10, category: 'prop', id: 'golden_mug', name: 'Golden Artisan Espresso Mug', desc: 'Upgrades the stoneware cup into brushed gold.' },
     { level: 11, category: 'prop', id: 'succulent_2', name: 'Flourishing Succulent', desc: 'Your desk succulent grows full dual rosettes.' },
     { level: 12, category: 'vibe', id: 'synth', name: 'Midnight Synth Dial Mode', desc: 'Adds Midnight Synth frequency to Kip brass dial.' },
     { level: 13, category: 'theme', id: 'ice', name: 'Ice Blue Phosphor', desc: 'Unlock crisp Ice Blue CRT phosphor in Customize.' },
-    { level: 13, category: 'prop', id: 'golden_mug', name: 'Golden Artisan Espresso Mug', desc: 'Upgrades the stoneware cup into brushed gold.' },
     { level: 14, category: 'scene', id: 'skyline_lights', name: 'City Skyline Window', desc: 'Glowing evening cityscape outside the study room.' },
-    { level: 15, category: 'arcade', id: 'sunset_gold', name: 'Arcade Sunset Gold Flair', desc: 'Cosmetic golden warm-studio bezel in Break Arcade.' },
     { level: 15, category: 'prop', id: 'polaroids', name: 'Campus Desk Polaroids', desc: 'Two warm memory Polaroids pinned beside the window.' },
     { level: 16, category: 'theme', id: 'paper', name: 'Paper White Phosphor', desc: 'Unlock high-clarity Paper White monochrome display.' },
     { level: 16, category: 'prop', id: 'succulent_3', name: 'Blooming Desk Succulent', desc: 'Crown bloom opens on the potted desk plant.' },
     { level: 17, category: 'accessory', id: 'grad_cap', name: 'Mini Graduation Cap', desc: 'Wearable mini grad cap paired with golden tassel.' },
     { level: 17, category: 'vibe', id: 'brew', name: 'Artisan Brew Dial Mode', desc: 'Adds Artisan Brew telemetry preset to the brass dial.' },
     { level: 18, category: 'prop', id: 'shelf_trophy', name: 'Campus Shelf Trophy', desc: 'Golden desk shelf cup honoring dedicated study hours.' },
-    { level: 18, category: 'arcade', id: 'starlight', name: 'Arcade Starlight Flair', desc: 'Cosmetic starlight cabinet shimmer in Break Arcade.' },
   ];
 
   const unlockLevelOf = (id) => LEVEL_UNLOCKS.find((u) => u.id === id)?.level || 1;
@@ -96,13 +90,6 @@
     auto: { id: 'auto', name: 'Manual Weather Click', unlockLevel: 1 },
     shooting_stars: { id: 'shooting_stars', name: 'Shooting Stars Window', unlockLevel: unlockLevelOf('shooting_stars') },
     skyline_lights: { id: 'skyline_lights', name: 'City Skyline Lights', unlockLevel: unlockLevelOf('skyline_lights') },
-  };
-
-  const ARCADE_FLAIRS = {
-    classic: { id: 'classic', name: 'Classic Amber CRT', unlockLevel: 1 },
-    phosphor_mint: { id: 'phosphor_mint', name: 'Mint Phosphor Frame', unlockLevel: unlockLevelOf('phosphor_mint') },
-    sunset_gold: { id: 'sunset_gold', name: 'Sunset Gold Frame', unlockLevel: unlockLevelOf('sunset_gold') },
-    starlight: { id: 'starlight', name: 'Starlight Arcade Trim', unlockLevel: unlockLevelOf('starlight') },
   };
 
   const CELEBRATION_ANIMATIONS = [
@@ -830,24 +817,9 @@
         'Evening campus skyline twinkling softly past the study window.',
       ],
     },
-    flair: {
-      classic: [
-        'Break Arcade cabinet dressed in Classic Amber CRT trim.',
-      ],
-      phosphor_mint: [
-        'Mint Phosphor frame equipped for your next Pomodoro arcade break!',
-      ],
-      sunset_gold: [
-        'Sunset Gold arcade bezel gleaming! Almost makes me want a quick game now.',
-      ],
-      starlight: [
-        'Starlight Arcade Trim active! Prestige sparkle locked onto every mini-game.',
-      ],
-    },
   };
 
-
-  const api = { STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, POKE_FACES, VIBE_LABELS, PROGRESSION_TITLES, PHOSPHOR_THEMES, KIP_ACCESSORIES, WINDOW_SCENES, ARCADE_FLAIRS, LEVEL_UNLOCKS, unlockLevelOf, CELEBRATION_ANIMATIONS, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, CUSTOMIZE_DIALOGUES };
+  const api = { STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, POKE_FACES, VIBE_LABELS, PROGRESSION_TITLES, PHOSPHOR_THEMES, KIP_ACCESSORIES, WINDOW_SCENES, LEVEL_UNLOCKS, unlockLevelOf, CELEBRATION_ANIMATIONS, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, CUSTOMIZE_DIALOGUES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipData = api;
 })(typeof window !== 'undefined' ? window : globalThis);

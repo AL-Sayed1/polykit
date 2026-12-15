@@ -15,10 +15,9 @@
     keywords: ['moodle', 'courses', 'sections', 'files', 'forum', 'participants', 'lecturer', 'star', 'completion', 'preview', 'hub'],
     sections: [
       { id: 'hub', title: 'Your whole Moodle in one place', blocks: [
-        ['p', 'Press {kbd:view.moodle} to open Moodle Hub. Once you are signed in, the bar across the top has six tabs: {ui:Courses}, {ui:Assignments}, {ui:Quizzes}, {ui:Grades}, {ui:Announcements} and {ui:Inbox}. This page covers Courses; the others have pages of their own.'],
+        ['p', 'Click **Moodle Hub** in the sidebar to open it. Once you are signed in, the bar across the top has six tabs: {ui:Courses}, {ui:Assignments}, {ui:Quizzes}, {ui:Grades}, {ui:Announcements} and {ui:Inbox}. This page covers Courses; the others have pages of their own.'],
         ['p', 'Not signed in yet? Moodle Hub shows {ui:Connect Moodle Account}. Enter your Student ID and password once and PolyKit swaps them for an official Moodle Mobile token, so your password is not stored. More in [[setup]].'],
         ['keys', [
-          ['view.moodle', 'Open Moodle Hub'],
           ['key:Alt+1–6', 'Jump to a Moodle Hub tab, in order'],
           ['key:Alt+]', 'Next Moodle Hub tab'],
           ['key:Alt+[', 'Previous Moodle Hub tab'],

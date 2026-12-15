@@ -8,7 +8,7 @@
   const BUBBLE_MAX = 250; // as in 24-kip-pet.css
   const BUBBLE_TOP = 142; // where the card's lower edge sits: just above his head
   const BUBBLE_BELOW = 286; // or, with no room there, its upper edge: just under his body
-  const ACT_LABELS = { tasks: 'Open tasks', pomodoro: 'Start round', course: 'Open course', timetable: 'See timetable', arcade: 'Play a game', study: 'Open Study Hub', today: 'Open Today' };
+  const ACT_LABELS = { tasks: 'Open tasks', pomodoro: 'Start round', course: 'Open course', timetable: 'See timetable', study: 'Open Study Hub', today: 'Open Today' };
 
   const IMAGE_MIMES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
   const MAX_IMAGE_BYTES = 10 * 1024 * 1024;

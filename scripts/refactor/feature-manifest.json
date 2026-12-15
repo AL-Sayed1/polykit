@@ -125,7 +125,6 @@
       "imports": [
         "$",
         "APP_TIMERS",
-        "arcadeController",
         "polykit",
         "renderDeskCompanionCard",
         "state",
@@ -148,35 +147,6 @@
         "values": []
       }
     },
-    "arcadeGlue": {
-      "file": "src/renderer/features/arcadeGlue.js",
-      "stage": "11",
-      "sections": [
-        "KIP'S POMODORO BREAK ARCADE & FREE PLAY MENU"
-      ],
-      "imports": [
-        "$",
-        "closePomodoroSheet",
-        "computeCompanionProgress",
-        "polykit",
-        "renderDeskCompanionCard",
-        "state",
-        "toast"
-      ],
-      "exports": {
-        "functions": [
-          "setArcadeFullscreen",
-          "closeArcadeSheet",
-          "openArcadeMenu"
-        ],
-        "values": [
-          {
-            "name": "arcadeController",
-            "writable": true
-          }
-        ]
-      }
-    },
     "spotlight": {
       "file": "src/renderer/features/spotlight.js",
       "stage": "11",
@@ -188,7 +158,6 @@
         "VIEW_REGISTRY",
         "appZoomFactor",
         "applyAppZoom",
-        "closeArcadeSheet",
         "closeBbbRecordingsSheet",
         "closeDocPreview",
         "closeExamConfirmModal",
@@ -212,7 +181,6 @@
         "loadCourseMaterials",
         "openDocPreview",
         "openPomodoroSheet",
-        "openArcadeMenu",
         "openTaskCreateSheet",
         "pausePomodoroTimer",
         "polykit",
@@ -266,7 +234,6 @@
         "pushTopbarSummary",
         "refreshCourseDatalist",
         "renderDashboard",
-        "setArcadeFullscreen",
         "state",
         "syncAllPortals",
         "syncBackgroundSettingRow",
@@ -299,7 +266,6 @@
         "loadStudyHub",
         "openPomodoroSheet",
         "polykit",
-        "setArcadeFullscreen",
         "setStudyFullscreen",
         "state",
         "switchMoodleTab",

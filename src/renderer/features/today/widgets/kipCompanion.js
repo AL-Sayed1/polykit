@@ -124,9 +124,10 @@
     const assigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
     const submittedAssigns = assigns.filter((a) => (a.submission_status?.status || '') === 'submitted').length;
     const pomoSessions = Number(state.pomodoro?.completedToday || 0);
-    const arcadeXp = Number(window.PolyKitArcade?.loadArcadeStats?.()?.totalXpEarned || 0);
+    // XP won in the arcade that shipped inside PolyKit before 3.0.5 stays banked, so no level is lost.
+    const bankedGameXp = Number(window.PolyKitCompanionStorage?.get?.('arcadeStats')?.totalXpEarned || 0);
 
-    const totalXp = totalReviews * 10 + completedTodos * 25 + submittedAssigns * 35 + streakDays * 15 + pomoSessions * 25 + arcadeXp;
+    const totalXp = totalReviews * 10 + completedTodos * 25 + submittedAssigns * 35 + streakDays * 15 + pomoSessions * 25 + bankedGameXp;
     let level = 1;
     while (totalXp >= 40 * (level + 1) * level && level < 50) {
       level += 1;
@@ -472,7 +473,7 @@
       requestAnimationFrame(() => checkPendingKipCelebration());
     }
 
-    const custom = Comp?.loadKipCustomization ? Comp.loadKipCustomization(prog.level) : { phosphorTheme: 'amber', accessories: {}, windowScene: 'auto', arcadeFlair: 'classic' };
+    const custom = Comp?.loadKipCustomization ? Comp.loadKipCustomization(prog.level) : { phosphorTheme: 'amber', accessories: {}, windowScene: 'auto' };
     state.companionCustom = custom;
     card.classList.toggle('is-lamp-off', state.companionUi?.lampOn === false);
 
@@ -560,11 +561,6 @@
         void bubble.offsetWidth;
         bubble.classList.add('is-new');
       }
-    }
-    const kipArcadeBtn = $('btn-kip-play-break-game');
-    if (kipArcadeBtn) {
-      const unlocked = Boolean(state.pomodoro?.breakGameUnlocked && state.pomodoro?.assignedBreakGameId);
-      kipArcadeBtn.classList.toggle('hidden', !unlocked);
     }
     if ($('dash-companion-level-pill')) {
       $('dash-companion-level-pill').textContent = `Lv. ${prog.level} · ${prog.rankTitle}`;

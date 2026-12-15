@@ -475,14 +475,15 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
   assert.equal(pagesJs.includes("id: 'keyboard-shortcuts'"), true);
   assert.equal(css.includes('.pk-doc-sc-group'), true);
 
-  // 2. Sidebar hover tooltips reflect workspace & footer shortcuts with OS templates
+  // 2. Sidebar hover tooltips: workspace pages carry their title, and sidebarPages.js adds the Mod+N of the place
+  //    each page is in (pages can be moved). Settings and Help keep fixed keys with OS templates.
   for (const tip of [
-    'data-title-tpl="Today ({KBD:Mod+1})"',
-    'data-title-tpl="Tasks ({KBD:Mod+2})"',
-    'data-title-tpl="Calendar ({KBD:Mod+3})"',
-    'data-title-tpl="Moodle Hub ({KBD:Mod+4})"',
-    'data-title-tpl="Study Hub &amp; Question Banks ({KBD:Mod+5})"',
-    'data-title-tpl="AI Integration &amp; MCP ({KBD:Mod+6})"',
+    'data-nav-title="Today"',
+    'data-nav-title="Tasks"',
+    'data-nav-title="Calendar"',
+    'data-nav-title="Moodle Hub"',
+    'data-nav-title="Study Hub &amp; Question Banks"',
+    'data-nav-title="AI Integration &amp; MCP"',
     'data-title-tpl="Settings ({KBD:Mod+,})"',
     'data-title-tpl="Help &amp; Guide ({KBD:Mod+/})"',
   ]) {
@@ -504,11 +505,11 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
     assert.equal(pagesJs.includes(`['${token}', `), true, `Missing key row ${token} on the Keyboard shortcuts page`);
   }
   const Docs = require('../../src/shared/helpDocs.js');
-  const { WORKSPACE_TAB_ORDER } = require('../../src/shared/views.js');
+  const { PAGE_KEY_COUNT } = require('../../src/shared/shortcuts.js');
   require('../../src/renderer/features/help/pages/power.js');
   const kbdPage = Docs.get('keyboard-shortcuts');
   const keyRows = kbdPage.sections.flatMap((s) => s.blocks.filter((b) => b[0] === 'keys').flatMap((b) => b[1]));
-  const expectedTabRange = `key:Mod+1–${WORKSPACE_TAB_ORDER.length}`;
+  const expectedTabRange = `key:Mod+1–${PAGE_KEY_COUNT}`;
   assert.equal(keyRows.some((row) => row[0] === expectedTabRange), true, `Missing key row ${expectedTabRange} on the Keyboard shortcuts page`);
   // Every key the old shortcut showcase listed is still on that page, through the registry it now reads.
   const Sc = require('../../src/shared/shortcuts.js');
@@ -545,7 +546,8 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
     [...require('../../src/shared/views.js').WORKSPACE_TAB_ORDER],
     ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide']
   );
-  assert.equal(appJs.includes('const WORKSPACE_TAB_ORDER = VIEW_REGISTRY.workspaceTabOrder();'), true);
+  // Previous/next page and Mod+1–9 follow the sidebar as arranged, falling back to the registry order.
+  assert.equal(appJs.includes('const pageOrder = () => pkRoot.PolyKitSidebarPages?.get()?.visible() || VIEW_REGISTRY.workspaceTabOrder();'), true);
   // Moodle Hub tabs: the built-in six, then any an addon adds (Alt+number follows the tabs on screen).
   assert.equal(appJs.includes("const moodleTabOrder = () => appCtx.features.moodleLayout?.moodleTabIds?.() || ['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox'];"), true);
   assert.equal(appJs.includes('const MOODLE_TAB_ORDER = moodleTabOrder();'), true);

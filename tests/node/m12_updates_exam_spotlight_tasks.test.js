@@ -453,7 +453,7 @@ test('Renderer DOM & Help contracts: Tasks modal, Spotlight Filter popover, Exam
   // Help (PolyKit Docs) covers Pomodoro & Spotlight commands. The docs are drawn from features/help/pages/*.js, so the
   // Spotlight launchers are ['launch', ...] blocks that help.js renders as [data-launch-sp] buttons.
   assert.equal(appJs.includes("id: 'pomodoro'"), true);
-  assert.equal(appJs.includes("title: 'Pomodoro and the Break Arcade'"), true);
+  assert.equal(appJs.includes("title: 'Pomodoro',"), true);
   assert.equal(appJs.includes('data-launch-sp="${esc(q)}"'), true);
   assert.equal(appJs.includes("openSpotlight(launcher.dataset.launchSp)"), true);
   for (const q of ['+pomo ', '+task ', '+note ']) {

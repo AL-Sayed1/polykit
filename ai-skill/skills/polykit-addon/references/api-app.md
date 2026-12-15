@@ -140,7 +140,7 @@ Listens for api.emit(name, payload) from your main module. Returns a function th
 add(def: ViewDef): HTMLElement;
 ```
 
-Adds a page with a button under Addons in the sidebar. Returns its <section> element.
+Adds a page with a button in the sidebar, after PolyKit's own pages. People can move or remove it in Today's Customize mode. Returns its <section> element.
 
 Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.
 

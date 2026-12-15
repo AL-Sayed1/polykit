@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const data = root.PolyKitKipData || require('./data.js');
-  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES, ARCADE_FLAIRS } = data;
+  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES } = data;
   const storage = root.PolyKitCompanionStorage || require('../core/companionStorage.js');
 
   function getProgressionTitle(level = 1) {
@@ -57,7 +57,6 @@
         grad_cap: false,
       },
       windowScene: 'auto',
-      arcadeFlair: 'classic',
     };
     try {
           const parsed = storage.get('custom');
@@ -75,9 +74,6 @@
             if (parsed.windowScene && WINDOW_SCENES[parsed.windowScene] && WINDOW_SCENES[parsed.windowScene].unlockLevel <= lv) {
               defaults.windowScene = parsed.windowScene;
             }
-            if (parsed.arcadeFlair && ARCADE_FLAIRS[parsed.arcadeFlair] && ARCADE_FLAIRS[parsed.arcadeFlair].unlockLevel <= lv) {
-              defaults.arcadeFlair = parsed.arcadeFlair;
-            }
           }
     } catch {}
     return defaults;
@@ -92,7 +88,6 @@
         ...(patch.accessories && typeof patch.accessories === 'object' ? patch.accessories : {}),
       },
       windowScene: patch.windowScene !== undefined ? patch.windowScene : current.windowScene,
-      arcadeFlair: patch.arcadeFlair !== undefined ? patch.arcadeFlair : current.arcadeFlair,
     };
     storage.set('custom', merged);
     return loadKipCustomization(level);

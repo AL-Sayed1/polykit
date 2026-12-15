@@ -696,7 +696,7 @@ function appWindow(h, opts) {
   };
   h.app = app;
   const slot = (idName) => { const d = doc.createElement('div'); d.id = idName; doc.body.appendChild(d); return d; };
-  for (const s of ['addon-views-slot', 'addon-nav-slot', 'addon-overlays-slot', 'addon-links-slot', 'pk-bento-parking', 'account-portal-chips']) slot(s);
+  for (const s of ['addon-views-slot', 'sidebar-pages', 'addon-overlays-slot', 'addon-links-slot', 'pk-bento-parking', 'account-portal-chips']) slot(s);
   for (const sec of BUILTINS.settingsSections) slot(`set-sec-${sec}`);
   const fromHtml = (html) => { const f = doc.createDocumentFragment(); f.innerHTML = String(html ?? ''); return f; };
   const ownIds = (raw, kind) => {

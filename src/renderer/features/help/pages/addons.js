@@ -72,6 +72,30 @@
           ]
         },
         {
+          "id": "official",
+          "title": "Official addons",
+          "blocks": [
+            [
+              "p",
+              "These are made by PolyKit's author. Each has its own repository and releases. Download the file, then install it as shown below."
+            ],
+            [
+              "cards",
+              [
+                [
+                  "play",
+                  "Kip's Break Arcade",
+                  "Five short CRT games for your breaks, from Coffee Drop to Untangle Kip's Signal. Your best scores stay on your computer."
+                ]
+              ]
+            ],
+            [
+              "p",
+              "[Download Kip's Break Arcade (.pkaddon)](https://github.com/AL-Sayed1/polykit-kip-arcade/releases/latest/download/kip-arcade.pkaddon). Its source and release notes are on [its GitHub page](https://github.com/AL-Sayed1/polykit-kip-arcade)."
+            ]
+          ]
+        },
+        {
           "id": "install",
           "title": "Install an addon",
           "blocks": [
@@ -335,7 +359,7 @@
             ],
             [
               "p",
-              "Check and pack it with `pkaddon`, then install the file from Settings → **Addons** and restart PolyKit. **Hello** appears under **Addons** in the sidebar."
+              "Check and pack it with `pkaddon`, then install the file from Settings → **Addons** and restart PolyKit. **Hello** appears in the sidebar, after PolyKit's own pages."
             ],
             [
               "code",
@@ -976,7 +1000,7 @@
           "blocks": [
             [
               "p",
-              "`api.views.add(def)` adds a workspace under **Addons** in the sidebar and returns its `<section>` element. Addon pages are reached by clicking or from Spotlight; they have no number key."
+              "`api.views.add(def)` adds a page to the sidebar, after PolyKit's own, and returns its `<section>` element. People can move or remove it in Today's Customize mode like any other page. {kbd:nav.page1} to {kbd:nav.page9} follow the sidebar's order, so your page gets a number key while it is among the first nine."
             ],
             [
               "table",

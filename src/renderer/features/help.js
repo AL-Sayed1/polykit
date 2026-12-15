@@ -767,18 +767,22 @@
       }
     },
   });
-  // Buttons elsewhere in the app can open a docs page: <button data-jump="help" data-help-page="addon-guide">.
-  // Runs in the capture phase, before the shell switches to Help, so the view opens on that page.
+  // Buttons elsewhere in the app can open a docs page: <button data-jump="help" data-help-page="addon-guide">,
+  // and a section of it with data-help-section="official". Runs in the capture phase, before the shell
+  // switches to Help, so the view opens on that page.
   document.addEventListener('click', (e) => {
     const btn = e.target?.closest?.('[data-help-page]');
     const id = btn?.dataset.helpPage;
     if (!id || !Docs.get(id)) return;
     current = id;
     prefs?.set(PREF_PAGE, current);
+    const section = btn.dataset.helpSection || null;
     if (btn.dataset.jump !== 'help') {
       open(id);
       switchView('help');
     }
+    // Scroll once Help is on screen (the shell shows it after this handler).
+    if (section) setTimeout(() => open(id, { section }), 0);
   }, true);
   open(current);
   inviteWhenReady();

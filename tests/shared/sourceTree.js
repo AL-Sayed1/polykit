@@ -41,8 +41,6 @@ function readSourceGroup(group) {
       return htmlRefs(/<script[^>]+src="([^"]+\.js)"/g).filter((f) => fs.existsSync(f)).map(read).join('\n');
     case 'styles':
       return htmlRefs(/<link[^>]+rel="stylesheet"[^>]+href="([^"]+\.css)"/g).filter((f) => fs.existsSync(f)).map(read).join('\n');
-    case 'arcade':
-      return [path.join(RENDERER_DIR, 'kipArcade.js'), ...walkJs(path.join(RENDERER_DIR, 'arcade'))].map(read).join('\n');
     default:
       throw new Error(`Unknown source group: ${group}`);
   }

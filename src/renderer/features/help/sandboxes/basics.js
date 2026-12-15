@@ -719,7 +719,7 @@
       if (timeEl.textContent !== t) timeEl.textContent = t;
       fillEl.style.strokeDashoffset = String(Math.max(0, Math.min(100, (left / total()) * 100)));
       label.textContent = s.run === 'running' ? (s.phase === 'focus' ? 'IT6012 Revision' : 'Round done. Nice focus!') : s.run === 'paused' ? (s.why || 'Paused') : s.phase === 'focus' && s.done ? 'Ready for round 2' : 'Ready when you are';
-      note.textContent = s.phase === 'short_break' ? 'A real round unlocks an arcade game' : 'A 10-second round, just to try';
+      note.textContent = s.phase === 'short_break' ? 'A real round earns Kip 25 XP' : 'A 10-second round, just to try';
       main.textContent = s.run === 'running' ? 'Pause' : s.run === 'paused' ? 'Resume' : s.phase === 'focus' ? 'Start Focus' : 'Start Break';
       resetBtn.disabled = s.run === 'idle' && s.left === total() && !s.done && s.phase === 'focus';
       $('.pk-pomo-done').textContent = `${s.done} done`;

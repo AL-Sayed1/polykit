@@ -15,7 +15,7 @@
     keywords: ['overview', 'study', 'streak', 'radar', 'mastery', 'dashboard', 'goal', 'badge'],
     sections: [
       { id: 'home', title: 'One place to study', blocks: [
-        ['p', 'Press {kbd:view.study} or choose **Study Hub** in the sidebar. Three tabs sit at the top: {ui:Overview}, {ui:Notebooks} and {ui:Decks}.'],
+        ['p', 'Choose **Study Hub** in the sidebar. Three tabs sit at the top: {ui:Overview}, {ui:Notebooks} and {ui:Decks}.'],
         ['cards', [
           ['repeat', 'Today\'s review', 'A ring that fills as you work through today\'s cards, with your streak beside it.'],
           ['calendar', 'Exam and quiz radar', 'Your exams, quizzes and assignments ahead, each with the deck that helps you prepare.'],
@@ -55,7 +55,6 @@
       ] },
       { id: 'keys', title: 'Shortcuts', blocks: [
         ['keys', [
-          ['view.study', 'Open the Study Hub'],
           ['study.dailyReview', 'Start today\'s review from anywhere'],
           ['notebook.quickCapture', 'Add a line to today\'s journal'],
           ['study.pomodoro', 'Show or hide the focus timer'],
