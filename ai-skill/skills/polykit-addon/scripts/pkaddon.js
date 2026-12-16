@@ -297,7 +297,7 @@ function cmdPack(args) {
   try { r = packDir(dir, args.out && args.out !== true ? args.out : null); } catch (err) { return fail(err.message, `fix it, then run ${SELF} pack`); }
   if (r.error) return fail(r.error, `fix the errors, then run ${SELF} pack`);
   say(`Packed ${r.manifest.name} ${r.manifest.version}: ${r.target} (${(r.bytes / 1024).toFixed(1)} KB): addon.json + ${r.files.length} file(s): ${r.files.slice(0, 12).join(', ')}${r.files.length > 12 ? ', …' : ''}.`);
-  say('Left out: dot-folders, dist/, test/, tests/, node_modules/ (except installed "dependencies"), jsconfig.json, package-lock.json.');
+  say('Left out: dot-folders, dist/, test/, tests/, node_modules/ (except installed "dependencies"), addons.json, listing.json, jsconfig.json, package-lock.json.');
   next(`install it in PolyKit with ${SELF} install "${r.target}", or share the .pkaddon file (people install it in Settings > Addons)`);
 }
 

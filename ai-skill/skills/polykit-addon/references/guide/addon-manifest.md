@@ -76,7 +76,7 @@ node pkaddon.js pack <addon-folder> [--out file.pkaddon]
 node pkaddon.js pack ./polykit-myuni --out ./dist/polykit-myuni-1.2.0.pkaddon
 ```
 
-`pack` runs `pkaddon check` first and refuses while it finds errors. Without `--out`, the file is `dist/<id>-<version>.pkaddon` in the addon folder. It leaves out dot-folders, `dist/`, `test/`, `tests/` and `node_modules/` (except installed `dependencies`). You can also call the packer from your own build script:
+`pack` runs `pkaddon check` first and refuses while it finds errors. Without `--out`, the file is `dist/<id>-<version>.pkaddon` in the addon folder. It leaves out dot-folders, `dist/`, `test/`, `tests/`, `node_modules/` (except installed `dependencies`), and `addons.json` and `listing.json`, which only describe the addon to a catalog. You can also call the packer from your own build script:
 
 `build.js`:
 

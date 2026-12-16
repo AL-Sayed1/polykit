@@ -89,4 +89,33 @@ Courses with no meetings show as unscheduled. The timetable keeps only these fie
 
 A `.pkaddon` file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (Settings → **Addons** → **Remove**).
 
+**Releasing from GitHub.** PolyKit's public Action can do the releases for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as `.github/workflows/addons.yml`:
+
+`.github/workflows/addons.yml`:
+
+```js
+name: Addons
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: addons-${{ github.ref }}
+jobs:
+  addons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: AL-Sayed1/polykit/.github/actions/addon-list@main
+```
+
+A pull request checks, tests and packs every addon, and fails one that changed without a new `version` (editing a top-level `.md` file needs none). A push to `main` releases each new version as `<id>-v<version>` with the file `<id>.pkaddon`, and writes `addons.json`: the file's address, SHA-256, size, version and the PolyKit it needs, with the logo and what the addon can reach. Do not edit `addons.json` by hand.
+
+An optional `listing.json` beside `addon.json` sets how the addon is listed: `{ "category": "Question types", "summary": "One line about it." }`. Release notes are read from `.github/release-notes/<id>-v<version>.md` or `v<version>.md`. If your addons need a build step, give the Action `with: build:` and your command.
+
+> **Note:** **Browse Addons** in PolyKit lists official addons only, and you cannot yet add your own list to it. People install your addon from its released `.pkaddon` file.
+
 > **Note:** If your addon talks to a campus system, check your campus's IT rules first. Some do not allow automated access, even read-only.

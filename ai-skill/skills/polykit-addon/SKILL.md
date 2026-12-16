@@ -56,6 +56,16 @@ Every command ends with a `Next step:` line. Exit code 1 means there is somethin
 6. If PolyKit is on this computer: `pkaddon dev` and look at it (layout, colours, light and dark theme), because the harness has no layout or CSS.
 7. `pkaddon pack`. Give the person the `.pkaddon` path and tell them to install it in Settings > Addons, or run `pkaddon install` if they asked you to.
 
+## Releasing from GitHub
+
+Only when the person wants their addon released or kept up to date from a GitHub repository. PolyKit's public Action does it: add `.github/workflows/addons.yml` as shown in references/guide/addon-mcp.md#share (the addon at the repository's top, or several in folders directly inside it).
+
+- Raise `version` in `addon.json` with every change. Pull requests fail without it; a push to `main` releases `<id>-v<version>` and writes `addons.json`.
+- Never write or edit `addons.json`, and do not make those releases by hand.
+- Optional `listing.json` beside `addon.json`: `{ "category": "Question types" | "Games" | "Themes" | "Miscellaneous", "summary": "…" }`.
+- PolyKit's Browse Addons lists official addons only; nobody can add another list yet. Tell people to install the released `.pkaddon` file, and do not promise a catalog listing.
+- Pushing publishes releases, so ask the person before you push.
+
 ## Where things go
 
 An addon has up to four kinds of code, in different processes. They share nothing but messages and files.
