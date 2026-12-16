@@ -1,10 +1,8 @@
 'use strict';
 
-const path = require('path');
 const { z } = require('zod');
-const { readCustomToolchainIds } = require('../../services/codeRunner/settingsStore');
 const { DESTRUCTIVE_WRITE_ANNOTATIONS } = require('../annotations');
-const { VALID_TYPES, CORE_MOODLE_TYPE_COUNT } = require('../../shared/questionTypes');
+const { VALID_TYPES, } = require('../../shared/questionTypes');
 const { registerTool, describeActions } = require('../lib/actionTool');
 const {
   buildCardInputSchema,
@@ -12,7 +10,6 @@ const {
   parseStrictSingleCardOrThrow,
   buildCardTypeReferenceText,
   formatAddonTypeOneLiner,
-  setCustomLanguageIdsProvider,
 } = require('../schemas/studyCards');
 
 const TOOL_NAMES = Object.freeze(['polykit_study_decks']);
@@ -32,7 +29,7 @@ const ACTIONS = {
 const HOW_TO_GET_ID = 'Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon.';
 
 const DESCRIPTION = [
-  `Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all ${VALID_TYPES.size} question types (${CORE_MOODLE_TYPE_COUNT} Moodle core types + CodeRunner programming questions).`,
+  `Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all ${VALID_TYPES.size} question types (Moodle core types).`,
   `\`create\` needs no id and returns \`deck.id\` for follow-up calls. Every other action needs the \`deck_id\` of that deck (one the user copied, or one \`create\` returned); there is no way to list or search decks. ${HOW_TO_GET_ID}`,
   'Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. "IT6011"; create defaults to "GENERAL"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100).',
   `Actions (anything else is rejected with the expected parameters): ${describeActions(ACTIONS)}.`,
@@ -40,7 +37,6 @@ const DESCRIPTION = [
   'STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped.',
   'Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): ' + buildCardTypeReferenceText(),
   '`cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.',
-  '`coderunner` uses `language` (python3, nodejs, java, c, cpp, csharp, go, rust, … or a custom toolchain id) + `test_cases[]` ({ code?, stdin?, expected, hidden?, mark?, use_as_example? }). Creating a card never runs code. Call polykit_schema_guide with topic "study_cards" for examples.',
 ].join(' ');
 
 /** A stored card without its scheduling history. */
@@ -58,9 +54,6 @@ function register(server, ctx) {
   const toolDescription = addonTypes.length
     ? `${DESCRIPTION} Installed addon question types (pass their declared fields inside \`data\`): ${addonTypes.map(formatAddonTypeOneLiner).join('. ')}. Call polykit_schema_guide with topic "study_cards" for full field descriptions and examples.`
     : DESCRIPTION;
-  // Read-only: custom CodeRunner toolchain ids (Settings → Code Runner) are valid `language` values. MCP never
-  // writes these settings and never runs code.
-  setCustomLanguageIdsProvider(() => readCustomToolchainIds(deps.dataDir || path.dirname(stores.studyDeckStore().filePath)));
 
   // Desktop-only hook (R3): lets the embedded server tell the renderer that an MCP write changed the shared deck store.
   const notifyStudyChanged = (payload) => {

@@ -85,7 +85,7 @@ const row = api.settings.addRow({
 row.querySelector('#myuni-rooms').addEventListener('change', (e) => api.invoke('settings:rooms', e.target.checked));
 ```
 
-Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card (`position: 'start'` puts it first), and `api.settings.onShow(fn)` runs whenever Settings opens.
+Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card (`position: 'start'` puts it first), `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens.
 
 A theme becomes a card in Settings → **Appearance**. It reaches every PolyKit window, the desktop Kip included. When your addon is removed, people who used it go back to PolyKit's own theme.
 
@@ -199,6 +199,10 @@ const type = api.study.registerQuestionType({
 ```
 
 In Exam Mode, save the answer in `q.examAnswers` (a Map) and PolyKit passes it to `isAnswered` and `grade`. `grade` returns `correct`, `wrong` or `ungraded` right away; if it throws, the card is left ungraded instead of breaking the exam. Without `isAnswered` and `grade`, PolyKit treats your type like a flashcard. In practice PolyKit never calls `grade`: check the answer yourself and call `q.helpers.revealPracticeCard` so the person can rate the card.
+
+A printed deck or note (**Export > PDF document**) shows your type through `print(card)`, which returns `{ blocks, answer }`: the question, then its entry in the answer key. Blocks are `text`, `note`, `lines` (`count`), `options` (`items` of `mark` and `text`), `rows`, `bank` (`title`, `items`), `code` (`title`, `text`), `drawing` (an `svg` string, shown as a picture on white paper, so put its `<style>` inside it) and `picture` (a `data:image` `src`, with `zones` in percent; a zone with `w` and `h` covers that part). Without `print`, the card prints as a flashcard. One card may draw up to 6 MB, so keep drawings small.
+
+A card may carry `weight`, its marks in Exam Mode (1 unless set). PolyKit scores the exam by marks and fills it in from Moodle quizzes, so a type and its parser need to do nothing.
 
 To bring your type in from Moodle quizzes, add a parser in your main module. It runs before PolyKit's own handling of that Moodle type, and returning `null` hands the question back to PolyKit.
 

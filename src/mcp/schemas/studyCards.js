@@ -3,28 +3,11 @@
 // Study card schema, typo map and per-type semantic validator for polykit_study_decks.
 // Moved verbatim from tools/study.js (Stage K1); CARD_TYPE_REFERENCE below is the single source for docs + errors.
 const { z } = require('zod');
-const { LANGUAGE_IDS, normalizeLanguageId } = require('../../shared/codeLanguages');
 const { validateAddonCardData } = require('../../services/addonPackage');
-
-// Custom-toolchain language ids configured in PolyKit Settings (read-only from MCP). tools/study.js installs a
-// provider that reads config.json; validation stays synchronous and never writes config.
-let customLanguageIdsProvider = () => [];
-function setCustomLanguageIdsProvider(fn) {
-  customLanguageIdsProvider = typeof fn === 'function' ? fn : () => [];
-}
-function knownLanguageIds() {
-  let custom = [];
-  try {
-    custom = (customLanguageIdsProvider() || []).map((x) => String(x || '').toLowerCase()).filter(Boolean);
-  } catch {
-    custom = [];
-  }
-  return [...new Set([...LANGUAGE_IDS, ...custom])];
-}
 
 // One entry per question type: fields that must be present (`any_of` groups: one of the listed alternatives) and
 // optional extras. Used for tool descriptions, validation error payloads and contract tests (K1).
-const COMMON_OPTIONAL_FIELDS = ['prompt_html', 'prompt_image', 'prompt_image_alt', 'explanation'];
+const COMMON_OPTIONAL_FIELDS = ['prompt_html', 'prompt_image', 'prompt_image_alt', 'explanation', 'weight'];
 const CARD_TYPE_REFERENCE = Object.freeze({
   flashcard: { required: ['prompt', 'answer_text'], optional: [] },
   mcq: { required: ['prompt', 'options', 'correct_indices'], optional: ['multi_select'] },
@@ -40,10 +23,6 @@ const CARD_TYPE_REFERENCE = Object.freeze({
   ddimageortext: { required: ['prompt', 'background_image', 'drag_items', 'dropzones'], optional: [] },
   ddmarker: { required: ['prompt', 'background_image', 'markers', 'dropzones'], optional: [] },
   essay: { required: ['prompt'], optional: ['answer_text'] },
-  coderunner: {
-    required: ['prompt', 'language', 'test_cases'],
-    optional: ['answer_preload', 'sample_answer', 'code_template', 'time_limit_sec', 'memory_limit_mb', 'compare_mode'],
-  },
 });
 const CARD_TYPES = Object.freeze(Object.keys(CARD_TYPE_REFERENCE));
 
@@ -121,21 +100,6 @@ const CARD_FIELD_TYPO_HINTS = {
   dropZones: 'dropzones',
   correctItemId: 'correct_item_id',
   markerId: 'marker_id',
-  testCases: 'test_cases',
-  tests: 'test_cases',
-  answerPreload: 'answer_preload',
-  starter_code: 'answer_preload',
-  starterCode: 'answer_preload',
-  sampleAnswer: 'sample_answer',
-  solution: 'sample_answer',
-  codeTemplate: 'code_template',
-  timeLimitSec: 'time_limit_sec',
-  memoryLimitMb: 'memory_limit_mb',
-  compareMode: 'compare_mode',
-  lang: 'language',
-  testcode: 'code (inside test_cases[i])',
-  useAsExample: 'use_as_example (inside test_cases[i])',
-  expected_output: 'expected (inside test_cases[i])',
 };
 
 function validateCardSemantics(card, ctx, addonTypes = []) {
@@ -303,27 +267,6 @@ function validateCardSemantics(card, ctx, addonTypes = []) {
     if (!Array.isArray(card.dropzones) || !card.dropzones.length) {
       addIssue(['dropzones'], '"ddmarker" requires non-empty `dropzones`.');
     }
-  } else if (type === 'coderunner') {
-    const known = knownLanguageIds();
-    const lang = normalizeLanguageId(card.language);
-    if (!String(card.language || '').trim() || !known.includes(lang)) {
-      addIssue(
-        ['language'],
-        `"coderunner" requires \`language\` set to one of: ${known.join(', ')} (aliases such as "python", "javascript", "c++" are accepted).`
-      );
-    }
-    const tests = Array.isArray(card.test_cases) ? card.test_cases : [];
-    if (!tests.length) {
-      addIssue(['test_cases'], '"coderunner" requires `test_cases: [{ code?, stdin?, expected, hidden?, mark?, use_as_example? }]` with at least 1 entry.');
-    }
-    tests.forEach((t, i) => {
-      if (!String(t?.expected ?? '').trim()) {
-        addIssue(['test_cases', i, 'expected'], `test_cases[${i}].expected must be the non-empty expected program output.`);
-      }
-    });
-    if (card.code_template === 'function' && tests.length && !tests.some((t) => String(t?.code || '').trim())) {
-      addIssue(['test_cases'], '`code_template: "function"` needs `code` in test_cases (the snippet that calls the student function).');
-    }
   }
 }
 
@@ -373,8 +316,7 @@ const BUILTIN_CARD_TYPE_DESCRIPTION =
   '"ordering" (prompt, items[2+], optional grading_mode:"absolute"|"relative"); ' +
   '"ddimageortext" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); ' +
   '"ddmarker" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); ' +
-  '"essay" (prompt, optional answer_text rubric); ' +
-  '"coderunner" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:"function"|"program", time_limit_sec, memory_limit_mb, compare_mode:"trim"|"exact").';
+  '"essay" (prompt, optional answer_text rubric).';
 
 const BASE_CARD_FIELDS = {
     prompt: z.string().describe('Required question prompt, scenario text, heading, or flashcard front text (for cloze/gapselect/ddwtos keep heading in prompt and put {{1}}, {{2}} text in `template`).'),
@@ -524,34 +466,7 @@ const BASE_CARD_FIELDS = {
       .optional()
       .describe('Required for "ddimageortext" and "ddmarker": normalized 0-100 percentage coordinates.'),
     explanation: z.string().optional().describe('Optional feedback or explanation shown after answering.'),
-    language: z
-      .string()
-      .optional()
-      .describe(`Required for "coderunner": programming language id (${LANGUAGE_IDS.join(', ')}, or a custom toolchain id configured in PolyKit Settings; aliases like "python", "javascript", "c++" accepted).`),
-    code_template: z
-      .enum(['function', 'program'])
-      .optional()
-      .describe('Optional for "coderunner": "function" = the student answer is followed by each test\'s `code` snippet (default when tests have code); "program" = the answer is a full program fed each test\'s `stdin`.'),
-    answer_preload: z.string().optional().describe('Optional for "coderunner": starter code pre-filled in the answer editor.'),
-    sample_answer: z.string().optional().describe('Optional for "coderunner": model solution revealed after checking.'),
-    test_cases: z
-      .array(
-        z
-          .object({
-            code: z.string().optional().describe('Test snippet appended after the answer (function template), e.g. "print(add(2, 3))".'),
-            stdin: z.string().optional().describe('Standard input fed to the program for this test.'),
-            expected: z.string().describe('Required non-empty expected output (compared after trimming trailing whitespace unless compare_mode="exact").'),
-            hidden: z.boolean().optional().describe('Hidden tests show only pass/fail, never their input or output. Default false.'),
-            mark: z.number().optional().describe('Relative weight of this test (default 1).'),
-            use_as_example: z.boolean().optional().describe('Show this test in the question\'s example table. Default false.'),
-          })
-          .strict()
-      )
-      .optional()
-      .describe('Required for "coderunner": at least 1 test case. PolyKit runs these locally only when the user clicks Check; no MCP tool executes code.'),
-    time_limit_sec: z.number().optional().describe('Optional for "coderunner": per-test wall-clock limit in seconds (1-20, default 5).'),
-    memory_limit_mb: z.number().optional().describe('Optional for "coderunner": advisory memory limit in MB (stored; not enforced locally).'),
-    compare_mode: z.enum(['trim', 'exact']).optional().describe('Optional for "coderunner": output comparison, "trim" (default, ignores trailing whitespace per line) or "exact".'),
+    weight: z.number().positive().max(100).optional().describe('Optional marks the question is worth in Exam Mode (default 1).'),
 };
 
 const cardInputSchema = z
@@ -618,6 +533,4 @@ module.exports = {
   formatStrictCardZodError,
   parseStrictCardsOrThrow,
   parseStrictSingleCardOrThrow,
-  setCustomLanguageIdsProvider,
-  knownLanguageIds,
 };

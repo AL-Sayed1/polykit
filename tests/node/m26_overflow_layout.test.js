@@ -24,14 +24,3 @@ test('overflow containment is the last stylesheet and shrinks min-content', () =
   assert.equal(links.at(-1), '90-overflow.css');
   assert.match(read('src/renderer/styles/90-overflow.css'), /\.view,\s*\.sheet-backdrop\s*\{\s*overflow-wrap: anywhere;/);
 });
-
-test('Code Runner settings are collapsed until expanded', () => {
-  const src = read('src/renderer/features/study/questionTypes/coderunnerSettings.js');
-  assert.match(src, /<details class="pk-cr-panel">/);
-  assert.doesNotMatch(src, /<details[^>]*\sopen[\s>]/);
-});
-
-test('CodeRunner test-case fields cannot be dragged over each other', () => {
-  const css = read('src/renderer/styles/23-coderunner.css');
-  assert.match(css, /\.pk-cr-ed-grid textarea \{[^}]*resize: vertical;/);
-});

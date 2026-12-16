@@ -1,4 +1,4 @@
-// Single source of truth for PolyKit's 15 built-in Study Hub question types, labels, and aliases (UMD).
+// Single source of truth for PolyKit's 14 built-in Study Hub question types, labels, and aliases (UMD).
 // Consumed by services/study/questionTypes, studyQuestionWidgets.js, features/study/hub.js, mcp/tools/study.js,
 // Help docs, website build, and scripts/build-addon-skill.js.
 (function attachPolyKitQuestionTypes(global) {
@@ -19,7 +19,6 @@
     Object.freeze({ id: 'ddimageortext', label: 'Drag onto Image', coreMoodle: true }),
     Object.freeze({ id: 'ddmarker', label: 'Drag Markers', coreMoodle: true }),
     Object.freeze({ id: 'essay', label: 'Essay', coreMoodle: true }),
-    Object.freeze({ id: 'coderunner', label: 'CodeRunner', coreMoodle: false }),
   ]);
 
   const VALID_TYPES = new Set(QUESTION_TYPES.map((t) => t.id));
@@ -48,11 +47,26 @@
     if (['drag_image', 'dragdrop_image', 'dd_image'].includes(t)) return 'ddimageortext';
     if (['drag_markers', 'dragdrop_markers', 'markers'].includes(t)) return 'ddmarker';
     if (t === 'open' || t === 'free_response') return 'essay';
-    if (['code', 'programming', 'code_runner', 'coderunner_question'].includes(t)) return 'coderunner';
     return VALID_TYPES.has(t) ? t : 'flashcard';
   }
 
+  /** What a question is worth in Exam Mode: 1 unless the card says otherwise. */
+  function cardWeight(card) {
+    const n = Number(card?.weight);
+    return Number.isFinite(n) && n > 0 ? Math.min(Math.round(n * 100) / 100, 100) : 1;
+  }
+
+  /** Marks over the graded items of an exam ([{ kind, weight }]). */
+  function examMarks(items) {
+    const sum = (kinds) => Math.round(items.filter((x) => kinds.includes(x.kind)).reduce((n, x) => n + cardWeight(x), 0) * 100) / 100;
+    const earned = sum(['correct']);
+    const total = sum(['correct', 'wrong']);
+    return { earned, total, percent: total > 0 ? Math.round((earned / total) * 100) : 0 };
+  }
+
   const api = Object.freeze({
+    cardWeight,
+    examMarks,
     QUESTION_TYPES,
     VALID_TYPES,
     QTYPE_LABELS,

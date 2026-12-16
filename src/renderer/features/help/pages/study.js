@@ -215,13 +215,14 @@
     icon: 'shapes',
     summary: 'From flashcards and multiple choice to code that runs, drag and drop and pins on a diagram: all {fact:questionTypeCount} question types, how to write each one and how it is marked.',
     open: { view: 'study', section: 'practice', label: 'Open decks' },
-    keywords: ['mcq', 'cloze', 'coderunner', 'matching', 'ordering', 'numerical', 'calculated', 'drag and drop', 'markers', 'essay', 'true false', 'short answer', 'diagram'],
+    keywords: ['mcq', 'cloze', 'marks', 'weight', 'matching', 'ordering', 'numerical', 'calculated', 'drag and drop', 'markers', 'essay', 'true false', 'short answer', 'diagram'],
     sections: [
       { id: 'write', title: 'Write a question', blocks: [
-        ['p', 'PolyKit supports Moodle\'s question types plus CodeRunner, so quizzes pulled from Moodle keep their shape. Each type has its own editor and its own interactive widget when you study.'],
+        ['p', 'PolyKit supports Moodle\'s question types, so quizzes pulled from Moodle keep their shape. Addons add more, such as **CodeRunner** for programming questions (Help → Addons). Each type has its own editor and its own interactive widget when you study.'],
         ['steps', [
           'Open a deck and click {ui:+ Add Card}.',
           'Pick the **Question Type**, then fill in **Question / Prompt** and the fields for that type. Add an image by uploading, dropping or pasting it.',
+          'Set **Marks in Exam Mode** if the question is worth more or less than 1. Questions pulled from Moodle keep the marks the quiz gave them.',
           'Add an optional **Explanation / Feedback** so you learn why when you get it wrong.',
           'Click {ui:Save Question}. If you close with unsaved changes, PolyKit asks first.',
         ]],
@@ -259,10 +260,6 @@
         ]],
         ['p', 'Both have {ui:↺ Reset Items} to put everything back, and {ui:🔍 Zoom} to open the diagram large. You can click a picture in any question to zoom it too.'],
         ['tip', 'Stuck on a marker question? {ui:Show Targets} reveals where each pin belongs.'],
-      ] },
-      { id: 'code', title: 'CodeRunner', blocks: [
-        ['p', 'CodeRunner questions ask you to write a program. PolyKit runs it against the question\'s test cases and shows which pass. Use {ui:Run examples} to try the sample tests, {ui:Check} to mark it, {ui:Reset} to start over and {ui:Show answer} for the sample solution.'],
-        ['warn', 'Your code runs on this computer with your own account\'s permissions, in a temporary folder with a time limit, but with no sandbox. The first time, PolyKit asks **Run code on this computer?** and runs nothing until you click {ui:I understand, run it}. Only run code you trust.'],
       ] },
     ],
     related: ['decks', 'practice-exam', 'daily-review'],

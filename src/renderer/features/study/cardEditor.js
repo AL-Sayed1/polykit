@@ -155,6 +155,7 @@
     $('scard-prompt').value = card ? card.prompt || '' : '';
     $('scard-answer').value = card ? card.answerText || '' : '';
     $('scard-explanation').value = card ? card.explanation || '' : '';
+    $('scard-weight').value = card?.weight || 1;
     $('scard-short-accepted').value = card && Array.isArray(card.acceptedAnswers) ? card.acceptedAnswers.join(', ') : '';
     $('scard-tf-val').value = card && /^false/i.test(card.answerText || '') ? 'False' : 'True';
 
@@ -227,7 +228,7 @@
       return;
     }
     const explanation = $('scard-explanation').value.trim();
-    const card = { type, prompt, explanation };
+    const card = { type, prompt, explanation, weight: Number($('scard-weight').value) || 1 };
     if (type === 'mcq') {
       const opts = [];
       const corr = [];

@@ -505,6 +505,15 @@ interface QuestionTypeDef {
   isAnswered?: (card: any, answer: unknown) => boolean;
   /** Exam Mode: grades the value saved in q.examAnswers. selfGrade is the person's own right/wrong mark, if any. Must be synchronous. */
   grade?: (card: any, answer: unknown, selfGrade?: unknown) => { kind: 'correct' | 'wrong' | 'ungraded'; userText?: string; correctText?: string };
+  /**
+   * What a printed deck shows for this card: the question's blocks and the answer key's. Without it the card prints
+   * as a flashcard. Block kinds: { kind: 'note' | 'text', text }, { kind: 'lines', count }, { kind: 'options',
+   * items: [{ mark, text }] }, { kind: 'rows', rows: [[cell]] }, { kind: 'bank', title, items }, { kind: 'code',
+   * title, text }, { kind: 'drawing', svg } (shown as an image on white paper: put any <style> inside the SVG) and
+   * { kind: 'picture', src: 'data:image/…', zones?: [{ x, y, w?, h?, label }] } (in percent; a zone with w
+   * and h is a box that hides that part of the picture).
+   */
+  print?: (card: any) => { blocks: Array<{ kind: string; [key: string]: unknown }>; answer?: Array<{ kind: string; [key: string]: unknown }> };
   editor?: {
     render: (host: HTMLElement, deps: { [key: string]: unknown }) => void;
     populate: (card: any) => void;
@@ -1186,6 +1195,10 @@ interface AppApi {
      * Adds a card to Settings > Addons (or another section, at start or end). Returns the card.
      */
     addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;
+    /**
+     * Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.
+     */
+    reveal(element: HTMLElement): void;
     /**
      * Runs fn whenever Settings opens or refreshes.
      * Throws: settings.onShow needs a function

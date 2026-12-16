@@ -346,7 +346,7 @@
           ['**General**', 'Updates, start-up, background, the menu bar item, PDF credit and keyboard shortcuts.'],
           ['**Appearance**', 'Theme and interface zoom.'],
           ['**Notifications**', 'Which desktop alerts you get, and when.'],
-          ['**Study**', 'How flashcard reviews are scheduled, and the code runner.'],
+          ['**Study**', 'How flashcard reviews are scheduled.'],
           ['**Calendar**', 'Your class timetable, weekend and first day of the week, then calendar feeds and where exported tasks open. More in [[calendar]].'],
           ['**Addons**', 'Install, switch off, remove and set up addons. More in [[addons]].'],
           ['**Storage & Data**', 'Offline course files, saved sign-ins, export, import and resetting settings.'],

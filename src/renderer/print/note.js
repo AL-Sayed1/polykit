@@ -106,6 +106,13 @@
       }
       const box = make('div', 'pk-question');
       box.append(make('p', 'pk-question-prompt', card.prompt));
+      if (card.print) {
+        const [drawn] = root.PolyKitDeckPrintModel.build({ cards: [{ type: card.type, prompt: card.prompt }] }, [card.print]).questions;
+        box.append(...root.PolyKitDeckBlocks(drawn.blocks, {}));
+        if (drawn.answer.length) box.append(make('p', 'pk-question-answer', 'Answer:'), ...root.PolyKitDeckBlocks(drawn.answer, {}));
+        paragraph.replaceWith(box);
+        continue;
+      }
       if (card.options?.length) {
         const list = make('ul');
         for (const option of card.options) list.append(make('li', '', option));
@@ -151,9 +158,10 @@
       document.title = title;
       const body = render(markdown);
       transclude(body, embeds, [id]);
+      // Pictures first: it replaces any that are not the note's own, and question drawings come with their data.
+      pictures(body, images);
       blocks(body, cards);
       inline(body);
-      pictures(body, images);
       const main = document.getElementById('pk-print');
       main.replaceChildren(make('h1', 'pk-print-title', title), body);
       if (credit && root.PolyKitMadeWith) main.append(root.PolyKitMadeWith.creditElement(document));

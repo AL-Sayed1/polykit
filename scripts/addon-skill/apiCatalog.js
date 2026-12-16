@@ -516,6 +516,15 @@ interface QuestionTypeDef {
   isAnswered?: (card: any, answer: unknown) => boolean;
   /** Exam Mode: grades the value saved in q.examAnswers. selfGrade is the person's own right/wrong mark, if any. Must be synchronous. */
   grade?: (card: any, answer: unknown, selfGrade?: unknown) => { kind: 'correct' | 'wrong' | 'ungraded'; userText?: string; correctText?: string };
+  /**
+   * What a printed deck shows for this card: the question's blocks and the answer key's. Without it the card prints
+   * as a flashcard. Block kinds: { kind: 'note' | 'text', text }, { kind: 'lines', count }, { kind: 'options',
+   * items: [{ mark, text }] }, { kind: 'rows', rows: [[cell]] }, { kind: 'bank', title, items }, { kind: 'code',
+   * title, text }, { kind: 'drawing', svg } (shown as an image on white paper: put any <style> inside the SVG) and
+   * { kind: 'picture', src: 'data:image/…', zones?: [{ x, y, w?, h?, label }] } (in percent; a zone with w
+   * and h is a box that hides that part of the picture).
+   */
+  print?: (card: any) => { blocks: Array<{ kind: string; [key: string]: unknown }>; answer?: Array<{ kind: string; [key: string]: unknown }> };
   editor?: {
     render: (host: HTMLElement, deps: { [key: string]: unknown }) => void;
     populate: (card: any) => void;
@@ -836,6 +845,7 @@ const APP = [
     guide: 'guide/addon-fit.md#settings',
   }),
   M('api.settings.addSection', "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;", 'Adds a card to Settings > Addons (or another section, at start or end). Returns the card.'),
+  M('api.settings.reveal', 'reveal(element: HTMLElement): void;', 'Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.'),
   M('api.settings.onShow', 'onShow(fn: () => void | Promise<void>): void;', 'Runs fn whenever Settings opens or refreshes.', { throws: 'settings.onShow needs a function' }),
   M('api.themes.register', 'register(def: ThemeDef): string;', 'Adds a theme card to Settings > Appearance. Returns the theme id "<addon id>:<id>".', { details: "ThemeDef: id (unique in your addon), label (the card's name), base ('light' or 'dark'), vars (CSS variables only, names starting with --, no url()) and an optional swatch { background, text } for the card. A theme sits on one base mode, so register two themes for a light and a dark version; vars layer over that base theme's own values, so set only the ones you change. Picking Light, Dark or System in Settings switches the addon theme off. Reaches every PolyKit window.", guide: 'guide/addon-fit.md#settings' }),
   M('api.themes.use', 'use(themeId: string | null): void;', "Switches to a theme; null goes back to PolyKit's own."),

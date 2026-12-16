@@ -1043,6 +1043,9 @@ function appWindow(h, opts) {
         app.settingsSections.push({ title, section, position, card });
         return card;
       },
+      reveal(element) {
+        if (!element) throw new AddonApiError('settings.reveal needs the element to show');
+      },
       onShow(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('settings.onShow needs a function');
         app.settingsOnShow.push(fn);
@@ -1979,6 +1982,8 @@ function renderQuestion(h, type, def, { mode = 'practice', card: given, answer }
     /** The value saved for this card in Exam Mode (q.examAnswers.get(card.id)). */
     answer: () => examAnswers.get(card.id),
     isAnswered: () => (def.isAnswered ? Boolean(def.isAnswered(card, examAnswers.get(card.id))) : examAnswers.get(card.id) != null && String(examAnswers.get(card.id)).trim() !== ''),
+    /** What the printed deck would show: { blocks, answer }, or null without a print hook. */
+    print: () => (def.print ? def.print(card) : null),
     grade: (selfGrade) => (def.grade ? def.grade(card, examAnswers.get(card.id), selfGrade) : null),
   };
 }
@@ -2040,6 +2045,17 @@ function checkQuestion(h, type, def, manifest = null) {
   if (stray.length) h.error(`question ${type}`, `Question type ${type}: q.examAnswers is a Map, but the exam render set a property on it (${stray.join(', ')}), so PolyKit never sees the answer. Use q.examAnswers.set(q.card.id, value), then q.updateExamProgress().`);
   else if (graded && e.answer() === undefined) h.warn(`question ${type}`, `Question type ${type}: in Exam Mode, nothing was saved after typing an answer and pressing every button. Save it with q.examAnswers.set(q.card.id, value) and call q.updateExamProgress(), or the exam counts it as unanswered.`);
   else if (graded && e.answer() !== undefined && !e.progress) h.warn(`question ${type}`, `Question type ${type}: Exam Mode saved an answer but never called q.updateExamProgress(), so the progress count won't move.`);
+  if (def.print) {
+    const kinds = ['note', 'text', 'lines', 'options', 'rows', 'bank', 'code', 'drawing', 'picture'];
+    const out = def.print(card);
+    if (!out || !Array.isArray(out.blocks)) h.error(`question ${type}`, `Question type ${type}: print(card) must return { blocks: [...], answer: [...] }.`);
+    else {
+      for (const b of [...out.blocks, ...(out.answer || [])]) {
+        if (!kinds.includes(b?.kind)) h.error(`question ${type}`, `Question type ${type}: print gave a block of kind ${JSON.stringify(b?.kind)}; PolyKit drops it. Kinds: ${kinds.join(', ')}.`);
+        else if (b.kind === 'drawing' && !String(b.svg || '').trim().startsWith('<svg')) h.error(`question ${type}`, `Question type ${type}: a drawing block needs svg that starts with <svg.`);
+      }
+    }
+  }
   if (def.isAnswered) {
     const v = def.isAnswered(card, e.answer());
     if (typeof v !== 'boolean') h.warn(`question ${type}`, `Question type ${type}: isAnswered should return true or false (got ${JSON.stringify(v)}).`);

@@ -192,16 +192,6 @@ contextBridge.exposeInMainWorld('polykit', {
     removeSubscription: (id) => ipcRenderer.invoke('calendars:removeSubscription', id),
   },
 
-  // CodeRunner local grading (K4): only the student's source is sent; tests come from the deck store.
-  coderunner: {
-    detect: (opts = {}) => ipcRenderer.invoke('coderunner:detect', opts),
-    run: (payload) => ipcRenderer.invoke('coderunner:run', payload),
-    cancel: (payload) => ipcRenderer.invoke('coderunner:cancel', payload),
-    acknowledge: () => ipcRenderer.invoke('coderunner:acknowledge'),
-    getToolchains: () => ipcRenderer.invoke('coderunner:getToolchains'),
-    saveToolchains: (list) => ipcRenderer.invoke('coderunner:saveToolchains', list),
-    install: (payload) => ipcRenderer.invoke('coderunner:install', payload),
-  },
 
   study: {
     onChanged: (cb) => subscribe('study:changed', cb),
@@ -228,7 +218,7 @@ contextBridge.exposeInMainWorld('polykit', {
     mergeDecks: (payload) => ipcRenderer.invoke('study:mergeDecks', payload),
     bulkCards: (payload) => ipcRenderer.invoke('study:bulkCards', payload),
     exportDeck: (deckId) => ipcRenderer.invoke('study:exportDeck', deckId),
-    exportDeckPdf: (deckId) => ipcRenderer.invoke('study:exportDeckPdf', deckId),
+    exportDeckPdf: (deckId, prints) => ipcRenderer.invoke('study:exportDeckPdf', deckId, prints),
     importDeck: (payload) => ipcRenderer.invoke('study:importDeck', payload),
     quizSources: (courseId, force = false) => ipcRenderer.invoke('study:quizSources', courseId, force),
     importQuizAttempts: (payload) => ipcRenderer.invoke('study:importQuizAttempts', payload),
@@ -252,6 +242,7 @@ contextBridge.exposeInMainWorld('polykit', {
     attachMaterial: (payload) => ipcRenderer.invoke('notebook:attachMaterial', payload),
     openMaterial: (payload) => ipcRenderer.invoke('notebook:openMaterial', payload),
     deckFor: (payload) => ipcRenderer.invoke('notebook:deckFor', payload),
+    printCards: (payload) => ipcRenderer.invoke('notebook:printCards', payload),
     exportPdf: (payload) => ipcRenderer.invoke('notebook:exportPdf', payload),
     exportBundle: (payload) => ipcRenderer.invoke('notebook:exportBundle', payload),
     importBundle: (payload) => ipcRenderer.invoke('notebook:importBundle', payload),

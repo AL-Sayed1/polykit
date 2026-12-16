@@ -13,6 +13,7 @@ PolyKitAddons.register('hooks-demo', (api) => {
     name: 'pin', label: 'Map pin',
     render: (q, { esc }) => { q.stage.innerHTML = `${q.headerHtml}<div id="hooks-demo-pin">${esc(q.card.data?.place || '')}</div>`; return true; },
     isAnswered: (card, answer) => Boolean(answer),
+    print: (card) => ({ blocks: [{ kind: 'text', text: `Pin ${card.data.place}` }] }),
     grade: (card, answer) => ({ kind: answer === card.data.place ? 'correct' : 'wrong' }),
   });
   api.moodleHub.addTab({ id: 'files', label: 'Private files', html: '<div id="hooks-demo-files">files</div>', onShow: () => { window.__hooksDemo.tabShown = true; } });

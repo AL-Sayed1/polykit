@@ -8,7 +8,7 @@ const { withLock } = require('./storage/revisionedFile');
 const deckTrash = require('./study/deckTrash');
 const { VALID_TYPES, normalizeQuestionType, isAddonQuestionType } = require('./study/questionTypes');
 const { cardFingerprint, mergeIntoExistingCard } = require('./study/questionTypes/dedup');
-const CR = require('./study/questionTypes/coderunner');
+const { cardWeight, examMarks } = require('../shared/questionTypes');
 const { ContentAddressedMedia, MEDIA_ID_RE } = require('./contentAddressedMedia');
 
 const VALID_DECK_PRIORITIES = new Set(['exam', 'studying', 'maintaining', 'paused']);
@@ -57,6 +57,7 @@ function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
           kind: ['correct', 'wrong', 'self', 'ungraded'].includes(it?.kind) ? it.kind : 'ungraded',
           userText: String(it?.userText || ''),
           correctText: String(it?.correctText || ''),
+          weight: cardWeight(it?.weight !== undefined ? it : it?.cardSnapshot),
         };
       })
     : [];
@@ -74,7 +75,8 @@ function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
   const gradedTotal = items.length
     ? correctCount + wrongCount
     : Math.max(0, Number(src.gradedTotal ?? correctCount + wrongCount));
-  const scorePct = gradedTotal > 0 ? Math.round((correctCount / gradedTotal) * 100) : Math.max(0, Math.min(100, Number(src.scorePct || 0)));
+  const marks = examMarks(items);
+  const scorePct = marks.total > 0 ? marks.percent : Math.max(0, Math.min(100, Number(src.scorePct || 0)));
   const letter = gradedTotal > 0 ? letterFromExamPercent(scorePct) : (src.letter || '—');
   const flaggedIds = Array.isArray(src.flaggedIds) ? src.flaggedIds.map((x) => String(x)) : [];
 
@@ -89,6 +91,8 @@ function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
     wrongCount,
     selfCount,
     gradedTotal,
+    earnedMarks: marks.earned,
+    totalMarks: marks.total,
     scorePct,
     letter,
     flaggedIds,
@@ -495,11 +499,9 @@ function normalizeCard(raw = {}) {
         coords: String(z?.coords ?? '').trim(),
       }))
     : [];
-  const codeFields = type === 'coderunner' ? CR.normalizeCoderunnerFields(raw) : null;
 
   if (!answerText) {
-    if (codeFields) answerText = CR.coderunnerAnswerText(codeFields);
-    else if ((type === 'mcq' || type === 'truefalse') && correctIndices.length) {
+    if ((type === 'mcq' || type === 'truefalse') && correctIndices.length) {
       answerText = correctIndices.map((i) => options[i]).filter(Boolean).join(', ');
     } else if ((type === 'numerical' || type === 'calculated') && parsedNumeric !== null) {
       answerText = `${parsedNumeric}${unit ? ` ${unit}` : ''}`;
@@ -533,6 +535,7 @@ function normalizeCard(raw = {}) {
     ...(promptImageAlt ? { promptImageAlt } : {}),
     answerText,
     explanation,
+    ...(cardWeight(raw) !== 1 ? { weight: cardWeight(raw) } : {}),
     options,
     correctIndices,
     ...(type === 'mcq' ? { multiSelect: Boolean(raw.multi_select ?? raw.multiSelect ?? correctIndices.length > 1) } : {}),
@@ -556,7 +559,6 @@ function normalizeCard(raw = {}) {
     ...(dragItems.length || type === 'ddimageortext' ? { dragItems } : {}),
     ...(markers.length || type === 'ddmarker' ? { markers } : {}),
     ...(dropzones.length || type === 'ddimageortext' || type === 'ddmarker' ? { dropzones } : {}),
-    ...(codeFields || {}),
     ...(isAddonQuestionType(type) ? { data: addonCardData(raw.data) } : {}),
     source: raw.source && typeof raw.source === 'object' ? { ...raw.source } : { kind: 'manual' },
     stats: {
@@ -1865,7 +1867,7 @@ class StudyDeckStore {
         'numericAnswer', 'tolerance', 'unit', 'formula', 'variables',
         'template', 'templateHtml', 'blanks', 'gaps', 'choices', 'items', 'gradingMode',
         'backgroundImage', 'backgroundWidth', 'backgroundHeight',
-        'dragItems', 'markers', 'dropzones', ...CR.CODERUNNER_EXPORT_FIELDS,
+        'dragItems', 'markers', 'dropzones', 'weight',
       ]) {
         if (c[k] !== undefined && c[k] !== '' && c[k] !== null) out[k] = c[k];
       }

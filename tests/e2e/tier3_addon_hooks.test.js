@@ -92,6 +92,7 @@ describe('Tier 3: addon extension points in the real app', () => {
 
         // Study Hub: the type is in the editor's list and grades in Exam Mode.
         out.qtype = demo.qtype;
+        out.printed = window.PolyKitAddonQuestionTypes.print({ type: 'hooks-demo:pin', data: { place: 'Hall' } })?.blocks[0]?.text;
         out.editorOption = [...($('scard-type')?.options || [])].some((o) => o.value === 'hooks-demo:pin' && o.parentElement?.label === 'From addons');
         const W = window.PolyKitStudyWidgets;
         const card = { id: 'c1', type: 'hooks-demo:pin', prompt: 'Where?', data: { place: 'North Hall' } };
@@ -219,6 +220,7 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.deepEqual(out.helpProblems, []);
 
       assert.equal(out.qtype, 'hooks-demo:pin');
+      assert.equal(out.printed, 'Pin Hall');
       assert.equal(out.editorOption, true);
       assert.equal(out.gradeRight, 'correct');
       assert.equal(out.gradeWrong, 'wrong');

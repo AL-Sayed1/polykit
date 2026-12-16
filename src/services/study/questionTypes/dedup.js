@@ -2,8 +2,6 @@
 
 // Structural dedup helpers for study cards. Moved verbatim from studyDeckStore.js (Stage R4, move only).
 // New question types extend cardFingerprint/cardHasAnswerKey here instead of growing studyDeckStore.js.
-const { coderunnerFingerprintSignature, coderunnerHasAnswerKey, mergeCoderunnerFields } = require('./coderunner');
-
 function normalizePromptForFp(text) {
   return String(text || '')
     .toLowerCase()
@@ -19,8 +17,7 @@ function normalizePromptForFp(text) {
 function cardFingerprint(card) {
   const core = normalizePromptForFp(card.prompt || card.template);
   const typeFam = card.type === 'truefalse' ? 'tf' : String(card.type || 'flashcard');
-  if (card.type === 'coderunner') return `${typeFam}::${core}::${coderunnerFingerprintSignature(card)}`;
-  if (String(card.type || '').includes(':')) return `${typeFam}::${core}::${JSON.stringify(card.data || {})}`;
+  if (String(card.type || '').includes(':')) return `${typeFam}::${core}::${card.source?.matchKey || JSON.stringify(card.data || {})}`;
   const isGenericPrompt =
     core.length < 24 ||
     /^(?:match|choose|select|fill in|identify|complete|which of|what is|drag|order)\b/i.test(core);
@@ -62,9 +59,40 @@ function cardHasAnswerKey(c) {
       c.numericAnswer !== null && c.numericAnswer !== undefined ||
       (c.blanks || []).some((b) => String(b.answer || '').trim()) ||
       (c.gaps || []).some((g) => String(g.answer || '').trim()) ||
-      (c.dropzones || []).some((z) => z.correctItemId || z.markerId) ||
-      (c.type === 'coderunner' && coderunnerHasAnswerKey(c))
+      (c.dropzones || []).some((z) => z.correctItemId || z.markerId)
   );
+}
+
+const isEmpty = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+
+/**
+ * An addon card seen again (a later quiz review may show more): empty fields of `data` are filled, and lists of
+ * objects with an `id` gain the items they do not have yet. What the card already says is never replaced.
+ */
+function mergeAddonData(existing, incoming) {
+  if (existing.type !== incoming.type || !String(existing.type).includes(':')) return false;
+  let changed = false;
+  if (!existing.answerText && incoming.answerText) {
+    existing.answerText = incoming.answerText;
+    changed = true;
+  }
+  const data = { ...(existing.data || {}) };
+  for (const [key, value] of Object.entries(incoming.data || {})) {
+    if (isEmpty(value)) continue;
+    if (isEmpty(data[key])) {
+      data[key] = value;
+      changed = true;
+    } else if (Array.isArray(value) && Array.isArray(data[key])) {
+      const have = new Set(data[key].map((item) => item?.id));
+      const more = value.filter((item) => item?.id && !have.has(item.id));
+      if (more.length) {
+        data[key] = [...data[key], ...more];
+        changed = true;
+      }
+    }
+  }
+  if (changed) existing.data = data;
+  return changed;
 }
 
 function mergeIntoExistingCard(existing, incoming) {
@@ -124,7 +152,11 @@ function mergeIntoExistingCard(existing, incoming) {
   } else if (incoming.explanation && !existing.explanation) {
     existing.explanation = incoming.explanation;
   }
-  if (mergeCoderunnerFields(existing, incoming)) enriched = true;
+  if (mergeAddonData(existing, incoming)) enriched = true;
+  if (!existing.weight && incoming.weight) {
+    existing.weight = incoming.weight;
+    enriched = true;
+  }
   if (incoming.source && typeof incoming.source === 'object') {
     const prevAttempts = Array.isArray(existing.source?.attempts)
       ? existing.source.attempts

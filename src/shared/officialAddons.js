@@ -11,6 +11,13 @@
       repo: 'AL-Sayed1/polykit-kip-arcade',
       file: 'kip-arcade.pkaddon',
     }),
+    Object.freeze({
+      id: 'coderunner',
+      name: 'CodeRunner',
+      summary: 'Programming questions, checked by running your code on your computer. Quizzes pulled from Moodle keep their CodeRunner questions.',
+      repo: 'AL-Sayed1/polykit-subject-packs',
+      file: 'coderunner.pkaddon',
+    }),
   ]);
 
   const pageUrl = (addon) => `https://github.com/${addon.repo}`;

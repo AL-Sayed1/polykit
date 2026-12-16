@@ -86,6 +86,7 @@
           <div style="min-width:0; flex:1;">
             <div class="wrap-flex" style="margin-bottom:4px; gap:6px;">
               <span class="study-type-badge">${esc(FEAT.studyHub.QTYPE_LABELS[c.type] || c.type)}</span>
+              ${c.weight ? `<span class="pill pill-neutral mono">${esc(c.weight)} marks</span>` : ''}
               ${showDeckPill ? `<span class="pill pill-accent mono">${esc(c.courseCode || 'GEN')} · ${esc(c.deckTitle)}</span>` : ''}
               <span class="pill pill-neutral mono">${reps > 0 ? `${reps} rev` : 'New'}</span>
               ${c.source?.quizName ? `<span class="mono" style="font-size:10.5px; color:var(--text-tertiary);">${esc(c.source.quizName)}</span>` : ''}

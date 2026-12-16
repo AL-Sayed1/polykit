@@ -11,6 +11,7 @@ const noteRefs = require('../../../shared/noteRefs');
 const noteSections = require('../../../shared/noteSections');
 const { MIME_BY_EXT, IMAGE_EXTS } = require('../../../services/contentAddressedMedia');
 const { createNotePdf } = require('../../notePdf');
+const { printsInOrder } = require('../studyExport');
 const { createMaterialFiles } = require('./materials');
 const { check, createNotify } = require('./common');
 
@@ -42,13 +43,22 @@ function embeddedPages(notebookStore, markdown) {
   return out;
 }
 
-/** What the print page needs for one page or journal day. */
-function printable({ notebookStore, studyDeckStore }, target) {
+/** One page or journal day, the pages it embeds, and the questions in all of them as { blockId, card }. */
+function noteContents({ notebookStore, studyDeckStore }, target) {
   const date = target?.date === undefined ? null : check.date(target.date);
   const id = date ? null : check.id(target?.pageId, 'pageId');
   const note = date ? notebookStore.readJournal({ date }) : notebookStore.readPage({ id });
   const markdown = note.markdown;
   const embeds = embeddedPages(notebookStore, markdown);
+  const sources = [date || id, ...Object.values(embeds).map((e) => e.id)];
+  const entries = sources.flatMap((source) => studyDeckStore.notebookCardsForPage(source));
+  return { id: date || id, title: date || note.title, markdown, embeds, entries };
+}
+
+/** What the print page needs for a note. `prints`: what addons drew for its cards, by card id. */
+function printable(ctx, target, prints) {
+  const { notebookStore } = ctx;
+  const { id, title, markdown, embeds, entries } = noteContents(ctx, target);
   const printed = [markdown, ...Object.values(embeds).map((e) => e.markdown)].join('\n');
 
   const images = {};
@@ -57,15 +67,16 @@ function printable({ notebookStore, studyDeckStore }, target) {
     if (file) images[assetId] = `data:${MIME_BY_EXT[ext]};base64,${fs.readFileSync(file).toString('base64')}`;
   }
   const cards = {};
-  const sources = [date || id, ...Object.values(embeds).map((e) => e.id)];
-  for (const { blockId, card } of sources.flatMap((source) => studyDeckStore.notebookCardsForPage(source))) {
+  const drawn = printsInOrder(entries.map((e) => e.card), prints);
+  entries.forEach(({ blockId, card }, i) => {
     cards[blockId] = {
       prompt: card.prompt,
       answer: card.answerText || '',
       options: (card.options || []).map((o) => (typeof o === 'string' ? o : o?.text || '')).filter(Boolean),
+      ...(drawn[i] ? { type: card.type, print: drawn[i] } : {}),
     };
-  }
-  return { id: date || id, title: date || note.title, markdown, images, cards, embeds };
+  });
+  return { id, title, markdown, images, cards, embeds };
 }
 
 function register(ctx) {
@@ -93,8 +104,13 @@ function register(ctx) {
     return { filename: path.basename(filePath) };
   }
 
-  ipcMain.handle('notebook:exportPdf', answer(async ({ target }) => {
-    const note = printable(ctx, target);
+  // Addons draw their own questions in the main window, so it asks for the note's cards first.
+  ipcMain.handle('notebook:printCards', answer(async ({ target }) => ({
+    cards: noteContents(ctx, target).entries.map((e) => e.card).filter((c) => String(c.type).includes(':')),
+  })));
+
+  ipcMain.handle('notebook:exportPdf', answer(async ({ target, prints }) => {
+    const note = printable(ctx, target, prints);
     return save(note.title, 'pdf', 'PDF document', await renderPdf({ ...note, credit: ctx.store?.loadConfig?.()?.pdf_credit !== false }));
   }));
 

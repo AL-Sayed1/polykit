@@ -494,6 +494,14 @@ addSection(opts: { title: string; html: string; section?: SettingsRowOptions['se
 
 Adds a card to Settings > Addons (or another section, at start or end). Returns the card.
 
+### `api.settings.reveal`
+
+```ts
+reveal(element: HTMLElement): void;
+```
+
+Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.
+
 ### `api.settings.onShow`
 
 ```ts

@@ -6,7 +6,6 @@ const {
   VALID_USERS,
   buildMoodleFixtureState,
 } = require('../fixtures/syntheticData');
-const { CODERUNNER_REVIEW_QUESTIONS } = require('../fixtures/coderunnerReview');
 
 function readBodyBuffer(req) {
   return new Promise((resolve, reject) => {
@@ -470,8 +469,6 @@ async function createMockPortalSuite(options = {}) {
                 type: 'essay',
                 html: '<div class="qtext"><p>Explain TLS handshake mutual authentication briefly.</p></div><div class="qtype_essay_response">Client verifies server certificate and optionally presents its own certificate.</div>',
               },
-              // K3: qtype_coderunner review questions (synthetic fixture).
-              ...CODERUNNER_REVIEW_QUESTIONS.map((q) => ({ ...q, slot: q.slot + 5 })),
             ],
             warnings: [],
           });

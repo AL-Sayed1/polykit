@@ -416,6 +416,7 @@ test('question types: the harness draws practice, exam and review like the Study
     assert.deepEqual(pr.accuracy, [false]);
     const rv = h.app.question('quiz-pal:yesno', { mode: 'review', answer: 'no' });
     assert.match(rv.stage.textContent, /no/);
+    assert.equal(ex.print(), null, 'no print hook, no blocks');
   } finally {
     await h.close();
   }

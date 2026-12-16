@@ -30,7 +30,6 @@
   <link rel="stylesheet" href="./styles/20-stage-breaks.css" />
   <link rel="stylesheet" href="./styles/21-moodle-activities-vault.css" />
   <link rel="stylesheet" href="./styles/22-inline-extracted.css" />
-  <link rel="stylesheet" href="./styles/23-coderunner.css" />
   <link rel="stylesheet" href="./styles/24-kip-pet.css" />
   <link rel="stylesheet" href="./styles/25-kip-panel.css" />
   <link rel="stylesheet" href="./styles/50-bento.css" />
@@ -1122,7 +1121,6 @@
               <button type="button" class="btn btn-ghost btn-sm" id="btn-set-fsrs-reset" data-reset="study">Restore Defaults</button>
             </div>
           </div>
-          <div id="settings-coderunner-root" class="card pk-cr-settings"></div>
           </section>
           <section class="pk-set-section" id="set-sec-calendar" data-title="Calendar">
           <div class="card ix-16 pk-tt-card" id="set-timetable-card">
@@ -1991,7 +1989,6 @@
               <option value="truefalse">True / False</option>
               <option value="shortanswer">Short Answer</option>
               <option value="essay">Essay / Open Rubric</option>
-              <option value="coderunner">CodeRunner (Programming + Test Cases)</option>
             </optgroup>
             <optgroup label="Numeric & Formula">
               <option value="numerical">Numerical (Exact ± Tolerance)</option>
@@ -2045,6 +2042,10 @@
           <input type="text" id="scard-short-accepted" class="input" placeholder="e.g. O(log n), binary search" />
         </div>
         <div id="scard-extra-builder"></div>
+        <div>
+          <label class="field-label" for="scard-weight">Marks in Exam Mode</label>
+          <input id="scard-weight" type="number" class="input" min="0.1" max="100" step="0.1" value="1" />
+        </div>
         <div>
           <span class="field-label">Explanation / Feedback (optional)</span>
           <textarea id="scard-explanation" class="textarea" rows="2" placeholder="Why is this the answer?"></textarea>
@@ -2541,9 +2542,7 @@
   <script src="../shared/mcpCatalog.js"></script>
   <script src="../shared/views.js"></script>
   <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script>
-  <script src="../shared/codeLanguages.js"></script><script src="../shared/helpDocs.js"></script>
-  <script src="../shared/codeHighlight.js"></script>
-  <script src="../shared/codeEditKit.js"></script>
+  <script src="../shared/helpDocs.js"></script>
   <script src="../shared/bentoGrid.js"></script>
   <script src="../shared/widgetPackage.js"></script>
   <script src="../shared/widgetShare.js"></script>
@@ -2563,10 +2562,6 @@
   <script src="./features/study/questionTypes/flashcard.js"></script>
   <script src="./features/study/questionTypes/shortanswer.js"></script>
   <script src="./features/study/questionTypes/numerical.js"></script>
-  <script src="./features/study/questionTypes/codeEditor.js"></script>
-  <script src="./features/study/questionTypes/coderunner.js"></script>
-  <script src="./features/study/questionTypes/coderunnerCardEditor.js"></script>
-  <script src="./features/study/questionTypes/coderunnerSettings.js"></script>
   <script src="./kip/data.js"></script>
   <script src="./kip/levels.js"></script>
   <script src="./kip/screenFace.js"></script>

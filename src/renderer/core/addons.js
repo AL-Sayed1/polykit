@@ -678,6 +678,11 @@
           }
           return card;
         },
+        /** Opens Settings at a card or row: switches to its section, opens collapsed blocks around it and scrolls. */
+        reveal(element) {
+          appApi.switchView('settings');
+          pkRoot.PolyKitSettingsLayout?.reveal(element);
+        },
         /** Runs fn whenever Settings is opened or refreshed. */
         onShow(fn) {
           if (typeof fn !== 'function') throw new Error('settings.onShow needs a function');

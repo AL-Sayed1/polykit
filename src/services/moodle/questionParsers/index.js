@@ -3,9 +3,8 @@
 // Per-qtype quiz-review parsers. A parser receives the same context object as parseGenericQuestion and returns a
 // study-card object (or null to fall back to the generic parser).
 const { parseGenericQuestion } = require('./generic');
-const { parseCoderunnerQuestion } = require('./coderunner');
 
-const PARSERS = new Map([['coderunner', parseCoderunnerQuestion]]);
+const PARSERS = new Map();
 
 function registerQuestionParser(rawType, parser) {
   if (typeof parser !== 'function') throw new TypeError('registerQuestionParser needs a function');

@@ -101,8 +101,7 @@
     "ordering",
     "ddimageortext",
     "ddmarker",
-    "essay",
-    "coderunner"
+    "essay"
   ],
   "shortcuts": [
     "nav.spotlight",
@@ -421,8 +420,6 @@
     "--lift",
     "--pet-stage-h",
     "--pet-stage-w",
-    "--pk-code-line-h",
-    "--pk-code-lines",
     "--pk-cols",
     "--pk-doc-prose",
     "--pk-gap",

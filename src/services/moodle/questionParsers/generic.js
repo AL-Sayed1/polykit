@@ -2,7 +2,7 @@
 
 // Generic DOM fallback for Moodle / plugin question types without a dedicated parser (e.g. stack, matrix, pmatch,
 // kprime). Moved verbatim from MoodleClient.getQuizAttemptReview (Stage R4, move only). Returns one study-card
-// object; the caller pushes it. Dedicated parsers (K3: coderunner) register in ./index.js next to this one.
+// object; the caller pushes it. Dedicated parsers register in ./index.js next to this one.
 function parseGenericQuestion({
   $,
   slot,

@@ -166,8 +166,7 @@ test('MoodleClient.getNotificationsAndMessages resolves person names from conver
 
 test('StudyDeckStore removes description type and preserves promptHtml/templateHtml across normalize, merge, export & import', () => {
   assert.equal(VALID_TYPES.has('description'), false);
-  // CodeRunner (K2) sits beside the Moodle core types.
-  assert.equal(VALID_TYPES.has('coderunner'), true);
+  assert.equal(VALID_TYPES.has('coderunner'), false, 'programming questions come from an addon');
 
   const tmp1 = makeTempDir('polykit-m9-st1-');
   const tmp2 = makeTempDir('polykit-m9-st2-');

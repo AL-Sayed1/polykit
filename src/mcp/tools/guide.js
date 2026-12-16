@@ -42,7 +42,6 @@ const GUIDES = {
       '`{ "type": "truefalse", "prompt": "TCP is reliable.", "answer_text": "True" }`',
       '`{ "type": "cloze", "prompt": "HTTP methods", "template": "Use {{1}} to fetch and {{2}} to create.", "blanks": [{ "index": 1, "kind": "shortanswer", "answer": "GET" }, { "index": 2, "kind": "mcq", "answer": "POST", "options": ["POST", "DELETE"] }] }`',
       '`{ "type": "gapselect", "prompt": "Layers", "template": "{{1}} routes packets.", "gaps": [{ "index": 1, "answer": "IP" }], "choices": [{ "text": "IP" }, { "text": "TCP" }] }`',
-      '`{ "type": "coderunner", "prompt": "Write add(a, b).", "language": "python3", "answer_preload": "def add(a, b):\\n    pass", "test_cases": [{ "code": "print(add(2, 3))", "expected": "5", "use_as_example": true }] }`',
     ];
     const list = Array.isArray(addonTypes) ? addonTypes : [];
     if (!list.length) return base;

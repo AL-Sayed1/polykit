@@ -23,13 +23,6 @@ const CARDS = {
   },
   ddmarker: { prompt: 'Mark', background_image: PIXEL, markers: [{ id: 'm1', label: 'Hub' }], dropzones: [{ x: 70, y: 60, marker_id: 'm1' }] },
   essay: { prompt: 'Discuss', answer_text: 'SECRET-essay' },
-  coderunner: {
-    prompt: 'Write double()',
-    language: 'python3',
-    answer_preload: 'def double(n):\n    pass',
-    sample_answer: 'def double(n):\n    return n * 2  # SECRET-code',
-    test_cases: [{ code: 'print(double(2))', expected: '4', use_as_example: true }],
-  },
 };
 
 module.exports = { CARDS, PIXEL };

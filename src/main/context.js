@@ -9,7 +9,6 @@ const { createTodoStore } = require('../services/todoStore');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { OfflineVault } = require('../services/offlineVault');
 const { DownloadManager } = require('../services/downloadManager');
-const { CodeRunnerService } = require('../services/codeRunner');
 const { CompanionStore } = require('../services/companionStore');
 const { DashboardLayoutStore } = require('../services/dashboardLayoutStore');
 const { DashboardWidgetStore } = require('../services/dashboardWidgetStore');
@@ -38,8 +37,6 @@ function createMainContext({ app } = {}) {
   });
   const downloadManager = new DownloadManager({ dataDir: store.getUserDataDir(), offlineVault });
   const moodleClient = new MoodleClient({ configStore: store });
-  const codeRunner = new CodeRunnerService({ dataDir: store.getUserDataDir() });
-  codeRunner.cleanupStale();
   const companionStore = new CompanionStore({ dataDir: store.getUserDataDir() });
   const dashboardLayoutStore = new DashboardLayoutStore({ dataDir: store.getUserDataDir() });
   const dashboardWidgetStore = new DashboardWidgetStore({ dataDir: store.getUserDataDir() });
@@ -74,7 +71,6 @@ function createMainContext({ app } = {}) {
     offlineVault,
     downloadManager,
     moodleClient,
-    codeRunner,
     companionStore,
     dashboardLayoutStore,
     dashboardWidgetStore,

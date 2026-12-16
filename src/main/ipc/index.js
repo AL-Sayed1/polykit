@@ -20,7 +20,6 @@ const studyTrash = require('./studyTrash');
 const vault = require('./vault');
 const notifier = require('./notifier');
 const topbar = require('./topbar');
-const coderunner = require('./coderunner');
 const companion = require('./companion');
 const dashboard = require('./dashboard');
 const kipPet = require('./kipPet');
@@ -102,7 +101,6 @@ function registerAllIpc(ctx) {
   vault.register(scoped);
   notifier.register(scoped);
   topbar.register(scoped);
-  coderunner.register(scoped);
   companion.register(scoped);
   dashboard.register(scoped);
   kipPet.register(scoped);

@@ -18,7 +18,6 @@
     ddimageortext: 'Label the picture',
     ddmarker: 'Place the markers',
     essay: 'Written answer',
-    coderunner: 'Programming',
   };
 
   const list = (value) => (Array.isArray(value) ? value : []);
@@ -205,27 +204,52 @@
       };
     },
 
-    coderunner(card) {
-      const examples = list(card.testCases).filter((t) => !t.hidden && t.useAsExample);
-      const code = (title, source) => ({ kind: 'code', title, text: String(source) });
-      return {
-        blocks: [
-          note(`Language: ${card.language || 'not set'}`),
-          ...examples.map((t, i) =>
-            code(`Example ${i + 1}`, [t.code, t.stdin && `Input:\n${t.stdin}`, `Expected output:\n${t.expected}`].filter(Boolean).join('\n'))),
-          card.answerPreload ? code('Starting code', card.answerPreload) : lines(10),
-        ],
-        answer: [card.sampleAnswer ? code('Model solution', card.sampleAnswer) : note(text(card.answerText) || 'No model solution saved.')],
-      };
-    },
   };
   TYPES.truefalse = TYPES.mcq;
   TYPES.ddwtos = TYPES.gapselect;
 
-  function question(card, index) {
+  const str = (value, max = 20000) => String(value ?? '').slice(0, max);
+  const some = (value, max) => list(value).slice(0, max);
+
+  /** One block from an addon, rebuilt from the fields its kind has; null for anything else. */
+  function addonBlock(b) {
+    switch (b?.kind) {
+      case 'note': return note(str(b.text));
+      case 'text': return { kind: 'text', text: str(b.text) };
+      case 'lines': return lines(Math.max(1, Math.min(30, Math.round(Number(b.count)) || 1)));
+      case 'options': return { kind: 'options', items: some(b.items, 60).map((i) => ({ mark: str(i?.mark, 12), text: str(i?.text, 2000) })) };
+      case 'rows': return { kind: 'rows', rows: some(b.rows, 80).map((row) => some(row, 8).map((cell) => str(cell, 2000))) };
+      case 'bank': return bank(str(b.title, 200), some(b.items, 60).map((i) => str(i, 200)));
+      case 'code': return { kind: 'code', title: str(b.title, 200), text: str(b.text) };
+      // A drawing is shown as an image, where nothing in it can run or load anything.
+      case 'drawing': {
+        const svg = String(b.svg || '').trim();
+        if (!svg.startsWith('<svg') || svg.length > 4 * 1024 * 1024) return null;
+        return { kind: 'drawing', svg: svg.includes('xmlns=') ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"') };
+      }
+      case 'picture': {
+        if (!/^data:image\//.test(String(b.src || ''))) return null;
+        const zones = some(b.zones, 60).map((z) => ({
+          x: Number(z?.x) || 0,
+          y: Number(z?.y) || 0,
+          ...(Number(z?.w) > 0 && Number(z?.h) > 0 ? { w: Number(z.w), h: Number(z.h) } : {}),
+          label: str(z?.label, 80),
+        }));
+        return { kind: 'figure', image: String(b.src), zones };
+      }
+      default: return null;
+    }
+  }
+  const addonBlocks = (value) => some(value, 40).map(addonBlock).filter(Boolean);
+
+  function question(card, index, printed) {
+    const addon = printed && String(card.type).includes(':') ? printed : null;
     const type = TYPES[card.type] ? card.type : 'flashcard';
     const vars = type === 'calculated' ? fixedVariables(card) : null;
-    const { template = null, blocks, answer } = TYPES[type](card, vars, `${index}:${card.prompt}`);
+    const { template = null, blocks, answer } = addon
+      ? { blocks: addonBlocks(addon.blocks), answer: addonBlocks(addon.answer) }
+      : TYPES[type](card, vars, `${index}:${card.prompt}`);
+    const weight = Number(card.weight) > 0 ? Number(card.weight) : 1;
     const fill = (value) => (vars ? widgets().substituteCalcVars(value, vars) : value);
     let prompt = null;
     if (!template || widgets().shouldShowSeparatePrompt(card)) {
@@ -233,8 +257,8 @@
     }
     return {
       number: index + 1,
-      type,
-      label: LABELS[type],
+      type: addon ? card.type : type,
+      label: `${addon ? str(addon.label, 60) : LABELS[type]}${weight !== 1 ? ` · ${weight} marks` : ''}`,
       prompt,
       image: card.promptImage || '',
       imageAlt: card.promptImageAlt || '',
@@ -244,9 +268,9 @@
     };
   }
 
-  /** `deck` is the portable form from `studyDeckStore.exportDeck`. */
-  function build(deck) {
-    const questions = list(deck?.cards).map(question);
+  /** `deck` is the portable form from `studyDeckStore.exportDeck`; `prints` what addons drew, in card order. */
+  function build(deck, prints = []) {
+    const questions = list(deck?.cards).map((card, i) => question(card, i, prints?.[i]));
     return {
       title: text(deck?.title) || 'Study deck',
       courseCode: text(deck?.courseCode),

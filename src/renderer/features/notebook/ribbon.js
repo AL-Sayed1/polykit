@@ -83,6 +83,8 @@
       host.querySelector(':scope > [aria-haspopup]')?.setAttribute('aria-expanded', String(open));
       if (!open) return;
       const pop = host.querySelector(':scope > .pk-group-body, :scope > .pk-ribbon-pop');
+      // A button with its own menu elsewhere (Export in the Study Hub) has no popover here.
+      if (!pop) return;
       pop.classList.remove('align-end');
       pop.style.left = '';
       pop.style.top = '';
@@ -317,13 +319,26 @@
 
     const exported = (res) => `Saved ${res.filename}.${res.linkedOnly?.length ? ` Kept as Moodle links only: ${res.linkedOnly.join(', ')}.` : ''}`;
 
+    /** The note's addon questions as their addons draw them on paper, by card id. */
+    async function addonPrints(target) {
+      const hooks = pkRoot.PolyKitAddonQuestionTypes;
+      if (!hooks) return {};
+      const res = await appCtx.polykit.notebook.printCards?.({ target });
+      const prints = {};
+      for (const card of res?.cards || []) {
+        const out = hooks.print(card);
+        if (out) prints[card.id] = out;
+      }
+      return prints;
+    }
+
     /** `pageId` names a page from the sidebar; without it the note on screen is exported. */
     async function exportPdf(pageId = null) {
       const doc = appCtx.features.notebookPage.current();
       if (!pageId && !doc) return null;
       await appCtx.features.notebookPage.save({ final: true });
       const target = pageId ? { pageId } : doc.kind === 'page' ? { pageId: doc.id } : { date: doc.id };
-      const res = await appCtx.polykit.notebook.exportPdf({ target });
+      const res = await appCtx.polykit.notebook.exportPdf({ target, prints: await addonPrints(target) });
       report(res, exported);
       return res;
     }

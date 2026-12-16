@@ -48,7 +48,7 @@ test('question pages do not give the answers away, and shuffles are stable', () 
     assert.deepEqual(Print.build(portable), model, 'the same file every time');
     const of = (type) => model.questions.find((q) => q.type === type);
     const questions = JSON.stringify(model.questions.map(({ prompt, blocks }) => ({ prompt, blocks })));
-    for (const secret of ['SECRET-flash', 'SECRET-short', 'SECRET-blank', 'SECRET-essay', 'SECRET-code', '4321']) {
+    for (const secret of ['SECRET-flash', 'SECRET-short', 'SECRET-blank', 'SECRET-essay', '4321']) {
       assert.ok(!questions.includes(secret), `${secret} is only in the key`);
       assert.ok(JSON.stringify(model.questions.map((q) => q.answer)).includes(secret), `${secret} is in the key`);
     }

@@ -99,7 +99,7 @@ Every shortcut can be changed under **Settings → Keyboard Shortcuts**, includi
 </td>
 <td width="50%" valign="top">
 <img src="images/decks.png" alt="A study deck in exam priority showing a flashcard" />
-<p><b>15 question types.</b> Flashcards, multiple choice, matching, drag and drop, CodeRunner and more, with spaced repetition that tightens up before an exam.</p>
+<p><b>14 question types.</b> Flashcards, multiple choice, matching, drag and drop and more (addons add others, such as CodeRunner), with spaced repetition that tightens up before an exam.</p>
 </td>
 </tr>
 </table>

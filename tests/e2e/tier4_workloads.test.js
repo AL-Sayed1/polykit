@@ -517,9 +517,9 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       assert.ok(keyPage > 0, 'the key starts on its own page');
       const questions = pages.slice(0, keyPage).join(' ');
       const key = pages.slice(keyPage).join(' ');
-      assert.match(questions, /Deckword.*IT6001.*16 questions/);
+      assert.match(questions, /Deckword.*IT6001.*15 questions/);
       for (let n = 1; n <= cards.length; n += 1) assert.ok(questions.includes(`Question ${n}`), `question ${n}`);
-      for (const word of ['SECRET-flash', 'SECRET-short', 'SECRET-blank', 'SECRET-essay', 'SECRET-code', 'Mathword']) {
+      for (const word of ['SECRET-flash', 'SECRET-short', 'SECRET-blank', 'SECRET-essay', 'Mathword']) {
         assert.ok(key.includes(word), `${word} is in the key`);
         assert.ok(!questions.includes(word), `${word} is not on the question pages`);
       }

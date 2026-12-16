@@ -8,6 +8,8 @@
   const EXAM_HOOKS = new Map();
   // Types whose editor keeps the plain Answer box.
   const ANSWER_BOX_TYPES = new Set();
+  // type → print(card), and its name
+  const PRINT_HOOKS = new Map();
   const GRADE_KINDS = ['correct', 'wrong', 'ungraded'];
 
   /** Adds a type to the editor's "Question Type" list, under "From addons". */
@@ -28,7 +30,7 @@
   }
 
   /**
-   * def: { type, label, render(q, deps), isAnswered?, grade?, editor?: { populate, render, collect }, answerBox? }.
+   * def: { type, label, render(q, deps), isAnswered?, grade?, editor?: { populate, render, collect }, answerBox?, print?(card) }.
    * widgets: the study widgets' own registerQuestionType, registerModalExtras and labels.
    */
   function register(def, widgets) {
@@ -38,6 +40,7 @@
     if (typeof def.isAnswered === 'function' || typeof def.grade === 'function') EXAM_HOOKS.set(type, { isAnswered: def.isAnswered, grade: def.grade });
     if (def.editor && typeof def.editor.render === 'function' && typeof def.editor.collect === 'function') widgets.registerModalExtras(type, def.editor);
     if (def.answerBox) ANSWER_BOX_TYPES.add(type);
+    if (typeof def.print === 'function') PRINT_HOOKS.set(type, { print: def.print, label: widgets.labels[type] });
     addEditorTypeOption(type, widgets.labels[type]);
   }
 
@@ -69,8 +72,21 @@
     }
   }
 
+  /** What the addon puts on paper for a card, or null to print it as a flashcard. */
+  function print(card) {
+    const hook = PRINT_HOOKS.get(card?.type);
+    if (!hook) return null;
+    try {
+      const out = hook.print(card);
+      return out && Array.isArray(out.blocks) ? { label: hook.label, blocks: out.blocks, answer: Array.isArray(out.answer) ? out.answer : [] } : null;
+    } catch {
+      return null;
+    }
+  }
+
   const api = {
     register,
+    print,
     isAnswered,
     grade,
     showsAnswerBox: (type) => ANSWER_BOX_TYPES.has(String(type)),

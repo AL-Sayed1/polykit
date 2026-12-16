@@ -15,7 +15,7 @@ test('every Settings card sits in its section, in order', () => {
     General: ['set-autostart-enabled', 'settings-win-bg-row', 'settings-topbar-row', 'settings-shortcuts-card'],
     Appearance: ['settings-theme-cards', 'settings-zoom-controls'],
     Notifications: ['settings-notifications-card'],
-    Study: ['settings-study-card', 'settings-coderunner-root'],
+    Study: ['settings-study-card'],
     Calendar: ['set-timetable-card', 'set-ics-subscriptions-list'],
     Addons: ['set-addons-card', 'set-addon-file', 'set-addons-list'],
     'Storage &amp; Data': ['settings-offline-card', 'btn-set-export', 'btn-set-import', 'btn-set-clear-all'],

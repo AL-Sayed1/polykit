@@ -506,7 +506,7 @@
     },
     {
       "name": "polykit_study_decks",
-      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all 15 question types (14 Moodle core types + CodeRunner programming questions). `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. \"coderunner\": required prompt, language, test_cases; optional answer_preload, sample_answer, code_template, time_limit_sec, memory_limit_mb, compare_mode. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes. `coderunner` uses `language` (python3, nodejs, java, c, cpp, csharp, go, rust, … or a custom toolchain id) + `test_cases[]` ({ code?, stdin?, expected, hidden?, mark?, use_as_example? }). Creating a card never runs code. Call polykit_schema_guide with topic \"study_cards\" for examples.",
+      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all 14 question types (Moodle core types). `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -565,11 +565,10 @@
                     "ordering",
                     "ddimageortext",
                     "ddmarker",
-                    "essay",
-                    "coderunner"
+                    "essay"
                   ],
                   "default": "flashcard",
-                  "description": "Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: \"flashcard\" (prompt, answer_text); \"mcq\" (prompt, options[2+], correct_indices[0-based], optional multi_select); \"truefalse\" (prompt + answer_text:\"True\"|\"False\", or options:[\"True\",\"False\"]+correct_indices:[0|1]); \"shortanswer\" (prompt, accepted_answers[] or answer_text, optional case_sensitive); \"numerical\" (prompt, numeric_answer, optional tolerance, unit); \"calculated\" (prompt, formula e.g. \"{a} * {b}\", variables:[{name,min,max,decimals?}], optional tolerance, unit); \"match\" (prompt, pairs:[{prompt,match}][2+]); \"cloze\" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); \"gapselect\" / \"ddwtos\" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); \"ordering\" (prompt, items[2+], optional grading_mode:\"absolute\"|\"relative\"); \"ddimageortext\" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); \"ddmarker\" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); \"essay\" (prompt, optional answer_text rubric); \"coderunner\" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:\"function\"|\"program\", time_limit_sec, memory_limit_mb, compare_mode:\"trim\"|\"exact\")."
+                  "description": "Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: \"flashcard\" (prompt, answer_text); \"mcq\" (prompt, options[2+], correct_indices[0-based], optional multi_select); \"truefalse\" (prompt + answer_text:\"True\"|\"False\", or options:[\"True\",\"False\"]+correct_indices:[0|1]); \"shortanswer\" (prompt, accepted_answers[] or answer_text, optional case_sensitive); \"numerical\" (prompt, numeric_answer, optional tolerance, unit); \"calculated\" (prompt, formula e.g. \"{a} * {b}\", variables:[{name,min,max,decimals?}], optional tolerance, unit); \"match\" (prompt, pairs:[{prompt,match}][2+]); \"cloze\" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); \"gapselect\" / \"ddwtos\" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); \"ordering\" (prompt, items[2+], optional grading_mode:\"absolute\"|\"relative\"); \"ddimageortext\" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); \"ddmarker\" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); \"essay\" (prompt, optional answer_text rubric)."
                 },
                 "prompt": {
                   "type": "string",
@@ -916,78 +915,11 @@
                   "type": "string",
                   "description": "Optional feedback or explanation shown after answering."
                 },
-                "language": {
-                  "type": "string",
-                  "description": "Required for \"coderunner\": programming language id (python3, nodejs, typescript, java, c, cpp, csharp, go, rust, kotlin, swift, dart, php, ruby, perl, lua, r, octave, haskell, pascal, bash, sql, or a custom toolchain id configured in PolyKit Settings; aliases like \"python\", \"javascript\", \"c++\" accepted)."
-                },
-                "code_template": {
-                  "type": "string",
-                  "enum": [
-                    "function",
-                    "program"
-                  ],
-                  "description": "Optional for \"coderunner\": \"function\" = the student answer is followed by each test's `code` snippet (default when tests have code); \"program\" = the answer is a full program fed each test's `stdin`."
-                },
-                "answer_preload": {
-                  "type": "string",
-                  "description": "Optional for \"coderunner\": starter code pre-filled in the answer editor."
-                },
-                "sample_answer": {
-                  "type": "string",
-                  "description": "Optional for \"coderunner\": model solution revealed after checking."
-                },
-                "test_cases": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "code": {
-                        "type": "string",
-                        "description": "Test snippet appended after the answer (function template), e.g. \"print(add(2, 3))\"."
-                      },
-                      "stdin": {
-                        "type": "string",
-                        "description": "Standard input fed to the program for this test."
-                      },
-                      "expected": {
-                        "type": "string",
-                        "description": "Required non-empty expected output (compared after trimming trailing whitespace unless compare_mode=\"exact\")."
-                      },
-                      "hidden": {
-                        "type": "boolean",
-                        "description": "Hidden tests show only pass/fail, never their input or output. Default false."
-                      },
-                      "mark": {
-                        "type": "number",
-                        "description": "Relative weight of this test (default 1)."
-                      },
-                      "use_as_example": {
-                        "type": "boolean",
-                        "description": "Show this test in the question's example table. Default false."
-                      }
-                    },
-                    "required": [
-                      "expected"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "description": "Required for \"coderunner\": at least 1 test case. PolyKit runs these locally only when the user clicks Check; no MCP tool executes code."
-                },
-                "time_limit_sec": {
+                "weight": {
                   "type": "number",
-                  "description": "Optional for \"coderunner\": per-test wall-clock limit in seconds (1-20, default 5)."
-                },
-                "memory_limit_mb": {
-                  "type": "number",
-                  "description": "Optional for \"coderunner\": advisory memory limit in MB (stored; not enforced locally)."
-                },
-                "compare_mode": {
-                  "type": "string",
-                  "enum": [
-                    "trim",
-                    "exact"
-                  ],
-                  "description": "Optional for \"coderunner\": output comparison, \"trim\" (default, ignores trailing whitespace per line) or \"exact\"."
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "description": "Optional marks the question is worth in Exam Mode (default 1)."
                 }
               },
               "required": [
@@ -1576,7 +1508,7 @@
     },
     {
       "name": "polykit_study_decks",
-      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all 15 question types (14 Moodle core types + CodeRunner programming questions). `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. \"coderunner\": required prompt, language, test_cases; optional answer_preload, sample_answer, code_template, time_limit_sec, memory_limit_mb, compare_mode. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes. `coderunner` uses `language` (python3, nodejs, java, c, cpp, csharp, go, rust, … or a custom toolchain id) + `test_cases[]` ({ code?, stdin?, expected, hidden?, mark?, use_as_example? }). Creating a card never runs code. Call polykit_schema_guide with topic \"study_cards\" for examples.",
+      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all 14 question types (Moodle core types). `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1635,11 +1567,10 @@
                     "ordering",
                     "ddimageortext",
                     "ddmarker",
-                    "essay",
-                    "coderunner"
+                    "essay"
                   ],
                   "default": "flashcard",
-                  "description": "Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: \"flashcard\" (prompt, answer_text); \"mcq\" (prompt, options[2+], correct_indices[0-based], optional multi_select); \"truefalse\" (prompt + answer_text:\"True\"|\"False\", or options:[\"True\",\"False\"]+correct_indices:[0|1]); \"shortanswer\" (prompt, accepted_answers[] or answer_text, optional case_sensitive); \"numerical\" (prompt, numeric_answer, optional tolerance, unit); \"calculated\" (prompt, formula e.g. \"{a} * {b}\", variables:[{name,min,max,decimals?}], optional tolerance, unit); \"match\" (prompt, pairs:[{prompt,match}][2+]); \"cloze\" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); \"gapselect\" / \"ddwtos\" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); \"ordering\" (prompt, items[2+], optional grading_mode:\"absolute\"|\"relative\"); \"ddimageortext\" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); \"ddmarker\" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); \"essay\" (prompt, optional answer_text rubric); \"coderunner\" (prompt, language, test_cases:[{code?,stdin?,expected,hidden?,mark?,use_as_example?}], optional answer_preload, sample_answer, code_template:\"function\"|\"program\", time_limit_sec, memory_limit_mb, compare_mode:\"trim\"|\"exact\")."
+                  "description": "Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: \"flashcard\" (prompt, answer_text); \"mcq\" (prompt, options[2+], correct_indices[0-based], optional multi_select); \"truefalse\" (prompt + answer_text:\"True\"|\"False\", or options:[\"True\",\"False\"]+correct_indices:[0|1]); \"shortanswer\" (prompt, accepted_answers[] or answer_text, optional case_sensitive); \"numerical\" (prompt, numeric_answer, optional tolerance, unit); \"calculated\" (prompt, formula e.g. \"{a} * {b}\", variables:[{name,min,max,decimals?}], optional tolerance, unit); \"match\" (prompt, pairs:[{prompt,match}][2+]); \"cloze\" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); \"gapselect\" / \"ddwtos\" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); \"ordering\" (prompt, items[2+], optional grading_mode:\"absolute\"|\"relative\"); \"ddimageortext\" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); \"ddmarker\" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); \"essay\" (prompt, optional answer_text rubric)."
                 },
                 "prompt": {
                   "type": "string",
@@ -1986,78 +1917,11 @@
                   "type": "string",
                   "description": "Optional feedback or explanation shown after answering."
                 },
-                "language": {
-                  "type": "string",
-                  "description": "Required for \"coderunner\": programming language id (python3, nodejs, typescript, java, c, cpp, csharp, go, rust, kotlin, swift, dart, php, ruby, perl, lua, r, octave, haskell, pascal, bash, sql, or a custom toolchain id configured in PolyKit Settings; aliases like \"python\", \"javascript\", \"c++\" accepted)."
-                },
-                "code_template": {
-                  "type": "string",
-                  "enum": [
-                    "function",
-                    "program"
-                  ],
-                  "description": "Optional for \"coderunner\": \"function\" = the student answer is followed by each test's `code` snippet (default when tests have code); \"program\" = the answer is a full program fed each test's `stdin`."
-                },
-                "answer_preload": {
-                  "type": "string",
-                  "description": "Optional for \"coderunner\": starter code pre-filled in the answer editor."
-                },
-                "sample_answer": {
-                  "type": "string",
-                  "description": "Optional for \"coderunner\": model solution revealed after checking."
-                },
-                "test_cases": {
-                  "type": "array",
-                  "items": {
-                    "type": "object",
-                    "properties": {
-                      "code": {
-                        "type": "string",
-                        "description": "Test snippet appended after the answer (function template), e.g. \"print(add(2, 3))\"."
-                      },
-                      "stdin": {
-                        "type": "string",
-                        "description": "Standard input fed to the program for this test."
-                      },
-                      "expected": {
-                        "type": "string",
-                        "description": "Required non-empty expected output (compared after trimming trailing whitespace unless compare_mode=\"exact\")."
-                      },
-                      "hidden": {
-                        "type": "boolean",
-                        "description": "Hidden tests show only pass/fail, never their input or output. Default false."
-                      },
-                      "mark": {
-                        "type": "number",
-                        "description": "Relative weight of this test (default 1)."
-                      },
-                      "use_as_example": {
-                        "type": "boolean",
-                        "description": "Show this test in the question's example table. Default false."
-                      }
-                    },
-                    "required": [
-                      "expected"
-                    ],
-                    "additionalProperties": false
-                  },
-                  "description": "Required for \"coderunner\": at least 1 test case. PolyKit runs these locally only when the user clicks Check; no MCP tool executes code."
-                },
-                "time_limit_sec": {
+                "weight": {
                   "type": "number",
-                  "description": "Optional for \"coderunner\": per-test wall-clock limit in seconds (1-20, default 5)."
-                },
-                "memory_limit_mb": {
-                  "type": "number",
-                  "description": "Optional for \"coderunner\": advisory memory limit in MB (stored; not enforced locally)."
-                },
-                "compare_mode": {
-                  "type": "string",
-                  "enum": [
-                    "trim",
-                    "exact"
-                  ],
-                  "description": "Optional for \"coderunner\": output comparison, \"trim\" (default, ignores trailing whitespace per line) or \"exact\"."
+                  "exclusiveMinimum": 0,
+                  "maximum": 100,
+                  "description": "Optional marks the question is worth in Exam Mode (default 1)."
                 }
               },
               "required": [

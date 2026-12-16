@@ -138,11 +138,23 @@
       box.append(make('figcaption', '', b.title), pre);
       return box;
     },
+    drawing(b) {
+      const box = make('div', 'deck-drawing');
+      const img = make('img');
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(b.svg)}`;
+      img.alt = 'Question drawing';
+      box.append(img);
+      return box;
+    },
     figure(b, media) {
       const box = make('div', 'deck-figure');
       box.append(image(b.image, 'Question picture', media));
       for (const zone of b.zones) {
-        const pin = make('span', 'deck-pin', zone.label);
+        const pin = make('span', zone.w ? 'deck-cover' : 'deck-pin', zone.label);
+        if (zone.w) {
+          pin.style.width = `${Math.min(100, zone.w)}%`;
+          pin.style.height = `${Math.min(100, zone.h)}%`;
+        }
         pin.style.left = `${Math.max(0, Math.min(100, zone.x))}%`;
         pin.style.top = `${Math.max(0, Math.min(100, zone.y))}%`;
         box.append(pin);
@@ -179,9 +191,12 @@
     return section;
   }
 
+  // A printed note draws its addon questions with the same blocks (note.html).
+  root.PolyKitDeckBlocks = blocks;
+
   root.PolyKitPrint = {
-    async render({ deck = {}, media = {}, credit = false } = {}) {
-      const model = root.PolyKitDeckPrintModel.build(deck);
+    async render({ deck = {}, media = {}, prints = [], credit = false } = {}) {
+      const model = root.PolyKitDeckPrintModel.build(deck, prints);
       document.title = model.title;
 
       const header = make('header', 'deck-header');

@@ -27,10 +27,14 @@
 .deck-rows { width: auto; min-width: 55%; table-layout: auto; }
 .deck-code { margin: 0 0 0.65em; }
 .deck-code figcaption { color: var(--muted); font-size: 0.85em; }
-.deck-code pre { margin: 0.15em 0 0; }
+.deck-code figcaption { break-after: avoid; }
+.deck-code pre { margin: 0.15em 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.deck-drawing { margin: 0 0 0.65em; break-inside: avoid; }
+.deck-drawing img { display: block; width: auto; max-width: 100%; max-height: 300px; }
 
 .deck-figure { position: relative; display: table; max-width: 100%; margin: 0 0 0.65em; break-inside: avoid; }
 .deck-figure img { display: block; max-height: 260px; max-width: 100%; }
+.deck-cover { position: absolute; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 1px solid #333; background: #ddd; color: #111; font-size: 11px; font-weight: 700; overflow: hidden; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 .deck-pin {
   position: absolute;
   transform: translate(-50%, -50%);

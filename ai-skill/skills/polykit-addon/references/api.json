@@ -572,6 +572,11 @@
           "summary": "Adds a card to Settings > Addons (or another section, at start or end). Returns the card."
         },
         {
+          "path": "api.settings.reveal",
+          "ts": "reveal(element: HTMLElement): void;",
+          "summary": "Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there."
+        },
+        {
           "path": "api.settings.onShow",
           "ts": "onShow(fn: () => void | Promise<void>): void;",
           "summary": "Runs fn whenever Settings opens or refreshes.",

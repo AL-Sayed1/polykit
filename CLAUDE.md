@@ -91,7 +91,7 @@ All persistent state lives under `getUserDataDir()` (`src/services/configStore.j
 - [ ] `innerHTML` uses `esc()` or allowlist sanitizer; CSP not widened unexpectedly.
 - [ ] Moodle downloads routed through `DownloadManager`.
 - [ ] No secrets in logs, caches, exports, fixtures, or commit messages.
-- [ ] CodeRunner child processes run only on explicit user action and are unreachable from MCP.
+- [ ] No MCP tool runs a person's code or a command from a card.
 
 ---
 

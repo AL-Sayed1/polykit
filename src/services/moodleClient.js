@@ -2686,9 +2686,16 @@ class MoodleClient {
         continue;
       }
 
-      // Generic DOM fallback for any other Moodle / plugin question type (e.g. coderunner, stack, matrix, pmatch, kprime)
+      // Generic DOM fallback for any other Moodle / plugin question type (e.g. stack, matrix, pmatch, kprime)
       if (!basePrompt) continue;
       parsedQuestions.push(parseReviewQuestion(rawType, parseCtx));
+    }
+
+    // What each question is worth in the quiz ("maxmark"), so Exam Mode can weigh it the same way.
+    const marks = new Map(rawQuestions.map((q, i) => [q?.slot || i + 1, Number(String(q?.maxmark ?? '').replace(',', '.'))]));
+    for (const parsed of parsedQuestions) {
+      const mark = marks.get(parsed.slot);
+      if (mark > 0 && mark !== 1) parsed.weight = mark;
     }
 
     const result = {

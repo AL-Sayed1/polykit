@@ -7,8 +7,21 @@
 
     const deckOf = (id) => (state.studyDecks || []).find((d) => String(d.id) === id) || null;
 
+    /** Addon question types are drawn by their addon, here, since the print window runs no addon code. */
+    async function addonPrints(id) {
+      const hooks = pkRoot.PolyKitAddonQuestionTypes;
+      if (!hooks) return {};
+      const res = await polykit.study.getDeck(id).catch(() => null);
+      const prints = {};
+      for (const card of res?.deck?.cards || []) {
+        const out = hooks.print(card);
+        if (out) prints[card.id] = out;
+      }
+      return prints;
+    }
+
     async function exportDeck(id, kind = 'json') {
-      const res = await (kind === 'pdf' ? polykit.study.exportDeckPdf(id) : polykit.study.exportDeck(id));
+      const res = await (kind === 'pdf' ? polykit.study.exportDeckPdf(id, await addonPrints(id)) : polykit.study.exportDeck(id));
       if (res?.success) {
         const name = String(res.filePath || '').split(/[\\/]/).pop() || 'deck';
         toast(`Exported ${name}`);

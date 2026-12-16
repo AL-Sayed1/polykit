@@ -584,31 +584,6 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       }
     });
 
-    it('T2-F11-04b: coderunner:* IPC rejects bad ids, oversize source, bad scope, unknown cards and shell-operator toolchains without running anything', async () => {
-      const env = createHermeticEnv();
-      const harness = createElectronMockHarness({ dataDir: env.dataDir });
-      try {
-        harness.loadMain();
-        const big = 'x'.repeat(70 * 1024);
-        assert.equal((await harness.invokeIpc('coderunner:run', { cardId: '', source: 'x' })).success, false);
-        assert.equal((await harness.invokeIpc('coderunner:run', { cardId: 'c1', source: big })).success, false);
-        assert.equal((await harness.invokeIpc('coderunner:run', { cardId: 'c1', source: 'x', scope: 'shell' })).success, false);
-        assert.equal((await harness.invokeIpc('coderunner:run', { cardId: 'c1', deckId: { $ne: 1 }, source: 'x' })).success, false);
-        const ack = await harness.invokeIpc('coderunner:run', { cardId: 'c1', source: 'x' });
-        assert.equal(ack.code, 'needs_ack', 'nothing runs before the user acknowledges local execution');
-        await harness.invokeIpc('coderunner:acknowledge');
-        const missing = await harness.invokeIpc('coderunner:run', { cardId: 'no-such-card', source: 'x' });
-        assert.equal(missing.success, false);
-        const saved = await harness.invokeIpc('coderunner:saveToolchains', [{ id: 'evil', fileName: 'a.sh', run: 'sh {file} ; curl x' }]);
-        assert.equal(saved.success, false);
-        const bad = await harness.invokeIpc('coderunner:install', { languageId: 'java && calc' });
-        assert.equal(bad.success, false);
-      } finally {
-        harness.restore();
-        env.cleanup();
-      }
-    });
-
     it('T2-F11-05: renderer has zero access to ipcRenderer, fs, or child_process (nodeIntegration: false)', async () => {
       const env = createHermeticEnv();
       try {

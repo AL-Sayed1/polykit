@@ -341,7 +341,7 @@
           ${examDeckBadge}
         </div>
         <div class="wrap-flex" style="gap:8px; align-items:center;">
-          <span class="mono" style="font-size:11px; color:var(--text-tertiary);">Question ${state.examIndex + 1} of ${total} · Exam Mode</span>
+          <span class="mono" style="font-size:11px; color:var(--text-tertiary);">Question ${state.examIndex + 1} of ${total} · Exam Mode${isWeighted(cards) ? ` · ${marksLabel(weightOf(card))}` : ''}</span>
           <button type="button" class="btn btn-xs study-flag-btn ${isFlagged ? 'is-flagged' : ''}" id="btn-exam-flag" title="Flag question to review later [F]">${isFlagged ? '⚑ Flagged' : '⚐ Flag'}</button>
         </div>
       </div>
@@ -563,6 +563,12 @@
     return copy;
   }
 
+  const marksApi = () => window.PolyKitQuestionTypes;
+  const weightOf = (card) => marksApi().cardWeight(card);
+  const marksLabel = (n) => `${n} mark${n === 1 ? '' : 's'}`;
+  /** Marks are only worth mentioning when some question is not worth 1. */
+  const isWeighted = (cards) => cards.some((c) => weightOf(c) !== 1);
+
   function buildExamAttemptPayload(evaluated, submittedAt, elapsedSec, deckId = '', deckTitle = '') {
     const items = evaluated.map((ev) => {
       const card = ev.card;
@@ -579,13 +585,15 @@
         kind: ev.kind,
         userText: ev.userText || '',
         correctText: ev.correctText || '',
+        weight: weightOf(card),
       };
     });
     const correctCount = items.filter((x) => x.kind === 'correct').length;
     const wrongCount = items.filter((x) => x.kind === 'wrong').length;
     const selfCount = items.filter((x) => x.kind === 'self' || x.kind === 'ungraded').length;
     const gradedTotal = correctCount + wrongCount;
-    const scorePct = gradedTotal > 0 ? Math.round((correctCount / gradedTotal) * 100) : 0;
+    const marks = marksApi().examMarks(items);
+    const scorePct = marks.percent;
     const letter = gradedTotal > 0 ? bpLetterFromPercent(scorePct) : '—';
     const flaggedIds = evaluated.filter((x) => state.examFlagged.has(x.card.id)).map((x) => x.card.id);
     return {
@@ -598,6 +606,8 @@
       wrongCount,
       selfCount,
       gradedTotal,
+      earnedMarks: marks.earned,
+      totalMarks: marks.total,
       scorePct,
       letter,
       flaggedIds,
@@ -740,7 +750,9 @@
     const flaggedItems = evaluated.filter((x) => flaggedSet.has(x.card.id));
     const gradedTotal = evaluated.filter((x) => x.kind === 'correct' || x.kind === 'wrong').length;
     const selfCount = evaluated.filter((x) => x.kind === 'self' || x.kind === 'ungraded').length;
-    const scorePct = gradedTotal > 0 ? Math.round((correctCount / gradedTotal) * 100) : 0;
+    const weighted = isWeighted(evaluated.map((x) => x.card));
+    const marks = marksApi().examMarks(evaluated.map((x) => ({ kind: x.kind, weight: weightOf(x.card) })));
+    const scorePct = marks.percent;
     const letter = gradedTotal > 0 ? bpLetterFromPercent(scorePct) : '—';
     const visible =
       state.examReviewFilter === 'wrong'
@@ -770,6 +782,7 @@
             ${gradedTotal > 0 ? `${scorePct}% (${letter})` : 'Self-Check Complete'}
           </h2>
           <div class="study-exam-breakdown-row">
+            ${weighted ? `<span class="pill pill-accent mono">${marks.earned} / ${marksLabel(marks.total)}</span>` : ''}
             <span class="pill pill-submitted mono">✓ ${correctCount} Correct</span>
             <span class="pill ${wrongItems.length ? 'pill-urgent' : 'pill-neutral'} mono">✗ ${wrongItems.length} Incorrect</span>
             ${selfCount ? `<span class="pill pill-neutral mono">${selfCount} Self-Check</span>` : ''}
@@ -809,6 +822,7 @@
               <div class="wrap-flex" style="gap:6px;">
                 <span class="study-type-badge">#${item.origIdx + 1} · ${esc(FEAT.studyHub.QTYPE_LABELS[item.card.type] || item.card.type)}</span>
                 <span class="pill mono ${item.kind === 'correct' ? 'pill-submitted' : item.kind === 'wrong' ? 'pill-urgent' : 'pill-neutral'}">${badge}</span>
+                ${weighted ? `<span class="pill pill-neutral mono">${marksLabel(weightOf(item.card))}</span>` : ''}
                 ${isFlagged ? `<span class="pill pill-upcoming mono">⚑ Flagged</span>` : ''}
               </div>
               ${showSelfControls ? `

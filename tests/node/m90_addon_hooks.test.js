@@ -168,6 +168,7 @@ test('addon question types grade in Exam Mode, and a failing hook leaves the car
     isAnswered: (card, answer) => Boolean(answer),
     grade: (card, answer) => ({ kind: answer === card.data.place ? 'correct' : 'wrong' }),
     answerBox: true,
+    print: (card) => ({ blocks: [{ kind: 'text', text: card.data.place }] }),
   }, { registerQuestionType: (t, fn) => handlers.set(t, fn), registerModalExtras() {}, labels });
   T.register({ type: 'myuni:broken', label: 'Broken', render: () => true, grade: () => { throw new Error('x'); } },
     { registerQuestionType() {}, registerModalExtras() {}, labels });
@@ -180,6 +181,9 @@ test('addon question types grade in Exam Mode, and a failing hook leaves the car
   assert.equal(T.grade({ type: 'myuni:broken' }, 'a').kind, 'ungraded');
   assert.equal(T.grade({ type: 'flashcard' }, 'a'), null, 'built-in types are left to PolyKit');
   assert.equal(T.showsAnswerBox('myuni:map-pin'), true);
+  assert.deepEqual(T.print(card), { label: 'Map pin', blocks: [{ kind: 'text', text: 'North Hall' }], answer: [] });
+  assert.equal(T.print({ type: 'myuni:broken' }), null, 'without print the card prints as a flashcard');
+  assert.equal(T.print({ type: 'myuni:map-pin' }), null, 'a print that throws does not stop the export');
 });
 
 test('Help: addon pages sit next to the page they name, and sections can be added to any page', () => {
@@ -211,7 +215,7 @@ test('the developer guide documents every new hook', () => {
     'api.calendar.addLayer', 'api.tasks.addAction', 'api.moodle.provide', 'api.moodle.upload', 'api.moodle.download',
     'core_files_get_files', 'core_user_add_user_private_files', 'PolyKitAddonWindow.register', 'api.kip.addLines',
     'api.widgets.addStat', 'api.widgets.addUpNextAction', 'api.widgets.registerScope', 'api.data.readJson', 'api.html.parse',
-    'api.pomodoro.addAction', 'api.mcp.addToolCard', 'api.schedule.decorateCourse', '\"notifications\"', 'once:',
+    'api.pomodoro.addAction', 'api.settings.reveal', 'print(card)', 'api.mcp.addToolCard', 'api.schedule.decorateCourse', '\"notifications\"', 'once:',
   ]) assert.ok(guide.includes(needle), `the guide does not mention ${needle}`);
 });
 

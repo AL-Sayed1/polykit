@@ -609,67 +609,6 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       await ctx.cleanup();
     }
   });
-  it('T3-PW-22: K3 Moodle quiz import x K4 local CodeRunner — imported coderunner cards + a Node card graded to 100% through the real IPC', async () => {
-    const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
-    try {
-      const script = `(async () => {
-        const pk = window.polykit;
-        const imp = await pk.study.importQuizAttempts({ selections: [{ attemptId: 11, quizName: 'Sample' }], createNew: true, courseCode: 'IT1000', title: 'CR import' });
-        const impDeck = imp.success ? (await pk.study.getDeck(imp.deck.id)).deck : null;
-        const crCards = (impDeck?.cards || []).filter((c) => c.type === 'coderunner').map((c) => ({ language: c.language, tests: (c.testCases || []).length, codeTemplate: c.codeTemplate }));
-        const made = await pk.study.createDeck({ title: 'JS', courseCode: 'IT1000', cards: [{ type: 'coderunner', prompt: 'Write add(a, b).', language: 'nodejs', test_cases: [{ code: 'console.log(add(2, 3))', expected: '5', use_as_example: true }, { code: 'console.log(add(-1, 1))', expected: '0', hidden: true }] }] });
-        const deck = (await pk.study.getDeck(made.deck.id)).deck;
-        const card = deck.cards[0];
-        const source = 'function add(a, b) { return a + b; }';
-        const beforeAck = await pk.coderunner.run({ deckId: deck.id, cardId: card.id, source, scope: 'all' });
-        await pk.coderunner.acknowledge();
-        const run = await pk.coderunner.run({ deckId: deck.id, cardId: card.id, source, scope: 'all' });
-        const wrong = await pk.coderunner.run({ deckId: deck.id, cardId: card.id, source: 'function add(a, b) { return a - b; }', scope: 'examples' });
-        const host = document.createElement('div');
-        document.body.appendChild(host);
-        const ed = window.PolyKitCodeEditor.create(host, { value: 'x = 1', language: 'python3' });
-        ed.setValue('x = 2');
-        const highlighted = host.querySelectorAll('.pk-tok-num').length > 0;
-        ed.destroy();
-        host.remove();
-        return {
-          imported: imp.success, crCards, beforeAck: beforeAck.code,
-          status: run.result?.status, passCount: run.result?.passCount, total: run.result?.total,
-          hiddenLeak: run.result?.results?.some((r) => r.hidden && ('expected' in r || 'got' in r)),
-          wrongPass: wrong.result?.passCount, wrongTotal: wrong.result?.total, highlighted,
-          widget: typeof window.PolyKitCoderunnerUi?.renderToolchainHint === 'function',
-        };
-      })()`;
-      const smoke = await runElectronSmoke({
-        dataDir: ctx.env.dataDir,
-        configPath: ctx.env.configPath,
-        electronUserData: ctx.env.electronUserData,
-        rewriteMap: ctx.suite.rewriteMap,
-        offscreen: true,
-        script,
-        timeoutMs: 40000,
-      });
-      assert.equal(smoke.exitCode, 0, smoke.stderr);
-      assert.equal(smoke.report.ok, true, JSON.stringify(smoke.report));
-      assert.deepEqual(smoke.report.pageErrors, []);
-      const r = smoke.report.customResult;
-      assert.equal(r.imported, true);
-      assert.ok(r.crCards.length >= 3, JSON.stringify(r.crCards));
-      assert.ok(r.crCards.every((c) => c.tests >= 1), 'imported coderunner cards carry their example tests');
-      assert.ok(r.crCards.some((c) => c.language === 'python3' && c.codeTemplate === 'function'));
-      assert.equal(r.beforeAck, 'needs_ack', 'first run asks for the local-execution acknowledgement');
-      assert.equal(r.status, 'ok');
-      assert.equal(r.passCount, 2);
-      assert.equal(r.total, 2);
-      assert.equal(r.hiddenLeak, false);
-      assert.equal(r.wrongPass, 0);
-      assert.equal(r.wrongTotal, 1, 'examples scope runs only example tests');
-      assert.equal(r.highlighted, true);
-      assert.equal(r.widget, true);
-    } finally {
-      await ctx.cleanup();
-    }
-  });
   it('T3-PW-23: K8 Spotlight preview x edit — "+task" and "+pomo" are corrected in their forms before anything is created, and "+note" reaches the journal', async () => {
     const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
     try {

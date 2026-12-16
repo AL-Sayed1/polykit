@@ -572,7 +572,6 @@ function registerIpc() {
     showNativeNotificationAsync,
     store,
     studyDeckStore,
-    codeRunner: ctx.codeRunner,
     companionStore: ctx.companionStore,
     kipPet,
     kipPanel,
