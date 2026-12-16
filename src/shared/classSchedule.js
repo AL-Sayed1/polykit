@@ -1,4 +1,4 @@
-// Class timetable shape shared by the main process (campus_data.json `schedule`) and the renderer
+// Class timetable shape shared by the main process (shared_data.json `schedule`) and the renderer
 // (Today timetable, Calendar layer, notifier). UMD: renderer <script> + main-process require().
 //
 //   { term, termDescription, source, cachedAt,
@@ -6,7 +6,7 @@
 //       { days: ['SUN'…'SAT'], beginTime: 'HHMM', endTime: 'HHMM', room, building, locationLabel } ] }] }
 //
 // Every timetable is saved through normalizeClassSchedule(): the manual editor's and every addon's (api.schedule.set,
-// api.campusData.update('schedule', …)). Fields outside this shape are dropped; an addon keeps its own extra data itself.
+// api.sharedData.update('schedule', …)). Fields outside this shape are dropped; an addon keeps its own extra data itself.
 (function attachPolyKitClassSchedule(global) {
   'use strict';
 
@@ -94,10 +94,9 @@
   }
 
   // Weekend days (renderer only; stored per device). The user picks them in Settings → Calendar → Class Timetable.
-  // With no pick ("Automatic") they follow an addon's campus default, then the region the computer is set to.
+  // With no pick ("Automatic") they follow the region the computer is set to.
   const WEEKEND_KEY = 'polykit_weekend_v1';
   const FALLBACK_WEEKEND = ['SAT', 'SUN'];
-  let defaultWeekend = null;
   const store = () => {
     try {
       return global.localStorage || null;
@@ -128,9 +127,9 @@
     return validWeekend(days) ? days : [];
   }
 
-  /** The days "Automatic" means: the campus default, else the region's. */
+  /** The days "Automatic" means: the region's. */
   function automaticWeekend() {
-    return defaultWeekend ? defaultWeekend.slice() : regionWeekend();
+    return regionWeekend();
   }
 
   function getWeekend() {
@@ -150,22 +149,14 @@
     return getWeekend();
   }
 
-  /** A campus default for people who have not picked one; null goes back to the region's. */
-  function setDefaultWeekend(days) {
-    const list = normalizeDays(days || []);
-    defaultWeekend = validWeekend(list) ? list : null;
-    return getWeekend();
-  }
-
   function isWeekendDay(date = new Date()) {
     return getWeekend().includes(DAY_CODES[date.getDay()]);
   }
 
   // First day of the week (renderer only; stored per device), picked in Settings → Calendar → Class Timetable.
-  // With no pick it follows an addon's campus default, then the region the computer is set to.
+  // With no pick it follows the region the computer is set to.
   const WEEK_START_KEY = 'polykit_week_start_v1';
   const WEEK_STARTS = Object.freeze(['SUN', 'MON', 'SAT']);
-  let defaultWeekStart = null;
   const asWeekStart = (day) => {
     const code = String(day || '').trim().toUpperCase().slice(0, 3);
     return WEEK_STARTS.includes(code) ? code : '';
@@ -183,14 +174,14 @@
     }
   }
 
-  /** 'SUN' | 'MON' | 'SAT': the pick, else the campus default, else the region's. */
+  /** 'SUN' | 'MON' | 'SAT': the pick, else the region's. */
   function getWeekStart() {
     return asWeekStart(store()?.getItem(WEEK_START_KEY)) || automaticWeekStart();
   }
 
-  /** The day "Automatic" means: the campus default, else the region's. */
+  /** The day "Automatic" means: the region's. */
   function automaticWeekStart() {
-    return defaultWeekStart || regionWeekStart();
+    return regionWeekStart();
   }
 
   /** The stored pick, or '' when it is automatic. */
@@ -203,13 +194,6 @@
     const code = asWeekStart(day);
     if (code) store()?.setItem(WEEK_START_KEY, code);
     else store()?.removeItem(WEEK_START_KEY);
-    notifyWeekStart();
-    return getWeekStart();
-  }
-
-  /** A campus default for people who have not picked one. */
-  function setDefaultWeekStart(day) {
-    defaultWeekStart = asWeekStart(day) || null;
     notifyWeekStart();
     return getWeekStart();
   }
@@ -254,7 +238,6 @@
     getWeekendChoice,
     automaticWeekend,
     regionWeekend,
-    setDefaultWeekend,
     isWeekendDay,
     WEEK_STARTS,
     regionWeekStart,
@@ -262,7 +245,6 @@
     getWeekStartChoice,
     automaticWeekStart,
     setWeekStart,
-    setDefaultWeekStart,
     orderedDays,
     weekStartIndex,
     startOfWeek,

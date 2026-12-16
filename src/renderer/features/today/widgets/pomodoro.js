@@ -58,8 +58,8 @@
     main.textContent = running ? 'Pause' : p.paused ? 'Resume' : 'Start';
     main.dataset.action = running ? 'pause' : p.paused ? 'resume' : 'start';
     card.querySelector('[data-pomo="reset"]').disabled = !p.active && !p.paused && left === total;
-    // What addons offer in a break that a finished focus session earned (core/breakActions.js).
-    root.PolyKitBreakActions?.fill(card.querySelector('[data-break-actions-host]'));
+    // What addons offer from the timer (core/pomodoroActions.js).
+    root.PolyKitPomodoroActions?.fill(card.querySelector('[data-pomo-actions-host]'));
   }
 
   TODAY_WIDGETS.registerWidget({
@@ -95,7 +95,7 @@
           <button type="button" class="btn btn-sm" data-pomo="skip">Skip</button>
           <button type="button" class="btn btn-ghost btn-sm" data-pomo="reset">Reset</button>
         </div>
-        <div class="pk-pomo-foot"><span class="pk-pomo-done"></span><div class="row-flex" style="gap:4px;"><span class="row-flex" style="gap:4px;" data-break-actions-host></span><button type="button" class="btn btn-ghost btn-xs" data-pomo="settings">Settings</button></div></div>`;
+        <div class="pk-pomo-foot"><span class="pk-pomo-done"></span><div class="row-flex" style="gap:4px;"><span class="row-flex" style="gap:4px;" data-pomo-actions-host></span><button type="button" class="btn btn-ghost btn-xs" data-pomo="settings">Settings</button></div></div>`;
       return card;
     },
     mount(el, w) {

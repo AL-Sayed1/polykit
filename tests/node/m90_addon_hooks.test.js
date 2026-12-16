@@ -211,7 +211,7 @@ test('the developer guide documents every new hook', () => {
     'api.calendar.addLayer', 'api.tasks.addAction', 'api.moodle.provide', 'api.moodle.upload', 'api.moodle.download',
     'core_files_get_files', 'core_user_add_user_private_files', 'PolyKitAddonWindow.register', 'api.kip.addLines',
     'api.widgets.addStat', 'api.widgets.addUpNextAction', 'api.widgets.registerScope', 'api.data.readJson', 'api.html.parse',
-    'api.account.setMeta', 'api.mcp.addToolCard', 'api.schedule.decorateCourse', '\"notifications\"', 'once:',
+    'api.pomodoro.addAction', 'api.mcp.addToolCard', 'api.schedule.decorateCourse', '\"notifications\"', 'once:',
   ]) assert.ok(guide.includes(needle), `the guide does not mention ${needle}`);
 });
 
@@ -315,18 +315,15 @@ test('an addon Today card can ask for a spot and take the top of another card\'s
   assert.ok(!pushed.some((a) => pushed.some((b) => G.collides(a, b))));
 });
 
-test('addon slots: Stat Cards figures and Up Next buttons keep their own keys, and only one addon replaces each figure', () => {
+test('addon slots: Stat Cards figures and Up Next buttons keep their own keys, and every added figure is kept', () => {
   global.window = global;
   require('../../src/renderer/core/addonSlots.js');
   const S = global.PolyKitAddonSlots;
-  assert.deepEqual(S.BUILT_IN_STATS, ['classes', 'due-48h', 'due-week']);
   const value = () => '3.80';
   S.addStatCard({ key: 'myuni-gpa', addonId: 'myuni', label: 'GPA', value });
   assert.throws(() => S.addStatCard({ key: 'myuni-gpa', addonId: 'myuni', label: 'GPA', value }), /already has a stat card/);
-  assert.throws(() => S.addStatCard({ key: 'myuni-x', addonId: 'myuni', label: 'X', value, replaces: 'gpa' }), /replaces must be one of/);
-  S.addStatCard({ key: 'myuni-credits', addonId: 'myuni', label: 'Classes / Credits', value, replaces: 'classes' });
-  assert.throws(() => S.addStatCard({ key: 'other-classes', addonId: 'other', label: 'Mine', value, replaces: 'classes' }), /already replaces/);
-  assert.deepEqual(S.statCards().map((c) => c.key), ['myuni-gpa', 'myuni-credits']);
+  S.addStatCard({ key: 'other-gpa', addonId: 'other', label: 'GPA', value });
+  assert.deepEqual(S.statCards().map((c) => c.key), ['myuni-gpa', 'other-gpa']);
   S.addUpNextAction({ key: 'myuni:attendance', addonId: 'myuni', label: 'Attendance', view: 'academics' });
   assert.throws(() => S.addUpNextAction({ key: 'myuni:attendance', addonId: 'myuni', label: 'Again', view: 'x' }), /already has a button/);
   assert.equal(S.upNextActions()[0].view, 'academics');
@@ -464,9 +461,6 @@ test('generic addon slots: Kip signals, course badges, account metadata, MCP too
   assert.deepEqual(S.courseBadges({ id: '101' }), [{ addonId: 'demo', label: '18%', tone: 'warning', title: 'Absence rate' }]);
   assert.deepEqual(S.courseBadges({ id: '202' }), []);
 
-  S.setAccountMeta('demo', { userLabel: '20250001', statusLabel: 'Portal Ready', linked: true });
-  assert.deepEqual(S.accountMeta(), { linked: true, userLabel: '20250001', statusLabels: ['Portal Ready'] });
-
   S.addMcpToolCard({ key: 'demo:demo_tool', addonId: 'demo', name: 'demo_tool', description: 'Demo data' });
   assert.ok(S.mcpToolCards().some((c) => c.name === 'demo_tool'));
 
@@ -477,8 +471,8 @@ test('generic addon slots: Kip signals, course badges, account metadata, MCP too
   assert.equal(WP.isPersonalScope('demo:stats'), true);
 });
 
-test('campusData namespacing & ownership: addons must prefix sections and cannot clear another source schedule', async () => {
-  const { createCampusData } = require('../../src/main/campusData');
+test('sharedData namespacing & ownership: addons must prefix sections and cannot clear another source schedule', async () => {
+  const { createSharedData } = require('../../src/main/sharedData');
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-campus-ns-'));
   let savedConfig = { addons: {} };
@@ -487,42 +481,42 @@ test('campusData namespacing & ownership: addons must prefix sections and cannot
     loadConfig: () => JSON.parse(JSON.stringify(savedConfig)),
     saveConfig: (patch) => { savedConfig = { ...savedConfig, ...patch }; },
   };
-  const campusData = createCampusData({ store });
-  campusData.updateSection('schedule', { courses: [{ subject: 'CS', courseNumber: '101' }] }, { source: 'manual' });
+  const sharedData = createSharedData({ store });
+  sharedData.updateSection('schedule', { courses: [{ subject: 'CS', courseNumber: '101' }] }, { source: 'manual' });
 
   const myuniDir = path.join(dataDir, 'addons', 'myuni');
   fs.mkdirSync(myuniDir, { recursive: true });
   fs.writeFileSync(path.join(myuniDir, 'addon.json'), JSON.stringify({ id: 'myuni', name: 'My Uni', version: '1.0.0', main: 'main.js' }));
   fs.writeFileSync(path.join(myuniDir, 'main.js'), `
     exports.activate = (api) => {
-      api.ipc.handle('bad-section', () => api.campusData.update('attendance', { pct: 10 }));
-      api.ipc.handle('good-section', () => api.campusData.update('myuni:attendance', { courses: [] }));
-      api.ipc.handle('clear-manual', () => api.campusData.clear('schedule'));
+      api.ipc.handle('bad-section', () => api.sharedData.update('attendance', { pct: 10 }));
+      api.ipc.handle('good-section', () => api.sharedData.update('myuni:attendance', { courses: [] }));
+      api.ipc.handle('clear-manual', () => api.sharedData.clear('schedule'));
       // A third argument cannot write the snapshot's metadata, another section or the timetable's source.
-      api.ipc.handle('meta-bypass', () => api.campusData.update('myuni:attendance', { courses: [] }, { schedule: null, scheduleSource: 'myuni', 'other:grades': { forged: true } }));
+      api.ipc.handle('meta-bypass', () => api.sharedData.update('myuni:attendance', { courses: [] }, { schedule: null, scheduleSource: 'myuni', 'other:grades': { forged: true } }));
       api.ipc.handle('own-and-clear', () => {
-        api.campusData.update('schedule', { courses: [{ subject: 'CS', courseNumber: '202' }] });
-        return api.campusData.clear('schedule');
+        api.sharedData.update('schedule', { courses: [{ subject: 'CS', courseNumber: '202' }] });
+        return api.sharedData.clear('schedule');
       });
     };
   `);
 
-  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, sharedData });
   host.loadAll();
   await host.activateAll();
   try {
     await assert.rejects(() => host.invoke('myuni', 'bad-section', []), /start with "myuni:"/);
     assert.equal(await host.invoke('myuni', 'good-section', []), true);
-    assert.ok(campusData.readSnapshot()['myuni:attendance']);
+    assert.ok(sharedData.readSnapshot()['myuni:attendance']);
     assert.equal(await host.invoke('myuni', 'meta-bypass', []), true);
-    const snap = campusData.readSnapshot();
+    const snap = sharedData.readSnapshot();
     assert.deepEqual(snap.schedule, { courses: [{ subject: 'CS', courseNumber: '101' }] }, 'the manual timetable is untouched');
     assert.notEqual(snap.scheduleSource, 'myuni');
     assert.equal(snap['other:grades'], undefined, 'no other section can be written');
     assert.equal(snap['myuni:attendanceSource'], 'myuni');
     await assert.rejects(() => host.invoke('myuni', 'clear-manual', []), /scheduleSource|another source|manual/i);
     assert.equal(await host.invoke('myuni', 'own-and-clear', []), true);
-    assert.deepEqual(campusData.readSnapshot().schedule, { courses: [{ subject: 'CS', courseNumber: '101' }] }, 'clearing its own timetable brings the typed one back');
+    assert.deepEqual(sharedData.readSnapshot().schedule, { courses: [{ subject: 'CS', courseNumber: '101' }] }, 'clearing its own timetable brings the typed one back');
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
@@ -574,8 +568,8 @@ test('api.store legacy config: addons read keys PolyKit does not own and clear t
   }
 });
 
-test('uninstall cleanup removes addon-data and owned campus_data sections while preserving manual schedule', () => {
-  const { createCampusData } = require('../../src/main/campusData');
+test('uninstall cleanup removes addon-data and owned shared_data sections while preserving manual schedule', () => {
+  const { createSharedData } = require('../../src/main/sharedData');
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-clean-'));
   const addonsDir = path.join(dataDir, 'addons');
@@ -592,18 +586,18 @@ test('uninstall cleanup removes addon-data and owned campus_data sections while 
     loadConfig: () => JSON.parse(JSON.stringify(savedConfig)),
     saveConfig: (patch) => { savedConfig = { ...savedConfig, ...patch }; },
   };
-  const campusData = createCampusData({ store });
-  campusData.updateSection('schedule', { courses: [{ subject: 'CS', courseNumber: '101' }] }, { source: 'manual' });
-  campusData.updateSection('myuni:attendance', { courses: [] }, { source: 'myuni' });
-  campusData.updateSection('other:grades', { gpa: 3.9 }, { source: 'other' });
+  const sharedData = createSharedData({ store });
+  sharedData.updateSection('schedule', { courses: [{ subject: 'CS', courseNumber: '101' }] }, { source: 'manual' });
+  sharedData.updateSection('myuni:attendance', { courses: [] }, { source: 'myuni' });
+  sharedData.updateSection('other:grades', { gpa: 3.9 }, { source: 'other' });
 
-  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, sharedData });
   host.loadAll();
   host.markRemove('myuni');
   const res = host.applyPending();
   assert.ok(res.some((r) => r.id === 'myuni' && r.action === 'removed'));
   assert.equal(fs.existsSync(addonDataDir), false, 'addon-data/<id> is removed on uninstall');
-  const snap = campusData.readSnapshot();
+  const snap = sharedData.readSnapshot();
   assert.equal(snap['myuni:attendance'], undefined, 'addon campus sections removed');
   assert.ok(snap['other:grades'], 'other addon section preserved');
   assert.ok(snap.schedule, 'manual schedule preserved');
@@ -617,27 +611,27 @@ test('uninstall cleanup removes addon-data and owned campus_data sections while 
   fs.mkdirSync(addonDir2, { recursive: true });
   fs.mkdirSync(addonDataDir2, { recursive: true });
   fs.writeFileSync(path.join(addonDir2, 'addon.json'), JSON.stringify({ id: 'myuni2', name: 'My Uni 2', version: '1.0.0' }));
-  campusData.updateSection('schedule', { courses: [{ subject: 'MATH', courseNumber: '101' }] }, { scheduleSource: 'myuni2' });
-  const host2 = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  sharedData.updateSection('schedule', { courses: [{ subject: 'MATH', courseNumber: '101' }] }, { scheduleSource: 'myuni2' });
+  const host2 = createAddonHost({ store, appVersion: '3.0.3', env: {}, sharedData });
   host2.loadAll();
   host2.markRemove('myuni2');
   host2.applyPending();
-  const afterRemove = campusData.readSnapshot();
+  const afterRemove = sharedData.readSnapshot();
   assert.equal(afterRemove.schedule.courses[0].subject, 'CS', "removing the addon that owned the timetable brings back the one typed before it");
   assert.equal(afterRemove.scheduleSource, 'manual');
   assert.equal(afterRemove.manualSchedule, undefined);
 
   // With nothing typed before, the addon's timetable simply goes.
-  campusData.updateSection('schedule', null, { scheduleSource: 'manual' });
+  sharedData.updateSection('schedule', null, { scheduleSource: 'manual' });
   const addonDir3 = path.join(addonsDir, 'myuni3');
   fs.mkdirSync(addonDir3, { recursive: true });
   fs.writeFileSync(path.join(addonDir3, 'addon.json'), JSON.stringify({ id: 'myuni3', name: 'My Uni 3', version: '1.0.0' }));
-  campusData.updateSection('schedule', { courses: [{ subject: 'PHYS', courseNumber: '101' }] }, { scheduleSource: 'myuni3' });
-  const host3 = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  sharedData.updateSection('schedule', { courses: [{ subject: 'PHYS', courseNumber: '101' }] }, { scheduleSource: 'myuni3' });
+  const host3 = createAddonHost({ store, appVersion: '3.0.3', env: {}, sharedData });
   host3.loadAll();
   host3.markRemove('myuni3');
   host3.applyPending();
-  assert.equal(campusData.readSnapshot().schedule, undefined, 'addon-owned schedule is removed on uninstall');
+  assert.equal(sharedData.readSnapshot().schedule, undefined, 'addon-owned schedule is removed on uninstall');
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
@@ -768,7 +762,7 @@ test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.par
     },
     PolyKitAddonSlots: {
       addStatCard() {}, addUpNextAction() {}, addKipSignal() {}, addCourseDecorator() {},
-      addMcpToolCard() {}, addWidgetScope() {}, setAccountMeta() {},
+      addMcpToolCard() {}, addWidgetScope() {},
       removeByAddon(id) { this._removed = id; },
     },
     PolyKitHelpDocs: {
@@ -858,70 +852,70 @@ test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.par
   fs.rmSync(tmpMcp, { recursive: true, force: true });
 });
 
-test('campusData: addon timetables are saved in the core shape, never over another addon, and read() is a copy', async () => {
-  const { createCampusData } = require('../../src/main/campusData');
+test('sharedData: addon timetables are saved in the core shape, never over another addon, and read() is a copy', async () => {
+  const { createSharedData } = require('../../src/main/sharedData');
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-campus-shape-'));
   const store = { getUserDataDir: () => dataDir, loadConfig: () => ({ addons: {} }), saveConfig() {} };
-  const campusData = createCampusData({ store });
-  campusData.updateSection('schedule', { courses: [{ id: 'm1', subject: 'CS', courseNumber: '101', title: 'Mine', meetings: [] }] }, { scheduleSource: 'manual' });
+  const sharedData = createSharedData({ store });
+  sharedData.updateSection('schedule', { courses: [{ id: 'm1', subject: 'CS', courseNumber: '101', title: 'Mine', meetings: [] }] }, { scheduleSource: 'manual' });
   for (const id of ['uni-a', 'uni-b']) {
     const dir = path.join(dataDir, 'addons', id);
     fs.mkdirSync(dir, { recursive: true });
     fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id, name: id, version: '1.0.0', main: 'main.js' }));
     fs.writeFileSync(path.join(dir, 'main.js'), `
       exports.activate = (api) => {
-        api.ipc.handle('sync', () => api.campusData.update('schedule', {
+        api.ipc.handle('sync', () => api.sharedData.update('schedule', {
           term: 'T1',
           courses: [{ id: '${id}-1', subject: 'IT', courseNumber: '6011', title: 'From ${id}', instructor: 'Dr A', portalOnly: 'x',
             meetings: [{ days: ['SUN'], beginTime: '0900', endTime: '1000', room: 'R1', portalOnly: 'y' }] }],
         }));
-        api.ipc.handle('mutate', () => { api.campusData.read().schedule.courses[0].title = 'changed'; return true; });
-        api.ipc.handle('clear', () => api.campusData.clear('schedule'));
+        api.ipc.handle('mutate', () => { api.sharedData.read().schedule.courses[0].title = 'changed'; return true; });
+        api.ipc.handle('clear', () => api.sharedData.clear('schedule'));
       };
     `);
   }
-  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, sharedData });
   host.loadAll();
   await host.activateAll();
   try {
     assert.equal(await host.invoke('uni-a', 'sync', []), true, 'an addon replaces a manual timetable');
-    const snap = campusData.readSnapshot();
+    const snap = sharedData.readSnapshot();
     assert.equal(snap.scheduleSource, 'uni-a');
     assert.equal(snap.schedule.source, 'uni-a');
     assert.deepEqual(Object.keys(snap.schedule.courses[0]).sort(), ['courseNumber', 'id', 'instructor', 'meetings', 'subject', 'title']);
     assert.deepEqual(Object.keys(snap.schedule.courses[0].meetings[0]).sort(), ['beginTime', 'building', 'days', 'endTime', 'locationLabel', 'room']);
     assert.equal(await host.invoke('uni-b', 'sync', []), false, "another addon's timetable is left alone");
-    assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'From uni-a');
+    assert.equal(sharedData.readSnapshot().schedule.courses[0].title, 'From uni-a');
     assert.equal(await host.invoke('uni-a', 'mutate', []), true);
-    assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'From uni-a', 'changing read() changes nothing in PolyKit');
+    assert.equal(sharedData.readSnapshot().schedule.courses[0].title, 'From uni-a', 'changing read() changes nothing in PolyKit');
 
     // The typed timetable is kept aside, never lost, and comes back when the addon clears its own.
-    assert.equal(campusData.readSnapshot().manualSchedule.courses[0].title, 'Mine', 'the typed timetable is kept aside');
+    assert.equal(sharedData.readSnapshot().manualSchedule.courses[0].title, 'Mine', 'the typed timetable is kept aside');
     assert.equal(await host.invoke('uni-a', 'sync', []), true);
-    assert.equal(campusData.readSnapshot().manualSchedule.courses[0].title, 'Mine', 'a second sync keeps the typed one, not the addon copy');
+    assert.equal(sharedData.readSnapshot().manualSchedule.courses[0].title, 'Mine', 'a second sync keeps the typed one, not the addon copy');
     assert.equal(await host.invoke('uni-a', 'clear', []), true);
-    const back = campusData.readSnapshot();
+    const back = sharedData.readSnapshot();
     assert.equal(back.schedule.courses[0].title, 'Mine', 'clearing the addon timetable brings the typed one back');
     assert.equal(back.scheduleSource, 'manual');
     assert.equal(back.manualSchedule, undefined);
 
     // Saving from the editor makes it the person's own again: nothing is kept aside any more.
     assert.equal(await host.invoke('uni-a', 'sync', []), true);
-    campusData.updateSection('schedule', { courses: [{ id: 'm2', subject: 'CS', courseNumber: '102', title: 'Edited', meetings: [] }] }, { scheduleSource: 'manual' });
-    assert.equal(campusData.readSnapshot().manualSchedule, undefined, 'a save from the editor drops the copy kept aside');
-    assert.equal(campusData.readSnapshot().schedule.courses[0].title, 'Edited');
+    sharedData.updateSection('schedule', { courses: [{ id: 'm2', subject: 'CS', courseNumber: '102', title: 'Edited', meetings: [] }] }, { scheduleSource: 'manual' });
+    assert.equal(sharedData.readSnapshot().manualSchedule, undefined, 'a save from the editor drops the copy kept aside');
+    assert.equal(sharedData.readSnapshot().schedule.courses[0].title, 'Edited');
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
 
 test('a failed start revokes the api: code still running after rollback cannot register hooks or write data', async () => {
-  const { createCampusData } = require('../../src/main/campusData');
+  const { createSharedData } = require('../../src/main/sharedData');
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-revoke-'));
   const store = { getUserDataDir: () => dataDir, loadConfig: () => ({ addons: {} }), saveConfig() {} };
-  const campusData = createCampusData({ store });
+  const sharedData = createSharedData({ store });
   const dir = path.join(dataDir, 'addons', 'late');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'late', name: 'Late', version: '1.0.0', main: 'main.js' }));
@@ -930,13 +924,13 @@ test('a failed start revokes the api: code still running after rollback cannot r
       exports.lateDone = new Promise((resolve) => setTimeout(() => {
         const errors = [];
         try { api.ipc.handle('late', () => true); } catch (err) { errors.push(err.message); }
-        try { api.campusData.update('late:data', { x: 1 }); } catch (err) { errors.push(err.message); }
+        try { api.sharedData.update('late:data', { x: 1 }); } catch (err) { errors.push(err.message); }
         resolve(errors);
       }, 20));
       throw new Error('boom');
     };
   `);
-  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, campusData });
+  const host = createAddonHost({ store, appVersion: '3.0.3', env: {}, sharedData });
   host.loadAll();
   await host.activateAll();
   try {
@@ -944,27 +938,27 @@ test('a failed start revokes the api: code still running after rollback cannot r
     const errors = await require(path.join(dir, 'main.js')).lateDone;
     assert.equal(errors.length, 2, JSON.stringify(errors));
     assert.ok(errors.every((m) => /not running/.test(m)));
-    assert.equal(campusData.readSnapshot()?.['late:data'], undefined);
+    assert.equal(sharedData.readSnapshot()?.['late:data'], undefined);
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
 
-test('campus_data.json: a damaged file is kept as a backup before a new one is written', () => {
-  const { createCampusData } = require('../../src/main/campusData');
+test('shared_data.json: a damaged file is kept as a backup before a new one is written', () => {
+  const { createSharedData } = require('../../src/main/sharedData');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-campus-bad-'));
-  const file = path.join(dataDir, 'campus_data.json');
+  const file = path.join(dataDir, 'shared_data.json');
   fs.writeFileSync(file, '{ not json');
-  const campusData = createCampusData({ store: { getUserDataDir: () => dataDir } });
+  const sharedData = createSharedData({ store: { getUserDataDir: () => dataDir } });
   const warn = console.warn;
   console.warn = () => {};
   try {
-    assert.equal(campusData.updateSection('demo:x', { a: 1 }), true);
+    assert.equal(sharedData.updateSection('demo:x', { a: 1 }), true);
   } finally {
     console.warn = warn;
   }
   assert.equal(fs.readFileSync(`${file}.bak`, 'utf8'), '{ not json');
-  assert.deepEqual(campusData.readSnapshot()['demo:x'], { a: 1 });
+  assert.deepEqual(sharedData.readSnapshot()['demo:x'], { a: 1 });
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
@@ -1032,9 +1026,8 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   doc.body.innerHTML = `
     <div id="addon-views-slot"></div><div id="sidebar-pages"></div><div id="addon-overlays-slot"></div>
     <header class="toolbar"><div class="toolbar-right"><div id="toolbar-search-wrap"></div><div id="toolbar-pomo-wrap"><button id="btn-pomodoro"></button></div><div id="toolbar-sync-wrap"></div><div id="win-controls"></div></div></header>
-    <button id="btn-kip-break-action" class="hidden"></button>
-    <div id="pomo-break-actions-banner" class="hidden"><div id="pomo-break-actions-buttons"></div></div>
-    <div id="pomo-card"><span data-break-actions-host></span></div>`;
+    <div id="pomo-actions-banner" class="hidden"><div id="pomo-actions-title"></div><div id="pomo-actions-buttons"></div></div>
+    <div id="pomo-card"><span data-pomo-actions-host></span></div>`;
   const fullScreenCalls = [];
   let fsListener = null;
   const win = {
@@ -1043,7 +1036,7 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     console: { log() {}, warn() {}, error() {}, info() {} },
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON, Object, Array,
     PolyKitCompanion: { buildCompanionSceneSvg: (o) => `<svg data-mood="${o.mood}" data-vibe="${o.vibe}" data-level="${o.level}" data-prefix="${o.idPrefix}"></svg>` },
-    PolyKitKipData: { MESSAGE_BANK: {}, noDashes: (t) => String(t).replace(/\s*[–—]\s*/g, ', ') },
+    PolyKitKipData: { MESSAGE_BANK: {}, EXPRESSION_CATALOG: ['due_study', 'pomodoro_done', 'addon_ok'], VIBES: ['study', 'lofi'], WEATHERS: ['stars'], noDashes: (t) => String(t).replace(/\s*[–—]\s*/g, ', ') },
     PolyKitHelpDocs: { removeByAddon() {} },
     PolyKitThemes: { dropMissing() {} },
     polykit: {
@@ -1056,14 +1049,14 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   };
   win.window = win;
   vm.createContext(win);
-  for (const file of ['src/renderer/core/addonSlots.js', 'src/renderer/core/companionStorage.js', 'src/renderer/core/stage.js', 'src/renderer/core/breakActions.js', 'src/renderer/core/topbarButtons.js', 'src/renderer/core/addons.js']) {
+  for (const file of ['src/renderer/core/addonSlots.js', 'src/renderer/core/companionStorage.js', 'src/renderer/core/stage.js', 'src/renderer/core/pomodoroActions.js', 'src/renderer/core/topbarButtons.js', 'src/renderer/core/addons.js']) {
     vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), win, { filename: file });
   }
   win.PolyKitCompanionStorage.set('addonXp', { gone: 50, breaks: 5 });
   win.PolyKitCompanionStorage.set('custom', { phosphorTheme: 'mint', customExtra: 'starlight' });
 
   const state = {
-    pomodoro: { active: false, paused: false, phase: 'focus', cycle: 1, completedToday: 0, remainingSec: 1500, totalSec: 1500, label: '', earnedBreak: false },
+    pomodoro: { active: false, paused: false, phase: 'focus', cycle: 1, completedToday: 0, remainingSec: 1500, totalSec: 1500, label: '', focusCompleted: false },
     companionActiveSpeech: '',
     companionSpeechOverrideUntil: 0,
   };
@@ -1079,8 +1072,10 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     }
     const stage = api.stage.open({ label: 'Stretch', html: '<button id="breaks-done">Done</button>', onDismiss: () => out.allowDismiss, onClose: (r) => { stageClosed = r; } });
     out.stage = stage;
-    out.key = api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', run: () => { ran += 1; } });
-    try { api.pomodoro.addBreakAction({ id: 'nolabel', run() {} }); } catch (err) { out.breakErr = err.message; }
+    out.key = api.pomodoro.addAction({ id: 'stretch', label: 'Stretch With Kip', when: (t) => t.focusCompleted, run: () => { ran += 1; } });
+    api.pomodoro.addAction({ id: 'breathe', label: 'Breathe', run() {} });
+    api.pomodoro.addAction({ id: 'plan', label: 'Plan', when: (t) => t.phase === 'focus', run() {} });
+    try { api.pomodoro.addAction({ id: 'nolabel', run() {} }); } catch (err) { out.breakErr = err.message; }
     out.topbar = api.topbar.addButton({ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', description: 'A short stretch.', icon: '<svg onload="x()"><circle r="2"/></svg>', tone: 'green', after: 'pomodoro', hidden: true, onClick: () => { out.topClicks = (out.topClicks || 0) + 1; } });
     out.topbar2 = api.topbar.addButton({ id: 'second', label: 'Second', icon: '<svg><circle r="2"/></svg>', after: 'pomodoro', onClick() {} });
     out.topbarEnd = api.topbar.addButton({ id: 'end', label: 'At the end', text: 'End', onClick() {} });
@@ -1098,9 +1093,11 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
       try { api.topbar.addButton(bad); out.topbarErrs.push('no error'); } catch (err) { out.topbarErrs.push(err.message); }
     }
     out.changes = [];
-    api.pomodoro.onChange((now, before) => out.changes.push(`${before.phase}>${now.phase}:${now.earnedBreak}`));
+    api.pomodoro.onChange((now, before) => out.changes.push(`${before.phase}>${now.phase}:${now.focusCompleted}`));
     out.progress = api.kip.progress();
-    out.scene = api.kip.sceneSvg({ mood: 'pomodoro_done', vibe: '<bad>' });
+    try { api.kip.sceneSvg({ vibe: '<bad>' }); } catch (err) { out.sceneErr = err.message; }
+    try { api.kip.addChoice({ id: 'tab', tab: 'shed', title: 'T', options: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }], value: () => 'a', choose() {} }); } catch (err) { out.tabErr = err.message; }
+    out.scene = api.kip.sceneSvg({ mood: 'pomodoro_done' });
     out.scene2 = api.kip.sceneSvg();
     out.xp = api.kip.awardXp(20, { reason: 'Stretch routine' });
     for (const bad of [0, 1001, 'x']) { try { api.kip.awardXp(bad); } catch (err) { out.xpErr = err.message; } }
@@ -1117,7 +1114,7 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     views: { registerView() {}, unregisterView() {}, has: () => false },
     features: {},
   });
-  win.PolyKitBreakActions.attach({ state, features: {} });
+  win.PolyKitPomodoroActions.attach({ state, features: {} });
   assert.equal(entries.find((e) => e.id === 'breaks')?.status, 'active', entries.map((e) => e.error).join());
 
   // The stage: a label is required; it lies over the page, Escape asks its owner, full screen goes to the window.
@@ -1138,26 +1135,27 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   assert.equal(stageClosed, 'escape');
   assert.equal(doc.body.classList.contains('pk-stage-open'), false);
 
-  // Break actions: hidden outside an earned break, then on Kip's card, the sheet and the Today card. Core puts none
-  // of them in the top bar and never splits the Pomodoro button.
+  // Pomodoro actions: each shows while its when(timer) says so (by default in any break), in the sheet and on the
+  // Today card. Core puts none of them in the top bar and never splits the Pomodoro button.
   assert.equal(out.key, 'breaks:stretch');
   assert.match(out.breakErr, /needs a label/);
-  const kipBtn = doc.getElementById('btn-kip-break-action');
-  assert.ok(kipBtn.classList.contains('hidden'));
-  state.pomodoro = { ...state.pomodoro, phase: 'short_break', earnedBreak: false };
-  win.PolyKitBreakActions.render();
-  assert.ok(kipBtn.classList.contains('hidden'), 'a skipped focus session earns no break actions');
-  state.pomodoro = { ...state.pomodoro, phase: 'short_break', earnedBreak: true, completedToday: 1 };
+  const banner = doc.getElementById('pomo-actions-banner');
+  const shown = () => [...doc.querySelector('[data-pomo-actions-host]').querySelectorAll('button')].map((b) => b.textContent);
+  win.PolyKitPomodoroActions.render();
+  assert.deepEqual(shown(), ['Plan'], 'during focus only what asks for it');
+  assert.equal(doc.getElementById('pomo-actions-title').textContent, 'While you focus');
+  state.pomodoro = { ...state.pomodoro, phase: 'short_break', focusCompleted: false };
+  win.PolyKitPomodoroActions.render();
+  assert.deepEqual(shown(), ['Breathe'], 'a skipped focus session does not count as completed');
+  state.pomodoro = { ...state.pomodoro, phase: 'short_break', focusCompleted: true, completedToday: 1 };
   doc.dispatchEvent(new CustomEvent('polykit:pomodoro'));
-  assert.equal(kipBtn.textContent, 'Stretch With Kip');
-  assert.equal(kipBtn.classList.contains('hidden'), false);
-  assert.equal(doc.getElementById('pomo-break-actions-banner').classList.contains('hidden'), false);
-  assert.equal(doc.querySelector('[data-break-actions-host] button').textContent, 'Stretch With Kip');
+  assert.deepEqual(shown(), ['Stretch With Kip', 'Breathe']);
+  assert.equal(banner.classList.contains('hidden'), false);
+  assert.equal(doc.getElementById('pomo-actions-title').textContent, 'Break time');
   assert.equal(doc.getElementById('btn-pomodoro').parentNode.id, 'toolbar-pomo-wrap');
   assert.equal(doc.getElementById('toolbar-pomo-wrap').querySelectorAll('button').length, 1, 'the Pomodoro button stays whole');
   assert.deepEqual(out.changes, ['focus>short_break:true']);
-  assert.deepEqual({ ...win.PolyKitBreakActions.petOffer() }, { kind: 'break', key: 'breaks:stretch', label: 'Stretch With Kip' });
-  kipBtn.click();
+  doc.querySelector('[data-pomo-actions-host] button').click();
   await new Promise((r) => setTimeout(r, 5));
   assert.equal(ran, 1);
 
@@ -1201,6 +1199,8 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
 
   // Kip: progress is a copy, XP is per addon (and removed addons' XP is gone), speech is cleaned and capped.
   assert.deepEqual({ ...out.progress }, { level: 6, rankTitle: 'Reader', xp: 1300, levelXp: 100, nextLevelXp: 480 });
+  assert.match(out.sceneErr, /unknown vibe "<bad>"/);
+  assert.match(out.tabErr, /tab must be/);
   assert.match(out.scene, /data-mood="pomodoro_done" data-vibe="study" data-level="6" data-prefix="addon_breaks_1_"/);
   assert.match(out.scene2, /data-prefix="addon_breaks_2_"/, 'each drawing gets its own SVG ids');
   assert.equal(out.xp, 25);
@@ -1218,16 +1218,16 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   assert.deepEqual(choice.options.map((o) => [o.id, o.level]), [['plain', 1], ['gold', 10]]);
   assert.match(out.choiceErr, /at least two options/);
 
-  // Removing the addon takes its break actions, rewards and choices away.
+  // Removing the addon takes its Pomodoro actions, rewards and choices away.
   win.PolyKitAddonSlots.removeByAddon('breaks');
   state.pomodoro = { ...state.pomodoro };
-  win.PolyKitBreakActions.render();
-  assert.ok(kipBtn.classList.contains('hidden'));
+  win.PolyKitPomodoroActions.render();
+  assert.ok(banner.classList.contains('hidden'));
   assert.equal(win.PolyKitAddonSlots.kipUnlocks().length, 0);
   assert.equal(win.PolyKitAddonSlots.kipChoices().length, 0);
 });
 
-test('Kip: addon rewards join his roadmap in level order, and desktop Kip carries a break action safely', () => {
+test('Kip: addon rewards join his roadmap in level order, and his bubble opens only the app itself', () => {
   const prevSlots = globalThis.PolyKitAddonSlots;
   try {
     globalThis.PolyKitAddonSlots = { kipUnlocks: () => [{ id: 'breaks:hard', level: 4, name: 'Hard Stretches', desc: '', category: 'addon' }] };
@@ -1242,6 +1242,23 @@ test('Kip: addon rewards join his roadmap in level order, and desktop Kip carrie
     delete require.cache[require.resolve('../../src/renderer/kip/levels.js')];
   }
   const pet = require('../../src/main/kipPet.js');
-  assert.deepEqual(pet.actionPayload('bubble', { kind: 'break', key: 'breaks:stretch', label: 'Stretch — now', extra: 1 }), { kind: 'break', key: 'breaks:stretch', label: 'Stretch, now' });
-  assert.equal(pet.actionPayload('bubble', { kind: 'break', key: '../x' }), null);
+  assert.equal(pet.actionPayload('bubble', { kind: 'break', key: 'breaks:stretch' }), null);
+  assert.deepEqual(pet.actionPayload('bubble', { kind: 'pomodoro', extra: 1 }), { kind: 'pomodoro' });
+});
+
+test('shared data: a campus_data.json from an older build is renamed once, and never over a newer file', () => {
+  const { createSharedData } = require('../../src/main/sharedData');
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'pk-shared-'));
+  const at = (name) => path.join(dir, name);
+  try {
+    fs.writeFileSync(at('campus_data.json'), '{"term":"old"}');
+    createSharedData({ store: { getUserDataDir: () => dir } });
+    assert.equal(fs.existsSync(at('campus_data.json')), false);
+    assert.equal(fs.readFileSync(at('shared_data.json'), 'utf8'), '{"term":"old"}');
+    fs.writeFileSync(at('campus_data.json'), '{"term":"stale"}');
+    createSharedData({ store: { getUserDataDir: () => dir } });
+    assert.equal(fs.readFileSync(at('shared_data.json'), 'utf8'), '{"term":"old"}');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -302,7 +302,7 @@ True while any stage is open (yours or another addon's).
 state(): PomodoroState;
 ```
 
-A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break was earned.
+A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break follows a finished focus session.
 
 ### `api.pomodoro.onChange`
 
@@ -312,23 +312,23 @@ onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => voi
 
 Runs fn when the timer starts, pauses, stops or changes phase (not every second). Returns a function that stops listening.
 
-A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.earnedBreak turns true.
+A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.focusCompleted turns true.
 
 Throws: pomodoro.onChange needs a function
 
 Example: guide/addon-places.md#pomodoro
 
-### `api.pomodoro.addBreakAction`
+### `api.pomodoro.addAction`
 
 ```ts
-addBreakAction(def: BreakActionDef): string;
+addAction(def: PomodoroActionDef): string;
 ```
 
-Adds something to do in a break that a finished focus session earned (a game, a stretch, a breathing exercise). Returns its key "<addon id>:<id>".
+Adds a button to the Pomodoro sheet and Today's Pomodoro card (a game, a stretch, a breathing exercise). Returns its key "<addon id>:<id>".
 
-It shows only during such a break: the first break action sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card; desktop Kip offers the first one when focus ends. A skipped focus session earns no break. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.
+It shows while when(state) returns true; without when, in every break. when gets the same copy as pomodoro.state(), so { phase, focusCompleted } tell whether a finished focus session started this break. Every addon's actions are listed, in the order addons load. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.
 
-Throws: pomodoro.addBreakAction needs run() | pomodoro.addBreakAction needs a label | Break action id must be lower-case letters, digits and dashes | Pomodoro already has a break action called "<key>"
+Throws: pomodoro.addAction needs run() | pomodoro.addAction needs a label | pomodoro.addAction: when must be a function | pomodoro.addAction: icon must be svg markup (up to 4000 characters) | Pomodoro action id must be lower-case letters, digits and dashes | Pomodoro already has an action called "<key>"
 
 Example: guide/addon-places.md#pomodoro
 
@@ -342,7 +342,7 @@ addButton(def: TopbarButtonDef): TopbarButtonHandle;
 
 Adds your own button to the top bar, beside Search, Pomodoro and Sync. It looks and hovers like the built-in buttons.
 
-after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange in an earned break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.
+after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange during a break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.
 
 Throws: topbar.addButton needs onClick() | topbar.addButton needs a label (what the button does, for its hover card and screen readers) | Topbar button id must be lower-case letters, digits and dashes | topbar.addButton: after must be one of search, pomodoro, sync | topbar.addButton: tone must be one of neutral, accent, green | topbar.addButton: icon must be svg markup (up to 4000 characters) | topbar.addButton: "<name>" is not one of this addon's shortcuts in addon.json | The top bar already has a button called "<key>"
 
@@ -370,11 +370,11 @@ Example: guide/addon-app-api.md#widgets
 addStat(def: StatDef): void;
 ```
 
-Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.
+Adds a figure to the Stat Cards row on Today, after PolyKit's own.
 
-value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.
+value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. Stat Cards is not on Today by default: people add it from the shelf.
 
-Throws: widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit's stat cards: ... | Another addon card already replaces the "<name>" stat card
+Throws: widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>"
 
 Example: guide/addon-places.md#today
 
@@ -602,7 +602,7 @@ Called on every keystroke: return [] fast when the query is not for you. Must be
 set(opts: BrandOptions): void;
 ```
 
-Changes the sidebar title and subtitle, the Today footer, the window title, the date line and a second greeting.
+Changes the sidebar title and subtitle, the Today footer, and the window title.
 
 ## api.links
 
@@ -639,12 +639,12 @@ Redraws every status chip.
 ### `api.sync.register`
 
 ```ts
-register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;
+register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): void;
 ```
 
-Runs fn with every PolyKit sync: start-up, about hourly, and Sync All.
+Runs fn with every PolyKit sync: start-up, about hourly, and Refresh.
 
-Hooks from different addons run side by side; one error never stops the others.
+reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.
 
 Example: guide/addon-app-api.md#sync
 
@@ -663,16 +663,6 @@ run(force?: boolean): Promise<unknown>;
 ```
 
 Starts a full sync (default force = true).
-
-## api.account
-
-### `api.account.setMeta`
-
-```ts
-setMeta(meta: AccountMeta | null): void;
-```
-
-Updates the sidebar account card with your addon's connected user label and status text.
 
 ## api.kip
 
@@ -694,6 +684,22 @@ Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Tod
 
 Throws: kip.addSignal needs when() | Kip already has a signal called "<key>"
 
+### `api.kip.expressions`
+
+```ts
+expressions(): string[];
+```
+
+Every face Kip can make, for addSignal and sceneSvg.
+
+### `api.kip.sceneOptions`
+
+```ts
+sceneOptions(): { moods: string[]; vibes: string[]; weathers: string[] };
+```
+
+The values sceneSvg accepts.
+
 ### `api.kip.progress`
 
 ```ts
@@ -714,7 +720,9 @@ sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boole
 
 Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.
 
-Moods include 'due_study', 'pomodoro_done', 'victory_stars', 'deep_think'; vibes include 'study', 'lofi', 'caffeine'; weather is a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.
+mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.
+
+Throws: kip.sceneSvg: unknown <name> "<value>". Use one of: ...
 
 ### `api.kip.appearance`
 
@@ -774,7 +782,7 @@ Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his 
 
 Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().
 
-Throws: kip.addChoice needs value() and choose(id) | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip's Customize already has a choice called "<key>"
+Throws: kip.addChoice needs value() and choose(id) | kip.addChoice: tab must be 'wardrobe' or 'studio' | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip's Customize already has a choice called "<key>"
 
 Example: guide/addon-places.md#kip
 
@@ -808,7 +816,7 @@ set(data: Schedule | null): boolean;
 
 Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.
 
-Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.campusData.update("schedule", data).
+Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.sharedData.update("schedule", data).
 
 ### `api.schedule.decorateCourse`
 
@@ -819,14 +827,6 @@ decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;
 Adds small status badges to courses on Today's weekly timetable.
 
 Throws: schedule.decorateCourse needs a function
-
-### `api.schedule.setDefaultWeek`
-
-```ts
-setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;
-```
-
-Sets the campus default weekend days and week start day. It applies while the user leaves them on Automatic, in place of the region's defaults.
 
 ## api
 

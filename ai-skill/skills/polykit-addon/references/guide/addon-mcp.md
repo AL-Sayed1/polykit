@@ -7,12 +7,12 @@ How to add MCP tools for AI assistants, the timetable data shape the whole app r
 <a id="mcp"></a>
 ## Adding AI tools
 
-The file named by `mcp` exports `register(opts)`. PolyKit calls it while its MCP server starts, both inside the app and when an AI app starts PolyKit's server on its own. It runs in neither your main module's process nor the window, so share data through `campus_data.json` or files in your data folder, not through variables.
+The file named by `mcp` exports `register(opts)`. PolyKit calls it while its MCP server starts, both inside the app and when an AI app starts PolyKit's server on its own. It runs in neither your main module's process nor the window, so share data through `shared_data.json` or files in your data folder, not through variables.
 
 `mcp.js`:
 
 ```js
-exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => {
+exports.register = ({ server, z, addon, sharedData, registerTool, describeActions, annotations }) => {
   const ACTIONS = {
     summary: { note: 'attendance per course with the absence percentage' },
   };
@@ -23,7 +23,7 @@ exports.register = ({ server, z, addon, campusData, registerTool, describeAction
     shape: {},                                // extra zod fields: { course: z.string().optional() }
     annotations: annotations.READ_ONLY_ANNOTATIONS,
     run: () => {
-      const snap = campusData.read() || {};
+      const snap = sharedData.read() || {};
       return snap['myuni:attendance'] || { error: 'Not synced yet. Open PolyKit and sync.' };
     },
   });
@@ -38,7 +38,7 @@ exports.register = ({ server, z, addon, campusData, registerTool, describeAction
 | `html` | `{ parse(html) }`: parses HTML with PolyKit's bundled cheerio, even in the stand-alone stdio MCP server. |
 | `polykit` | PolyKit's own AI tools, so yours can do anything they do. `polykit.list()` names them; `await polykit.call('polykit_notes_write', { action: 'create_page', title: 'Week 3' })` runs one with the same checks and gives back the same result an AI app gets. A refused call throws an `Error` with the tool's own message. |
 | `tasks`, `study` | Quick reads (`tasks.list()`, `study.decks()`, `study.deck(id)`). To change things, call PolyKit's tool through `polykit.call`. |
-| `campusData` | `campusData.read()`: a copy of the shared campus snapshot, with your sections under their full names (`snap['myuni:attendance']`). Read-only: save from your main module with `api.campusData.update`. |
+| `sharedData` | `sharedData.read()`: a copy of the shared data snapshot, with your sections under their full names (`snap['myuni:attendance']`). Read-only: save from your main module with `api.sharedData.update`. |
 | `addon` | `{ id, name }` of your addon. |
 | `annotations` | `READ_ONLY_ANNOTATIONS` and the other labels PolyKit's tools use. |
 
@@ -70,13 +70,13 @@ Today, the Calendar, Kip, the class alerts, the menu bar and the `polykit_timeta
 }
 ```
 
-Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. Your app scripts can suggest a campus default with `PolyKitClassSchedule.setDefaultWeekend(['FRI', 'SAT'])`, which applies on Automatic until the user picks their own. The first day of the week works the same way: read it with `PolyKitClassSchedule.getWeekStart()` ('SUN', 'MON' or 'SAT'), lay out a week with `orderedDays()` or `startOfWeek(date)`, and suggest a campus default with `setDefaultWeekStart('SUN')`. PolyKit fires a `polykit:weekstart` event on `window` when it changes.
+Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. The first day of the week works the same way.
 
 <a id="rules"></a>
 ## Rules for a safe addon
 
 - **Read, don't act.** Never submit, register, drop, pay or post on a student's behalf without a button they pressed that says exactly that.
-- **Keep secrets secret.** Passwords and tokens go in `api.secrets`, never in settings, logs, `campus_data.json` or errors shown on screen.
+- **Keep secrets secret.** Passwords and tokens go in `api.secrets`, never in settings, logs, `shared_data.json` or errors shown on screen.
 - **Talk only to the services you need.** Don't send student data anywhere else, and say in your description which sites the addon reaches.
 - **Be polite to campus servers.** Sync at most as often as PolyKit does, cache what you fetch, and back off when a server is slow or says no.
 - **Fail quietly.** Catch errors in hooks and handlers, return `{ success: false, message }`, and let PolyKit keep working without you.

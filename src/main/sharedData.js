@@ -1,7 +1,7 @@
 'use strict';
 
-// Campus data snapshot (campus_data.json): the class timetable and anything an addon syncs from a
-// campus system (attendance, grades, terms…). Core writes `schedule` from the manual timetable
+// Shared data snapshot (shared_data.json): the class timetable and anything an addon syncs
+// (attendance, grades, terms…). Core writes `schedule` from the manual timetable
 // editor; addons write their own sections through the addon API (src/main/addonHost.js).
 // The notifier reads class meetings from here for its class reminders.
 const fs = require('fs');
@@ -36,11 +36,19 @@ function restoreManual(cur) {
   return true;
 }
 
-function createCampusData({ store }) {
+function createSharedData({ store }) {
   let cachedSnap = null;
   let cachedStamp = '';
 
-  const snapshotPath = () => path.join(store.getUserDataDir(), 'campus_data.json');
+  const snapshotPath = () => path.join(store.getUserDataDir(), 'shared_data.json');
+
+  // Before 3.1.0 the file was campus_data.json.
+  try {
+    const old = path.join(store.getUserDataDir(), 'campus_data.json');
+    if (fs.existsSync(old) && !fs.existsSync(snapshotPath())) fs.renameSync(old, snapshotPath());
+  } catch (err) {
+    console.warn(`[sharedData] could not rename campus_data.json: ${err.message}`);
+  }
 
   function readSnapshot() {
     try {
@@ -110,9 +118,9 @@ function createCampusData({ store }) {
         const parsed = readJsonStrict(snapPath, { fallback: {} });
         if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) cur = parsed;
       } catch (err) {
-        // A damaged file is only replaced once readJsonStrict has kept a copy of it (campus_data.json.bak).
+        // A damaged file is only replaced once readJsonStrict has kept a copy of it (shared_data.json.bak).
         if (!(err instanceof StoreReadError) || !err.backupPath) return false;
-        console.warn(`[campusData] ${err.message}; starting a new campus_data.json`);
+        console.warn(`[sharedData] ${err.message}; starting a new shared_data.json`);
       }
       const nowIso = new Date().toISOString();
       if (key === 'schedule') {
@@ -207,4 +215,4 @@ function createCampusData({ store }) {
   return { snapshotPath, readSnapshot, readAlertSnapshot, updateSection, clearAddonSections, clearSnapshot };
 }
 
-module.exports = { createCampusData };
+module.exports = { createSharedData };

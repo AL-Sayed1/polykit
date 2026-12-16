@@ -16,7 +16,7 @@ function redactSecret(msg, secret) {
   return text.split(String(secret)).join('[REDACTED]');
 }
 
-function createAppSettings({ app, nativeTheme, store, rootDir, readCampusSnapshot = () => null }) {
+function createAppSettings({ app, nativeTheme, store, rootDir, readSharedSnapshot = () => null }) {
   function applyNativeTheme(theme) {
     const normalized = normalizeTheme(theme);
     try {
@@ -45,7 +45,7 @@ function createAppSettings({ app, nativeTheme, store, rootDir, readCampusSnapsho
 
   function getSafeSettings() {
     const cfg = store.loadConfig();
-    const snap = readCampusSnapshot();
+    const snap = readSharedSnapshot();
     return {
       success: true,
       theme: normalizeTheme(cfg.theme),

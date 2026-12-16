@@ -117,16 +117,15 @@ api.spotlight.addProvider((q) => {
 
 | Member | What it does |
 | --- | --- |
-| `api.brand.set({ … })` | `name` and `sub` change the sidebar title and subtitle, `footer` the line under Today, `title` the window title, `dateLabel` the line above the greeting (text, or a function of the date), and `greetingSecondary(hour)` a second greeting, as `{ text, lang }`. |
+| `api.brand.set({ … })` | `name` and `sub` change the sidebar title and subtitle, `footer` the line under Today and `title` the window title. |
 | `api.links.add({ label, url, title? })` | Adds a link under **Web Links** in the sidebar. It opens in the user's browser. |
 | `api.status.add({ id, label, isOnline, title?, onClick? })` | Adds a connection chip to the sidebar account card. `isOnline()` returns true or false, and `label` may be a function of it, like `(on) => on ? 'Portal Live' : 'Portal Offline'`. |
 | `api.status.refresh()` | Redraws every chip. `api.render()` does this too. |
-| `api.account.setMeta({ userLabel?, statusLabel?, linked? })` | Adds your addon's connected user label and status text to the sidebar account card. |
 | `api.kip.addLines(bank, lines)` / `.addSignal(def)` | Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today. |
 | `api.kip.progress()` / `.appearance()` / `.sceneSvg(opts)` / `.awardXp(n, { reason })` / `.say(text)` | Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak on Today. See guide/addon-places.md#kip. |
 | `api.kip.addUnlocks(list)` / `.addChoice(def)` | Lists rewards on Kip's level roadmap and adds a choice to his Customize sheet. |
 | `api.stage.open(def)` | Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See guide/addon-places.md#stage. |
-| `api.pomodoro.state()` / `.onChange(fn)` / `.addBreakAction(def)` | Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See guide/addon-places.md#pomodoro. |
+| `api.pomodoro.state()` / `.onChange(fn)` / `.addAction(def)` | Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See guide/addon-places.md#pomodoro. |
 | `api.topbar.addButton(def)` | Adds your own button to the top bar, beside Search, Pomodoro and Sync, with the built-in buttons' look and hover card. You decide when it shows. See guide/addon-places.md#topbar. |
 | `api.mcp.addToolCard({ name, description })` | Lists your addon's MCP tools on the **AI Integration & MCP** page. |
 
@@ -145,16 +144,15 @@ api.sync.onHydrate(async () => {
   if (res?.records) myRecords = res.records;
 });
 
-api.sync.register(async ({ force, forceSchedule }) => {
-  const res = await api.invoke('portal:sync', { force, forceSchedule });
+api.sync.register(async ({ force, reason }) => {
+  const res = await api.invoke('portal:sync', { force, reason });
   if (!res?.success) return;
   if (res.schedule) api.schedule.set(res.schedule);   // also redraws Today
   myRecords = res.records || null;
-  api.account.setMeta({ linked: true, statusLabel: 'Portal Ready' });
   api.render();
 });
 ```
 
 Hooks from different addons run side by side, and an error in one never stops the others or PolyKit's own sync. `api.sync.run()` starts a full sync yourself, for example after the user signs in.
 
-`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `campus_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults.
+`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `shared_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.sharedData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid. `reason` in a sync hook is `'manual'` when the person pressed Refresh.

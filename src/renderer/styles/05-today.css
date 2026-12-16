@@ -34,14 +34,6 @@
   line-height: 1.08;
 }
 
-.dash-greeting-second {
-  /* Any language: Latin text keeps the display face, Arabic runs take Alexandria. */
-  font-family: var(--font-display), var(--font-arabic);
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--text-tertiary);
-}
-
 /* Contrasting Warm Hero Card (looks great in both Dark & Light) */
 .spotlight-card {
   background: var(--bg-hero);

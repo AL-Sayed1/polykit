@@ -392,7 +392,7 @@ function collectNodeFiles(r, entryRel, ctx, out) {
       }
       const name = spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0];
       if (name === 'electron') {
-        r.add(ctx === 'main' ? 'PK019' : 'PK018', { ...where, message: ctx === 'main' ? 'require(\'electron\') works in the main module, but api.electron is the supported way.' : 'The MCP module can run outside Electron, so require(\'electron\') fails there.', fix: ctx === 'main' ? 'Use const { shell } = api.electron;' : 'Do Electron work in the main module and share results through api.campusData or files.' });
+        r.add(ctx === 'main' ? 'PK019' : 'PK018', { ...where, message: ctx === 'main' ? 'require(\'electron\') works in the main module, but api.electron is the supported way.' : 'The MCP module can run outside Electron, so require(\'electron\') fails there.', fix: ctx === 'main' ? 'Use const { shell } = api.electron;' : 'Do Electron work in the main module and share results through api.sharedData or files.' });
         continue;
       }
       if (builtinModules.includes(name) || builtinModules.includes(name.replace(/^node:/, '')) || name.startsWith('node:')) continue;
@@ -664,7 +664,7 @@ function check(dir) {
   if (man.files.mcp) {
     const src = readText(path.join(r.dir, man.files.mcp));
     if (src != null && !/exports\.register\s*=|register\s*[:(]|\bregister\s*,|exports\s*=\s*\{[^}]*\bregister\b/.test(Src.blank(src))) {
-      r.add('PK012', { file: man.files.mcp, line: 1, column: 1, message: `${man.files.mcp} does not export register(opts).`, fix: 'Add: exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => { ... };' });
+      r.add('PK012', { file: man.files.mcp, line: 1, column: 1, message: `${man.files.mcp} does not export register(opts).`, fix: 'Add: exports.register = ({ server, z, addon, sharedData, registerTool, describeActions, annotations }) => { ... };' });
     }
   }
 

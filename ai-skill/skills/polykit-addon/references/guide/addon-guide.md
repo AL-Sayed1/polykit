@@ -56,7 +56,7 @@ This addon adds a page to the sidebar with a button that asks the main process f
   "version": "1.0.0",
   "description": "Says hello from both sides of PolyKit.",
   "author": "Your Name",
-  "polykit": ">=3.0.5",
+  "polykit": ">=3.1.0",
   "main": "main.js",
   "renderer": {
     "scripts": ["app.js"]

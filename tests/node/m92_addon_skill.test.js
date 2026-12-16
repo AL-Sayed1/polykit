@@ -507,9 +507,9 @@ PolyKitAddons.register('breaks', (api) => {
   let mat = 'plain';
   api.kip.addChoice({ id: 'mat', title: 'Mat', options: [{ id: 'plain', label: 'Plain' }, { id: 'gold', label: 'Gold', level: 10 }], value: () => mat, choose: (id) => { mat = id; } });
   const top = api.topbar.addButton({ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', after: 'pomodoro', tone: 'green', hidden: true, onClick: () => api.toast('top clicked') });
-  api.pomodoro.onChange((now) => top.setHidden(!now.earnedBreak));
+  api.pomodoro.onChange((now) => top.setHidden(!now.focusCompleted));
   try { api.topbar.addButton({ id: 'bad', label: 'Bad', after: 'window', onClick() {} }); } catch (err) { api.toast(err.message); }
-  api.pomodoro.addBreakAction({ id: 'stretch', label: 'Stretch With Kip', run: () => {
+  api.pomodoro.addAction({ id: 'stretch', label: 'Stretch With Kip', run: () => {
     const stage = api.stage.open({ label: 'Stretch', fullScreen: api.kip.progress().level >= 6, html: '<button id="breaks-done">Done</button>' });
     stage.element.querySelector('#breaks-done').addEventListener('click', () => {
       api.kip.awardXp(15, { reason: 'Stretch' });
@@ -521,16 +521,16 @@ PolyKitAddons.register('breaks', (api) => {
   const { loadAddon } = lib('harness.js');
   const h = await loadAddon(dir, { quiet: true, kipLevel: 7 });
   try {
-    assert.equal(h.app.breakActions[0].key, 'breaks:stretch');
+    assert.equal(h.app.pomodoroActions[0].key, 'breaks:stretch');
     assert.deepEqual(h.topbarButtons(), [{ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', tone: 'green', after: 'pomodoro', hidden: true }]);
     assert.ok(h.app.toasts.includes('topbar.addButton: after must be one of search, pomodoro, sync'));
     assert.equal(await h.clickTopbarButton('stretch'), false, 'a hidden button cannot be clicked');
     h.problems.length = 0;
-    await h.runBreakAction('stretch');
+    await h.runPomodoroAction('stretch');
     assert.equal(h.topbarButtons()[0].hidden, false, 'the addon showed it in the earned break');
     assert.equal(await h.clickTopbarButton('stretch'), true);
     assert.equal(h.app.toasts.filter((t) => t === 'top clicked').length, 1);
-    assert.equal(h.app.state.pomodoro.earnedBreak, true);
+    assert.equal(h.app.state.pomodoro.focusCompleted, true);
     assert.equal(h.app.stage.full, true, 'Kip level 7 opens it filling the screen');
     h.app.stage.element.querySelector('#breaks-done').click();
     await h.settle();
@@ -544,7 +544,7 @@ PolyKitAddons.register('breaks', (api) => {
     assert.equal(h.app.kipChoices[0].key, 'breaks:mat');
     const res = await h.smoke();
     assert.ok(res.ok, JSON.stringify(res.problems));
-    assert.ok(res.steps.some((s) => s.name === 'break action stretch: run' && s.ok));
+    assert.ok(res.steps.some((s) => s.name === 'pomodoro action stretch: run' && s.ok));
     assert.ok(res.steps.some((s) => s.name === 'stage: click every button, then Escape' && s.ok), JSON.stringify(res.steps.map((s) => s.name)));
     assert.ok(res.steps.some((s) => s.name === 'Kip choice mat: pick each option' && s.ok));
     assert.equal(h.problems.filter((p) => p.level === 'warning').length, 0, JSON.stringify(h.problems));

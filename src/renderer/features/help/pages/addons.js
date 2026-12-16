@@ -654,7 +654,7 @@
         "secrets",
         "password",
         "moodle",
-        "campus data",
+        "shared data",
         "timetable",
         "attendance",
         "notify",
@@ -751,15 +751,15 @@
                   "Saves a Moodle sign-in your own login method made. See [[addon-login]]."
                 ],
                 [
-                  "`api.campusData.read()`",
-                  "A copy of the shared campus snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`."
+                  "`api.sharedData.read()`",
+                  "A copy of the shared data snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`."
                 ],
                 [
-                  "`api.campusData.update(section, data)`",
+                  "`api.sharedData.update(section, data)`",
                   "Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. Returns `false` when `schedule` belongs to another addon."
                 ],
                 [
-                  "`api.campusData.clear(section)`",
+                  "`api.sharedData.clear(section)`",
                   "Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it; a timetable the user typed comes back)."
                 ],
                 [
@@ -815,12 +815,12 @@
           ]
         },
         {
-          "id": "campus",
-          "title": "The timetable and campus data",
+          "id": "shared-data",
+          "title": "The timetable and shared data",
           "blocks": [
             [
               "p",
-              "`campus_data.json` holds data that Today, the Calendar, Kip, the notifier and the `polykit_timetable` AI tool all read. Fill it from your main module and the whole app follows."
+              "`shared_data.json` holds data that Today, the Calendar, Kip, the notifier and the `polykit_timetable` AI tool all read. Fill it from your main module and the whole app follows."
             ],
             [
               "table",
@@ -845,11 +845,11 @@
             [
               "code",
               "main.js",
-              "const ok = api.campusData.update('schedule', {\n  term: '202620',\n  termDescription: 'Spring 2026',\n  cachedAt: new Date().toISOString(),\n  courses: [/* … */],\n});"
+              "const ok = api.sharedData.update('schedule', {\n  term: '202620',\n  termDescription: 'Spring 2026',\n  cachedAt: new Date().toISOString(),\n  courses: [/* … */],\n});"
             ],
             [
               "p",
-              "`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It takes the place of a timetable the user typed, which PolyKit keeps aside, but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, and brings back the typed timetable kept aside; removing your addon does the same. If the user saves their own timetable in Settings, it replaces yours until your next sync."
+              "`api.sharedData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It takes the place of a timetable the user typed, which PolyKit keeps aside, but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, and brings back the typed timetable kept aside; removing your addon does the same. If the user saves their own timetable in Settings, it replaces yours until your next sync."
             ],
             [
               "tip",
@@ -1129,7 +1129,7 @@
               [
                 [
                   "`api.brand.set({ … })`",
-                  "`name` and `sub` change the sidebar title and subtitle, `footer` the line under Today, `title` the window title, `dateLabel` the line above the greeting (text, or a function of the date), and `greetingSecondary(hour)` a second greeting, as `{ text, lang }`."
+                  "`name` and `sub` change the sidebar title and subtitle, `footer` the line under Today and `title` the window title."
                 ],
                 [
                   "`api.links.add({ label, url, title? })`",
@@ -1142,10 +1142,6 @@
                 [
                   "`api.status.refresh()`",
                   "Redraws every chip. `api.render()` does this too."
-                ],
-                [
-                  "`api.account.setMeta({ userLabel?, statusLabel?, linked? })`",
-                  "Adds your addon's connected user label and status text to the sidebar account card."
                 ],
                 [
                   "`api.kip.addLines(bank, lines)` / `.addSignal(def)`",
@@ -1164,7 +1160,7 @@
                   "Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See [[addon-places#stage]]."
                 ],
                 [
-                  "`api.pomodoro.state()` / `.onChange(fn)` / `.addBreakAction(def)`",
+                  "`api.pomodoro.state()` / `.onChange(fn)` / `.addAction(def)`",
                   "Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See [[addon-places#pomodoro]]."
                 ],
                 [
@@ -1190,7 +1186,7 @@
             [
               "code",
               "app.js",
-              "let myRecords = null;\n\napi.sync.onHydrate(async () => {\n  const res = await api.invoke('cache:get');\n  if (res?.records) myRecords = res.records;\n});\n\napi.sync.register(async ({ force, forceSchedule }) => {\n  const res = await api.invoke('portal:sync', { force, forceSchedule });\n  if (!res?.success) return;\n  if (res.schedule) api.schedule.set(res.schedule);   // also redraws Today\n  myRecords = res.records || null;\n  api.account.setMeta({ linked: true, statusLabel: 'Portal Ready' });\n  api.render();\n});"
+              "let myRecords = null;\n\napi.sync.onHydrate(async () => {\n  const res = await api.invoke('cache:get');\n  if (res?.records) myRecords = res.records;\n});\n\napi.sync.register(async ({ force, reason }) => {\n  const res = await api.invoke('portal:sync', { force, reason });\n  if (!res?.success) return;\n  if (res.schedule) api.schedule.set(res.schedule);   // also redraws Today\n  myRecords = res.records || null;\n  api.render();\n});"
             ],
             [
               "p",
@@ -1198,7 +1194,7 @@
             ],
             [
               "p",
-              "`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `campus_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.campusData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid, and `api.schedule.setDefaultWeek({ weekend, weekStart })` for regional defaults."
+              "`api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `shared_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.sharedData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid. `reason` in a sync hook is `'manual'` when the person pressed Refresh."
             ]
           ]
         }
@@ -1391,12 +1387,12 @@
           "blocks": [
             [
               "p",
-              "The file named by `mcp` exports `register(opts)`. PolyKit calls it while its MCP server starts, both inside the app and when an AI app starts PolyKit's server on its own. It runs in neither your main module's process nor the window, so share data through `campus_data.json` or files in your data folder, not through variables."
+              "The file named by `mcp` exports `register(opts)`. PolyKit calls it while its MCP server starts, both inside the app and when an AI app starts PolyKit's server on its own. It runs in neither your main module's process nor the window, so share data through `shared_data.json` or files in your data folder, not through variables."
             ],
             [
               "code",
               "mcp.js",
-              "exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => {\n  const ACTIONS = {\n    summary: { note: 'attendance per course with the absence percentage' },\n  };\n  registerTool(server, {\n    name: 'myuni_attendance',\n    description: `Attendance from My Uni. Read-only. Inputs: \\`action\\`. Actions: ${describeActions(ACTIONS)}.`,\n    actions: ACTIONS,\n    shape: {},                                // extra zod fields: { course: z.string().optional() }\n    annotations: annotations.READ_ONLY_ANNOTATIONS,\n    run: () => {\n      const snap = campusData.read() || {};\n      return snap['myuni:attendance'] || { error: 'Not synced yet. Open PolyKit and sync.' };\n    },\n  });\n};"
+              "exports.register = ({ server, z, addon, sharedData, registerTool, describeActions, annotations }) => {\n  const ACTIONS = {\n    summary: { note: 'attendance per course with the absence percentage' },\n  };\n  registerTool(server, {\n    name: 'myuni_attendance',\n    description: `Attendance from My Uni. Read-only. Inputs: \\`action\\`. Actions: ${describeActions(ACTIONS)}.`,\n    actions: ACTIONS,\n    shape: {},                                // extra zod fields: { course: z.string().optional() }\n    annotations: annotations.READ_ONLY_ANNOTATIONS,\n    run: () => {\n      const snap = sharedData.read() || {};\n      return snap['myuni:attendance'] || { error: 'Not synced yet. Open PolyKit and sync.' };\n    },\n  });\n};"
             ],
             [
               "table",
@@ -1430,8 +1426,8 @@
                   "Quick reads (`tasks.list()`, `study.decks()`, `study.deck(id)`). To change things, call PolyKit's tool through `polykit.call`."
                 ],
                 [
-                  "`campusData`",
-                  "`campusData.read()`: a copy of the shared campus snapshot, with your sections under their full names (`snap['myuni:attendance']`). Read-only: save from your main module with `api.campusData.update`."
+                  "`sharedData`",
+                  "`sharedData.read()`: a copy of the shared data snapshot, with your sections under their full names (`snap['myuni:attendance']`). Read-only: save from your main module with `api.sharedData.update`."
                 ],
                 [
                   "`addon`",
@@ -1464,7 +1460,7 @@
             ],
             [
               "p",
-              "Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. Your app scripts can suggest a campus default with `PolyKitClassSchedule.setDefaultWeekend(['FRI', 'SAT'])`, which applies on Automatic until the user picks their own. The first day of the week works the same way: read it with `PolyKitClassSchedule.getWeekStart()` ('SUN', 'MON' or 'SAT'), lay out a week with `orderedDays()` or `startOfWeek(date)`, and suggest a campus default with `setDefaultWeekStart('SUN')`. PolyKit fires a `polykit:weekstart` event on `window` when it changes."
+              "Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. The first day of the week works the same way."
             ]
           ]
         },
@@ -1476,7 +1472,7 @@
               "list",
               [
                 "**Read, don't act.** Never submit, register, drop, pay or post on a student's behalf without a button they pressed that says exactly that.",
-                "**Keep secrets secret.** Passwords and tokens go in `api.secrets`, never in settings, logs, `campus_data.json` or errors shown on screen.",
+                "**Keep secrets secret.** Passwords and tokens go in `api.secrets`, never in settings, logs, `shared_data.json` or errors shown on screen.",
                 "**Talk only to the services you need.** Don't send student data anywhere else, and say in your description which sites the addon reaches.",
                 "**Be polite to campus servers.** Sync at most as often as PolyKit does, cache what you fetch, and back off when a server is slow or says no.",
                 "**Fail quietly.** Catch errors in hooks and handlers, return `{ success: false, message }`, and let PolyKit keep working without you.",

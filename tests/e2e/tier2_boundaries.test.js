@@ -768,7 +768,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
     it('T2-F13-02: online/TBA meeting (building null, room null) renders Online / TBA without null text', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedCampusData({ schedule: CLASS_SCHEDULE });
+        env.seedSharedData({ schedule: CLASS_SCHEDULE });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,
@@ -813,7 +813,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
     it('T2-F13-05: class timetable set up + Moodle disconnected renders Timetable and non-blocking Moodle connect card', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedCampusData({ schedule: CLASS_SCHEDULE });
+        env.seedSharedData({ schedule: CLASS_SCHEDULE });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,

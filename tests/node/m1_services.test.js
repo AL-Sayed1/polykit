@@ -483,9 +483,9 @@ test('mcpServer.js communicates over NDJSON stdio, lists 21 tools, and enforces 
     assert.ok(submitGone.error || submitGone.result.isError, 'submitting over MCP must fail');
     assert.match(JSON.stringify(submitGone), /not found/i);
 
-    // campus_data.json snapshot serves polykit_timetable cleanly
+    // shared_data.json snapshot serves polykit_timetable cleanly
     fs.writeFileSync(
-      path.join(tmp, 'campus_data.json'),
+      path.join(tmp, 'shared_data.json'),
       JSON.stringify({
         schedule: { term: '202601', courses: [{ id: 'c1', subject: 'IT', courseNumber: '6011', title: 'Security', instructor: '', meetings: [] }] },
         scheduleSource: 'manual',

@@ -30,7 +30,7 @@ async function main() {
       },
       notifier: { enabled: false },
     });
-    env.seedCampusData({ schedule: CLASS_SCHEDULE });
+    env.seedSharedData({ schedule: CLASS_SCHEDULE });
     require('./demoData').seed(env.dataDir);
     fs.mkdirSync(outDir, { recursive: true });
 

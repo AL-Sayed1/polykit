@@ -17,7 +17,7 @@
   const esc = (v) => appApi.esc(String(v ?? ''));
   const slots = () => pkRoot.PolyKitAddonSlots;
 
-  // PolyKit's own cards. Addons add more (api.widgets.addStat), and one may stand in for a built-in card.
+  // PolyKit's own cards. Addons add more (api.widgets.addStat).
   const BUILT_IN = [
     { key: 'classes', id: 'stat-classes', label: 'Classes', value: ({ schedule, stats }) => String(schedule ? schedule.courses?.length || 0 : stats.active_courses ?? 0) },
     { key: 'due-48h', id: 'stat-48h', label: 'Due within 48h', value: ({ stats }) => String(stats.due_48h ?? 0) },
@@ -25,15 +25,9 @@
   ];
   const addonDomId = (key) => `stat-${String(key).replace(/[^a-z0-9-]+/g, '-')}`;
 
-  /** The cards in order: built-in ones (or the addon card replacing each), then the other addon cards. */
+  /** The cards in order: PolyKit's, then the addons'. */
   function cardList() {
-    const extra = slots()?.statCards?.() || [];
-    const cards = BUILT_IN.map((b) => {
-      const sub = extra.find((c) => c.replaces === b.key);
-      return sub ? { ...sub, id: addonDomId(sub.key) } : b;
-    });
-    for (const c of extra) if (!c.replaces) cards.push({ ...c, id: addonDomId(c.key) });
-    return cards;
+    return [...BUILT_IN, ...(slots()?.statCards?.() || []).map((c) => ({ ...c, id: addonDomId(c.key) }))];
   }
 
   let drawnSignature = '';

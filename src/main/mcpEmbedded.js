@@ -108,7 +108,7 @@ function createEmbeddedMcp({
   offlineVault,
   downloadManager,
   studyDeckStore,
-  readCampusSnapshot,
+  readSharedSnapshot,
   addonMcpModules,
   onStudyChanged,
   dashboardWidgetStore,
@@ -173,7 +173,7 @@ function createEmbeddedMcp({
     const mcpDeps = {
       client: moodleClient,
       getDefaultDownloadsDir: () => store.getDefaultDownloadsDir(),
-      readCampusSnapshot,
+      readSharedSnapshot,
       addonMcpModules,
       getTurboMode: () => Boolean(store.loadConfig().mcp?.turbo_mode),
       offlineVault,

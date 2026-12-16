@@ -90,7 +90,7 @@ async function setupWorkload({ seedMoodle = false, seedSchedule = false, configE
       ...configExtra,
     });
   }
-  if (seedSchedule) env.seedCampusData({ schedule: CLASS_SCHEDULE });
+  if (seedSchedule) env.seedSharedData({ schedule: CLASS_SCHEDULE });
 
   const store = createConfigStore({ configPath: env.configPath, dataDir: env.dataDir });
 

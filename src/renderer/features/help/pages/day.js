@@ -441,7 +441,7 @@
             ['showme', 'calendar-layers', 'Show me the layer chips'],
             ['cards', [
               ['check', 'Tasks', 'Your own tasks and exams, on their due dates.'],
-              ['cap', 'University Schedule', 'Your classes from your timetable, with times and rooms.'],
+              ['cap', 'Class Timetable', 'Your classes from your timetable, with times and rooms.'],
               ['book', 'Moodle Deadlines', 'Assignments and quizzes from your courses.'],
               ['link', 'ICS Subscriptions', 'Calendars you add from Google, Outlook, Apple or a file.'],
             ]],

@@ -422,7 +422,7 @@
     });
   }
 
-  /** The weekend pick, with "Automatic" naming the days it lands on (the campus or region default). */
+  /** The weekend pick, with "Automatic" naming the days it lands on (the region default). */
   function showWeekend() {
     const sel = $('set-timetable-weekend');
     if (!sel || !CS()?.getWeekendChoice) return;
@@ -441,7 +441,7 @@
     sel.value = opt ? opt.value : '';
   }
 
-  /** The pick, with "Automatic" naming the day it lands on (the campus or region default). */
+  /** The pick, with "Automatic" naming the day it lands on (the region default). */
   function showWeekStart() {
     const sel = $('set-week-start');
     if (!sel || !CS()?.getWeekStart) return;

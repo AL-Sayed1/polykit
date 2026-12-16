@@ -25,7 +25,7 @@ function parseHhMmToMinutes(raw) {
 }
 
 class DeadlineNotifier {
-  constructor(moodleClient, { statePath = null, notifyFn = null, todoStore = null, getCampusSnapshot = null, desktopMode = false } = {}) {
+  constructor(moodleClient, { statePath = null, notifyFn = null, todoStore = null, getSharedSnapshot = null, desktopMode = false } = {}) {
     this.client = moodleClient;
     this.statePath =
       statePath ||
@@ -33,7 +33,7 @@ class DeadlineNotifier {
       getNotifiedPath();
     this.notifyFn = notifyFn;
     this.todoStore = todoStore || null;
-    this.getCampusSnapshot = typeof getCampusSnapshot === 'function' ? getCampusSnapshot : null;
+    this.getSharedSnapshot = typeof getSharedSnapshot === 'function' ? getSharedSnapshot : null;
     this.desktopMode = Boolean(desktopMode);
     this._explicitCategories = null;
     this.timer = null;
@@ -214,17 +214,17 @@ class DeadlineNotifier {
       }
     }
 
-    const campus = this.getCampusSnapshot ? this.getCampusSnapshot() : null;
+    const shared = this.getSharedSnapshot ? this.getSharedSnapshot() : null;
 
-    // 2. Upcoming Classes: campusData.readAlertSnapshot() rows { id, course_code, title, days, start_time 'HH:MM', room }
-    if (cats.classes && campus && Array.isArray(campus.schedule)) {
+    // 2. Upcoming Classes: sharedData.readAlertSnapshot() rows { id, course_code, title, days, start_time 'HH:MM', room }
+    if (cats.classes && shared && Array.isArray(shared.schedule)) {
       const leadMin = Math.max(5, Math.min(60, Number(cfg.class_lead_minutes || 15)));
       const dayNames = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
       const todayKey = dayNames[now.getDay()];
       const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-      for (const cls of campus.schedule) {
+      for (const cls of shared.schedule) {
         if (!cls) continue;
         const clsDays = Array.isArray(cls.days) ? cls.days.map((d) => String(d).toLowerCase().slice(0, 3)) : [];
         if (!clsDays.includes(todayKey)) continue;
@@ -347,7 +347,7 @@ class DeadlineNotifier {
       this.checkOnce(true).catch(() => {});
     }, intervalMin * 60 * 1000);
     this.timer.unref?.();
-    if (this.todoStore || this.getCampusSnapshot) {
+    if (this.todoStore || this.getSharedSnapshot) {
       this._localTimer = setInterval(() => {
         try {
           this.checkLocalAlerts(true);

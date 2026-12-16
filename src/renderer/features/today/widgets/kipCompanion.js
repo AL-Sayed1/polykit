@@ -420,10 +420,11 @@
       moodLabel = 'Exam Coffee';
       moodTone = 'pill-accent';
     } else if (addonSignals.find((s) => s.priority === 'alert')) {
-      const firstAlert = addonSignals.find((s) => s.priority === 'alert');
-      mood = firstAlert.expression || 'addon_warn';
-      moodLabel = firstAlert.label || 'Alert';
-      moodTone = firstAlert.pillTone || 'pill-warning';
+      const alerts = addonSignals.filter((s) => s.priority === 'alert');
+      const alert = alerts[Math.max(0, moodSlot) % alerts.length];
+      mood = alert.expression || 'addon_warn';
+      moodLabel = alert.label || 'Alert';
+      moodTone = alert.pillTone || 'pill-warning';
     } else if (dueCards > 0) {
       mood = 'due_study';
       moodLabel = 'Review Ready';

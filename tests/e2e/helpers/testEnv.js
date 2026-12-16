@@ -119,11 +119,11 @@ function createHermeticEnv(options = {}) {
     return next;
   }
 
-  /** Writes campus_data.json, the snapshot behind the class timetable (src/main/campusData.js). */
-  function seedCampusData(snapshot = {}) {
+  /** Writes shared_data.json, the snapshot behind the class timetable (src/main/sharedData.js). */
+  function seedSharedData(snapshot = {}) {
     fs.mkdirSync(dataDir, { recursive: true });
     const next = { scheduleSource: 'manual', ...snapshot };
-    fs.writeFileSync(path.join(dataDir, 'campus_data.json'), JSON.stringify(next, null, 2), 'utf8');
+    fs.writeFileSync(path.join(dataDir, 'shared_data.json'), JSON.stringify(next, null, 2), 'utf8');
     return next;
   }
 
@@ -191,7 +191,7 @@ function createHermeticEnv(options = {}) {
     configPath,
     notifiedPath,
     seedConfig,
-    seedCampusData,
+    seedSharedData,
     readConfig,
     writeWorkspaceFile,
     getChildEnv,

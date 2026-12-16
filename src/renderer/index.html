@@ -267,7 +267,6 @@
               <div class="dash-date" id="dash-date">Today</div>
               <div class="dash-title-row">
                 <h1 class="dash-title" id="dash-greeting">Good morning</h1>
-                <span class="dash-greeting-second hidden" id="dash-greeting-second"></span>
               </div>
             </div>
             <div class="wrap-flex"></div>
@@ -350,7 +349,6 @@
                     <span class="companion-speech-head" aria-hidden="true"><span class="companion-speech-led"></span><span class="companion-speech-name mono">KIP</span></span>
                     <span class="companion-speech-text" id="dash-companion-speech-text" aria-live="polite">Systems warm and ready on today's desk.</span>
                   </div>
-                  <button type="button" class="btn btn-primary btn-xs companion-break-action-btn hidden" id="btn-kip-break-action"></button>
                   <div class="companion-xp-wrap">
                     <div class="companion-xp-row">
                       <div class="companion-xp-stats">
@@ -578,7 +576,7 @@
               </button>
               <button type="button" class="cal-layer-pill active" data-cal-layer="schedule">
                 <span class="cal-layer-swatch ix-32"></span>
-                <span>University Schedule</span>
+                <span>Class Timetable</span>
               </button>
               <button type="button" class="cal-layer-pill active" data-cal-layer="moodle">
                 <span class="cal-layer-swatch ix-33"></span>
@@ -2403,12 +2401,9 @@
           </div>
         </div>
       </div>
-      <div class="pomo-break-actions-banner hidden" id="pomo-break-actions-banner">
-        <div>
-          <div class="pomo-break-actions-title">Break time</div>
-          <div class="pomo-break-actions-text">Focus session done. Something for your break:</div>
-        </div>
-        <div class="pomo-break-actions-buttons" id="pomo-break-actions-buttons"></div>
+      <div class="pomo-actions-banner hidden" id="pomo-actions-banner">
+        <div class="pomo-actions-title" id="pomo-actions-title">Break time</div>
+        <div class="pomo-actions-buttons" id="pomo-actions-buttons"></div>
       </div>
 
       <details class="pomo-config-section">
@@ -2562,7 +2557,7 @@
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
   <script src="./core/companionStorage.js"></script>
   <script src="./core/viewRegistry.js"></script>
-  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/stage.js"></script><script src="./core/breakActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/addons.js"></script>
+  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/addons.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>

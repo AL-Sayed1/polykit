@@ -202,7 +202,7 @@
           ? `${examDeckCards} card${examDeckCards === 1 ? '' : 's'} sit inside Exam-priority decks. Tackle those first!`
           : `Clear ${dueCards} waiting Study Hub card${dueCards === 1 ? '' : 's'} to keep FSRS green.`,
       classCourse: todayClass?.course || 'Next class',
-      classLoc: todayClass?.location || 'campus',
+      classLoc: todayClass?.location || '',
       classCd: ctx.classCountdown || 'soon',
       classStatusLine: todayClass?.inProgress
         ? `${todayClass.course} is in session at ${todayClass.location} right now.`

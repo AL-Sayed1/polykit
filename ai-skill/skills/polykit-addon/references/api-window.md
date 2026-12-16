@@ -68,4 +68,4 @@ The theme registry (the same PolyKitThemes the app page has).
 addLines(bank: string, lines: string[]): void;
 ```
 
-Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic').
+Adds lines to one of Kip's message banks, by dotted path ('mug', 'pomodoroBreak').

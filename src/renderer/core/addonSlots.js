@@ -1,23 +1,22 @@
 // Places in PolyKit's own pages where addons add things (src/renderer/core/addons.js fills them).
 // Each feature reads its slot when it draws, so addon additions follow the same order, hiding and layout as the
 // built-in ones: Moodle Hub tabs, Calendar layers, task actions, Today's stat cards, Up Next buttons, Kip signals,
-// timetable course badges, sidebar account metadata, Settings hooks, MCP tool cards, custom AI widget scopes, Pomodoro
-// break actions, and Kip's level rewards and Customize choices.
+// timetable course badges, Settings hooks, MCP tool cards, custom AI widget scopes, Pomodoro actions, and Kip's level
+// rewards and Customize choices.
 (function attachPolyKitAddonSlots(global) {
   'use strict';
 
   const moodleTabs = []; // { id, addonId, label, after, panel, onShow, onHide }
   const calendarLayers = []; // { key, addonId, label, color, items(start, end) }
   const taskActions = []; // { key, addonId, label, title, when(task), run(task) }
-  const statCards = []; // { key, addonId, label, value(ctx), replaces }
+  const statCards = []; // { key, addonId, label, value(ctx) }
   const upNextActions = []; // { key, addonId, label, title, view, run(nextClass) }
   const kipSignals = []; // { key, addonId, priority, expression, label, pillTone, when() }
   const courseDecorators = []; // { addonId, fn(course) }
-  const accountMetaByAddon = new Map(); // addonId -> { userLabel, statusLabel, linked }
   const settingsOnShowHooks = []; // { addonId, fn() }
   const mcpToolCards = []; // { key, addonId, name, description, group }
   const widgetScopes = new Map(); // "<addonId>:<name>" -> { name, addonId, label, description, personal, sensitive, read }
-  const breakActions = []; // { key, addonId, label, title, run() }
+  const pomodoroActions = []; // { key, addonId, label, title, icon, when(state), run() }
   const kipUnlocks = []; // { key, addonId, id, level, category, name, desc }
   const kipChoices = []; // { key, addonId, tab, title, options: [{ id, label, level }], value(), choose(id) }
   const listeners = new Set();
@@ -31,9 +30,8 @@
 
   const Meta = global.PolyKitProjectMeta || (typeof module !== 'undefined' && module.exports ? require('../../shared/projectMeta') : null);
   const BUILT_IN_MOODLE_TABS = Meta?.BUILT_IN_MOODLE_TABS || Object.freeze([]);
-  // Today's own stat cards, which an addon card may stand in for with `replaces`.
-  const BUILT_IN_STATS = Object.freeze(['classes', 'due-48h', 'due-week']);
-  const KIP_EXPRESSIONS = Object.freeze(['addon_alert', 'addon_warn', 'addon_ok', 'addon_milestone', 'urgent_sweat', 'victory_stars', 'scholar_wink', 'deep_think']);
+  /** Kip's faces (kip/data.js): a signal may use any of them. */
+  const kipExpressions = () => (global.PolyKitKipData || (typeof require === 'function' ? require('../kip/data.js') : null))?.EXPRESSION_CATALOG || [];
   const KIP_TONES = Object.freeze(['pill-urgent', 'pill-warning', 'pill-ok', 'pill-accent', 'pill-neutral']);
   const BADGE_TONES = Object.freeze(['ok', 'warning', 'critical', 'submitted', 'neutral', 'upcoming']);
 
@@ -64,12 +62,6 @@
 
   function addStatCard(def) {
     if (statCards.some((c) => c.key === def.key)) throw new Error(`Today already has a stat card called "${def.key}"`);
-    if (def.replaces && !BUILT_IN_STATS.includes(def.replaces)) {
-      throw new Error(`replaces must be one of PolyKit's stat cards: ${BUILT_IN_STATS.join(', ')}`);
-    }
-    if (def.replaces && statCards.some((c) => c.replaces === def.replaces)) {
-      throw new Error(`Another addon card already replaces the "${def.replaces}" stat card`);
-    }
     statCards.push(def);
     changed('statCards');
     return def;
@@ -82,10 +74,17 @@
     return def;
   }
 
+  /** The face when Kip has it, else '' (and the addon is told). */
+  function kipFace(name, onUnknown) {
+    if (!name) return '';
+    if (kipExpressions().includes(name)) return name;
+    onUnknown?.(String(name));
+    return '';
+  }
+
   function addKipSignal(def) {
     if (kipSignals.some((s) => s.key === def.key)) throw new Error(`Kip already has a signal called "${def.key}"`);
-    const norm = def.expression;
-    const expression = KIP_EXPRESSIONS.includes(norm) ? norm : 'addon_ok';
+    const expression = kipFace(def.expression, def.onUnknownFace) || 'addon_ok';
     const pillTone = KIP_TONES.includes(def.pillTone) ? def.pillTone : (def.priority === 'alert' ? 'pill-warning' : 'pill-ok');
     const entry = {
       key: def.key,
@@ -95,6 +94,7 @@
       label: String(def.label || '').slice(0, 24),
       pillTone,
       when: def.when,
+      onUnknownFace: def.onUnknownFace,
     };
     kipSignals.push(entry);
     changed('kipSignals');
@@ -109,12 +109,11 @@
         if (!res) continue;
         const obj = typeof res === 'object' ? res : {};
         const lines = Array.isArray(obj.lines) ? obj.lines.map((l) => String(l || '').trim()).filter(Boolean).slice(0, 6) : [];
-        const norm = obj.expression;
         out.push({
           key: sig.key,
           addonId: sig.addonId,
           priority: obj.priority === 'alert' ? 'alert' : obj.priority === 'calm' ? 'calm' : sig.priority,
-          expression: KIP_EXPRESSIONS.includes(norm) ? norm : sig.expression,
+          expression: kipFace(obj.expression, sig.onUnknownFace) || sig.expression,
           label: String(obj.label || sig.label || 'Status').slice(0, 24),
           pillTone: KIP_TONES.includes(obj.pillTone) ? obj.pillTone : sig.pillTone,
           lines,
@@ -154,28 +153,6 @@
     return out;
   }
 
-  function setAccountMeta(addonId, meta) {
-    if (!meta || typeof meta !== 'object') {
-      accountMetaByAddon.delete(addonId);
-    } else {
-      accountMetaByAddon.set(addonId, {
-        addonId,
-        userLabel: String(meta.userLabel || '').trim().slice(0, 60),
-        statusLabel: String(meta.statusLabel || '').trim().slice(0, 40),
-        linked: Boolean(meta.linked),
-      });
-    }
-    changed('accountMeta');
-  }
-
-  function accountMeta() {
-    const entries = [...accountMetaByAddon.values()].filter((m) => m.linked || m.userLabel || m.statusLabel);
-    const linked = entries.some((m) => m.linked);
-    const userLabel = entries.find((m) => m.userLabel)?.userLabel || '';
-    const statusLabels = entries.filter((m) => m.linked && m.statusLabel).map((m) => m.statusLabel);
-    return { linked, userLabel, statusLabels };
-  }
-
   function addSettingsOnShow(addonId, fn) {
     settingsOnShowHooks.push({ addonId, fn });
   }
@@ -206,11 +183,40 @@
     return def;
   }
 
-  function addBreakAction(def) {
-    if (breakActions.some((a) => a.key === def.key)) throw new Error(`Pomodoro already has a break action called "${def.key}"`);
-    breakActions.push(def);
-    changed('breakActions');
+  function addPomodoroAction(def) {
+    if (pomodoroActions.some((a) => a.key === def.key)) throw new Error(`Pomodoro already has an action called "${def.key}"`);
+    pomodoroActions.push(def);
+    changed('pomodoroActions');
     return def;
+  }
+
+  /** A copy of the timer as addons see it. focusCompleted: this break follows a focus session that was finished. */
+  function pomodoroState(p = {}) {
+    const phase = ['focus', 'short_break', 'long_break'].includes(p.phase) ? p.phase : 'focus';
+    return {
+      phase,
+      running: Boolean(p.active && !p.paused),
+      paused: Boolean(p.paused),
+      remainingSec: Math.max(0, Math.round(Number(p.remainingSec) || 0)),
+      totalSec: Math.max(1, Math.round(Number(p.totalSec) || 1)),
+      cycle: Math.max(1, Number(p.cycle) || 1),
+      completedToday: Math.max(0, Number(p.completedToday) || 0),
+      label: String(p.label || ''),
+      focusCompleted: Boolean(p.focusCompleted) && phase !== 'focus',
+    };
+  }
+
+  /** The actions to show for this timer: those whose when(state) says yes (by default, in any break). */
+  function visiblePomodoroActions(p) {
+    return pomodoroActions.filter((a) => {
+      try {
+        const state = pomodoroState(p);
+        return Boolean(a.when ? a.when(state) : state.phase !== 'focus');
+      } catch (err) {
+        console.error(`[addons] ${a.addonId} Pomodoro action ${a.key}:`, err);
+        return false;
+      }
+    });
   }
 
   function addKipUnlock(def) {
@@ -261,19 +267,16 @@
 
   global.PolyKitAddonSlots = {
     BUILT_IN_MOODLE_TABS,
-    KIP_EXPRESSIONS,
+    kipExpressions: () => [...kipExpressions()],
     addMoodleTab,
     addCalendarLayer,
     addTaskAction,
-    BUILT_IN_STATS,
     addStatCard,
     addUpNextAction,
     addKipSignal,
     evaluateKipSignals,
     addCourseDecorator,
     courseBadges,
-    setAccountMeta,
-    accountMeta,
     addSettingsOnShow,
     runSettingsOnShow,
     addMcpToolCard,
@@ -287,8 +290,10 @@
     calendarLayers: () => calendarLayers.slice(),
     taskActions: () => taskActions.slice(),
     kipSignals: () => kipSignals.slice(),
-    addBreakAction,
-    breakActions: () => breakActions.slice(),
+    addPomodoroAction,
+    pomodoroActions: () => pomodoroActions.slice(),
+    pomodoroState,
+    visiblePomodoroActions,
     addKipUnlock,
     kipUnlocks: () => kipUnlocks.slice(),
     addKipChoice,
@@ -313,10 +318,9 @@
       strip(courseDecorators);
       strip(settingsOnShowHooks);
       strip(mcpToolCards);
-      strip(breakActions);
+      strip(pomodoroActions);
       strip(kipUnlocks);
       strip(kipChoices);
-      accountMetaByAddon.delete(addonId);
       for (const [k, v] of widgetScopes.entries()) {
         if (v?.addonId === addonId) widgetScopes.delete(k);
       }

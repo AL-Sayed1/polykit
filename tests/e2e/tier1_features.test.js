@@ -863,7 +863,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
           theme: 'light',
           moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
         });
-        env.seedCampusData({ schedule: CLASS_SCHEDULE });
+        env.seedSharedData({ schedule: CLASS_SCHEDULE });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,
@@ -1087,13 +1087,13 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
   });
 
   // ==========================================================================
-  // F13: Dashboard with Integrated University Schedule (5 cases)
+  // F13: Dashboard with Integrated Class Timetable (5 cases)
   // ==========================================================================
   describe('F13: Dashboard with Integrated Class Timetable', () => {
     it('T1-F13-01: Dashboard renders student overview alongside the saved class timetable', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedCampusData({ schedule: CLASS_SCHEDULE });
+        env.seedSharedData({ schedule: CLASS_SCHEDULE });
         env.seedConfig({
           moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId, fullname: STUDENT.fullName } },
         });
@@ -1117,7 +1117,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F13-02: Dashboard class boxes display course code, title, time, instructor and Online / TBA', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedCampusData({ schedule: CLASS_SCHEDULE });
+        env.seedSharedData({ schedule: CLASS_SCHEDULE });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,
@@ -1145,7 +1145,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         env.seedConfig({
           moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
         });
-        env.seedCampusData({ schedule: CLASS_SCHEDULE });
+        env.seedSharedData({ schedule: CLASS_SCHEDULE });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,

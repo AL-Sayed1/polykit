@@ -26,12 +26,11 @@ const { normalizeManifest, validateAddonCardData } = require('./addonPackage');
 const mockMoodle = require('./mockMoodle');
 const ClassSchedule = require('./shared/classSchedule');
 const AddonStorage = require('./shared/addonStorage');
+const KIP = () => require('./shared/kipData');
 const { SKILL_DIR, shortcuts: Shortcuts } = require('./paths');
 
 const REF = (f) => path.join(SKILL_DIR, 'references', f);
 const BUILTINS = require(REF('builtins.json'));
-// PolyKit's own figures in the Stat Cards row (src/renderer/core/addonSlots.js BUILT_IN_STATS).
-const BUILT_IN_STATS = ['classes', 'due-48h', 'due-week'];
 const NAME_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const OWN_ID = /^[a-z][a-z0-9-]{0,39}$/;
 const NOT_FOR_ADDONS = ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
@@ -293,7 +292,7 @@ function mainApi(h, opts) {
   const settings = clone(opts.settings || {});
   h.legacyConfig = clone(opts.legacyConfig || {});
   const secrets = { ...(opts.secrets || {}) };
-  let campus = clone(opts.campusData || null);
+  let shared = clone(opts.sharedData || null);
   const signOut = [];
   const api = {
     id: m.id,
@@ -405,48 +404,48 @@ function mainApi(h, opts) {
         };
       },
     },
-    campusData: {
-      read: () => clone(campus),
+    sharedData: {
+      read: () => clone(shared),
       update(section, data, extra) {
         const s = String(section || '');
         if (s !== 'schedule' && (!s.startsWith(`${m.id}:`) || s.length <= m.id.length + 1)) {
-          throw new AddonApiError(`campusData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
+          throw new AddonApiError(`sharedData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
         }
-        if (data === null || data === undefined) return api.campusData.clear(s);
-        if (extra !== undefined) h.warn('api.campusData.update', 'PolyKit ignores a third argument: it records only which addon wrote the section.');
+        if (data === null || data === undefined) return api.sharedData.clear(s);
+        if (extra !== undefined) h.warn('api.sharedData.update', 'PolyKit ignores a third argument: it records only which addon wrote the section.');
         // PolyKit saves the timetable in its own shape (src/shared/classSchedule.js) and drops other fields.
         const value = s === 'schedule' ? ClassSchedule.normalizeClassSchedule(data, { source: m.id }) : clone(data);
-        campus = { ...(campus || {}) };
+        shared = { ...(shared || {}) };
         if (s === 'schedule') {
-          const owner = campus.scheduleSource;
+          const owner = shared.scheduleSource;
           if (owner && owner !== 'manual' && owner !== m.id) {
-            h.warn('api.campusData.update', `campusData.update("schedule") returned false: the timetable belongs to "${owner}".`);
+            h.warn('api.sharedData.update', `sharedData.update("schedule") returned false: the timetable belongs to "${owner}".`);
             return false;
           }
           // A typed timetable is kept aside, as in PolyKit, and comes back when you clear yours.
-          if (campus.schedule && (!owner || owner === 'manual') && campus.manualSchedule === undefined) campus.manualSchedule = campus.schedule;
+          if (shared.schedule && (!owner || owner === 'manual') && shared.manualSchedule === undefined) shared.manualSchedule = shared.schedule;
         }
-        campus[s] = value;
-        campus[`${s}Source`] = m.id;
+        shared[s] = value;
+        shared[`${s}Source`] = m.id;
         return true;
       },
       clear(section) {
         const s = String(section || '');
         if (s !== 'schedule' && (!s.startsWith(`${m.id}:`) || s.length <= m.id.length + 1)) {
-          throw new AddonApiError(`campusData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
+          throw new AddonApiError(`sharedData section "${s}" must be "schedule" or start with "${m.id}:" (for example "${m.id}:attendance").`);
         }
-        if (s === 'schedule' && campus?.schedule !== undefined && campus.scheduleSource !== m.id) {
-          throw new AddonApiError(`Cannot clear "schedule": it belongs to "${campus.scheduleSource || 'manual'}", not "${m.id}".`);
+        if (s === 'schedule' && shared?.schedule !== undefined && shared.scheduleSource !== m.id) {
+          throw new AddonApiError(`Cannot clear "schedule": it belongs to "${shared.scheduleSource || 'manual'}", not "${m.id}".`);
         }
-        if (!campus || !(s in campus)) return false;
-        if (s === 'schedule' && campus.manualSchedule !== undefined) {
-          campus.schedule = campus.manualSchedule;
-          campus.scheduleSource = 'manual';
-          delete campus.manualSchedule;
+        if (!shared || !(s in shared)) return false;
+        if (s === 'schedule' && shared.manualSchedule !== undefined) {
+          shared.schedule = shared.manualSchedule;
+          shared.scheduleSource = 'manual';
+          delete shared.manualSchedule;
           return true;
         }
-        delete campus[s];
-        delete campus[`${s}Source`];
+        delete shared[s];
+        delete shared[`${s}Source`];
         return true;
       },
     },
@@ -495,7 +494,7 @@ function mainApi(h, opts) {
   h.main.signOut = signOut;
   h.main.settings = settings;
   h.main.secrets = secrets;
-  h.main.campusData = () => clone(campus);
+  h.main.sharedData = () => clone(shared);
   return strict(api, 'main', 'api', { frozen: false });
 }
 
@@ -655,7 +654,7 @@ function appWindow(h, opts) {
     dashboard: { stats: {} },
     scheduleLinked: false,
     // The Pomodoro timer (h.finishFocus() and h.endBreak() move it on, as the real timer does).
-    pomodoro: { phase: 'focus', running: false, paused: false, remainingSec: 1500, totalSec: 1500, cycle: 1, completedToday: 0, label: '', earnedBreak: false },
+    pomodoro: { phase: 'focus', running: false, paused: false, remainingSec: 1500, totalSec: 1500, cycle: 1, completedToday: 0, label: '', focusCompleted: false },
   };
   const app = {
     views: new Map(), // id -> { def, section, shown }
@@ -665,7 +664,6 @@ function appWindow(h, opts) {
     upNext: [],
     kipSignals: [],
     courseDecorators: [],
-    accountMeta: null,
     settingsOnShow: [],
     mcpToolCards: [],
     showcases: new Map(),
@@ -692,7 +690,7 @@ function appWindow(h, opts) {
     overlays: [],
     stage: null, // the open stage: { def, element, full, closed }
     stages: [], // every stage opened
-    breakActions: [],
+    pomodoroActions: [],
     topbarButtons: [], // api.topbar.addButton: { id, key, def, hidden, removed }
     pomodoroListeners: [],
     kipUnlocks: [],
@@ -885,14 +883,16 @@ function appWindow(h, opts) {
         app.pomodoroListeners.push(l);
         return () => { app.pomodoroListeners = app.pomodoroListeners.filter((x) => x !== l); };
       },
-      addBreakAction(def = {}) {
-        optionKeys(h, 'api.pomodoro.addBreakAction', 'BreakActionDef', def);
-        if (typeof def.run !== 'function') throw new AddonApiError('pomodoro.addBreakAction needs run()');
-        if (!String(def.label || '').trim()) throw new AddonApiError('pomodoro.addBreakAction needs a label');
-        const key = `${m.id}:${ownIds(def.id, 'Break action')}`;
-        if (app.breakActions.some((a) => a.key === key)) throw new AddonApiError(`Pomodoro already has a break action called "${key}"`);
-        if (String(def.label).length > 30) h.warn('api.pomodoro.addBreakAction', `Break action "${def.id}": the label is cut at 30 characters.`);
-        app.breakActions.push({ ...def, key });
+      addAction(def = {}) {
+        optionKeys(h, 'api.pomodoro.addAction', 'PomodoroActionDef', def);
+        if (typeof def.run !== 'function') throw new AddonApiError('pomodoro.addAction needs run()');
+        if (!String(def.label || '').trim()) throw new AddonApiError('pomodoro.addAction needs a label');
+        if (def.when !== undefined && typeof def.when !== 'function') throw new AddonApiError('pomodoro.addAction: when must be a function');
+        if (def.icon !== undefined && !(typeof def.icon === 'string' && /^\s*<svg[\s>]/i.test(def.icon) && def.icon.length <= 4000)) throw new AddonApiError('pomodoro.addAction: icon must be svg markup (up to 4000 characters)');
+        const key = `${m.id}:${ownIds(def.id, 'Pomodoro action')}`;
+        if (app.pomodoroActions.some((a) => a.key === key)) throw new AddonApiError(`Pomodoro already has an action called "${key}"`);
+        if (String(def.label).length > 30) h.warn('api.pomodoro.addAction', `Pomodoro action "${def.id}": the label is cut at 30 characters.`);
+        app.pomodoroActions.push({ ...def, key });
         return key;
       },
     },
@@ -959,10 +959,7 @@ function appWindow(h, opts) {
         if (!label) throw new AddonApiError('widgets.addStat needs a label');
         const key = `${m.id}-${ownIds(def.id, 'Stat card')}`;
         if (app.stats.some((c) => c.key === key)) throw new AddonApiError(`Today already has a stat card called "${key}"`);
-        const replaces = def.replaces ? String(def.replaces) : null;
-        if (replaces && !BUILT_IN_STATS.includes(replaces)) throw new AddonApiError(`replaces must be one of PolyKit's stat cards: ${BUILT_IN_STATS.join(', ')}`);
-        if (replaces && app.stats.some((c) => c.replaces === replaces)) throw new AddonApiError(`Another addon card already replaces the "${replaces}" stat card`);
-        app.stats.push({ key, label, value: def.value, replaces });
+        app.stats.push({ key, label, value: def.value });
       },
       addUpNextAction(def = {}) {
         optionKeys(h, 'api.widgets.addUpNextAction', 'UpNextActionDef', def);
@@ -1132,13 +1129,7 @@ function appWindow(h, opts) {
     sync: {
       register(fn) { if (typeof fn === 'function') app.syncHooks.push(fn); else h.warn('api.sync.register', 'sync.register needs a function; this one is ignored.'); },
       onHydrate(fn) { if (typeof fn === 'function') app.hydrateHooks.push(fn); else h.warn('api.sync.onHydrate', 'sync.onHydrate needs a function; this one is ignored.'); },
-      run: async (force = true) => h.runSync(Boolean(force)),
-    },
-    account: {
-      setMeta(meta) {
-        if (meta) optionKeys(h, 'api.account.setMeta', 'AccountMeta', meta);
-        app.accountMeta = meta ? clone(meta) : null;
-      },
+      run: async (force = true) => h.runSync(Boolean(force), 'addon'),
     },
     kip: {
       addLines(bank, lines) {
@@ -1149,16 +1140,25 @@ function appWindow(h, opts) {
         optionKeys(h, 'api.kip.addSignal', 'KipSignalDef', def);
         if (typeof def.when !== 'function') throw new AddonApiError('kip.addSignal needs when()');
         const key = `${m.id}:${ownIds(def.id, 'Kip signal')}`;
+        if (def.expression && !KIP().EXPRESSION_CATALOG.includes(def.expression)) h.warn('api.kip.addSignal', `Kip has no face called "${def.expression}"; see api.kip.expressions().`);
         app.kipSignals.push({ ...def, key });
         return { ...def, key };
       },
+      expressions: () => [...KIP().EXPRESSION_CATALOG],
+      sceneOptions: () => ({ moods: [...KIP().EXPRESSION_CATALOG], vibes: [...KIP().VIBES], weathers: [...KIP().WEATHERS] }),
       progress: () => {
         const level = app.kipLevel;
         const floor = 40 * level * (level - 1);
         return { level, rankTitle: 'Student', xp: floor + app.kipXp, levelXp: 0, nextLevelXp: 80 * level };
       },
       appearance: () => clone(app.kipAppearance),
-      sceneSvg: () => '<svg viewBox="0 0 360 214" class="crt-scene-svg" role="img" aria-label="Kip"></svg>',
+      sceneSvg(opts = {}) {
+        const known = { mood: KIP().EXPRESSION_CATALOG, vibe: KIP().VIBES, weather: KIP().WEATHERS };
+        for (const [name, list] of Object.entries(known)) {
+          if (opts[name] !== undefined && !list.includes(opts[name])) throw new AddonApiError(`kip.sceneSvg: unknown ${name} "${opts[name]}". Use one of: ${list.join(', ')}`);
+        }
+        return '<svg viewBox="0 0 360 214" class="crt-scene-svg" role="img" aria-label="Kip"></svg>';
+      },
       awardXp(points, { reason = '' } = {}) {
         const n = Math.round(Number(points));
         if (!Number.isFinite(n) || n < 1 || n > 1000) throw new AddonApiError('kip.awardXp takes 1 to 1000 points');
@@ -1186,6 +1186,7 @@ function appWindow(h, opts) {
         const options = Array.isArray(def.options) ? def.options : [];
         for (const o of options) ownIds(o && o.id, 'Choice option');
         if (options.length < 2) throw new AddonApiError('kip.addChoice needs at least two options');
+        if (def.tab !== undefined && !['wardrobe', 'studio'].includes(def.tab)) throw new AddonApiError("kip.addChoice: tab must be 'wardrobe' or 'studio'");
         const key = `${m.id}:${ownIds(def.id, 'Choice')}`;
         if (app.kipChoices.some((c) => c.key === key)) throw new AddonApiError(`Kip's Customize already has a choice called "${key}"`);
         app.kipChoices.push({ ...def, key, options });
@@ -1208,9 +1209,6 @@ function appWindow(h, opts) {
       decorateCourse(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('schedule.decorateCourse needs a function');
         app.courseDecorators.push(fn);
-      },
-      setDefaultWeek({ weekend, weekStart } = {}) {
-        app.defaultWeek = { weekend, weekStart };
       },
     },
     render: () => {},
@@ -1353,7 +1351,7 @@ function mcpRun(h) {
   };
   const describeActions = (actions) => Object.entries(actions || {}).map(([n, s]) => `\`${n}\` (required: ${(s && s.required && s.required.join(', ')) || 'none'})`).join('; ');
   const annotations = { READ_ONLY_ANNOTATIONS: { readOnlyHint: true }, WRITE_ANNOTATIONS: { readOnlyHint: false }, DESTRUCTIVE_WRITE_ANNOTATIONS: { readOnlyHint: false, destructiveHint: true } };
-  const campusData = { read: () => clone(h.main.campusData ? h.main.campusData() : null) };
+  const sharedData = { read: () => clone(h.main.sharedData ? h.main.sharedData() : null) };
   const data = {
     dir: h.dataDir,
     readJson: (file, fallback = null) => {
@@ -1403,7 +1401,7 @@ function mcpRun(h) {
       }
     },
   };
-  const opts = strict({ server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, campusData, registerTool, describeActions, annotations }, 'mcp', 'opts');
+  const opts = strict({ server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations }, 'mcp', 'opts');
   try {
     const mod = runCommonJs(h, m.mcp);
     if (typeof mod.register !== 'function') h.error(m.mcp, `${m.mcp} must export register(opts): exports.register = ({ server, z, registerTool }) => { ... }`);
@@ -1455,7 +1453,7 @@ function mcpRun(h) {
 
 /**
  * Loads an addon folder and runs it.
- * opts: { moodle: { getCourses: [...] | fn }, signedIn: true, settings, secrets, campusData, tasks, schedule,
+ * opts: { moodle: { getCourses: [...] | fn }, signedIn: true, settings, secrets, sharedData, tasks, schedule,
  *         platform: 'win'|'mac'|'linux', windows: ['kipPet','kipPanel'], quiet: false }
  */
 async function loadAddon(dir, opts = {}) {
@@ -1650,15 +1648,15 @@ async function loadAddon(dir, opts = {}) {
     h.warn('addon.json', 'renderer.styles without renderer.scripts: the styles load, but nothing registers with PolyKit.');
   }
 
-  h.runSync = async (force = true) => {
+  h.runSync = async (force = true, reason = 'auto') => {
     if (!h.app) return null;
     for (const fn of h.app.hydrateHooks) await h.call('sync.onHydrate', () => fn());
-    for (const fn of h.app.syncHooks) await h.call('sync.register', () => fn({ force, forceSchedule: force, render: () => {} }));
+    for (const fn of h.app.syncHooks) await h.call('sync.register', () => fn({ force, reason, render: () => {} }));
     await h.settle();
     return { success: true };
   };
 
-  // The Pomodoro timer moves on, as PolyKit's does: listeners hear it, break actions show in an earned break.
+  // The Pomodoro timer moves on, as PolyKit's does: listeners hear it, and each action's when() is asked again.
   const pomodoroStep = (patch) => {
     if (!h.app) return null;
     const before = clone(h.app.state.pomodoro);
@@ -1667,19 +1665,19 @@ async function loadAddon(dir, opts = {}) {
     for (const l of h.app.pomodoroListeners.slice()) h.call('pomodoro.onChange', () => l.fn(clone(now), clone(before)));
     return now;
   };
-  /** A focus session ends: the break that follows is earned. */
+  /** A focus session ends: the break that follows has focusCompleted. */
   h.finishFocus = async () => {
     const p = h.app && h.app.state.pomodoro;
     if (!p) return null;
-    pomodoroStep({ phase: p.cycle >= 4 ? 'long_break' : 'short_break', running: false, paused: false, completedToday: p.completedToday + 1, earnedBreak: true, remainingSec: 300, totalSec: 300 });
+    pomodoroStep({ phase: p.cycle >= 4 ? 'long_break' : 'short_break', running: false, paused: false, completedToday: p.completedToday + 1, focusCompleted: true, remainingSec: 300, totalSec: 300 });
     await h.settle();
     return clone(h.app.state.pomodoro);
   };
-  /** The break ends: back to focus, and break actions go away. */
+  /** The break ends: back to focus. */
   h.endBreak = async () => {
     const p = h.app && h.app.state.pomodoro;
     if (!p) return null;
-    pomodoroStep({ phase: 'focus', running: false, paused: false, cycle: p.phase === 'long_break' ? 1 : p.cycle + 1, earnedBreak: false, remainingSec: 1500, totalSec: 1500 });
+    pomodoroStep({ phase: 'focus', running: false, paused: false, cycle: p.phase === 'long_break' ? 1 : p.cycle + 1, focusCompleted: false, remainingSec: 1500, totalSec: 1500 });
     await h.settle();
     return clone(h.app.state.pomodoro);
   };
@@ -1702,17 +1700,27 @@ async function loadAddon(dir, opts = {}) {
     await h.settle();
     return true;
   };
-  /** Presses a break action (as from the Pomodoro sheet), in an earned break. Without an id, the first one. */
-  h.runBreakAction = async (id) => {
-    const list = (h.app && h.app.breakActions) || [];
+  /** Whether PolyKit would show this action now. */
+  const actionShows = (a) => {
+    const now = clone(h.app.state.pomodoro);
+    return Boolean(a.when ? a.when(now) : now.phase !== 'focus');
+  };
+  /** Presses a Pomodoro action (as from the Pomodoro sheet), finishing a focus session first if it is not showing. */
+  h.runPomodoroAction = async (id) => {
+    const list = (h.app && h.app.pomodoroActions) || [];
     const a = id ? list.find((x) => x.key === `${manifest.id}:${id}` || x.id === id) : list[0];
     if (!a) {
-      h.error('break action', `There is no break action "${id}". Break actions: ${list.map((x) => x.id).join(', ') || 'none'}.`);
-      return;
+      h.error('pomodoro action', `There is no Pomodoro action "${id}". Actions: ${list.map((x) => x.id).join(', ') || 'none'}.`);
+      return false;
     }
-    if (!h.app.state.pomodoro.earnedBreak) await h.finishFocus();
-    await h.call(`break action ${a.id}`, () => a.run());
+    if (!actionShows(a)) await h.finishFocus();
+    if (!actionShows(a)) {
+      h.error('pomodoro action', `The Pomodoro action "${a.id}" does not show after a finished focus session, so it cannot be pressed.`);
+      return false;
+    }
+    await h.call(`pomodoro action ${a.id}`, () => a.run());
     await h.settle();
+    return true;
   };
 
   // 3. Kip windows
@@ -1814,7 +1822,7 @@ async function loadAddon(dir, opts = {}) {
         await a.run({ ...task });
       });
       for (const fn of app.spotlight) await step('spotlight provider: search "a"', () => checkSpotlight(h, fn));
-      for (const a of app.breakActions) await step(`break action ${a.id}: run`, () => h.runBreakAction(a.id));
+      for (const a of app.pomodoroActions) await step(`pomodoro action ${a.id}: run`, () => h.runPomodoroAction(a.id));
       for (const b of app.topbarButtons) {
         if (!b.removed && !b.hidden) await step(`topbar button ${b.id}: click`, () => h.clickTopbarButton(b.id));
       }

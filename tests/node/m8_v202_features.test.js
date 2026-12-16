@@ -9,7 +9,7 @@ const configStore = require('../../src/services/configStore');
 const { createTodoStore } = require('../../src/services/todoStore');
 const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
-const { createCampusData } = require('../../src/main/campusData');
+const { createSharedData } = require('../../src/main/sharedData');
 const { normalizeClassSchedule } = require('../../src/shared/classSchedule');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 
@@ -276,7 +276,7 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
     ];
 
     // The class comes from a timetable in the shape every timetable is saved in (src/shared/classSchedule.js).
-    const campus = createCampusData({ store: { getUserDataDir: () => tmp } });
+    const campus = createSharedData({ store: { getUserDataDir: () => tmp } });
     campus.updateSection('schedule', normalizeClassSchedule({
       courses: [{ id: 'c1', subject: 'IT', courseNumber: '7001', title: 'Networks', meetings: [{ days: ['MON', 'WED'], beginTime: '0900', endTime: '1000', room: 'Room 104' }] }],
     }));
@@ -286,7 +286,7 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
       notifyFn: (title, body) => emitted.push({ title, body }),
       todoStore,
       desktopMode: true,
-      getCampusSnapshot: campus.readAlertSnapshot,
+      getSharedSnapshot: campus.readAlertSnapshot,
     });
 
     // Local alerts: Exam task + Class in 10m fire once

@@ -101,8 +101,8 @@ const PARTS = {
   mcp: {
     summary: 'An AI tool in PolyKit\'s MCP server (registerTool), reading what the main module saved.',
     needs: ['main'],
-    main: `  // Share data with the MCP module through campus_data.json (it runs in another process).
-  api.campusData.update('{{ID}}:info', { updatedAt: new Date().toISOString(), note: 'Saved by {{NAME}}' });
+    main: `  // Share data with the MCP module through shared_data.json (it runs in another process).
+  api.sharedData.update('{{ID}}:info', { updatedAt: new Date().toISOString(), note: 'Saved by {{NAME}}' });
 `,
     mcp: `  const ACTIONS = { summary: { note: 'what {{NAME}} saved last' } };
   registerTool(server, {
@@ -112,7 +112,7 @@ const PARTS = {
     shape: {},
     annotations: annotations.READ_ONLY_ANNOTATIONS,
     run: () => {
-      const snap = campusData.read() || {};
+      const snap = sharedData.read() || {};
       return snap['{{ID}}:info'] || { error: 'Nothing saved yet. Open PolyKit once.' };
     },
   });
@@ -302,7 +302,7 @@ PolyKitAddonWindow.register('{{ID}}', (api) => {
   });
 `,
     main: `  api.ipc.handle('{{ID}}:sync', async ({ force }) => {
-    // Fetch from the web here (Node has fetch). Save with api.campusData.update or files in api.dataDir.
+    // Fetch from the web here (Node has fetch). Save with api.sharedData.update or files in api.dataDir.
     return { success: true, changed: Boolean(force) };
   });
 `,
@@ -383,7 +383,7 @@ exports.deactivate = async () => {};
     files['mcp.js'] = fill(`'use strict';
 
 // MCP module: AI tools in PolyKit's MCP server (another process). Every option: references/api-mcp.md
-exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => {
+exports.register = ({ server, z, addon, sharedData, registerTool, describeActions, annotations }) => {
 ${mcpBodies.join('\n')}};
 `, v);
   }
@@ -437,7 +437,7 @@ function snippet(partName, id = 'my-addon', name = 'My addon') {
   if (p.app) out.push('## App script, inside PolyKitAddons.register(id, async (api) => { … })', '', fill(p.app, v));
   if (p.css) out.push('## App stylesheet (renderer.styles)', '', fill(p.css, v));
   if (p.main) out.push('## Main module, inside exports.activate = async (api) => { … }', '', fill(p.main, v));
-  if (p.mcp) out.push('## MCP module, inside exports.register = ({ server, z, addon, campusData, registerTool, describeActions, annotations }) => { … }', '', fill(p.mcp, v));
+  if (p.mcp) out.push('## MCP module, inside exports.register = ({ server, z, addon, sharedData, registerTool, describeActions, annotations }) => { … }', '', fill(p.mcp, v));
   for (const [rel, text] of Object.entries(p.files || {})) out.push(`## ${rel}`, '', fill(text, v));
   if (p.needs) out.push(`Needs: ${p.needs.join(', ')}.`);
   return out.join('\n');

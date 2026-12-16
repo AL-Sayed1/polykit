@@ -84,10 +84,10 @@ function checkAuthFor(activeClient) {
   return null;
 }
 
-/** campus_data.json: the class timetable and whatever addons sync (read by the stdio server). */
-function readCampusSnapshot(dataDir) {
+/** shared_data.json: the class timetable and whatever addons sync (read by the stdio server). */
+function readSharedSnapshot(dataDir) {
   try {
-    const p = path.join(dataDir || configStore.getUserDataDir(), 'campus_data.json');
+    const p = path.join(dataDir || configStore.getUserDataDir(), 'shared_data.json');
     if (!fs.existsSync(p)) return null;
     const parsed = JSON.parse(fs.readFileSync(p, 'utf8'));
     return parsed && typeof parsed === 'object' ? parsed : null;
@@ -116,7 +116,7 @@ function buildToolContext(deps = {}) {
   const client = deps.client || getDefaultClient();
   const resolveDownloadsDir = deps.getDefaultDownloadsDir || getDefaultDownloadsDir;
   const { offlineVault, downloadManager, dataDir } = getSharedDownloadContext(client, resolveDownloadsDir, deps);
-  const snapshotReader = deps.readCampusSnapshot || (() => readCampusSnapshot(dataDir));
+  const snapshotReader = deps.readSharedSnapshot || (() => readSharedSnapshot(dataDir));
   const turboMode =
     typeof deps.getTurboMode === 'function'
       ? Boolean(deps.getTurboMode())
@@ -131,7 +131,7 @@ function buildToolContext(deps = {}) {
     offlineVault,
     downloadManager,
     resolveDownloadsDir,
-    readCampusSnapshot: snapshotReader,
+    readSharedSnapshot: snapshotReader,
     dataDir,
     config: mcpStore,
     turboMode,
@@ -147,7 +147,7 @@ module.exports = {
   buildToolContext,
   getSharedDownloadContext,
   getDefaultClient,
-  readCampusSnapshot,
+  readSharedSnapshot,
   mcpStore,
   getDefaultDownloadsDir,
 };

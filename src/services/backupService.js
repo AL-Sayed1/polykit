@@ -18,7 +18,7 @@ const { decryptSecret, encryptSecret } = require('./configStore');
 const { writeJsonAtomic } = require('./storage/atomicJson');
 
 const MAGIC = 'PKBK1\n';
-const FILES = ['config.json', 'todos.json', 'study_decks.json', 'study_review_logs.json', 'companion.json', 'campus_data.json'];
+const FILES = ['config.json', 'todos.json', 'study_decks.json', 'study_review_logs.json', 'companion.json', 'shared_data.json'];
 const FOLDERS = ['study_media', 'notes', 'dashboard', 'addons', 'addon-data'];
 const ITEMS = [...FILES, ...FOLDERS];
 // Parts of the addons folder that describe this computer, not the user's addons.

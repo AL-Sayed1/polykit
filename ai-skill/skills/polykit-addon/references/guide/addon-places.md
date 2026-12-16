@@ -27,7 +27,7 @@ Built-in tabs are `courses`, `assignments`, `quizzes`, `grades`, `announcements`
 <a id="calendar"></a>
 ## Calendar layers
 
-A layer gets its own pill next to Tasks, University Schedule, Moodle Deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws.
+A layer gets its own pill next to Tasks, Class Timetable, Moodle Deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws.
 
 `app.js`:
 
@@ -85,13 +85,13 @@ api.widgets.registerScope({
 });
 ```
 
-Smaller places on Today are yours too. A figure in the **Stat Cards** row shows next to PolyKit's own, or takes the place of one (`classes`, `due-48h` or `due-week`). A button on **Up Next** shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it.
+Smaller places on Today are yours too. A figure in the **Stat Cards** row shows after PolyKit's own. A button on **Up Next** shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it.
 
 `app.js`:
 
 ```js
 api.widgets.addStat({
-  id: 'labs', label: 'Labs this week', replaces: 'classes',
+  id: 'labs', label: 'Labs this week',
   value: ({ schedule }) => schedule ? String(schedule.courses.filter((c) => /lab/i.test(c.title)).length) : '',
 });
 api.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash
@@ -158,20 +158,21 @@ Read the Pomodoro timer, hear when it changes, and offer something to do in a br
 `app.js`:
 
 ```js
-api.pomodoro.addBreakAction({
+api.pomodoro.addAction({
   id: 'stretch',
   label: 'Stretch With Kip',   // on buttons
   title: 'A two-minute stretch routine',
+  when: (timer) => timer.phase !== 'focus' && timer.focusCompleted,  // leave out to show in every break
   run: () => openStretches(),
 });
 
 api.pomodoro.onChange((now, before) => {
   if (before.phase !== 'focus' && now.phase === 'focus') endStretchesSoon(); // the break is over
 });
-const { phase, remainingSec, earnedBreak } = api.pomodoro.state();
+const { phase, remainingSec, focusCompleted } = api.pomodoro.state();
 ```
 
-The first break action sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card, and desktop Kip offers the first one when focus ends. They show only during an earned break, so outside one PolyKit looks just as it does without your addon. For a button in the top bar as well, add one with `api.topbar.addButton` and show it from `onChange` (see guide/addon-places.md#topbar).
+Every addon's actions show in the Pomodoro sheet and on Today's Pomodoro card while `when(timer)` says so; without `when`, in every break. `focusCompleted` is true in a break that follows a finished (not skipped) focus session. For a button in the top bar as well, add one with `api.topbar.addButton` and show it from `onChange` (see guide/addon-places.md#topbar).
 
 <a id="topbar"></a>
 ## Buttons in the top bar
@@ -195,8 +196,8 @@ const stretch = api.topbar.addButton({
   onClick: () => openStretches(),
 });
 
-// Show it while a break that a finished focus session earned is on.
-const sync = (now) => stretch.setHidden(!now.earnedBreak);
+// Show it while a break that follows a finished focus session is on.
+const sync = (now) => stretch.setHidden(!now.focusCompleted);
 sync(api.pomodoro.state());
 api.pomodoro.onChange(sync);
 // stretch.update({ text: 'Again' }) changes what it shows; stretch.remove() takes it away.

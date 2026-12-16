@@ -62,7 +62,7 @@ const { APP_ID } = require('../services/osIntegration');
 const { createMainContext } = require('./context');
 const { applyPendingImport } = require('../services/backupService');
 const { getUserDataDir } = require('../services/configStore');
-const { createCampusData } = require('./campusData');
+const { createSharedData } = require('./sharedData');
 const { createAddonHost } = require('./addonHost');
 const { ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden } = require('./startup');
 // "Restart with addons off": set before anything reads it, so addons stay off everywhere in this run.
@@ -135,7 +135,7 @@ let topbarManager = null;
 let isQuitting = false;
 let ipcRegistered = false;
 
-const campusData = createCampusData({ store });
+const sharedData = createSharedData({ store });
 let alertNotifier = null; // the DeadlineNotifier below, once it exists
 
 // Addons: unpack staged installs and removals before anything else reads them (src/main/addonHost.js).
@@ -147,7 +147,7 @@ const addonHost = createAddonHost({
   downloadManager,
   todoStore,
   studyDeckStore,
-  campusData,
+  sharedData,
   // Every addon alert goes through the notifier so the master Desktop Alerts switch and per-category toggles always apply.
   notify: (title, body, opts = {}) => Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body })),
   getMainWindow,
@@ -188,7 +188,7 @@ const mcp = createEmbeddedMcp({
   offlineVault,
   downloadManager,
   studyDeckStore,
-  readCampusSnapshot: campusData.readSnapshot,
+  readSharedSnapshot: sharedData.readSnapshot,
   addonMcpModules: () => addonHost.mcpModules(),
   // Embedded MCP shares the desktop StudyDeckStore; tell the renderer when an MCP tool changed it.
   onStudyChanged: (payload) => {
@@ -215,7 +215,7 @@ const { applyNativeTheme, applyAutostartSetting, getSafeSettings } = createAppSe
   nativeTheme,
   store,
   rootDir: ROOT_DIR,
-  readCampusSnapshot: campusData.readSnapshot,
+  readSharedSnapshot: sharedData.readSnapshot,
 });
 
 const { runVaultSyncAll, startAutoSync: startVaultAutoSync, stopAutoSync: stopVaultAutoSync } = createVaultSync({
@@ -229,7 +229,7 @@ const notifier = new DeadlineNotifier(moodleClient, {
   statePath: store.getNotifiedPath(),
   notifyFn: showNativeNotification,
   todoStore,
-  getCampusSnapshot: campusData.readAlertSnapshot,
+  getSharedSnapshot: sharedData.readAlertSnapshot,
   desktopMode: true,
 });
 alertNotifier = notifier;
@@ -548,7 +548,7 @@ function registerIpc() {
     applyAutostartSetting,
     applyNativeTheme,
     addonHost,
-    campusData,
+    sharedData,
     buildMcpRemoteJson,
     buildUnifiedAgentPrompt,
     destroyWindowsTray,

@@ -15,7 +15,7 @@ Every field of addon.json, how a .pkaddon file is built, the limits PolyKit chec
 | `description` | No | One or two sentences, shown in Settings. Up to 300 characters. |
 | `author` | No | Your name or team, up to 100 characters. |
 | `homepage` | No | An `https://` link for your addon. |
-| `polykit` | No | The oldest PolyKit it works with, like `>=3.0.5`. Older versions refuse to install it. |
+| `polykit` | No | The oldest PolyKit it works with, like `>=3.1.0`. Older versions refuse to install it. |
 | `main` | No | A `.js` file run in the main process. See guide/addon-main-api.md. |
 | `renderer.scripts` | No | `.js` files loaded into the window, in this order. See guide/addon-app-api.md. |
 | `renderer.styles` | No | `.css` files loaded into the window. |

@@ -85,8 +85,7 @@
       if (!text) return;
       const nodes = [line('p', 'pet-bubble-text', text)];
       if (title) nodes.unshift(line('p', 'pet-bubble-title', title));
-      // A break action names itself ("Play a game"); other actions use their kind's label.
-      const actLabel = act?.kind === 'break' && typeof act.label === 'string' && act.label ? act.label.slice(0, 30) : ACT_LABELS[act?.kind];
+      const actLabel = ACT_LABELS[act?.kind];
       if (act) nodes.push(button(actLabel || 'Open', 'pet-bubble-act', () => onAct(act)));
       if (act || title) {
         const close = button('\u00d7', 'pet-bubble-close', () => {});

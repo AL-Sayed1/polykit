@@ -84,7 +84,7 @@ async function setupContext({ seedMoodle = false, seedSchedule = false, configEx
     ...configExtra,
   };
   env.seedConfig(seed);
-  if (seedSchedule) env.seedCampusData({ schedule: CLASS_SCHEDULE });
+  if (seedSchedule) env.seedSharedData({ schedule: CLASS_SCHEDULE });
 
   const store = createConfigStore({ configPath: env.configPath, dataDir: env.dataDir });
 

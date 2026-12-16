@@ -7,7 +7,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 PolyKit is an Electron desktop app for students (Moodle courses, assignments, timetable, tasks, calendar, study tools, and an MCP server for AI assistants). An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Addons can add almost anything and change much of how PolyKit works.
 
-This skill describes the PolyKit **3.0.5** addon API (references/api.json `polykit`). Addons it starts ask for `">=3.0.5"`, the first PolyKit with every hook listed here.
+This skill describes the PolyKit **3.1.0** addon API (references/api.json `polykit`). Addons it starts ask for `">=3.1.0"`, the first PolyKit with every hook listed here.
 
 ## You decide how to build it
 
@@ -67,7 +67,7 @@ An addon has up to four kinds of code, in different processes. They share nothin
 | Window scripts (`windows.kipPet`, `windows.kipPanel`) | Kip's own windows | `PolyKitAddonWindow.register('<id>', async (api) => {})` | Kip lines and names, small UI in those windows | references/api-window.md |
 | MCP module (`mcp`) | PolyKit's MCP server (often another process) | `exports.register = (opts) => {}` | Tools for AI assistants | references/api-mcp.md |
 
-App and window scripts reach the main module with `api.invoke('<name>', ...args)`, answered by `api.ipc.handle('<name>', fn)` in the main module. The main module pushes events with `api.emit(name, payload)`, received with `api.on(name, fn)`. The MCP module reads what the main module saved with `api.campusData.update` through `opts.campusData.read()`, or files in `api.dataDir` through `opts.data.readJson`.
+App and window scripts reach the main module with `api.invoke('<name>', ...args)`, answered by `api.ipc.handle('<name>', fn)` in the main module. The main module pushes events with `api.emit(name, payload)`, received with `api.on(name, fn)`. The MCP module reads what the main module saved with `api.sharedData.update` through `opts.sharedData.read()`, or files in `api.dataDir` through `opts.data.readJson`.
 
 ## What to use for what
 
@@ -89,7 +89,7 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | A Study Hub question type | Declare in `addon.json` `questionTypes` (with `fields` & `example` for MCP) + `api.study.registerQuestionType` (app) + optional `api.study.registerMoodleParser` (main) | manifest.md, api-app.md, guide/addon-fit.md#questions |
 | Different Moodle data (older portal, scraping, cache) | `api.moodle.provide` (main) | guide/addon-moodle-data.md |
 | Any Moodle web service call, file upload or download | `api.moodle.call`, `api.moodle.upload`, `api.moodle.download` (main) | moodle-client.md |
-| The shared timetable | `api.campusData.update('schedule', …)` (main), `api.schedule.get/set` (app) | guide/addon-mcp.md, guide/addon-fit.md#together |
+| The shared timetable | `api.sharedData.update('schedule', …)` (main), `api.schedule.get/set` (app) | guide/addon-mcp.md, guide/addon-fit.md#together |
 | Refresh with PolyKit's sync | `api.sync.register` (app) | api-app.md |
 | Tools for AI assistants | `registerTool` (mcp), and `opts.polykit.call(name, args)` to use PolyKit's own tools (create notes, decks, Today cards, …) | api-mcp.md, guide/addon-mcp.md |
 | A page's own saved lists and choices | `api.storage` (app, window); removed with the addon | api-app.md |

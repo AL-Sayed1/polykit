@@ -104,7 +104,7 @@
             isFriend: true,
             friendName: state.friendSchedule.name || 'Friend',
             c: { subject: fb.code || 'Friend', courseNumber: '', id: '', title: fb.title || fb.code || 'Class', instructor: '' },
-            m: { beginTime: fb.beginTime, endTime: fb.endTime, locationLabel: fb.location || 'Campus' },
+            m: { beginTime: fb.beginTime, endTime: fb.endTime, locationLabel: fb.location || '' },
             code: fb.code || 'Friend',
             startMin,
             endMin,
@@ -230,7 +230,9 @@
     // University Class Schedule (today's column is highlighted in the grid itself)
     const weeklyBox = $('dash-weekly-courses');
     const refreshBtn = $('btn-dash-refresh-timetable');
-    if (refreshBtn) refreshBtn.classList.toggle('hidden', !pkRoot.PolyKitAddons?.hasSyncHooks?.());
+    // Only a timetable an addon supplies can be fetched again.
+    const fromAddon = !['', 'manual'].includes(state.classScheduleSource || '');
+    if (refreshBtn) refreshBtn.classList.toggle('hidden', !fromAddon);
 
     if (!state.scheduleLinked) {
       weeklyBox.innerHTML = `<div class="pk-tt-empty">Your class timetable will appear here. Add your classes in Settings → Calendar → Class Timetable.</div>`;
@@ -542,14 +544,8 @@
     $('btn-export-timetable-png')?.addEventListener('click', exportTimetablePng, { signal: w.signal });
     $('btn-friend-overlap')?.addEventListener('click', openFriendOverlapSheet, { signal: w.signal });
     $('btn-dash-refresh-timetable')?.addEventListener('click', async () => {
-      if (!state.scheduleLinked) {
-        appApi.switchView?.('settings');
-        globalThis.PolyKitSettingsLayout?.reveal('set-timetable-card');
-        globalThis.PolyKitSettingsTimetable?.openClass?.(-1);
-        return;
-      }
       toast('Refreshing timetable...');
-      await appApi.syncAllPortals?.(true, { forceSchedule: true });
+      await appApi.syncAllPortals?.(true, { reason: 'manual' });
       toast('Timetable refreshed');
     }, { signal: w.signal });
   }

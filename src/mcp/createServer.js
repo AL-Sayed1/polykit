@@ -77,9 +77,9 @@ function registerAddonTools(server, ctx, deps, coreTools = new Map()) {
           parse: (markup) => require('cheerio').load(String(markup || '')),
         };
         // A fresh copy on every read: a module can neither change the snapshot nor see PolyKit's own tool context.
-        const campusData = { read: () => structuredClone(ctx.readCampusSnapshot() || null) };
+        const sharedData = { read: () => structuredClone(ctx.readSharedSnapshot() || null) };
         const polykit = coreToolsFor(coreTools, deps);
-        addonModule.register({ server, z, addon: { id: mod.id, name: mod.name }, data, html, tasks, study, campusData, polykit, registerTool, describeActions, annotations });
+        addonModule.register({ server, z, addon: { id: mod.id, name: mod.name }, data, html, tasks, study, sharedData, polykit, registerTool, describeActions, annotations });
       }
     } catch (err) {
       console.error(`[PolyKit MCP] Addon ${mod.id} could not add its tools: ${err?.message || err}`);

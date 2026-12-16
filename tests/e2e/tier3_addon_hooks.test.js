@@ -126,7 +126,7 @@ describe('Tier 3: addon extension points in the real app', () => {
         await sleep(200);
         out.taskRuns = demo.taskRuns;
 
-        // Today: figures in Stat Cards (one standing in for Classes) and a button on Up Next.
+        // Today: figures in Stat Cards, after PolyKit's own, and a button on Up Next.
         out.statLabels = [...($('dash-stats-grid')?.querySelectorAll('.stat-label') || [])].map((n) => n.textContent);
         out.statAddon = $('dash-stats-grid')?.querySelectorAll('[data-addon="hooks-demo"]').length;
         out.upNext = window.PolyKitAddonSlots.upNextActions().map((a) => a.key + '>' + a.view);
@@ -142,7 +142,7 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.kipPanelFiles = (await window.polykit.addons.rendererList('kipPanel')).addons;
         out.files = await demo.api.invoke('files:list');
 
-        // Pomodoro: no break action before a finished focus session; after one, the addon's own top bar button shows
+        // Pomodoro: no action before a finished focus session; after one, the addon's own top bar button shows
         // (after the Pomodoro button, which stays whole) and opens a stage.
         demo.api.views.show('dashboard');
         await sleep(300);
@@ -164,7 +164,7 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.topSize = [top.getBoundingClientRect().height, $('btn-pomodoro').getBoundingClientRect().height];
         out.topKeys = topWrap.querySelector('.toolbar-hover-head kbd')?.textContent || '';
         out.topTitle = topWrap.querySelector('.toolbar-hover-title')?.textContent || '';
-        out.kipBreakBtn = !$('btn-kip-break-action').classList.contains('hidden') && $('btn-kip-break-action').textContent.trim();
+        out.sheetAction = [...document.querySelectorAll('#pomo-actions-buttons button')].map((b) => b.textContent.trim()).join(',');
         top.click();
         await sleep(300);
         out.stageOpen = demo.api.stage.isOpen() && Boolean(document.querySelector('.pk-stage #hooks-demo-stage-btn'));
@@ -233,9 +233,9 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.taskButton, true);
       assert.deepEqual(out.taskRuns, ['Demo task']);
 
-      assert.deepEqual(out.statLabels, ['Demo classes', 'Due within 48h', 'Due This Week', 'Demo GPA']);
+      assert.deepEqual(out.statLabels, ['Classes', 'Due within 48h', 'Due This Week', 'Demo GPA', 'Demo classes']);
       assert.deepEqual(out.renamedCard, [['hooks-demo-card', 'hooks-demo-card', 4, 5]], 'formerIds moved the saved card and kept its size');
-      assert.equal(out.statAddon, 2);
+      assert.equal(out.statAddon, 2, 'both added figures');
       assert.deepEqual(out.upNext, ['hooks-demo:open>hooks-demo']);
       assert.notEqual(out.onBoard, true, 'Stat Cards waits on the shelf');
 
@@ -263,7 +263,7 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.topSize[0], out.topSize[1], 'the same height as the built-in buttons');
       assert.ok(out.topKeys.length > 0, 'the hover card shows the shortcut keys');
       assert.equal(out.topTitle, 'Demo Stretch');
-      assert.equal(out.kipBreakBtn, 'Demo Stretch');
+      assert.equal(out.sheetAction, 'Demo Stretch');
       assert.equal(out.stageOpen, true);
       assert.equal(out.stageModal, 'true');
       assert.equal(out.spotlightUnderStage, false, 'PolyKit shortcuts wait while a stage is open');

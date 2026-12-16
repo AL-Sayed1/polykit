@@ -48,7 +48,7 @@
           completedToday: Math.max(0, Number(p.completedToday || 0)),
           completedDate: getPomodoroTodayKey(),
           // This break follows a finished focus session (not a skipped one), so addons' break actions show.
-          earnedBreak: Boolean(p.earnedBreak),
+          focusCompleted: Boolean(p.focusCompleted),
           // Snapshot of the config.json-sourced config this run used, so a restore before
           // settings load computes phase lengths / long-break cadence with the user's values.
           config: { ...p.config },
@@ -78,7 +78,7 @@
       if (Number.isFinite(Number(raw.cycle)) && Number(raw.cycle) >= 1) {
         p.cycle = Math.min(20, Math.max(1, Math.round(Number(raw.cycle))));
       }
-      p.earnedBreak = Boolean(raw.earnedBreak) && p.phase !== 'focus';
+      p.focusCompleted = Boolean(raw.focusCompleted) && p.phase !== 'focus';
       const phaseDur = getPomodoroPhaseSeconds(p.phase, cfg);
       p.totalSec = Math.max(1, Math.round(Number(raw.totalSec) || phaseDur));
 
@@ -98,11 +98,11 @@
         } else if (Date.now() - Number(raw.endTs) < 30 * 60 * 1000) {
           if (p.phase === 'focus') {
             p.completedToday += 1;
-            p.earnedBreak = true;
+            p.focusCompleted = true;
             const isLong = p.cycle >= cfg.cycles_before_long_break;
             p.phase = isLong ? 'long_break' : 'short_break';
           } else {
-            p.earnedBreak = false;
+            p.focusCompleted = false;
             p.cycle = p.phase === 'long_break' ? 1 : p.cycle + 1;
             p.phase = 'focus';
           }
@@ -270,10 +270,10 @@
   // desktop Kip. Subscribers listen on `document` with their own AbortSignal; there is no second ticker.
   let lastPomoKey = '';
   function emitPomodoroChange(p) {
-    const key = [p.active, p.paused, p.phase, p.cycle, p.remainingSec, p.label, Boolean(p.earnedBreak)].join('|');
+    const key = [p.active, p.paused, p.phase, p.cycle, p.remainingSec, p.label, Boolean(p.focusCompleted)].join('|');
     if (key === lastPomoKey || typeof document === 'undefined') return;
     lastPomoKey = key;
-    document.dispatchEvent(new CustomEvent('polykit:pomodoro', { detail: { active: Boolean(p.active), paused: Boolean(p.paused), phase: p.phase, remainingSec: p.remainingSec, earnedBreak: Boolean(p.earnedBreak) } }));
+    document.dispatchEvent(new CustomEvent('polykit:pomodoro', { detail: { active: Boolean(p.active), paused: Boolean(p.paused), phase: p.phase, remainingSec: p.remainingSec, focusCompleted: Boolean(p.focusCompleted) } }));
   }
 
   function updatePomodoroUi() {
@@ -399,7 +399,7 @@
     if (finishedPhase === 'focus') {
       p.completedToday += 1;
       p.justCompletedUntil = Date.now() + 7000;
-      p.earnedBreak = true;
+      p.focusCompleted = true;
       const isLong = p.cycle >= cfg.cycles_before_long_break;
       const nextPhase = isLong ? 'long_break' : 'short_break';
       const nextDur = getPomodoroPhaseSeconds(nextPhase, cfg);
@@ -421,7 +421,7 @@
         return;
       }
     } else {
-      p.earnedBreak = false;
+      p.focusCompleted = false;
       p.cycle = finishedPhase === 'long_break' ? 1 : p.cycle + 1;
       const nextDur = getPomodoroPhaseSeconds('focus', cfg);
       if (cfg.desktop_notification && polykit?.notifier?.send) {
@@ -474,7 +474,7 @@
     const cfg = readPomodoroFormConfig();
     savePomodoroConfig(cfg);
     if (phaseOverride) p.phase = phaseOverride;
-    if (p.phase === 'focus') p.earnedBreak = false;
+    if (p.phase === 'focus') p.focusCompleted = false;
     p.label = String($('pomo-session-label')?.value || p.label || '').trim();
     const dur = getPomodoroPhaseSeconds(p.phase, state.pomodoro.config);
     p.totalSec = dur;
@@ -520,7 +520,7 @@
     p.paused = false;
     p.endTs = 0;
     // A skipped phase earns nothing: no break actions for a skipped focus session.
-    p.earnedBreak = false;
+    p.focusCompleted = false;
     if (p.phase === 'focus') {
       p.phase = p.cycle >= cfg.cycles_before_long_break ? 'long_break' : 'short_break';
     } else {
@@ -544,7 +544,7 @@
     p.endTs = 0;
     p.phase = 'focus';
     p.cycle = 1;
-    p.earnedBreak = false;
+    p.focusCompleted = false;
     const dur = getPomodoroPhaseSeconds('focus', cfg);
     p.totalSec = dur;
     p.remainingSec = dur;

@@ -1,7 +1,6 @@
 /* ==========================================================================
    The stage (core/stage.js): one layer over the whole window, over a dimmed page or filling the screen.
-   Break actions (core/breakActions.js): what an addon offers in a break earned by a finished focus session,
-   in the Pomodoro sheet, on Today's Pomodoro card and on Kip's card.
+   Pomodoro actions (core/pomodoroActions.js): what addons offer in the Pomodoro sheet and on Today's Pomodoro card.
    ========================================================================== */
 .pk-stage {
   position: fixed;
@@ -48,7 +47,7 @@ body.pk-stage-open {
 }
 
 /* Pomodoro sheet: a banner under the timer. */
-.pomo-break-actions-banner {
+.pomo-actions-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -59,19 +58,13 @@ body.pk-stage-open {
   border: 1px solid var(--break-action-border);
 }
 
-.pomo-break-actions-title {
+.pomo-actions-title {
   font-size: 12.5px;
   font-weight: 700;
   color: var(--text-primary);
 }
 
-.pomo-break-actions-text {
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: var(--text-secondary);
-}
-
-.pomo-break-actions-buttons {
+.pomo-actions-buttons {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -79,15 +72,8 @@ body.pk-stage-open {
   flex-shrink: 0;
 }
 
-.pomo-break-actions-buttons .btn {
+.pomo-actions-buttons .btn {
   white-space: nowrap;
-}
-
-/* Kip's card on Today. */
-.companion-break-action-btn {
-  align-self: center;
-  flex-shrink: 0;
-  box-shadow: 0 4px 14px var(--accent-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

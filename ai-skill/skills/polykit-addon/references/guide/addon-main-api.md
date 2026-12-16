@@ -40,9 +40,9 @@ exports.deactivate = async () => {};
 | `api.moodle` | PolyKit's own Moodle client, with the user's token and cache, plus `call`, `upload`, `download` and `provide`. See guide/addon-moodle-data.md. |
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | PolyKit's update checker. `status()` returns `{ status, current, latest, installable, mode }` (`status` is `idle`, `checking`, `up-to-date`, `available`, `downloading`, `ready` or `error`), `check()` looks for a new version now, and `onStatus(fn)` calls `fn` with each change while your addon is on. Read-only: an addon cannot install an update or change where PolyKit looks for one. |
 | `api.completeMoodleLogin({ baseUrl, token, userInfo? })` | Saves a Moodle sign-in your own login method made. See guide/addon-login.md. |
-| `api.campusData.read()` | A copy of the shared campus snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`. |
-| `api.campusData.update(section, data)` | Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. Returns `false` when `schedule` belongs to another addon. |
-| `api.campusData.clear(section)` | Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it; a timetable the user typed comes back). |
+| `api.sharedData.read()` | A copy of the shared data snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`. |
+| `api.sharedData.update(section, data)` | Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. Returns `false` when `schedule` belongs to another addon. |
+| `api.sharedData.clear(section)` | Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it; a timetable the user typed comes back). |
 | `api.notify(title, body, { category?, once? })` | Shows a desktop notification. With `category` (an id from addon.json `notifications`) it follows that switch in Settings; with `once` each key shows only one time. See guide/addon-places.md. |
 | `api.menu.add({ label, view?, url?, where?, after? })` | Adds an item to the menu bar menu (`where: 'tray'`), the View menu (`'view'`) or both (`'both'`). It opens one of your views or an `https://` link. In the View menu it goes after the page `after` names (`'calendar'`, `'study'`…), or at the end, and shows the keys of your shortcut that opens the same view. |
 | `api.electron` | Electron's `app`, `BrowserWindow`, `session`, `shell`, `Notification` and `dialog`, for things like a sign-in window or a file picker. |
@@ -98,10 +98,10 @@ exports.deactivate = () => {
 
 **Background jobs:** start periodic timers in `activate(api)` (with `.unref?.()`), clear them in `deactivate()`, persist job state in `api.data`, notify the user with `api.notify(..., { category })`, and push live updates to open windows with `api.emit()`.
 
-<a id="campus"></a>
-## The timetable and campus data
+<a id="shared-data"></a>
+## The timetable and shared data
 
-`campus_data.json` holds data that Today, the Calendar, Kip, the notifier and the `polykit_timetable` AI tool all read. Fill it from your main module and the whole app follows.
+`shared_data.json` holds data that Today, the Calendar, Kip, the notifier and the `polykit_timetable` AI tool all read. Fill it from your main module and the whole app follows.
 
 | Section | Read by | Shape |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ exports.deactivate = () => {
 `main.js`:
 
 ```js
-const ok = api.campusData.update('schedule', {
+const ok = api.sharedData.update('schedule', {
   term: '202620',
   termDescription: 'Spring 2026',
   cachedAt: new Date().toISOString(),
@@ -119,7 +119,7 @@ const ok = api.campusData.update('schedule', {
 });
 ```
 
-`api.campusData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It takes the place of a timetable the user typed, which PolyKit keeps aside, but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, and brings back the typed timetable kept aside; removing your addon does the same. If the user saves their own timetable in Settings, it replaces yours until your next sync.
+`api.sharedData.update('schedule', ...)` records which addon wrote the section (`scheduleSource` is your id) and when (`scheduleSyncedAt`). It takes the place of a timetable the user typed, which PolyKit keeps aside, but never another addon's: then it returns `false`. `clear('schedule')` only succeeds when your addon owns `schedule`, and brings back the typed timetable kept aside; removing your addon does the same. If the user saves their own timetable in Settings, it replaces yours until your next sync.
 
 > **Tip:** The window keeps its own copy for drawing. After saving, call `api.schedule.set(data)` in your app scripts, or run a sync, so Today updates at once.
 

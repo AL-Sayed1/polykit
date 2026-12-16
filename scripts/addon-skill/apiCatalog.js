@@ -179,7 +179,8 @@ interface ConfirmOptions {
 interface KipSignalDef {
   id: string;
   priority?: 'alert' | 'calm';
-  expression?: 'addon_alert' | 'addon_warn' | 'addon_ok' | 'addon_milestone' | 'urgent_sweat' | 'victory_stars' | 'scholar_wink' | 'deep_think';
+  /** One of api.kip.expressions(). Default 'addon_ok'. */
+  expression?: string;
   label: string;
   pillTone?: 'pill-urgent' | 'pill-warning' | 'pill-ok' | 'pill-accent' | 'pill-neutral';
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
@@ -226,17 +227,21 @@ interface PomodoroState {
   completedToday: number;
   /** The focus goal the person typed. */
   label: string;
-  /** This break follows a finished focus session (not a skipped one): break actions show. */
-  earnedBreak: boolean;
+  /** This break follows a finished focus session (not a skipped one). */
+  focusCompleted: boolean;
 }
 
-/** Something to do in a break a finished focus session earned. */
-interface BreakActionDef {
+/** A button in the Pomodoro sheet and on Today's Pomodoro card. */
+interface PomodoroActionDef {
   id: string;
   /** Button text, up to 30 characters ("Play Break Game"). */
   label: string;
   /** Tooltip. */
   title?: string;
+  /** SVG markup shown before the label. */
+  icon?: string;
+  /** Whether to show it now. Without it, in every break. */
+  when?: (state: PomodoroState) => boolean;
   run: () => void | Promise<void>;
 }
 
@@ -336,12 +341,6 @@ interface CourseBadge {
 }
 
 /** Sidebar account metadata from a connected addon. */
-interface AccountMeta {
-  userLabel?: string;
-  statusLabel?: string;
-  linked?: boolean;
-}
-
 /** A figure in the Stat Cards row. */
 interface StatDef {
   /** kebab-case, unique within your addon. */
@@ -350,8 +349,6 @@ interface StatDef {
   label: string;
   /** Runs on every Today redraw. Return a short string, or '' / null for a dash. */
   value: (ctx: { schedule: Schedule | null; stats: { [key: string]: unknown } }) => string | number | null | undefined;
-  /** Take the place of a built-in figure: 'classes' | 'due-48h' | 'due-week'. */
-  replaces?: string;
 }
 
 /** A button under the next class on the Up Next card. */
@@ -584,8 +581,6 @@ interface BrandOptions {
   sub?: string;
   footer?: string;
   title?: string;
-  dateLabel?: string | ((date: Date) => string);
-  greetingSecondary?: (hour: number) => { text: string; lang?: string } | null;
 }
 
 interface StatusChip {
@@ -649,9 +644,9 @@ const ENTRY = {
     title: 'MCP module (AI tools, PolyKit MCP server)',
     file: 'The file named by "mcp" in addon.json',
     root: 'opts',
-    entry: 'exports.register = ({ server, z, addon, data, html, tasks, study, campusData, registerTool, describeActions, annotations }) => { ... };',
+    entry: 'exports.register = ({ server, z, addon, data, html, tasks, study, sharedData, registerTool, describeActions, annotations }) => { ... };',
     notes: [
-      'Runs inside PolyKit\'s MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data by saving it from your main module (api.campusData.update or api.data) and reading it here (opts.campusData.read() or opts.data.readJson).',
+      'Runs inside PolyKit\'s MCP server, which may be a separate process started by an AI app. It shares no variables with your main module: share data by saving it from your main module (api.sharedData.update or api.data) and reading it here (opts.sharedData.read() or opts.data.readJson).',
       'Name every tool with your addon id as a prefix (use _ instead of -). A register() that throws is skipped; the rest of the server keeps working.',
     ],
     guide: 'guide/addon-mcp.md',
@@ -714,14 +709,14 @@ const MAIN = [
     details: "qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.",
     guide: 'guide/addon-fit.md#questions',
   }),
-  M('api.campusData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'A copy of the shared campus snapshot (campus_data.json).', { details: 'Changing the copy changes nothing in PolyKit: save with api.campusData.update.' }),
-  M('api.campusData.update', 'update(section: string, data: Json): boolean;', 'Saves one namespaced section (or "schedule"). Returns true on success.', {
+  M('api.sharedData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'A copy of the shared data snapshot (shared_data.json).', { details: 'Changing the copy changes nothing in PolyKit: save with api.sharedData.update.' }),
+  M('api.sharedData.update', 'update(section: string, data: Json): boolean;', 'Saves one namespaced section (or "schedule"). Returns true on success.', {
     details: "'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), takes the place of a timetable the person typed (PolyKit keeps that one aside and brings it back when you clear yours or the addon is removed), and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
-    throws: 'campusData section "<section>" must be "schedule" or start with "<addon id>:"',
-    guide: 'guide/addon-main-api.md#campus',
+    throws: 'sharedData section "<section>" must be "schedule" or start with "<addon id>:"',
+    guide: 'guide/addon-main-api.md#shared-data',
   }),
-  M('api.campusData.clear', 'clear(section: string): boolean;', 'Removes your own namespaced section (or "schedule" only when your addon owns it, which brings back a timetable the person typed).', {
-    throws: 'campusData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".',
+  M('api.sharedData.clear', 'clear(section: string): boolean;', 'Removes your own namespaced section (or "schedule" only when your addon owns it, which brings back a timetable the person typed).', {
+    throws: 'sharedData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".',
   }),
   M('api.notify', "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;", 'Shows a desktop notification. Returns false when it was not shown.', {
     details: 'category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit\'s own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.',
@@ -791,19 +786,19 @@ const APP = [
     guide: 'guide/addon-places.md#stage',
   }),
   M('api.stage.isOpen', 'isOpen(): boolean;', 'True while any stage is open (yours or another addon\'s).'),
-  M('api.pomodoro.state', 'state(): PomodoroState;', 'A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break was earned.'),
+  M('api.pomodoro.state', 'state(): PomodoroState;', 'A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break follows a finished focus session.'),
   M('api.pomodoro.onChange', 'onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => void;', 'Runs fn when the timer starts, pauses, stops or changes phase (not every second). Returns a function that stops listening.', {
-    details: "A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.earnedBreak turns true.",
+    details: "A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.focusCompleted turns true.",
     throws: 'pomodoro.onChange needs a function',
     guide: 'guide/addon-places.md#pomodoro',
   }),
-  M('api.pomodoro.addBreakAction', 'addBreakAction(def: BreakActionDef): string;', 'Adds something to do in a break that a finished focus session earned (a game, a stretch, a breathing exercise). Returns its key "<addon id>:<id>".', {
-    details: "It shows only during such a break: the first break action sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card; desktop Kip offers the first one when focus ends. A skipped focus session earns no break. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.",
-    throws: 'pomodoro.addBreakAction needs run() | pomodoro.addBreakAction needs a label | Break action id must be lower-case letters, digits and dashes | Pomodoro already has a break action called "<key>"',
+  M('api.pomodoro.addAction', 'addAction(def: PomodoroActionDef): string;', "Adds a button to the Pomodoro sheet and Today's Pomodoro card (a game, a stretch, a breathing exercise). Returns its key \"<addon id>:<id>\".", {
+    details: "It shows while when(state) returns true; without when, in every break. when gets the same copy as pomodoro.state(), so { phase, focusCompleted } tell whether a finished focus session started this break. Every addon's actions are listed, in the order addons load. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.",
+    throws: 'pomodoro.addAction needs run() | pomodoro.addAction needs a label | pomodoro.addAction: when must be a function | pomodoro.addAction: icon must be svg markup (up to 4000 characters) | Pomodoro action id must be lower-case letters, digits and dashes | Pomodoro already has an action called "<key>"',
     guide: 'guide/addon-places.md#pomodoro',
   }),
   M('api.topbar.addButton', 'addButton(def: TopbarButtonDef): TopbarButtonHandle;', 'Adds your own button to the top bar, beside Search, Pomodoro and Sync. It looks and hovers like the built-in buttons.', {
-    details: "after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange in an earned break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.",
+    details: "after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange during a break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.",
     throws: 'topbar.addButton needs onClick() | topbar.addButton needs a label (what the button does, for its hover card and screen readers) | Topbar button id must be lower-case letters, digits and dashes | topbar.addButton: after must be one of search, pomodoro, sync | topbar.addButton: tone must be one of neutral, accent, green | topbar.addButton: icon must be svg markup (up to 4000 characters) | topbar.addButton: "<name>" is not one of this addon\'s shortcuts in addon.json | The top bar already has a button called "<key>"',
     guide: 'guide/addon-places.md#topbar',
   }),
@@ -812,9 +807,9 @@ const APP = [
     throws: 'registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size',
     guide: 'guide/addon-app-api.md#widgets',
   }),
-  M('api.widgets.addStat', 'addStat(def: StatDef): void;', 'Adds a figure to the Stat Cards row on Today, or takes the place of a built-in one.', {
-    details: 'value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. replaces: classes, due-48h or due-week. Only one addon can replace each. Stat Cards is not on Today by default: people add it from the shelf.',
-    throws: 'widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>" | replaces must be one of PolyKit\'s stat cards: ... | Another addon card already replaces the "<name>" stat card',
+  M('api.widgets.addStat', 'addStat(def: StatDef): void;', "Adds a figure to the Stat Cards row on Today, after PolyKit's own.", {
+    details: 'value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. Stat Cards is not on Today by default: people add it from the shelf.',
+    throws: 'widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>"',
     guide: 'guide/addon-places.md#today',
   }),
   M('api.widgets.addUpNextAction', 'addUpNextAction(def: UpNextActionDef): void;', 'Adds a button under the next class on the Up Next card.', {
@@ -854,21 +849,23 @@ const APP = [
   }),
   M('api.login.registerProvider', 'registerProvider(provider: LoginProvider): void;', 'Adds a way to sign in to Moodle to the Connect Moodle window.', { throws: 'Login method "<id>" already exists', guide: 'guide/addon-login.md' }),
   M('api.spotlight.addProvider', 'addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): void;', 'Adds Spotlight results.', { details: 'Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.' }),
-  M('api.brand.set', 'set(opts: BrandOptions): void;', 'Changes the sidebar title and subtitle, the Today footer, the window title, the date line and a second greeting.'),
+  M('api.brand.set', 'set(opts: BrandOptions): void;', 'Changes the sidebar title and subtitle, the Today footer, and the window title.'),
   M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url' }),
   M('api.status.add', 'add(chip: StatusChip): void;', 'Adds a connection chip to the sidebar account card.'),
   M('api.status.refresh', 'refresh(): void;', 'Redraws every status chip.'),
-  M('api.sync.register', 'register(fn: (opts: { force: boolean; forceSchedule: boolean; render: () => void }) => void | Promise<void>): void;', 'Runs fn with every PolyKit sync: start-up, about hourly, and Sync All.', { details: "Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
+  M('api.sync.register', "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): void;", 'Runs fn with every PolyKit sync: start-up, about hourly, and Refresh.', { details: "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
   M('api.sync.onHydrate', 'onHydrate(fn: () => void | Promise<void>): void;', 'Runs fn once per sync before anything goes online, to show saved data at once.'),
   M('api.sync.run', 'run(force?: boolean): Promise<unknown>;', 'Starts a full sync (default force = true).'),
-  M('api.account.setMeta', 'setMeta(meta: AccountMeta | null): void;', 'Updates the sidebar account card with your addon\'s connected user label and status text.'),
   M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Appends speech lines to one of Kip's message banks in the main window (e.g. 'mug', 'weekend', 'chill', 'notes')."),
   M('api.kip.addSignal', 'addSignal(def: KipSignalDef): unknown;', "Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Today.", {
     throws: 'kip.addSignal needs when() | Kip already has a signal called "<key>"',
   }),
+  M('api.kip.expressions', 'expressions(): string[];', 'Every face Kip can make, for addSignal and sceneSvg.'),
+  M('api.kip.sceneOptions', 'sceneOptions(): { moods: string[]; vibes: string[]; weathers: string[] };', 'The values sceneSvg accepts.'),
   M('api.kip.progress', 'progress(): KipProgress;', "Kip's level, rank title and XP now.", { details: 'Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).', guide: 'guide/addon-places.md#kip' }),
   M('api.kip.sceneSvg', "sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;", "Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.", {
-    details: "Moods include 'due_study', 'pomodoro_done', 'victory_stars', 'deep_think'; vibes include 'study', 'lofi', 'caffeine'; weather is a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.",
+    throws: 'kip.sceneSvg: unknown <name> "<value>". Use one of: ...',
+    details: "mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.",
   }),
   M('api.kip.appearance', 'appearance(): KipAppearance;', 'How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.', { details: 'Draw Kip the same way in your own pages so he looks like himself.' }),
   M('api.kip.awardXp', 'awardXp(points: number, opts?: { reason?: string }): number;', "Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.", {
@@ -884,18 +881,17 @@ const APP = [
   }),
   M('api.kip.addChoice', 'addChoice(def: KipChoiceDef): void;', "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own.", {
     details: "Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().",
-    throws: 'kip.addChoice needs value() and choose(id) | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip\'s Customize already has a choice called "<key>"',
+    throws: 'kip.addChoice needs value() and choose(id) | kip.addChoice: tab must be \'wardrobe\' or \'studio\' | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip\'s Customize already has a choice called "<key>"',
     guide: 'guide/addon-places.md#kip',
   }),
   M('api.mcp.addToolCard', 'addToolCard(def: { name: string; description?: string }): unknown;', 'Lists one of your addon\'s MCP tools on the AI Integration & MCP page.', {
     throws: 'mcp.addToolCard needs a snake_case tool name',
   }),
   M('api.schedule.get', 'get(): Schedule | null;', 'The timetable the window shows.'),
-  M('api.schedule.set', 'set(data: Schedule | null): boolean;', "Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.", { details: 'Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.campusData.update("schedule", data).' }),
+  M('api.schedule.set', 'set(data: Schedule | null): boolean;', "Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.", { details: 'Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.sharedData.update("schedule", data).' }),
   M('api.schedule.decorateCourse', 'decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;', 'Adds small status badges to courses on Today\'s weekly timetable.', {
     throws: 'schedule.decorateCourse needs a function',
   }),
-  M('api.schedule.setDefaultWeek', 'setDefaultWeek(opts: { weekend?: string[]; weekStart?: string }): void;', 'Sets the campus default weekend days and week start day. It applies while the user leaves them on Automatic, in place of the region\'s defaults.'),
   M('api.render', 'render(): void;', 'Redraws Today, the menu bar summary and the status chips after you changed state.'),
 ];
 
@@ -906,7 +902,7 @@ const WINDOW = [
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Hears api.emit from your main module.'),
   M('api.storage', 'readonly storage: AddonStorage;', 'Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see.'),
   M('api.themes', 'readonly themes: any;', 'The theme registry (the same PolyKitThemes the app page has).'),
-  M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Adds lines to one of Kip's message banks, by dotted path ('mug', 'flair.classic')."),
+  M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Adds lines to one of Kip's message banks, by dotted path ('mug', 'pomodoroBreak')."),
 ];
 
 const MCP = [
@@ -924,7 +920,7 @@ const MCP = [
     guide: 'guide/addon-mcp.md',
   }),
   M('opts.html.parse', 'parse(html: string): any;', "Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran."),
-  M('opts.campusData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'A copy of the shared campus snapshot (the timetable and every addon\'s sections), read fresh on each call (works while the app is closed).', { details: 'Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.campusData.update. Keep what only your tools need in opts.data.' }),
+  M('opts.sharedData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'A copy of the shared data snapshot (the timetable and every addon\'s sections), read fresh on each call (works while the app is closed).', { details: 'Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.sharedData.update. Keep what only your tools need in opts.data.' }),
   M('opts.tasks.list', 'list(): Task[];', "Copies of the person's tasks, read fresh from PolyKit's tasks file on each call (works while the app is closed).", { details: 'dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty.' }),
   M('opts.study.decks', 'decks(): DeckSummary[];', "Summaries of the person's Study Hub decks, read fresh on each call (works while the app is closed)."),
   M('opts.study.deck', 'deck(deckId: string): Deck | null;', 'One deck with its cards (without scheduling data), or null.'),

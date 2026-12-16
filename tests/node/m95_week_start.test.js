@@ -1,5 +1,5 @@
 'use strict';
-// First day of the week: picked in Settings, else an addon's campus default, else the region's.
+// First day of the week: picked in Settings, else the region's.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -19,7 +19,6 @@ function withStorage(fn) {
     return fn(data);
   } finally {
     delete globalThis.localStorage;
-    CS.setDefaultWeekStart(null);
   }
 }
 
@@ -31,18 +30,16 @@ test('the region decides when nothing is picked', () => {
   assert.ok(CS.WEEK_STARTS.includes(CS.regionWeekStart()));
 });
 
-test('a pick beats the campus default, which beats the region', () => withStorage(() => {
+test('a pick beats the region', () => withStorage(() => {
   const region = CS.regionWeekStart();
   assert.equal(CS.getWeekStart(), region);
   assert.equal(CS.getWeekStartChoice(), '');
-  CS.setDefaultWeekStart('SUN');
-  assert.equal(CS.automaticWeekStart(), 'SUN');
-  assert.equal(CS.getWeekStart(), 'SUN');
+  assert.equal(CS.automaticWeekStart(), region);
   assert.equal(CS.setWeekStart('mon'), 'MON');
   assert.equal(CS.getWeekStartChoice(), 'MON');
   assert.equal(CS.getWeekStart(), 'MON');
   assert.equal(CS.setWeekStart('Saturday'), 'SAT');
-  assert.equal(CS.setWeekStart('WED'), 'SUN', 'only Sunday, Monday or Saturday; anything else is automatic');
+  assert.equal(CS.setWeekStart('WED'), region, 'only Sunday, Monday or Saturday; anything else is automatic');
   assert.equal(CS.getWeekStartChoice(), '');
 }));
 
@@ -77,27 +74,18 @@ test('every week view reads the setting instead of assuming Sunday', () => {
   assert.match(read('src/renderer/index.html'), /id="set-week-start"/);
 });
 
-// The weekend works the same way: a pick, else an addon's campus default, else the region's.
+// The weekend works the same way: a pick, else the region's.
 test('the weekend follows the region until someone picks one', () => withStorage(() => {
-  try {
-    assert.deepEqual(CS.regionWeekend('ar-BH'), ['FRI', 'SAT']);
-    assert.deepEqual(CS.regionWeekend('en-US'), ['SUN', 'SAT']);
-    assert.deepEqual(CS.regionWeekend('not a locale!'), ['SAT', 'SUN'], 'falls back to Saturday and Sunday');
-    assert.deepEqual(CS.getWeekendChoice(), []);
-    assert.equal(CS.hasWeekendChoice(), false);
-    assert.deepEqual(CS.getWeekend(), CS.regionWeekend());
-    CS.setDefaultWeekend(['FRI', 'SAT']);
-    assert.deepEqual(CS.automaticWeekend(), ['FRI', 'SAT']);
-    assert.deepEqual(CS.getWeekend(), ['FRI', 'SAT']);
-    assert.deepEqual(CS.setWeekend('THU,FRI'), ['THU', 'FRI']);
-    assert.equal(CS.hasWeekendChoice(), true);
-    assert.deepEqual(CS.setWeekend(''), ['FRI', 'SAT'], 'an empty pick goes back to automatic');
-    assert.deepEqual(CS.setWeekend(CS.DAY_CODES), ['FRI', 'SAT'], 'a whole week is not a weekend');
-    CS.setDefaultWeekend(null);
-    assert.deepEqual(CS.getWeekend(), CS.regionWeekend());
-  } finally {
-    CS.setDefaultWeekend(null);
-  }
+  assert.deepEqual(CS.regionWeekend('ar-BH'), ['FRI', 'SAT']);
+  assert.deepEqual(CS.regionWeekend('en-US'), ['SUN', 'SAT']);
+  assert.deepEqual(CS.regionWeekend('not a locale!'), ['SAT', 'SUN'], 'falls back to Saturday and Sunday');
+  assert.deepEqual(CS.getWeekendChoice(), []);
+  assert.equal(CS.hasWeekendChoice(), false);
+  assert.deepEqual(CS.getWeekend(), CS.regionWeekend());
+  assert.deepEqual(CS.setWeekend('THU,FRI'), ['THU', 'FRI']);
+  assert.equal(CS.hasWeekendChoice(), true);
+  assert.deepEqual(CS.setWeekend(''), CS.regionWeekend(), 'an empty pick goes back to automatic');
+  assert.deepEqual(CS.setWeekend(CS.DAY_CODES), CS.regionWeekend(), 'a whole week is not a weekend');
 }));
 
 test('Settings offers an Automatic weekend', () => {

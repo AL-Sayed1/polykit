@@ -29,14 +29,14 @@ const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', '
 const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
 const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
 const ACTIVATE_TIMEOUT_MS = 8000;
-const CAMPUS_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
+const SHARED_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
 
-function validateCampusSection(addonId, section) {
+function validateSharedSection(addonId, section) {
   const s = String(section || '');
   if (s === 'schedule') return s;
   const prefix = `${addonId}:`;
-  if (s.startsWith(prefix) && CAMPUS_SECTION_NAME_RE.test(s.slice(prefix.length))) return s;
-  throw new Error(`campusData section "${s}" must be "schedule" or start with "${addonId}:" (for example "${addonId}:attendance").`);
+  if (s.startsWith(prefix) && SHARED_SECTION_NAME_RE.test(s.slice(prefix.length))) return s;
+  throw new Error(`sharedData section "${s}" must be "schedule" or start with "${addonId}:" (for example "${addonId}:attendance").`);
 }
 
 function deckStoreFor(getUserDataDir, injected = null) {
@@ -170,7 +170,7 @@ function createAddonHost({
   downloadManager = null,
   todoStore = null,
   studyDeckStore = null,
-  campusData = null,
+  sharedData = null,
   notify = null,
   getMainWindow = () => null,
   relaunch = null,
@@ -241,7 +241,7 @@ function createAddonHost({
         fs.rmSync(stagedFile(id), { force: true });
         fs.rmSync(path.join(store.getUserDataDir(), 'addon-data', id), { recursive: true, force: true });
         try {
-          campusData?.clearAddonSections?.(id);
+          sharedData?.clearAddonSections?.(id);
           store.saveConfig?.({ addons: { [id]: null } });
           const cfg = store.loadConfig?.() || {};
           const cats = cfg.notifier?.addon_categories;
@@ -488,39 +488,39 @@ function createAddonHost({
           }
         },
       },
-      /** Timetable and campus data shared with Today, Calendar and the notifier. */
-      campusData: {
-        /** A copy of campus_data.json: changing it changes nothing in PolyKit (use update()). */
+      /** Timetable and other data shared with Today, Calendar and the notifier. */
+      sharedData: {
+        /** A copy of shared_data.json: changing it changes nothing in PolyKit (use update()). */
         read: () => {
-          const snap = campusData?.readSnapshot?.();
+          const snap = sharedData?.readSnapshot?.();
           return snap ? structuredClone(snap) : null;
         },
         update(section, data) {
-          const key = validateCampusSection(id, section);
-          if (data === null || data === undefined) return api.campusData.clear(key);
+          const key = validateSharedSection(id, section);
+          if (data === null || data === undefined) return api.sharedData.clear(key);
           if (key === 'schedule') {
-            // Takes the place of a typed timetable (campusData keeps it aside and brings it back when this addon clears its
+            // Takes the place of a typed timetable (sharedData keeps it aside and brings it back when this addon clears its
             // timetable or is removed), never another addon's.
-            const owner = campusData?.readSnapshot?.()?.scheduleSource;
+            const owner = sharedData?.readSnapshot?.()?.scheduleSource;
             if (owner && owner !== 'manual' && owner !== id) {
-              logLine('warn', id, `campusData.update("schedule"): the timetable belongs to "${owner}"`);
+              logLine('warn', id, `sharedData.update("schedule"): the timetable belongs to "${owner}"`);
               return false;
             }
             // Core reads only the shape in src/shared/classSchedule.js; keep extra fields in your own data.
             data = normalizeClassSchedule(data, { source: id });
           }
           // Only PolyKit writes snapshot metadata: an addon names one section, and it is recorded as that section's source.
-          return Boolean(campusData?.updateSection?.(key, data, { [`${key}Source`]: id }));
+          return Boolean(sharedData?.updateSection?.(key, data, { [`${key}Source`]: id }));
         },
         clear(section) {
-          const key = validateCampusSection(id, section);
+          const key = validateSharedSection(id, section);
           if (key === 'schedule') {
-            const snap = campusData?.readSnapshot?.();
+            const snap = sharedData?.readSnapshot?.();
             if (snap?.schedule !== undefined && snap.scheduleSource !== id) {
               throw new Error(`Cannot clear "schedule": it belongs to "${snap.scheduleSource || 'manual'}", not "${id}".`);
             }
           }
-          return Boolean(campusData?.updateSection?.(key, null));
+          return Boolean(sharedData?.updateSection?.(key, null));
         },
       },
       /**

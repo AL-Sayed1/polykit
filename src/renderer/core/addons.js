@@ -29,7 +29,7 @@
     if (t && !list.includes(t)) list.push(t);
     notices.set(addonId, list);
   }
-  const brand = { name: '', sub: '', footer: '', dateLabel: null, greetingSecondary: null, title: '' };
+  const brand = { name: '', sub: '', footer: '', title: '' };
   const brandOwners = new Map(); // field -> addonId
   let appCtx = null;
   let loadPromise = null;
@@ -108,34 +108,6 @@
     if (brand.sub && el('brand-sub')) el('brand-sub').textContent = brand.sub;
     if (brand.footer && el('poly-footer-note')) el('poly-footer-note').textContent = brand.footer;
     if (brand.title) doc().title = brand.title;
-  }
-
-  /** Line above the greeting on Today. Addons may return their own (e.g. the campus name). */
-  function dateLabel(date) {
-    if (typeof brand.dateLabel === 'function') {
-      try {
-        const v = brand.dateLabel(date);
-        if (v) return cleanText(v, 80);
-      } catch {
-        /* fall back to the date */
-      }
-    } else if (typeof brand.dateLabel === 'string' && brand.dateLabel) {
-      return cleanText(brand.dateLabel, 80);
-    }
-    return null;
-  }
-
-  /** Optional second greeting next to "Good morning" (e.g. in another language): { text, lang }. */
-  function greetingSecondary(hour) {
-    if (typeof brand.greetingSecondary !== 'function') return null;
-    try {
-      const v = brand.greetingSecondary(hour);
-      if (!v) return null;
-      if (typeof v === 'string') return { text: cleanText(v, 60), lang: '' };
-      return { text: cleanText(v.text, 60), lang: cleanText(v.lang, 12) };
-    } catch {
-      return null;
-    }
   }
 
   // ------------------------------------------------------------------ status chips (sidebar)
@@ -330,7 +302,7 @@
         },
       },
 
-      /** Calendar: layers with their own on/off pill next to Tasks, University Schedule and the others. */
+      /** Calendar: layers with their own on/off pill next to Tasks, Class Timetable and the others. */
       calendar: {
         /**
          * def: { id, label, color (CSS colour), items(start: Date, end: Date) → [{ title, start: Date|ISO|'YYYY-MM-DD',
@@ -416,21 +388,8 @@
 
       /** The Pomodoro timer: read it, hear its changes, and add things to do in a break. */
       pomodoro: {
-        /** A copy of the timer: { phase, running, paused, remainingSec, totalSec, cycle, completedToday, label, earnedBreak }. */
-        state() {
-          const p = appCtx.state.pomodoro || {};
-          return {
-            phase: ['focus', 'short_break', 'long_break'].includes(p.phase) ? p.phase : 'focus',
-            running: Boolean(p.active && !p.paused),
-            paused: Boolean(p.paused),
-            remainingSec: Math.max(0, Math.round(Number(p.remainingSec) || 0)),
-            totalSec: Math.max(1, Math.round(Number(p.totalSec) || 1)),
-            cycle: Math.max(1, Number(p.cycle) || 1),
-            completedToday: Math.max(0, Number(p.completedToday) || 0),
-            label: String(p.label || ''),
-            earnedBreak: Boolean(p.earnedBreak) && p.phase !== 'focus',
-          };
-        },
+        /** A copy of the timer: { phase, running, paused, remainingSec, totalSec, cycle, completedToday, label, focusCompleted }. */
+        state: () => pkRoot.PolyKitAddonSlots.pomodoroState(appCtx.state.pomodoro || {}),
         /**
          * fn(state, previous) runs when the timer starts, pauses, stops or changes phase (not every second).
          * Returns a function that stops listening.
@@ -438,7 +397,7 @@
         onChange(fn) {
           if (typeof fn !== 'function') throw new Error('pomodoro.onChange needs a function');
           let prev = api.pomodoro.state();
-          const key = (st) => [st.phase, st.running, st.paused, st.cycle, st.earnedBreak].join('|');
+          const key = (st) => [st.phase, st.running, st.paused, st.cycle, st.focusCompleted].join('|');
           const listener = () => {
             const next = api.pomodoro.state();
             if (key(next) === key(prev)) return;
@@ -456,22 +415,25 @@
           return off;
         },
         /**
-         * Something to do in a break that a finished focus session earned: def { id, label, title?, run() }.
-         * The first one sits on Kip's card; all of them show in the Pomodoro sheet and on Today's Pomodoro card.
-         * Desktop Kip offers the first one. (A button in the top bar is api.topbar.addButton.)
+         * An action in the Pomodoro sheet and on Today's Pomodoro card: def { id, label, title?, icon? (svg markup),
+         * when?(state) -> boolean, run() }. Without when it shows in every break; when gets the same copy as state().
          */
-        addBreakAction(def = {}) {
-          if (typeof def.run !== 'function') throw new Error('pomodoro.addBreakAction needs run()');
+        addAction(def = {}) {
+          if (typeof def.run !== 'function') throw new Error('pomodoro.addAction needs run()');
           const label = cleanText(def.label, 30);
-          if (!label) throw new Error('pomodoro.addBreakAction needs a label');
-          const entry = pkRoot.PolyKitAddonSlots.addBreakAction({
-            key: `${id}:${ownIds(def.id, 'Break action')}`,
+          if (!label) throw new Error('pomodoro.addAction needs a label');
+          if (def.when !== undefined && typeof def.when !== 'function') throw new Error('pomodoro.addAction: when must be a function');
+          if (def.icon !== undefined && !pkRoot.PolyKitTopbarButtons?.iconNode(def.icon)) throw new Error('pomodoro.addAction: icon must be svg markup (up to 4000 characters)');
+          const entry = pkRoot.PolyKitAddonSlots.addPomodoroAction({
+            key: `${id}:${ownIds(def.id, 'Pomodoro action')}`,
             addonId: id,
             label,
             title: cleanText(def.title || '', 120),
+            icon: def.icon || '',
+            when: def.when,
             run: def.run,
           });
-          pkRoot.PolyKitBreakActions?.render?.();
+          pkRoot.PolyKitPomodoroActions?.render?.();
           return entry.key;
         },
       },
@@ -564,9 +526,8 @@
           return out;
         },
         /**
-         * Adds a card to Today's Stat Cards row. def: { id, label, value({ schedule, stats }) → text,
-         * replaces? }. value runs each time Today draws; nothing (or '') shows a dash. replaces: 'classes',
-         * 'due-48h' or 'due-week' puts your card in place of that built-in one.
+         * Adds a card to Today's Stat Cards row, after PolyKit's own. def: { id, label, value({ schedule, stats }) → text }.
+         * value runs each time Today draws; nothing (or '') shows a dash.
          */
         addStat(def = {}) {
           if (typeof def.value !== 'function') throw new Error('widgets.addStat needs value(ctx)');
@@ -577,7 +538,6 @@
             addonId: id,
             label,
             value: def.value,
-            replaces: def.replaces ? String(def.replaces) : null,
           });
         },
         /**
@@ -796,7 +756,7 @@
       },
 
       brand: {
-        /** { name?, sub?, footer?, title?, dateLabel?: string | (date) => string, greetingSecondary?: (hour) => { text, lang } } */
+        /** { name?, sub?, footer?, title? } */
         set(next = {}) {
           const claim = (key) => {
             const prev = brandOwners.get(key);
@@ -806,7 +766,7 @@
             cleanups.push(() => {
               if (brandOwners.get(key) === id) {
                 brandOwners.delete(key);
-                brand[key] = key === 'dateLabel' || key === 'greetingSecondary' ? null : '';
+                brand[key] = '';
               }
             });
             return true;
@@ -814,8 +774,6 @@
           for (const k of ['name', 'sub', 'footer', 'title']) {
             if (typeof next[k] === 'string' && claim(k)) brand[k] = cleanText(next[k], 80);
           }
-          if (next.dateLabel !== undefined && claim('dateLabel')) brand.dateLabel = next.dateLabel;
-          if (next.greetingSecondary !== undefined && claim('greetingSecondary')) brand.greetingSecondary = next.greetingSecondary;
           applyBrand();
         },
       },
@@ -870,7 +828,10 @@
       },
 
       sync: {
-        /** fn({ force, forceSchedule, render }) runs on every sync (start-up, hourly, Sync button). */
+        /**
+         * fn({ force, reason, render }) runs on every sync. reason: 'start' (PolyKit opened), 'auto' (hourly and after a
+         * change in Settings), 'manual' (the person pressed Refresh) or 'addon' (an addon called sync.run).
+         */
         register(fn) {
           if (typeof fn === 'function') syncHooks.push({ addon: id, fn });
         },
@@ -878,15 +839,7 @@
         onHydrate(fn) {
           if (typeof fn === 'function') hydrateHooks.push({ addon: id, fn });
         },
-        run: (force = true) => appApi.syncAllPortals(Boolean(force)),
-      },
-
-      /** Sidebar account card metadata: { userLabel, statusLabel, linked }, shown as given. */
-      account: {
-        setMeta(meta) {
-          pkRoot.PolyKitAddonSlots.setAccountMeta(id, meta);
-          appApi.updatePortalStatusUI?.();
-        },
+        run: (force = true) => appApi.syncAllPortals(Boolean(force), { reason: 'addon' }),
       },
 
       /** Kip companion in the main window: extra speech lines and context-aware alert/calm signals. */
@@ -913,7 +866,7 @@
         },
         /**
          * Registers a context signal for Kip's mood and speech rotation.
-         * def: { id, priority?: 'alert'|'calm', expression?: 'addon_alert'|'addon_warn'|'addon_ok'|'addon_milestone'|…,
+         * def: { id, priority?: 'alert'|'calm', expression?: one of kip.expressions(),
          * label, pillTone?, when() -> false | true | { expression?, label?, pillTone?, priority?, lines?: string[] } }.
          */
         addSignal(def = {}) {
@@ -926,7 +879,15 @@
             label: cleanText(def.label || '', 24),
             pillTone: def.pillTone,
             when: def.when,
+            onUnknownFace: (face) => addNotice(id, `Kip has no face called "${face}"; see api.kip.expressions().`),
           });
+        },
+        /** Every face Kip can make, for addSignal and sceneSvg's mood. */
+        expressions: () => pkRoot.PolyKitAddonSlots.kipExpressions(),
+        /** What sceneSvg accepts: { moods, vibes, weathers }. */
+        sceneOptions() {
+          const Kip = pkRoot.PolyKitKipData || {};
+          return { moods: api.kip.expressions(), vibes: [...(Kip.VIBES || [])], weathers: [...(Kip.WEATHERS || [])] };
         },
         /** Kip's level now: { level, rankTitle, xp, levelXp, nextLevelXp }. */
         progress() {
@@ -939,27 +900,38 @@
             nextLevelXp: Math.max(1, Number(prog.span) || 1),
           };
         },
-        /** How Kip looks now, as chosen in Customize: { phosphorTheme, accessories: { id: true }, windowScene }. */
         /**
          * Kip's desk scene as SVG markup, drawn as on his Today card with his current level and look.
          * sceneSvg({ mood?, vibe?, weather?, lampOn?, speakerOn? }) -> string ('' when PolyKit cannot draw him).
+         * mood, vibe and weather come from sceneOptions(); anything else throws.
          */
         sceneSvg(opts = {}) {
           const Comp = pkRoot.PolyKitCompanion;
           if (!Comp?.buildCompanionSceneSvg) return '';
-          const word = (v, fallback) => (/^[a-z][a-z0-9_]{0,31}$/.test(String(v || '')) ? String(v) : fallback);
-          const level = api.kip.progress().level;
+          const known = api.kip.sceneOptions();
+          const pick = (name, list, fallback) => {
+            if (opts[name] === undefined) return fallback;
+            if (!list.includes(opts[name])) throw new Error(`kip.sceneSvg: unknown ${name} "${opts[name]}". Use one of: ${list.join(', ')}`);
+            return opts[name];
+          };
+          const scene = {
+            mood: pick('mood', known.moods, 'due_study'),
+            vibe: pick('vibe', known.vibes, 'study'),
+            weather: pick('weather', known.weathers, 'stars'),
+          };
           sceneCount += 1;
           return String(Comp.buildCompanionSceneSvg({
-            mood: word(opts.mood, 'due_study'),
-            vibe: word(opts.vibe, 'study'),
-            weather: word(opts.weather, 'stars'),
+            ...scene,
             lampOn: opts.lampOn !== false,
             speakerOn: opts.speakerOn !== false,
-            level,
+            level: api.kip.progress().level,
             idPrefix: `addon_${id}_${sceneCount}_`,
           }) || '');
         },
+        /**
+         * How Kip looks now, as chosen in Customize: { phosphorTheme (screen colour id), accessories: { <id>: true },
+         * windowScene (scene id or 'auto') }.
+         */
         appearance() {
           const Comp = pkRoot.PolyKitCompanion;
           const level = api.kip.progress().level;
@@ -1032,10 +1004,11 @@
             line: cleanText(o.line || '', 160),
           }));
           if (options.length < 2) throw new Error('kip.addChoice needs at least two options');
+          if (def.tab !== undefined && !['wardrobe', 'studio'].includes(def.tab)) throw new Error("kip.addChoice: tab must be 'wardrobe' or 'studio'");
           pkRoot.PolyKitAddonSlots.addKipChoice({
             key: `${id}:${ownIds(def.id, 'Choice')}`,
             addonId: id,
-            tab: def.tab === 'wardrobe' ? 'wardrobe' : 'studio',
+            tab: def.tab || 'studio',
             title: cleanText(def.title, 50) || def.id,
             options,
             value: def.value,
@@ -1064,7 +1037,7 @@
         /**
          * Replaces what is shown and refreshes Today. Stored in the shape above (other fields are dropped); it takes the
          * place of a typed timetable (kept aside), never another addon's (returns false). Persist it from your main module with
-         * api.campusData.update('schedule', …).
+         * api.sharedData.update('schedule', …).
          */
         set(data) {
           const owner = appCtx.state.classScheduleSource;
@@ -1092,11 +1065,6 @@
         decorateCourse(fn) {
           if (typeof fn !== 'function') throw new Error('schedule.decorateCourse needs a function');
           pkRoot.PolyKitAddonSlots.addCourseDecorator(id, fn);
-        },
-        /** Sets the default weekend days and week start day used when the user has not chosen their own. */
-        setDefaultWeek({ weekend, weekStart } = {}) {
-          if (Array.isArray(weekend)) pkRoot.PolyKitClassSchedule?.setDefaultWeekend?.(weekend);
-          if (typeof weekStart === 'string' && weekStart) pkRoot.PolyKitClassSchedule?.setDefaultWeekStart?.(weekStart);
         },
       },
 
@@ -1313,7 +1281,5 @@
     hasSyncHooks: () => syncHooks.length > 0,
     loginProviders: () => loginProviders.slice(),
     refreshStatus,
-    dateLabel,
-    greetingSecondary,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

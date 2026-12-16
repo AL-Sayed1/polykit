@@ -10,7 +10,7 @@ const ACTIONS = {
 };
 
 function register(server, ctx) {
-  const { readCampusSnapshot } = ctx;
+  const { readSharedSnapshot } = ctx;
 
   registerTool(server, {
     name: 'polykit_timetable',
@@ -19,7 +19,7 @@ function register(server, ctx) {
     shape: {},
     annotations: READ_ONLY_ANNOTATIONS,
     run: () => {
-      const snap = readCampusSnapshot() || {};
+      const snap = readSharedSnapshot() || {};
       if (!snap.schedule || !Array.isArray(snap.schedule.courses)) {
         return {
           error: 'No class timetable yet.',

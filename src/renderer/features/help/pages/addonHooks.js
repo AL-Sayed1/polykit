@@ -116,7 +116,7 @@
                 ],
                 [
                   "The class timetable",
-                  "There is one. The person types it in Settings, or one addon fills it in with `api.campusData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed."
+                  "There is one. The person types it in Settings, or one addon fills it in with `api.sharedData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed."
                 ],
                 [
                   "Sign-in",
@@ -128,7 +128,7 @@
                 ],
                 [
                   "Shared data",
-                  "Your `<your id>:<name>` sections in `campus_data.json` can be read by every addon and AI tool, and written only by you. Read another addon's section if it helps, but work without it: it may not be installed."
+                  "Your `<your id>:<name>` sections in `shared_data.json` can be read by every addon and AI tool, and written only by you. Read another addon's section if it helps, but work without it: it may not be installed."
                 ],
                 [
                   "Depending on another addon",
@@ -335,7 +335,7 @@
           "blocks": [
             [
               "p",
-              "A layer gets its own pill next to Tasks, University Schedule, Moodle Deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws."
+              "A layer gets its own pill next to Tasks, Class Timetable, Moodle Deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws."
             ],
             [
               "code",
@@ -382,12 +382,12 @@
             ],
             [
               "p",
-              "Smaller places on Today are yours too. A figure in the **Stat Cards** row shows next to PolyKit's own, or takes the place of one (`classes`, `due-48h` or `due-week`). A button on **Up Next** shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it."
+              "Smaller places on Today are yours too. A figure in the **Stat Cards** row shows after PolyKit's own. A button on **Up Next** shows under the next class and opens a page or runs your function. Stat Cards starts on the shelf, so your figures show once the person adds it."
             ],
             [
               "code",
               "app.js",
-              "api.widgets.addStat({\n  id: 'labs', label: 'Labs this week', replaces: 'classes',\n  value: ({ schedule }) => schedule ? String(schedule.courses.filter((c) => /lab/i.test(c.title)).length) : '',\n});\napi.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash\n\napi.widgets.addUpNextAction({ id: 'room', label: 'Room map', view: 'myuni-map' });\napi.widgets.addUpNextAction({ id: 'notes', label: 'Notes', run: (cls) => openNotesFor(cls.code) });"
+              "api.widgets.addStat({\n  id: 'labs', label: 'Labs this week',\n  value: ({ schedule }) => schedule ? String(schedule.courses.filter((c) => /lab/i.test(c.title)).length) : '',\n});\napi.widgets.addStat({ id: 'gpa', label: 'GPA', value: () => myGpa?.toFixed(2) });  // nothing shows a dash\n\napi.widgets.addUpNextAction({ id: 'room', label: 'Room map', view: 'myuni-map' });\napi.widgets.addUpNextAction({ id: 'notes', label: 'Notes', run: (cls) => openNotesFor(cls.code) });"
             ]
           ]
         },
@@ -445,11 +445,11 @@
             [
               "code",
               "app.js",
-              "api.pomodoro.addBreakAction({\n  id: 'stretch',\n  label: 'Stretch With Kip',   // on buttons\n  title: 'A two-minute stretch routine',\n  run: () => openStretches(),\n});\n\napi.pomodoro.onChange((now, before) => {\n  if (before.phase !== 'focus' && now.phase === 'focus') endStretchesSoon(); // the break is over\n});\nconst { phase, remainingSec, earnedBreak } = api.pomodoro.state();"
+              "api.pomodoro.addAction({\n  id: 'stretch',\n  label: 'Stretch With Kip',   // on buttons\n  title: 'A two-minute stretch routine',\n  when: (timer) => timer.phase !== 'focus' && timer.focusCompleted,  // leave out to show in every break\n  run: () => openStretches(),\n});\n\napi.pomodoro.onChange((now, before) => {\n  if (before.phase !== 'focus' && now.phase === 'focus') endStretchesSoon(); // the break is over\n});\nconst { phase, remainingSec, focusCompleted } = api.pomodoro.state();"
             ],
             [
               "p",
-              "The first break action sits on Kip's card on Today; every one shows in the Pomodoro sheet and on Today's Pomodoro card, and desktop Kip offers the first one when focus ends. They show only during an earned break, so outside one PolyKit looks just as it does without your addon. For a button in the top bar as well, add one with `api.topbar.addButton` and show it from `onChange` (see [[addon-places#topbar]])."
+              "Every addon's actions show in the Pomodoro sheet and on Today's Pomodoro card while `when(timer)` says so; without `when`, in every break. `focusCompleted` is true in a break that follows a finished (not skipped) focus session. For a button in the top bar as well, add one with `api.topbar.addButton` and show it from `onChange` (see [[addon-places#topbar]])."
             ]
           ]
         },
@@ -464,7 +464,7 @@
             [
               "code",
               "app.js",
-              "const STRETCH_ICON = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v7m-5-4 5 2 5-2M9 21l3-7 3 7\"/></svg>';\nconst stretch = api.topbar.addButton({\n  id: 'stretch',\n  label: 'Stretch With Kip',         // the hover card's title and what screen readers say\n  text: 'Stretch',                   // a word beside the icon (leave out for an icon-only button)\n  description: 'A two-minute stretch for your break.',\n  icon: STRETCH_ICON,\n  tone: 'green',                     // 'neutral' (like Sync), 'accent' or 'green'\n  after: 'pomodoro',                 // 'search', 'pomodoro' or 'sync' (the default)\n  shortcut: 'stretch',               // optional: one of your addon.json shortcuts, shown in the hover card\n  hidden: true,                      // you decide when it shows\n  onClick: () => openStretches(),\n});\n\n// Show it while a break that a finished focus session earned is on.\nconst sync = (now) => stretch.setHidden(!now.earnedBreak);\nsync(api.pomodoro.state());\napi.pomodoro.onChange(sync);\n// stretch.update({ text: 'Again' }) changes what it shows; stretch.remove() takes it away."
+              "const STRETCH_ICON = '<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"12\" cy=\"5\" r=\"2\"/><path d=\"M12 7v7m-5-4 5 2 5-2M9 21l3-7 3 7\"/></svg>';\nconst stretch = api.topbar.addButton({\n  id: 'stretch',\n  label: 'Stretch With Kip',         // the hover card's title and what screen readers say\n  text: 'Stretch',                   // a word beside the icon (leave out for an icon-only button)\n  description: 'A two-minute stretch for your break.',\n  icon: STRETCH_ICON,\n  tone: 'green',                     // 'neutral' (like Sync), 'accent' or 'green'\n  after: 'pomodoro',                 // 'search', 'pomodoro' or 'sync' (the default)\n  shortcut: 'stretch',               // optional: one of your addon.json shortcuts, shown in the hover card\n  hidden: true,                      // you decide when it shows\n  onClick: () => openStretches(),\n});\n\n// Show it while a break that follows a finished focus session is on.\nconst sync = (now) => stretch.setHidden(!now.focusCompleted);\nsync(api.pomodoro.state());\napi.pomodoro.onChange(sync);\n// stretch.update({ text: 'Again' }) changes what it shows; stretch.remove() takes it away."
             ],
             [
               "p",
@@ -695,7 +695,7 @@
                 ],
                 [
                   "`api.kip.addLines(bank, lines)`",
-                  "Adds lines to a message bank, such as `mug` or `flair.classic`."
+                  "Adds lines to a message bank, such as `mug` or `pomodoroBreak`."
                 ],
                 [
                   "`api.invoke(name, …args)`, `api.on(name, fn)`",

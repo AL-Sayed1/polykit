@@ -37,7 +37,7 @@ PolyKitAddonWindow.register('myuni', (api) => {
 | Member | What it does |
 | --- | --- |
 | `api.window` | `'kipPet'` or `'kipPanel'`. |
-| `api.kip.addLines(bank, lines)` | Adds lines to a message bank, such as `mug` or `flair.classic`. |
+| `api.kip.addLines(bank, lines)` | Adds lines to a message bank, such as `mug` or `pomodoroBreak`. |
 | `api.invoke(name, …args)`, `api.on(name, fn)` | The same as in the main window: call your main module, and hear its `api.emit`. |
 | `api.themes` | The current theme. |
 

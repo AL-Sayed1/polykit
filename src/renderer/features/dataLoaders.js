@@ -192,22 +192,11 @@
     const greetingName = extractGreetingName(state.user);
     const first = greetingName ? `, ${greetingName}` : '';
     $('dash-greeting').textContent = `${g}${first}`;
-    // An addon may add a second greeting (another language, a campus motto) and its own date line.
-    const second = pkRoot.PolyKitAddons?.greetingSecondary?.(h) || null;
-    const secondEl = $('dash-greeting-second');
-    if (secondEl) {
-      secondEl.textContent = second?.text || '';
-      if (second?.lang) secondEl.setAttribute('lang', second.lang);
-      else secondEl.removeAttribute('lang');
-      secondEl.classList.toggle('hidden', !second?.text);
-    }
-    $('dash-date').textContent =
-      pkRoot.PolyKitAddons?.dateLabel?.(new Date()) ||
-      new Date().toLocaleDateString(undefined, {
-        weekday: 'long',
-        month: 'long',
-        day: 'numeric',
-      });
+    $('dash-date').textContent = new Date().toLocaleDateString(undefined, {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+    });
   }
 
   function getAvatarInitials(name, fallbackId) {
@@ -232,23 +221,11 @@
     const nameEl = $('sidebar-account-name');
     const metaEl = $('sidebar-account-meta');
 
-    const addonMeta = pkRoot.PolyKitAddonSlots?.accountMeta?.() || { linked: false, userLabel: '', statusLabels: [] };
-    if (avatarEl) {
-      avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', addonMeta.userLabel || state.user?.username);
-    }
-    if (nameEl) {
-      nameEl.textContent = hasName
-        ? displayName
-        : addonMeta.userLabel || 'Your Account';
-    }
+    if (avatarEl) avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', state.user?.username);
+    if (nameEl) nameEl.textContent = hasName ? displayName : 'Your Account';
     if (metaEl) {
-      const metaParts = [];
-      if (addonMeta.userLabel) metaParts.push(addonMeta.userLabel);
-      else if (state.user?.username) metaParts.push(state.user.username);
-      if (state.moodleAuth) metaParts.push('Moodle Ready');
-      if (addonMeta.linked) metaParts.push(addonMeta.statusLabels[0] || 'Addon Connected');
-      if (!metaParts.length || (!state.moodleAuth && !addonMeta.linked)) metaParts.push('Click to connect Moodle');
-      metaEl.textContent = metaParts.join(' · ');
+      const metaParts = [state.user?.username, state.moodleAuth ? 'Moodle Ready' : 'Click to connect Moodle'];
+      metaEl.textContent = metaParts.filter(Boolean).join(' · ');
     }
     const webLink = $('nav-moodle-web');
     const base = state.settings?.moodle?.base_url || '';
@@ -309,7 +286,7 @@
     if (hourlySyncTimer) APP_TIMERS.clearInterval(hourlySyncTimer);
     hourlySyncTimer = APP_TIMERS.setInterval(() => {
       if (state.moodleAuth || state.scheduleLinked) {
-        syncAllPortals(false);
+        syncAllPortals(false, { reason: 'auto' });
       }
     }, HOURLY_AUTO_SYNC_MS);
   }
@@ -346,7 +323,7 @@
     syncBtn?.classList.add('is-syncing');
     toast('Refreshing Moodle, timetable & feeds...');
     try {
-      await syncAllPortals(true, { forceSchedule: true });
+      await syncAllPortals(true, { reason: 'manual' });
       if (state.icsSubscriptions?.length || state.importedCalendars?.length) {
         await loadCalendarEvents(true).catch(() => {});
       }
@@ -358,7 +335,7 @@
     }
   }
 
-  async function syncAllPortals(force = false, { forceSchedule = false } = {}) {
+  async function syncAllPortals(force = false, { reason = 'auto' } = {}) {
     if (syncInFlightPromise && !force) return syncInFlightPromise;
     if (force) {
       state.grades = null;
@@ -425,7 +402,7 @@
         tasks.push(
           pkRoot.PolyKitAddons.runSync({
             force,
-            forceSchedule,
+            reason,
             render: () => {
               renderDashboard();
               pushTopbarSummary();
