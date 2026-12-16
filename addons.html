@@ -53,7 +53,7 @@
   <section class="news-head market-head">
     <div class="wrap">
       <h1 class="h-display">Official addons</h1>
-      <p class="lead">0 addons that add question types and break games to PolyKit. Each one is free, open source and installed from a single <code>.pkaddon</code> file.</p>
+      <p class="lead">1 addons that add question types and break games to PolyKit. Each one is free, open source and installed from a single <code>.pkaddon</code> file.</p>
       <p class="market-warn"><strong>Only install addons you trust. An addon runs with the same access as PolyKit.</strong></p>
       <p class="market-how">In PolyKit: <b>Settings → Addons → Browse Addons</b>. Or download a file here and double-click it.</p>
     </div>
@@ -62,9 +62,21 @@
     <div class="wrap">
       <div class="market-tools" data-market-tools hidden>
         <input type="search" class="market-search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" />
-        <div class="market-filters" role="group" aria-label="Category"><button type="button" data-market-category="" aria-pressed="true">All</button></div>
+        <div class="market-filters" role="group" aria-label="Category"><button type="button" data-market-category="" aria-pressed="true">All</button><button type="button" data-market-category="Games" aria-pressed="false">Games</button></div>
       </div>
       <ul class="market-grid">
+        <li class="market-card" data-market-addon="kip-arcade" data-category="Games">
+          <div class="market-top">
+            <img src="assets/addons/kip-arcade.png" alt="" width="64" height="64" />
+            <div><h2>Kip&#39;s Break Arcade</h2><p>Games · version 1.0.0 · needs PolyKit 3.1.0 or newer</p></div>
+          </div>
+          <p class="market-summary">Five quick games for your Pomodoro breaks, from Coffee Drop to Untangle Kip&#39;s Signal. A Game button shows when a focus session ends.</p>
+          <ul class="market-facts"><li data-tone="strong"><b>Runs code in PolyKit’s background process</b><span>It can reach your files, the internet and other programs, as PolyKit itself can.</span></li><li><b>Runs in the PolyKit window</b><span>It can see what PolyKit shows, including your Moodle data.</span></li></ul>
+          <div class="market-actions">
+            <a class="btn-pill btn-pill-primary" href="https://github.com/AL-Sayed1/polykit-kip-arcade/releases/download/kip-arcade-v1.0.0/kip-arcade.pkaddon">Download .pkaddon</a>
+            <a href="https://github.com/AL-Sayed1/polykit-kip-arcade">Source code</a>
+          </div>
+        </li>
       </ul>
       <p class="market-none" data-market-none hidden role="status">Nothing matches that search.</p>
       <p class="market-build">Made your own? <a href="docs/addon-guide.html">Build an addon</a>.</p>
