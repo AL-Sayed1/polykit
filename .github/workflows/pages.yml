@@ -15,6 +15,9 @@ on:
       - 'site/**'
       - 'official-addons.json'
       - '.github/workflows/pages.yml'
+  # Addon repositories release on their own; pick their new versions up.
+  schedule:
+    - cron: '23 */6 * * *'
   workflow_dispatch:
     inputs:
       ref:

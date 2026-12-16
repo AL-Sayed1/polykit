@@ -74,10 +74,10 @@ contextBridge.exposeInMainWorld('polykit', {
   addons: {
     list: () => ipcRenderer.invoke('addons:list'),
     install: (bytes) => ipcRenderer.invoke('addons:install', bytes),
-    catalog: () => ipcRenderer.invoke('addons:catalog'),
+    catalog: (sourceId = 'official') => ipcRenderer.invoke('addons:catalog', String(sourceId)),
     describe: (bytes) => ipcRenderer.invoke('addons:describe', bytes),
-    fetchOfficial: (id) => ipcRenderer.invoke('addons:fetchOfficial', String(id)),
-    installOfficial: (id) => ipcRenderer.invoke('addons:installOfficial', String(id)),
+    fetchListed: (sourceId, id) => ipcRenderer.invoke('addons:fetchListed', String(sourceId), String(id)),
+    installListed: (sourceId, id) => ipcRenderer.invoke('addons:installListed', String(sourceId), String(id)),
     remove: (id) => ipcRenderer.invoke('addons:remove', id),
     cancelRemove: (id) => ipcRenderer.invoke('addons:cancelRemove', id),
     setEnabled: (id, enabled) => ipcRenderer.invoke('addons:setEnabled', String(id), Boolean(enabled)),

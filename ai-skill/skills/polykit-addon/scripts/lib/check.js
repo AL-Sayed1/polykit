@@ -77,7 +77,8 @@ const MCP_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 const NOT_FOR_ADDONS = BUILTINS.notForAddons || ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
 const PLATFORMS = [['win32', 'Windows'], ['darwin', 'macOS'], ['linux', 'Linux']];
 const PACK_SKIP_DIRS = new Set(['dist', 'test', 'tests', 'node_modules']);
-const PACK_SKIP_FILES = new Set(['jsconfig.json', 'package-lock.json', 'tsconfig.json']);
+// addons.json and listing.json describe the addon to the catalog (scripts/addon-list); PolyKit never reads them.
+const PACK_SKIP_FILES = new Set(['addons.json', 'jsconfig.json', 'listing.json', 'package-lock.json', 'tsconfig.json']);
 
 function walkAll(dir, base = dir, out = []) {
   if (!fs.existsSync(dir)) return out;

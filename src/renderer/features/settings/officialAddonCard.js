@@ -28,14 +28,13 @@
   }
 
   function cardHtml(a) {
-    const O = Official();
     return `<div class="pk-official" data-official-addon="${esc(a.id)}">
   ${a.logo ? `<img class="pk-official-icon" src="${esc(a.logo)}" alt="" width="44" height="44" />` : '<span class="pk-official-icon"></span>'}
   <div class="pk-official-text">
     <div class="pk-official-title"><strong>${esc(a.name)}</strong><span class="pill pill-neutral">${esc(a.category)}</span></div>
     <p>${esc(a.summary)}</p>
     <details class="pk-official-facts"><summary>What it adds</summary><ul>${a.facts.map((f) => `<li>${esc(f.title)}${f.detail ? `: ${esc(f.detail)}` : ''}</li>`).join('')}</ul></details>
-    <a href="${esc(O.pageUrl(a))}" data-official-page>Source and release notes</a>
+    ${a.homepage ? `<a href="${esc(a.homepage)}" data-official-page>Source and release notes</a>` : ''}
   </div>
   <button type="button" class="btn btn-primary btn-sm" data-official-action="install">Install</button>
   <p class="pk-official-status" role="status" aria-live="polite"></p>
@@ -146,15 +145,12 @@
     load();
   }
 
-  const hasUpdate = (entry, addon) => Boolean(entry && !entry.dev && !entry.pendingInstall && !entry.pendingUpdate
-    && !entry.pendingRemoval && Official().isNewer(addon?.version, entry.version));
-
   /** The button and line for one addon, from what addons:list says about it and what the catalog offers. */
-  function stateOf(entry, addon) {
+  function stateOf(entry, addon, source) {
     if (!entry) return { action: 'install', label: 'Install' };
     if (entry.pendingInstall || entry.pendingUpdate) return { action: 'restart', label: 'Restart PolyKit', status: 'Ready. It starts the next time PolyKit does.' };
     if (entry.status === 'error' || entry.status === 'incompatible') return { action: 'install', label: 'Install Latest Version', status: entry.error || 'The installed copy could not start.' };
-    if (hasUpdate(entry, addon)) return { action: 'install', label: 'Update', status: `Version ${addon.version} is out. You have ${entry.version}.` };
+    if (Official().hasUpdate(entry, addon, source)) return { action: 'install', label: 'Update', status: `Version ${addon.version} is out. You have ${entry.version}.` };
     return { action: '', label: 'Installed', status: entry.enabled === false ? 'Installed and switched off.' : '' };
   }
 
@@ -178,13 +174,13 @@
     const total = listed.addons.length;
     const own = (id) => res.addons.find((a) => a.id === id);
     const installed = listed.addons.filter((o) => own(o.id)).length;
-    const updates = listed.addons.filter((o) => hasUpdate(own(o.id), o)).length;
+    const updates = listed.addons.filter((o) => Official().hasUpdate(own(o.id), o, listed.source)).length;
     const summary = installed ? `${installed} of ${total} installed` : `${total} to choose from`;
     const extra = updates ? `, ${updates} ${updates === 1 ? 'update' : 'updates'} available` : '';
     for (const line of counts) line.textContent = summary + extra;
     for (const card of cards()) {
       const id = card.dataset.officialAddon;
-      draw(card, stateOf(own(id), listed.addons.find((a) => a.id === id)));
+      draw(card, stateOf(own(id), listed.addons.find((a) => a.id === id), listed.source));
     }
   }
 
@@ -195,11 +191,11 @@
     draw(card, { action: '', label: 'Downloading…' });
     const id = card.dataset.officialAddon;
     const failed = (err) => ({ success: false, message: err?.message });
-    const about = await api().fetchOfficial(id).catch(failed);
+    const about = await api().fetchListed(listed.source.id, id).catch(failed);
     if (!about?.success) return draw(card, { action: 'install', label: 'Try Again', status: about?.message || 'Could not download it.' }, 'bad');
     if (!(await pkRoot.PolyKitAddonReview?.open(about.addon))) return refresh().then(() => btn.disabled && draw(card, { action: 'install', label: 'Install' }));
     draw(card, { action: '', label: 'Installing…' });
-    const res = await api().installOfficial(id).catch(failed);
+    const res = await api().installListed(listed.source.id, id).catch(failed);
     if (!res?.success) return draw(card, { action: 'install', label: 'Try Again', status: res?.message || 'Could not install it.' }, 'bad');
     await refresh();
     pkRoot.document.dispatchEvent(new pkRoot.CustomEvent('polykit:addons-changed'));

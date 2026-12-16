@@ -1,0 +1,52 @@
+name: PolyKit addon list
+description: Checks a repository's PolyKit addons, releases new versions and keeps its addons.json up to date.
+
+inputs:
+  folder:
+    description: Folder holding the addon, or the addon folders
+    default: '.'
+  build:
+    description: Command to run in that folder before packing (POLYKIT_DIR points at PolyKit)
+    default: ''
+  commit-name:
+    description: Author of the commit that updates addons.json
+    default: ${{ github.repository_owner }}
+  commit-email:
+    description: Email of that author
+    default: ${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22
+    - name: Build
+      if: inputs.build != ''
+      shell: bash
+      working-directory: ${{ inputs.folder }}
+      env:
+        POLYKIT_DIR: ${{ github.action_path }}/../../..
+        BUILD: ${{ inputs.build }}
+      run: eval "$BUILD"
+    # A pull request only checks; a push or manual run releases.
+    - name: Check or release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        FOLDER: ${{ inputs.folder }}
+        CHECK: ${{ github.event_name == 'pull_request' && '--check' || '' }}
+      run: node "${{ github.action_path }}/../../../scripts/addon-list/build.js" "$FOLDER" $CHECK
+    - name: Save the list
+      if: github.event_name != 'pull_request'
+      shell: bash
+      working-directory: ${{ inputs.folder }}
+      env:
+        NAME: ${{ inputs.commit-name }}
+        EMAIL: ${{ inputs.commit-email }}
+      run: |
+        git add addons.json
+        if git diff --cached --quiet; then exit 0; fi
+        git -c user.name="$NAME" -c user.email="$EMAIL" commit -m "Update the addon list"
+        git -c user.name="$NAME" -c user.email="$EMAIL" pull --rebase --autostash
+        git push

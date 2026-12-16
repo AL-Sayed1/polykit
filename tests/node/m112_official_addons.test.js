@@ -1,6 +1,6 @@
 'use strict';
 
-// Addon logos, what the install sheet says about an addon, and the generated official addons catalog.
+// Addon logos, what the install sheet says about an addon, and the addon lists.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -9,7 +9,9 @@ const path = require('path');
 
 const Pkg = require('../../src/services/addonPackage');
 const { describeAddon, factsOf, logoFromFolder } = require('../../src/services/addonSummary');
-const { createOfficialAddons, CATALOG_URL } = require('../../src/services/officialAddons');
+const { createAddonSources, OFFICIAL_SOURCE } = require('../../src/services/addonSources');
+const { createAddonOrigins } = require('../../src/main/addonOrigins');
+const Builder = require('../../scripts/addon-list/build');
 
 const ROOT = path.resolve(__dirname, '..', '..');
 
@@ -77,58 +79,138 @@ test('what an addon is said to reach comes only from its manifest', () => {
   assert.deepEqual(factsOf(Pkg.normalizeManifest({ id: 'demo', name: 'Demo', version: '1.0.0', access: ['nothing at all'] })).map((f) => f.id), ['none']);
 });
 
-const published = () => fs.readFileSync(path.join(ROOT, 'official-addons.json'), 'utf8');
-const serving = (body, asked = []) => async (url) => (asked.push(url), { ok: true, text: async () => body });
+const sha = (bytes) => require('crypto').createHash('sha256').update(bytes).digest('hex');
+const version = (v, polykit, bytes = Buffer.from(v)) => ({ version: v, polykit, url: `https://example.org/${v}.pkaddon`, sha256: sha(bytes), size: bytes.length });
+const entry = (id, versions, more = {}) => ({ id, name: id.toUpperCase(), category: 'Games', versions, ...more });
+const list = (name, addons) => ({ format: 1, name, addons });
+/** fetch over a table of url → JSON (lists) or Buffer (files); anything else fails. */
+const serving = (table, asked = []) => async (url) => {
+  asked.push(url);
+  const body = table[url];
+  if (body === undefined) return { ok: false };
+  return { ok: true, text: async () => (typeof body === 'string' ? body : JSON.stringify(body)), arrayBuffer: async () => body };
+};
 
-test('every official addon has its logo, facts and a known category', async () => {
-  const { categories, addons } = JSON.parse(published());
-  assert.ok(addons.length);
-  assert.equal(new Set(addons.map((a) => a.id)).size, addons.length);
-  for (const addon of addons) {
-    assert.ok(categories.includes(addon.category), addon.id);
-    assert.ok(addon.facts.length && addon.version && addon.summary, addon.id);
-    assert.match(addon.repo, /^AL-Sayed1\/polykit-/, addon.id);
-    assert.equal(Pkg.logoProblem(Buffer.from(addon.logo.split(',')[1], 'base64')), '', addon.id);
-  }
-  const curated = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts', 'official-addons', 'catalog.json'), 'utf8'));
-  assert.deepEqual(curated.addons.map((a) => a.id), addons.map((a) => a.id), 'run npm run addons:catalog');
-});
-
-test('the list is fetched when asked for, and offers only what this PolyKit can run', async () => {
+test('the official index links to repositories, and nothing is fetched until the catalog is opened', async () => {
+  const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'official-addons.json'), 'utf8'));
+  assert.equal(index.format, 1);
+  assert.ok(index.categories.includes('Miscellaneous'));
+  for (const url of index.repositories) assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/AL-Sayed1\/polykit-[\w-]+\/main\/addons\.json$/);
   const asked = [];
-  const source = createOfficialAddons({ appVersion: '3.0.4', fetchImpl: serving(published(), asked) });
-  assert.deepEqual(asked, [], 'nothing is fetched before the catalog is opened');
-  const old = await source.catalog();
-  assert.deepEqual(asked, [CATALOG_URL]);
-  assert.ok(old.addons.some((a) => a.id === 'atlas'));
-  assert.ok(!old.addons.some((a) => a.id === 'kip-arcade' || a.id === 'coderunner'), 'these need PolyKit 3.1.0');
-  const now = await createOfficialAddons({ appVersion: '3.1.0', fetchImpl: serving(published()) }).catalog();
-  assert.equal(now.addons.length, JSON.parse(published()).addons.length);
-  assert.match(now.addons[0].logo, /^data:image\/png;base64,/);
+  createAddonSources({ fetchImpl: serving({}, asked) });
+  assert.deepEqual(asked, []);
+  assert.equal(OFFICIAL_SOURCE.autoUpdate, false);
 });
 
-test('a list that cannot be read is an error, and a bad entry is left out', async () => {
-  for (const body of ['<html>', '{}', '']) {
-    await assert.rejects(createOfficialAddons({ fetchImpl: serving(body) }).catalog(), /Check your connection/);
+test('an index gathers its repositories: newest runnable versions, the first of a repeated id, the rest if one is down', async () => {
+  const table = {
+    [OFFICIAL_SOURCE.url]: { format: 1, categories: ['Games', 'Miscellaneous'], repositories: ['https://a.example/addons.json', 'https://b.example/addons.json', 'https://down.example/addons.json', 'http://plain.example/x'] },
+    'https://a.example/addons.json': list('A', [entry('demo', [version('2.0.0', '9.0.0'), version('1.0.0', '3.0.0')])]),
+    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Nonsense' })]),
+  };
+  const asked = [];
+  const res = await createAddonSources({ appVersion: '3.1.0', fetchImpl: serving(table, asked) }).catalog();
+  assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Games', 'A'], ['odd', '1.0.0', 'Miscellaneous', 'B']]);
+  assert.deepEqual(res.missing, ['https://down.example/addons.json']);
+  assert.ok(!asked.includes('http://plain.example/x'));
+});
+
+test('a repository list works on its own, and a download must match its checksum', async () => {
+  const bytes = Buffer.from('the file');
+  const addon = entry('demo', [version('1.0.0', '3.0.0', bytes), { version: '1.5.0', url: 'http://example.org/x', sha256: sha(bytes) }], { logo: 'https://example.org/x.png', homepage: 'javascript:alert(1)' });
+  const extra = { id: 'extra', name: 'Extra', url: 'https://example.org/addons.json' };
+  const served = (file) => serving({ [extra.url]: list('Extra', [addon]), 'https://example.org/1.0.0.pkaddon': file });
+  const sources = createAddonSources({ appVersion: '3.1.0', sources: [extra], fetchImpl: served(bytes) });
+  const { addons, source, categories } = await sources.catalog('extra');
+  assert.deepEqual(addons.map((a) => [a.id, a.version, a.logo, a.homepage]), [['demo', '1.0.0', '', '']]);
+  assert.deepEqual(categories, ['Games']);
+  assert.equal(source.official, false);
+  assert.deepEqual(await sources.download('extra', 'demo'), { bytes, version: '1.0.0' });
+  const tampered = createAddonSources({ appVersion: '3.1.0', sources: [extra], fetchImpl: served(Buffer.from('another file')) });
+  await assert.rejects(tampered.download('extra', 'demo'), /does not match the addon list/);
+  await assert.rejects(sources.download('extra', 'other'), /not on the list/);
+  await assert.rejects(sources.catalog('official'), /not one PolyKit knows/);
+  await assert.rejects(createAddonSources({ sources: [{ ...extra, url: 'http://example.org/addons.json' }] }).catalog('extra'), /not one PolyKit knows/);
+});
+
+test('a list that cannot be read is an error', async () => {
+  const bad = ['<html>', '{}', '', { format: 2, addons: [] }, { format: 1, repositories: ['https://down.example/a.json'] }];
+  for (const body of [...bad, undefined]) {
+    await assert.rejects(createAddonSources({ fetchImpl: serving({ [OFFICIAL_SOURCE.url]: body }) }).catalog(), /Check your connection/);
   }
-  await assert.rejects(createOfficialAddons({ fetchImpl: async () => ({ ok: false }) }).catalog(), /Check your connection/);
-  const good = { id: 'demo', name: 'Demo', category: 'Games', repo: 'a/b', logo: 'https://example.com/x.png' };
-  const body = JSON.stringify({ categories: ['Games'], addons: [good, { ...good, id: 'bad', repo: '../x' }, { ...good, id: 'odd', category: 'Other' }] });
-  const { addons } = await createOfficialAddons({ fetchImpl: serving(body) }).catalog();
-  assert.deepEqual(addons.map((a) => [a.id, a.logo]), [['demo', '']], 'a logo is only ever inline PNG data');
 });
 
-test('an installed official addon is offered an update only when the list has a later version', () => {
-  const { isNewer } = require('../../src/shared/officialAddons');
+test('the list builder releases new versions, and refuses a changed addon whose version stayed', async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-repo-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const dir = path.join(root, 'demo');
+  fs.mkdirSync(dir);
+  const write = (v, code) => {
+    fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'demo', name: 'Demo', version: v, polykit: '>=3.0.0', renderer: { scripts: ['app.js'] } }));
+    fs.writeFileSync(path.join(dir, 'app.js'), code);
+  };
+  fs.writeFileSync(path.join(dir, 'listing.json'), JSON.stringify({ category: 'Games', summary: 'A demo.' }));
+  const released = new Map();
+  const run = async (options = {}) => {
+    const res = await Builder.buildList({
+      root,
+      repo: 'someone/repo',
+      pack: (folder) => Pkg.buildPackage(folder, { include: ['addon.json', 'app.js', 'README.md'].filter((f) => fs.existsSync(path.join(folder, f))) }),
+      release: ({ id, version: v, bytes }) => (released.set(`https://example.org/${id}-${v}`, bytes), `https://example.org/${id}-${v}`),
+      fetchBytes: async (url) => released.get(url),
+      ...options,
+    });
+    if (res.list && !options.check) fs.writeFileSync(path.join(root, 'addons.json'), JSON.stringify(res.list));
+    return res;
+  };
+
+  write('1.0.0', 'one();\n');
+  const first = await run();
+  assert.deepEqual(first.released, ['demo 1.0.0']);
+  assert.deepEqual([first.list.addons[0].category, first.list.addons[0].summary, first.list.addons[0].versions[0].polykit], ['Games', 'A demo.', '3.0.0']);
+
+  write('1.0.0', 'one();\r\n');
+  assert.deepEqual((await run()).released, [], 'line endings alone are no change');
+  fs.writeFileSync(path.join(dir, 'README.md'), 'Notes.\n');
+  assert.deepEqual((await run({ check: true })).problems, [], 'a document needs no release');
+  write('1.0.0', 'two();\n');
+  assert.match((await run({ check: true })).problems[0], /Raise "version"/);
+  write('0.9.0', 'two();\n');
+  assert.match((await run()).problems[0], /lower/);
+  assert.equal(released.size, 1, 'nothing is released while something is wrong');
+
+  write('1.1.0', 'two();\n');
+  assert.deepEqual((await run({ check: true })).released, ['demo 1.1.0']);
+  assert.equal(released.size, 1, 'a check releases nothing');
+  const next = await run();
+  assert.deepEqual(next.list.addons[0].versions.map((v) => v.version), ['1.1.0', '1.0.0'], 'older PolyKits keep their versions');
+});
+
+test('an installed addon is updated only by the list it came from', (t) => {
+  const { isNewer, hasUpdate } = require('../../src/shared/officialAddons');
   assert.ok(isNewer('1.10.0', '1.9.0'));
   assert.ok(!isNewer('1.0.0', '1.0.0'));
   assert.ok(!isNewer('1.0.0', '1.1.0'));
-  const { stateOf } = require('../../src/renderer/features/settings/officialAddonCard.js');
+  const official = { id: 'official', official: true };
+  const extra = { id: 'extra', official: false };
   const installed = { id: 'demo', version: '1.0.0', status: 'active' };
-  assert.equal(stateOf(installed, { version: '1.1.0' }).label, 'Update');
-  assert.equal(stateOf(installed, { version: '1.0.0' }).label, 'Installed');
-  assert.equal(stateOf({ ...installed, dev: true }, { version: '1.1.0' }).label, 'Installed');
-  assert.equal(stateOf({ ...installed, pendingUpdate: true }, { version: '1.1.0' }).label, 'Restart PolyKit');
+  const newer = { version: '1.1.0' };
+  assert.ok(hasUpdate(installed, newer, official), 'one installed from a file');
+  assert.ok(!hasUpdate(installed, newer, extra));
+  assert.ok(hasUpdate({ ...installed, source: 'extra' }, newer, extra));
+  assert.ok(!hasUpdate({ ...installed, source: 'extra' }, newer, official));
+  assert.ok(!hasUpdate({ ...installed, dev: true }, newer, official));
+  const { stateOf } = require('../../src/renderer/features/settings/officialAddonCard.js');
+  assert.equal(stateOf(installed, newer, official).label, 'Update');
+  assert.equal(stateOf(installed, { version: '1.0.0' }, official).label, 'Installed');
+  assert.equal(stateOf({ ...installed, pendingUpdate: true }, newer, official).label, 'Restart PolyKit');
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-origin-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  createAddonOrigins(dir).set('demo', 'extra');
+  assert.deepEqual(createAddonOrigins(dir).all(), { demo: 'extra' });
+  createAddonOrigins(dir).set('demo');
+  assert.deepEqual(createAddonOrigins(dir).all(), {});
 });
 
 test('every install path asks through the review sheet, which warns about trust', () => {

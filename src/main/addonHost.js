@@ -15,7 +15,8 @@
 const fs = require('fs');
 const path = require('path');
 const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, satisfiesPolykitVersion } = require('../services/addonPackage');
-const { createOfficialAddons } = require('../services/officialAddons');
+const { createAddonSources } = require('../services/addonSources');
+const { createAddonOrigins } = require('./addonOrigins');
 const { describeAddon, logoFromFolder } = require('../services/addonSummary');
 const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
@@ -185,6 +186,7 @@ function createAddonHost({
   const allWindows = () => electron?.BrowserWindow?.getAllWindows?.() || [];
   const stagedDir = path.join(addonsDir, '.staged');
   const pendingPath = path.join(addonsDir, '.pending.json');
+  const origins = createAddonOrigins(addonsDir);
   const disabled = String(env.POLYKIT_ADDONS || '').toLowerCase() === 'off';
 
   /** id → { manifest, dir, status, error, module, handlers } */
@@ -262,6 +264,7 @@ function createAddonHost({
         } catch {
           // best-effort config cleanup
         }
+        origins.set(id);
         results.push({ id, action: 'removed' });
       }
       const off = readDisabled();
@@ -764,6 +767,7 @@ function createAddonHost({
     const staged = fs.existsSync(stagedDir) ? fs.readdirSync(stagedDir).filter((n) => n.endsWith('.pkaddon')) : [];
     const out = [];
     const off = readDisabled();
+    const from = origins.all();
     for (const entry of entries.values()) {
       const m = entry.manifest;
       const enabled = !off.has(m.id);
@@ -775,6 +779,7 @@ function createAddonHost({
         author: m.author || '',
         homepage: m.homepage || '',
         logo: logoFromFolder(entry.dir, m),
+        source: from[m.id] || '',
         status: entry.status,
         enabled,
         pendingToggle: !disabled && entry.status !== 'error' && enabled !== (entry.status === 'active'),
@@ -807,6 +812,7 @@ function createAddonHost({
         author: manifest?.author || '',
         homepage: manifest?.homepage || '',
         logo,
+        source: from[id] || '',
         status: 'pending',
         error: '',
         pendingRemoval: false,
@@ -818,39 +824,42 @@ function createAddonHost({
   }
 
   const toBuffer = (bytes) => (Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes || []));
-  // Official downloads waiting for the person's answer to the install sheet, by id.
+  // Downloads waiting for the person's answer to the install sheet, by "<source>/<id>".
   const fetched = new Map();
+  const sources = createAddonSources({ appVersion });
 
   /** What an uploaded .pkaddon is, for the install sheet. Nothing is written. */
-  const official = createOfficialAddons({ appVersion });
-
   function describe(bytes) {
     return { success: true, addon: describeAddon(parsePackage(toBuffer(bytes), { appVersion })) };
   }
 
-  /** Downloads an official addon and describes it; installFetched stages the same bytes once the person says yes. */
-  async function fetchOfficial(id) {
-    const bytes = await official.download(id);
+  /** Downloads a listed addon and describes it; installFetched stages the same bytes once the person says yes. */
+  async function fetchListed(sourceId, id) {
+    const { bytes, version } = await sources.download(sourceId, id);
     const res = describe(bytes);
-    if (res.addon.id !== id) throw new Error('The downloaded file is a different addon.');
-    fetched.set(id, bytes);
+    if (res.addon.id !== id || res.addon.version !== version) throw new Error('The downloaded file is not the one on the addon list.');
+    fetched.set(`${sourceId}/${id}`, bytes);
     return res;
   }
 
-  function installFetched(id) {
-    const bytes = fetched.get(id);
+  function installFetched(sourceId, id) {
+    const bytes = fetched.get(`${sourceId}/${id}`);
     if (!bytes) throw new Error('Look at the addon again, then install it.');
-    fetched.delete(id);
-    return stage(bytes, { expectId: id });
+    fetched.delete(`${sourceId}/${id}`);
+    return stage(bytes, { expectId: id, source: sourceId });
   }
 
-  /** Checks an uploaded .pkaddon and stages it for the next start. `expectId` refuses a file that is another addon. */
-  function stage(bytes, { expectId = '' } = {}) {
+  /**
+   * Checks a .pkaddon and stages it for the next start. `expectId` refuses a file that is another addon; `source` is the
+   * list it came from ('' for a file the person picked).
+   */
+  function stage(bytes, { expectId = '', source = '' } = {}) {
     const buf = toBuffer(bytes);
     const pkg = parsePackage(buf, { appVersion });
     if (expectId && pkg.manifest.id !== expectId) throw new Error('The downloaded file is a different addon.');
     fs.mkdirSync(stagedDir, { recursive: true });
     fs.writeFileSync(stagedFile(pkg.manifest.id), buf);
+    origins.set(pkg.manifest.id, source);
     const pending = readPending();
     if (pending.remove.includes(pkg.manifest.id)) writePending({ remove: pending.remove.filter((x) => x !== pkg.manifest.id) });
     const existing = entries.get(pkg.manifest.id);
@@ -869,6 +878,8 @@ function createAddonHost({
       const pending = readPending();
       pending.remove.push(id);
       writePending(pending);
+    } else {
+      origins.set(id);
     }
     return { success: true, restartRequired: entries.has(id) };
   }
@@ -932,23 +943,23 @@ function createAddonHost({
         return { success: false, message: err?.message || String(err) };
       }
     });
-    ipcMain.handle('addons:catalog', async () => {
+    ipcMain.handle('addons:catalog', async (_e, sourceId) => {
       try {
-        return { success: true, ...(await official.catalog()) };
+        return { success: true, ...(await sources.catalog(String(sourceId || ''))) };
       } catch (err) {
         return { success: false, message: err?.message || String(err) };
       }
     });
-    ipcMain.handle('addons:fetchOfficial', async (_e, id) => {
+    ipcMain.handle('addons:fetchListed', async (_e, sourceId, id) => {
       try {
-        return await fetchOfficial(String(id || ''));
+        return await fetchListed(String(sourceId || ''), String(id || ''));
       } catch (err) {
         return { success: false, message: err?.message || String(err) };
       }
     });
-    ipcMain.handle('addons:installOfficial', (_e, id) => {
+    ipcMain.handle('addons:installListed', (_e, sourceId, id) => {
       try {
-        return installFetched(String(id || ''));
+        return installFetched(String(sourceId || ''), String(id || ''));
       } catch (err) {
         return { success: false, message: err?.message || String(err) };
       }

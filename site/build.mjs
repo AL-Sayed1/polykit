@@ -201,9 +201,6 @@ fs.copyFileSync(path.join(SRC, 'assets/logo.svg'), path.join(OUT, 'assets/app/im
 
 // Static site assets from main's site/ folder (never touching OUT/assets/media/polykit-trailer.mp4)
 copyDir(path.join(SITE_DIR, 'assets'), path.join(OUT, 'assets'));
-// Official addons release on their own, so their catalog comes from main (like the site's templates), not the release.
-const ADDONS = JSON.parse(read(path.join(MAIN_ROOT, 'official-addons.json')));
-for (const a of ADDONS.addons) write(path.join(OUT, 'assets', 'addons', `${a.id}.png`), Buffer.from(a.logo.split(',')[1], 'base64'));
 fs.copyFileSync(path.join(SITE_DIR, 'googlec92cc55088d81f41.html'), path.join(OUT, 'googlec92cc55088d81f41.html'));
 fs.copyFileSync(path.join(SITE_DIR, 'favicon.ico'), path.join(OUT, 'favicon.ico'));
 write(path.join(OUT, '.nojekyll'), '');
@@ -756,8 +753,24 @@ function releaseSections(body) {
   return { lead, parts };
 }
 
+// Official addons release on their own, so their catalog comes from main (like the site's templates), not the release,
+// read the way the app reads it. A repository that cannot be reached fails the build rather than publishing half a page.
+async function addonCatalog() {
+  if (OFFLINE) return { categories: [], addons: [] };
+  const { createAddonSources, OFFICIAL_SOURCE } = require(path.join(MAIN_ROOT, 'src', 'services', 'addonSources.js'));
+  const index = read(path.join(MAIN_ROOT, 'official-addons.json'));
+  const catalog = await createAddonSources({
+    appVersion: '999.0.0',
+    fetchImpl: (url, options) => (url === OFFICIAL_SOURCE.url ? Promise.resolve({ ok: true, text: async () => index }) : fetch(url, options)),
+  }).catalog();
+  if (catalog.missing.length) throw new Error(`Addon lists unreachable: ${catalog.missing.join(', ')}`);
+  for (const a of catalog.addons.filter((x) => x.logo)) write(path.join(OUT, 'assets', 'addons', `${a.id}.png`), Buffer.from(a.logo.split(',')[1], 'base64'));
+  return catalog;
+}
+
 (async () => {
   const rels = await releases();
+  const ADDONS = await addonCatalog();
   const fmtDate = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
   const releaseHtml = rels.map((r, i) => {
     const { lead, parts } = releaseSections(r.body || '');
@@ -814,14 +827,14 @@ function releaseSections(body) {
   const addonCards = ADDONS.addons.map((a) => `
         <li class="market-card" data-market-addon="${esc(a.id)}" data-category="${esc(a.category)}">
           <div class="market-top">
-            <img src="assets/addons/${esc(a.id)}.png" alt="" width="64" height="64" />
+            ${a.logo ? `<img src="assets/addons/${esc(a.id)}.png" alt="" width="64" height="64" />` : ''}
             <div><h2>${esc(a.name)}</h2><p>${esc(a.category)} · version ${esc(a.version)}${a.polykit ? ` · needs PolyKit ${esc(a.polykit)} or newer` : ''}</p></div>
           </div>
           <p class="market-summary">${esc(a.summary)}</p>
           <ul class="market-facts">${a.facts.map((f) => `<li${f.tone ? ` data-tone="${esc(f.tone)}"` : ''}><b>${esc(f.title)}</b>${f.detail ? `<span>${esc(f.detail)}</span>` : ''}</li>`).join('')}</ul>
           <div class="market-actions">
-            <a class="btn-pill btn-pill-primary" href="https://github.com/${esc(a.repo)}/releases/latest">Download .pkaddon</a>
-            <a href="https://github.com/${esc(a.repo)}">Source code</a>
+            <a class="btn-pill btn-pill-primary" href="${esc(a.download)}">Download .pkaddon</a>
+            <a href="${esc(a.homepage)}">Source code</a>
           </div>
         </li>`).join('');
 

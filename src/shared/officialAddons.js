@@ -1,20 +1,8 @@
-// What the official addons catalog page needs to know about an entry. The list itself is not part of PolyKit: the main
-// process fetches it when the catalog is opened (src/services/officialAddons.js). UMD: renderer <script> + require().
+// What the addon catalog page needs to know about an entry. The list itself is not part of PolyKit: the main process
+// fetches it when the catalog is opened (src/services/addonSources.js). UMD: renderer <script> + require().
 (function attachPolyKitOfficialAddons(global) {
   'use strict';
 
-  /**
-   * Its file among a release's assets: the only .pkaddon there, whatever it is called. A release that carries several
-   * addons needs each file's name to begin with the addon's id. Installing checks the id inside the file either way.
-   */
-  function pickAsset(addon, assets) {
-    const packs = assets.filter((a) => /\.pkaddon$/i.test(String(a?.name)));
-    if (packs.length === 1) return packs[0];
-    const own = new RegExp(`^${addon.id}([-_.]v?\\d[^/]*)?\\.pkaddon$`, 'i');
-    return packs.find((a) => own.test(a.name)) || null;
-  }
-
-  const pageUrl = (addon) => `https://github.com/${addon.repo}`;
   /** Whether the catalog shows an addon: in the chosen category ('' is all), with every searched word. */
   function matches(addon, category = '', query = '') {
     if (category && addon.category !== category) return false;
@@ -30,7 +18,17 @@
     return false;
   }
 
-  const api = { matches, pickAsset, pageUrl, isNewer };
+  /**
+   * Whether a list may update an installed addon (an entry of addons:list): its version is later, nothing is already
+   * waiting for a restart, and the addon came from that list. One installed from a file is the official list's to update.
+   */
+  function hasUpdate(installed, addon, source) {
+    if (!installed || installed.dev || installed.pendingInstall || installed.pendingUpdate || installed.pendingRemoval) return false;
+    const own = installed.source ? installed.source === source?.id : Boolean(source?.official);
+    return own && isNewer(addon?.version, installed.version);
+  }
+
+  const api = { matches, isNewer, hasUpdate };
 
   global.PolyKitOfficialAddons = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
