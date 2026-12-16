@@ -38,7 +38,7 @@
           "blocks": [
             [
               "p",
-              "Made by PolyKit's author. Press {ui:Install}, then {ui:Restart PolyKit}. That is all."
+              "Press {ui:Install}, then {ui:Restart PolyKit}. That is all."
             ],
             [
               "official"
