@@ -15,6 +15,7 @@
 const fs = require('fs');
 const path = require('path');
 const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, satisfiesPolykitVersion } = require('../services/addonPackage');
+const { downloadOfficialAddon } = require('../services/officialAddons');
 const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
 
@@ -810,10 +811,11 @@ function createAddonHost({
     return out;
   }
 
-  /** Checks an uploaded .pkaddon and stages it for the next start. */
-  function stage(bytes) {
+  /** Checks an uploaded .pkaddon and stages it for the next start. `expectId` refuses a file that is another addon. */
+  function stage(bytes, { expectId = '' } = {}) {
     const buf = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes || []);
     const pkg = parsePackage(buf, { appVersion });
+    if (expectId && pkg.manifest.id !== expectId) throw new Error('The downloaded file is a different addon.');
     fs.mkdirSync(stagedDir, { recursive: true });
     fs.writeFileSync(stagedFile(pkg.manifest.id), buf);
     const pending = readPending();
@@ -886,6 +888,13 @@ function createAddonHost({
     ipcMain.handle('addons:install', (_e, bytes) => {
       try {
         return stage(bytes);
+      } catch (err) {
+        return { success: false, message: err?.message || String(err) };
+      }
+    });
+    ipcMain.handle('addons:installOfficial', async (_e, id) => {
+      try {
+        return stage(await downloadOfficialAddon(String(id || '')), { expectId: String(id) });
       } catch (err) {
         return { success: false, message: err?.message || String(err) };
       }

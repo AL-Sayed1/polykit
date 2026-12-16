@@ -34,6 +34,7 @@ A block is an array whose first item names it:
                                         with its current keys, then the fixed keys of that category
   ['map']                              every group and page, as cards (the welcome page)
   ['aiskill']                          the "Build Addons with AI" card (features/mcp/aiSkillCard.js)
+  ['official']                         the official addons with their Install buttons (features/settings/officialAddonCard.js)
 Inline text (escaped first, then): **bold**, `code`, {key:Mod+Shift+J} (static keys), {kbd:actionId} (the
 action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text},
 [link text](https://...) (a web page or download, opened in the browser; https only).
@@ -41,7 +42,7 @@ action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], 
 
 Groups (`group`): `start`, `day`, `study`, `notebooks`, `coursework`, `power`, `trust`, `addons`, `developers`. Addon pages default to `addons`.
 
-Block kinds an addon can use: `p`, `steps`, `list`, `tip`, `note`, `warn`, `table`, `facts`, `code`, `cards`, `figure`, `open`, `launch`, `shortcuts`, `showme`, `aiskill`. ('showme' needs a target from api.help.addShowMe; 'showcase', 'try' and 'map' are PolyKit's own.)
+Block kinds an addon can use: `p`, `steps`, `list`, `tip`, `note`, `warn`, `table`, `facts`, `code`, `cards`, `figure`, `open`, `launch`, `shortcuts`, `showme`, `aiskill`, `official`. ('showme' needs a target from api.help.addShowMe; 'showcase', 'try' and 'map' are PolyKit's own.)
 
 Icons (`icon` on a page, first item of a `cards` entry): `spark`, `key`, `compass`, `gift`, `grid`, `widget`, `kip`, `trophy`, `timer`, `check`, `calendar`, `book`, `repeat`, `stack`, `shapes`, `exam`, `notebook`, `pen`, `cards`, `link`, `export`, `cap`, `vault`, `upload`, `chart`, `people`, `puzzle`, `search`, `keyboard`, `bridge`, `tools`, `magic`, `gear`, `shield`, `scroll`, `open`, `arrowLeft`, `arrowRight`, `play`, `pause`, `replay`, `tip`, `note`, `warn`, `menu`, `close`.
 

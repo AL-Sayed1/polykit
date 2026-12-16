@@ -1262,3 +1262,20 @@ test('shared data: a campus_data.json from an older build is renamed once, and n
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('official addons: only a listed addon is downloaded, and only a file matching GitHub\'s digest', async () => {
+  const { downloadOfficialAddon } = require('../../src/services/officialAddons');
+  const body = Buffer.from('addon bytes');
+  const sha = require('crypto').createHash('sha256').update(body).digest('hex');
+  const github = (asset) => async (url) => ({
+    ok: true,
+    json: async () => ({ assets: [{ name: 'kip-arcade.pkaddon', size: body.length, digest: `sha256:${sha}`, browser_download_url: 'https://github.com/AL-Sayed1/polykit-kip-arcade/releases/download/v1/kip-arcade.pkaddon', ...asset }] }),
+    arrayBuffer: async () => (assert.match(url, /releases\/download/), body),
+  });
+  assert.deepEqual(await downloadOfficialAddon('kip-arcade', { fetchImpl: github() }), body);
+  await assert.rejects(downloadOfficialAddon('something-else', { fetchImpl: github() }), /not an official addon/);
+  await assert.rejects(downloadOfficialAddon('kip-arcade', { fetchImpl: github({ digest: `sha256:${'0'.repeat(64)}` }) }), /damaged/);
+  await assert.rejects(downloadOfficialAddon('kip-arcade', { fetchImpl: github({ digest: '' }) }), /no file PolyKit can check/);
+  await assert.rejects(downloadOfficialAddon('kip-arcade', { fetchImpl: github({ browser_download_url: 'https://example.com/x' }) }), /no file PolyKit can check/);
+  await assert.rejects(downloadOfficialAddon('kip-arcade', { fetchImpl: async () => { throw new Error('offline'); } }), /Check your connection/);
+});

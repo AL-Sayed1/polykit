@@ -126,6 +126,7 @@
       await install(file);
     });
     $('btn-set-addons-restart')?.addEventListener('click', () => api()?.restart());
+    doc().addEventListener('polykit:addons-changed', () => render());
     // The list of installed addons lives in a popup, so a long list never crowds Settings.
     popup = pkRoot.PolyKitManageSheet?.create({
       id: 'addons-sheet',
@@ -176,6 +177,7 @@
     $('btn-set-addons-restart')?.classList.toggle('hidden', !(pending || needsRestart));
     const active = list.filter((a) => a.status === 'active' && !a.pendingInstall).length;
     drawSummary(list, active, safeMode);
+    pkRoot.PolyKitOfficialAddonCard?.refresh();
     const badge = $('set-addons-badge');
     if (badge) {
       badge.textContent = list.length ? `${active} on` : 'None installed';

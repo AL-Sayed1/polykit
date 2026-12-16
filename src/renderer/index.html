@@ -1225,11 +1225,11 @@
             <div class="ix-4">
               Add pages, cards, sign-ins and more with a <code class="mono">.pkaddon</code> file. Only install addons from people you trust: an addon runs with the same access as PolyKit.
             </div>
+            <div data-official-addons-slot></div>
             <div class="wrap-flex">
-              <label class="btn btn-primary btn-sm" for="set-addon-file">Install Addon File…</label>
+              <label class="btn btn-sm" for="set-addon-file">Install Addon File…</label>
               <input type="file" id="set-addon-file" accept=".pkaddon" class="hidden" />
               <button type="button" class="btn btn-sm hidden" id="btn-set-addons-restart">Restart PolyKit Now</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-official" data-jump="help" data-help-page="addons" data-help-section="official">Get Official Addons</button>
               <span class="pk-hint-wrap is-left" id="set-addons-build-wrap">
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-build" data-jump="help" data-help-page="addon-guide" aria-describedby="set-addons-build-hint">Build Your Own</button>
                 <span class="toolbar-hover-card" id="set-addons-build-hint" role="tooltip">
@@ -2550,7 +2550,7 @@
   <script src="../shared/widgetScopes.js"></script>
   <script src="../shared/frameUrl.js"></script>
   <script src="../shared/webEmbed.js"></script>
-  <script src="../shared/classSchedule.js"></script><script src="../shared/addonStorage.js"></script>
+  <script src="../shared/classSchedule.js"></script><script src="../shared/addonStorage.js"></script><script src="../shared/officialAddons.js"></script>
   <script src="./core/dom.js"></script>
   <script src="./core/menu.js"></script>
   <script src="./core/timers.js"></script>
@@ -2588,7 +2588,7 @@
   <script src="./features/pomodoro.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
-  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
+  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/officialAddonCard.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
   <script src="./features/shell.js"></script>
   <script src="./features/dataLoaders.js"></script>
   <script src="./features/moodle/layout.js"></script>

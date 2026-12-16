@@ -59,6 +59,8 @@ function block(b, opts = {}) {
     case 'launch':
     case 'shortcuts':
     case 'map':
+    case 'official':
+      return '[Kip\'s Break Arcade](https://github.com/AL-Sayed1/polykit-kip-arcade) (official addon)';
     case 'aiskill':
       return '';
     default:

@@ -206,6 +206,7 @@
       case 'launch': return `<div class="pk-doc-launch">${a.map(([q, label]) => `<button type="button" class="pk-doc-launch-btn" data-launch-sp="${esc(q)}" title="Try it in Spotlight"><code>${esc(q.trim())}</code><span>${inline(label)}</span>${icon('arrowRight', 14)}</button>`).join('')}</div>`;
       case 'shortcuts': return shortcutsBlock(a);
       case 'map': return mapBlock();
+      case 'official': return pkRoot.PolyKitOfficialAddonCard ? `<div class="pk-doc-official">${pkRoot.PolyKitOfficialAddonCard.html()}</div>` : '';
       case 'aiskill': return pkRoot.PolyKitAiSkillCard ? `<div class="pk-doc-aiskill">${pkRoot.PolyKitAiSkillCard.html()}</div>` : '';
       default: return '';
     }

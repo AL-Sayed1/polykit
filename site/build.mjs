@@ -400,6 +400,7 @@ function block(b, page, at) {
     case 'launch': return `<div class="pk-doc-launch is-web" role="list" aria-label="Type these in Spotlight">${a.map(([q, label]) => `<div class="pk-doc-launch-btn" role="listitem"><code>${esc(q.trim())}</code><span>${webInline(label)}</span></div>`).join('')}</div>`;
     case 'shortcuts': return shortcutsBlock(a);
     case 'map': return mapBlock();
+    case 'official': return '<p><a class="btn btn-sm" href="https://github.com/AL-Sayed1/polykit-kip-arcade/releases/latest/download/kip-arcade.pkaddon">Download Break Arcade (.pkaddon)</a></p>';
     case 'aiskill': return AI_SKILL;
     default: throw new Error(`${page.id} #${at}: unknown block ${kind}`);
   }

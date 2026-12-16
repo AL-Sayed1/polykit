@@ -80,6 +80,10 @@ Runs the main module's `activate`, the MCP module's `register`, the app scripts'
 | `h.app.views`, `widgets`, `tabs`, `layers`, `taskActions`, `spotlight`, `settingsRows`, `themes`, `questionTypes`, `loginProviders`, `helpPages`, `toasts`, `notices`, `status`, `links` | What the addon registered, as given. |
 | `h.app.state.todos` | The task list behind `api.tasks.list()`. |
 | `h.runSync(force?)` | Runs your `api.sync` hooks like PolyKit's sync. |
+| `h.finishFocus()`, `h.endBreak()` | Finishes a focus session (the break that follows has `focusCompleted`), or ends the break. |
+| `h.runPomodoroAction(id)` | Presses your Pomodoro action, finishing a focus session first if it is not showing. |
+| `h.topbarButtons()`, `h.clickTopbarButton(id)` | Your top bar buttons and their state; a hidden button cannot be clicked. |
+| `h.app.stage`, `h.app.kipXp`, `h.app.kipSaid`, `h.app.kipUnlocks`, `h.app.kipChoices` | The open stage, and what the addon did with Kip. |
 | `h.main.handlers` | `Map` of handler name to function. `h.main.exports` is the main module's exports. |
 | `h.main.settings`, `h.main.secrets` | What the main module saved. |
 | `h.mcp.tools` | `Map` of your MCP tools. `await h.mcp.call(name, args)` runs one with PolyKit's strict argument checks (types, enums, `.int()`, `.min()`, `.max()`, unknown names). On success it gives back exactly what your `run` returned (the raw object, before PolyKit turns it into text for the AI). It never rejects: a bad argument or a throw in `run` comes back as `{ isError: true, error: 'message' }`, which is what the AI sees. Assert on that: `assert.equal((await h.mcp.call('x_list', { days: 0 })).isError, true)`. |

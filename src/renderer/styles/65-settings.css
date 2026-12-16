@@ -326,3 +326,25 @@
 .pk-backup-error {
   color: var(--red-fg);
 }
+
+/* Official addons: Settings → Addons and Help → Addons. */
+.pk-official {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 10px 0 14px;
+  padding: 16px;
+  border: 1px solid var(--border-hairline);
+  border-left: 3px solid var(--green);
+  border-radius: 12px;
+}
+.pk-official-icon { display: inline-grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--border-hairline); color: var(--green); }
+.pk-official-text { flex: 1 1 260px; min-width: 0; }
+.pk-official-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
+.pk-official-text p { margin: 4px 0; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
+.pk-official-text a { color: var(--text-tertiary); font-size: 12px; }
+.pk-official > .btn { min-width: 120px; }
+.pk-official-status { flex-basis: 100%; margin: 0; color: var(--text-secondary); font-size: 12px; }
+.pk-official-status:empty { display: none; }
+.pk-official-status[data-tone="bad"] { color: var(--red-fg); }

@@ -78,6 +78,10 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | A tab in Moodle Hub | `api.moodleHub.addTab` (app) + `api.moodle` (main) | guide/addon-places.md, moodle-client.md |
 | Events in the Calendar | `api.calendar.addLayer` (app) | guide/addon-places.md |
 | A button on each task | `api.tasks.addAction` (app) | guide/addon-places.md |
+| A button for breaks or focus time | `api.pomodoro.addAction` with `when(state)`; `api.pomodoro.state` / `onChange` to read the timer (app) | api-app.md, guide/addon-places.md#pomodoro |
+| A button in the top bar | `api.topbar.addButton` (app) | guide/addon-places.md#topbar |
+| A game, focus mode or slideshow over the whole window | `api.stage.open` (app) | api-app.md |
+| Kip's level, XP, drawing, rewards or Customize choices | `api.kip` (app) | guide/addon-places.md#kip |
 | Read tasks (for a card, a reminder or an AI tool) | `api.tasks.list()` (app, main), `opts.tasks.list()` (mcp) | api-main.md, api-mcp.md |
 | A setting | `api.settings.addRow` / `addSection` (app) + `api.settings.get/set` (main) | guide/addon-fit.md |
 | A colour theme | `api.themes.register` (app) | ui-kit.md |

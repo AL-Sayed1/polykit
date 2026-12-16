@@ -1,6 +1,7 @@
 [
   "addons:cancelRemove",
   "addons:install",
+  "addons:installOfficial",
   "addons:invoke",
   "addons:list",
   "addons:remove",

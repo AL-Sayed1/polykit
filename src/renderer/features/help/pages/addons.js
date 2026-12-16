@@ -33,6 +33,19 @@
       ],
       "sections": [
         {
+          "id": "official",
+          "title": "Official addons",
+          "blocks": [
+            [
+              "p",
+              "Made by PolyKit's author. Press {ui:Install}, then {ui:Restart PolyKit}. That is all."
+            ],
+            [
+              "official"
+            ]
+          ]
+        },
+        {
           "id": "what",
           "title": "What an addon can add",
           "blocks": [
@@ -68,30 +81,6 @@
             [
               "p",
               "Pages that installed addons bring are listed under **Addons** in this Help, right above this guide's developer pages."
-            ]
-          ]
-        },
-        {
-          "id": "official",
-          "title": "Official addons",
-          "blocks": [
-            [
-              "p",
-              "These are made by PolyKit's author. Each has its own repository and releases. Download the file, then install it as shown below."
-            ],
-            [
-              "cards",
-              [
-                [
-                  "play",
-                  "Kip's Break Arcade",
-                  "Five short CRT games for your breaks, from Coffee Drop to Untangle Kip's Signal. Your best scores stay on your computer."
-                ]
-              ]
-            ],
-            [
-              "p",
-              "[Download Kip's Break Arcade (.pkaddon)](https://github.com/AL-Sayed1/polykit-kip-arcade/releases/latest/download/kip-arcade.pkaddon). Its source and release notes are on [its GitHub page](https://github.com/AL-Sayed1/polykit-kip-arcade)."
             ]
           ]
         },

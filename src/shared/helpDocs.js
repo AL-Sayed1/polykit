@@ -27,6 +27,7 @@
 //                                         with its current keys, then the fixed keys of that category
 //   ['map']                              every group and page, as cards (the welcome page)
 //   ['aiskill']                          the "Build Addons with AI" card (features/mcp/aiSkillCard.js)
+//   ['official']                         the official addons with their Install buttons (features/settings/officialAddonCard.js)
 // Inline text (escaped first, then): **bold**, `code`, {key:Mod+Shift+J} (static keys), {kbd:actionId} (the
 // action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text},
 // [link text](https://...) (a web page or download, opened in the browser; https only).
@@ -46,7 +47,7 @@
     { id: 'developers', title: 'Build addons' },
   ];
   const GUIDE_MAX = 90;
-  const BLOCK_KINDS = ['map', 'p', 'steps', 'list', 'tip', 'note', 'warn', 'keys', 'table', 'facts', 'code', 'cards', 'showcase', 'figure', 'open', 'launch', 'shortcuts', 'try', 'showme', 'aiskill'];
+  const BLOCK_KINDS = ['map', 'p', 'steps', 'list', 'tip', 'note', 'warn', 'keys', 'table', 'facts', 'code', 'cards', 'showcase', 'figure', 'open', 'launch', 'shortcuts', 'try', 'showme', 'aiskill', 'official'];
   // The registries, looked up when needed (loaded by their own <script> in the renderer or require() in Node).
   const loadShared = (globalName, relPath) => global[globalName] || (typeof module !== 'undefined' && module.exports ? require(relPath) : null);
   const shortcutRegistry = () => loadShared('PolyKitShortcuts', './shortcuts');
@@ -242,6 +243,7 @@
     if (kind === 'try') return [b].filter(Boolean);
     if (kind === 'showme') return [b].filter(Boolean);
     if (kind === 'launch') return (a || []).map((r) => `${r[0]} ${r[1]}`);
+    if (kind === 'official') return ["Kip's Break Arcade", 'Official addon', 'Install'];
     if (kind === 'aiskill') return ['Build Addons with AI', 'Install for AI Tools', 'Copy Prompt', 'Claude Code Codex Antigravity Copilot Cursor skill'];
     if (kind === 'shortcuts') {
       const S = shortcutRegistry();
