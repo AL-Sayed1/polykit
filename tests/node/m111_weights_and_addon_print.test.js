@@ -96,6 +96,20 @@ test('a printed note carries what addons drew for its questions', () => {
   assert.equal(printable(ctx, { pageId: 'pg_abcdef1234567890' }).cards['b-abc123'].print, undefined);
 });
 
+test('the official addons catalog filters by category and words', () => {
+  for (const addon of Official.LIST) assert.ok(Official.CATEGORIES.includes(addon.category), addon.id);
+  const ids = (category, query) => Official.LIST.filter((a) => Official.matches(a, category, query)).map((a) => a.id);
+  assert.equal(ids().length, Official.LIST.length);
+  assert.deepEqual(ids('Games'), ['kip-arcade']);
+  assert.deepEqual(ids('', 'MAP country'), ['atlas']);
+  assert.deepEqual(ids('Games', 'map'), []);
+});
+
 test('CodeRunner is an official addon', () => {
-  assert.equal(Official.find('coderunner').file, 'coderunner.pkaddon');
+  const addon = Official.find('coderunner');
+  const pick = (...names) => Official.pickAsset(addon, names.map((name) => ({ name })))?.name;
+  assert.equal(pick('anything at all.pkaddon', 'notes.txt'), 'anything at all.pkaddon');
+  assert.equal(pick('atlas-1.0.0.pkaddon', 'coderunner-1.2.0.pkaddon'), 'coderunner-1.2.0.pkaddon');
+  assert.equal(pick('atlas.pkaddon', 'coderunner-extra-1.0.0.pkaddon'), undefined);
+  assert.equal(pick('coderunner.zip'), undefined);
 });

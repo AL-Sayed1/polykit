@@ -38,7 +38,7 @@
           "blocks": [
             [
               "p",
-              "Press {ui:Install}, then {ui:Restart PolyKit}. That is all."
+              "Press {ui:Browse Addons…}, search or filter for one, press {ui:Install}, then {ui:Restart PolyKit}."
             ],
             [
               "official"

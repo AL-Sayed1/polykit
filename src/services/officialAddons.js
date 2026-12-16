@@ -18,7 +18,7 @@ async function downloadOfficialAddon(id, { fetchImpl = (...args) => globalThis.f
     return res;
   };
   const release = await (await get(`https://api.github.com/repos/${addon.repo}/releases/latest`, { Accept: 'application/vnd.github+json' })).json();
-  const asset = (release?.assets || []).find((a) => a?.name === addon.file);
+  const asset = Official.pickAsset(addon, release?.assets || []);
   const url = String(asset?.browser_download_url || '');
   const digest = /^sha256:([0-9a-f]{64})$/i.exec(String(asset?.digest || ''));
   if (!url.startsWith(`https://github.com/${addon.repo}/releases/download/`) || !digest) {
