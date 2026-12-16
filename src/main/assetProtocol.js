@@ -17,7 +17,7 @@ const ASSET_PRIVILEGE = Object.freeze({
 // Addon renderer files (src/main/addonHost.js serves them).
 const ADDON_PRIVILEGE = Object.freeze({
   scheme: 'polykit-addon',
-  privileges: { standard: true, secure: true, supportFetchAPI: true },
+  privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, corsEnabled: true },
 });
 
 const MIME = {

@@ -64,12 +64,18 @@ contextBridge.exposeInMainWorld('polykit', {
   },
 
   // Addons (see src/main/addonHost.js)
+  links: {
+    ready: () => ipcRenderer.invoke('links:ready'),
+    answer: (token, ok, always) => ipcRenderer.invoke('links:answer', String(token), Boolean(ok), Boolean(always)),
+    onLink: (cb) => subscribe('links:open', cb),
+  },
   backup: {
     export: ({ password = '' } = {}) => ipcRenderer.invoke('backup:export', { password: String(password) }),
     pick: () => ipcRenderer.invoke('backup:pick'),
     inspect: ({ password = '' } = {}) => ipcRenderer.invoke('backup:inspect', { password: String(password) }),
     apply: () => ipcRenderer.invoke('backup:apply'),
     discard: () => ipcRenderer.invoke('backup:discard'),
+    onStaged: (cb) => subscribe('backup:staged', cb),
   },
   addons: {
     list: () => ipcRenderer.invoke('addons:list'),
@@ -80,10 +86,18 @@ contextBridge.exposeInMainWorld('polykit', {
     installListed: (sourceId, id) => ipcRenderer.invoke('addons:installListed', String(sourceId), String(id)),
     remove: (id) => ipcRenderer.invoke('addons:remove', id),
     cancelRemove: (id) => ipcRenderer.invoke('addons:cancelRemove', id),
+    revokeLinks: (id) => ipcRenderer.invoke('addons:revokeLinks', String(id)),
     setEnabled: (id, enabled) => ipcRenderer.invoke('addons:setEnabled', String(id), Boolean(enabled)),
     restart: () => ipcRenderer.invoke('addons:restart'),
     rendererList: (windowName = '') => ipcRenderer.invoke('addons:renderer', String(windowName || '')),
     invoke: (id, name, args = []) => ipcRenderer.invoke('addons:invoke', String(id), String(name), Array.isArray(args) ? args : []),
+    content: (id, group, method, args = []) => ipcRenderer.invoke('addons:content', String(id), String(group), String(method), Array.isArray(args) ? args : []),
+    onChange: (cb) => subscribe('addons:change', cb),
+    transfers: () => ipcRenderer.invoke('addons:transfers'),
+    onTransfers: (cb) => subscribe('addons:transfers-changed', cb),
+    runImport: (id, name, target) => ipcRenderer.invoke('addons:runImport', String(id), String(name), target),
+    runExport: (id, name, ids) => ipcRenderer.invoke('addons:runExport', String(id), String(name), Array.isArray(ids) ? ids : []),
+    onContentProblems: (cb) => subscribe('content:problems', cb),
     onEvent: (cb) => subscribe('addons:event', cb),
     skillInstall: () => ipcRenderer.invoke('addons:skillInstall'),
     skillPrompt: () => ipcRenderer.invoke('addons:skillPrompt'),
@@ -171,6 +185,7 @@ contextBridge.exposeInMainWorld('polykit', {
   // Pinned Assignments, To-Do List & Outlook Calendar
   tasks: {
     getState: () => ipcRenderer.invoke('tasks:getState'),
+    onChanged: (cb) => subscribe('tasks:changed', cb),
     togglePin: (assignId) => ipcRenderer.invoke('tasks:togglePin', assignId),
     create: (payload) => ipcRenderer.invoke('tasks:create', payload),
     update: (id, patch) => ipcRenderer.invoke('tasks:update', id, patch),

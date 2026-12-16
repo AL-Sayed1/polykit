@@ -35,6 +35,7 @@ const updates = require('./updates');
 const addonSkill = require('./addonSkill');
 const openFiles = require('./openFiles');
 const backup = require('./backup');
+const deepLinks = require('./deepLinks');
 
 function createIpcRegistry(ipcMain, { onHandlerError } = {}) {
   const channels = [];
@@ -95,6 +96,7 @@ function registerAllIpc(ctx) {
   addonSkill.register(scoped);
   openFiles.register(scoped);
   backup.register(scoped);
+  deepLinks.register(scoped);
   study.register(scoped);
   studyExport.register(scoped);
   studyTrash.register(scoped);

@@ -1,0 +1,137 @@
+'use strict';
+
+// Catalogue entries for the content API (src/services/content/api.js), listed once and used by the main module, app
+// scripts and MCP modules. See apiCatalog.js for what an entry is.
+
+const SINCE = '3.1.0';
+
+const CONTENT_TYPES = String.raw`
+/** A note's place in the tree. */
+interface NoteNode { id: string; kind: 'notebook' | 'page'; parentId: string | null; title: string; courseCode: string | null; updatedAt: string }
+
+/** A note page. revision changes with its text; send it back when you write. ext holds addons' own data, by addon id. */
+interface Note { id: string; title: string; parentId: string | null; markdown: string; revision: string; updatedAt: string; tags: string[]; ext: { [addonId: string]: Json }; [key: string]: unknown }
+
+/** A journal day. revision is null until the day is first written. */
+interface JournalDay { date: string; markdown: string; revision: string | null; [key: string]: unknown }
+
+interface NoteWriteResult { revision: string; saved: boolean; markdown: string }
+
+/** A card as the content API gives it: no scheduling data. rev changes with every edit. */
+interface ContentCard { id: string; type: string; prompt: string; answerText?: string; explanation?: string; data?: Json; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
+
+/** A deck as the content API gives it. */
+interface ContentDeck { id: string; title: string; courseCode: string; description: string; tags: string[]; priority: 'exam' | 'studying' | 'maintaining' | 'paused'; rev: number; ext: { [addonId: string]: Json }; cards: ContentCard[]; [key: string]: unknown }
+
+/** A task as the content API gives it. */
+interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
+
+/** ext is YOUR addon's own value (any JSON up to 64 KB; null removes it); other addons' values are untouched. */
+interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; ext?: Json }
+
+interface DeckInput { title?: string; courseCode?: string; description?: string; tags?: string[]; priority?: ContentDeck['priority']; ext?: Json }
+
+interface CardInput { type?: string; prompt?: string; answerText?: string; explanation?: string; data?: Json; ext?: Json; [key: string]: unknown }
+
+interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
+
+/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
+interface ChangeRecord {
+  epoch: string;
+  seq: number;
+  at: string;
+  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam';
+  kind: 'created' | 'updated' | 'deleted' | 'trashed' | 'restored' | 'moved';
+  id: string;
+  deckId?: string;
+  type?: string;
+  revision?: number | string;
+  origin: string;
+  /** True when the beforeSave checks ran before it was saved. Imports, note cards, removals and others are false. */
+  checked: boolean;
+  /** The item as it was, on deletions (left out when very large: beforeTruncated). */
+  before?: any;
+  beforeTruncated?: boolean;
+}
+
+interface SaveContext { origin: string }
+
+/** item replaces what is saved; problems are shown to the person; refuse is obeyed only for writes that are not theirs. */
+interface SaveCheck { item?: any; problems?: string[]; refuse?: boolean }
+`;
+
+const REVISION = 'Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.';
+const EXT = 'ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.';
+
+/** [group, method, parameters, result, summary, more, writes] */
+const MEMBERS = [
+  ['notes', 'tree', '', 'NoteNode[]', 'Every notebook and page.', {}, false],
+  ['notes', 'read', 'id: string', 'Note', "One page with its markdown and revision.", {}, false],
+  ['notes', 'readJournal', 'date?: string', 'JournalDay', "A journal day (YYYY-MM-DD; today when left out).", {}, false],
+  ['notes', 'create', "spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }", 'NoteNode', 'Creates a page or notebook. Card lines in the markdown sync to the Study Hub.', {}, true],
+  ['notes', 'write', 'id: string, change: { markdown: string; expectedRevision: string }', 'NoteWriteResult', "Replaces a page's markdown.", { details: `${REVISION} Keep the ^b-... anchors of card lines, or their study history is lost.` }, true],
+  ['notes', 'writeJournal', 'date: string, change: { markdown: string; expectedRevision: string | null }', 'NoteWriteResult', 'Replaces a journal day (expectedRevision null for a day with no text yet).', { details: REVISION }, true],
+  ['notes', 'update', 'id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }', 'NoteNode', 'Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.', { details: EXT }, true],
+  ['notes', 'remove', 'id: string', '{ trashed: unknown }', 'Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.', {}, true],
+  ['decks', 'read', 'deckId: string', 'ContentDeck | null', 'One deck with its cards. List decks with study.decks().', {}, false],
+  ['decks', 'create', 'spec: DeckInput & { title: string; cards?: CardInput[] }', 'ContentDeck', 'Creates a deck, with cards.', { details: EXT }, true],
+  ['decks', 'update', 'deckId: string, patch: DeckInput, options: { expectedRevision: number }', 'ContentDeck', "Changes a deck's title, course, description, tags, priority or your ext.", { details: REVISION }, true],
+  ['decks', 'remove', 'deckId: string', '{ trashed: number }', 'Moves a deck to the Study Hub trash, where the person can restore it for 30 days.', {}, true],
+  ['cards', 'read', 'deckId: string, cardId: string', 'ContentCard', 'One card.', {}, false],
+  ['cards', 'create', 'deckId: string, card: CardInput', 'ContentCard', 'Adds a card to a deck.', { details: EXT }, true],
+  ['cards', 'update', 'deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }', 'ContentCard', 'Changes a card; its study history stays. A card made from a note is changed in the note.', { details: `${REVISION} ext: null removes your value.` }, true],
+  ['cards', 'remove', 'deckId: string, cardId: string', '{ removed: number }', 'Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.', {}, true],
+  ['tasks', 'read', 'taskId: string', 'ContentTask | null', 'One task with its revision and ext.', {}, false],
+  ['tasks', 'create', 'spec: TaskInput & { title: string }', 'ContentTask', 'Creates a task.', { details: EXT }, true],
+  ['tasks', 'update', 'taskId: string, patch: TaskInput, options: { expectedRevision: number }', 'ContentTask', 'Changes a task.', { details: REVISION }, true],
+  ['tasks', 'remove', 'taskId: string', '{ removed: number }', 'Deletes a task for good. The change record keeps a copy for 30 days.', {}, true],
+  ['reviews', 'list', 'filter?: { since?: string; deckId?: string; limit?: number }', 'ReviewEntry[]', 'Review history, oldest first (up to 10000; 1000 by default).', {}, false],
+  ['reviews', 'append', 'entries: ReviewEntry[]', '{ added: number }', 'Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.', {}, true],
+  ['attachments', 'read', 'ref: string', '{ name: string; ext: string; bytes: Uint8Array } | null', 'A file a note links ("assets/<id>") or a deck picture ("<id>").', {}, false],
+  ['attachments', 'add', "file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }", '{ ref: string; mime: string; bytes: number }', 'Stores a file and returns the reference to put in a note or card.', { details: 'Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name.' }, true],
+  ['calendar', 'events', 'range?: { start?: string; end?: string }', 'Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>', 'Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.', {}, false],
+  ['changes', 'cursor', '', 'string', 'Where the change log is now. Save it, then ask since(cursor) later.', {}, false],
+  ['changes', 'since', 'cursor: string | null, options?: { entities?: string[]; limit?: number }', '{ changes: ChangeRecord[]; cursor: string; more: boolean }', 'What changed since a cursor, from every process. Records are kept 30 days.', { details: 'Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data.' }, false],
+];
+
+const ON_CHANGE = {
+  notes: 'pages, notebooks and journal days',
+  decks: 'decks',
+  cards: 'cards',
+  tasks: 'tasks',
+  reviews: 'reviews and exam attempts',
+};
+
+const BEFORE_SAVE = {
+  notes: ['{ }', 'a note is saved (item: { id, title?, markdown })', 'Text the person types in the editor is checked but never changed.'],
+  decks: ['{ }', 'a deck is created or changed', ''],
+  cards: ['{ types?: string[] }', 'a card is saved', 'types limits the check to those card types.'],
+  tasks: ['{ }', 'a task is saved', ''],
+};
+
+const CHECK_DETAILS = 'fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person\'s own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false.';
+
+/** The entries for one context: 'main', 'app' or 'mcp'. `M` is apiCatalog's entry maker. */
+function contentEntries(context, M) {
+  const root = context === 'mcp' ? 'opts' : 'api';
+  const guide = context === 'mcp' ? 'guide/addon-mcp.md' : 'guide/addon-content.md';
+  const out = [];
+  for (const [group, method, params, result, summary, more, writes] of MEMBERS) {
+    const promised = context === 'app' || writes;
+    const details = [more.details, context === 'mcp' && writes ? `The running tool must not be read-only${method === 'remove' ? ' and must be marked destructive' : ''}.` : ''].filter(Boolean).join(' ');
+    out.push(M(`${root}.${group}.${method}`, `${method}(${params}): ${promised ? `Promise<${result}>` : result};`, summary, { since: SINCE, guide, ...(details ? { details } : {}) }));
+  }
+  if (context !== 'mcp') {
+    for (const [group, what] of Object.entries(ON_CHANGE)) {
+      out.push(M(`${root}.${group}.onChange`, 'onChange(fn: (change: ChangeRecord) => void): () => void;', `Runs fn for each change to ${what}, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.`, { since: SINCE, guide }));
+    }
+  }
+  if (context === 'main') {
+    for (const [group, [filter, when, note]] of Object.entries(BEFORE_SAVE)) {
+      out.push(M(`${root}.${group}.beforeSave`, `beforeSave(filter: ${filter === '{ }' ? 'object | null' : filter}, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;`, `Runs fn before ${when}. Returns a function that removes the check.`, { since: SINCE, guide, details: [note, CHECK_DETAILS].filter(Boolean).join(' ') }));
+    }
+  }
+  return out;
+}
+
+module.exports = { contentEntries, CONTENT_TYPES };

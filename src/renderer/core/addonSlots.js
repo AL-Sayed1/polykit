@@ -60,6 +60,12 @@
     return def;
   }
 
+  function removeTaskAction(key) {
+    const at = taskActions.findIndex((a) => a.key === key);
+    if (at >= 0) taskActions.splice(at, 1);
+    changed('taskActions');
+  }
+
   function addStatCard(def) {
     if (statCards.some((c) => c.key === def.key)) throw new Error(`Today already has a stat card called "${def.key}"`);
     statCards.push(def);
@@ -126,8 +132,21 @@
   }
 
   function addCourseDecorator(addonId, fn) {
-    courseDecorators.push({ addonId, fn });
+    const entry = { addonId, fn };
+    courseDecorators.push(entry);
     changed('courseDecorators');
+    return entry;
+  }
+
+  /** Takes back what one of the add* calls returned. */
+  function remove(entry) {
+    const lists = { calendarLayers, taskActions, statCards, upNextActions, courseDecorators, kipChoices, kipUnlocks };
+    for (const [name, list] of Object.entries(lists)) {
+      const at = list.indexOf(entry);
+      if (at < 0) continue;
+      list.splice(at, 1);
+      changed(name);
+    }
   }
 
   function courseBadges(course) {
@@ -271,11 +290,13 @@
     addMoodleTab,
     addCalendarLayer,
     addTaskAction,
+    removeTaskAction,
     addStatCard,
     addUpNextAction,
     addKipSignal,
     evaluateKipSignals,
     addCourseDecorator,
+    remove,
     courseBadges,
     addSettingsOnShow,
     runSettingsOnShow,

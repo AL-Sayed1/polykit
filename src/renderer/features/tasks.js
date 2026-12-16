@@ -86,6 +86,33 @@
   }
   const selection = pkRoot.PolyKitTaskSelect?.create({ appApi, onChanged: redrawTasks });
 
+  // A task changed outside this window (an AI tool or an addon). While one is being edited the list is not redrawn,
+  // so nothing typed is lost; if it is that task, the person chooses which version to keep.
+  polykit?.tasks?.onChanged?.(askAboutNewerTask);
+  async function askAboutNewerTask({ ids = [] } = {}) {
+    await appApi.loadTasksState();
+    const editing = state.view === 'tasks' && state.editingTaskId;
+    const form = editing ? pkRoot.document?.querySelector(`[data-t-edit-form="${editing}"]`) : null;
+    if (!form) {
+      redrawTasks();
+      return;
+    }
+    renderDashboardTodos();
+    if (!ids.includes(editing)) return;
+    const gone = !state.todos.some((t) => t.id === editing);
+    pkRoot.PolyKitConflictBar?.show(form, {
+      message: gone ? 'This task was deleted elsewhere.' : 'This task changed elsewhere while you were editing.',
+      loadLabel: gone ? 'Close' : 'Load theirs',
+      keepLabel: gone ? null : 'Keep mine',
+      onLoad: () => {
+        if (gone) state.editingTaskId = null;
+        renderTasksView();
+      },
+      onKeep: () => { form.dataset.tRev = String(revisionOf(editing)); },
+    });
+  }
+  const revisionOf = (id) => state.todos.find((t) => t.id === id)?.rev || 0;
+
   async function deleteTodoItem(id) {
     await selection?.remove([id]);
   }
@@ -532,6 +559,8 @@
         };
       });
       box.querySelectorAll('[data-t-edit-form]').forEach((form) => {
+        // The version being edited, sent with the save so a newer one is never overwritten unseen.
+        form.dataset.tRev = String(revisionOf(form.dataset.tEditForm));
         form.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
@@ -558,8 +587,10 @@
             toast('Task title cannot be empty');
             return;
           }
-          const res = await polykit.tasks.update(id, patch);
-          if (res?.success) {
+          const res = await polykit.tasks.update(id, { ...patch, expectedRevision: Number(form.dataset.tRev) });
+          if (res?.code === 'REVISION_CONFLICT') {
+            await askAboutNewerTask({ ids: [id] });
+          } else if (res?.success) {
             state.editingTaskId = null;
             state.todos = res.todos || [];
             state.studyNeedsRefresh = true;

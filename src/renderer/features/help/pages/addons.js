@@ -103,7 +103,7 @@
             ],
             [
               "warn",
-              "An addon runs with the same access as PolyKit itself: it can read your Moodle data and the files PolyKit keeps, and reach the internet. Only install addons from people you trust.",
+              "An addon runs with the same access as PolyKit itself: it can read your Moodle data and the files PolyKit keeps, and reach the internet. That goes for its window scripts too: they can do anything PolyKit’s window can, including installing another addon and restarting PolyKit. Only install addons from people you trust.",
               "Trust first"
             ]
           ]
@@ -138,7 +138,7 @@
                   "The file is checked and waits for the next start."
                 ],
                 [
-                  "**Needs PolyKit 3.2.0 or newer**",
+                  "**Needs PolyKit 3.1.0 or newer**",
                   "The addon was made for a newer PolyKit. Update PolyKit first."
                 ],
                 [
@@ -393,6 +393,7 @@
                 "[[addon-app-api]]: pages, Today cards, settings, Spotlight, sync and branding.",
                 "[[addon-login]]: add your own way to sign in to Moodle, such as single sign-on.",
                 "[[addon-mcp]]: AI tools, data shapes, and the safety rules every addon should follow.",
+            "[[addon-content]]: read and change notes, decks, cards and tasks, follow changes, and check what is saved.",
             "[[addon-fit]]: shortcuts, settings, themes, help pages and question types that feel built in.",
             "[[addon-places]]: Moodle Hub tabs, Calendar layers, task buttons and Today cards.",
             "[[addon-moodle-data]]: the Moodle connection, changing how data is fetched, and a Private files tab.",

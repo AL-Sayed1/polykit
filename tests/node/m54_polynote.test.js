@@ -192,3 +192,22 @@ test('the export and import channels use only the paths the user picked', async 
     assert.equal((await call(channel, payload)).success, false, channel);
   }
 });
+
+test('addon ext on pages, cards and decks travels in shared notes and decks', async () => {
+  const from = profile();
+  const { page } = seed(from);
+  from.notebookStore.updateNode({ id: page.id, ext: { demo: { remoteId: 7 } } });
+  const [first] = from.studyDeckStore.notebookCardsForPage(page.id);
+  from.studyDeckStore.editDeck(first.deckId, { action: 'update_card', cardId: first.card.id, card: { ...first.card, ext: { demo: { hint: 'note card' } } } });
+
+  const to = profile();
+  const bundle = await exportOf(from, page.id, async () => path.join(from.dataDir, 'week1.xlsx'));
+  const { id } = polynote.importBundle({ ...to, buffer: bundle.buffer });
+  assert.deepEqual(to.notebookStore.readPage({ id }).ext, { demo: { remoteId: 7 } });
+  assert.ok(to.studyDeckStore.notebookCardsForPage(id).some((c) => c.card.ext?.demo?.hint === 'note card'), 'a note card keeps its ext');
+
+  const deck = from.studyDeckStore.createDeck({ title: 'Shared', ext: { demo: { v: 1 } }, cards: [{ type: 'flashcard', prompt: 'Q', answerText: 'A', ext: { demo: { hint: 'h' } } }] });
+  const copy = to.studyDeckStore.importDeck(JSON.parse(JSON.stringify(from.studyDeckStore.exportDeck(deck.id))));
+  assert.deepEqual(copy.ext, { demo: { v: 1 } });
+  assert.deepEqual(copy.cards[0].ext, { demo: { hint: 'h' } });
+});

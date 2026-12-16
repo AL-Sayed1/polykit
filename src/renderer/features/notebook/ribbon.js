@@ -296,7 +296,11 @@
       $('nb-export-pdf').addEventListener('click', () => exportPdf());
       $('nb-export-bundle').addEventListener('click', () => exportBundle(features().notebookPage.current()?.id));
       $('nb-export-notebook').addEventListener('click', () => exportBundle(notebookId()));
-      $('nb-import').addEventListener('click', importBundle);
+      $('nb-import').addEventListener('click', (e) => {
+        const surfaces = pkRoot.PolyKitAddonSurfaces;
+        if (!surfaces) return importBundle();
+        return surfaces.importButton(e.currentTarget, 'note', { label: '.polynote bundle…', run: importBundle }, () => features().notebookTree.refresh(), { notebookId: notebookId() });
+      });
       $('nb-focus').addEventListener('click', () => features().notebookFocus.toggle());
       $('nb-practice').addEventListener('click', async () => {
         const doc = features().notebookPage.current();
@@ -319,17 +323,23 @@
 
     const exported = (res) => `Saved ${res.filename}.${res.linkedOnly?.length ? ` Kept as Moodle links only: ${res.linkedOnly.join(', ')}.` : ''}`;
 
-    /** The note's addon questions as their addons draw them on paper, by card id. */
+    /** The note's addon questions and addon blocks as their addons draw them on paper. */
     async function addonPrints(target) {
       const hooks = pkRoot.PolyKitAddonQuestionTypes;
-      if (!hooks) return {};
+      const editorHooks = pkRoot.PolyKitAddonEditor;
+      if (!hooks && !editorHooks?.hasBlocks()) return { prints: {}, blocks: [] };
       const res = await appCtx.polykit.notebook.printCards?.({ target });
       const prints = {};
       for (const card of res?.cards || []) {
-        const out = hooks.print(card);
+        const out = hooks?.print(card);
         if (out) prints[card.id] = out;
       }
-      return prints;
+      const blocks = [];
+      for (const { lang, source } of res?.blocks || []) {
+        const out = editorHooks?.print(lang, source);
+        if (out) blocks.push({ lang, source, blocks: out });
+      }
+      return { prints, blocks };
     }
 
     /** `pageId` names a page from the sidebar; without it the note on screen is exported. */
@@ -338,7 +348,7 @@
       if (!pageId && !doc) return null;
       await appCtx.features.notebookPage.save({ final: true });
       const target = pageId ? { pageId } : doc.kind === 'page' ? { pageId: doc.id } : { date: doc.id };
-      const res = await appCtx.polykit.notebook.exportPdf({ target, prints: await addonPrints(target) });
+      const res = await appCtx.polykit.notebook.exportPdf({ target, ...(await addonPrints(target)) });
       report(res, exported);
       return res;
     }

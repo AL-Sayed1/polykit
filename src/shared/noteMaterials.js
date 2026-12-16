@@ -14,7 +14,7 @@
   const RUNNABLE_RE = /\.(exe|bat|cmd|com|msi|msp|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|scr|cpl|lnk|reg|jar|sh|command|app|pkg|dmg|scpt|workflow|desktop|py|pyw)$/i;
   // The only file types a .polynote bundle carries; anything else stays a Moodle link.
   const BUNDLE_EXTS = Object.freeze(('pdf ppt pptx doc docx xls xlsx odt odp ods rtf txt md csv json ipynb c h cpp hpp java cs sql '
-    + 'png jpg jpeg gif webp svg bmp zip rar 7z mp3 m4a wav mp4 webm mov').split(' '));
+    + 'png jpg jpeg gif webp svg bmp zip rar 7z mp3 m4a ogg wav mp4 webm mov').split(' '));
   const SECRET_PARAMS = ['token', 'wstoken', 'sesskey', 'privatetoken'];
   const PREVIEWABLE = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 

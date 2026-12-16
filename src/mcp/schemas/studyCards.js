@@ -467,6 +467,7 @@ const BASE_CARD_FIELDS = {
       .describe('Required for "ddimageortext" and "ddmarker": normalized 0-100 percentage coordinates.'),
     explanation: z.string().optional().describe('Optional feedback or explanation shown after answering.'),
     weight: z.number().positive().max(100).optional().describe('Optional marks the question is worth in Exam Mode (default 1).'),
+    ext: z.record(z.string(), z.unknown()).optional().describe('Data addons attached to the card. Leave it out, or send back what get returned, unchanged.'),
 };
 
 const cardInputSchema = z

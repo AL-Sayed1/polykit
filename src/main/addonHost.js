@@ -14,7 +14,10 @@
 // only addons they trust. Set POLYKIT_ADDONS=off to start without loading any addon.
 const fs = require('fs');
 const path = require('path');
-const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, satisfiesPolykitVersion } = require('../services/addonPackage');
+const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, unmetRequirement } = require('../services/addonPackage');
+const { linksAllowed, forgetLinks } = require('./deepLinks');
+const { describeError } = require('./log');
+const { parseRange } = require('./assetProtocol');
 const { createAddonSources } = require('../services/addonSources');
 const { createAddonOrigins } = require('./addonOrigins');
 const { describeAddon, logoFromFolder } = require('../services/addonSummary');
@@ -27,6 +30,11 @@ const shortcutRegistry = require('../shared/shortcuts');
 const { createDataProviders, NOT_PROVIDABLE, MOODLE_BLOCKED_PROPS } = require('../services/moodle/dataProviders');
 const { createTodoStore } = require('../services/todoStore');
 const { normalizeClassSchedule } = require('../shared/classSchedule');
+const { createAddonContent } = require('./addonContent');
+const { createAddonTransfers } = require('./addonTransfers');
+const { StudyDeckStore } = require('../services/studyDeckStore');
+const { NotebookStore } = require('../services/notebookStore');
+const { createNotebookCardSync } = require('../services/notes/cardSync');
 
 const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', 'priority', 'cardCount', 'dueCount', 'newCount', 'learningCount', 'masteredCount', 'typeCounts', 'createdAt', 'updatedAt'];
 const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
@@ -155,6 +163,9 @@ const MIME = {
   '.ttf': 'font/ttf',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.otf': 'font/otf',
 };
 
 function readJson(file, fallback) {
@@ -180,6 +191,7 @@ function createAddonHost({
   log = null,
   env = process.env,
   onMenuChanged = null,
+  content = null,
 } = {}) {
   const addonsDir = path.join(store.getUserDataDir(), 'addons');
   /** Every open PolyKit window (none outside Electron, e.g. in unit tests). */
@@ -197,7 +209,8 @@ function createAddonHost({
   const updateListeners = []; // { addonId, fn } until updates is set
   const logLine = (level, ...args) => {
     try {
-      log?.[level]?.('addons', ...args);
+      // The logger takes one message: every argument goes into it.
+      log?.[level]?.('addons', args.map((a) => (typeof a === 'string' ? a : describeError(a))).join(' '));
     } catch {
       // logging is best-effort
     }
@@ -265,6 +278,7 @@ function createAddonHost({
           // best-effort config cleanup
         }
         origins.set(id);
+        forgetLinks(store.getUserDataDir(), id);
         results.push({ id, action: 'removed' });
       }
       const off = readDisabled();
@@ -278,7 +292,7 @@ function createAddonHost({
           if (!name.endsWith('.pkaddon')) continue;
           const file = path.join(stagedDir, name);
           try {
-            const pkg = parsePackage(fs.readFileSync(file), { appVersion });
+            const pkg = parsePackage(fs.readFileSync(file), { appVersion, platform: process.platform });
             extractPackage(pkg, path.join(addonsDir, pkg.manifest.id));
             results.push({ id: pkg.manifest.id, action: 'installed' });
           } catch (err) {
@@ -302,6 +316,44 @@ function createAddonHost({
   function saveAddonConfig(id, value) {
     store.saveConfig({ addons: { [id]: value } });
   }
+
+  // The content platform: main.js passes the app's own; without it (tests) it is built on this data folder.
+  let contentPlatform = content;
+  function platform() {
+    if (contentPlatform) return contentPlatform;
+    const dataDir = store.getUserDataDir();
+    let study = studyDeckStore;
+    let todos = todoStore;
+    let notebook = null;
+    let cards = null;
+    const stores = {
+      study: () => (study = study || new StudyDeckStore({ dataDir })),
+      tasks: () => (todos = todos || createTodoStore({ dataDir })),
+      notebook: () => (notebook = notebook || new NotebookStore({ dataDir })),
+      cardSync: () => (cards = cards || createNotebookCardSync({ notebookStore: stores.notebook(), studyDeckStore: stores.study() })),
+    };
+    contentPlatform = createAddonContent({ dataDir, stores, getMainWindow, getWindows: allWindows, log, onNotice: addNotice });
+    return contentPlatform;
+  }
+
+  function addNotice(addonId, message) {
+    const entry = entries.get(addonId);
+    if (entry) entry.notices = [...(entry.notices || []), message];
+  }
+
+  const transfers = createAddonTransfers({
+    getMainWindow,
+    dialog: electron?.dialog,
+    // The window keeps the Export menu's list: tell it when an addon adds or drops an entry.
+    onChange: () => {
+      const win = getMainWindow();
+      if (win && !win.isDestroyed?.() && win.webContents?.send) win.webContents.send('addons:transfers-changed');
+    },
+  });
+  const linkHandlers = new Map(); // addonId -> handle, for polykit://addon/<id>/… (main/deepLinks.js)
+  const linkHandler = (id) => (linkHandlers.has(id) && entries.get(id)?.status === 'active'
+    ? { name: entries.get(id).manifest.name, handle: linkHandlers.get(id) }
+    : null);
 
   function createApi(entry) {
     const { manifest, dir } = entry;
@@ -563,6 +615,12 @@ function createAddonHost({
           if (!item.url) item.url = undefined;
           menu.push(item);
           onMenuChanged?.();
+          return () => {
+            const at = menu.indexOf(item);
+            if (at < 0) return;
+            menu.splice(at, 1);
+            onMenuChanged?.();
+          };
         },
       },
       /** Electron objects for addons that need their own sessions or windows (for example single sign-on). */
@@ -575,6 +633,38 @@ function createAddonHost({
         clearLegacyConfig: (keys) => (typeof store.dropForeignConfig === 'function' ? store.dropForeignConfig(keys) : []),
       },
     };
+    // Notes, decks, cards, review history, attachments, imported calendars and tasks: read, write and observe
+    // (src/services/content/api.js). tasks.list and study.decks/deck stay as they were.
+    const platformApi = platform().apiFor(id, entry.cleanups);
+    // Entries in the Import and Export menus (main/addonTransfers.js).
+    api.content = {
+      addImporter: (def) => {
+        const off = transfers.addImporter(id, def);
+        entry.cleanups.push(off);
+        return off;
+      },
+      addExporter: (def) => {
+        const off = transfers.addExporter(id, def);
+        entry.cleanups.push(off);
+        return off;
+      },
+    };
+    api.links = {
+      /** fn({ path, query }) runs for polykit://addon/<id>/<path>?<query>, once the person agrees. */
+      handle(fn) {
+        if (typeof fn !== 'function') throw new Error('links.handle needs a function');
+        linkHandlers.set(id, fn);
+        const off = () => {
+          if (linkHandlers.get(id) === fn) linkHandlers.delete(id);
+        };
+        entry.cleanups.push(off);
+        return off;
+      },
+    };
+    api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
+    const { tasks: taskContent, ...rest } = platformApi;
+    Object.assign(api, rest);
+    Object.assign(api.tasks, taskContent);
     return api;
   }
 
@@ -647,9 +737,8 @@ function createAddonHost({
         const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
         if (manifest.id !== name) throw new Error('The addon folder does not match its id.');
         entry.manifest = manifest;
-        if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
-          throw new Error(`Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
-        }
+        const unmet = unmetRequirement(manifest, { appVersion, platform: process.platform });
+        if (unmet) throw new Error(unmet);
         entry.status = disabled || switchedOff.has(manifest.id) ? 'off' : 'active';
       } catch (err) {
         entry.error = err?.message || String(err);
@@ -664,9 +753,8 @@ function createAddonHost({
         const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
         id = manifest.id;
         entry.manifest = manifest;
-        if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
-          throw new Error(`Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
-        }
+        const unmet = unmetRequirement(manifest, { appVersion, platform: process.platform });
+        if (unmet) throw new Error(unmet);
         entry.status = disabled || switchedOff.has(manifest.id) ? 'off' : 'active';
       } catch (err) {
         entry.error = err?.message || String(err);
@@ -752,14 +840,14 @@ function createAddonHost({
     }
   }
 
-  async function deactivateAll() {
-    for (const entry of entries.values()) {
-      try {
-        await entry.module?.deactivate?.();
-      } catch {
-        // ignore
-      }
-    }
+  /** Whether quitting has an addon to wait for. */
+  const needsStopping = () => [...entries.values()].some((entry) => typeof entry.module?.deactivate === 'function');
+
+  async function deactivateAll(limitMs = 3000) {
+    const stops = [...entries.values()].map(async (entry) => entry.module?.deactivate?.());
+    let timer = null;
+    await Promise.race([Promise.allSettled(stops), new Promise((resolve) => { timer = setTimeout(resolve, limitMs); })]);
+    clearTimeout(timer);
   }
 
   function list() {
@@ -798,7 +886,7 @@ function createAddonHost({
       let manifest = null;
       let logo = '';
       try {
-        const pkg = parsePackage(fs.readFileSync(path.join(stagedDir, name)), { appVersion });
+        const pkg = parsePackage(fs.readFileSync(path.join(stagedDir, name)), { appVersion, platform: process.platform });
         manifest = pkg.manifest;
         logo = describeAddon(pkg).logo;
       } catch {
@@ -826,11 +914,11 @@ function createAddonHost({
   const toBuffer = (bytes) => (Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes || []));
   // Downloads waiting for the person's answer to the install sheet, by "<source>/<id>".
   const fetched = new Map();
-  const sources = createAddonSources({ appVersion });
+  const sources = createAddonSources({ appVersion, platform: process.platform });
 
   /** What an uploaded .pkaddon is, for the install sheet. Nothing is written. */
   function describe(bytes) {
-    return { success: true, addon: describeAddon(parsePackage(toBuffer(bytes), { appVersion })) };
+    return { success: true, addon: describeAddon(parsePackage(toBuffer(bytes), { appVersion, platform: process.platform })) };
   }
 
   /** Downloads a listed addon and describes it; installFetched stages the same bytes once the person says yes. */
@@ -855,7 +943,7 @@ function createAddonHost({
    */
   function stage(bytes, { expectId = '', source = '' } = {}) {
     const buf = toBuffer(bytes);
-    const pkg = parsePackage(buf, { appVersion });
+    const pkg = parsePackage(buf, { appVersion, platform: process.platform });
     if (expectId && pkg.manifest.id !== expectId) throw new Error('The downloaded file is a different addon.');
     fs.mkdirSync(stagedDir, { recursive: true });
     fs.writeFileSync(stagedFile(pkg.manifest.id), buf);
@@ -928,7 +1016,14 @@ function createAddonHost({
   }
 
   function registerIpc(ipcMain) {
-    ipcMain.handle('addons:list', () => ({ success: true, addons: list(), safeMode: disabled }));
+    ipcMain.handle('addons:list', () => {
+      const allowed = linksAllowed(store.getUserDataDir());
+      return { success: true, addons: list().map((a) => (allowed.includes(a.id) ? { ...a, linksAllowed: true } : a)), safeMode: disabled };
+    });
+    ipcMain.handle('addons:revokeLinks', (_e, id) => {
+      forgetLinks(store.getUserDataDir(), String(id || ''));
+      return { success: true };
+    });
     ipcMain.handle('addons:install', (_e, bytes) => {
       try {
         return stage(bytes);
@@ -978,6 +1073,27 @@ function createAddonHost({
       const forgetStorage = readForget();
       if (forgetStorage.length) fs.rmSync(forgetFile(), { force: true });
       return { success: true, addons: rendererAddons(''), forgetStorage };
+    });
+    ipcMain.handle('addons:transfers', () => transfers.list());
+    const transfer = (run) => async (_e, id, name, ids) => {
+      try {
+        return await run(String(id || ''), String(name || ''), ids);
+      } catch (err) {
+        logLine('error', String(id || ''), name, err?.message || err);
+        return { success: false, message: err?.message || String(err) };
+      }
+    };
+    ipcMain.handle('addons:runImport', transfer(transfers.runImport));
+    ipcMain.handle('addons:runExport', transfer(transfers.runExport));
+    // The same content API for app scripts, which reach it only through here.
+    ipcMain.handle('addons:content', async (_e, id, group, method, args) => {
+      try {
+        const addonId = String(id || '');
+        if (entries.get(addonId)?.status !== 'active') throw new Error(`Addon "${addonId}" is not running`);
+        return { success: true, result: await platform().invoke(addonId, String(group || ''), String(method || ''), args) };
+      } catch (err) {
+        return { success: false, message: err?.message || String(err), ...(err?.code ? { code: err.code } : {}) };
+      }
     });
     ipcMain.handle('addons:invoke', async (_e, id, name, args) => {
       try {
@@ -1033,10 +1149,20 @@ function createAddonHost({
       const type = file && MIME[path.extname(file).toLowerCase()];
       if (!type) return deny(404);
       try {
-        const body = fs.readFileSync(file);
+        const whole = fs.readFileSync(file);
+        const range = parseRange(request.headers?.get?.('range'), whole.length);
+        if (range === false) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${whole.length}` } });
+        const body = range ? whole.subarray(range[0], range[1] + 1) : whole;
         return new Response(body, {
-          status: 200,
-          headers: { 'content-type': type, 'x-content-type-options': 'nosniff', 'cache-control': 'no-store' },
+          status: range ? 206 : 200,
+          headers: {
+            'content-type': type,
+            'x-content-type-options': 'nosniff',
+            'cache-control': 'no-store',
+            'accept-ranges': 'bytes', // so sounds can be seeked
+            'access-control-allow-origin': '*', // fonts are loaded across origins
+            ...(range ? { 'content-range': `bytes ${range[0]}-${range[1]}/${whole.length}` } : {}),
+          },
         });
       } catch {
         return deny(404);
@@ -1151,6 +1277,7 @@ function createAddonHost({
     loadAll,
     activateAll,
     deactivateAll,
+    needsStopping,
     list,
     stage,
     markRemove,
@@ -1163,6 +1290,8 @@ function createAddonHost({
     handleProtocol,
     mcpModules,
     watchDev,
+    addNotice,
+    linkHandler,
     menuItems: () => menu.filter((it) => entries.get(it.addonId)?.status === 'active').map((it) => ({ ...it })),
     _entries: entries,
   };
@@ -1189,7 +1318,7 @@ function listActiveAddonManifests(userDataDir, { appVersion = '999.0.0', env = p
     try {
       const root = path.join(dir, name);
       const manifest = normalizeManifest(readJson(path.join(root, 'addon.json'), null));
-      if (manifest.id !== name || !satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
+      if (manifest.id !== name || unmetRequirement(manifest, { appVersion, platform: process.platform })) continue;
       out.push({ manifest, root });
     } catch {
       // skip broken addons
@@ -1198,7 +1327,7 @@ function listActiveAddonManifests(userDataDir, { appVersion = '999.0.0', env = p
   for (const linked of readDevLinks(dir)) {
     try {
       const manifest = normalizeManifest(readJson(path.join(linked, 'addon.json'), null));
-      if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) continue;
+      if (unmetRequirement(manifest, { appVersion, platform: process.platform })) continue;
       const i = out.findIndex((m) => m.manifest.id === manifest.id);
       if (i >= 0) out.splice(i, 1);
       out.push({ manifest, root: linked });

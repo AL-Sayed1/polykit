@@ -22,6 +22,16 @@ const CONTEXT_FILE = {
 
 const members = (ctx) => API.contexts[ctx].members;
 const paths = (ctx) => members(ctx).map((m) => m.path);
+/** The member a chain uses: "api.notes.get.then" is api.notes.get. */
+function find(ctx, chain) {
+  const parts = chain.split('.');
+  for (let i = parts.length; i >= 2; i -= 1) {
+    const found = members(ctx).find((m) => m.path === parts.slice(0, i).join('.'));
+    if (found) return found;
+  }
+  return null;
+}
+
 const moodleNames = () => [...API.moodleClient.methods.map((m) => m.name), ...API.moodleClient.properties];
 
 function levenshtein(a, b) {
@@ -110,4 +120,4 @@ function search(query, ctx = null) {
   return out;
 }
 
-module.exports = { API, OPEN, CONTEXT_FILE, lookup, member, members, paths, search, suggest, levenshtein, moodleNames };
+module.exports = { API, OPEN, CONTEXT_FILE, lookup, member, members, paths, search, suggest, levenshtein, moodleNames, find };

@@ -123,6 +123,43 @@
     appCtx.features.notebook.openDoc({ kind: /^pg_/.test(source.pageId) ? 'page' : 'journal', id: source.pageId, blockId: source.blockId });
   });
 
+  // A question an AI tool or an addon changes while it is open: the person chooses which version to keep.
+  let openedRev = 0;
+  const sheetBody = () => $('study-card-sheet')?.querySelector('.sheet > .ix-2') || $('study-card-sheet');
+  async function askAboutNewerVersion() {
+    const cardId = state.editingCardId;
+    const deckId = state.editingCardDeckId;
+    if (!cardId || !deckId || $('study-card-sheet')?.classList.contains('hidden')) return;
+    const res = await polykit.study.getDeck?.(deckId);
+    const theirs = res?.deck?.cards?.find((c) => c.id === cardId);
+    if (state.editingCardId !== cardId || (theirs && (theirs.rev || 0) === openedRev)) return;
+    pkRoot.PolyKitConflictBar?.show(sheetBody(), {
+      message: theirs ? 'This question changed elsewhere while you were editing.' : 'This question was deleted elsewhere.',
+      loadLabel: theirs ? 'Load theirs' : 'Close',
+      keepLabel: theirs ? 'Keep mine' : null,
+      onLoad: () => {
+        if (theirs) openStudyCardModal(theirs, deckId);
+        else $('study-card-sheet')?.classList.add('hidden');
+      },
+      onKeep: () => { openedRev = theirs.rev || 0; },
+    });
+  }
+  polykit?.study?.onChanged?.(askAboutNewerVersion);
+
+  // Addons' actions on the open question (api.content.addAction, on: 'card').
+  const actionsButton = document.createElement('button');
+  actionsButton.type = 'button';
+  actionsButton.id = 'btn-scard-addon-actions';
+  actionsButton.className = 'btn btn-ghost btn-sm hidden';
+  actionsButton.textContent = 'More ▾';
+  $('btn-close-scard')?.before(actionsButton);
+  const cardActions = () => (state.editingCardId
+    ? pkRoot.PolyKitAddonSurfaces?.actionItems('card', [state.editingCardId]) || []
+    : []);
+  actionsButton.addEventListener('click', () => {
+    pkRoot.PolyKitMenu.open({ anchor: actionsButton, label: 'Question actions', items: cardActions() });
+  });
+
   function openStudyCardModal(card = null, deckIdOverride = null, { type = null, submit = null } = {}) {
     submitOverride = submit;
     noteSource = card?.source?.kind === 'notebook' ? card.source : null;
@@ -134,6 +171,9 @@
     }
     state.editingCardId = card ? card.id : null;
     state.editingCardDeckId = resolvedDeckId;
+    openedRev = card?.rev || 0;
+    pkRoot.PolyKitConflictBar?.hide(sheetBody());
+    actionsButton.classList.toggle('hidden', !cardActions().length);
     const targetWrap = $('scard-target-deck-wrap');
     const targetSel = $('scard-target-deck');
     if (targetWrap && targetSel) {
@@ -189,11 +229,27 @@
     });
     window.PolyKitStudyWidgets?.populateModal?.(card, t);
     syncStudyCardModalFields(true);
+    window.PolyKitAddonQuestionTypes?.populateEditor?.(card, t, extensionHost());
     $('study-card-sheet')?.classList.remove('hidden');
     openedWith = typed();
   }
 
-  $('scard-type')?.addEventListener('change', () => syncStudyCardModalFields(false));
+  $('scard-type')?.addEventListener('change', () => {
+    syncStudyCardModalFields(false);
+    window.PolyKitAddonQuestionTypes?.populateEditor?.(null, $('scard-type').value, extensionHost());
+  });
+
+  /** Where addons' extra fields go: under the type's own. */
+  function extensionHost() {
+    let host = $('scard-addon-fields');
+    const after = $('scard-extra-builder');
+    if (!host && after) {
+      host = document.createElement('div');
+      host.id = 'scard-addon-fields';
+      after.after(host);
+    }
+    return host;
+  }
   $('btn-scard-add-mcq-opt')?.addEventListener('click', () => addScardMcqRow('', false));
   $('btn-scard-add-pair')?.addEventListener('click', () => addScardMatchRow('', ''));
   $('btn-study-add-card')?.addEventListener('click', () => openStudyCardModal(null));
@@ -281,6 +337,12 @@
       return;
     }
     if (extraRes) Object.assign(card, extraRes);
+    const added = window.PolyKitAddonQuestionTypes?.collectEditor?.();
+    if (added?.error) {
+      toast(added.error);
+      return;
+    }
+    if (added && Object.keys(added.ext).length) card.ext = { ...card.ext, ...added.ext };
 
     if (submitOverride) {
       const made = await submitOverride(card);
@@ -299,6 +361,7 @@
           action: 'update_card',
           cardId: state.editingCardId,
           card,
+          expectedRevision: openedRev,
         })
       : await polykit.study.editDeck(targetDeckId, {
           action: 'add_cards',
@@ -312,6 +375,8 @@
       state.editingCardDeckId = null;
       await refreshHubStatsOnly();
       await refreshActiveStudyScope();
+    } else if (res?.code === 'REVISION_CONFLICT') {
+      await askAboutNewerVersion();
     } else {
       toast(res?.message || 'Failed to save question');
     }

@@ -41,7 +41,9 @@
     const exportItems = (...ids) => [
       { label: ids.length > 1 ? 'Deck files…' : 'Deck file…', run: () => exportDecks(ids, 'json') },
       { label: ids.length > 1 ? 'PDF documents…' : 'PDF document…', run: () => exportDecks(ids, 'pdf') },
+      ...(pkRoot.PolyKitAddonSurfaces?.exportItems('deck', ids) || []),
     ];
+    const addonActions = (ids) => pkRoot.PolyKitAddonSurfaces?.actionItems('deck', ids) || [];
 
     $('btn-study-export')?.addEventListener('click', (e) => {
       const id = state.selectedDeckId;
@@ -105,6 +107,7 @@
         { label: `Study ${ids.length} selected`, run: press('btn-study-multi-go') },
         ...(ids.length > 1 ? [{ label: 'Merge…', run: press('btn-study-multi-merge') }] : []),
         { label: 'Export', items: exportItems(...ids) },
+        ...addonActions(ids),
         { label: 'Clear selection', run: press('btn-study-multi-clear') },
         { divider: true },
         { label: 'Move to Trash', danger: true, run: press('btn-study-multi-delete') },
@@ -142,6 +145,7 @@
           },
         },
         { label: 'Export', items: exportItems(id) },
+        ...addonActions([id]),
         { divider: true },
         { label: 'Move to Trash', danger: true, run: () => appCtx.api.openStudyDeleteConfirmModal([id]) },
       ];

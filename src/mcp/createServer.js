@@ -10,6 +10,7 @@ const { z } = require('zod');
 const { registerTool, describeActions } = require('./lib/actionTool');
 const annotations = require('./annotations');
 const { APP_VERSION: PACKAGE_VERSION } = require('../services/appVersion');
+const { contentForAddon, withScopedTools, asMcp, assertMayCall } = require('./addonContent');
 const { listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile } = require('../main/addonHost');
 
 const registeredToolNames = new WeakMap();
@@ -17,8 +18,8 @@ const registeredToolNames = new WeakMap();
 /** Installed addons may bring their own tools (manifest `mcp`); a broken addon never stops the server. */
 /**
  * PolyKit's own tools for addon tools to use: list() names them, call(name, args) runs one with the same checks and
- * the same result an AI client gets, so an addon tool can do anything PolyKit's tools do. The result is the tool's
- * JSON payload; a failed call throws an Error whose message is the tool's error. Other addons' tools are not here.
+ * the same result an AI client gets, limited by the calling tool's own annotations. The result is the tool's JSON
+ * payload; a failed call throws an Error whose message is the tool's error. Other addons' tools are not here.
  */
 function coreToolsFor(coreTools, deps) {
   return Object.freeze({
@@ -26,6 +27,7 @@ function coreToolsFor(coreTools, deps) {
     async call(name, args = {}) {
       const tool = coreTools.get(String(name || ''));
       if (!tool) throw new Error(`PolyKit has no tool "${name}". Its tools: ${[...coreTools.keys()].sort().join(', ')}`);
+      assertMayCall(tool.name, tool.config?.annotations);
       const schema = tool.config?.inputSchema;
       const input = schema && typeof schema.parse === 'function' ? schema.parse(args ?? {}) : schema && typeof schema === 'object' ? z.object(schema).parse(args ?? {}) : args ?? {};
       const res = await announced(tool.name, tool.handler, deps)(input, {});
@@ -79,7 +81,10 @@ function registerAddonTools(server, ctx, deps, coreTools = new Map()) {
         // A fresh copy on every read: a module can neither change the snapshot nor see PolyKit's own tool context.
         const sharedData = { read: () => structuredClone(ctx.readSharedSnapshot() || null) };
         const polykit = coreToolsFor(coreTools, deps);
-        addonModule.register({ server, z, addon: { id: mod.id, name: mod.name }, data, html, tasks, study, sharedData, polykit, registerTool, describeActions, annotations });
+        // Notes, decks, cards, tasks and the rest: what a tool may do follows its annotations.
+        const content = contentForAddon(mod.id, ctx, deps, dataDir);
+        const opts = { server, z, addon: { id: mod.id, name: mod.name }, data, html, study, sharedData, polykit, registerTool, describeActions, annotations, ...content, tasks: { ...content.tasks, ...tasks } };
+        withScopedTools(server, mod.id, () => addonModule.register(opts));
       }
     } catch (err) {
       console.error(`[PolyKit MCP] Addon ${mod.id} could not add its tools: ${err?.message || err}`);
@@ -119,7 +124,7 @@ function registerPolykitTools(server, deps = {}) {
 /** Leaves a note for the desktop app after a tool that changed something. Never affects the tool's result. */
 function announced(name, handler, deps) {
   return async (args, extra) => {
-    const result = await handler(args, extra);
+    const result = await asMcp(() => handler(args, extra));
     const note = describeToolResult(name, args, result);
     try {
       const deckFile = deps.studyDeckStore?.filePath;

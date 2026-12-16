@@ -353,7 +353,16 @@ async function fetchOutlookFeedEvents(
   return events;
 }
 
+/** What the last fetch of a feed found, without going to the network. Empty when it has not been fetched. */
+function cachedFeedEvents(icsUrl) {
+  const prefix = `${String(icsUrl || '').trim().replace(/^webcal:\/\//i, 'https://')}|`;
+  const hits = [...FEED_CACHE.entries()].filter(([key]) => key.startsWith(prefix)).map(([, hit]) => hit);
+  const latest = hits.sort((a, b) => b.ts - a.ts)[0];
+  return latest ? structuredClone(latest.events) : [];
+}
+
 module.exports = {
+  cachedFeedEvents,
   buildIcsCalendar,
   buildOutlookWebComposeUrl,
   buildGoogleCalendarWebComposeUrl,

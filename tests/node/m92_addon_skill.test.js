@@ -61,7 +61,7 @@ test('builtins.json lists PolyKit\'s MCP tools, and the generator runs without n
   assert.deepEqual(builtins.mcpTools, [...ALL_TOOL_NAMES].sort());
   // Copy only what the generator reads into a folder with no node_modules, and run its check there.
   const dir = tmp('nomods');
-  for (const part of ['scripts', 'src', 'ai-skill', 'package.json']) fs.cpSync(path.join(ROOT, part), path.join(dir, part), { recursive: true });
+  for (const part of ['scripts', 'src', 'ai-skill', 'docs', 'package.json']) fs.cpSync(path.join(ROOT, part), path.join(dir, part), { recursive: true });
   const r = spawnSync(process.execPath, ['scripts/build-addon-skill.js', '--check'], { cwd: dir, encoding: 'utf8', env: { ...process.env, NODE_PATH: '' } });
   assert.equal(r.status, 0, r.stderr || r.stdout);
 });
@@ -106,6 +106,8 @@ test('app API catalog matches the real renderer API (src/renderer/core/addons.js
   const ls = new Map();
   win.localStorage = { getItem: (k) => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)), removeItem: (k) => ls.delete(k), key: (i) => [...ls.keys()][i] ?? null, get length() { return ls.size; } };
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/shared/addonStorage.js'), 'utf8'), win, { filename: 'addonStorage.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addonContent.js'), 'utf8'), win, { filename: 'addonContent.js' });
+  for (const file of ['addonEditor.js', 'addonSurfaces.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core', file), 'utf8'), win, { filename: file });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
   win.PolyKitAddons.register('probe', (api) => { captured = api; });
   await win.PolyKitAddons.load({ api: { toast() {} }, state: {}, features: {} });
@@ -235,7 +237,7 @@ test('Build Addons with AI: install copies the skill into found AI tools, prompt
   const p = skill.prompt();
   assert.equal(p.success, true);
   assert.ok(p.text.includes(path.join(userData, 'ai-skill', 'polykit-addon')));
-  assert.equal(fs.readFileSync(path.join(userData, 'ai-skill', 'polykit-addon', '.polykit-version'), 'utf8'), '3.0.0');
+  assert.match(fs.readFileSync(path.join(userData, 'ai-skill', 'polykit-addon', '.polykit-version'), 'utf8'), /^3\.0\.0 [0-9a-f]{16}$/);
   const none = createAddonSkill({ appPath: ROOT, userDataDir: tmp('ud2'), appVersion: '3.0.0', homeDir: tmp('empty') }).install();
   assert.match(none.message, /Copy Prompt/);
 });

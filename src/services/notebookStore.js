@@ -18,8 +18,11 @@ const frontmatter = require('../shared/frontmatter');
 const noteRefs = require('../shared/noteRefs');
 const noteMaterials = require('../shared/noteMaterials');
 const { keyBetween } = require('../shared/fractionalIndex');
-const { ContentAddressedMedia, IMAGE_EXTS, DOCUMENT_EXTS } = require('./contentAddressedMedia');
+const { ContentAddressedMedia, IMAGE_EXTS, DOCUMENT_EXTS, AUDIO_EXTS } = require('./contentAddressedMedia');
 const files = require('./notes/files');
+const { createChangeJournal } = require('./content/journal');
+const { diffNodes } = require('./content/diff');
+const { setExt, cleanExt } = require('./content/ext');
 
 const INDEX_VERSION = 1;
 const MAX_NODES = 5000;
@@ -57,6 +60,16 @@ function validLinks(links) {
   });
 }
 
+// Frontmatter keeps `ext` as one line of JSON.
+function parseExt(value) {
+  if (typeof value !== 'string') return cleanExt(value);
+  try {
+    return cleanExt(JSON.parse(value));
+  } catch {
+    return undefined;
+  }
+}
+
 class NotebookStore {
   constructor({ dataDir, now = Date.now } = {}) {
     if (!dataDir) throw new Error('NotebookStore: dataDir required');
@@ -66,11 +79,12 @@ class NotebookStore {
     this.trashDir = path.join(this.root, '.trash');
     this.media = new ContentAddressedMedia({
       dir: path.join(this.root, 'assets'),
-      exts: [...IMAGE_EXTS, ...DOCUMENT_EXTS],
+      exts: [...IMAGE_EXTS, ...DOCUMENT_EXTS, ...AUDIO_EXTS],
       fileExts: noteMaterials.BUNDLE_EXTS,
     });
     this.now = now;
     this._docs = new Map();
+    this.changes = createChangeJournal({ dataDir, now });
   }
 
   /* ---------------------------------------------------------------- index */
@@ -100,7 +114,10 @@ class NotebookStore {
       }
       const before = JSON.stringify(index);
       const result = fn(index);
-      if (JSON.stringify(index) !== before) revisioned.write(this.indexFile, index, { pretty: true });
+      if (JSON.stringify(index) !== before) {
+        revisioned.write(this.indexFile, index, { pretty: true });
+        this.changes.append(diffNodes(JSON.parse(before).nodes, index.nodes));
+      }
       return result;
     });
   }
@@ -413,14 +430,22 @@ class NotebookStore {
     }, options);
   }
 
-  updateNode({ id, courseCode, deckId, links, tags } = {}, options) {
+  updateNode({ id, courseCode, deckId, links, tags, ext } = {}, options) {
     return this._transaction((index) => {
       const node = this._node(index, id);
       if (courseCode !== undefined) node.courseCode = optionalText(courseCode, 40, 'courseCode') || undefined;
       if (deckId !== undefined) node.deckId = optionalText(deckId, 80, 'deckId') || undefined;
       if (links !== undefined) node.links = validLinks(links);
       node.updatedAt = this._timestamp();
+      if (tags !== undefined && node.kind !== 'page') throw new Error('Only a page can keep tags');
       const patch = tags === undefined ? {} : { tags: stringList(tags, 'tags') };
+      if (ext !== undefined) {
+        if (node.kind !== 'page') throw new Error('Only a page can keep ext');
+        const doc = this._doc(this._pathOf(index, node));
+        let next = parseExt(doc?.data.ext);
+        for (const [addonId, value] of Object.entries(ext || {})) next = setExt(next, addonId, value);
+        patch.ext = next || null;
+      }
       for (const item of this._subtree(index, id)) {
         if (item.kind === 'page' && !item.deletedAt) this._refreshPage(index, item, item.id === id ? patch : {});
       }
@@ -558,6 +583,7 @@ class NotebookStore {
       markdown: doc ? doc.body : '',
       revision: doc ? bodyRevision(doc.body) : null,
       tags: [].concat(doc?.data.tags || []),
+      ext: parseExt(doc?.data.ext) || {},
       updatedAt: doc ? new Date(doc.mtimeMs).toISOString() : node.updatedAt,
     };
   }
@@ -587,7 +613,10 @@ class NotebookStore {
     }
     const stamp = this._timestamp();
     this._writeFile(file, { ...meta, created: doc?.data.created || stamp, updated: stamp }, body, doc?.entries);
-    return { revision: bodyRevision(body), saved: true };
+    const revision = bodyRevision(body);
+    const entity = meta.journal ? 'journal' : 'page';
+    this.changes.append([{ entity, kind: doc ? 'updated' : 'created', id: meta.journal || meta.id, revision }]);
+    return { revision, saved: true };
   }
 
   /* ---------------------------------------------------------------- search and attachments */

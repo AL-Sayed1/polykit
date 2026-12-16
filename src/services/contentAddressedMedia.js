@@ -11,6 +11,9 @@ const { renameWithRetry } = require('./storage/atomicJson');
 const MEDIA_ID_RE = /^[a-f0-9]{16,40}\.(?:png|jpe?g|gif|webp|svg)$/i;
 const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 const DOCUMENT_EXTS = ['pdf', 'pptx', 'docx'];
+// Recordings and clips a note can hold (lecture recorders).
+const AUDIO_EXTS = ['mp3', 'm4a', 'ogg', 'wav', 'webm'];
+const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
 const MAX_MEDIA_BYTES = 10 * 1024 * 1024;
 const MAX_DOCUMENT_BYTES = 50 * 1024 * 1024;
 const MIME_BY_EXT = {
@@ -23,6 +26,11 @@ const MIME_BY_EXT = {
   pdf: 'application/pdf',
   pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  webm: 'audio/webm',
 };
 const EXT_BY_MIME = {
   ...Object.fromEntries(Object.entries(MIME_BY_EXT).map(([ext, mime]) => [mime, ext])),
@@ -84,6 +92,11 @@ function sniffExt(buf) {
   if (buf.slice(0, 3).toString('ascii') === 'GIF') return 'gif';
   if (buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WEBP') return 'webp';
   if (buf.slice(0, 5).toString('ascii') === '%PDF-') return 'pdf';
+  if (buf.slice(0, 3).toString('latin1') === 'ID3' || (buf[0] === 0xff && [0xfb, 0xf3, 0xf2].includes(buf[1]))) return 'mp3';
+  if (buf.slice(0, 4).toString('ascii') === 'OggS') return 'ogg';
+  if (buf.slice(0, 4).toString('ascii') === 'RIFF' && buf.slice(8, 12).toString('ascii') === 'WAVE') return 'wav';
+  if (buf.slice(4, 8).toString('ascii') === 'ftyp' && /^(M4A |mp4[12]|isom)/.test(buf.slice(8, 12).toString('ascii'))) return 'm4a';
+  if (buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3) return 'webm';
   // Office files are zip archives; the entry names (stored uncompressed) say which kind.
   if (buf.slice(0, 4).toString('latin1') === 'PK\x03\x04') {
     if (buf.includes('word/document.xml')) return 'docx';
@@ -105,7 +118,8 @@ class ContentAddressedMedia {
     this.fileExts = new Set(fileExts);
     this.exts = new Set(exts);
     this.allowsDocuments = DOCUMENT_EXTS.some((ext) => this.exts.has(ext));
-    const names = exts.filter((e) => e !== 'jpg').map((e) => ({ jpeg: 'JPEG', webp: 'WebP', png: 'PNG', gif: 'GIF', svg: 'SVG', pdf: 'PDF', pptx: 'PowerPoint', docx: 'Word' })[e]);
+    this.allowsAudio = AUDIO_EXTS.some((ext) => this.exts.has(ext));
+    const names = exts.filter((e) => e !== 'jpg').map((e) => ({ jpeg: 'JPEG', webp: 'WebP', png: 'PNG', gif: 'GIF', svg: 'SVG', pdf: 'PDF', pptx: 'PowerPoint', docx: 'Word', mp3: 'MP3', m4a: 'M4A', ogg: 'Ogg', wav: 'WAV', webm: 'WebM' })[e]);
     this.unsupported = `Unsupported ${this.allowsDocuments ? 'file' : 'image'} format. Allowed: ${names.join(', ')}.`;
     this.noun = this.allowsDocuments ? 'File' : 'Image';
   }
@@ -138,6 +152,7 @@ class ContentAddressedMedia {
   }
 
   _limitFor(ext) {
+    if (AUDIO_EXTS.includes(ext)) return MAX_AUDIO_BYTES;
     return DOCUMENT_EXTS.includes(ext) ? MAX_DOCUMENT_BYTES : MAX_MEDIA_BYTES;
   }
 
@@ -148,10 +163,10 @@ class ContentAddressedMedia {
   save({ buffer = null, dataUrl = '', filePath = '', filename = '', mime = '' } = {}) {
     let buf = Buffer.isBuffer(buffer) ? buffer : null;
     let detectedMime = String(mime || '').trim().toLowerCase();
-    const maxBytes = this.allowsDocuments ? MAX_DOCUMENT_BYTES : MAX_MEDIA_BYTES;
+    const maxBytes = this.allowsAudio ? MAX_AUDIO_BYTES : this.allowsDocuments ? MAX_DOCUMENT_BYTES : MAX_MEDIA_BYTES;
 
     if (!buf && dataUrl) {
-      const type = this.allowsDocuments ? '(?:image|application)' : 'image';
+      const type = this.allowsDocuments ? '(?:image|application|audio)' : 'image';
       const m = String(dataUrl).match(new RegExp(`^data:(${type}\\/[a-z0-9.+-]+)(?:;charset=[^;,]+)?(;base64)?,([\\s\\S]+)$`, 'i'));
       if (!m) throw new Error(`Invalid ${this.noun.toLowerCase()} data URI.`);
       detectedMime = detectedMime || m[1].toLowerCase();
@@ -229,4 +244,4 @@ class ContentAddressedMedia {
   }
 }
 
-module.exports = { ContentAddressedMedia, MEDIA_ID_RE, IMAGE_EXTS, DOCUMENT_EXTS, MIME_BY_EXT };
+module.exports = { ContentAddressedMedia, MEDIA_ID_RE, IMAGE_EXTS, DOCUMENT_EXTS, AUDIO_EXTS, MIME_BY_EXT };

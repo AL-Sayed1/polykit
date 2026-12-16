@@ -619,6 +619,7 @@
     stopExamTimer();
     state.examElapsedSec = Math.max(state.examElapsedSec, Math.floor((Date.now() - state.examStartedAt) / 1000));
     state.examSubmitted = true;
+    pkRoot.PolyKitAddonSurfaces?.sessionEnd();
     const submittedAt = new Date().toISOString();
     state.examSubmittedAt = submittedAt;
     $('study-exam-runner')?.classList.add('hidden');

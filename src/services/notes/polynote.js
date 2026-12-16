@@ -13,6 +13,8 @@ const path = require('path');
 const { writeZip, readZip } = require('../storage/zip');
 const noteMaterials = require('../../shared/noteMaterials');
 const blocks = require('../../shared/notebookBlocks');
+const { cleanExt } = require('../content/ext');
+const { renameMediaIds } = require('../study/portableMedia');
 
 const FORMAT = 'polynote';
 const VERSION = 1;
@@ -87,6 +89,7 @@ async function exportBundle({ notebookStore, studyDeckStore, id, materialFile })
     if (node.kind === 'page') {
       const page = notebookStore.readPage({ id: node.id });
       out.tags = page.tags;
+      if (cleanExt(page.ext)) out.ext = page.ext;
       out.file = `pages/${out.ref}.md`;
       add(out.file, Buffer.from(page.markdown, 'utf8'), node.title);
       for (const [, assetId] of page.markdown.matchAll(INLINE_ASSET_RE)) {
@@ -155,6 +158,7 @@ function readBundle(buffer) {
     if (node.file !== `pages/${ref}.md` || !files.has(node.file)) throw invalid('a page is missing');
     out.markdown = files.get(node.file).toString('utf8');
     out.tags = (Array.isArray(node.tags) ? node.tags : []).filter((t) => typeof t === 'string' && t.length <= 200).slice(0, 50);
+    out.ext = cleanExt(node.ext);
     out.materials = (Array.isArray(node.materials) ? node.materials : []).slice(0, noteMaterials.MAX_MATERIALS).map((m) => {
       if (m?.link) return { link: noteMaterials.normalize({ ...m.link, kind: 'moodle' }) };
       if (!/^materials\//.test(String(m?.file)) || !files.has(m.file)) throw invalid('a linked file is missing');
@@ -168,8 +172,10 @@ function readBundle(buffer) {
 }
 
 /** A bundled card, whose pictures may only be ones the bundle itself carries. */
-function importedCard(raw, media) {
+function importedCard(raw, media, adopted) {
   const card = { ...raw };
+  if (card.data) card.data = renameMediaIds(card.data, adopted);
+  if (card.ext) card.ext = renameMediaIds(card.ext, adopted);
   delete card.source;
   delete card.id;
   const picture = (value) => (typeof media[value] === 'string' && /^data:image\//i.test(media[value]) ? media[value] : undefined);
@@ -200,6 +206,7 @@ function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer,
   for (const file of bundle.files.keys()) if (file.startsWith('attachments/')) store(file, file);
 
   const known = studyDeckStore.notebookCardSources();
+  const adopted = studyDeckStore.adoptMedia(bundle.media);
   const ids = new Map();
   let cards = 0;
   for (const node of bundle.nodes) {
@@ -215,7 +222,7 @@ function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer,
     ids.set(node.ref, created.id);
     if (node.kind !== 'page') continue;
 
-    if (node.tags.length) notebookStore.updateNode({ id: created.id, tags: node.tags });
+    if (node.tags.length || node.ext) notebookStore.updateNode({ id: created.id, tags: node.tags.length ? node.tags : undefined, ext: node.ext });
     const materials = node.materials.map((m) => {
       if (m.link) return m.link;
       return { kind: 'attachment', ref: `assets/${store(m.name, m.file).mediaId}`, name: m.name };
@@ -224,7 +231,7 @@ function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer,
 
     const own = bundle.cards
       .filter((c) => c?.page === node.ref && c.card && typeof c.blockId === 'string' && /^b-[0-9a-z]{6,12}$/.test(c.blockId))
-      .map((c) => ({ id: renamed.get(c.blockId) || c.blockId, card: importedCard(c.card, bundle.media) }));
+      .map((c) => ({ id: renamed.get(c.blockId) || c.blockId, card: importedCard(c.card, bundle.media, adopted) }));
     if (own.length) cards += notebookCardSync.restore(created.id, own);
     notebookCardSync.sync(created.id);
   }

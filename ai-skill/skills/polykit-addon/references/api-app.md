@@ -62,6 +62,8 @@ confirm(opts: ConfirmOptions): Promise<boolean>;
 
 Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled.
 
+Since PolyKit 3.0.3.
+
 ## api.storage
 
 ### `api.storage.get`
@@ -71,6 +73,8 @@ get<T = Json>(key: string, fallback?: T): T;
 ```
 
 A value you saved with api.storage.set, or fallback (null) when there is none.
+
+Since PolyKit 3.0.3.
 
 api.storage is your addon's own small JSON storage in PolyKit's windows. The app window and your Kip window scripts see the same values. Removing the addon wipes it at the next start, so keep a page's lists and choices here, not in localStorage under a key you made up. Synchronous. Keys are 1 to 100 characters.
 
@@ -84,6 +88,8 @@ set(key: string, value: Json): boolean;
 
 Saves a JSON value under key; null or undefined removes it. Returns true when saved.
 
+Since PolyKit 3.0.3.
+
 One value can be 512 KB of JSON and all your values 2 MB together. Bigger data belongs in a file in your main module (api.data.writeJson), which is also wiped on removal.
 
 Throws: api.storage keys are 1 to 100 characters | api.storage.set("<key>"): the value must be JSON | api.storage.set("<key>"): the value is <n> characters of JSON; one value can be 524288 | api.storage.set("<key>"): your addon's storage would pass 2097152 characters
@@ -96,6 +102,8 @@ remove(key: string): boolean;
 
 Removes key. Returns true when it was there.
 
+Since PolyKit 3.0.3.
+
 ### `api.storage.keys`
 
 ```ts
@@ -104,6 +112,8 @@ keys(): string[];
 
 Your saved keys, sorted.
 
+Since PolyKit 3.0.3.
+
 ### `api.storage.clear`
 
 ```ts
@@ -111,6 +121,8 @@ clear(): void;
 ```
 
 Removes all your keys.
+
+Since PolyKit 3.0.3.
 
 ## api
 
@@ -221,10 +233,10 @@ Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.
 ### `api.calendar.addLayer`
 
 ```ts
-addLayer(def: CalendarLayerDef): void;
+addLayer(def: CalendarLayerDef): () => void;
 ```
 
-Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw.
+Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.
 
 Throws: calendar.addLayer needs items(start, end)
 
@@ -243,10 +255,10 @@ Draws the Calendar again (after your data changed).
 ### `api.tasks.addAction`
 
 ```ts
-addAction(def: TaskActionDef): void;
+addAction(def: TaskActionDef): () => void;
 ```
 
-Adds a button to each task (before Edit). run(task) gets a copy.
+Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.
 
 Throws: tasks.addAction needs run(task)
 
@@ -280,6 +292,8 @@ open(def: StageDef): StageHandle;
 
 Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.
 
+Since PolyKit 3.1.0.
+
 Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it.
 
 Throws: This PolyKit has no stage | stage.open needs a label (what the stage is, for screen readers)
@@ -294,6 +308,8 @@ isOpen(): boolean;
 
 True while any stage is open (yours or another addon's).
 
+Since PolyKit 3.1.0.
+
 ## api.pomodoro
 
 ### `api.pomodoro.state`
@@ -304,6 +320,8 @@ state(): PomodoroState;
 
 A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break follows a finished focus session.
 
+Since PolyKit 3.1.0.
+
 ### `api.pomodoro.onChange`
 
 ```ts
@@ -311,6 +329,8 @@ onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => voi
 ```
 
 Runs fn when the timer starts, pauses, stops or changes phase (not every second). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
 
 A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.focusCompleted turns true.
 
@@ -325,6 +345,8 @@ addAction(def: PomodoroActionDef): string;
 ```
 
 Adds a button to the Pomodoro sheet and Today's Pomodoro card (a game, a stretch, a breathing exercise). Returns its key "<addon id>:<id>".
+
+Since PolyKit 3.1.0.
 
 It shows while when(state) returns true; without when, in every break. when gets the same copy as pomodoro.state(), so { phase, focusCompleted } tell whether a finished focus session started this break. Every addon's actions are listed, in the order addons load. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.
 
@@ -341,6 +363,8 @@ addButton(def: TopbarButtonDef): TopbarButtonHandle;
 ```
 
 Adds your own button to the top bar, beside Search, Pomodoro and Sync. It looks and hovers like the built-in buttons.
+
+Since PolyKit 3.1.0.
 
 after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange during a break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.
 
@@ -367,10 +391,12 @@ Example: guide/addon-app-api.md#widgets
 ### `api.widgets.addStat`
 
 ```ts
-addStat(def: StatDef): void;
+addStat(def: StatDef): () => void;
 ```
 
-Adds a figure to the Stat Cards row on Today, after PolyKit's own.
+Adds a figure to the Stat Cards row on Today, after PolyKit's own. Returns a function that removes it.
+
+Since PolyKit 3.0.1.
 
 value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. Stat Cards is not on Today by default: people add it from the shelf.
 
@@ -381,10 +407,12 @@ Example: guide/addon-places.md#today
 ### `api.widgets.addUpNextAction`
 
 ```ts
-addUpNextAction(def: UpNextActionDef): void;
+addUpNextAction(def: UpNextActionDef): () => void;
 ```
 
-Adds a button under the next class on the Up Next card.
+Adds a button under the next class on the Up Next card. Returns a function that removes it.
+
+Since PolyKit 3.0.1.
 
 Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.
 
@@ -399,6 +427,8 @@ registerScope(def: WidgetScopeDef): string;
 ```
 
 Exposes a read-only data scope ("<addon id>:<name>") to AI-built Today widgets.
+
+Since PolyKit 3.0.3.
 
 Personal by default (requires user consent before combining with external domains). Returns the full scope name.
 
@@ -441,6 +471,8 @@ registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): s
 ```
 
 Registers an animated Help showcase demo for ['showcase', id] blocks. Returns its full id "<addon id>:<name>".
+
+Since PolyKit 3.0.3.
 
 Throws: help.registerShowcase needs a factory function
 
@@ -502,6 +534,8 @@ reveal(element: HTMLElement): void;
 
 Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.
 
+Since PolyKit 3.1.0.
+
 ### `api.settings.onShow`
 
 ```ts
@@ -509,6 +543,8 @@ onShow(fn: () => void | Promise<void>): void;
 ```
 
 Runs fn whenever Settings opens or refreshes.
+
+Since PolyKit 3.0.3.
 
 Throws: settings.onShow needs a function
 
@@ -581,10 +617,10 @@ Example: guide/addon-fit.md#questions
 ### `api.login.registerProvider`
 
 ```ts
-registerProvider(provider: LoginProvider): void;
+registerProvider(provider: LoginProvider): () => void;
 ```
 
-Adds a way to sign in to Moodle to the Connect Moodle window.
+Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.
 
 Throws: Login method "<id>" already exists
 
@@ -595,10 +631,10 @@ Example: guide/addon-login.md
 ### `api.spotlight.addProvider`
 
 ```ts
-addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): void;
+addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;
 ```
 
-Adds Spotlight results.
+Adds Spotlight results. Returns a function that removes it.
 
 Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.
 
@@ -629,10 +665,10 @@ Throws: links.add needs an http(s) url
 ### `api.status.add`
 
 ```ts
-add(chip: StatusChip): void;
+add(chip: StatusChip): () => void;
 ```
 
-Adds a connection chip to the sidebar account card.
+Adds a connection chip to the sidebar account card. Returns a function that removes it.
 
 ### `api.status.refresh`
 
@@ -647,10 +683,10 @@ Redraws every status chip.
 ### `api.sync.register`
 
 ```ts
-register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): void;
+register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;
 ```
 
-Runs fn with every PolyKit sync: start-up, about hourly, and Refresh.
+Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.
 
 reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.
 
@@ -659,10 +695,10 @@ Example: guide/addon-app-api.md#sync
 ### `api.sync.onHydrate`
 
 ```ts
-onHydrate(fn: () => void | Promise<void>): void;
+onHydrate(fn: () => void | Promise<void>): () => void;
 ```
 
-Runs fn once per sync before anything goes online, to show saved data at once.
+Runs fn once per sync before anything goes online, to show saved data at once. Returns a function that removes it.
 
 ### `api.sync.run`
 
@@ -690,6 +726,8 @@ addSignal(def: KipSignalDef): unknown;
 
 Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Today.
 
+Since PolyKit 3.0.3.
+
 Throws: kip.addSignal needs when() | Kip already has a signal called "<key>"
 
 ### `api.kip.expressions`
@@ -700,6 +738,8 @@ expressions(): string[];
 
 Every face Kip can make, for addSignal and sceneSvg.
 
+Since PolyKit 3.1.0.
+
 ### `api.kip.sceneOptions`
 
 ```ts
@@ -708,6 +748,8 @@ sceneOptions(): { moods: string[]; vibes: string[]; weathers: string[] };
 
 The values sceneSvg accepts.
 
+Since PolyKit 3.1.0.
+
 ### `api.kip.progress`
 
 ```ts
@@ -715,6 +757,8 @@ progress(): KipProgress;
 ```
 
 Kip's level, rank title and XP now.
+
+Since PolyKit 3.1.0.
 
 Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).
 
@@ -728,6 +772,8 @@ sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boole
 
 Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.
 
+Since PolyKit 3.1.0.
+
 mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.
 
 Throws: kip.sceneSvg: unknown <name> "<value>". Use one of: ...
@@ -740,6 +786,8 @@ appearance(): KipAppearance;
 
 How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.
 
+Since PolyKit 3.1.0.
+
 Draw Kip the same way in your own pages so he looks like himself.
 
 ### `api.kip.awardXp`
@@ -749,6 +797,8 @@ awardXp(points: number, opts?: { reason?: string }): number;
 ```
 
 Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.
+
+Since PolyKit 3.1.0.
 
 It counts toward Kip's level like PolyKit's own XP (a level-up celebrates on Today) and is removed with the addon. With a reason, a short message says so ("+20 Kip XP: Coffee Drop"). Give XP for real effort, such as a finished break, not for every click.
 
@@ -764,15 +814,19 @@ say(text: string, opts?: { seconds?: number }): void;
 
 Kip says this on his Today card now, for 2 to 15 seconds (default 7).
 
+Since PolyKit 3.1.0.
+
 Up to 220 characters; dashes are turned into commas, as in all of his lines.
 
 ### `api.kip.addUnlocks`
 
 ```ts
-addUnlocks(list: KipUnlockDef[]): void;
+addUnlocks(list: KipUnlockDef[]): () => void;
 ```
 
-Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines.
+Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines. Returns a function that removes it.
+
+Since PolyKit 3.1.0.
 
 Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.
 
@@ -783,10 +837,12 @@ Example: guide/addon-places.md#kip
 ### `api.kip.addChoice`
 
 ```ts
-addChoice(def: KipChoiceDef): void;
+addChoice(def: KipChoiceDef): () => void;
 ```
 
-Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own.
+Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own. Returns a function that removes it.
+
+Since PolyKit 3.1.0.
 
 Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().
 
@@ -803,6 +859,8 @@ addToolCard(def: { name: string; description?: string }): unknown;
 ```
 
 Lists one of your addon's MCP tools on the AI Integration & MCP page.
+
+Since PolyKit 3.0.3.
 
 Throws: mcp.addToolCard needs a snake_case tool name
 
@@ -829,10 +887,12 @@ Stored in the Schedule shape (other fields are dropped). This does not save it: 
 ### `api.schedule.decorateCourse`
 
 ```ts
-decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;
+decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): () => void;
 ```
 
-Adds small status badges to courses on Today's weekly timetable.
+Adds small status badges to courses on Today's weekly timetable. Returns a function that removes it.
+
+Since PolyKit 3.0.3.
 
 Throws: schedule.decorateCourse needs a function
 
@@ -845,3 +905,575 @@ render(): void;
 ```
 
 Redraws Today, the menu bar summary and the status chips after you changed state.
+
+## api.content
+
+### `api.content.addBlock`
+
+```ts
+addBlock(def: { lang: string; label?: string; template?: string; render: (el: HTMLElement, source: string) => void | (() => void); print?: (source: string) => PrintBlock[] | null }): () => void;
+```
+
+Draws a ```<your addon id>:<lang> code block in notes, under its text. The note stays plain Markdown.
+
+Since PolyKit 3.1.0.
+
+render may return a cleanup function. It draws again when the text changes. print returns paper blocks for Export to PDF (the same kinds as question printing); without it the code is printed as text. The block also appears in the / menu.
+
+Throws: content.addBlock needs render(el, source)
+
+Example: guide/addon-extend.md
+
+### `api.content.addAction`
+
+```ts
+addAction(def: { id: string; label: string; on: Array<'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'>; when?: (context: ActionContext) => boolean; run: (context: ActionContext) => void | Promise<void> }): () => void;
+```
+
+Adds an entry to the menus of notes, notebooks, decks, the open question, task rows, or selected note text.
+
+Since PolyKit 3.1.0.
+
+ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.
+
+Throws: content.addAction: on is one or more of page, notebook, deck, card, task, selection
+
+Example: guide/addon-extend.md
+
+## api.editor
+
+### `api.editor.addSuggestion`
+
+```ts
+addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;
+```
+
+A typing menu in notes, opened by char. Picking an item inserts its text.
+
+Since PolyKit 3.1.0.
+
+char is 1 to 3 characters and cannot be one of PolyKit's own (/, [[, @, #). At most 12 items are shown.
+
+Throws: editor.addSuggestion: char is 1 to 3 characters without spaces | editor.addSuggestion needs items(query)
+
+Example: guide/addon-extend.md
+
+### `api.editor.addExtension`
+
+```ts
+addExtension(factory: (Kit: any) => any): () => void;
+```
+
+Adds a raw TipTap extension to note editors: return Kit.Extension.create(...). Kit is PolyKit's editor bundle.
+
+Unstable: may change in any release. Since PolyKit 3.1.0.
+
+Nodes, marks and addExtensions are refused: the note is saved as Markdown, which would drop them. Kit follows the TipTap version PolyKit ships and can change in any release.
+
+Example: guide/addon-extend.md
+
+## api.views
+
+### `api.views.addViewer`
+
+```ts
+addViewer(def: { extensions: string[]; label?: string; open: (el: HTMLElement, file: { url: string; name: string; ext: string }) => void }): () => void;
+```
+
+Shows file types PolyKit has no preview for (not PDF, pictures or text) in the file preview.
+
+Since PolyKit 3.1.0.
+
+url is a polykit-asset: address of the cached file. With several viewers for one type, the addon loaded first wins.
+
+Example: guide/addon-extend.md
+
+## api.navigate
+
+### `api.navigate.open`
+
+```ts
+open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;
+```
+
+Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.
+
+Since PolyKit 3.1.0.
+
+journal: id is the date. card: id is the deck id and anchor the card id. page: anchor is a block id.
+
+Example: guide/addon-extend.md
+
+## api.study
+
+### `api.study.onSession`
+
+```ts
+onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;
+```
+
+Runs fn when a study session starts, and when it ends (another starts, the person leaves the Study Hub, or PolyKit closes).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.study.extendType`
+
+```ts
+extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: 'practice' | 'exam' | 'review' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;
+```
+
+Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.
+
+Since PolyKit 3.1.0.
+
+Throws: study.extendType: "<type>" is not one of PolyKit's question types
+
+Example: guide/addon-extend.md
+
+## api.app
+
+### `api.app.on`
+
+```ts
+on(event: 'ready' | 'quit', fn: () => void): () => void;
+```
+
+ready: every addon has started (runs at once if they already have). quit: the window is closing.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.notes
+
+### `api.notes.tree`
+
+```ts
+tree(): Promise<NoteNode[]>;
+```
+
+Every notebook and page.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.read`
+
+```ts
+read(id: string): Promise<Note>;
+```
+
+One page with its markdown and revision.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.readJournal`
+
+```ts
+readJournal(date?: string): Promise<JournalDay>;
+```
+
+A journal day (YYYY-MM-DD; today when left out).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.create`
+
+```ts
+create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;
+```
+
+Creates a page or notebook. Card lines in the markdown sync to the Study Hub.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.write`
+
+```ts
+write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;
+```
+
+Replaces a page's markdown.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Keep the ^b-... anchors of card lines, or their study history is lost.
+
+Example: guide/addon-content.md
+
+### `api.notes.writeJournal`
+
+```ts
+writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;
+```
+
+Replaces a journal day (expectedRevision null for a day with no text yet).
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+
+Example: guide/addon-content.md
+
+### `api.notes.update`
+
+```ts
+update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;
+```
+
+Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.notes.remove`
+
+```ts
+remove(id: string): Promise<{ trashed: unknown }>;
+```
+
+Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.decks
+
+### `api.decks.read`
+
+```ts
+read(deckId: string): Promise<ContentDeck | null>;
+```
+
+One deck with its cards. List decks with study.decks().
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.decks.create`
+
+```ts
+create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+```
+
+Creates a deck, with cards.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.decks.update`
+
+```ts
+update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;
+```
+
+Changes a deck's title, course, description, tags, priority or your ext.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+
+Example: guide/addon-content.md
+
+### `api.decks.remove`
+
+```ts
+remove(deckId: string): Promise<{ trashed: number }>;
+```
+
+Moves a deck to the Study Hub trash, where the person can restore it for 30 days.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.cards
+
+### `api.cards.read`
+
+```ts
+read(deckId: string, cardId: string): Promise<ContentCard>;
+```
+
+One card.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.cards.create`
+
+```ts
+create(deckId: string, card: CardInput): Promise<ContentCard>;
+```
+
+Adds a card to a deck.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.cards.update`
+
+```ts
+update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;
+```
+
+Changes a card; its study history stays. A card made from a note is changed in the note.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value.
+
+Example: guide/addon-content.md
+
+### `api.cards.remove`
+
+```ts
+remove(deckId: string, cardId: string): Promise<{ removed: number }>;
+```
+
+Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.tasks
+
+### `api.tasks.read`
+
+```ts
+read(taskId: string): Promise<ContentTask | null>;
+```
+
+One task with its revision and ext.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.tasks.create`
+
+```ts
+create(spec: TaskInput & { title: string }): Promise<ContentTask>;
+```
+
+Creates a task.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.tasks.update`
+
+```ts
+update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;
+```
+
+Changes a task.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+
+Example: guide/addon-content.md
+
+### `api.tasks.remove`
+
+```ts
+remove(taskId: string): Promise<{ removed: number }>;
+```
+
+Deletes a task for good. The change record keeps a copy for 30 days.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.reviews
+
+### `api.reviews.list`
+
+```ts
+list(filter?: { since?: string; deckId?: string; limit?: number }): Promise<ReviewEntry[]>;
+```
+
+Review history, oldest first (up to 10000; 1000 by default).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.reviews.append`
+
+```ts
+append(entries: ReviewEntry[]): Promise<{ added: number }>;
+```
+
+Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.attachments
+
+### `api.attachments.read`
+
+```ts
+read(ref: string): Promise<{ name: string; ext: string; bytes: Uint8Array } | null>;
+```
+
+A file a note links ("assets/<id>") or a deck picture ("<id>").
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.attachments.add`
+
+```ts
+add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+```
+
+Stores a file and returns the reference to put in a note or card.
+
+Since PolyKit 3.1.0.
+
+Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name.
+
+Example: guide/addon-content.md
+
+## api.calendar
+
+### `api.calendar.events`
+
+```ts
+events(range?: { start?: string; end?: string }): Promise<Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>>;
+```
+
+Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.changes
+
+### `api.changes.cursor`
+
+```ts
+cursor(): Promise<string>;
+```
+
+Where the change log is now. Save it, then ask since(cursor) later.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.changes.since`
+
+```ts
+since(cursor: string | null, options?: { entities?: string[]; limit?: number }): Promise<{ changes: ChangeRecord[]; cursor: string; more: boolean }>;
+```
+
+What changed since a cursor, from every process. Records are kept 30 days.
+
+Since PolyKit 3.1.0.
+
+Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data.
+
+Example: guide/addon-content.md
+
+## api.notes
+
+### `api.notes.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to pages, notebooks and journal days, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.decks
+
+### `api.decks.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to decks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.cards
+
+### `api.cards.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to cards, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.tasks
+
+### `api.tasks.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to tasks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.reviews
+
+### `api.reviews.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to reviews and exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md

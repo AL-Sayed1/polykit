@@ -920,6 +920,11 @@
                   "exclusiveMinimum": 0,
                   "maximum": 100,
                   "description": "Optional marks the question is worth in Exam Mode (default 1)."
+                },
+                "ext": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "description": "Data addons attached to the card. Leave it out, or send back what get returned, unchanged."
                 }
               },
               "required": [
@@ -1922,6 +1927,11 @@
                   "exclusiveMinimum": 0,
                   "maximum": 100,
                   "description": "Optional marks the question is worth in Exam Mode (default 1)."
+                },
+                "ext": {
+                  "type": "object",
+                  "additionalProperties": {},
+                  "description": "Data addons attached to the card. Leave it out, or send back what get returned, unchanged."
                 }
               },
               "required": [

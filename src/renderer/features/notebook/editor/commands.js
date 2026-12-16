@@ -85,7 +85,7 @@
     }
 
     const context = { attach };
-    const all = () => [...COMMANDS, ...extra];
+    const all = () => [...COMMANDS, ...extra, ...(pkRoot.PolyKitAddonEditor?.commands() || [])];
 
     return {
       all,

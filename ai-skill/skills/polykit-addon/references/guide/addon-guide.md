@@ -137,6 +137,7 @@ node pkaddon.js dev --stop   # back to the installed version
 - guide/addon-app-api.md: pages, Today cards, settings, Spotlight, sync and branding.
 - guide/addon-login.md: add your own way to sign in to Moodle, such as single sign-on.
 - guide/addon-mcp.md: AI tools, data shapes, and the safety rules every addon should follow.
+- guide/addon-content.md: read and change notes, decks, cards and tasks, follow changes, and check what is saved.
 - guide/addon-fit.md: shortcuts, settings, themes, help pages and question types that feel built in.
 - guide/addon-places.md: Moodle Hub tabs, Calendar layers, task buttons and Today cards.
 - guide/addon-moodle-data.md: the Moodle connection, changing how data is fetched, and a Private files tab.

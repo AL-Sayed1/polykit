@@ -1,12 +1,18 @@
 'use strict';
 
 // How PolyKit was started, and what a restart should pass on.
+const { linksFromArgv } = require('./deepLinks');
+const { typeOf } = require('./openFiles');
+
 const AT_LOGIN_FLAG = '--at-login';
 const ADDONS_OFF_FLAG = '--addons-off';
 
-/** Command line for a restart: a restart is never a login start, and safe mode lasts only when asked for again. */
+/**
+ * Command line for a restart: a restart is never a login start, safe mode lasts only when asked for again, and the
+ * links and files PolyKit was opened with were already dealt with.
+ */
 function relaunchArgs(argv = process.argv, { addonsOff = false } = {}) {
-  const args = argv.slice(1).filter((a) => a !== AT_LOGIN_FLAG && a !== ADDONS_OFF_FLAG);
+  const args = argv.slice(1).filter((a) => a !== AT_LOGIN_FLAG && a !== ADDONS_OFF_FLAG && !typeOf(a) && !linksFromArgv([a]).length);
   return addonsOff ? [...args, ADDONS_OFF_FLAG] : args;
 }
 

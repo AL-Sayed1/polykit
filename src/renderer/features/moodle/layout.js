@@ -214,6 +214,24 @@
     return [...document.querySelectorAll('#moodle-segmented button[data-mtab]')].map((b) => b.dataset.mtab);
   }
 
+  // Leaving and returning to Moodle Hub hides and shows the addon tab that is open in it.
+  let viewLeft = false;
+  function openAddonTab() {
+    const def = (pkRoot.PolyKitAddonSlots?.moodleTabs?.() || []).find((x) => x.id === state.moodleTab);
+    const panel = def && $(`mtab-${def.id}`);
+    return panel && !panel.classList.contains('hidden') ? def : null;
+  }
+  function moodleViewHidden() {
+    const def = openAddonTab();
+    viewLeft = Boolean(def);
+    if (def) runAddonTabHook(def, def.onHide);
+  }
+  function moodleViewShown() {
+    const def = viewLeft ? openAddonTab() : null;
+    viewLeft = false;
+    if (def) runAddonTabHook(def, def.onShow);
+  }
+
   function runAddonTabHook(def, fn) {
     if (typeof fn !== 'function') return;
     Promise.resolve()
@@ -283,6 +301,8 @@
     wireMoodleSplitSidebar,
     switchMoodleTab,
     moodleTabIds,
+    moodleViewHidden,
+    moodleViewShown,
   };
   });
   if (typeof module !== 'undefined' && module.exports) {

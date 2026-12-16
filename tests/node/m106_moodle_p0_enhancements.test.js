@@ -93,7 +93,7 @@ test('MoodleClient sends dynamic User-Agent and retries login after subpath redi
   await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-moodle-disc-'));
   try {
-    const store = createConfigStore({ configDir: tmpDir });
+    const store = createConfigStore({ dataDir: tmpDir });
     const client = new MoodleClient({ store, minRequestIntervalMs: 0 });
     const rootUrl = `http://127.0.0.1:${srv.address().port}`;
     const info = await client.loginWithCredentials('demo', 'secret', rootUrl);

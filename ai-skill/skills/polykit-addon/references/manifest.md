@@ -15,6 +15,7 @@ Required: id, name, version.
 | `author` | string, up to 100 characters |  |
 | `homepage` | matches `^[hH][tT][tT][pP][sS]://` | https:// only (anything else is dropped). |
 | `polykit` | matches `^(?:>=\s*)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$` | The oldest PolyKit that runs the addon, like ">=3.0.0" (see api.json `polykit`). Older PolyKit versions refuse to install it. |
+| `requires` | object | What the computer must be. PolyKit refuses the addon where it is not met, and refuses a key it does not know. |
 | `main` | matches `^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,197}\.c?js$` | Node.js module run in PolyKit's main process: exports.activate = async (api) => {…}. references/api-main.md |
 | `mcp` | matches `^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,197}\.c?js$` | Module that adds AI tools to PolyKit's MCP server: exports.register = (opts) => {…}. references/api-mcp.md |
 | `logo` | matches `^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,196}\.png$` | The addon's picture: a square 8-bit RGB or RGBA .png, 128 to 512 px and at most 256 KB (256×256 is ideal). Shown when installing, in Settings → Addons, in the official addons list and as the .pkaddon file's thumbnail. |

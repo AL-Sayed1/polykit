@@ -142,6 +142,8 @@ readJson<T = Json>(file: string, fallback?: T): T;
 
 Reads a JSON file inside api.dataDir, returning fallback when missing or unreadable.
 
+Since PolyKit 3.0.3.
+
 Relative paths only; paths escaping api.dataDir are rejected.
 
 ### `api.data.writeJson`
@@ -151,6 +153,8 @@ writeJson(file: string, value: Json): boolean;
 ```
 
 Atomically writes JSON to a file inside api.dataDir (temp + fsync + retry rename, mode 0o600).
+
+Since PolyKit 3.0.3.
 
 Creates parent folders inside api.dataDir automatically. Relative paths only.
 
@@ -162,6 +166,8 @@ deleteFile(file: string): boolean;
 
 Deletes a file inside api.dataDir if it exists.
 
+Since PolyKit 3.0.3.
+
 ## api.html
 
 ### `api.html.parse`
@@ -171,6 +177,8 @@ parse(html: string): any;
 ```
 
 Parses an HTML string with PolyKit's bundled cheerio and returns a $ selector function.
+
+Since PolyKit 3.0.3.
 
 Use this instead of bundling cheerio or probing internal paths.
 
@@ -400,6 +408,8 @@ read(): { schedule?: Schedule; [section: string]: unknown } | null;
 
 A copy of the shared data snapshot (shared_data.json).
 
+Since PolyKit 3.1.0.
+
 Changing the copy changes nothing in PolyKit: save with api.sharedData.update.
 
 ### `api.sharedData.update`
@@ -409,6 +419,8 @@ update(section: string, data: Json): boolean;
 ```
 
 Saves one namespaced section (or "schedule"). Returns true on success.
+
+Since PolyKit 3.1.0.
 
 'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), takes the place of a timetable the person typed (PolyKit keeps that one aside and brings it back when you clear yours or the addon is removed), and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.
 
@@ -423,6 +435,8 @@ clear(section: string): boolean;
 ```
 
 Removes your own namespaced section (or "schedule" only when your addon owns it, which brings back a timetable the person typed).
+
+Since PolyKit 3.1.0.
 
 Throws: sharedData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".
 
@@ -447,10 +461,10 @@ Example: guide/addon-places.md#notifications
 ### `api.menu.add`
 
 ```ts
-add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): void;
+add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): () => void;
 ```
 
-Adds an item to the menu bar menu (tray), the View menu (view) or both.
+Adds an item to the menu bar menu (tray), the View menu (view) or both. Returns a function that removes it.
 
 Needs a label and either a view id or an https:// url. after: a built-in page id (calendar, study, ...) for the View menu position. Label is cut at 60 characters.
 
@@ -467,6 +481,32 @@ readonly electron: { app: any; BrowserWindow: any; session: any; shell: any; Not
 Electron's app, BrowserWindow, session, shell, Notification and dialog.
 
 For sign-in windows (use session.fromPartition("<your id>-...") and sandbox: true), file pickers and opening links. Do not require("electron") yourself.
+
+## api.backup
+
+### `api.backup.create`
+
+```ts
+create(name?: string): Promise<{ file: string; bytes: number }>;
+```
+
+Writes a copy of the person's content (notes, decks, review history, tasks; no settings or sign-ins) into your data folder.
+
+Since PolyKit 3.1.0.
+
+The file is an ordinary .pkbackup. name is relative to api.dataDir (backup.pkbackup when left out). PolyKit also keeps its own copy before your first change of each day.
+
+### `api.backup.stage`
+
+```ts
+stage(name: string): Promise<{ staged: boolean }>;
+```
+
+Offers a backup from your data folder to the person, who sees what it holds and chooses whether to restore it.
+
+Since PolyKit 3.1.0.
+
+Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire.
 
 ## api.tasks
 
@@ -498,6 +538,8 @@ legacyConfig(key: string): any;
 
 A copy of a top-level config.json key PolyKit itself does not use, or null.
 
+Since PolyKit 3.0.3.
+
 For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only and best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so read them in activate() and treat null as "nothing to move".
 
 Throws: "<key>" is not a legacy config key
@@ -510,6 +552,554 @@ clearLegacyConfig(keys: string[]): string[];
 
 Removes the named top-level keys from config.json through PolyKit's own store. Returns the keys it removed.
 
+Since PolyKit 3.0.3.
+
 Name only the keys you moved, so another tool's keys stay. Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.
 
 Throws: "<key>" is not a legacy config key
+
+## api.content
+
+### `api.content.addImporter`
+
+```ts
+addImporter(def: { id: string; label: string; for: 'deck' | 'note'; extensions: string[]; folder?: boolean; run: (request: { files: Array<{ name: string; path: string; bytes: Uint8Array }>; target: { notebookId: string | null } }) => Promise<{ success?: boolean; message?: string } | void> | { success?: boolean; message?: string } | void }): () => void;
+```
+
+Adds an entry to the Study Hub's or Notes' Import menu. PolyKit opens the dialog; you get the chosen files and create things with api.decks or api.notes.
+
+Since PolyKit 3.1.0.
+
+The person may choose several files. With folder: true they choose a folder, and you get every file in it (and its folders) with one of your extensions; path is relative to that folder, with /. At most 2,000 files and 100 MB together. target.notebookId is the notebook the person was in, or null.
+
+Throws: content.addImporter needs extensions, like ["csv"] | content.addImporter: for is 'deck' or 'note'
+
+Example: guide/addon-extend.md
+
+## api.links
+
+### `api.links.handle`
+
+```ts
+handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;
+```
+
+Runs fn for links polykit://addon/<your id>/<path>?<query>, once the person agrees (or said to always allow your links).
+
+Since PolyKit 3.1.0.
+
+Treat path and query as untrusted text from anywhere. polykit://open/<kind>/<id> links go to a note, deck, card or task by themselves.
+
+Throws: links.handle needs a function
+
+Example: guide/addon-extend.md
+
+## api.content
+
+### `api.content.addExporter`
+
+```ts
+addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;
+```
+
+Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.notes
+
+### `api.notes.tree`
+
+```ts
+tree(): NoteNode[];
+```
+
+Every notebook and page.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.read`
+
+```ts
+read(id: string): Note;
+```
+
+One page with its markdown and revision.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.readJournal`
+
+```ts
+readJournal(date?: string): JournalDay;
+```
+
+A journal day (YYYY-MM-DD; today when left out).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.create`
+
+```ts
+create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;
+```
+
+Creates a page or notebook. Card lines in the markdown sync to the Study Hub.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.write`
+
+```ts
+write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;
+```
+
+Replaces a page's markdown.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Keep the ^b-... anchors of card lines, or their study history is lost.
+
+Example: guide/addon-content.md
+
+### `api.notes.writeJournal`
+
+```ts
+writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;
+```
+
+Replaces a journal day (expectedRevision null for a day with no text yet).
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+
+Example: guide/addon-content.md
+
+### `api.notes.update`
+
+```ts
+update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;
+```
+
+Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.notes.remove`
+
+```ts
+remove(id: string): Promise<{ trashed: unknown }>;
+```
+
+Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.decks
+
+### `api.decks.read`
+
+```ts
+read(deckId: string): ContentDeck | null;
+```
+
+One deck with its cards. List decks with study.decks().
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.decks.create`
+
+```ts
+create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+```
+
+Creates a deck, with cards.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.decks.update`
+
+```ts
+update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;
+```
+
+Changes a deck's title, course, description, tags, priority or your ext.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+
+Example: guide/addon-content.md
+
+### `api.decks.remove`
+
+```ts
+remove(deckId: string): Promise<{ trashed: number }>;
+```
+
+Moves a deck to the Study Hub trash, where the person can restore it for 30 days.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.cards
+
+### `api.cards.read`
+
+```ts
+read(deckId: string, cardId: string): ContentCard;
+```
+
+One card.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.cards.create`
+
+```ts
+create(deckId: string, card: CardInput): Promise<ContentCard>;
+```
+
+Adds a card to a deck.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.cards.update`
+
+```ts
+update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;
+```
+
+Changes a card; its study history stays. A card made from a note is changed in the note.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value.
+
+Example: guide/addon-content.md
+
+### `api.cards.remove`
+
+```ts
+remove(deckId: string, cardId: string): Promise<{ removed: number }>;
+```
+
+Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.tasks
+
+### `api.tasks.read`
+
+```ts
+read(taskId: string): ContentTask | null;
+```
+
+One task with its revision and ext.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.tasks.create`
+
+```ts
+create(spec: TaskInput & { title: string }): Promise<ContentTask>;
+```
+
+Creates a task.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.tasks.update`
+
+```ts
+update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;
+```
+
+Changes a task.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+
+Example: guide/addon-content.md
+
+### `api.tasks.remove`
+
+```ts
+remove(taskId: string): Promise<{ removed: number }>;
+```
+
+Deletes a task for good. The change record keeps a copy for 30 days.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.reviews
+
+### `api.reviews.list`
+
+```ts
+list(filter?: { since?: string; deckId?: string; limit?: number }): ReviewEntry[];
+```
+
+Review history, oldest first (up to 10000; 1000 by default).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.reviews.append`
+
+```ts
+append(entries: ReviewEntry[]): Promise<{ added: number }>;
+```
+
+Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.attachments
+
+### `api.attachments.read`
+
+```ts
+read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;
+```
+
+A file a note links ("assets/<id>") or a deck picture ("<id>").
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.attachments.add`
+
+```ts
+add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+```
+
+Stores a file and returns the reference to put in a note or card.
+
+Since PolyKit 3.1.0.
+
+Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name.
+
+Example: guide/addon-content.md
+
+## api.calendar
+
+### `api.calendar.events`
+
+```ts
+events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;
+```
+
+Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.changes
+
+### `api.changes.cursor`
+
+```ts
+cursor(): string;
+```
+
+Where the change log is now. Save it, then ask since(cursor) later.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+### `api.changes.since`
+
+```ts
+since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };
+```
+
+What changed since a cursor, from every process. Records are kept 30 days.
+
+Since PolyKit 3.1.0.
+
+Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data.
+
+Example: guide/addon-content.md
+
+## api.notes
+
+### `api.notes.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to pages, notebooks and journal days, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.decks
+
+### `api.decks.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to decks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.cards
+
+### `api.cards.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to cards, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.tasks
+
+### `api.tasks.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to tasks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.reviews
+
+### `api.reviews.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to reviews and exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-content.md
+
+## api.notes
+
+### `api.notes.beforeSave`
+
+```ts
+beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;
+```
+
+Runs fn before a note is saved (item: { id, title?, markdown }). Returns a function that removes the check.
+
+Since PolyKit 3.1.0.
+
+Text the person types in the editor is checked but never changed. fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false.
+
+Example: guide/addon-content.md
+
+## api.decks
+
+### `api.decks.beforeSave`
+
+```ts
+beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;
+```
+
+Runs fn before a deck is created or changed. Returns a function that removes the check.
+
+Since PolyKit 3.1.0.
+
+fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false.
+
+Example: guide/addon-content.md
+
+## api.cards
+
+### `api.cards.beforeSave`
+
+```ts
+beforeSave(filter: { types?: string[] }, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;
+```
+
+Runs fn before a card is saved. Returns a function that removes the check.
+
+Since PolyKit 3.1.0.
+
+types limits the check to those card types. fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false.
+
+Example: guide/addon-content.md
+
+## api.tasks
+
+### `api.tasks.beforeSave`
+
+```ts
+beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;
+```
+
+Runs fn before a task is saved. Returns a function that removes the check.
+
+Since PolyKit 3.1.0.
+
+fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false.
+
+Example: guide/addon-content.md

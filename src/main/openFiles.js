@@ -32,7 +32,7 @@ function typeOf(file) {
 function filesFromArgv(argv = [], cwd = process.cwd()) {
   const out = [];
   for (const arg of argv.slice(1)) {
-    if (typeof arg !== 'string' || !arg || arg.startsWith('-')) continue;
+    if (typeof arg !== 'string' || !arg || arg.startsWith('-') || arg.toLowerCase().startsWith('polykit:')) continue;
     if (!typeOf(arg)) continue;
     let file = arg;
     if (file.startsWith('file://')) {

@@ -18,14 +18,22 @@ function register({ ipcMain, addonHost, app }) {
     }
   };
 
+  // The bytes the install sheet described: those are what gets installed, whatever happens to the file since.
+  const reviewed = new Map();
+
   ipcMain.handle('files:pending', () => ({ success: true, files: openFiles.pending() }));
-  ipcMain.handle('files:dismiss', (_e, id) => ({ success: openFiles.dismiss(id) }));
+  ipcMain.handle('files:dismiss', (_e, id) => {
+    reviewed.delete(id);
+    return { success: openFiles.dismiss(id) };
+  });
 
   // What an opened .pkaddon is, without installing it. The file stays waiting for addons:installOpened.
   ipcMain.handle('files:describeAddon', (_e, id) => {
     try {
       const bytes = fs.readFileSync(openFiles.peek(id, 'addon'));
-      return { success: true, addon: describeAddon(parsePackage(bytes, { appVersion: appVersion() })) };
+      const addon = describeAddon(parsePackage(bytes, { appVersion: appVersion(), platform: process.platform }));
+      reviewed.set(id, bytes);
+      return { success: true, addon };
     } catch (err) {
       return { success: false, message: err?.message || String(err) };
     }
@@ -34,7 +42,9 @@ function register({ ipcMain, addonHost, app }) {
   ipcMain.handle('files:installAddon', (_e, id) => {
     try {
       const file = openFiles.take(id, 'addon');
-      return addonHost.stage(fs.readFileSync(file));
+      const bytes = reviewed.get(id) || fs.readFileSync(file);
+      reviewed.delete(id);
+      return addonHost.stage(bytes);
     } catch (err) {
       return { success: false, message: err?.message || String(err) };
     }

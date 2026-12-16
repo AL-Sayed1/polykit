@@ -27,6 +27,7 @@
       if (!SECTIONS.includes(section)) return;
       current = section;
       prefs?.set(PREF, section);
+      if (section !== 'practice') pkRoot.PolyKitAddonSurfaces?.sessionEnd();
       for (const name of SECTIONS) {
         const tab = $(`study-tab-${name}`);
         const selected = name === section;
@@ -98,9 +99,10 @@
     async function openDoc(target) {
       if (state.view !== 'study') appCtx.api.switchView('study');
       if (current !== 'notes') show('notes');
-      if (!(await parts.notebookPage.open(target))) return;
+      if (!(await parts.notebookPage.open(target))) return false;
       if (target.kind === 'page') parts.notebookTree.reveal(target.id);
       else parts.notebookTree.select('journal');
+      return true;
     }
 
     parts.notebookRibbon.wire();

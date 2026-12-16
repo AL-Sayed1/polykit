@@ -6,6 +6,9 @@ const fs = require('fs');
 const path = require('path');
 const { cleanupDeckReferences } = require('./studyTrash');
 
+const { checkCards, withBeforeSave, checkedPatch } = require('../addonContent');
+const contentContext = require('../../services/content/context');
+
 function register(ctx) {
   const { ipcMain, dialog, store, studyDeckStore, moodleClient, getMainWindow } = ctx;
 
@@ -100,22 +103,31 @@ function register(ctx) {
     }
   });
 
+  const createFailed = (err) => ({ success: false, message: err?.message || 'Failed to create study deck.' });
   ipcMain.handle('study:createDeck', (_, payload = {}) => {
+    const create = (checked) => ({ success: true, deck: studyDeckStore.createDeck(checked) });
     try {
-      const deck = studyDeckStore.createDeck(payload);
-      return { success: true, deck };
+      const hooks = ctx.addonContent?.gateway;
+      if (!hooks?.has('deck') && !hooks?.has('card')) return create(payload);
+      return (async () => {
+        const deck = await ctx.addonContent.beforeUserSave('deck', payload);
+        return create({ ...deck, cards: await checkCards(ctx, Array.isArray(deck.cards) ? deck.cards : []) });
+      })().catch(createFailed);
     } catch (err) {
-      return { success: false, message: err?.message || 'Failed to create study deck.' };
+      return createFailed(err);
     }
   });
 
-  ipcMain.handle('study:editDeck', (_, deckId, patch = {}) => {
+  const editDeck = (deckId, patch) => {
     try {
       // A note card's text lives in its note: the edit is written there and the card follows.
       if (patch?.action === 'update_card' && ctx.notebookCardSync) {
         const cardId = String(patch.cardId || patch.card?.id || '');
         const current = studyDeckStore.getDeck(deckId)?.cards.find((c) => c.id === cardId);
         if (current?.source?.kind === 'notebook') {
+          if (patch.expectedRevision !== undefined && Number(patch.expectedRevision) !== (current.rev || 0)) {
+            return { success: false, code: 'REVISION_CONFLICT', message: 'The question changed since it was opened' };
+          }
           const result = ctx.notebookCardSync.writeBack({ deckId, cardId, card: patch.card || {} });
           getMainWindow?.()?.webContents?.send('notebook:changed', { kind: /^pg_/.test(current.source.pageId) ? 'page' : 'journal', id: current.source.pageId });
           return { success: true, result };
@@ -126,6 +138,26 @@ function register(ctx) {
     } catch (err) {
       return { success: false, message: err?.message || 'Failed to update study deck.', ...(err?.code === 'REVISION_CONFLICT' ? { code: err.code } : {}) };
     }
+  };
+
+  ipcMain.handle('study:editDeck', (_, deckId, patch = {}) => {
+    // A rename or change of details is checked like a new deck.
+    if (ctx.addonContent && ['rename', 'update_meta'].includes(patch?.action)) {
+      const current = studyDeckStore.getDeck(deckId);
+      if (current) {
+        const meta = { ...current, cards: undefined, examHistory: undefined };
+        const wanted = Object.fromEntries(['title', 'courseCode', 'tags', 'priority', 'description'].filter((k) => patch[k] !== undefined).map((k) => [k, patch[k]]));
+        return withBeforeSave(ctx, 'deck', { ...meta, ...wanted }, (checked) => editDeck(deckId, { action: patch.action, ...checkedPatch(meta, wanted, checked) }));
+      }
+    }
+    if (ctx.addonContent?.gateway.has('card') && patch?.action === 'update_card' && patch.card) {
+      return ctx.addonContent.beforeUserSave('card', { ...patch.card, id: patch.cardId || patch.card.id })
+        .then((card) => editDeck(deckId, { ...patch, card }));
+    }
+    if (ctx.addonContent?.gateway.has('card') && patch?.action === 'add_cards' && Array.isArray(patch.cards)) {
+      return checkCards(ctx, patch.cards).then((cards) => editDeck(deckId, { ...patch, cards }));
+    }
+    return editDeck(deckId, patch);
   });
 
   ipcMain.handle('study:deleteDecks', (_, deckIds = []) => {
@@ -193,7 +225,7 @@ function register(ctx) {
         file = filePaths[0];
       }
       const raw = JSON.parse(fs.readFileSync(file, 'utf8'));
-      const deck = studyDeckStore.importDeck(raw);
+      const deck = contentContext.run({ origin: 'import' }, () => studyDeckStore.importDeck(raw));
       return { success: true, deck };
     } catch (err) {
       return { success: false, message: err?.message || 'Import failed.' };
@@ -417,14 +449,14 @@ function register(ctx) {
       }
       const cfg = store.loadConfig();
       const defaultDedupe = cfg.study?.quiz_import_dedupe !== false;
-      const merged = studyDeckStore.mergeQuizQuestions({
+      const merged = contentContext.run({ origin: 'import' }, () => studyDeckStore.mergeQuizQuestions({
         targetDeckId: payload.targetDeckId || null,
         createNew: Boolean(payload.createNew),
         courseCode: payload.courseCode || 'GENERAL',
         title: payload.title || `${payload.courseCode || 'Course'} Quiz Question Bank`,
         cards: collected,
         dedupe: payload.dedupe !== undefined ? Boolean(payload.dedupe) : defaultDedupe,
-      });
+      }));
       return {
         success: true,
         deck: merged.deck,

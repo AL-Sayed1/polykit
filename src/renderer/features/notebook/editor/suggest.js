@@ -187,7 +187,7 @@
       });
     }
 
-    return { extension, isOpen: () => Boolean(popup && !popup.classList.contains('hidden')) };
+    return { extension, menu, isOpen: () => Boolean(popup && !popup.classList.contains('hidden')) };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

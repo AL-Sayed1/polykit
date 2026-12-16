@@ -1,0 +1,49 @@
+'use strict';
+
+// A copy of the person's content (notes, decks, review history, tasks; no settings, sign-ins or addons), made as an
+// ordinary .pkbackup that Settings → Import opens. Taken before each addon's first change of the day, in
+// <data>/backups/auto/ (the newest 5 of each addon are kept), and by api.backup.create().
+const fs = require('fs');
+const path = require('path');
+const backups = require('../backupService');
+
+const KEEP = 5;
+
+function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () => new Date() }) {
+  const done = new Set();
+  let queue = Promise.resolve();
+
+  const write = async (file) => {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    await backups.exportBackup({ dataDir, file, appVersion, items: backups.CONTENT_ITEMS });
+  };
+
+  function prune(dir, addonId) {
+    const own = new RegExp(`^\\d{4}-\\d{2}-\\d{2}-before-${addonId}\\.pkbackup$`);
+    const files = fs.readdirSync(dir).filter((n) => own.test(n)).sort().reverse();
+    for (const name of files.slice(KEEP)) fs.rmSync(path.join(dir, name), { force: true });
+  }
+
+  /** Call before an addon changes anything. A failed snapshot is logged and never blocks the change. */
+  function beforeWrite(addonId) {
+    const day = now().toISOString().slice(0, 10);
+    const key = `${day}:${addonId}`;
+    if (done.has(key)) return queue;
+    done.add(key);
+    queue = queue.then(async () => {
+      const dir = path.join(dataDir, 'backups', 'auto');
+      const file = path.join(dir, `${day}-before-${addonId}.pkbackup`);
+      if (fs.existsSync(file)) return;
+      await write(file);
+      prune(dir, addonId);
+    }).catch((err) => {
+      done.delete(key); // try again at the next change
+      log?.warn?.('addons', `Could not snapshot before ${addonId}'s change`, err?.message || err);
+    });
+    return queue;
+  }
+
+  return { beforeWrite, write };
+}
+
+module.exports = { createContentSnapshot, KEEP };

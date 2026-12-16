@@ -48,6 +48,26 @@
       "pattern": "^(?:>=\\s*)?\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$",
       "description": "The oldest PolyKit that runs the addon, like \">=3.0.0\" (see api.json `polykit`). Older PolyKit versions refuse to install it."
     },
+    "requires": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What the computer must be. PolyKit refuses the addon where it is not met, and refuses a key it does not know.",
+      "properties": {
+        "os": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": [
+              "win32",
+              "darwin",
+              "linux"
+            ]
+          },
+          "description": "The systems it works on, like [\"win32\", \"darwin\"]. Leave out for all of them."
+        }
+      }
+    },
     "main": {
       "type": "string",
       "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",

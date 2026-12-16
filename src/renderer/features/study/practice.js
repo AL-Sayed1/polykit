@@ -246,6 +246,7 @@
           ${reps > 0 ? `<button type="button" class="btn btn-ghost btn-xs" id="btn-arena-reset-card" data-card-id="${esc(card.id)}" data-deck-id="${esc(cardDeckId || '')}">Reset</button>` : ''}
           <button type="button" class="btn btn-ghost btn-xs" id="btn-arena-edit-card" data-card-id="${esc(card.id)}" data-deck-id="${esc(cardDeckId || '')}">Edit</button>
           <button type="button" class="btn btn-ghost btn-xs" id="btn-arena-del-card" data-card-id="${esc(card.id)}" data-deck-id="${esc(cardDeckId || '')}" style="color:var(--red);">Delete</button>
+          ${pkRoot.PolyKitAddonSurfaces?.actionItems('card', [card.id]).length ? `<button type="button" class="btn btn-ghost btn-xs" id="btn-arena-more" data-card-id="${esc(card.id)}" aria-label="More question actions">⋯</button>` : ''}
         </div>
       </div>
       ${promptBlockHtml}
@@ -619,6 +620,11 @@
       } else {
         toast(rRes?.message || 'Could not reset card progress');
       }
+      return;
+    }
+    const moreBtn = e.target.closest('#btn-arena-more');
+    if (moreBtn) {
+      pkRoot.PolyKitMenu.open({ anchor: moreBtn, label: 'Question actions', items: pkRoot.PolyKitAddonSurfaces.actionItems('card', [moreBtn.dataset.cardId]) });
       return;
     }
     const editBtn = e.target.closest('#btn-arena-edit-card');

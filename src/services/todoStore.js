@@ -3,6 +3,10 @@ const path = require('path');
 const crypto = require('crypto');
 const { getUserDataDir } = require('./configStore');
 const { writeJsonAtomic, readJsonStrict } = require('./storage/atomicJson');
+const { withLock, ConflictError } = require('./storage/revisionedFile');
+const { createChangeJournal } = require('./content/journal');
+const { diffTasks } = require('./content/diff');
+const { cleanExt, setExt } = require('./content/ext');
 
 function ensurePrivateDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true, mode: 0o700 });
@@ -72,6 +76,20 @@ function createTodoStore(opts = {}) {
   };
 
   let loadCache = null;
+  let lockDepth = 0;
+
+  // Re-entrant, and held around each read-modify-write so another process (the MCP server) cannot interleave.
+  function locked(fn) {
+    if (lockDepth > 0) return fn();
+    return withLock(resolvePath(), () => {
+      lockDepth = 1;
+      try {
+        return fn();
+      } finally {
+        lockDepth = 0;
+      }
+    });
+  }
 
   function load() {
     const filePath = resolvePath();
@@ -159,9 +177,15 @@ function createTodoStore(opts = {}) {
     }
   }
 
-  function save(state) {
+  // `exact` (undo) writes the tasks as given, revision and all, and still records what changed.
+  function save(state, { exact = false } = {}) {
+    const previous = load().todos;
+    const next = exact ? structuredClone(state.todos) : state.todos;
+    let records = diffTasks(previous, next, new Date().toISOString());
+    if (exact) records = records.map((r) => ({ ...r, revision: state.todos.find((t) => t.id === r.id)?.rev || r.revision }));
     loadCache = null;
     writeJsonPrivate(resolvePath(), state);
+    createChangeJournal({ dataDir: path.dirname(resolvePath()) }).append(records);
     return state;
   }
 
@@ -206,6 +230,7 @@ function createTodoStore(opts = {}) {
     assignmentId = null,
     isExam = false,
     linkedDeckIds = [],
+    ext,
   } = {}) {
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) {
@@ -228,6 +253,7 @@ function createTodoStore(opts = {}) {
       isExam: Boolean(isExam),
       linkedDeckIds: cleanDeckIds,
       completed: false,
+      ...(cleanExt(ext) ? { ext: cleanExt(ext) } : {}),
       googleEventId: null,
       googleSyncedAt: null,
       outlookEventId: null,
@@ -240,13 +266,18 @@ function createTodoStore(opts = {}) {
     return { todo, todos: state.todos };
   }
 
-  function updateTodo(id, patch = {}) {
+  // `expectedRevision` makes the edit strict: a task changed since it was read throws REVISION_CONFLICT.
+  function updateTodo(id, patch = {}, { expectedRevision, requireRevision = false } = {}) {
     const state = load();
     const idx = state.todos.findIndex((t) => t.id === id);
     if (idx < 0) {
       throw new Error('Task not found.');
     }
     const cur = state.todos[idx];
+    if (requireRevision && expectedRevision === undefined) throw new Error('expectedRevision is required (read the task first)');
+    if (expectedRevision !== undefined && Number(expectedRevision) !== (cur.rev || 0)) {
+      throw new ConflictError('The task changed since it was read', { expectedRevision, actualRevision: cur.rev || 0 });
+    }
     const next = { ...cur };
     if (patch.title !== undefined) {
       const t = String(patch.title || '').trim();
@@ -265,6 +296,13 @@ function createTodoStore(opts = {}) {
         : [];
     }
     if (patch.completed !== undefined) next.completed = Boolean(patch.completed);
+    if (patch.ext !== undefined) {
+      // Each entry given replaces that addon's; null removes it. A value that does not fit throws.
+      let ext = cur.ext;
+      for (const [addonId, value] of Object.entries(patch.ext || {})) ext = setExt(ext, addonId, value);
+      if (ext) next.ext = ext;
+      else delete next.ext;
+    }
     if (patch.googleEventId !== undefined) next.googleEventId = patch.googleEventId || null;
     if (patch.googleSyncedAt !== undefined) next.googleSyncedAt = patch.googleSyncedAt;
     if (patch.outlookEventId !== undefined) next.outlookEventId = patch.outlookEventId || null;
@@ -311,15 +349,20 @@ function createTodoStore(opts = {}) {
     return { previous, todos: state.todos };
   }
 
-  /** Puts tasks back exactly as they were: same ids, dates and place in the list. */
+  /**
+   * Undo: a deleted task comes back with its id, dates and place; a completed one is not completed again, keeping
+   * whatever changed since. A revision only ever goes up.
+   */
   function restoreTodos(previous) {
     const state = load();
     for (const { todo, index } of [...previous].sort((a, b) => a.index - b.index)) {
       const at = state.todos.findIndex((t) => t.id === todo.id);
-      if (at >= 0) state.todos[at] = todo;
-      else state.todos.splice(Math.min(index, state.todos.length), 0, todo);
+      if (at >= 0) {
+        const current = state.todos[at];
+        state.todos[at] = { ...current, completed: todo.completed, updatedAt: todo.updatedAt, rev: (current.rev || 0) + 1 };
+      } else state.todos.splice(Math.min(index, state.todos.length), 0, todo);
     }
-    save(state);
+    save(state, { exact: true });
     return { todos: state.todos };
   }
 
@@ -471,12 +514,8 @@ function createTodoStore(opts = {}) {
     return { icsSubscriptions: state.icsSubscriptions };
   }
 
-  return {
-    getPath: resolvePath,
-    getState,
-    getPinnedIds,
+  const writes = {
     togglePin,
-    listTodos,
     createTodo,
     updateTodo,
     deleteTodo,
@@ -492,6 +531,13 @@ function createTodoStore(opts = {}) {
     addIcsSubscription,
     updateIcsSubscription,
     removeIcsSubscription,
+  };
+  return {
+    getPath: resolvePath,
+    getState,
+    getPinnedIds,
+    listTodos,
+    ...Object.fromEntries(Object.entries(writes).map(([name, fn]) => [name, (...args) => locked(() => fn(...args))])),
   };
 }
 

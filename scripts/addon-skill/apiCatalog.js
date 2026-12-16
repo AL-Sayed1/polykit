@@ -1,5 +1,7 @@
 'use strict';
 
+const EARLIER_SINCE = require('./apiSince');
+
 // The exact addon API, one entry per member, for the polykit-addon AI skill (ai-skill/skills/polykit-addon).
 // scripts/build-addon-skill.js turns this into references/api.json, references/api-*.md and
 // references/polykit-addon.d.ts. tests/node/m92_addon_skill.test.js checks that every member here exists in the real
@@ -14,6 +16,9 @@
 //   throws   when it throws, in the words of the error
 //   guide    the guide page and section that shows it in use
 
+const { contentEntries, CONTENT_TYPES } = require('./apiCatalogContent');
+
+//   stability 'stable' (kept across releases) or 'unstable' (may change in any release); since: the PolyKit that added it
 const TYPES = String.raw`
 /** Any value that survives JSON.stringify / structured cloning (no functions, DOM nodes or class instances). */
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
@@ -111,7 +116,6 @@ interface WidgetContext {
   signal?: AbortSignal;
   /** Timers that stop when the card is removed: w.timers.setInterval(fn, ms), w.timers.setTimeout(fn, ms). */
   timers: { setInterval(fn: () => void, ms: number): unknown; setTimeout(fn: () => void, ms: number): unknown; clearAll?(): void };
-  [key: string]: unknown;
 }
 
 interface WidgetSpec {
@@ -133,8 +137,8 @@ interface WidgetSpec {
   multiple?: boolean;
   fill?: boolean;
   mount?: (root: HTMLElement, w: WidgetContext) => void;
-  /** Runs on every Today redraw. Make it idempotent. */
-  update?: (data: unknown, w: WidgetContext) => void;
+  /** Runs on every Today redraw. Make it idempotent. data is a copy: your changes to it change nothing. */
+  update?: (data: { sched: any; dashboard: any; stats: any }, w: WidgetContext) => void;
   unmount?: (w: WidgetContext) => void;
   onShow?: (w: WidgetContext) => void;
   onHide?: (w: WidgetContext) => void;
@@ -612,7 +616,13 @@ interface MoodleParserContext {
 }
 
 interface StudyCard { type: string; prompt: string; answerText?: string; data?: Json; [key: string]: unknown }
-`;
+
+/** What an addon action is told it was chosen for. */
+interface ActionContext { kind: 'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'; ids: string[]; text?: string }
+
+/** One block on paper: { kind: 'text' | 'note', text } | { kind: 'lines', count } | { kind: 'options', items } | { kind: 'rows', rows } | { kind: 'bank', title, items } | { kind: 'code', title, text } | { kind: 'drawing', svg } | { kind: 'picture', src, zones }. */
+interface PrintBlock { kind: string; [key: string]: unknown }
+${CONTENT_TYPES}`;
 
 const ENTRY = {
   main: {
@@ -662,7 +672,7 @@ const ENTRY = {
   },
 };
 
-const M = (path, ts, summary, more = {}) => ({ path, ts, summary, ...more });
+const M = (path, ts, summary, more = {}) => ({ path, ts, summary, stability: 'stable', since: '3.1.0', ...more });
 
 const MAIN = [
   M('api.id', 'readonly id: string;', 'Your addon id (manifest.id).'),
@@ -732,11 +742,13 @@ const MAIN = [
     throws: '"<category>" is not in this addon\'s manifest notifications',
     guide: 'guide/addon-places.md#notifications',
   }),
-  M('api.menu.add', "add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): void;", 'Adds an item to the menu bar menu (tray), the View menu (view) or both.', {
+  M('api.menu.add', "add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): () => void;", 'Adds an item to the menu bar menu (tray), the View menu (view) or both. Returns a function that removes it.', {
     details: 'Needs a label and either a view id or an https:// url. after: a built-in page id (calendar, study, ...) for the View menu position. Label is cut at 60 characters.',
     throws: 'menu.add needs a label and a view id or an https:// link',
   }),
   M('api.electron', 'readonly electron: { app: any; BrowserWindow: any; session: any; shell: any; Notification: any; dialog: any; [key: string]: any };', "Electron's app, BrowserWindow, session, shell, Notification and dialog.", { details: 'For sign-in windows (use session.fromPartition("<your id>-...") and sandbox: true), file pickers and opening links. Do not require("electron") yourself.' }),
+  M('api.backup.create', "create(name?: string): Promise<{ file: string; bytes: number }>;", "Writes a copy of the person's content (notes, decks, review history, tasks; no settings or sign-ins) into your data folder.", { details: 'The file is an ordinary .pkbackup. name is relative to api.dataDir (backup.pkbackup when left out). PolyKit also keeps its own copy before your first change of each day.' }),
+  M('api.backup.stage', 'stage(name: string): Promise<{ staged: boolean }>;', 'Offers a backup from your data folder to the person, who sees what it holds and chooses whether to restore it.', { details: 'Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire.' }),
   M('api.tasks.list', 'list(): Task[];', "Copies of the person's tasks, read from PolyKit's tasks file. Read-only: change tasks from app scripts.", { details: 'dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty. A task added in the app shows up here once PolyKit has saved it (right away).' }),
   M('api.store.getUserDataDir', 'getUserDataDir(): string;', "PolyKit's data folder."),
   M('api.store.legacyConfig', 'legacyConfig(key: string): any;', 'A copy of a top-level config.json key PolyKit itself does not use, or null.', {
@@ -784,9 +796,9 @@ const APP = [
   M('api.shortcuts.onChange', 'onChange(fn: () => void): () => void;', 'Runs fn when any shortcut keys change.'),
   M('api.moodleHub.addTab', 'addTab(def: MoodleTabDef): HTMLElement;', 'Adds a tab to Moodle Hub, shown while signed in to Moodle. Returns the panel element.', { guide: 'guide/addon-places.md#moodle-tabs' }),
   M('api.moodleHub.show', 'show(tab: string): void;', 'Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.'),
-  M('api.calendar.addLayer', 'addLayer(def: CalendarLayerDef): void;', 'Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw.', { throws: 'calendar.addLayer needs items(start, end)', guide: 'guide/addon-places.md#calendar' }),
+  M('api.calendar.addLayer', 'addLayer(def: CalendarLayerDef): () => void;', 'Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.', { throws: 'calendar.addLayer needs items(start, end)', guide: 'guide/addon-places.md#calendar' }),
   M('api.calendar.refresh', 'refresh(): void;', 'Draws the Calendar again (after your data changed).'),
-  M('api.tasks.addAction', 'addAction(def: TaskActionDef): void;', 'Adds a button to each task (before Edit). run(task) gets a copy.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
+  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
   M('api.tasks.list', 'list(): Task[];', 'Copies of all tasks.'),
   M('api.overlays.add', 'add(html: string): HTMLElement;', 'Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.'),
   M('api.stage.open', 'open(def: StageDef): StageHandle;', 'Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.', {
@@ -816,12 +828,12 @@ const APP = [
     throws: 'registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size',
     guide: 'guide/addon-app-api.md#widgets',
   }),
-  M('api.widgets.addStat', 'addStat(def: StatDef): void;', "Adds a figure to the Stat Cards row on Today, after PolyKit's own.", {
+  M('api.widgets.addStat', 'addStat(def: StatDef): () => void;', "Adds a figure to the Stat Cards row on Today, after PolyKit's own. Returns a function that removes it.", {
     details: 'value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. Stat Cards is not on Today by default: people add it from the shelf.',
     throws: 'widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called "<key>"',
     guide: 'guide/addon-places.md#today',
   }),
-  M('api.widgets.addUpNextAction', 'addUpNextAction(def: UpNextActionDef): void;', 'Adds a button under the next class on the Up Next card.', {
+  M('api.widgets.addUpNextAction', 'addUpNextAction(def: UpNextActionDef): () => void;', 'Adds a button under the next class on the Up Next card. Returns a function that removes it.', {
     details: 'Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.',
     throws: 'widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called "<key>"',
     guide: 'guide/addon-places.md#today',
@@ -857,14 +869,14 @@ const APP = [
     throws: 'registerQuestionType needs render(q, deps) | Question type "<id>" already exists | The Study Hub is not available',
     guide: 'guide/addon-fit.md#questions',
   }),
-  M('api.login.registerProvider', 'registerProvider(provider: LoginProvider): void;', 'Adds a way to sign in to Moodle to the Connect Moodle window.', { throws: 'Login method "<id>" already exists', guide: 'guide/addon-login.md' }),
-  M('api.spotlight.addProvider', 'addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): void;', 'Adds Spotlight results.', { details: 'Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.' }),
+  M('api.login.registerProvider', 'registerProvider(provider: LoginProvider): () => void;', 'Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.', { throws: 'Login method "<id>" already exists', guide: 'guide/addon-login.md' }),
+  M('api.spotlight.addProvider', 'addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;', 'Adds Spotlight results. Returns a function that removes it.', { details: 'Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.' }),
   M('api.brand.set', 'set(opts: BrandOptions): void;', 'Changes the sidebar title and subtitle, the Today footer, and the window title.'),
   M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url' }),
-  M('api.status.add', 'add(chip: StatusChip): void;', 'Adds a connection chip to the sidebar account card.'),
+  M('api.status.add', 'add(chip: StatusChip): () => void;', 'Adds a connection chip to the sidebar account card. Returns a function that removes it.'),
   M('api.status.refresh', 'refresh(): void;', 'Redraws every status chip.'),
-  M('api.sync.register', "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): void;", 'Runs fn with every PolyKit sync: start-up, about hourly, and Refresh.', { details: "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
-  M('api.sync.onHydrate', 'onHydrate(fn: () => void | Promise<void>): void;', 'Runs fn once per sync before anything goes online, to show saved data at once.'),
+  M('api.sync.register', "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;", 'Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.', { details: "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
+  M('api.sync.onHydrate', 'onHydrate(fn: () => void | Promise<void>): () => void;', 'Runs fn once per sync before anything goes online, to show saved data at once. Returns a function that removes it.'),
   M('api.sync.run', 'run(force?: boolean): Promise<unknown>;', 'Starts a full sync (default force = true).'),
   M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Appends speech lines to one of Kip's message banks in the main window (e.g. 'mug', 'weekend', 'chill', 'notes')."),
   M('api.kip.addSignal', 'addSignal(def: KipSignalDef): unknown;', "Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Today.", {
@@ -884,12 +896,12 @@ const APP = [
     guide: 'guide/addon-places.md#kip',
   }),
   M('api.kip.say', 'say(text: string, opts?: { seconds?: number }): void;', 'Kip says this on his Today card now, for 2 to 15 seconds (default 7).', { details: 'Up to 220 characters; dashes are turned into commas, as in all of his lines.' }),
-  M('api.kip.addUnlocks', 'addUnlocks(list: KipUnlockDef[]): void;', "Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines.", {
+  M('api.kip.addUnlocks', 'addUnlocks(list: KipUnlockDef[]): () => void;', "Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines. Returns a function that removes it.", {
     details: 'Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.',
     throws: 'kip.addUnlocks needs a list of rewards | A Kip reward needs a level from 2 to 50 | A Kip reward needs a name | Kip already has a reward called "<key>"',
     guide: 'guide/addon-places.md#kip',
   }),
-  M('api.kip.addChoice', 'addChoice(def: KipChoiceDef): void;', "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own.", {
+  M('api.kip.addChoice', 'addChoice(def: KipChoiceDef): () => void;', "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own. Returns a function that removes it.", {
     details: "Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().",
     throws: 'kip.addChoice needs value() and choose(id) | kip.addChoice: tab must be \'wardrobe\' or \'studio\' | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip\'s Customize already has a choice called "<key>"',
     guide: 'guide/addon-places.md#kip',
@@ -899,7 +911,7 @@ const APP = [
   }),
   M('api.schedule.get', 'get(): Schedule | null;', 'The timetable the window shows.'),
   M('api.schedule.set', 'set(data: Schedule | null): boolean;', "Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.", { details: 'Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.sharedData.update("schedule", data).' }),
-  M('api.schedule.decorateCourse', 'decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;', 'Adds small status badges to courses on Today\'s weekly timetable.', {
+  M('api.schedule.decorateCourse', 'decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): () => void;', 'Adds small status badges to courses on Today\'s weekly timetable. Returns a function that removes it.', {
     throws: 'schedule.decorateCourse needs a function',
   }),
   M('api.render', 'render(): void;', 'Redraws Today, the menu bar summary and the status chips after you changed state.'),
@@ -940,5 +952,31 @@ const MCP = [
   M('opts.describeActions', 'describeActions(actions: { [action: string]: unknown }): string;', 'One line per action, for tool descriptions.'),
   M('opts.annotations', 'annotations: { READ_ONLY_ANNOTATIONS: any; WRITE_ANNOTATIONS: any; DESTRUCTIVE_WRITE_ANNOTATIONS: any };', 'The MCP annotation presets PolyKit uses. Prefer READ_ONLY_ANNOTATIONS.'),
 ];
+
+const NEW = (path, ts, summary, more = {}) => M(path, ts, summary, { guide: 'guide/addon-extend.md', ...more });
+
+MAIN.push(
+  NEW('api.content.addImporter', "addImporter(def: { id: string; label: string; for: 'deck' | 'note'; extensions: string[]; folder?: boolean; run: (request: { files: Array<{ name: string; path: string; bytes: Uint8Array }>; target: { notebookId: string | null } }) => Promise<{ success?: boolean; message?: string } | void> | { success?: boolean; message?: string } | void }): () => void;", "Adds an entry to the Study Hub's or Notes' Import menu. PolyKit opens the dialog; you get the chosen files and create things with api.decks or api.notes.", { details: "The person may choose several files. With folder: true they choose a folder, and you get every file in it (and its folders) with one of your extensions; path is relative to that folder, with /. At most 2,000 files and 100 MB together. target.notebookId is the notebook the person was in, or null.", throws: 'content.addImporter needs extensions, like ["csv"] | content.addImporter: for is \'deck\' or \'note\'' }),
+  NEW('api.links.handle', 'handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;', 'Runs fn for links polykit://addon/<your id>/<path>?<query>, once the person agrees (or said to always allow your links).', { details: 'Treat path and query as untrusted text from anywhere. polykit://open/<kind>/<id> links go to a note, deck, card or task by themselves.', throws: 'links.handle needs a function' }),
+  NEW('api.content.addExporter', "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;", "Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it."),
+);
+
+APP.push(
+  NEW('api.content.addBlock', 'addBlock(def: { lang: string; label?: string; template?: string; render: (el: HTMLElement, source: string) => void | (() => void); print?: (source: string) => PrintBlock[] | null }): () => void;', 'Draws a \u0060\u0060\u0060<your addon id>:<lang> code block in notes, under its text. The note stays plain Markdown.', { details: 'render may return a cleanup function. It draws again when the text changes. print returns paper blocks for Export to PDF (the same kinds as question printing); without it the code is printed as text. The block also appears in the / menu.', throws: 'content.addBlock needs render(el, source)' }),
+  NEW('api.content.addAction', "addAction(def: { id: string; label: string; on: Array<'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'>; when?: (context: ActionContext) => boolean; run: (context: ActionContext) => void | Promise<void> }): () => void;", 'Adds an entry to the menus of notes, notebooks, decks, the open question, task rows, or selected note text.', { details: 'ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.', throws: 'content.addAction: on is one or more of page, notebook, deck, card, task, selection' }),
+  NEW('api.editor.addSuggestion', 'addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;', "A typing menu in notes, opened by char. Picking an item inserts its text.", { details: "char is 1 to 3 characters and cannot be one of PolyKit's own (/, [[, @, #). At most 12 items are shown.", throws: 'editor.addSuggestion: char is 1 to 3 characters without spaces | editor.addSuggestion needs items(query)' }),
+  NEW('api.editor.addExtension', 'addExtension(factory: (Kit: any) => any): () => void;', 'Adds a raw TipTap extension to note editors: return Kit.Extension.create(...). Kit is PolyKit\'s editor bundle.', { stability: 'unstable', details: 'Nodes, marks and addExtensions are refused: the note is saved as Markdown, which would drop them. Kit follows the TipTap version PolyKit ships and can change in any release.' }),
+  NEW('api.views.addViewer', 'addViewer(def: { extensions: string[]; label?: string; open: (el: HTMLElement, file: { url: string; name: string; ext: string }) => void }): () => void;', 'Shows file types PolyKit has no preview for (not PDF, pictures or text) in the file preview.', { details: 'url is a polykit-asset: address of the cached file. With several viewers for one type, the addon loaded first wins.' }),
+  NEW('api.navigate.open', "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;", 'Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.', { details: 'journal: id is the date. card: id is the deck id and anchor the card id. page: anchor is a block id.' }),
+  NEW('api.study.onSession', "onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;", 'Runs fn when a study session starts, and when it ends (another starts, the person leaves the Study Hub, or PolyKit closes).'),
+  NEW('api.study.extendType', 'extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: \'practice\' | \'exam\' | \'review\' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;', "Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.", { throws: 'study.extendType: "<type>" is not one of PolyKit\'s question types' }),
+  NEW('api.app.on', "on(event: 'ready' | 'quit', fn: () => void): () => void;", 'ready: every addon has started (runs at once if they already have). quit: the window is closing.'),
+);
+
+MAIN.push(...contentEntries('main', M));
+APP.push(...contentEntries('app', M));
+MCP.push(...contentEntries('mcp', M));
+
+for (const member of [MAIN, APP, WINDOW, MCP].flat()) member.since = EARLIER_SINCE.get(member.path) || member.since;
 
 module.exports = { TYPES, ENTRY, CONTEXTS: { main: MAIN, app: APP, window: WINDOW, mcp: MCP } };

@@ -5,6 +5,11 @@ const { fsrs, createEmptyCard, generatorParameters, Rating, State } = require('t
 const { getUserDataDir } = require('./configStore');
 const { writeJsonAtomic, readJsonStrict } = require('./storage/atomicJson');
 const { withLock } = require('./storage/revisionedFile');
+const { ConflictError } = require('./storage/revisionedFile');
+const { createChangeJournal } = require('./content/journal');
+const { cleanExt } = require('./content/ext');
+const { mediaIdsIn, renameMediaIds, addonCardData } = require('./study/portableMedia');
+const { keptLogs } = require('./study/reviewLogs');
 const deckTrash = require('./study/deckTrash');
 const { VALID_TYPES, normalizeQuestionType, isAddonQuestionType } = require('./study/questionTypes');
 const { cardFingerprint, mergeIntoExistingCard } = require('./study/questionTypes/dedup');
@@ -561,6 +566,7 @@ function normalizeCard(raw = {}) {
     ...(dropzones.length || type === 'ddimageortext' || type === 'ddmarker' ? { dropzones } : {}),
     ...(isAddonQuestionType(type) ? { data: addonCardData(raw.data) } : {}),
     source: raw.source && typeof raw.source === 'object' ? { ...raw.source } : { kind: 'manual' },
+    ...(cleanExt(raw.ext) ? { ext: cleanExt(raw.ext) } : {}),
     stats: {
       reviews: Number(raw.stats?.reviews || 0),
       easyCount: Number(raw.stats?.easyCount || 0),
@@ -568,18 +574,6 @@ function normalizeCard(raw = {}) {
     },
     fsrs: raw.fsrs ? serializeFsrsCard(toFsrsCard(raw.fsrs)) : serializeFsrsCard(createEmptyCard()),
   };
-}
-
-// An addon question type keeps its own fields in `data`: plain JSON, at most 512 KB.
-const ADDON_CARD_DATA_MAX = 512 * 1024;
-function addonCardData(raw) {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  try {
-    const json = JSON.stringify(raw);
-    return json.length <= ADDON_CARD_DATA_MAX ? JSON.parse(json) : {};
-  } catch {
-    return {};
-  }
 }
 
 /**
@@ -593,6 +587,7 @@ class StudyDeckStore {
     this.mediaDir = path.join(path.dirname(this.filePath), 'study_media');
     this.configStore = configStore || null;
     this.getExamTasks = typeof getExamTasks === 'function' ? getExamTasks : null;
+    this.journal = createChangeJournal({ dataDir: path.dirname(this.filePath) });
   }
 
   _computeExamPacingMap(decks = [], refNow = new Date()) {
@@ -808,10 +803,6 @@ class StudyDeckStore {
     return fsrs(generatorParameters(opts));
   }
 
-  _withLock(fn) {
-    return withLock(this.filePath, fn);
-  }
-
   _fileStamp(p) {
     try {
       const st = fs.statSync(p);
@@ -833,14 +824,19 @@ class StudyDeckStore {
     return { version: 1, logs: [] };
   }
 
+  /** Adds review history and returns how many of the entries were kept. */
   _appendLogs(entries) {
-    if (!entries?.length) return;
-    withLock(this.logsPath, () => {
+    if (!entries?.length) return 0;
+    return withLock(this.logsPath, () => {
       const store = this._loadLogs();
-      store.logs.push(...entries);
-      if (store.logs.length > 10000) store.logs = store.logs.slice(-10000);
+      store.logs = keptLogs([...store.logs, ...entries]);
+      const kept = new Set(store.logs);
+      const added = entries.filter((e) => kept.has(e));
       writeJsonAtomic(this.logsPath, { version: 1, logs: store.logs }, { mode: 0o600 });
       this._logsCache = { stamp: this._fileStamp(this.logsPath), logs: store.logs };
+      // Noted after the write, so no record is left for history that was never saved.
+      this.journal.append(added.map((e) => ({ entity: 'review', kind: 'created', id: e.id, deckId: e.deckId, cardId: e.cardId })));
+      return added.length;
     });
   }
 
@@ -878,30 +874,6 @@ class StudyDeckStore {
     });
 
     return { reviewedToday, newToday, streakDays, lastDays, totalLogged: logs.length };
-  }
-
-  _loadRaw() {
-    const stamp = this._fileStamp(this.filePath);
-    if (stamp && this._rawCache?.stamp === stamp) return structuredClone(this._rawCache.data);
-    // Strict: a corrupt file is backed up to .bak and StoreReadError is thrown.
-    const parsed = readJsonStrict(this.filePath, { fallback: null });
-    if (parsed && Array.isArray(parsed.decks)) {
-      for (const d of parsed.decks) {
-        if (Array.isArray(d?.cards)) d.cards = d.cards.filter((c) => c && String(c.type || '').toLowerCase() !== 'description');
-      }
-      if (!Array.isArray(parsed.trashedDecks)) parsed.trashedDecks = [];
-      if (stamp) this._rawCache = { stamp, data: structuredClone(parsed) };
-      return parsed;
-    }
-    this._rawCache = null;
-    return { version: 1, decks: [], trashedDecks: [] };
-  }
-
-  _saveRaw(data) {
-    const payload = { version: 1, decks: data.decks || [] };
-    if (Array.isArray(data.trashedDecks) && data.trashedDecks.length) payload.trashedDecks = data.trashedDecks;
-    writeJsonAtomic(this.filePath, payload, { mode: 0o600, pretty: true });
-    this._rawCache = { stamp: this._fileStamp(this.filePath), data: structuredClone({ ...payload, trashedDecks: payload.trashedDecks || [] }) };
   }
 
   findCard(cardId, deckId = null) {
@@ -1060,7 +1032,7 @@ class StudyDeckStore {
     return { attempt: updated, history: deck.examHistory };
   }
 
-  createDeck({ title, courseCode = 'GENERAL', tags = [], priority = 'studying', description = '', cards = [] } = {}) {
+  createDeck({ title, courseCode = 'GENERAL', tags = [], priority = 'studying', description = '', cards = [], ext } = {}) {
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) throw new Error('Deck title is required.');
     const now = new Date().toISOString();
@@ -1075,6 +1047,7 @@ class StudyDeckStore {
       priority: normalizeDeckPriority(priority),
       description: String(description || '').trim(),
       cards: normalizedCards,
+      ...(cleanExt(ext) ? { ext: cleanExt(ext) } : {}),
       createdAt: now,
       updatedAt: now,
     };
@@ -1355,7 +1328,7 @@ class StudyDeckStore {
     return { updatedCount, action: cleanAction };
   }
 
-  editDeck(deckId, { action, title, courseCode, tags, priority, description, cards, cardIds, cardId, card } = {}) {
+  editDeck(deckId, { action, title, courseCode, tags, priority, description, cards, cardIds, cardId, card, expectedRevision } = {}) {
     const id = String(deckId || '').trim();
     if (!id) throw new Error('deck_id is required.');
     const store = this._loadRaw();
@@ -1392,6 +1365,10 @@ class StudyDeckStore {
       const cIdx = (deck.cards || []).findIndex((c) => String(c.id) === targetId);
       if (cIdx < 0) throw new Error(`Card not found: ${targetId}`);
       const prevCard = deck.cards[cIdx];
+      // An editor says which version it opened: a card changed since then is not overwritten.
+      if (expectedRevision !== undefined && Number(expectedRevision) !== (prevCard.rev || 0)) {
+        throw new ConflictError('The question changed since it was opened', { expectedRevision, actualRevision: prevCard.rev || 0 });
+      }
       const withMedia = this.ingestCardMedia(card || {});
       const nextCard = normalizeCard({
         ...withMedia,
@@ -1399,6 +1376,7 @@ class StudyDeckStore {
         source: card?.source || prevCard.source,
         stats: prevCard.stats,
         fsrs: prevCard.fsrs,
+        ext: { ...(prevCard.ext || {}), ...(withMedia.ext || {}) },
       });
       if (!nextCard.prompt) throw new Error('Card prompt cannot be empty.');
       deck.cards[cIdx] = nextCard;
@@ -1852,6 +1830,8 @@ class StudyDeckStore {
       for (const di of c.dragItems || []) {
         if (di?.image && MEDIA_ID_RE.test(di.image)) mediaIds.add(di.image);
       }
+      mediaIdsIn(c.data, mediaIds);
+      mediaIdsIn(c.ext, mediaIds);
       const out = {
         type: c.type,
         prompt: c.prompt,
@@ -1867,7 +1847,7 @@ class StudyDeckStore {
         'numericAnswer', 'tolerance', 'unit', 'formula', 'variables',
         'template', 'templateHtml', 'blanks', 'gaps', 'choices', 'items', 'gradingMode',
         'backgroundImage', 'backgroundWidth', 'backgroundHeight',
-        'dragItems', 'markers', 'dropzones', 'weight',
+        'dragItems', 'markers', 'dropzones', 'weight', 'data', 'ext',
       ]) {
         if (c[k] !== undefined && c[k] !== '' && c[k] !== null) out[k] = c[k];
       }
@@ -1875,8 +1855,12 @@ class StudyDeckStore {
     });
     const media = {};
     for (const id of mediaIds) {
-      const loaded = this.loadMediaDataUrl(id);
-      if (loaded?.dataUrl) media[id] = loaded.dataUrl;
+      try {
+        const loaded = this.loadMediaDataUrl(id);
+        if (loaded?.dataUrl) media[id] = loaded.dataUrl;
+      } catch {
+        // a name in an addon's data that only looks like a picture id
+      }
     }
     return { cards: exportedCards, media };
   }
@@ -1893,29 +1877,34 @@ class StudyDeckStore {
       tags: normalizeTags(deck.tags),
       priority: normalizeDeckPriority(deck.priority),
       description: deck.description || '',
+      ...(deck.ext ? { ext: deck.ext } : {}),
       exportedAt: new Date().toISOString(),
       cards: exportedCards,
       ...(Object.keys(media).length ? { media } : {}),
     };
   }
 
+  /** Saves a share file's pictures: the id each had there -> its id here. */
+  adoptMedia(media) {
+    const idMap = new Map();
+    if (!media || typeof media !== 'object') return idMap;
+    for (const [oldId, dataUrl] of Object.entries(media)) {
+      try {
+        if (typeof dataUrl === 'string' && /^data:image\//i.test(dataUrl)) {
+          idMap.set(oldId, this.saveMedia({ dataUrl, filename: oldId }).mediaId);
+        }
+      } catch {
+        // ignore broken bundled media
+      }
+    }
+    return idMap;
+  }
+
   importDeck(payload) {
     if (!payload || typeof payload !== 'object' || !Array.isArray(payload.cards)) {
       throw new Error('Invalid .polydeck file: missing cards array.');
     }
-    const idMap = new Map();
-    if (payload.media && typeof payload.media === 'object') {
-      for (const [oldId, dataUrl] of Object.entries(payload.media)) {
-        try {
-          if (typeof dataUrl === 'string' && /^data:image\//i.test(dataUrl)) {
-            const saved = this.saveMedia({ dataUrl, filename: oldId });
-            idMap.set(oldId, saved.mediaId);
-          }
-        } catch {
-          // ignore broken bundled media
-        }
-      }
-    }
+    const idMap = this.adoptMedia(payload.media);
     const remapId = (id) => (id && idMap.has(id) ? idMap.get(id) : id);
     return this.createDeck({
       title: payload.title || 'Imported Study Deck',
@@ -1923,8 +1912,11 @@ class StudyDeckStore {
       tags: payload.tags || [],
       priority: payload.priority || 'studying',
       description: payload.description || '',
+      ext: renameMediaIds(payload.ext, idMap),
       cards: payload.cards.map((c) => ({
         ...c,
+        ...(c.data ? { data: renameMediaIds(c.data, idMap) } : {}),
+        ...(c.ext ? { ext: renameMediaIds(c.ext, idMap) } : {}),
         ...(c.promptImage ? { promptImage: remapId(c.promptImage) } : {}),
         ...(c.backgroundImage ? { backgroundImage: remapId(c.backgroundImage) } : {}),
         ...(Array.isArray(c.dragItems)
@@ -1937,6 +1929,7 @@ class StudyDeckStore {
 }
 
 Object.assign(StudyDeckStore.prototype, require('./study/notebookSync')({ normalizeCard }));
+require('./study/persistence')(StudyDeckStore);
 
 module.exports = {
   StudyDeckStore,

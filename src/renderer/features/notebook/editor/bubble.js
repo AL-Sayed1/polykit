@@ -69,7 +69,7 @@
       bar.setAttribute('role', 'toolbar');
       bar.setAttribute('aria-label', 'Format selection');
       const title = (i) => (i.shortcut ? `${i.label} (${pkRoot.PolyKitPlatform.formatShortcut(i.shortcut)})` : i.label);
-      bar.innerHTML = GROUPS.map((g) => `<div class="pk-bubble-group" role="group" aria-label="${esc(g.label)}">${g.items.map((i) => `<button type="button" data-bubble="${i.id}" title="${esc(title(i))}" aria-label="${esc(i.label)}"${i.active ? ' aria-pressed="false"' : ''}>${esc(i.text)}</button>`).join('')}</div>`).join('');
+      bar.innerHTML = `${GROUPS.map((g) => `<div class="pk-bubble-group" role="group" aria-label="${esc(g.label)}">${g.items.map((i) => `<button type="button" data-bubble="${i.id}" title="${esc(title(i))}" aria-label="${esc(i.label)}"${i.active ? ' aria-pressed="false"' : ''}>${esc(i.text)}</button>`).join('')}</div>`).join('')}<div class="pk-bubble-group hidden" role="group" aria-label="Addons"><button type="button" data-bubble="addon-more" title="More actions" aria-label="More actions" aria-haspopup="true">⋯</button></div>`;
       return bar;
     }
 
@@ -78,6 +78,13 @@
       document.body.append(bar);
       let dragging = false;
       let dismissed = null;
+
+      /** Addons' actions on the selected words (api.content.addAction, on: 'selection'). */
+      function actions() {
+        const { from, to } = view.state.selection;
+        const pageId = appCtx.features.notebookPage?.current?.()?.id;
+        return pageId ? pkRoot.PolyKitAddonSurfaces?.actionItems('selection', [pageId], view.state.doc.textBetween(from, to, '\n')) || [] : [];
+      }
 
       function update() {
         const { from, to } = view.state.selection;
@@ -112,6 +119,8 @@
           left: oneLine ? Math.min(start.left, end.left) : column.left,
           right: oneLine ? Math.max(start.right, end.right) : column.right,
         };
+        const added = bar.querySelector('[data-bubble="addon-more"]');
+        added?.parentElement.classList.toggle('hidden', !actions().length);
         bar.classList.remove('hidden');
         const inside = { top: bounds.top, left: bounds.left + GAP, right: bounds.right - GAP };
         const spot = place(rect, { width: bar.offsetWidth, height: bar.offsetHeight }, inside);
@@ -138,6 +147,11 @@
 
       bar.addEventListener('mousedown', (e) => e.preventDefault());
       bar.addEventListener('click', (e) => {
+        const more = e.target.closest('[data-bubble="addon-more"]');
+        if (more) {
+          pkRoot.PolyKitMenu.open({ anchor: more, label: 'Actions for the selection', items: actions() });
+          return;
+        }
         const item = ITEMS.find((i) => i.id === e.target.closest('[data-bubble]')?.dataset.bubble);
         if (!item) return;
         if (item.id === 'cloze') appCtx.features.notebookCommands.cloze(editor);

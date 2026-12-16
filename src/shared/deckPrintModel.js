@@ -262,7 +262,7 @@
       prompt,
       image: card.promptImage || '',
       imageAlt: card.promptImageAlt || '',
-      blocks: [...(template ? [template] : []), ...blocks],
+      blocks: [...(template ? [template] : []), ...blocks, ...addonBlocks(printed?.extra)],
       answer,
       explanation: fill(text(card.explanation)),
     };

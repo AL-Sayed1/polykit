@@ -545,7 +545,7 @@
   $('btn-study-remind-task')?.addEventListener('click', openStudyRemindModal);
   $('btn-study-from-quizzes')?.addEventListener('click', openQuizBankPicker);
   $('btn-study-empty-quizzes')?.addEventListener('click', openQuizBankPicker);
-  $('btn-study-import')?.addEventListener('click', async () => {
+  async function importDeckFile() {
     const res = await polykit.study.importDeck();
     if (res?.success && res.deck) {
       toast(`Imported "${res.deck.title}" (${res.deck.cards?.length || 0} items)`);
@@ -553,6 +553,11 @@
     } else if (res?.message && !res.canceled) {
       toast(res.message);
     }
+  }
+  $('btn-study-import')?.addEventListener('click', (e) => {
+    const surfaces = pkRoot.PolyKitAddonSurfaces;
+    if (!surfaces) return importDeckFile();
+    return surfaces.importButton(e.currentTarget, 'deck', { label: 'Deck file…', run: importDeckFile }, () => loadStudyHub());
   });
   $('btn-study-delete-deck')?.addEventListener('click', () => {
     if (!state.selectedDeckId) return;

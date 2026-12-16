@@ -1,5 +1,6 @@
 const path = require('path');
 const { APP_VERSION } = require('../services/appVersion');
+const contentContext = require('../services/content/context');
 const {
   app,
   BrowserWindow,
@@ -49,6 +50,17 @@ if (app && typeof app.on === 'function') {
   });
 }
 openFiles.addAll(require('./openFiles').filesFromArgv(process.argv));
+// polykit:// links (main/deepLinks.js). macOS sends them as open-url, which can come before the app is ready.
+const { createDeepLinks, linksFromArgv } = require('./deepLinks');
+let linksAtStart = linksFromArgv(process.argv);
+let deepLinks = null;
+if (app && typeof app.on === 'function') {
+  app.on('open-url', (event, url) => {
+    event?.preventDefault?.();
+    if (deepLinks) deepLinks.add(url);
+    else linksAtStart.push(url);
+  });
+}
 
 const { DeadlineNotifier } = require('../services/notifier');
 const { createTopbarManager } = require('./topbar');
@@ -79,6 +91,7 @@ const { registerAppSchemes, handleAssetProtocol } = require('./assetProtocol');
 const { createFileConfinement } = require('./fileConfinement');
 const { createDashboardWatch } = require('./dashboardWatch');
 const { createMcpActivityWatch } = require('./mcpActivityWatch');
+const { createAddonContent } = require('./addonContent');
 const { createNotify } = require('./ipc/notebook/common');
 const { createKipPet } = require('./kipPet');
 const { createKipPanel } = require('./kipPanel');
@@ -138,6 +151,18 @@ let ipcRegistered = false;
 const sharedData = createSharedData({ store });
 let alertNotifier = null; // the DeadlineNotifier below, once it exists
 
+// Content API and beforeSave checks for addons, and the watcher that reports changes made by any process.
+const addonContent = createAddonContent({
+  dataDir: store.getUserDataDir(),
+  stores: { study: () => studyDeckStore, tasks: () => todoStore, notebook: () => ctx.notebookStore, cardSync: () => ctx.notebookCardSync },
+  getMainWindow,
+  getWindows: () => BrowserWindow?.getAllWindows?.() || [],
+  appVersion: app?.getVersion?.() || APP_VERSION,
+  log,
+  onNotice: (id, message) => addonHost.addNotice(id, message),
+});
+ctx.addonContent = addonContent;
+
 // Addons: unpack staged installs and removals before anything else reads them (src/main/addonHost.js).
 const addonHost = createAddonHost({
   store,
@@ -148,6 +173,7 @@ const addonHost = createAddonHost({
   todoStore,
   studyDeckStore,
   sharedData,
+  content: addonContent,
   // Every addon alert goes through the notifier so the master Desktop Alerts switch and per-category toggles always apply.
   notify: (title, body, opts = {}) => Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body })),
   getMainWindow,
@@ -156,6 +182,11 @@ const addonHost = createAddonHost({
   log,
 });
 addonHost.applyPending();
+let addonsStarting = true; // a link for an addon waits until it has had the chance to start
+let windowStarted = false; // a link may only open the window after start-up has made the first one
+deepLinks = createDeepLinks({ dataDir: store.getUserDataDir(), handlerFor: (id) => addonHost.linkHandler(id), starting: () => addonsStarting, log });
+for (const url of linksAtStart) deepLinks.add(url);
+linksAtStart = [];
 function restartApp({ addonsOff = false } = {}) {
   isQuitting = true;
   app.relaunch({ args: relaunchArgs(process.argv, { addonsOff }) });
@@ -174,7 +205,7 @@ const updates = createUpdateManager({
   getMainWindow,
   quitForUpdate: ({ relaunch, execPath } = {}) => {
     isQuitting = true;
-    if (relaunch) app.relaunch(execPath ? { execPath, args: process.argv.slice(1) } : undefined);
+    if (relaunch) app.relaunch({ ...(execPath ? { execPath } : {}), args: relaunchArgs(process.argv) });
     app.quit();
   },
 });
@@ -190,6 +221,7 @@ const mcp = createEmbeddedMcp({
   studyDeckStore,
   readSharedSnapshot: sharedData.readSnapshot,
   addonMcpModules: () => addonHost.mcpModules(),
+  contentGateway: addonContent.gateway,
   // Embedded MCP shares the desktop StudyDeckStore; tell the renderer when an MCP tool changed it.
   onStudyChanged: (payload) => {
     const win = getMainWindow();
@@ -523,7 +555,11 @@ function createWindow({ hidden = false } = {}) {
     }
   });
 
+  getMainWindow().webContents?.on?.('did-start-navigation', (_e, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) deepLinks?.pageGone();
+  });
   getMainWindow().on('closed', () => {
+    deepLinks?.pageGone();
     setMainWindow(null);
     kipPet.mainClosed(); // Kip keeps his saved spot and returns on the next launch
   });
@@ -548,6 +584,7 @@ function registerIpc() {
     applyAutostartSetting,
     applyNativeTheme,
     addonHost,
+    deepLinks,
     sharedData,
     buildMcpRemoteJson,
     buildUnifiedAgentPrompt,
@@ -626,6 +663,15 @@ if (app && typeof app.whenReady === 'function') {
       }
     }
     registerIpc();
+    deepLinks.connect({
+      send: (link) => withMainContents((contents) => contents.send('links:open', link)),
+      focus: () => {
+        if (windowStarted) focusMainWindow();
+      },
+    });
+    // Only the installed app claims polykit:// links, never a development or test run.
+    // Linux is registered with its desktop entry below (linuxFileTypes.js).
+    if (app.isPackaged && process.env.POLYKIT_SMOKE_MODE !== '1' && process.platform !== 'linux') app.setAsDefaultProtocolClient?.('polykit');
     openFiles.connect({
       send: (entry) => withMainContents((contents) => contents.send('files:opened', entry)),
       focus: () => {
@@ -646,20 +692,27 @@ if (app && typeof app.whenReady === 'function') {
     handleAssetProtocol({ protocol, confinement: createFileConfinement({ app, offlineVault, downloadManager, notebookStore: ctx.notebookStore }) });
     addonHost.handleProtocol(protocol);
     // A slow addon must not hold the window back for long.
-    await Promise.race([addonHost.activateAll(), new Promise((resolve) => setTimeout(resolve, 8000))]).catch((err) =>
+    const activation = addonHost.activateAll().finally(() => {
+      addonsStarting = false;
+      deepLinks.flush();
+    });
+    await Promise.race([activation, new Promise((resolve) => setTimeout(resolve, 8000))]).catch((err) =>
       log.error('addons', 'activate', err)
     );
     stopAddonDevWatch = addonHost.watchDev();
+    addonContent.start();
     try {
-      const purgedNotes = ctx.notebookStore.purgeTrash();
-      if (purgedNotes?.pageIds?.length) {
-        ctx.studyDeckStore?.dropArchivedNotebookCards?.(purgedNotes.pageIds);
-      }
-      const purgedDecks = ctx.studyDeckStore?.purgeDeckTrash?.();
-      if (purgedDecks?.deletedIds?.length) {
-        ctx.notebookStore?.unlinkDeckIds?.(purgedDecks.deletedIds);
-        ctx.todoStore?.pruneLinkedDeckIds?.(purgedDecks.deletedIds);
-      }
+      contentContext.run({ origin: 'system' }, () => {
+        const purgedNotes = ctx.notebookStore.purgeTrash();
+        if (purgedNotes?.pageIds?.length) {
+          ctx.studyDeckStore?.dropArchivedNotebookCards?.(purgedNotes.pageIds);
+        }
+        const purgedDecks = ctx.studyDeckStore?.purgeDeckTrash?.();
+        if (purgedDecks?.deletedIds?.length) {
+          ctx.notebookStore?.unlinkDeckIds?.(purgedDecks.deletedIds);
+          ctx.todoStore?.pruneLinkedDeckIds?.(purgedDecks.deletedIds);
+        }
+      });
     } catch (err) {
       log.error('notes', 'trash purge failed', err);
     }
@@ -683,6 +736,7 @@ if (app && typeof app.whenReady === 'function') {
     const hidden = shouldStartHidden({ config: initCfg, loginItem: process.platform === 'darwin' ? app.getLoginItemSettings?.() : null });
     if (hidden) ensureWindowsTray(); // somewhere to open PolyKit from
     createWindow({ hidden });
+    windowStarted = true;
     kipPet.restore();
     // Logging out, restarting and shutting down must never be held up.
     powerMonitor?.on?.('shutdown', () => {
@@ -713,6 +767,7 @@ if (app && typeof app.on === 'function') {
   app.on('second-instance', (_event, argv, workingDirectory) => {
     // A double-clicked file while PolyKit is running arrives in the second copy's command line.
     openFiles.addAll(require('./openFiles').filesFromArgv(argv || [], workingDirectory));
+    deepLinks?.addFromArgv(argv || []);
     if (app && typeof app.isReady === 'function' && !app.isReady()) return;
     const cfg = store.loadConfig();
     if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
@@ -735,16 +790,23 @@ if (app && typeof app.on === 'function') {
     kipPet.destroy();
     colorPicker.destroy();
   });
-  app.on('will-quit', () => {
+  let quitting = false;
+  app.on('will-quit', (event) => {
+    if (quitting) return; // the second pass, once addons have stopped
+    quitting = true;
     shortcutService.dispose();
     notifier.stop();
     stopVaultAutoSync();
     dashboardWatch.stop();
     mcpActivityWatch.stop();
+    addonContent.stop();
     stopEmbeddedMcpServer().catch(() => {});
     destroyWindowsTray();
     stopAddonDevWatch();
-    addonHost.deactivateAll().catch(() => {});
+    if (!addonHost.needsStopping?.() || !event?.preventDefault) return;
+    // Addons get up to three seconds to finish what they are writing.
+    event.preventDefault();
+    addonHost.deactivateAll().catch(() => {}).finally(() => app.quit());
   });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {

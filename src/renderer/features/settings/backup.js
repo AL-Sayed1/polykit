@@ -144,6 +144,18 @@
     appApi = appCtx.api;
     $('btn-set-export')?.addEventListener('click', once(exportData));
     $('btn-set-import')?.addEventListener('click', once(importData));
+    // An addon offers a backup (api.backup.stage): the same choice as importing one.
+    api()?.onStaged?.(({ addon, info }) => once(async () => {
+      const sure = await pkRoot.PolyKitSheet.confirm({
+        title: `Restore the backup from ${addon}?`,
+        text: describe(info),
+        confirmLabel: 'Replace and Restart',
+        danger: true,
+      });
+      if (!sure) return void api().discard();
+      const res = await api().apply();
+      if (!res?.success) toast(res?.message || 'Could not restore');
+    })());
   }
 
   pkRoot.PolyKitSettingsBackup = { attach, describe };

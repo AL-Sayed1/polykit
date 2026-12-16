@@ -1,0 +1,9 @@
+{
+  "id": "task-sync-folder",
+  "name": "Task sync folder",
+  "version": "1.0.0",
+  "description": "Keeps your tasks and a folder of JSON files in step, both ways.",
+  "polykit": ">=3.1.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app.js"] }
+}

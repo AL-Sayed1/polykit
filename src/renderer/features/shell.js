@@ -17,6 +17,8 @@
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function checkPendingKipCelebration() { return appApi.checkPendingKipCelebration.apply(this, arguments); }
   function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
+  function moodleViewHidden() { return appApi.moodleViewHidden?.apply(this, arguments); }
+  function moodleViewShown() { return appApi.moodleViewShown?.apply(this, arguments); }
   function loadSettingsView() { return appApi.loadSettingsView.apply(this, arguments); }
   function openPomodoroSheet() { return appApi.openPomodoroSheet.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
@@ -256,8 +258,10 @@
   VIEW_REGISTRY.registerView({
     id: 'moodle',
     onShow: () => {
+      moodleViewShown();
       if (state.moodleAuth) switchMoodleTab(state.moodleTab);
     },
+    onHide: () => moodleViewHidden(),
   });
 
   function switchView(view) {

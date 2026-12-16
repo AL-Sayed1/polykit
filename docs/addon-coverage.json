@@ -1,0 +1,418 @@
+{
+  "about": "What an addon can do with every PolyKit entity and screen. supported:<api member>, partial:<api member>|<the limit>, refused:<why>, or missing. Checked by tests/node/m118_addon_coverage.test.js; rendered into Help and the AI skill.",
+  "columns": {
+    "observe": "See it and hear of changes",
+    "add": "Add to it",
+    "change": "Change it",
+    "act": "Act on it"
+  },
+  "sections": [
+    {
+      "id": "entities",
+      "title": "Your things",
+      "rows": [
+        {
+          "id": "page",
+          "title": "Note pages",
+          "namespaces": [
+            "notebook"
+          ],
+          "observe": "supported:api.notes.onChange",
+          "add": "supported:api.notes.create",
+          "change": "supported:api.notes.write",
+          "act": "supported:api.content.addAction"
+        },
+        {
+          "id": "notebook",
+          "title": "Notebooks",
+          "observe": "supported:api.notes.onChange",
+          "add": "supported:api.notes.create",
+          "change": "supported:api.notes.update",
+          "act": "supported:api.content.addAction"
+        },
+        {
+          "id": "journal",
+          "title": "Journal days",
+          "observe": "supported:api.notes.onChange",
+          "add": "supported:api.notes.writeJournal",
+          "change": "supported:api.notes.writeJournal",
+          "act": "partial:api.navigate.open|opens a day; days have no menu actions"
+        },
+        {
+          "id": "deck",
+          "title": "Study decks",
+          "namespaces": [
+            "study"
+          ],
+          "observe": "supported:api.decks.onChange",
+          "add": "supported:api.decks.create",
+          "change": "supported:api.decks.update",
+          "act": "supported:api.content.addAction"
+        },
+        {
+          "id": "card",
+          "title": "Cards and questions",
+          "observe": "supported:api.cards.onChange",
+          "add": "supported:api.cards.create",
+          "change": "supported:api.cards.update",
+          "act": "supported:api.content.addAction"
+        },
+        {
+          "id": "task",
+          "title": "Tasks",
+          "namespaces": [
+            "tasks"
+          ],
+          "observe": "supported:api.tasks.onChange",
+          "add": "supported:api.tasks.create",
+          "change": "supported:api.tasks.update",
+          "act": "supported:api.tasks.addAction"
+        },
+        {
+          "id": "review",
+          "title": "Reviews and exam attempts",
+          "observe": "partial:api.reviews.onChange|review history; a new exam attempt is announced but cannot be read",
+          "add": "supported:api.reviews.append",
+          "change": "refused:history is append-only",
+          "act": "missing"
+        },
+        {
+          "id": "attachment",
+          "title": "Attachments (pictures, files, audio)",
+          "namespaces": [
+            "files"
+          ],
+          "observe": "partial:api.attachments.read|reads one you know of; there are no change events",
+          "add": "supported:api.attachments.add",
+          "change": "refused:files are stored by their content, so a changed file is a new attachment",
+          "act": "missing"
+        },
+        {
+          "id": "calendar-event",
+          "title": "Calendar events",
+          "namespaces": [
+            "calendars"
+          ],
+          "observe": "partial:api.calendar.events|imported files and fetched feeds, not Moodle events; no change events",
+          "add": "refused:PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task",
+          "change": "refused:imported calendars are read-only copies of their source",
+          "act": "missing"
+        },
+        {
+          "id": "class-schedule",
+          "title": "Class schedule",
+          "namespaces": [
+            "schedule"
+          ],
+          "observe": "supported:api.schedule.get",
+          "add": "supported:api.schedule.set",
+          "change": "supported:api.schedule.set",
+          "act": "supported:api.schedule.decorateCourse"
+        },
+        {
+          "id": "moodle-course",
+          "title": "Moodle courses and files",
+          "namespaces": [
+            "moodle",
+            "vault"
+          ],
+          "observe": "partial:api.sync.onHydrate|told of each sync; course content is read with api.moodle",
+          "add": "supported:api.moodle.upload",
+          "change": "refused:course content belongs to Moodle",
+          "act": "supported:api.moodle.download"
+        },
+        {
+          "id": "moodle-submission",
+          "title": "Assignments, submissions, quizzes and grades",
+          "observe": "supported:api.moodle",
+          "add": "refused:no hook into PolyKit's confirm sheet. A main module's Moodle client (api.moodle) can itself save or hand in work: do that only when the person pressed a button that says so",
+          "change": "refused:grades and results belong to Moodle",
+          "act": "refused:no hook presses PolyKit's Submit button for the person"
+        },
+        {
+          "id": "save-checks",
+          "title": "Saves of notes, decks, cards and tasks (beforeSave)",
+          "observe": "partial:api.notes.beforeSave|imports, cards made from note text and bulk edits are checked after saving, and only report",
+          "add": "supported:api.tasks.beforeSave",
+          "change": "supported:api.decks.beforeSave",
+          "act": "refused:the person's own save is never refused"
+        }
+      ]
+    },
+    {
+      "id": "screens",
+      "title": "Screens",
+      "rows": [
+        {
+          "id": "dashboard",
+          "title": "Today",
+          "namespaces": [
+            "dashboard"
+          ],
+          "observe": "partial:api.widgets.register|your own card; nothing about PolyKit’s cards",
+          "add": "supported:api.widgets.register",
+          "change": "refused:PolyKit's own cards are not replaced",
+          "act": "supported:api.widgets.addUpNextAction"
+        },
+        {
+          "id": "tasks",
+          "title": "Tasks page",
+          "observe": "supported:api.tasks.onChange",
+          "add": "partial:api.tasks.create|adds tasks; the page takes no sections, filters or badges",
+          "change": "refused:the task list itself is PolyKit's",
+          "act": "supported:api.tasks.addAction"
+        },
+        {
+          "id": "calendar",
+          "title": "Calendar page",
+          "observe": "partial:api.calendar.events|imported files and fetched feeds; not what the page is showing",
+          "add": "supported:api.calendar.addLayer",
+          "change": "refused:PolyKit's own layers are not replaced",
+          "act": "supported:api.calendar.refresh"
+        },
+        {
+          "id": "moodle",
+          "title": "Moodle Hub",
+          "observe": "partial:api.moodleHub.addTab|your own tab hears when it is shown; built-in tabs cannot be watched",
+          "add": "supported:api.moodleHub.addTab",
+          "change": "refused:built-in tabs are not replaced",
+          "act": "missing"
+        },
+        {
+          "id": "study",
+          "title": "Study Hub",
+          "observe": "partial:api.study.onSession|practice and exam sessions, not what is open",
+          "add": "supported:api.study.registerQuestionType",
+          "change": "supported:api.study.extendType",
+          "act": "supported:api.content.addAction"
+        },
+        {
+          "id": "notebooks",
+          "title": "Note editor",
+          "observe": "supported:api.notes.onChange",
+          "add": "supported:api.content.addBlock",
+          "change": "supported:api.editor.addExtension",
+          "act": "supported:api.editor.addSuggestion"
+        },
+        {
+          "id": "ide",
+          "title": "AI Integration page and MCP tools",
+          "observe": "missing",
+          "add": "supported:opts.registerTool",
+          "change": "refused:PolyKit's own tools keep their rules (by explicit id, read-only Moodle)",
+          "act": "supported:opts.polykit.call"
+        },
+        {
+          "id": "settings",
+          "title": "Settings",
+          "namespaces": [
+            "settings",
+            "app",
+            "theme",
+            "window",
+            "shell",
+            "colorPicker"
+          ],
+          "observe": "supported:api.settings.onShow",
+          "add": "supported:api.settings.addSection",
+          "change": "refused:core settings belong to the person; an addon has its own",
+          "act": "supported:api.settings.reveal"
+        },
+        {
+          "id": "help",
+          "title": "Help",
+          "observe": "missing",
+          "add": "supported:api.help.addPages",
+          "change": "supported:api.help.addSections",
+          "act": "supported:api.help.registerShowcase"
+        }
+      ]
+    },
+    {
+      "id": "actions",
+      "title": "Everything else",
+      "rows": [
+        {
+          "id": "navigate",
+          "title": "Go to an item",
+          "observe": "missing",
+          "add": "supported:api.views.add",
+          "change": "refused:PolyKit's pages are not replaced",
+          "act": "supported:api.views.show"
+        },
+        {
+          "id": "menus",
+          "title": "Right-click and More menus",
+          "observe": "missing",
+          "add": "supported:api.content.addAction",
+          "change": "refused:built-in entries stay",
+          "act": "supported:api.content.addAction"
+        },
+        {
+          "id": "shortcuts",
+          "title": "Keyboard shortcuts",
+          "namespaces": [
+            "shortcuts"
+          ],
+          "observe": "supported:api.shortcuts.onChange",
+          "add": "supported:api.shortcuts.on",
+          "change": "refused:the person chooses the keys",
+          "act": "refused:only the person presses keys"
+        },
+        {
+          "id": "topbar",
+          "title": "Top bar and overlays",
+          "namespaces": [
+            "topbar"
+          ],
+          "observe": "partial:api.stage.isOpen|whether a stage is open",
+          "add": "supported:api.topbar.addButton",
+          "change": "refused:built-in buttons stay",
+          "act": "supported:api.overlays.add"
+        },
+        {
+          "id": "search",
+          "title": "Spotlight search",
+          "observe": "missing",
+          "add": "supported:api.spotlight.addProvider",
+          "change": "refused:built-in results stay",
+          "act": "missing"
+        },
+        {
+          "id": "import",
+          "title": "Import files",
+          "observe": "refused:an addon sees only the file the person picks for its own importer",
+          "add": "supported:api.content.addImporter",
+          "change": "refused:PolyKit's own formats are not replaced",
+          "act": "refused:no double-click file associations for addon types: the OS setting belongs to PolyKit"
+        },
+        {
+          "id": "export",
+          "title": "Export and print",
+          "namespaces": [
+            "studyExport"
+          ],
+          "observe": "refused:PolyKit's own exports cannot be watched",
+          "add": "supported:api.content.addExporter",
+          "change": "supported:api.study.extendType",
+          "act": "missing"
+        },
+        {
+          "id": "links",
+          "title": "polykit:// links",
+          "namespaces": [
+            "links"
+          ],
+          "observe": "supported:api.links.handle",
+          "add": "supported:api.links.handle",
+          "change": "refused:polykit://open links are PolyKit's",
+          "act": "supported:api.navigate.open"
+        },
+        {
+          "id": "backup",
+          "title": "Backups",
+          "namespaces": [
+            "backup"
+          ],
+          "observe": "refused:backups can hold passwords and tokens",
+          "add": "supported:api.backup.create",
+          "change": "supported:api.backup.stage",
+          "act": "refused:only the person applies a restore"
+        },
+        {
+          "id": "notify",
+          "title": "Notifications",
+          "namespaces": [
+            "notifier"
+          ],
+          "observe": "missing",
+          "add": "supported:api.notify",
+          "change": "refused:the person's notification settings win",
+          "act": "missing"
+        },
+        {
+          "id": "lifecycle",
+          "title": "Start, quit and sign-out",
+          "namespaces": [
+            "openFiles",
+            "updates"
+          ],
+          "observe": "partial:api.app.on|window scripts only, ready and quit; no sleep, online or sign-in events",
+          "add": "partial:api.onSignOut|runs on Clear All Credentials, not on signing out of Moodle",
+          "change": "refused:an addon cannot stop PolyKit closing",
+          "act": "refused:PolyKit decides when it starts and stops"
+        },
+        {
+          "id": "kip",
+          "title": "Kip",
+          "namespaces": [
+            "companion",
+            "kipPanel",
+            "kipPet"
+          ],
+          "observe": "supported:api.kip.progress",
+          "add": "supported:api.kip.addLines",
+          "change": "supported:api.kip.addChoice",
+          "act": "partial:api.kip.say|on his Today card only"
+        },
+        {
+          "id": "addons",
+          "title": "Other addons",
+          "namespaces": [
+            "addons"
+          ],
+          "observe": "partial:api.sharedData.read|what another addon shared; there are no change events",
+          "add": "missing",
+          "change": "refused:there is no hook for it, though addons share one process and one window, so install only addons you trust",
+          "act": "missing"
+        }
+      ]
+    }
+  ],
+  "later": [
+    {
+      "id": "repositories",
+      "title": "Third-party addon repositories inside PolyKit"
+    },
+    {
+      "id": "providers",
+      "title": "Replaceable providers (review scheduler, Kip art, floating window)"
+    },
+    {
+      "id": "live-collab",
+      "title": "Persistent editor nodes and live collaborative editing"
+    },
+    {
+      "id": "main-events",
+      "title": "Sleep, online, theme, window and sign-in events in the background process"
+    },
+    {
+      "id": "edit-selection",
+      "title": "Replacing the selected text from a selection action"
+    },
+    {
+      "id": "badges",
+      "title": "Badges on task, note, deck and course rows"
+    },
+    {
+      "id": "tabs",
+      "title": "Addon tabs outside Moodle Hub, and actions on exams, question banks, files and multiple selection"
+    },
+    {
+      "id": "scheduling",
+      "title": "Reading and setting when a card is due"
+    },
+    {
+      "id": "scheduled-alerts",
+      "title": "Alerts scheduled for later, and alerts that do something when clicked"
+    },
+    {
+      "id": "updates",
+      "title": "Updates for addons installed from a file or another repository, and dependencies between addons"
+    },
+    {
+      "id": "languages",
+      "title": "Other languages and right-to-left layout"
+    }
+  ]
+}

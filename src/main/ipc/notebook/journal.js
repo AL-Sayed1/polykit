@@ -2,6 +2,7 @@
 
 const { buildTagIndex } = require('../../../services/tagIndex');
 const { check, reply, createNotify } = require('./common');
+const { withBeforeSave } = require('../../addonContent');
 
 function register(ctx) {
   const { ipcMain, notebookStore, notebookCardSync, studyDeckStore } = ctx;
@@ -13,7 +14,7 @@ function register(ctx) {
     dates: notebookStore.listJournals(),
   })));
 
-  ipcMain.handle('notebook:writeJournal', reply(({ date, markdown, expectedRevision, activeLine }) => {
+  const writeJournal = reply(({ date, markdown, expectedRevision, activeLine }) => {
     const result = notebookCardSync.save({
       pageId: check.date(date),
       markdown: check.markdown(markdown),
@@ -22,7 +23,10 @@ function register(ctx) {
     });
     if (result.saved) notify({ kind: 'journal', id: date, revision: result.revision }, result.sync);
     return result;
-  }));
+  });
+  // As for a page: checked before saving, never changed.
+  ipcMain.handle('notebook:writeJournal', (event, payload) =>
+    withBeforeSave(ctx, 'page', { id: payload?.date, markdown: payload?.markdown }, () => writeJournal(event, payload), { transform: false }));
 
   ipcMain.handle('notebook:capture', reply(({ text, date }) => {
     const captured = notebookStore.capture({ text: check.text(text, 'text', 20000), date: check.optionalDate(date) });

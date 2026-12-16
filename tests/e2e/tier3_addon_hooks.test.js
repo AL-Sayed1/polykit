@@ -97,6 +97,21 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.showMe = window.PolyKitHelpShowMe.has('hooks-demo:go');
         out.helpProblems = window.PolyKitHelpDocs.validate();
 
+        // A card's context is its own things only, and what an addon adds it can take back.
+        demo.api.widgets.register({ id: 'hooks-demo-ctx', title: 'Ctx', html: '<div></div>', mount(root, w) { out.widgetContext = Object.keys(w).sort(); } });
+        const slots = window.PolyKitAddonSlots;
+        const counts = () => [slots.calendarLayers().length, slots.taskActions().length, slots.statCards().length, document.querySelectorAll('#addon-chip-gone').length];
+        const before = counts();
+        const offs = [
+          demo.api.calendar.addLayer({ id: 'gone', label: 'Gone', items: () => [] }),
+          demo.api.tasks.addAction({ id: 'gone', label: 'Gone', run() {} }),
+          demo.api.widgets.addStat({ id: 'gone', label: 'Gone', value: () => '' }),
+          demo.api.status.add({ id: 'gone', label: 'Gone', isOnline: () => true }),
+        ];
+        out.added = counts().map((n, i) => n - before[i]);
+        offs.forEach((off) => off());
+        out.removed = counts().map((n, i) => n - before[i]);
+
         // Study Hub: the type is in the editor's list and grades in Exam Mode.
         out.qtype = demo.qtype;
         out.printed = window.PolyKitAddonQuestionTypes.print({ type: 'hooks-demo:pin', data: { place: 'Hall' } })?.blocks[0]?.text;
@@ -255,6 +270,9 @@ describe('Tier 3: addon extension points in the real app', () => {
 
       assert.equal(out.qtype, 'hooks-demo:pin');
       assert.equal(out.printed, 'Pin Hall');
+      assert.deepEqual(out.widgetContext, ['config', 'id', 'instanceId', 'root', 'signal', 'timers']);
+      assert.deepEqual(out.added, [1, 1, 1, 1]);
+      assert.deepEqual(out.removed, [0, 0, 0, 0]);
       assert.equal(out.editorOption, true);
       assert.equal(out.gradeRight, 'correct');
       assert.equal(out.gradeWrong, 'wrong');

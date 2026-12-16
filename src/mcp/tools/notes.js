@@ -24,6 +24,8 @@ const ACTIONS = {
 
 const HOW_TO_GET_ID = 'Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar).';
 
+const { checkSave } = require('../addonContent');
+
 function register(server, ctx) {
   const { deps, stores, downloadAnnotations } = ctx;
 
@@ -79,14 +81,17 @@ function register(server, ctx) {
   /** Card counts only: the sync result also names the notebook's deck, whose id the user did not share. */
   const cardCounts = ({ deckId, deckTitle, ...counts }) => counts;
 
-  function saveBody(page, markdown, expectedRevision) {
+  async function saveBody(page, markdown, expectedRevision) {
+    const warnings = [];
     try {
-      const saved = stores.cardSync().save({ pageId: page.id, markdown, expectedRevision });
+      const draft = await checkSave(deps, 'page', { id: page.id, markdown }, warnings);
+      const saved = stores.cardSync().save({ pageId: page.id, markdown: draft.markdown, expectedRevision });
       notify({ kind: 'content', id: page.id }, saved.sync);
       return {
         success: true,
         page: { id: page.id, title: page.title, revision: saved.revision },
         cards: cardCounts(saved.sync),
+        ...(warnings.length ? { warnings } : {}),
       };
     } catch (err) {
       if (err.code !== 'REVISION_CONFLICT') throw err;
@@ -100,7 +105,7 @@ function register(server, ctx) {
     }
   }
 
-  function writeNote(args) {
+  async function writeNote(args) {
     const store = stores.notebookStore();
     if (args.action === 'create_notebook') {
       const node = store.createNode({ kind: 'notebook', title: args.title, courseCode: args.course_code || null });
@@ -110,13 +115,16 @@ function register(server, ctx) {
     if (args.action === 'create_page') {
       // A notebook that was named must be a live one: a bad id never falls back to an unfiled page.
       const parentId = args.notebook_id === undefined ? null : liveNode(args.notebook_id, 'notebook').id;
-      const node = store.createNode({ kind: 'page', parentId, title: args.title, markdown: args.markdown || '' });
+      const warnings = [];
+      const draft = await checkSave(deps, 'page', { title: args.title, markdown: args.markdown || '' }, warnings);
+      const node = store.createNode({ kind: 'page', parentId, title: draft.title, markdown: draft.markdown });
       const sync = stores.cardSync().sync(node.id);
       notify({ kind: 'tree', id: node.id }, sync);
       return {
         success: true,
         page: { id: node.id, title: node.title, notebook_id: parentId, revision: store.readPage({ id: node.id }).revision },
         cards: cardCounts(sync),
+        ...(warnings.length ? { warnings } : {}),
       };
     }
     const page = liveNode(args.page_id, 'page');

@@ -1,0 +1,35 @@
+name: Addon hook request
+description: Ask for something addons cannot do yet
+labels: [addons, hook-request]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        PolyKit adds general hooks, not ones made for a single addon. First check Help → Build addons → "What addons can do": it lists what is supported, what is refused and why, and what is not there yet.
+  - type: input
+    id: row
+    attributes:
+      label: Coverage row
+      description: The row and column in "What addons can do" this is about, for example "Tasks page → Change it".
+    validations:
+      required: true
+  - type: textarea
+    id: surface
+    attributes:
+      label: The general hook
+      description: What moment or place should an addon be able to use (a lifecycle event, a menu, a screen, a kind of data)? Describe it without naming your addon.
+    validations:
+      required: true
+  - type: textarea
+    id: uses
+    attributes:
+      label: Three unrelated uses
+      description: Three addons, for different people, that would use the same hook.
+      value: "1. \n2. \n3. "
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What you tried
+      description: The closest thing the addon API does today, and where it falls short.

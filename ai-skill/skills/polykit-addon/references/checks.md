@@ -55,3 +55,5 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK071 | warning | A large file in the addon | SKILL.md |
 | PK072 | warning | A file in the folder that will not be packed | SKILL.md |
 | PK080 | error | PolyKit refused the manifest | references/manifest.md |
+| PK090 | warning | An unstable API member: a later PolyKit may change it | references/api-<context>.md |
+| PK091 | error | An API member newer than the addon.json "polykit" range | references/manifest.md |

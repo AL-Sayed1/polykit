@@ -16,49 +16,67 @@
         {
           "path": "api.id",
           "ts": "readonly id: string;",
-          "summary": "Your addon id (manifest.id)."
+          "summary": "Your addon id (manifest.id).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.manifest",
           "ts": "readonly manifest: Manifest;",
-          "summary": "A copy of your checked addon.json."
+          "summary": "A copy of your checked addon.json.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.dir",
           "ts": "readonly dir: string;",
           "summary": "The folder your addon runs from.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Read-only: it is replaced on every update. When the addon is linked for development, it is your source folder."
         },
         {
           "path": "api.dataDir",
           "ts": "readonly dataDir: string;",
           "summary": "A folder for your own files, kept across updates: <PolyKit data>/addon-data/<id>.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "It is NOT created for you: fs.mkdirSync(api.dataDir, { recursive: true }) before writing."
         },
         {
           "path": "api.appVersion",
           "ts": "readonly appVersion: string;",
-          "summary": "The running PolyKit version, like \"3.0.0\"."
+          "summary": "The running PolyKit version, like \"3.0.0\".",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.log.info",
           "ts": "info(...args: unknown[]): void;",
-          "summary": "Writes to PolyKit's log file, tagged with your id."
+          "summary": "Writes to PolyKit's log file, tagged with your id.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.log.warn",
           "ts": "warn(...args: unknown[]): void;",
-          "summary": "Writes a warning to PolyKit's log file."
+          "summary": "Writes a warning to PolyKit's log file.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.log.error",
           "ts": "error(...args: unknown[]): void;",
-          "summary": "Writes an error to PolyKit's log file."
+          "summary": "Writes an error to PolyKit's log file.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.ipc.handle",
           "ts": "handle(name: string, fn: (...args: any[]) => unknown | Promise<unknown>): void;",
           "summary": "Makes fn callable from your app and window scripts as api.invoke(name, ...args).",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "name matches /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/ (use \"area:verb\", like \"files:list\"). Registering the same name again replaces the handler. Arguments and the return value cross processes: plain JSON only. If fn throws, api.invoke resolves { success: false, message } instead of rejecting. Return { success, message?, ... } objects so callers need one check.",
           "throws": "ipc.handle(<name>): bad name or handler"
         },
@@ -66,136 +84,184 @@
           "path": "api.emit",
           "ts": "emit(name: string, payload?: Json): void;",
           "summary": "Sends an event to your scripts in every open PolyKit window; they receive it with api.on(name, fn).",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Fire-and-forget. Windows that are closed miss it."
         },
         {
           "path": "api.settings.get",
           "ts": "get(): { [key: string]: Json };",
-          "summary": "Your plain JSON settings (PolyKit's config.json, under your id). {} at first."
+          "summary": "Your plain JSON settings (PolyKit's config.json, under your id). {} at first.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.settings.set",
           "ts": "set(value: { [key: string]: Json }): { [key: string]: Json };",
           "summary": "Replaces ALL your settings and returns them.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Merge yourself: api.settings.set({ ...api.settings.get(), key: value }). Throws if serialized settings exceed 256 KB (use api.data.writeJson for larger files). Never store passwords or tokens here: use api.secrets."
         },
         {
           "path": "api.data.readJson",
           "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
           "summary": "Reads a JSON file inside api.dataDir, returning fallback when missing or unreadable.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Relative paths only; paths escaping api.dataDir are rejected."
         },
         {
           "path": "api.data.writeJson",
           "ts": "writeJson(file: string, value: Json): boolean;",
           "summary": "Atomically writes JSON to a file inside api.dataDir (temp + fsync + retry rename, mode 0o600).",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Creates parent folders inside api.dataDir automatically. Relative paths only."
         },
         {
           "path": "api.data.deleteFile",
           "ts": "deleteFile(file: string): boolean;",
-          "summary": "Deletes a file inside api.dataDir if it exists."
+          "summary": "Deletes a file inside api.dataDir if it exists.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "api.html.parse",
           "ts": "parse(html: string): any;",
           "summary": "Parses an HTML string with PolyKit's bundled cheerio and returns a $ selector function.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Use this instead of bundling cheerio or probing internal paths."
         },
         {
           "path": "api.onSignOut",
           "ts": "onSignOut(fn: () => void | Promise<void>): void;",
           "summary": "Runs fn when the person chooses Clear All Credentials, after your secrets are wiped.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Clear the rest of a sign-in there: user names in settings, cookie sessions (session.fromPartition(...).clearStorageData()), cached account data.",
           "throws": "onSignOut needs a function"
         },
         {
           "path": "api.updates.status",
           "ts": "status(): UpdateStatus | null;",
-          "summary": "PolyKit's update checker state (read-only)."
+          "summary": "PolyKit's update checker state (read-only).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.updates.check",
           "ts": "check(): Promise<UpdateStatus | null>;",
-          "summary": "Looks for a new PolyKit version now."
+          "summary": "Looks for a new PolyKit version now.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.updates.onStatus",
           "ts": "onStatus(fn: (status: UpdateStatus) => void): () => void;",
           "summary": "Calls fn on every update state change. Returns a function that stops it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "onStatus needs a function"
         },
         {
           "path": "api.secrets.get",
           "ts": "get(key: string): string;",
-          "summary": "A secret you saved, decrypted, or '' when there is none."
+          "summary": "A secret you saved, decrypted, or '' when there is none.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.secrets.set",
           "ts": "set(key: string, value: string | null): void;",
-          "summary": "Saves a secret, encrypted with the OS keychain when available. An empty value deletes it."
+          "summary": "Saves a secret, encrypted with the OS keychain when available. An empty value deletes it.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.secrets.clear",
           "ts": "clear(): void;",
-          "summary": "Deletes all your secrets."
+          "summary": "Deletes all your secrets.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.moodle",
           "ts": "readonly moodle: MoodleApi;",
           "summary": "PolyKit's own Moodle client for the signed-in person (shared token, cache and request queue), plus the helpers below.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Every PolyKit client method is available: see references/moodle-client.md. Calls throw an Error with a readable message when the person is not signed in; check api.moodle.signedIn() first. It is null only outside the app (unit tests).",
           "guide": "guide/addon-moodle-data.md#connection"
         },
         {
           "path": "api.moodle.siteUrl",
           "ts": "siteUrl(): string;",
-          "summary": "The Moodle address the person signed in to ('' when not signed in)."
+          "summary": "The Moodle address the person signed in to ('' when not signed in).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.moodle.signedIn",
           "ts": "signedIn(): boolean;",
-          "summary": "true while there is a Moodle token."
+          "summary": "true while there is a Moodle token.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.moodle.userId",
           "ts": "userId(): Promise<number | null>;",
-          "summary": "The person's Moodle user id."
+          "summary": "The person's Moodle user id.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.moodle.fileUrl",
           "ts": "fileUrl(url: string): string;",
           "summary": "A pluginfile URL with the token added, so it opens for this sign-in.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Never log it or write it to a file: it contains the token."
         },
         {
           "path": "api.moodle.upload",
           "ts": "upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;",
           "summary": "Uploads a local file into a Moodle draft area. Returns one object (not an array): { itemid, filename, filepath, … }.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "The file then waits in draft area itemid: pass it on, for example core_user_add_user_private_files({ draftid: itemid }) for Private files (top folder; a file with the same name is replaced). Pass { itemid } to add more files to the same draft area. Only when the person pressed a button that clearly asks for an upload."
         },
         {
           "path": "api.moodle.download",
           "ts": "download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;",
           "summary": "Downloads a Moodle file to destPath through PolyKit's download queue. Give the file's own url as Moodle lists it (fileurl or url); PolyKit adds the sign-in.",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "Downloads are not available right now."
         },
         {
           "path": "api.moodle.provide",
           "ts": "provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;",
           "summary": "Takes over how PolyKit gets one kind of Moodle data, for every part of PolyKit.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "name is either a web service function ('core_course_get_contents') with handler(params, next), or a client method ('getCourses', 'call', ...) with handler(next, ...args). Call next() to fall back to PolyKit's own way. Returns a function that gives it back, or null when another addon already provides that name (a notice then shows in Settings > Addons). Not allowed: constructor, loginWithCredentials, loginWithToken, logout, saveConfig, reloadConfig, clearCache. Providers do not affect PolyKit's MCP server.",
           "guide": "guide/addon-moodle-data.md#providers"
         },
         {
           "path": "api.moodle.providers",
           "ts": "providers(): ProviderInfo[];",
-          "summary": "What every addon provides."
+          "summary": "What every addon provides.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.completeMoodleLogin",
           "ts": "completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;",
           "summary": "Saves a Moodle sign-in that your own login method made, so every Moodle feature works.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "baseUrl must start with https:// (http://localhost and http://127.0.0.1 are allowed for testing). token is a Moodle web service token.",
           "throws": "'The Moodle address must start with https://' or 'A Moodle web service token is required.'",
           "guide": "guide/addon-login.md#custom"
@@ -204,23 +270,31 @@
           "path": "api.study.typeId",
           "ts": "typeId(name: string): string;",
           "summary": "The full id of one of your question types: \"<addon id>:<name>\".",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "A question type name must be lower-case letters, digits and dashes"
         },
         {
           "path": "api.study.decks",
           "ts": "decks(): DeckSummary[];",
           "summary": "Summaries of the person's Study Hub decks, read fresh from PolyKit's decks file. Read-only.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Change decks and cards from the Study Hub, not from addons. App scripts can ask for these through your own main handler (api.invoke)."
         },
         {
           "path": "api.study.deck",
           "ts": "deck(deckId: string): Deck | null;",
-          "summary": "One deck with its cards (without scheduling data), or null."
+          "summary": "One deck with its cards (without scheduling data), or null.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.study.registerMoodleParser",
           "ts": "registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;",
           "summary": "Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.",
           "guide": "guide/addon-fit.md#questions"
         },
@@ -228,12 +302,16 @@
           "path": "api.sharedData.read",
           "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
           "summary": "A copy of the shared data snapshot (shared_data.json).",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Changing the copy changes nothing in PolyKit: save with api.sharedData.update."
         },
         {
           "path": "api.sharedData.update",
           "ts": "update(section: string, data: Json): boolean;",
           "summary": "Saves one namespaced section (or \"schedule\"). Returns true on success.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), takes the place of a timetable the person typed (PolyKit keeps that one aside and brings it back when you clear yours or the addon is removed), and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
           "throws": "sharedData section \"<section>\" must be \"schedule\" or start with \"<addon id>:\"",
           "guide": "guide/addon-main-api.md#shared-data"
@@ -242,20 +320,26 @@
           "path": "api.sharedData.clear",
           "ts": "clear(section: string): boolean;",
           "summary": "Removes your own namespaced section (or \"schedule\" only when your addon owns it, which brings back a timetable the person typed).",
+          "stability": "stable",
+          "since": "3.1.0",
           "throws": "sharedData section \"<section>\" must be \"schedule\" or start with \"<addon id>:\" | Cannot clear \"schedule\": it belongs to \"<owner>\", not \"<addon id>\"."
         },
         {
           "path": "api.notify",
           "ts": "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;",
           "summary": "Shows a desktop notification. Returns false when it was not shown.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own \"Desktop alerts\" switch (false when either is off). once: a key you choose, like \"low-balance:2026-12\"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.",
           "throws": "\"<category>\" is not in this addon's manifest notifications",
           "guide": "guide/addon-places.md#notifications"
         },
         {
           "path": "api.menu.add",
-          "ts": "add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): void;",
-          "summary": "Adds an item to the menu bar menu (tray), the View menu (view) or both.",
+          "ts": "add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): () => void;",
+          "summary": "Adds an item to the menu bar menu (tray), the View menu (view) or both. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Needs a label and either a view id or an https:// url. after: a built-in page id (calendar, study, ...) for the View menu position. Label is cut at 60 characters.",
           "throws": "menu.add needs a label and a view id or an https:// link"
         },
@@ -263,23 +347,47 @@
           "path": "api.electron",
           "ts": "readonly electron: { app: any; BrowserWindow: any; session: any; shell: any; Notification: any; dialog: any; [key: string]: any };",
           "summary": "Electron's app, BrowserWindow, session, shell, Notification and dialog.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "For sign-in windows (use session.fromPartition(\"<your id>-...\") and sandbox: true), file pickers and opening links. Do not require(\"electron\") yourself."
+        },
+        {
+          "path": "api.backup.create",
+          "ts": "create(name?: string): Promise<{ file: string; bytes: number }>;",
+          "summary": "Writes a copy of the person's content (notes, decks, review history, tasks; no settings or sign-ins) into your data folder.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "details": "The file is an ordinary .pkbackup. name is relative to api.dataDir (backup.pkbackup when left out). PolyKit also keeps its own copy before your first change of each day."
+        },
+        {
+          "path": "api.backup.stage",
+          "ts": "stage(name: string): Promise<{ staged: boolean }>;",
+          "summary": "Offers a backup from your data folder to the person, who sees what it holds and chooses whether to restore it.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "details": "Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire."
         },
         {
           "path": "api.tasks.list",
           "ts": "list(): Task[];",
           "summary": "Copies of the person's tasks, read from PolyKit's tasks file. Read-only: change tasks from app scripts.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty. A task added in the app shows up here once PolyKit has saved it (right away)."
         },
         {
           "path": "api.store.getUserDataDir",
           "ts": "getUserDataDir(): string;",
-          "summary": "PolyKit's data folder."
+          "summary": "PolyKit's data folder.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.store.legacyConfig",
           "ts": "legacyConfig(key: string): any;",
           "summary": "A copy of a top-level config.json key PolyKit itself does not use, or null.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "For moving settings that an older build, a fork or another tool kept in config.json into your own api.settings / api.secrets. Read-only and best-effort: PolyKit drops keys it does not know the next time it saves its own settings, so read them in activate() and treat null as \"nothing to move\".",
           "throws": "\"<key>\" is not a legacy config key"
         },
@@ -287,8 +395,341 @@
           "path": "api.store.clearLegacyConfig",
           "ts": "clearLegacyConfig(keys: string[]): string[];",
           "summary": "Removes the named top-level keys from config.json through PolyKit's own store. Returns the keys it removed.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Name only the keys you moved, so another tool's keys stay. Call it once you have moved what you need, so a leftover plain-text password does not stay on disk. The write is locked, atomic and owner-only: never write config.json yourself.",
           "throws": "\"<key>\" is not a legacy config key"
+        },
+        {
+          "path": "api.content.addImporter",
+          "ts": "addImporter(def: { id: string; label: string; for: 'deck' | 'note'; extensions: string[]; folder?: boolean; run: (request: { files: Array<{ name: string; path: string; bytes: Uint8Array }>; target: { notebookId: string | null } }) => Promise<{ success?: boolean; message?: string } | void> | { success?: boolean; message?: string } | void }): () => void;",
+          "summary": "Adds an entry to the Study Hub's or Notes' Import menu. PolyKit opens the dialog; you get the chosen files and create things with api.decks or api.notes.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "The person may choose several files. With folder: true they choose a folder, and you get every file in it (and its folders) with one of your extensions; path is relative to that folder, with /. At most 2,000 files and 100 MB together. target.notebookId is the notebook the person was in, or null.",
+          "throws": "content.addImporter needs extensions, like [\"csv\"] | content.addImporter: for is 'deck' or 'note'"
+        },
+        {
+          "path": "api.links.handle",
+          "ts": "handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;",
+          "summary": "Runs fn for links polykit://addon/<your id>/<path>?<query>, once the person agrees (or said to always allow your links).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "Treat path and query as untrusted text from anywhere. polykit://open/<kind>/<id> links go to a note, deck, card or task by themselves.",
+          "throws": "links.handle needs a function"
+        },
+        {
+          "path": "api.content.addExporter",
+          "ts": "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;",
+          "summary": "Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.notes.tree",
+          "ts": "tree(): NoteNode[];",
+          "summary": "Every notebook and page.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.read",
+          "ts": "read(id: string): Note;",
+          "summary": "One page with its markdown and revision.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.readJournal",
+          "ts": "readJournal(date?: string): JournalDay;",
+          "summary": "A journal day (YYYY-MM-DD; today when left out).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.create",
+          "ts": "create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;",
+          "summary": "Creates a page or notebook. Card lines in the markdown sync to the Study Hub.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.write",
+          "ts": "write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;",
+          "summary": "Replaces a page's markdown.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Keep the ^b-... anchors of card lines, or their study history is lost."
+        },
+        {
+          "path": "api.notes.writeJournal",
+          "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+          "summary": "Replaces a journal day (expectedRevision null for a day with no text yet).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.notes.update",
+          "ts": "update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;",
+          "summary": "Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.notes.remove",
+          "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
+          "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.decks.read",
+          "ts": "read(deckId: string): ContentDeck | null;",
+          "summary": "One deck with its cards. List decks with study.decks().",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.decks.create",
+          "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
+          "summary": "Creates a deck, with cards.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.decks.update",
+          "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
+          "summary": "Changes a deck's title, course, description, tags, priority or your ext.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.decks.remove",
+          "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
+          "summary": "Moves a deck to the Study Hub trash, where the person can restore it for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.cards.read",
+          "ts": "read(deckId: string, cardId: string): ContentCard;",
+          "summary": "One card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.cards.create",
+          "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
+          "summary": "Adds a card to a deck.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.cards.update",
+          "ts": "update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;",
+          "summary": "Changes a card; its study history stays. A card made from a note is changed in the note.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value."
+        },
+        {
+          "path": "api.cards.remove",
+          "ts": "remove(deckId: string, cardId: string): Promise<{ removed: number }>;",
+          "summary": "Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.tasks.read",
+          "ts": "read(taskId: string): ContentTask | null;",
+          "summary": "One task with its revision and ext.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.tasks.create",
+          "ts": "create(spec: TaskInput & { title: string }): Promise<ContentTask>;",
+          "summary": "Creates a task.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.tasks.update",
+          "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
+          "summary": "Changes a task.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.tasks.remove",
+          "ts": "remove(taskId: string): Promise<{ removed: number }>;",
+          "summary": "Deletes a task for good. The change record keeps a copy for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.reviews.list",
+          "ts": "list(filter?: { since?: string; deckId?: string; limit?: number }): ReviewEntry[];",
+          "summary": "Review history, oldest first (up to 10000; 1000 by default).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.reviews.append",
+          "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
+          "summary": "Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.attachments.read",
+          "ts": "read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;",
+          "summary": "A file a note links (\"assets/<id>\") or a deck picture (\"<id>\").",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.attachments.add",
+          "ts": "add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;",
+          "summary": "Stores a file and returns the reference to put in a note or card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name."
+        },
+        {
+          "path": "api.calendar.events",
+          "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
+          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.changes.cursor",
+          "ts": "cursor(): string;",
+          "summary": "Where the change log is now. Save it, then ask since(cursor) later.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.changes.since",
+          "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };",
+          "summary": "What changed since a cursor, from every process. Records are kept 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data."
+        },
+        {
+          "path": "api.notes.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to pages, notebooks and journal days, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.decks.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to decks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.cards.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to cards, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.tasks.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to tasks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.reviews.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to reviews and exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.beforeSave",
+          "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+          "summary": "Runs fn before a note is saved (item: { id, title?, markdown }). Returns a function that removes the check.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Text the person types in the editor is checked but never changed. fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false."
+        },
+        {
+          "path": "api.decks.beforeSave",
+          "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+          "summary": "Runs fn before a deck is created or changed. Returns a function that removes the check.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false."
+        },
+        {
+          "path": "api.cards.beforeSave",
+          "ts": "beforeSave(filter: { types?: string[] }, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+          "summary": "Runs fn before a card is saved. Returns a function that removes the check.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "types limits the check to those card types. fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false."
+        },
+        {
+          "path": "api.tasks.beforeSave",
+          "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+          "summary": "Runs fn before a task is saved. Returns a function that removes the check.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "fn(item, { origin }) may return { item, problems, refuse }, or nothing. Checks run in the desktop app, in addon id order, with 250 ms each and 1 s in all; one that throws or is late is skipped, and after 3 failures it is off until PolyKit restarts. refuse is ignored for the person's own saves (they see the problems as a warning). Imports, cards made from note text, bulk edits and the stand-alone MCP server save first: the desktop app checks them afterwards while it is open, and only shows the problems. Their change records say checked: false."
         }
       ]
     },
@@ -309,32 +750,44 @@
         {
           "path": "api.id",
           "ts": "readonly id: string;",
-          "summary": "Your addon id."
+          "summary": "Your addon id.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.name",
           "ts": "readonly name: string;",
-          "summary": "Your addon name."
+          "summary": "Your addon name.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.version",
           "ts": "readonly version: string;",
-          "summary": "Your addon version."
+          "summary": "Your addon version.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.toast",
           "ts": "toast(text: string): void;",
-          "summary": "Shows a short message at the bottom of the window."
+          "summary": "Shows a short message at the bottom of the window.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.ui.confirm",
           "ts": "confirm(opts: ConfirmOptions): Promise<boolean>;",
-          "summary": "Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled."
+          "summary": "Opens PolyKit's themed confirmation sheet and resolves true if confirmed, false if cancelled.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "api.storage.get",
           "ts": "get<T = Json>(key: string, fallback?: T): T;",
           "summary": "A value you saved with api.storage.set, or fallback (null) when there is none.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "api.storage is your addon's own small JSON storage in PolyKit's windows. The app window and your Kip window scripts see the same values. Removing the addon wipes it at the next start, so keep a page's lists and choices here, not in localStorage under a key you made up. Synchronous. Keys are 1 to 100 characters.",
           "guide": "guide/addon-app-api.md#storage"
         },
@@ -342,39 +795,53 @@
           "path": "api.storage.set",
           "ts": "set(key: string, value: Json): boolean;",
           "summary": "Saves a JSON value under key; null or undefined removes it. Returns true when saved.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "One value can be 512 KB of JSON and all your values 2 MB together. Bigger data belongs in a file in your main module (api.data.writeJson), which is also wiped on removal.",
           "throws": "api.storage keys are 1 to 100 characters | api.storage.set(\"<key>\"): the value must be JSON | api.storage.set(\"<key>\"): the value is <n> characters of JSON; one value can be 524288 | api.storage.set(\"<key>\"): your addon's storage would pass 2097152 characters"
         },
         {
           "path": "api.storage.remove",
           "ts": "remove(key: string): boolean;",
-          "summary": "Removes key. Returns true when it was there."
+          "summary": "Removes key. Returns true when it was there.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "api.storage.keys",
           "ts": "keys(): string[];",
-          "summary": "Your saved keys, sorted."
+          "summary": "Your saved keys, sorted.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "api.storage.clear",
           "ts": "clear(): void;",
-          "summary": "Removes all your keys."
+          "summary": "Removes all your keys.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "api.invoke",
           "ts": "invoke(name: string, ...args: Json[]): Promise<any>;",
           "summary": "Calls the handler your main module registered with api.ipc.handle(name, fn).",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Resolves with the handler's return value. If the handler throws, or there is no handler with that name, it resolves { success: false, message } (it does not reject)."
         },
         {
           "path": "api.on",
           "ts": "on(name: string, fn: (payload: any) => void): () => void;",
-          "summary": "Listens for api.emit(name, payload) from your main module. Returns a function that stops listening."
+          "summary": "Listens for api.emit(name, payload) from your main module. Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.views.add",
           "ts": "add(def: ViewDef): HTMLElement;",
           "summary": "Adds a page with a button in the sidebar, after PolyKit's own pages. People can move or remove it in Today's Customize mode. Returns its <section> element.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.",
           "throws": "View id must be lower-case letters, digits and dashes | A view called \"<id>\" already exists",
           "guide": "guide/addon-app-api.md#views"
@@ -382,12 +849,16 @@
         {
           "path": "api.views.show",
           "ts": "show(viewId: string): void;",
-          "summary": "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, moodle, study, ide, settings, help)."
+          "summary": "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, moodle, study, ide, settings, help).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.shortcuts.on",
           "ts": "on(name: string, fn: () => void): () => void;",
           "summary": "Runs fn when the keys of one of YOUR manifest shortcuts are pressed.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "The shortcut must be listed in addon.json \"shortcuts\" (name). A shortcut with \"view\" opens that view by itself; on() is for shortcuts without a view.",
           "throws": "\"<name>\" is not in this addon's manifest shortcuts",
           "guide": "guide/addon-fit.md#shortcuts"
@@ -395,62 +866,84 @@
         {
           "path": "api.shortcuts.keys",
           "ts": "keys(name: string): string;",
-          "summary": "The keys as stored ('Mod+Shift+K'), or '' when unbound."
+          "summary": "The keys as stored ('Mod+Shift+K'), or '' when unbound.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.shortcuts.label",
           "ts": "label(name: string): string;",
-          "summary": "The keys as this person reads them ('Ctrl+Shift+K' or '⇧⌘K'), or 'Not set'."
+          "summary": "The keys as this person reads them ('Ctrl+Shift+K' or '⇧⌘K'), or 'Not set'.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.shortcuts.onChange",
           "ts": "onChange(fn: () => void): () => void;",
-          "summary": "Runs fn when any shortcut keys change."
+          "summary": "Runs fn when any shortcut keys change.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.moodleHub.addTab",
           "ts": "addTab(def: MoodleTabDef): HTMLElement;",
           "summary": "Adds a tab to Moodle Hub, shown while signed in to Moodle. Returns the panel element.",
+          "stability": "stable",
+          "since": "3.0.0",
           "guide": "guide/addon-places.md#moodle-tabs"
         },
         {
           "path": "api.moodleHub.show",
           "ts": "show(tab: string): void;",
-          "summary": "Opens Moodle Hub on one of your tabs (your short id) or a built-in tab."
+          "summary": "Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.calendar.addLayer",
-          "ts": "addLayer(def: CalendarLayerDef): void;",
-          "summary": "Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw.",
+          "ts": "addLayer(def: CalendarLayerDef): () => void;",
+          "summary": "Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "calendar.addLayer needs items(start, end)",
           "guide": "guide/addon-places.md#calendar"
         },
         {
           "path": "api.calendar.refresh",
           "ts": "refresh(): void;",
-          "summary": "Draws the Calendar again (after your data changed)."
+          "summary": "Draws the Calendar again (after your data changed).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.tasks.addAction",
-          "ts": "addAction(def: TaskActionDef): void;",
-          "summary": "Adds a button to each task (before Edit). run(task) gets a copy.",
+          "ts": "addAction(def: TaskActionDef): () => void;",
+          "summary": "Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "tasks.addAction needs run(task)",
           "guide": "guide/addon-places.md#tasks"
         },
         {
           "path": "api.tasks.list",
           "ts": "list(): Task[];",
-          "summary": "Copies of all tasks."
+          "summary": "Copies of all tasks.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.overlays.add",
           "ts": "add(html: string): HTMLElement;",
-          "summary": "Adds markup (sheets, drawers, menus) at the end of the page. Returns its container."
+          "summary": "Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.stage.open",
           "ts": "open(def: StageDef): StageHandle;",
           "summary": "Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it.",
           "throws": "This PolyKit has no stage | stage.open needs a label (what the stage is, for screen readers)",
           "guide": "guide/addon-places.md#stage"
@@ -458,17 +951,23 @@
         {
           "path": "api.stage.isOpen",
           "ts": "isOpen(): boolean;",
-          "summary": "True while any stage is open (yours or another addon's)."
+          "summary": "True while any stage is open (yours or another addon's).",
+          "stability": "stable",
+          "since": "3.1.0"
         },
         {
           "path": "api.pomodoro.state",
           "ts": "state(): PomodoroState;",
-          "summary": "A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break follows a finished focus session."
+          "summary": "A copy of the Pomodoro timer: phase, running, paused, time left, round, sessions today, and whether this break follows a finished focus session.",
+          "stability": "stable",
+          "since": "3.1.0"
         },
         {
           "path": "api.pomodoro.onChange",
           "ts": "onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => void;",
           "summary": "Runs fn when the timer starts, pauses, stops or changes phase (not every second). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "A break ended when previous.phase is a break and state.phase is 'focus'. A focus session was finished (not skipped) when state.focusCompleted turns true.",
           "throws": "pomodoro.onChange needs a function",
           "guide": "guide/addon-places.md#pomodoro"
@@ -477,6 +976,8 @@
           "path": "api.pomodoro.addAction",
           "ts": "addAction(def: PomodoroActionDef): string;",
           "summary": "Adds a button to the Pomodoro sheet and Today's Pomodoro card (a game, a stretch, a breathing exercise). Returns its key \"<addon id>:<id>\".",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "It shows while when(state) returns true; without when, in every break. when gets the same copy as pomodoro.state(), so { phase, focusCompleted } tell whether a finished focus session started this break. Every addon's actions are listed, in the order addons load. run() is called after the Pomodoro sheet closes. For a button in the top bar, use api.topbar.addButton and show it from pomodoro.onChange.",
           "throws": "pomodoro.addAction needs run() | pomodoro.addAction needs a label | pomodoro.addAction: when must be a function | pomodoro.addAction: icon must be svg markup (up to 4000 characters) | Pomodoro action id must be lower-case letters, digits and dashes | Pomodoro already has an action called \"<key>\"",
           "guide": "guide/addon-places.md#pomodoro"
@@ -485,6 +986,8 @@
           "path": "api.topbar.addButton",
           "ts": "addButton(def: TopbarButtonDef): TopbarButtonHandle;",
           "summary": "Adds your own button to the top bar, beside Search, Pomodoro and Sync. It looks and hovers like the built-in buttons.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange during a break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.",
           "throws": "topbar.addButton needs onClick() | topbar.addButton needs a label (what the button does, for its hover card and screen readers) | Topbar button id must be lower-case letters, digits and dashes | topbar.addButton: after must be one of search, pomodoro, sync | topbar.addButton: tone must be one of neutral, accent, green | topbar.addButton: icon must be svg markup (up to 4000 characters) | topbar.addButton: \"<name>\" is not one of this addon's shortcuts in addon.json | The top bar already has a button called \"<key>\"",
           "guide": "guide/addon-places.md#topbar"
@@ -493,22 +996,28 @@
           "path": "api.widgets.register",
           "ts": "register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;",
           "summary": "Adds a Today card.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card's space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile. formerIds: up to 5 ids this card had in earlier versions of your addon; a card saved on Today under one of them moves to the new id and keeps its place and size.",
           "throws": "registerWidget: id must be kebab-case | \"<id>\" already registered | title required | invalid size",
           "guide": "guide/addon-app-api.md#widgets"
         },
         {
           "path": "api.widgets.addStat",
-          "ts": "addStat(def: StatDef): void;",
-          "summary": "Adds a figure to the Stat Cards row on Today, after PolyKit's own.",
+          "ts": "addStat(def: StatDef): () => void;",
+          "summary": "Adds a figure to the Stat Cards row on Today, after PolyKit's own. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.1",
           "details": "value(ctx) runs on every Today redraw with copies of { schedule, stats }; return a short string (cut at 24 characters) or empty for a dash. Stat Cards is not on Today by default: people add it from the shelf.",
           "throws": "widgets.addStat needs value(ctx) | widgets.addStat needs a label | Today already has a stat card called \"<key>\"",
           "guide": "guide/addon-places.md#today"
         },
         {
           "path": "api.widgets.addUpNextAction",
-          "ts": "addUpNextAction(def: UpNextActionDef): void;",
-          "summary": "Adds a button under the next class on the Up Next card.",
+          "ts": "addUpNextAction(def: UpNextActionDef): () => void;",
+          "summary": "Adds a button under the next class on the Up Next card. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.1",
           "details": "Give view (a view id to open) or run(nextClass), which gets a copy of the class shown. Buttons only show while a class is next.",
           "throws": "widgets.addUpNextAction needs view or run(nextClass) | Up Next already has a button called \"<key>\"",
           "guide": "guide/addon-places.md#today"
@@ -517,6 +1026,8 @@
           "path": "api.widgets.registerScope",
           "ts": "registerScope(def: WidgetScopeDef): string;",
           "summary": "Exposes a read-only data scope (\"<addon id>:<name>\") to AI-built Today widgets.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Personal by default (requires user consent before combining with external domains). Returns the full scope name.",
           "throws": "widgets.registerScope needs read() | AI widgets already have a scope called \"<name>\""
         },
@@ -524,44 +1035,60 @@
           "path": "api.help.addPages",
           "ts": "addPages(pages: HelpPage[]): void;",
           "summary": "Adds Help pages in the same format as PolyKit's own.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Format: references/help-format.md. Page ids must be unique: prefix them with your addon id.",
           "guide": "guide/addon-fit.md#help"
         },
         {
           "path": "api.help.addSections",
           "ts": "addSections(pageId: string, sections: HelpPage[\"sections\"], opts?: { after?: string }): void;",
-          "summary": "Adds sections to an existing Help page (yours or PolyKit's)."
+          "summary": "Adds sections to an existing Help page (yours or PolyKit's).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.help.addShowMe",
           "ts": "addShowMe(name: string, target: { view?: string | null; section?: string | null; selector: string; label?: string }): string;",
-          "summary": "Adds a \"Show me\" target. Returns its full id \"<addon id>:<name>\" for ['showme', id, label] blocks."
+          "summary": "Adds a \"Show me\" target. Returns its full id \"<addon id>:<name>\" for ['showme', id, label] blocks.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.help.registerShowcase",
           "ts": "registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;",
           "summary": "Registers an animated Help showcase demo for ['showcase', id] blocks. Returns its full id \"<addon id>:<name>\".",
+          "stability": "stable",
+          "since": "3.0.3",
           "throws": "help.registerShowcase needs a factory function"
         },
         {
           "path": "api.updates.status",
           "ts": "status(): Promise<UpdateStatus | null>;",
-          "summary": "PolyKit's update checker state."
+          "summary": "PolyKit's update checker state.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.updates.check",
           "ts": "check(): Promise<UpdateStatus | null>;",
-          "summary": "Looks for a new PolyKit version now."
+          "summary": "Looks for a new PolyKit version now.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.updates.onStatus",
           "ts": "onStatus(fn: (status: UpdateStatus) => void): () => void;",
-          "summary": "Calls fn on every update state change. Returns an unsubscribe function."
+          "summary": "Calls fn on every update state change. Returns an unsubscribe function.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.settings.addRow",
           "ts": "addRow(opts: SettingsRowOptions): HTMLElement;",
           "summary": "Adds a row inside one of PolyKit's own Settings sections, laid out like its neighbours. Returns the row.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. A checkbox toggle: <input type=\"checkbox\" class=\"toggle-switch\" id=\"<id>-x\" aria-label=\"...\" />.",
           "throws": "Settings has no section \"<name>\". Use one of: ...",
           "guide": "guide/addon-fit.md#settings"
@@ -569,130 +1096,176 @@
         {
           "path": "api.settings.addSection",
           "ts": "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;",
-          "summary": "Adds a card to Settings > Addons (or another section, at start or end). Returns the card."
+          "summary": "Adds a card to Settings > Addons (or another section, at start or end). Returns the card.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.settings.reveal",
           "ts": "reveal(element: HTMLElement): void;",
-          "summary": "Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there."
+          "summary": "Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.",
+          "stability": "stable",
+          "since": "3.1.0"
         },
         {
           "path": "api.settings.onShow",
           "ts": "onShow(fn: () => void | Promise<void>): void;",
           "summary": "Runs fn whenever Settings opens or refreshes.",
+          "stability": "stable",
+          "since": "3.0.3",
           "throws": "settings.onShow needs a function"
         },
         {
           "path": "api.themes.register",
           "ts": "register(def: ThemeDef): string;",
           "summary": "Adds a theme card to Settings > Appearance. Returns the theme id \"<addon id>:<id>\".",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "ThemeDef: id (unique in your addon), label (the card's name), base ('light' or 'dark'), vars (CSS variables only, names starting with --, no url()) and an optional swatch { background, text } for the card. A theme sits on one base mode, so register two themes for a light and a dark version; vars layer over that base theme's own values, so set only the ones you change. Picking Light, Dark or System in Settings switches the addon theme off. Reaches every PolyKit window.",
           "guide": "guide/addon-fit.md#settings"
         },
         {
           "path": "api.themes.use",
           "ts": "use(themeId: string | null): void;",
-          "summary": "Switches to a theme; null goes back to PolyKit's own."
+          "summary": "Switches to a theme; null goes back to PolyKit's own.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.themes.current",
           "ts": "current(): string | null;",
-          "summary": "The theme in use."
+          "summary": "The theme in use.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.notice",
           "ts": "notice(text: string): void;",
-          "summary": "Shows a note under your addon in Settings > Addons (for example, a setting to look at)."
+          "summary": "Shows a note under your addon in Settings > Addons (for example, a setting to look at).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.study.typeId",
           "ts": "typeId(name: string): string;",
-          "summary": "The full id of one of your question types: \"<addon id>:<name>\"."
+          "summary": "The full id of one of your question types: \"<addon id>:<name>\".",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.study.registerQuestionType",
           "ts": "registerQuestionType(def: QuestionTypeDef): string;",
           "summary": "Adds a question type to every part of the Study Hub. Returns its id \"<addon id>:<name>\".",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "render draws all three modes: practice (check the answer yourself and call q.helpers.revealPracticeCard), exam (save the answer with q.examAnswers.set(q.card.id, value) and call q.updateExamProgress()) and review (show q.userAns read-only). isAnswered and grade are Exam Mode only and get that saved value; without them the type is graded like a flashcard. grade must return synchronously; if it throws the card is left ungraded. Test every mode with h.app.question(type, { mode }).",
           "throws": "registerQuestionType needs render(q, deps) | Question type \"<id>\" already exists | The Study Hub is not available",
           "guide": "guide/addon-fit.md#questions"
         },
         {
           "path": "api.login.registerProvider",
-          "ts": "registerProvider(provider: LoginProvider): void;",
-          "summary": "Adds a way to sign in to Moodle to the Connect Moodle window.",
+          "ts": "registerProvider(provider: LoginProvider): () => void;",
+          "summary": "Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "Login method \"<id>\" already exists",
           "guide": "guide/addon-login.md"
         },
         {
           "path": "api.spotlight.addProvider",
-          "ts": "addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): void;",
-          "summary": "Adds Spotlight results.",
+          "ts": "addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;",
+          "summary": "Adds Spotlight results. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Called on every keystroke: return [] fast when the query is not for you. Must be synchronous."
         },
         {
           "path": "api.brand.set",
           "ts": "set(opts: BrandOptions): void;",
-          "summary": "Changes the sidebar title and subtitle, the Today footer, and the window title."
+          "summary": "Changes the sidebar title and subtitle, the Today footer, and the window title.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.links.add",
           "ts": "add(link: { label: string; url: string; title?: string }): HTMLElement;",
           "summary": "Adds a link under Web Links in the sidebar; it opens in the browser.",
+          "stability": "stable",
+          "since": "3.0.0",
           "throws": "links.add needs an http(s) url"
         },
         {
           "path": "api.status.add",
-          "ts": "add(chip: StatusChip): void;",
-          "summary": "Adds a connection chip to the sidebar account card."
+          "ts": "add(chip: StatusChip): () => void;",
+          "summary": "Adds a connection chip to the sidebar account card. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.status.refresh",
           "ts": "refresh(): void;",
-          "summary": "Redraws every status chip."
+          "summary": "Redraws every status chip.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.sync.register",
-          "ts": "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): void;",
-          "summary": "Runs fn with every PolyKit sync: start-up, about hourly, and Refresh.",
+          "ts": "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;",
+          "summary": "Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.",
           "guide": "guide/addon-app-api.md#sync"
         },
         {
           "path": "api.sync.onHydrate",
-          "ts": "onHydrate(fn: () => void | Promise<void>): void;",
-          "summary": "Runs fn once per sync before anything goes online, to show saved data at once."
+          "ts": "onHydrate(fn: () => void | Promise<void>): () => void;",
+          "summary": "Runs fn once per sync before anything goes online, to show saved data at once. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.sync.run",
           "ts": "run(force?: boolean): Promise<unknown>;",
-          "summary": "Starts a full sync (default force = true)."
+          "summary": "Starts a full sync (default force = true).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.kip.addLines",
           "ts": "addLines(bank: string, lines: string[]): void;",
-          "summary": "Appends speech lines to one of Kip's message banks in the main window (e.g. 'mug', 'weekend', 'chill', 'notes')."
+          "summary": "Appends speech lines to one of Kip's message banks in the main window (e.g. 'mug', 'weekend', 'chill', 'notes').",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.kip.addSignal",
           "ts": "addSignal(def: KipSignalDef): unknown;",
           "summary": "Adds a context-aware mood/alert signal and speech lines to Kip's rotation on Today.",
+          "stability": "stable",
+          "since": "3.0.3",
           "throws": "kip.addSignal needs when() | Kip already has a signal called \"<key>\""
         },
         {
           "path": "api.kip.expressions",
           "ts": "expressions(): string[];",
-          "summary": "Every face Kip can make, for addSignal and sceneSvg."
+          "summary": "Every face Kip can make, for addSignal and sceneSvg.",
+          "stability": "stable",
+          "since": "3.1.0"
         },
         {
           "path": "api.kip.sceneOptions",
           "ts": "sceneOptions(): { moods: string[]; vibes: string[]; weathers: string[] };",
-          "summary": "The values sceneSvg accepts."
+          "summary": "The values sceneSvg accepts.",
+          "stability": "stable",
+          "since": "3.1.0"
         },
         {
           "path": "api.kip.progress",
           "ts": "progress(): KipProgress;",
           "summary": "Kip's level, rank title and XP now.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).",
           "guide": "guide/addon-places.md#kip"
         },
@@ -700,6 +1273,8 @@
           "path": "api.kip.sceneSvg",
           "ts": "sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;",
           "summary": "Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.",
+          "stability": "stable",
+          "since": "3.1.0",
           "throws": "kip.sceneSvg: unknown <name> \"<value>\". Use one of: ...",
           "details": "mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS."
         },
@@ -707,12 +1282,16 @@
           "path": "api.kip.appearance",
           "ts": "appearance(): KipAppearance;",
           "summary": "How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Draw Kip the same way in your own pages so he looks like himself."
         },
         {
           "path": "api.kip.awardXp",
           "ts": "awardXp(points: number, opts?: { reason?: string }): number;",
           "summary": "Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "It counts toward Kip's level like PolyKit's own XP (a level-up celebrates on Today) and is removed with the addon. With a reason, a short message says so (\"+20 Kip XP: Coffee Drop\"). Give XP for real effort, such as a finished break, not for every click.",
           "throws": "kip.awardXp takes 1 to 1000 points",
           "guide": "guide/addon-places.md#kip"
@@ -721,20 +1300,26 @@
           "path": "api.kip.say",
           "ts": "say(text: string, opts?: { seconds?: number }): void;",
           "summary": "Kip says this on his Today card now, for 2 to 15 seconds (default 7).",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Up to 220 characters; dashes are turned into commas, as in all of his lines."
         },
         {
           "path": "api.kip.addUnlocks",
-          "ts": "addUnlocks(list: KipUnlockDef[]): void;",
-          "summary": "Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines.",
+          "ts": "addUnlocks(list: KipUnlockDef[]): () => void;",
+          "summary": "Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.",
           "throws": "kip.addUnlocks needs a list of rewards | A Kip reward needs a level from 2 to 50 | A Kip reward needs a name | Kip already has a reward called \"<key>\"",
           "guide": "guide/addon-places.md#kip"
         },
         {
           "path": "api.kip.addChoice",
-          "ts": "addChoice(def: KipChoiceDef): void;",
-          "summary": "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own.",
+          "ts": "addChoice(def: KipChoiceDef): () => void;",
+          "summary": "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().",
           "throws": "kip.addChoice needs value() and choose(id) | kip.addChoice: tab must be 'wardrobe' or 'studio' | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip's Customize already has a choice called \"<key>\"",
           "guide": "guide/addon-places.md#kip"
@@ -743,29 +1328,388 @@
           "path": "api.mcp.addToolCard",
           "ts": "addToolCard(def: { name: string; description?: string }): unknown;",
           "summary": "Lists one of your addon's MCP tools on the AI Integration & MCP page.",
+          "stability": "stable",
+          "since": "3.0.3",
           "throws": "mcp.addToolCard needs a snake_case tool name"
         },
         {
           "path": "api.schedule.get",
           "ts": "get(): Schedule | null;",
-          "summary": "The timetable the window shows."
+          "summary": "The timetable the window shows.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.schedule.set",
           "ts": "set(data: Schedule | null): boolean;",
           "summary": "Replaces the timetable the window shows and redraws Today. Returns false while another addon's timetable is showing.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "Stored in the Schedule shape (other fields are dropped). This does not save it: save from your main module with api.sharedData.update(\"schedule\", data)."
         },
         {
           "path": "api.schedule.decorateCourse",
-          "ts": "decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): void;",
-          "summary": "Adds small status badges to courses on Today's weekly timetable.",
+          "ts": "decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): () => void;",
+          "summary": "Adds small status badges to courses on Today's weekly timetable. Returns a function that removes it.",
+          "stability": "stable",
+          "since": "3.0.3",
           "throws": "schedule.decorateCourse needs a function"
         },
         {
           "path": "api.render",
           "ts": "render(): void;",
-          "summary": "Redraws Today, the menu bar summary and the status chips after you changed state."
+          "summary": "Redraws Today, the menu bar summary and the status chips after you changed state.",
+          "stability": "stable",
+          "since": "3.0.0"
+        },
+        {
+          "path": "api.content.addBlock",
+          "ts": "addBlock(def: { lang: string; label?: string; template?: string; render: (el: HTMLElement, source: string) => void | (() => void); print?: (source: string) => PrintBlock[] | null }): () => void;",
+          "summary": "Draws a ```<your addon id>:<lang> code block in notes, under its text. The note stays plain Markdown.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "render may return a cleanup function. It draws again when the text changes. print returns paper blocks for Export to PDF (the same kinds as question printing); without it the code is printed as text. The block also appears in the / menu.",
+          "throws": "content.addBlock needs render(el, source)"
+        },
+        {
+          "path": "api.content.addAction",
+          "ts": "addAction(def: { id: string; label: string; on: Array<'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'>; when?: (context: ActionContext) => boolean; run: (context: ActionContext) => void | Promise<void> }): () => void;",
+          "summary": "Adds an entry to the menus of notes, notebooks, decks, the open question, task rows, or selected note text.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.",
+          "throws": "content.addAction: on is one or more of page, notebook, deck, card, task, selection"
+        },
+        {
+          "path": "api.editor.addSuggestion",
+          "ts": "addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;",
+          "summary": "A typing menu in notes, opened by char. Picking an item inserts its text.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "char is 1 to 3 characters and cannot be one of PolyKit's own (/, [[, @, #). At most 12 items are shown.",
+          "throws": "editor.addSuggestion: char is 1 to 3 characters without spaces | editor.addSuggestion needs items(query)"
+        },
+        {
+          "path": "api.editor.addExtension",
+          "ts": "addExtension(factory: (Kit: any) => any): () => void;",
+          "summary": "Adds a raw TipTap extension to note editors: return Kit.Extension.create(...). Kit is PolyKit's editor bundle.",
+          "stability": "unstable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "Nodes, marks and addExtensions are refused: the note is saved as Markdown, which would drop them. Kit follows the TipTap version PolyKit ships and can change in any release."
+        },
+        {
+          "path": "api.views.addViewer",
+          "ts": "addViewer(def: { extensions: string[]; label?: string; open: (el: HTMLElement, file: { url: string; name: string; ext: string }) => void }): () => void;",
+          "summary": "Shows file types PolyKit has no preview for (not PDF, pictures or text) in the file preview.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "url is a polykit-asset: address of the cached file. With several viewers for one type, the addon loaded first wins."
+        },
+        {
+          "path": "api.navigate.open",
+          "ts": "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;",
+          "summary": "Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "journal: id is the date. card: id is the deck id and anchor the card id. page: anchor is a block id."
+        },
+        {
+          "path": "api.study.onSession",
+          "ts": "onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;",
+          "summary": "Runs fn when a study session starts, and when it ends (another starts, the person leaves the Study Hub, or PolyKit closes).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.study.extendType",
+          "ts": "extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: 'practice' | 'exam' | 'review' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;",
+          "summary": "Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md",
+          "throws": "study.extendType: \"<type>\" is not one of PolyKit's question types"
+        },
+        {
+          "path": "api.app.on",
+          "ts": "on(event: 'ready' | 'quit', fn: () => void): () => void;",
+          "summary": "ready: every addon has started (runs at once if they already have). quit: the window is closing.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.notes.tree",
+          "ts": "tree(): Promise<NoteNode[]>;",
+          "summary": "Every notebook and page.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.read",
+          "ts": "read(id: string): Promise<Note>;",
+          "summary": "One page with its markdown and revision.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.readJournal",
+          "ts": "readJournal(date?: string): Promise<JournalDay>;",
+          "summary": "A journal day (YYYY-MM-DD; today when left out).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.create",
+          "ts": "create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;",
+          "summary": "Creates a page or notebook. Card lines in the markdown sync to the Study Hub.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.write",
+          "ts": "write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;",
+          "summary": "Replaces a page's markdown.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Keep the ^b-... anchors of card lines, or their study history is lost."
+        },
+        {
+          "path": "api.notes.writeJournal",
+          "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+          "summary": "Replaces a journal day (expectedRevision null for a day with no text yet).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.notes.update",
+          "ts": "update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;",
+          "summary": "Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.notes.remove",
+          "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
+          "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.decks.read",
+          "ts": "read(deckId: string): Promise<ContentDeck | null>;",
+          "summary": "One deck with its cards. List decks with study.decks().",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.decks.create",
+          "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
+          "summary": "Creates a deck, with cards.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.decks.update",
+          "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
+          "summary": "Changes a deck's title, course, description, tags, priority or your ext.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.decks.remove",
+          "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
+          "summary": "Moves a deck to the Study Hub trash, where the person can restore it for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.cards.read",
+          "ts": "read(deckId: string, cardId: string): Promise<ContentCard>;",
+          "summary": "One card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.cards.create",
+          "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
+          "summary": "Adds a card to a deck.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.cards.update",
+          "ts": "update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;",
+          "summary": "Changes a card; its study history stays. A card made from a note is changed in the note.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value."
+        },
+        {
+          "path": "api.cards.remove",
+          "ts": "remove(deckId: string, cardId: string): Promise<{ removed: number }>;",
+          "summary": "Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.tasks.read",
+          "ts": "read(taskId: string): Promise<ContentTask | null>;",
+          "summary": "One task with its revision and ext.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.tasks.create",
+          "ts": "create(spec: TaskInput & { title: string }): Promise<ContentTask>;",
+          "summary": "Creates a task.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.tasks.update",
+          "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
+          "summary": "Changes a task.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.tasks.remove",
+          "ts": "remove(taskId: string): Promise<{ removed: number }>;",
+          "summary": "Deletes a task for good. The change record keeps a copy for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.reviews.list",
+          "ts": "list(filter?: { since?: string; deckId?: string; limit?: number }): Promise<ReviewEntry[]>;",
+          "summary": "Review history, oldest first (up to 10000; 1000 by default).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.reviews.append",
+          "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
+          "summary": "Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.attachments.read",
+          "ts": "read(ref: string): Promise<{ name: string; ext: string; bytes: Uint8Array } | null>;",
+          "summary": "A file a note links (\"assets/<id>\") or a deck picture (\"<id>\").",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.attachments.add",
+          "ts": "add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;",
+          "summary": "Stores a file and returns the reference to put in a note or card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name."
+        },
+        {
+          "path": "api.calendar.events",
+          "ts": "events(range?: { start?: string; end?: string }): Promise<Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>>;",
+          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.changes.cursor",
+          "ts": "cursor(): Promise<string>;",
+          "summary": "Where the change log is now. Save it, then ask since(cursor) later.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.changes.since",
+          "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): Promise<{ changes: ChangeRecord[]; cursor: string; more: boolean }>;",
+          "summary": "What changed since a cursor, from every process. Records are kept 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data."
+        },
+        {
+          "path": "api.notes.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to pages, notebooks and journal days, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.decks.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to decks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.cards.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to cards, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.tasks.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to tasks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.reviews.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to reviews and exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-content.md"
         }
       ]
     },
@@ -782,37 +1726,51 @@
         {
           "path": "api.id",
           "ts": "readonly id: string;",
-          "summary": "Your addon id."
+          "summary": "Your addon id.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.window",
           "ts": "readonly window: 'kipPet' | 'kipPanel';",
-          "summary": "Which window this is."
+          "summary": "Which window this is.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.invoke",
           "ts": "invoke(name: string, ...args: Json[]): Promise<any>;",
-          "summary": "Calls your main module (api.ipc.handle), as in the app window."
+          "summary": "Calls your main module (api.ipc.handle), as in the app window.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.on",
           "ts": "on(name: string, fn: (payload: any) => void): () => void;",
-          "summary": "Hears api.emit from your main module."
+          "summary": "Hears api.emit from your main module.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.storage",
           "ts": "readonly storage: AddonStorage;",
-          "summary": "Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see."
+          "summary": "Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "api.themes",
           "ts": "readonly themes: any;",
-          "summary": "The theme registry (the same PolyKitThemes the app page has)."
+          "summary": "The theme registry (the same PolyKitThemes the app page has).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "api.kip.addLines",
           "ts": "addLines(bank: string, lines: string[]): void;",
-          "summary": "Adds lines to one of Kip's message banks, by dotted path ('mug', 'pomodoroBreak')."
+          "summary": "Adds lines to one of Kip's message banks, by dotted path ('mug', 'pomodoroBreak').",
+          "stability": "stable",
+          "since": "3.0.0"
         }
       ]
     },
@@ -830,49 +1788,67 @@
         {
           "path": "opts.server",
           "ts": "server: any;",
-          "summary": "The MCP server (McpServer from @modelcontextprotocol/sdk). Prefer registerTool."
+          "summary": "The MCP server (McpServer from @modelcontextprotocol/sdk). Prefer registerTool.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "opts.z",
           "ts": "z: any;",
-          "summary": "The zod library, for input fields: z.string(), z.number().int().optional(), ..."
+          "summary": "The zod library, for input fields: z.string(), z.number().int().optional(), ...",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "opts.addon",
           "ts": "addon: { id: string; name: string };",
-          "summary": "Your addon id and name."
+          "summary": "Your addon id and name.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "opts.data.dir",
           "ts": "readonly dir: string;",
-          "summary": "Your addon's own data directory (<userData>/addon-data/<id>)."
+          "summary": "Your addon's own data directory (<userData>/addon-data/<id>).",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "opts.data.readJson",
           "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
-          "summary": "Reads a JSON file from your addon's data directory, returning fallback when missing or unreadable."
+          "summary": "Reads a JSON file from your addon's data directory, returning fallback when missing or unreadable.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "opts.data.writeJson",
           "ts": "writeJson(file: string, value: Json): boolean;",
           "summary": "Atomically writes JSON to a file in your addon's data directory (the same folder and rules as api.data.writeJson in main).",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Relative paths only. Removing the addon deletes the folder."
         },
         {
           "path": "opts.data.deleteFile",
           "ts": "deleteFile(file: string): boolean;",
-          "summary": "Deletes a file in your addon's data directory if it exists."
+          "summary": "Deletes a file in your addon's data directory if it exists.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "opts.polykit.list",
           "ts": "list(): string[];",
           "summary": "The names of PolyKit's own MCP tools (polykit_notes_write, polykit_study_decks, ...).",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "The same list as builtins.json mcpTools. Other addons' tools are not in it: addons stand alone."
         },
         {
           "path": "opts.polykit.call",
           "ts": "call(name: string, args?: { [key: string]: Json }): Promise<any>;",
           "summary": "Runs one of PolyKit's own MCP tools with the same checks and result an AI client gets, so your tools can do anything PolyKit's tools do.",
+          "stability": "stable",
+          "since": "3.0.3",
           "details": "Resolves with the tool's JSON result (the object the AI would read). A refused call (bad arguments, a tool error) rejects with an Error whose message is the tool's own. The tool descriptions in PolyKit (or polykit_schema_guide) say which arguments each takes. When your tool changes things through call(), give it WRITE_ANNOTATIONS or DESTRUCTIVE_WRITE_ANNOTATIONS so the AI client asks the person as it would for PolyKit's own tool.",
           "throws": "PolyKit has no tool \"<name>\". Its tools: ...",
           "guide": "guide/addon-mcp.md"
@@ -880,45 +1856,294 @@
         {
           "path": "opts.html.parse",
           "ts": "parse(html: string): any;",
-          "summary": "Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran."
+          "summary": "Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran.",
+          "stability": "stable",
+          "since": "3.0.3"
         },
         {
           "path": "opts.sharedData.read",
           "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
           "summary": "A copy of the shared data snapshot (the timetable and every addon's sections), read fresh on each call (works while the app is closed).",
+          "stability": "stable",
+          "since": "3.1.0",
           "details": "Addon sections are keyed by their full name, like snap[\"myuni:attendance\"]. Changing the copy changes nothing: write from your main module with api.sharedData.update. Keep what only your tools need in opts.data."
         },
         {
           "path": "opts.tasks.list",
           "ts": "list(): Task[];",
           "summary": "Copies of the person's tasks, read fresh from PolyKit's tasks file on each call (works while the app is closed).",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "dueDate is YYYY-MM-DD (local) or empty; dueTime is HH:MM or empty."
         },
         {
           "path": "opts.study.decks",
           "ts": "decks(): DeckSummary[];",
-          "summary": "Summaries of the person's Study Hub decks, read fresh on each call (works while the app is closed)."
+          "summary": "Summaries of the person's Study Hub decks, read fresh on each call (works while the app is closed).",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "opts.study.deck",
           "ts": "deck(deckId: string): Deck | null;",
-          "summary": "One deck with its cards (without scheduling data), or null."
+          "summary": "One deck with its cards (without scheduling data), or null.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "opts.registerTool",
           "ts": "registerTool(server: any, def: { name: string; description: string; shape: { [field: string]: any }; annotations: any; actions?: { [action: string]: { required?: string[]; optional?: string[]; oneOf?: string[]; atLeastOneOf?: string[]; note?: string } }; run: (args: any) => unknown | Promise<unknown> }): void;",
           "summary": "Adds a tool with strict input checking.",
+          "stability": "stable",
+          "since": "3.0.0",
           "details": "shape: zod fields (unknown keys are rejected). With actions, an 'action' enum field is added and each action's parameters are checked. run returns a JSON-able object; a thrown error or { error } reaches the AI as JSON."
         },
         {
           "path": "opts.describeActions",
           "ts": "describeActions(actions: { [action: string]: unknown }): string;",
-          "summary": "One line per action, for tool descriptions."
+          "summary": "One line per action, for tool descriptions.",
+          "stability": "stable",
+          "since": "3.0.0"
         },
         {
           "path": "opts.annotations",
           "ts": "annotations: { READ_ONLY_ANNOTATIONS: any; WRITE_ANNOTATIONS: any; DESTRUCTIVE_WRITE_ANNOTATIONS: any };",
-          "summary": "The MCP annotation presets PolyKit uses. Prefer READ_ONLY_ANNOTATIONS."
+          "summary": "The MCP annotation presets PolyKit uses. Prefer READ_ONLY_ANNOTATIONS.",
+          "stability": "stable",
+          "since": "3.0.0"
+        },
+        {
+          "path": "opts.notes.tree",
+          "ts": "tree(): NoteNode[];",
+          "summary": "Every notebook and page.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.notes.read",
+          "ts": "read(id: string): Note;",
+          "summary": "One page with its markdown and revision.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.notes.readJournal",
+          "ts": "readJournal(date?: string): JournalDay;",
+          "summary": "A journal day (YYYY-MM-DD; today when left out).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.notes.create",
+          "ts": "create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;",
+          "summary": "Creates a page or notebook. Card lines in the markdown sync to the Study Hub.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.notes.write",
+          "ts": "write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;",
+          "summary": "Replaces a page's markdown.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Keep the ^b-... anchors of card lines, or their study history is lost. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.notes.writeJournal",
+          "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+          "summary": "Replaces a journal day (expectedRevision null for a day with no text yet).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.notes.update",
+          "ts": "update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;",
+          "summary": "Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.notes.remove",
+          "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
+          "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.decks.read",
+          "ts": "read(deckId: string): ContentDeck | null;",
+          "summary": "One deck with its cards. List decks with study.decks().",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.decks.create",
+          "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
+          "summary": "Creates a deck, with cards.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.decks.update",
+          "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
+          "summary": "Changes a deck's title, course, description, tags, priority or your ext.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.decks.remove",
+          "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
+          "summary": "Moves a deck to the Study Hub trash, where the person can restore it for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.cards.read",
+          "ts": "read(deckId: string, cardId: string): ContentCard;",
+          "summary": "One card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.cards.create",
+          "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
+          "summary": "Adds a card to a deck.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.cards.update",
+          "ts": "update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;",
+          "summary": "Changes a card; its study history stays. A card made from a note is changed in the note.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.cards.remove",
+          "ts": "remove(deckId: string, cardId: string): Promise<{ removed: number }>;",
+          "summary": "Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.tasks.read",
+          "ts": "read(taskId: string): ContentTask | null;",
+          "summary": "One task with its revision and ext.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.tasks.create",
+          "ts": "create(spec: TaskInput & { title: string }): Promise<ContentTask>;",
+          "summary": "Creates a task.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.tasks.update",
+          "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
+          "summary": "Changes a task.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.tasks.remove",
+          "ts": "remove(taskId: string): Promise<{ removed: number }>;",
+          "summary": "Deletes a task for good. The change record keeps a copy for 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.reviews.list",
+          "ts": "list(filter?: { since?: string; deckId?: string; limit?: number }): ReviewEntry[];",
+          "summary": "Review history, oldest first (up to 10000; 1000 by default).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.reviews.append",
+          "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
+          "summary": "Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.attachments.read",
+          "ts": "read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;",
+          "summary": "A file a note links (\"assets/<id>\") or a deck picture (\"<id>\").",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.attachments.add",
+          "ts": "add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;",
+          "summary": "Stores a file and returns the reference to put in a note or card.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.calendar.events",
+          "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
+          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.changes.cursor",
+          "ts": "cursor(): string;",
+          "summary": "Where the change log is now. Save it, then ask since(cursor) later.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.changes.since",
+          "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };",
+          "summary": "What changed since a cursor, from every process. Records are kept 30 days.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data."
         }
       ]
     }

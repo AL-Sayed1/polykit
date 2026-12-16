@@ -37,6 +37,9 @@ test('completing several tasks skips the finished ones, and Undo leaves those al
   const { previous, todos: after } = todos.completeTodos([a.id, b.id]);
   assert.deepEqual(previous.map((e) => e.todo.id), [b.id]);
   assert.equal(after[1].completed, true);
-  assert.deepEqual(todos.restoreTodos(previous).todos, before);
+  const restored = todos.restoreTodos(previous).todos;
+  // As before, at a newer revision: a revision never goes back.
+  assert.ok(restored[1].rev > after[1].rev);
+  assert.deepEqual(restored.map(({ rev, ...t }) => t), before.map(({ rev, ...t }) => t));
   fs.rmSync(dir, { recursive: true, force: true });
 });

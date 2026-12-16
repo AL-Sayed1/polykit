@@ -363,7 +363,9 @@
       const own = folder
         ? [{ label: '+ New Page', run: () => createPage(id) }, { label: '+ New Sub-notebook', run: () => createNotebook(id) }, { label: 'Set Course…', run: () => setCourseCode(id) }, copyId, rename]
         : [copyId, { label: 'Copy AI Prompt', run: () => features().notebookRibbon.copyPagePrompt(id) }, rename, { label: 'Move to Notebook…', run: () => moveToNotebook(id) }];
-      return [...own, several, out, { divider: true }, { label: 'Move to Trash', danger: true, run: () => trash(id) }];
+      const added = pkRoot.PolyKitAddonSurfaces?.actionItems(folder ? 'notebook' : 'page', [id]) || [];
+      out.items.push(...(pkRoot.PolyKitAddonSurfaces?.exportItems('note', [id]) || []));
+      return [...own, several, out, ...added, { divider: true }, { label: 'Move to Trash', danger: true, run: () => trash(id) }];
     }
 
     /** The row's ⋯ menu, under the button or at the pointer. */

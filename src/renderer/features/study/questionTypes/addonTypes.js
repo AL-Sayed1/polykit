@@ -75,7 +75,7 @@
   /** What the addon puts on paper for a card, or null to print it as a flashcard. */
   function print(card) {
     const hook = PRINT_HOOKS.get(card?.type);
-    if (!hook) return null;
+    if (!hook) return printExtra(card);
     try {
       const out = hook.print(card);
       return out && Array.isArray(out.blocks) ? { label: hook.label, blocks: out.blocks, answer: Array.isArray(out.answer) ? out.answer : [] } : null;
@@ -84,8 +84,95 @@
     }
   }
 
+  // Additions to PolyKit's own types (api.study.extendType): a panel under the question, editor fields saved in the
+  // card's ext, and extra blocks on paper. They never change grading or what PolyKit draws.
+  const EXTENSIONS = [];
+  let editing = []; // { addonId, editor } of the extensions shown in the open editor
+
+  function extendType(addonId, type, def) {
+    const entry = { addonId, type: String(type), def };
+    EXTENSIONS.push(entry);
+    EXTENSIONS.sort((a, b) => a.addonId.localeCompare(b.addonId));
+    return () => {
+      const at = EXTENSIONS.indexOf(entry);
+      if (at >= 0) EXTENSIONS.splice(at, 1);
+    };
+  }
+
+  const extensionsFor = (type) => EXTENSIONS.filter((e) => e.type === String(type || 'flashcard'));
+  const safely = (entry, what, fn) => {
+    try {
+      return fn();
+    } catch (err) {
+      console.warn(`[addons] ${entry.addonId}: ${what} of its ${entry.type} extension failed`, err);
+      return undefined;
+    }
+  };
+
+  function panel(entry, parent) {
+    const el = parent.ownerDocument.createElement('div');
+    el.className = 'pk-card-extension';
+    el.dataset.addon = entry.addonId;
+    parent.appendChild(el);
+    return el;
+  }
+
+  /** Draws the extensions' panels under a question. */
+  function extend({ stage, card, mode = 'practice' }) {
+    if (!stage || !card) return;
+    for (const entry of extensionsFor(card.type)) {
+      if (typeof entry.def.render !== 'function') continue;
+      const el = panel(entry, stage);
+      safely(entry, 'render', () => entry.def.render(el, structuredClone(card), { mode }));
+      if (!el.childNodes.length) el.remove();
+    }
+  }
+
+  /** The extensions' own fields in the question editor. */
+  function populateEditor(card, type, host) {
+    editing = [];
+    if (!host) return;
+    host.textContent = '';
+    for (const entry of extensionsFor(type)) {
+      const editor = entry.def.editor;
+      if (!editor || typeof editor.render !== 'function' || typeof editor.collect !== 'function') continue;
+      const el = panel(entry, host);
+      safely(entry, 'editor', () => {
+        // Same order as an addon's own question type: make the fields, then fill them.
+        editor.render(el);
+        editor.populate?.(card ? structuredClone(card) : null);
+      });
+      editing.push(entry);
+    }
+  }
+
+  /** { ext: { addonId: value } } from the open editor, or { error } to stop the save. */
+  function collectEditor() {
+    const ext = {};
+    for (const entry of editing) {
+      const res = safely(entry, 'collect', () => entry.def.editor.collect());
+      if (res?.error) return { error: String(res.error) };
+      if (res && res.ext !== undefined) ext[entry.addonId] = res.ext;
+    }
+    return { ext };
+  }
+
+  /** Extra blocks for a card of a PolyKit type, or null. */
+  function printExtra(card) {
+    const extra = [];
+    for (const entry of extensionsFor(card?.type)) {
+      const out = typeof entry.def.print === 'function' ? safely(entry, 'print', () => entry.def.print(structuredClone(card))) : null;
+      if (Array.isArray(out)) extra.push(...out);
+    }
+    return extra.length ? { extra } : null;
+  }
+
   const api = {
     register,
+    extendType,
+    extend,
+    populateEditor,
+    collectEditor,
     print,
     isAnswered,
     grade,

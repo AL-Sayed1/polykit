@@ -117,7 +117,8 @@
       const Kit = pkRoot.PolyKitEditorKit;
       // The hint teaches the shortcuts on a blank page; it does not follow the caret while writing.
       const placeholder = ({ editor: current }) => (hint && current.isEmpty ? HINT : '');
-      const list = [...Kit.buildExtensions({ placeholder }), assetPlugin(), ...extensions];
+      const addons = pkRoot.PolyKitAddonEditor?.build(Kit, appCtx.features.notebookSuggest?.menu) || [];
+      const list = [...Kit.buildExtensions({ placeholder }), assetPlugin(), ...extensions, ...addons];
       let silent = false;
       const editor = new Kit.Editor({
         element: host,

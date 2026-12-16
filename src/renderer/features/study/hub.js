@@ -587,6 +587,11 @@
       state.studyQueueIndex = 0;
       state.studyOrder = state.studyQueueCards.map((c) => c.id);
       resetStudySessionStats();
+      // A session is the person practising or taking an exam: not the question bank, and not a refresh behind them.
+      if (mode === 'bank') pkRoot.PolyKitAddonSurfaces?.sessionEnd();
+      else if (!opts.background && state.studyQueueCards.length) {
+        pkRoot.PolyKitAddonSurfaces?.sessionStart({ mode, scope, deckId: scope === 'deck' ? deckId : null, cards: state.studyQueueCards.length });
+      }
       state.examOrder = [];
       state.examSubmitted = false;
       state.examAnswers = new Map();

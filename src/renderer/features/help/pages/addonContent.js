@@ -1,0 +1,158 @@
+// Docs page: the developer guide on working with what the person already has — notes, decks and cards, tasks, review
+// history, attachments, imported calendars and the change log. Format: src/shared/helpDocs.js. The API lives in
+// src/services/content/, src/main/addonContent.js, src/renderer/core/addonContent.js and src/mcp/addonContent.js.
+(function attachHelpPagesAddonContent(pkRoot) {
+  'use strict';
+  const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
+
+  Docs.addPages([
+    {
+      id: 'addon-content',
+      group: 'developers',
+      after: 'addon-app-api',
+      title: 'Notes, decks and tasks',
+      kicker: 'Developer guide',
+      icon: 'puzzle',
+      summary: 'Read, create, change and remove notes, decks, cards and tasks, follow what changes, and check what is saved.',
+      keywords: ['content', 'notes', 'decks', 'cards', 'tasks', 'reviews', 'attachments', 'calendar', 'revision', 'conflict', 'ext', 'changes', 'onChange', 'beforeSave', 'sync'],
+      related: ['addon-main-api', 'addon-app-api', 'addon-mcp'],
+      sections: [
+        {
+          id: 'where',
+          title: 'Where it is',
+          blocks: [
+            ['p', 'Main modules have `api.notes`, `api.decks`, `api.cards`, `api.tasks`, `api.reviews`, `api.attachments`, `api.calendar` and `api.changes`. App scripts have the same names; each call goes to PolyKit and returns a promise. MCP modules get them on `opts`. Never open PolyKit\'s data files: they are locked, journalled and can change shape.'],
+            ['table', ['What', 'Read', 'Change'], [
+              ['Notes and journal', '`notes.tree`, `notes.read`, `notes.readJournal`', '`notes.create`, `notes.write`, `notes.writeJournal`, `notes.update`, `notes.remove`'],
+              ['Decks', '`study.decks`, `decks.read`', '`decks.create`, `decks.update`, `decks.remove`'],
+              ['Cards', '`cards.read`', '`cards.create`, `cards.update`, `cards.remove`'],
+              ['Tasks', '`tasks.list`, `tasks.read`', '`tasks.create`, `tasks.update`, `tasks.remove`'],
+              ['Review history', '`reviews.list`', '`reviews.append`'],
+              ['Files', '`attachments.read`', '`attachments.add`'],
+              ['Imported and subscribed calendars', '`calendar.events`', 'Read only, without Moodle events. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer.'],
+            ]],
+          ],
+        },
+        {
+          id: 'revisions',
+          title: 'Revisions and conflicts',
+          blocks: [
+            ['p', 'Notes have a text `revision`; decks, cards and tasks have a number `rev`. Every change to an existing item asks for the one you read, as `expectedRevision`. If it changed meanwhile, the call throws with `err.code` set to `REVISION_CONFLICT`: read it again, merge, and retry. Nothing is overwritten by accident.'],
+            ['code', 'main.js', "const task = api.tasks.read(id);\ntry {\n  await api.tasks.update(id, { completed: true }, { expectedRevision: task.rev });\n} catch (err) {\n  if (err.code !== 'REVISION_CONFLICT') throw err;\n  // read it again and decide\n}"],
+            ['p', 'When you change a task or card the person has open in a form, PolyKit shows them both versions to choose from. Removed notes and decks go to the trash for 30 days; removed cards and tasks are gone, with a copy in the change log for 30 days.'],
+          ],
+        },
+        {
+          id: 'ext',
+          title: 'Your own data on their items',
+          blocks: [
+            ['p', 'Cards, decks, tasks and note pages can carry your data in `ext`: a remote id, a hint, a setting. You write your value only (`ext: { remoteId: 7 }`, up to 64 KB, `null` removes it); reading gives `ext["your-addon-id"]`. It travels in shared decks, note exports and backups, and stays if your addon is removed.'],
+            ['warn', 'Anyone who gets a shared deck or note gets its `ext` too. Never put a password, a token or anything private in it.'],
+          ],
+        },
+        {
+          id: 'changes',
+          title: 'Following changes',
+          blocks: [
+            ['p', '`api.tasks.onChange(fn)` (and the same on notes, decks, cards and reviews) runs while PolyKit is open, for changes from the person, AI tools and addons alike. For what happened while it was closed, keep a cursor:'],
+            ['code', 'main.js', "let cursor = api.data.readJson('cursor.json', null);\nif (!cursor) cursor = api.changes.cursor(); // first run: read everything once\ntry {\n  const page = api.changes.since(cursor, { entities: ['task'] });\n  for (const change of page.changes) handle(change);\n  cursor = page.cursor; // page.more says there is another page\n} catch (err) {\n  if (err.code !== 'CURSOR_EXPIRED') throw err;\n  resyncEverything();\n  cursor = api.changes.cursor();\n}\napi.data.writeJson('cursor.json', cursor);"],
+            ['note', 'Each record says who made it (`origin`). Skip your own (`addon:<your id>`), or a two-way sync will chase itself.'],
+          ],
+        },
+        {
+          id: 'checks',
+          title: 'Checking what is saved',
+          blocks: [
+            ['p', '`beforeSave` runs before a card, deck, task or note is saved. It may change the item and report problems. It may refuse an AI tool\'s or an addon\'s write, never the person\'s own.'],
+            ['code', 'main.js', "api.cards.beforeSave({ types: ['flashcard'] }, (card) => {\n  if ((card.prompt || '').length < 8) return { problems: ['The question is very short.'] };\n});"],
+            ['list', [
+              'Checks have 250 ms each and 1 second together. One that throws or is late is skipped; after 3 failures it is off until PolyKit restarts.',
+              'Note text the person types is checked, never changed.',
+              'Imports, cards made from note text, bulk changes and the stand-alone MCP server save first. PolyKit checks those afterwards while it is open, and only shows the problems.',
+              'A change record says `checked: true` only when the checks saw it first. If it matters, check the others yourself when you read them.',
+            ]],
+          ],
+        },
+        {
+          id: 'backups',
+          title: 'Backups',
+          blocks: [
+            ['p', 'Before an addon\'s first change of the day, PolyKit keeps a copy of notes, decks and tasks in its data folder under `backups/auto`, newest five. The person restores one from Settings → Data like any backup.'],
+            ['p', '`api.backup.create()` writes such a content-only backup (no passwords or sign-ins) into your `api.dataDir`, so your addon can put it where you sync. `api.backup.stage(file)` opens PolyKit\'s restore sheet for a file in `api.dataDir`: the person decides, and it applies at the next start.'],
+          ],
+        },
+        {
+          id: 'ai',
+          title: 'AI tools and this data',
+          blocks: [
+            ['warn', 'PolyKit\'s own AI tools open a note or a deck only by the id the person shares. **Your** AI tools can read and change every note, deck and task, so expose only what your tool needs and say so in its description.'],
+            ['p', 'What a tool may do follows its annotations: a read-only tool can only read, writing needs `annotations.WRITE_ANNOTATIONS`, and removing needs `annotations.DESTRUCTIVE_WRITE_ANNOTATIONS`.'],
+          ],
+        },
+      ],
+    },
+    {
+      id: 'addon-extend',
+      group: 'developers',
+      after: 'addon-places',
+      title: 'Notes, menus, files and links',
+      kicker: 'Developer guide',
+      icon: 'puzzle',
+      summary: 'Draw inside notes, add to menus and question types, import and export files, preview file types, and open polykit:// links.',
+      keywords: ['block', 'chart', 'action', 'menu', 'suggestion', 'editor', 'question', 'import', 'export', 'viewer', 'navigate', 'deep link', 'polykit://', 'example'],
+      related: ['addon-places', 'addon-content', 'addon-app-api'],
+      sections: [
+        {
+          id: 'blocks',
+          title: 'Something drawn inside a note',
+          blocks: [
+            ['p', 'A note stays plain Markdown. Your block is a code block named after your addon; you draw it on screen and, if you like, on paper. Without your addon the person still sees the text.'],
+            ['code', 'app.js', "api.content.addBlock({\n  lang: 'chart',\n  label: 'Bar chart',\n  template: 'Monday: 3\\nTuesday: 5',\n  render(el, source) { el.textContent = source; },\n  print(source) { return [{ kind: 'code', title: 'Chart', text: source }]; },\n});"],
+            ['p', '`editor.addSuggestion` adds a typing menu to notes. `editor.addExtension` hands you PolyKit\'s editor library and is **unstable**: it may change in any release, and it cannot add new kinds of text, which saving as Markdown would lose.'],
+          ],
+        },
+        {
+          id: 'actions',
+          title: 'Menus',
+          blocks: [
+            ['p', '`api.content.addAction` adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your `run` gets the kind, the ids and, for a selection, the words. Read and change the things through the content API.'],
+            ['p', '`api.navigate.open({ kind, id, anchor })` goes to a note, day, notebook, deck, card, task or page, and resolves to `false` when it is not there.'],
+          ],
+        },
+        {
+          id: 'questions',
+          title: 'Adding to PolyKit\'s question types',
+          blocks: [
+            ['p', '`api.study.extendType(\'flashcard\', …)` adds a panel under the question, fields in the editor saved in the card\'s `ext`, and blocks on paper. Grading and what PolyKit draws stay as they are. For a new kind of question, use `registerQuestionType`.'],
+          ],
+        },
+        {
+          id: 'files',
+          title: 'Import, export and preview',
+          blocks: [
+            ['p', 'In the main module, `api.content.addImporter` and `addExporter` add entries to the Import and Export menus of decks and notes. PolyKit shows the file dialogs, so your addon sees only the file the person chose, up to 100 MB.'],
+            ['p', '`api.views.addViewer` (app) shows file types PolyKit has no preview for.'],
+          ],
+        },
+        {
+          id: 'links',
+          title: 'polykit:// links',
+          blocks: [
+            ['facts', [
+              ['polykit://open/deck/<id>', 'Goes there. Also page, journal, notebook, card (#card id), task and view.'],
+              ['polykit://addon/<your id>/<path>?q=', 'Runs your `api.links.handle` after the person agrees.'],
+            ]],
+            ['warn', 'Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.'],
+          ],
+        },
+        {
+          id: 'examples',
+          title: 'Examples to read',
+          blocks: [
+            ['p', 'PolyKit\'s source has three small addons in `examples/addons`: **task-sync-folder** (two-way sync with revisions and the change log), **chart-block** (a note block, a typing menu and a selection action) and **csv-deck-import** (an importer, extra flashcard fields and a save check).'],
+          ],
+        },
+      ],
+    },
+  ]);
+})(typeof window !== 'undefined' ? window : globalThis);

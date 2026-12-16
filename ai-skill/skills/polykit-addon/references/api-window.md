@@ -52,6 +52,8 @@ readonly storage: AddonStorage;
 
 Your api.storage: the same get, set, remove, keys and clear, and the same values your app scripts see.
 
+Since PolyKit 3.0.3.
+
 ### `api.themes`
 
 ```ts

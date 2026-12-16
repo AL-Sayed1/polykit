@@ -198,5 +198,5 @@ test('the macOS menu follows the user’s bindings, includes pause toggle, and q
   assert.equal(pauseItem.type, 'checkbox');
   assert.equal(pauseItem.checked, true);
   const mainSrc = fs.readFileSync(path.resolve(__dirname, '../../src/main/main.js'), 'utf8');
-  assert.match(mainSrc, /app\.on\('will-quit', \(\) => \{\s*shortcutService\.dispose\(\);/);
+  assert.match(mainSrc, /app\.on\('will-quit', \(\w*\) => \{[\s\S]{0,120}?shortcutService\.dispose\(\);/);
 });

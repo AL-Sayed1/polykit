@@ -177,7 +177,8 @@ test('on Linux, the file types, icons and a hidden launcher go into the user dat
     assert.ok(fs.existsSync(path.join(home, `icons/hicolor/512x512/mimetypes/${t.mime.replace('/', '-')}.png`)));
   }
   const desktop = fs.readFileSync(path.join(home, 'applications/polykit-files.desktop'), 'utf8');
-  assert.match(desktop, /^Exec="\/home\/me\/Apps\/PolyKit \\"new\\"\.AppImage" %F$/m);
+  assert.match(desktop, /^Exec="\/home\/me\/Apps\/PolyKit \\"new\\"\.AppImage" %U$/m);
+  assert.match(desktop, /x-scheme-handler\/polykit;/);
   assert.match(desktop, /^NoDisplay=true$/m);
   assert.match(desktop, /^MimeType=application\/x-polykit-addon;.*application\/x-polykit-widget;$/m);
   assert.deepEqual(await registerLinuxFileTypes({ exec, version: '3.0.0', stampFile, dataHome: home, skipCommands: true }), []);

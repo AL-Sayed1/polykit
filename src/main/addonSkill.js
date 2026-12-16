@@ -3,6 +3,7 @@
 // the path of PolyKit's own copy. Both keep <userData>/ai-skill/polykit-addon up to date with this version.
 'use strict';
 
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -31,6 +32,17 @@ function replaceDir(src, dest) {
   fs.renameSync(tmp, dest);
 }
 
+// Names and bytes of everything in the folder: two builds of one version may carry different skills.
+function hashDir(dir, hash = crypto.createHash('sha256')) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+    const file = path.join(dir, ent.name);
+    hash.update(`${ent.name}\0`);
+    if (ent.isDirectory()) hashDir(file, hash);
+    else if (ent.isFile()) hash.update(fs.readFileSync(file));
+  }
+  return hash;
+}
+
 function createAddonSkill({ appPath, userDataDir, appVersion = '0.0.0', homeDir = os.homedir() } = {}) {
   const source = path.join(appPath, 'ai-skill', 'skills', SKILL_NAME);
   const localCopy = path.join(userDataDir, 'ai-skill', SKILL_NAME);
@@ -40,14 +52,15 @@ function createAddonSkill({ appPath, userDataDir, appVersion = '0.0.0', homeDir 
     return fs.existsSync(path.join(source, 'SKILL.md'));
   }
 
-  /** PolyKit's own copy, refreshed when this version of PolyKit has not written it yet. */
+  /** PolyKit's own copy, refreshed when this build of PolyKit has not written it yet. */
   function ensureLocal() {
     if (!bundled()) throw new Error('This copy of PolyKit has no addon skill.');
+    const wanted = `${appVersion} ${hashDir(source).digest('hex').slice(0, 16)}`;
     let stamp = '';
     try { stamp = fs.readFileSync(stampFile, 'utf8').trim(); } catch { /* first time */ }
-    if (stamp !== appVersion || !fs.existsSync(path.join(localCopy, 'SKILL.md'))) {
+    if (stamp !== wanted || !fs.existsSync(path.join(localCopy, 'SKILL.md'))) {
       replaceDir(source, localCopy);
-      fs.writeFileSync(stampFile, appVersion);
+      fs.writeFileSync(stampFile, wanted);
     }
     return localCopy;
   }

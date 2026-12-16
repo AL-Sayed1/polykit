@@ -21,6 +21,8 @@ const MAGIC = 'PKBK1\n';
 const FILES = ['config.json', 'todos.json', 'study_decks.json', 'study_review_logs.json', 'companion.json', 'shared_data.json'];
 const FOLDERS = ['study_media', 'notes', 'dashboard', 'addons', 'addon-data'];
 const ITEMS = [...FILES, ...FOLDERS];
+// What the person made, without settings, sign-ins or addons (services/content/snapshot.js).
+const CONTENT_ITEMS = ['todos.json', 'study_decks.json', 'study_review_logs.json', 'study_media', 'notes'];
 // Parts of the addons folder that describe this computer, not the user's addons.
 const SKIPPED = new Set(['addons/.staged', 'addons/.pending.json', 'addons/.dev.json']);
 const MIN_PASSWORD = 8;
@@ -154,12 +156,12 @@ function countSummary(dataDir) {
  * Writes a backup of `dataDir` to `file`. A password of at least 8 characters includes sign-ins and encrypts the whole
  * file; without one there are none in it.
  */
-async function exportBackup({ dataDir, file, password = '', appVersion = '', safeStorage = null }) {
+async function exportBackup({ dataDir, file, password = '', appVersion = '', safeStorage = null, items: only = null }) {
   const logins = Boolean(password);
   if (logins && String(password).length < MIN_PASSWORD) throw new Error(`Use a password of at least ${MIN_PASSWORD} characters.`);
   const found = [];
   // Addon data may hold sign-ins PolyKit cannot recognise, so it only travels in the encrypted kind.
-  const included = ITEMS.filter((item) => logins || item !== 'addon-data');
+  const included = ITEMS.filter((item) => (logins || item !== 'addon-data') && (!only || only.includes(item)));
   for (const item of included) walk(dataDir, item, found);
   const entries = found.map((rel) => {
     if (rel === 'config.json') {
@@ -183,7 +185,8 @@ async function exportBackup({ dataDir, file, password = '', appVersion = '', saf
     cipher = crypto.createCipheriv('aes-256-gcm', key, Buffer.from(header.iv, 'base64'));
     cipher.setAAD(preamble);
   }
-  const partial = `${file}.partial`;
+  // The desktop app and the MCP server may write the same copy at once: each has its own temporary file.
+  const partial = `${file}.${process.pid}-${crypto.randomBytes(3).toString('hex')}.partial`;
   try {
     fs.writeFileSync(partial, preamble, { mode: 0o600 });
     const stages = [Readable.from(records(dataDir, entries, manifest), { objectMode: false }), zlib.createGzip()];
@@ -315,14 +318,17 @@ async function unpack(file, password, target) {
 }
 
 /** Unpacks and checks a backup beside the data, without touching any of it. Returns what is inside. */
-async function stageImport({ dataDir, file, password = '' }) {
+/** `allowed` limits what the file may replace (a backup an addon offers may only bring content). */
+async function stageImport({ dataDir, file, password = '', allowed = null }) {
   discardImport({ dataDir });
   const staging = path.join(dataDir, STAGING);
   fs.mkdirSync(staging, { recursive: true, mode: 0o700 });
   try {
     const { manifest, encrypted } = await unpack(file, password, staging);
     const logins = encrypted && manifest.logins === true;
-    const items = ITEMS.filter((item) => Array.isArray(manifest.items) && manifest.items.includes(item));
+    const items = ITEMS.filter((item) => Array.isArray(manifest.items) && manifest.items.includes(item) && (!allowed || allowed.includes(item)));
+    // What may not be replaced is not kept either, so the summary and the restore only speak of the rest.
+    if (allowed) for (const item of ITEMS.filter((i) => !allowed.includes(i))) fs.rmSync(path.join(staging, item), { recursive: true, force: true });
     fs.writeFileSync(path.join(staging, '.manifest.json'), JSON.stringify({ items, logins }));
     return { created: String(manifest.created || ''), appVersion: String(manifest.appVersion || ''), logins, ...countSummary(staging) };
   } catch (err) {
@@ -330,6 +336,11 @@ async function stageImport({ dataDir, file, password = '' }) {
     if (/^(The backup|This backup|That )/.test(err?.message || '')) throw err;
     throw new Error(readHeader(file).header.encrypted ? 'Wrong password, or the backup is damaged.' : 'The backup is damaged.');
   }
+}
+
+/** A restore the person is looking at, or has confirmed and not restarted into yet. */
+function hasStagedImport({ dataDir }) {
+  return fs.existsSync(path.join(dataDir, MARKER)) || fs.existsSync(path.join(dataDir, STAGING));
 }
 
 function discardImport({ dataDir }) {
@@ -389,7 +400,10 @@ function confirmImport({ dataDir, safeStorage = null }) {
  */
 function applyPendingImport({ dataDir }) {
   const marker = readJson(path.join(dataDir, MARKER));
-  if (!marker) return { applied: false };
+  if (!marker) {
+    if (hasStagedImport({ dataDir })) discardImport({ dataDir }); // looked at, never confirmed
+    return { applied: false };
+  }
   const staging = path.join(dataDir, STAGING);
   if (!/^backup-before-import-[\d-]+$/.test(marker.backup || '') || !fs.existsSync(staging)) {
     discardImport({ dataDir });
@@ -404,11 +418,14 @@ function applyPendingImport({ dataDir }) {
     if (fs.existsSync(current) && !fs.existsSync(path.join(backup, item))) fs.renameSync(current, path.join(backup, item));
     if (fs.existsSync(staged)) fs.renameSync(staged, current);
   }
+  // Addons' change cursors belong to the data that was just replaced: they read CURSOR_EXPIRED and sync again.
+  fs.rmSync(path.join(dataDir, 'changes'), { recursive: true, force: true });
   discardImport({ dataDir });
   return { applied: true, backup: marker.backup };
 }
 
 module.exports = {
+  CONTENT_ITEMS,
   MIN_PASSWORD,
   safePath,
   readHeader,
@@ -416,5 +433,6 @@ module.exports = {
   stageImport,
   confirmImport,
   discardImport,
+  hasStagedImport,
   applyPendingImport,
 };

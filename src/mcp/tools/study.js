@@ -39,6 +39,8 @@ const DESCRIPTION = [
   '`cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.',
 ].join(' ');
 
+const { checkSave } = require('../addonContent');
+
 /** A stored card without its scheduling history. */
 function publicCard(card) {
   const { fsrs, srs, history, stats, source, ...rest } = card;
@@ -64,7 +66,16 @@ function register(server, ctx) {
     }
   };
 
-  function run(args) {
+  /** Cards after addons' beforeSave checks (desktop app). */
+  async function checked(cards, warnings) {
+    const out = [];
+    for (const card of cards) out.push(await checkSave(deps, 'card', card, warnings));
+    return out;
+  }
+
+  async function run(args) {
+    const warnings = [];
+    const reply = (payload) => (warnings.length ? { ...payload, warnings } : payload);
     const { action, deck_id: deckId } = args;
     const store = stores.studyDeckStore();
     // One message for every id that is not a deck, whatever the action.
@@ -90,23 +101,43 @@ function register(server, ctx) {
       };
     }
     if (action === 'create') {
-      const cards = parseStrictCardsOrThrow(args.cards, 'cards', addonTypes).map(fromAi);
-      const deck = store.createDeck({ title: args.title, courseCode: args.course_code || 'GENERAL', description: args.description || '', cards });
+      const draft = await checkSave(deps, 'deck', { title: args.title, courseCode: args.course_code || 'GENERAL', description: args.description || '' }, warnings);
+      const cards = await checked(parseStrictCardsOrThrow(args.cards, 'cards', addonTypes).map(fromAi), warnings);
+      const deck = store.createDeck({ ...draft, cards });
       notifyStudyChanged({ action: 'create_deck', deckId: deck.id });
-      return { success: true, deck: { id: deck.id, title: deck.title, courseCode: deck.courseCode, cardCount: deck.cards.length } };
+      return reply({ success: true, deck: { id: deck.id, title: deck.title, courseCode: deck.courseCode, cardCount: deck.cards.length } });
+    }
+    if (action === 'delete_deck') {
+      // To the deck Trash, where the person can restore it for 30 days.
+      store.trashDecks([deckId]);
+      notifyStudyChanged({ action, deckId });
+      return { success: true, result: { deleted: true, trashed: true, id: found.id, title: found.title } };
+    }
+    let cards;
+    let card;
+    if (action === 'add_cards') cards = await checked(parseStrictCardsOrThrow(args.cards, 'cards', addonTypes).map(fromAi), warnings);
+    if (action === 'update_card') {
+      card = fromAi(parseStrictSingleCardOrThrow(args.card, 'card', addonTypes));
+      card = await checkSave(deps, 'card', { ...card, id: args.card_id }, warnings);
+    }
+    // A note card's text lives in its note: the edit is written there and the card stays linked to it.
+    if (action === 'update_card' && found.cards?.find((c) => c.id === args.card_id)?.source?.kind === 'notebook') {
+      const written = stores.cardSync().writeBack({ deckId, cardId: args.card_id, card });
+      notifyStudyChanged({ action, deckId });
+      return reply({ success: true, result: written });
     }
     const result = store.editDeck(deckId, {
       action,
       title: args.title,
       courseCode: args.course_code,
       description: args.description,
-      cards: action === 'add_cards' ? parseStrictCardsOrThrow(args.cards, 'cards', addonTypes).map(fromAi) : undefined,
+      cards,
       cardId: args.card_id,
-      card: action === 'update_card' ? fromAi(parseStrictSingleCardOrThrow(args.card, 'card', addonTypes)) : undefined,
+      card,
       cardIds: args.card_ids,
     });
     notifyStudyChanged({ action, deckId });
-    return { success: true, result };
+    return reply({ success: true, result });
   }
 
   registerTool(server, {

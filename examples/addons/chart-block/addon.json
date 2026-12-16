@@ -1,0 +1,8 @@
+{
+  "id": "chart-block",
+  "name": "Chart block",
+  "version": "1.0.0",
+  "description": "Draws a bar chart from a list of numbers in your notes, on screen and in PDF.",
+  "polykit": ">=3.1.0",
+  "renderer": { "scripts": ["app.js"], "styles": ["app.css"] }
+}

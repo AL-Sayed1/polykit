@@ -1,0 +1,1295 @@
+{
+  "main": {
+    "api.appVersion": {
+      "ts": "readonly appVersion: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.attachments.add": {
+      "ts": "add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.attachments.read": {
+      "ts": "read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.backup.create": {
+      "ts": "create(name?: string): Promise<{ file: string; bytes: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.backup.stage": {
+      "ts": "stage(name: string): Promise<{ staged: boolean }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.calendar.events": {
+      "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.beforeSave": {
+      "ts": "beforeSave(filter: { types?: string[] }, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.create": {
+      "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.read": {
+      "ts": "read(deckId: string, cardId: string): ContentCard;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.remove": {
+      "ts": "remove(deckId: string, cardId: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.update": {
+      "ts": "update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.changes.cursor": {
+      "ts": "cursor(): string;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.changes.since": {
+      "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.completeMoodleLogin": {
+      "ts": "completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.content.addExporter": {
+      "ts": "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.content.addImporter": {
+      "ts": "addImporter(def: { id: string; label: string; for: 'deck' | 'note'; extensions: string[]; folder?: boolean; run: (request: { files: Array<{ name: string; path: string; bytes: Uint8Array }>; target: { notebookId: string | null } }) => Promise<{ success?: boolean; message?: string } | void> | { success?: boolean; message?: string } | void }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.data.deleteFile": {
+      "ts": "deleteFile(file: string): boolean;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.data.readJson": {
+      "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.data.writeJson": {
+      "ts": "writeJson(file: string, value: Json): boolean;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.dataDir": {
+      "ts": "readonly dataDir: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.decks.beforeSave": {
+      "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.create": {
+      "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.read": {
+      "ts": "read(deckId: string): ContentDeck | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.remove": {
+      "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.update": {
+      "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.dir": {
+      "ts": "readonly dir: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.electron": {
+      "ts": "readonly electron: { app: any; BrowserWindow: any; session: any; shell: any; Notification: any; dialog: any; [key: string]: any };",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.emit": {
+      "ts": "emit(name: string, payload?: Json): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.html.parse": {
+      "ts": "parse(html: string): any;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.id": {
+      "ts": "readonly id: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.ipc.handle": {
+      "ts": "handle(name: string, fn: (...args: any[]) => unknown | Promise<unknown>): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.links.handle": {
+      "ts": "handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.log.error": {
+      "ts": "error(...args: unknown[]): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.log.info": {
+      "ts": "info(...args: unknown[]): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.log.warn": {
+      "ts": "warn(...args: unknown[]): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.manifest": {
+      "ts": "readonly manifest: Manifest;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.menu.add": {
+      "ts": "add(item: { label: string; view?: string; url?: string; where?: 'tray' | 'view' | 'both'; after?: string }): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle": {
+      "ts": "readonly moodle: MoodleApi;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.download": {
+      "ts": "download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.fileUrl": {
+      "ts": "fileUrl(url: string): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.provide": {
+      "ts": "provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.providers": {
+      "ts": "providers(): ProviderInfo[];",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.signedIn": {
+      "ts": "signedIn(): boolean;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.siteUrl": {
+      "ts": "siteUrl(): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.upload": {
+      "ts": "upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodle.userId": {
+      "ts": "userId(): Promise<number | null>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.notes.beforeSave": {
+      "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.create": {
+      "ts": "create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.read": {
+      "ts": "read(id: string): Note;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.readJournal": {
+      "ts": "readJournal(date?: string): JournalDay;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.remove": {
+      "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.tree": {
+      "ts": "tree(): NoteNode[];",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.update": {
+      "ts": "update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.write": {
+      "ts": "write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.writeJournal": {
+      "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notify": {
+      "ts": "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.onSignOut": {
+      "ts": "onSignOut(fn: () => void | Promise<void>): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.reviews.append": {
+      "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.reviews.list": {
+      "ts": "list(filter?: { since?: string; deckId?: string; limit?: number }): ReviewEntry[];",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.reviews.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.secrets.clear": {
+      "ts": "clear(): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.secrets.get": {
+      "ts": "get(key: string): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.secrets.set": {
+      "ts": "set(key: string, value: string | null): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.settings.get": {
+      "ts": "get(): { [key: string]: Json };",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.settings.set": {
+      "ts": "set(value: { [key: string]: Json }): { [key: string]: Json };",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.sharedData.clear": {
+      "ts": "clear(section: string): boolean;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.sharedData.read": {
+      "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.sharedData.update": {
+      "ts": "update(section: string, data: Json): boolean;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.store.clearLegacyConfig": {
+      "ts": "clearLegacyConfig(keys: string[]): string[];",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.store.getUserDataDir": {
+      "ts": "getUserDataDir(): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.store.legacyConfig": {
+      "ts": "legacyConfig(key: string): any;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.study.deck": {
+      "ts": "deck(deckId: string): Deck | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.study.decks": {
+      "ts": "decks(): DeckSummary[];",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.study.registerMoodleParser": {
+      "ts": "registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.study.typeId": {
+      "ts": "typeId(name: string): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.tasks.beforeSave": {
+      "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.create": {
+      "ts": "create(spec: TaskInput & { title: string }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.list": {
+      "ts": "list(): Task[];",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.tasks.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.read": {
+      "ts": "read(taskId: string): ContentTask | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.remove": {
+      "ts": "remove(taskId: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.update": {
+      "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.updates.check": {
+      "ts": "check(): Promise<UpdateStatus | null>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.updates.onStatus": {
+      "ts": "onStatus(fn: (status: UpdateStatus) => void): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.updates.status": {
+      "ts": "status(): UpdateStatus | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    }
+  },
+  "app": {
+    "api.app.on": {
+      "ts": "on(event: 'ready' | 'quit', fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.attachments.add": {
+      "ts": "add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.attachments.read": {
+      "ts": "read(ref: string): Promise<{ name: string; ext: string; bytes: Uint8Array } | null>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.brand.set": {
+      "ts": "set(opts: BrandOptions): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.calendar.addLayer": {
+      "ts": "addLayer(def: CalendarLayerDef): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.calendar.events": {
+      "ts": "events(range?: { start?: string; end?: string }): Promise<Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.calendar.refresh": {
+      "ts": "refresh(): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.cards.create": {
+      "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.read": {
+      "ts": "read(deckId: string, cardId: string): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.remove": {
+      "ts": "remove(deckId: string, cardId: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.cards.update": {
+      "ts": "update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.changes.cursor": {
+      "ts": "cursor(): Promise<string>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.changes.since": {
+      "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): Promise<{ changes: ChangeRecord[]; cursor: string; more: boolean }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.content.addAction": {
+      "ts": "addAction(def: { id: string; label: string; on: Array<'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'>; when?: (context: ActionContext) => boolean; run: (context: ActionContext) => void | Promise<void> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.content.addBlock": {
+      "ts": "addBlock(def: { lang: string; label?: string; template?: string; render: (el: HTMLElement, source: string) => void | (() => void); print?: (source: string) => PrintBlock[] | null }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.create": {
+      "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.read": {
+      "ts": "read(deckId: string): Promise<ContentDeck | null>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.remove": {
+      "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.decks.update": {
+      "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.editor.addExtension": {
+      "ts": "addExtension(factory: (Kit: any) => any): () => void;",
+      "stability": "unstable",
+      "since": "3.1.0"
+    },
+    "api.editor.addSuggestion": {
+      "ts": "addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.help.addPages": {
+      "ts": "addPages(pages: HelpPage[]): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.help.addSections": {
+      "ts": "addSections(pageId: string, sections: HelpPage[\"sections\"], opts?: { after?: string }): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.help.addShowMe": {
+      "ts": "addShowMe(name: string, target: { view?: string | null; section?: string | null; selector: string; label?: string }): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.help.registerShowcase": {
+      "ts": "registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.id": {
+      "ts": "readonly id: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.invoke": {
+      "ts": "invoke(name: string, ...args: Json[]): Promise<any>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.kip.addChoice": {
+      "ts": "addChoice(def: KipChoiceDef): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.addLines": {
+      "ts": "addLines(bank: string, lines: string[]): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.kip.addSignal": {
+      "ts": "addSignal(def: KipSignalDef): unknown;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.kip.addUnlocks": {
+      "ts": "addUnlocks(list: KipUnlockDef[]): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.appearance": {
+      "ts": "appearance(): KipAppearance;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.awardXp": {
+      "ts": "awardXp(points: number, opts?: { reason?: string }): number;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.expressions": {
+      "ts": "expressions(): string[];",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.progress": {
+      "ts": "progress(): KipProgress;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.say": {
+      "ts": "say(text: string, opts?: { seconds?: number }): void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.sceneOptions": {
+      "ts": "sceneOptions(): { moods: string[]; vibes: string[]; weathers: string[] };",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.kip.sceneSvg": {
+      "ts": "sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.links.add": {
+      "ts": "add(link: { label: string; url: string; title?: string }): HTMLElement;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.login.registerProvider": {
+      "ts": "registerProvider(provider: LoginProvider): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.mcp.addToolCard": {
+      "ts": "addToolCard(def: { name: string; description?: string }): unknown;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.moodleHub.addTab": {
+      "ts": "addTab(def: MoodleTabDef): HTMLElement;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.moodleHub.show": {
+      "ts": "show(tab: string): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.name": {
+      "ts": "readonly name: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.navigate.open": {
+      "ts": "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.create": {
+      "ts": "create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.read": {
+      "ts": "read(id: string): Promise<Note>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.readJournal": {
+      "ts": "readJournal(date?: string): Promise<JournalDay>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.remove": {
+      "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.tree": {
+      "ts": "tree(): Promise<NoteNode[]>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.update": {
+      "ts": "update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.write": {
+      "ts": "write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notes.writeJournal": {
+      "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notice": {
+      "ts": "notice(text: string): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.on": {
+      "ts": "on(name: string, fn: (payload: any) => void): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.overlays.add": {
+      "ts": "add(html: string): HTMLElement;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.pomodoro.addAction": {
+      "ts": "addAction(def: PomodoroActionDef): string;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.pomodoro.onChange": {
+      "ts": "onChange(fn: (state: PomodoroState, previous: PomodoroState) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.pomodoro.state": {
+      "ts": "state(): PomodoroState;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.render": {
+      "ts": "render(): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.reviews.append": {
+      "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.reviews.list": {
+      "ts": "list(filter?: { since?: string; deckId?: string; limit?: number }): Promise<ReviewEntry[]>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.reviews.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.schedule.decorateCourse": {
+      "ts": "decorateCourse(fn: (course: any) => CourseBadge | CourseBadge[] | null): () => void;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.schedule.get": {
+      "ts": "get(): Schedule | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.schedule.set": {
+      "ts": "set(data: Schedule | null): boolean;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.settings.addRow": {
+      "ts": "addRow(opts: SettingsRowOptions): HTMLElement;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.settings.addSection": {
+      "ts": "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.settings.onShow": {
+      "ts": "onShow(fn: () => void | Promise<void>): void;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.settings.reveal": {
+      "ts": "reveal(element: HTMLElement): void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.shortcuts.keys": {
+      "ts": "keys(name: string): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.shortcuts.label": {
+      "ts": "label(name: string): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.shortcuts.on": {
+      "ts": "on(name: string, fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.shortcuts.onChange": {
+      "ts": "onChange(fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.spotlight.addProvider": {
+      "ts": "addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.stage.isOpen": {
+      "ts": "isOpen(): boolean;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.stage.open": {
+      "ts": "open(def: StageDef): StageHandle;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.status.add": {
+      "ts": "add(chip: StatusChip): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.status.refresh": {
+      "ts": "refresh(): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.storage.clear": {
+      "ts": "clear(): void;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.storage.get": {
+      "ts": "get<T = Json>(key: string, fallback?: T): T;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.storage.keys": {
+      "ts": "keys(): string[];",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.storage.remove": {
+      "ts": "remove(key: string): boolean;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.storage.set": {
+      "ts": "set(key: string, value: Json): boolean;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.study.extendType": {
+      "ts": "extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: 'practice' | 'exam' | 'review' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.study.onSession": {
+      "ts": "onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.study.registerQuestionType": {
+      "ts": "registerQuestionType(def: QuestionTypeDef): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.study.typeId": {
+      "ts": "typeId(name: string): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.sync.onHydrate": {
+      "ts": "onHydrate(fn: () => void | Promise<void>): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.sync.register": {
+      "ts": "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.sync.run": {
+      "ts": "run(force?: boolean): Promise<unknown>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.tasks.addAction": {
+      "ts": "addAction(def: TaskActionDef): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.tasks.create": {
+      "ts": "create(spec: TaskInput & { title: string }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.list": {
+      "ts": "list(): Task[];",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.tasks.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.read": {
+      "ts": "read(taskId: string): Promise<ContentTask | null>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.remove": {
+      "ts": "remove(taskId: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.tasks.update": {
+      "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.themes.current": {
+      "ts": "current(): string | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.themes.register": {
+      "ts": "register(def: ThemeDef): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.themes.use": {
+      "ts": "use(themeId: string | null): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.toast": {
+      "ts": "toast(text: string): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.topbar.addButton": {
+      "ts": "addButton(def: TopbarButtonDef): TopbarButtonHandle;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.ui.confirm": {
+      "ts": "confirm(opts: ConfirmOptions): Promise<boolean>;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.updates.check": {
+      "ts": "check(): Promise<UpdateStatus | null>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.updates.onStatus": {
+      "ts": "onStatus(fn: (status: UpdateStatus) => void): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.updates.status": {
+      "ts": "status(): Promise<UpdateStatus | null>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.version": {
+      "ts": "readonly version: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.views.add": {
+      "ts": "add(def: ViewDef): HTMLElement;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.views.addViewer": {
+      "ts": "addViewer(def: { extensions: string[]; label?: string; open: (el: HTMLElement, file: { url: string; name: string; ext: string }) => void }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.views.show": {
+      "ts": "show(viewId: string): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.widgets.addStat": {
+      "ts": "addStat(def: StatDef): () => void;",
+      "stability": "stable",
+      "since": "3.0.1"
+    },
+    "api.widgets.addUpNextAction": {
+      "ts": "addUpNextAction(def: UpNextActionDef): () => void;",
+      "stability": "stable",
+      "since": "3.0.1"
+    },
+    "api.widgets.register": {
+      "ts": "register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.widgets.registerScope": {
+      "ts": "registerScope(def: WidgetScopeDef): string;",
+      "stability": "stable",
+      "since": "3.0.3"
+    }
+  },
+  "window": {
+    "api.id": {
+      "ts": "readonly id: string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.invoke": {
+      "ts": "invoke(name: string, ...args: Json[]): Promise<any>;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.kip.addLines": {
+      "ts": "addLines(bank: string, lines: string[]): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.on": {
+      "ts": "on(name: string, fn: (payload: any) => void): () => void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.storage": {
+      "ts": "readonly storage: AddonStorage;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "api.themes": {
+      "ts": "readonly themes: any;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "api.window": {
+      "ts": "readonly window: 'kipPet' | 'kipPanel';",
+      "stability": "stable",
+      "since": "3.0.0"
+    }
+  },
+  "mcp": {
+    "opts.addon": {
+      "ts": "addon: { id: string; name: string };",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.annotations": {
+      "ts": "annotations: { READ_ONLY_ANNOTATIONS: any; WRITE_ANNOTATIONS: any; DESTRUCTIVE_WRITE_ANNOTATIONS: any };",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.attachments.add": {
+      "ts": "add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.attachments.read": {
+      "ts": "read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.calendar.events": {
+      "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.cards.create": {
+      "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.cards.read": {
+      "ts": "read(deckId: string, cardId: string): ContentCard;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.cards.remove": {
+      "ts": "remove(deckId: string, cardId: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.cards.update": {
+      "ts": "update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.changes.cursor": {
+      "ts": "cursor(): string;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.changes.since": {
+      "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.data.deleteFile": {
+      "ts": "deleteFile(file: string): boolean;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.data.dir": {
+      "ts": "readonly dir: string;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.data.readJson": {
+      "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.data.writeJson": {
+      "ts": "writeJson(file: string, value: Json): boolean;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.decks.create": {
+      "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.decks.read": {
+      "ts": "read(deckId: string): ContentDeck | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.decks.remove": {
+      "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.decks.update": {
+      "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.describeActions": {
+      "ts": "describeActions(actions: { [action: string]: unknown }): string;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.html.parse": {
+      "ts": "parse(html: string): any;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.notes.create": {
+      "ts": "create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.read": {
+      "ts": "read(id: string): Note;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.readJournal": {
+      "ts": "readJournal(date?: string): JournalDay;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.remove": {
+      "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.tree": {
+      "ts": "tree(): NoteNode[];",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.update": {
+      "ts": "update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.write": {
+      "ts": "write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.notes.writeJournal": {
+      "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.polykit.call": {
+      "ts": "call(name: string, args?: { [key: string]: Json }): Promise<any>;",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.polykit.list": {
+      "ts": "list(): string[];",
+      "stability": "stable",
+      "since": "3.0.3"
+    },
+    "opts.registerTool": {
+      "ts": "registerTool(server: any, def: { name: string; description: string; shape: { [field: string]: any }; annotations: any; actions?: { [action: string]: { required?: string[]; optional?: string[]; oneOf?: string[]; atLeastOneOf?: string[]; note?: string } }; run: (args: any) => unknown | Promise<unknown> }): void;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.reviews.append": {
+      "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.reviews.list": {
+      "ts": "list(filter?: { since?: string; deckId?: string; limit?: number }): ReviewEntry[];",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.server": {
+      "ts": "server: any;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.sharedData.read": {
+      "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.study.deck": {
+      "ts": "deck(deckId: string): Deck | null;",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.study.decks": {
+      "ts": "decks(): DeckSummary[];",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.tasks.create": {
+      "ts": "create(spec: TaskInput & { title: string }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.tasks.list": {
+      "ts": "list(): Task[];",
+      "stability": "stable",
+      "since": "3.0.0"
+    },
+    "opts.tasks.read": {
+      "ts": "read(taskId: string): ContentTask | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.tasks.remove": {
+      "ts": "remove(taskId: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.tasks.update": {
+      "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.z": {
+      "ts": "z: any;",
+      "stability": "stable",
+      "since": "3.0.0"
+    }
+  }
+}

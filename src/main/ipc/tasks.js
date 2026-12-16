@@ -6,6 +6,8 @@ const path = require('path');
 const { buildIcsCalendar, buildOutlookWebComposeUrl, buildGoogleCalendarWebComposeUrl, openIcsInOutlookDesktop } = require('../../services/outlookCalendar');
 const { createCalendarEvents } = require('./calendarEvents');
 
+const { withBeforeSave, checkedPatch } = require('../addonContent');
+
 function register(ctx) {
   const { app, ipcMain, dialog, shell, store, todoStore, studyDeckStore, getMainWindow } = ctx;
   const { collectUnifiedCalendarEvents } = createCalendarEvents(ctx);
@@ -44,7 +46,7 @@ function register(ctx) {
 
   ipcMain.handle('tasks:create', async (_, payload = {}) => {
     try {
-      const res = todoStore.createTodo(payload);
+      const res = await withBeforeSave(ctx, 'task', payload, (checked) => todoStore.createTodo(checked));
       autoPromoteExamDecks(res.todo, payload?.autoSetExamPriority !== false);
       return { success: true, ...res };
     } catch (err) {
@@ -52,13 +54,16 @@ function register(ctx) {
     }
   });
 
-  ipcMain.handle('tasks:update', async (_, id, patch = {}) => {
+  ipcMain.handle('tasks:update', async (_, id, input = {}) => {
     try {
-      const res = todoStore.updateTodo(id, patch);
+      const { expectedRevision, ...patch } = input || {};
+      const current = todoStore.listTodos().find((t) => t.id === id);
+      const res = await withBeforeSave(ctx, 'task', { ...current, ...patch }, (checked) =>
+        todoStore.updateTodo(id, current ? checkedPatch(current, patch, checked) : patch, { expectedRevision }));
       autoPromoteExamDecks(res.todo, patch?.autoSetExamPriority !== false);
       return { success: true, ...res };
     } catch (err) {
-      return { success: false, message: err.message };
+      return { success: false, message: err.message, ...(err.code === 'REVISION_CONFLICT' ? { code: err.code } : {}) };
     }
   });
 

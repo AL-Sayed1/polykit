@@ -106,7 +106,7 @@
       }
       const box = make('div', 'pk-question');
       box.append(make('p', 'pk-question-prompt', card.prompt));
-      if (card.print) {
+      if (card.print?.blocks) {
         const [drawn] = root.PolyKitDeckPrintModel.build({ cards: [{ type: card.type, prompt: card.prompt }] }, [card.print]).questions;
         box.append(...root.PolyKitDeckBlocks(drawn.blocks, {}));
         if (drawn.answer.length) box.append(make('p', 'pk-question-answer', 'Answer:'), ...root.PolyKitDeckBlocks(drawn.answer, {}));
@@ -119,6 +119,10 @@
         box.append(list);
       }
       if (card.answer) box.append(make('p', 'pk-question-answer', `Answer: ${card.answer}`));
+      if (card.print?.extra) {
+        const [added] = root.PolyKitDeckPrintModel.build({ cards: [{ type: 'addon:extra', prompt: '' }] }, [{ blocks: card.print.extra }]).questions;
+        box.append(...root.PolyKitDeckBlocks(added.blocks, {}));
+      }
       paragraph.replaceWith(box);
     }
     for (const code of [...body.querySelectorAll('pre > code.language-\\$\\$')]) {
@@ -140,6 +144,21 @@
     }
   }
 
+  /** Code blocks an addon drew for paper, through the same whitelist as its questions. */
+  function addonBlocks(body, drawn) {
+    const bySource = new Map(drawn.map((b) => [`${b.lang}\n${b.source}`, b.blocks]));
+    if (!bySource.size) return;
+    for (const code of [...body.querySelectorAll('pre > code[class*="language-"]')]) {
+      const lang = /language-(\S+:\S+)/.exec(code.className)?.[1];
+      const made = lang && bySource.get(`${lang}\n${code.textContent.replace(/\n$/, '')}`);
+      if (!made) continue;
+      const [printed] = root.PolyKitDeckPrintModel.build({ cards: [{ type: lang, prompt: '' }] }, [{ blocks: made }]).questions;
+      const box = make('div', 'pk-addon-block');
+      box.append(...root.PolyKitDeckBlocks(printed.blocks, {}));
+      code.parentElement.replaceWith(box);
+    }
+  }
+
   function pictures(body, images) {
     for (const img of body.querySelectorAll('img')) {
       const id = /^assets\/([\w.-]+)$/.exec(img.getAttribute('data-src') || '')?.[1];
@@ -154,12 +173,13 @@
   }
 
   root.PolyKitPrint = {
-    async render({ id = '', title = '', markdown = '', images = {}, cards = {}, embeds = {}, credit = false } = {}) {
+    async render({ id = '', title = '', markdown = '', images = {}, cards = {}, embeds = {}, blocks: drawn = [], credit = false } = {}) {
       document.title = title;
       const body = render(markdown);
       transclude(body, embeds, [id]);
       // Pictures first: it replaces any that are not the note's own, and question drawings come with their data.
       pictures(body, images);
+      addonBlocks(body, drawn);
       blocks(body, cards);
       inline(body);
       const main = document.getElementById('pk-print');

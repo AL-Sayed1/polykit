@@ -58,6 +58,15 @@
     if (a.provides?.length) info.appendChild(el('div', { class: 'pk-addon-by', text: `Gets this Moodle data its own way: ${a.provides.join(', ')}` }));
     const notes = new Set([...(a.notices || []), ...(pkRoot.PolyKitAddons?.notices?.(a.id) || [])]);
     for (const note of notes) info.appendChild(el('div', { class: 'pk-addon-note', text: note }));
+    if (a.linksAllowed) {
+      const revoke = el('button', { type: 'button', class: 'btn btn-sm pk-addon-revoke', text: 'Ask again' });
+      revoke.addEventListener('click', async () => {
+        await api()?.revokeLinks(a.id);
+        toast(`PolyKit will ask before ${a.name || a.id} opens a link`);
+        render();
+      });
+      info.appendChild(el('div', { class: 'pk-addon-by' }, [el('span', { text: 'Its polykit:// links run without asking. ' }), revoke]));
+    }
 
     const actions = el('div', { class: 'pk-addon-actions' });
     if (!a.pendingInstall && !a.pendingRemoval) {

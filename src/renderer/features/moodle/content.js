@@ -579,6 +579,8 @@
       body.innerHTML = `<iframe class="doc-preview-iframe" src="${esc(res.previewUrl)}"></iframe>`;
     } else if (imgExts.includes(ext) || String(res.mimetype).startsWith('image/')) {
       body.innerHTML = `<img class="doc-preview-img" src="${esc(res.previewUrl)}" alt="${esc(res.filename)}" />`;
+    } else if (window.PolyKitAddonSurfaces?.view(body, { url: res.previewUrl, name: res.filename, ext })) {
+      // An addon's viewer (api.views.addViewer) shows this type.
     } else if (typeof res.textContent === 'string') {
       body.innerHTML = `<pre class="doc-preview-pre">${esc(res.textContent)}</pre>`;
     } else {

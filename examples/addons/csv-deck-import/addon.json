@@ -1,0 +1,9 @@
+{
+  "id": "csv-deck-import",
+  "name": "CSV deck import",
+  "version": "1.0.0",
+  "description": "Imports a CSV or TSV file of questions and answers as a deck, with an optional hint on each card.",
+  "polykit": ">=3.1.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app.js"] }
+}

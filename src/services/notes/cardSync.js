@@ -1,5 +1,7 @@
 'use strict';
 
+const context = require('../content/context');
+
 // Keeps note blocks and Study Hub cards together. The note file owns a card's text and the deck owns
 // its FSRS history, linked by `pageId + blockId`. A journal day is a source too (`pageId` = date).
 // A note is always saved first: a deck problem is reported in `sync.error`, never by losing text.
@@ -8,6 +10,9 @@ const blocks = require('../../shared/notebookBlocks');
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const LOOSE_DECKS = { journal: 'Journal', unfiled: 'Unfiled notes' };
+
+// Cards made from note text were not checked as cards, and are PolyKit's doing when the person was only typing.
+const fromNote = (fn) => context.run({ checked: false, ...(context.current().origin === 'user' ? { origin: 'notes-sync' } : {}) }, fn);
 
 function createNotebookCardSync({ notebookStore, studyDeckStore }) {
   const isJournal = (pageId) => DATE_RE.test(String(pageId));
@@ -37,7 +42,7 @@ function createNotebookCardSync({ notebookStore, studyDeckStore }) {
 
   function run(pageId, list, { partial = false } = {}) {
     const target = targetOf(pageId);
-    const result = studyDeckStore.syncNotebookCards({ ...target, pageId, blocks: list, partial });
+    const result = fromNote(() => studyDeckStore.syncNotebookCards({ ...target, pageId, blocks: list, partial }));
     if (!target.notebookKey && result.deckId && result.deckId !== target.deckId) {
       notebookStore.updateNode({ id: target.notebookId, deckId: result.deckId });
     }

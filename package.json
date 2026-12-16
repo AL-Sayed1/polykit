@@ -56,6 +56,14 @@
   },
   "build": {
     "appId": "app.polykit.desktop",
+    "protocols": [
+      {
+        "name": "PolyKit link",
+        "schemes": [
+          "polykit"
+        ]
+      }
+    ],
     "productName": "PolyKit",
     "directories": {
       "output": "dist"

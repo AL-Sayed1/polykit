@@ -75,3 +75,4 @@ blockquote > :last-child { margin-bottom: 0; }
 /* "Made with PolyKit": one quiet line at the very end (Settings → General turns it off) */
 .pk-made-with { margin: 2.4em 0 0; padding-top: 0.8em; border-top: 1px solid #e6e1d8; font-size: 8pt; line-height: 1.4; color: #8a8378; text-align: center; break-inside: avoid; }
 .pk-made-with a { color: inherit; text-decoration: none; }
+.pk-addon-block { margin: 0 0 0.65em; break-inside: avoid; }

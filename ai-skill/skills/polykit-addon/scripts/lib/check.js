@@ -68,6 +68,8 @@ const CHECKS = {
   PK071: { severity: 'warning', title: 'A large file in the addon', docs: 'SKILL.md' },
   PK072: { severity: 'warning', title: 'A file in the folder that will not be packed', docs: 'SKILL.md' },
   PK080: { severity: 'error', title: 'PolyKit refused the manifest', docs: 'references/manifest.md' },
+  PK090: { severity: 'warning', title: 'An unstable API member: a later PolyKit may change it', docs: 'references/api-<context>.md' },
+  PK091: { severity: 'error', title: 'An API member newer than the addon.json "polykit" range', docs: 'references/manifest.md' },
 };
 
 const KNOWN_FIELDS = Object.keys(MANIFEST_SCHEMA.properties);
@@ -419,6 +421,20 @@ function collectNodeFiles(r, entryRel, ctx, out) {
   }
 }
 
+/** Members every PolyKit since 3.0 addons have had; only newer ones need a higher "polykit" range. */
+const BASELINE = '3.0.0';
+
+function checkMemberAge(r, where, ctx, chain) {
+  const member = Catalog.find(ctx, chain);
+  if (!member) return;
+  if (member.stability === 'unstable') {
+    r.add('PK090', { ...where, message: `${member.path} is unstable: a later PolyKit may change or remove it.`, fix: 'Keep its use small and guarded (if (api…)), or use a stable member.', docs: `references/api-${ctx}.md` });
+  }
+  if (r.minPolykit && Pkg.compareVersions(member.since, BASELINE) > 0 && Pkg.compareVersions(member.since, r.minPolykit) > 0) {
+    r.add('PK091', { ...where, message: `${member.path} is new in PolyKit ${member.since}, but addon.json allows ${r.minPolykit}, where it does not exist.`, fix: `In addon.json: "polykit": ">=${member.since}"` });
+  }
+}
+
 function lintChains(r, rel, ctx, src, code) {
   const roots = Src.findRoots(code, ctx);
   const chains = Src.memberChains(code, roots);
@@ -452,7 +468,10 @@ function lintChains(r, rel, ctx, src, code) {
         continue;
       }
     }
-    if (!res) continue;
+    if (!res) {
+      checkMemberAge(r, where, ctx, c.chain);
+      continue;
+    }
     const parts = [res.message + '.'];
     const fix = [];
     if (res.suggestions?.length) fix.push(`Did you mean ${res.suggestions.map((s) => s.replace(/^(api|opts)/, c.chain.split('.')[0] === 'opts' ? 'opts' : 'api')).join(' or ')}?`);
@@ -646,6 +665,7 @@ function check(dir) {
   const result = { dir: r.dir, manifest: man ? man.raw : null, issues: r.issues };
   if (!man) return finish(result);
   const id = String(man.raw.id || '');
+  r.minPolykit = /^>=\s*(\d+\.\d+\.\d+)/.exec(String(man.raw.polykit || ''))?.[1] || null;
   checkShortcutClashes(r, man);
 
   // Node side: main and mcp plus what they require.

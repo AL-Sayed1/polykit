@@ -110,6 +110,17 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | Passwords or tokens | `api.secrets` (main, encrypted) | api-main.md |
 | Desktop notifications, tray or app menu items | `api.notify`, `api.menu.add` (main) | api-main.md |
 | Kip's lines and names | `api.kip` (window scripts) | api-window.md |
+| Read, create, change or remove notes, decks, cards, tasks, reviews, attachments | `api.notes`, `api.decks`, `api.cards`, `api.tasks`, `api.reviews`, `api.attachments` (main, app; `opts.*` in mcp) | guide/addon-content.md |
+| Follow or check what is saved (sync, validation) | `onChange`, `api.changes.since`, `beforeSave` (main) | guide/addon-content.md |
+| Something drawn inside a note | `api.content.addBlock` (app) | api-app.md, guide/addon-extend.md |
+| A right-click or More menu entry | `api.content.addAction` (app) | api-app.md, guide/addon-extend.md |
+| A typing menu in notes | `api.editor.addSuggestion` (app) | api-app.md, guide/addon-extend.md |
+| Extra fields or a panel on PolyKit's own question types | `api.study.extendType` (app) | api-app.md, guide/addon-extend.md |
+| An entry in Import or Export | `api.content.addImporter` / `addExporter` (main) | api-main.md, guide/addon-extend.md |
+| Preview another file type | `api.views.addViewer` (app) | api-app.md, guide/addon-extend.md |
+| Open a note, deck, card or task | `api.navigate.open` (app) | api-app.md, guide/addon-extend.md |
+| A `polykit://addon/<id>/…` link | `api.links.handle` (main) | api-main.md, guide/addon-extend.md |
+| Back up or restore | `api.backup.create` / `stage` (main) | api-main.md |
 
 ## Facts that cause most bugs
 
@@ -132,8 +143,14 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 - **`electron` only in the main module**, through `api.electron`. Never in app, window or MCP code.
 - **Moodle changes need a person's click.** Methods that change Moodle (marked in moodle-client.md) only from a clear button press, never on load or a timer.
 - **MCP tools**: name them `<id with _ for ->_<what>`, describe when to use them, prefer `READ_ONLY_ANNOTATIONS`, and expect unknown parameters to be rejected.
+- **Change existing things with their revision.** Updates take `expectedRevision`; catch `REVISION_CONFLICT`, read again and retry. In a two-way sync, skip change records whose `origin` is your own (`addon:<id>`).
+- **Stable or unstable.** Prefer stable members; `check` warns on unstable ones (PK090) and errors when a member is newer than your `"polykit"` range (PK091).
 - **Never change the id** after people install the addon. Raise `version` for every release.
 - **Background jobs:** start timers in `activate(api)` (with `.unref?.()`), clear them in `deactivate()`, persist job state in `api.data`, alert with `api.notify(..., { category })`, and push live updates with `api.emit()`.
+
+## When PolyKit cannot do it
+
+guide/addon-coverage.md lists every part of PolyKit: supported, refused (with why) or not there yet. Do not work around a refused or missing row by reading PolyKit's files or reaching into its page. Tell the person, and offer the hook request form it links to.
 
 ## Dependencies
 

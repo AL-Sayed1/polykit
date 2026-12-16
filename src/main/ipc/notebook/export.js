@@ -1,6 +1,7 @@
 'use strict';
 
 const { getOpenFiles } = require('../../openFiles');
+const contentContext = require('../../../services/content/context');
 
 // PDF and .polynote export, and .polynote import. The user picks every path in a system dialog, or opens
 // a .polynote from the file manager.
@@ -43,6 +44,19 @@ function embeddedPages(notebookStore, markdown) {
   return out;
 }
 
+/** The addon blocks (```<addonId>:<lang>```) written in these texts, once each. */
+function addonBlocksIn(texts) {
+  const out = new Map();
+  for (const text of texts) {
+    for (const [, , lang, source] of String(text || '').matchAll(/^(```+|~~~+)[ \t]*([a-z][a-z0-9-]*:[a-z0-9-]+)[^\n]*\n([\s\S]*?)^\1[ \t]*$/gm)) {
+      const clean = source.replace(/\r?\n$/, '');
+      out.set(`${lang}\n${clean}`, { lang, source: clean });
+      if (out.size >= 200) return [...out.values()];
+    }
+  }
+  return [...out.values()];
+}
+
 /** One page or journal day, the pages it embeds, and the questions in all of them as { blockId, card }. */
 function noteContents({ notebookStore, studyDeckStore }, target) {
   const date = target?.date === undefined ? null : check.date(target.date);
@@ -55,8 +69,8 @@ function noteContents({ notebookStore, studyDeckStore }, target) {
   return { id: date || id, title: date || note.title, markdown, embeds, entries };
 }
 
-/** What the print page needs for a note. `prints`: what addons drew for its cards, by card id. */
-function printable(ctx, target, prints) {
+/** What the print page needs for a note. `prints`: what addons drew for its cards, by card id; `blocks`: for their code blocks. */
+function printable(ctx, target, prints, blocks) {
   const { notebookStore } = ctx;
   const { id, title, markdown, embeds, entries } = noteContents(ctx, target);
   const printed = [markdown, ...Object.values(embeds).map((e) => e.markdown)].join('\n');
@@ -76,7 +90,9 @@ function printable(ctx, target, prints) {
       ...(drawn[i] ? { type: card.type, print: drawn[i] } : {}),
     };
   });
-  return { id, title, markdown, images, cards, embeds };
+  const drawnBlocks = (Array.isArray(blocks) ? blocks : []).slice(0, 200)
+    .filter((b) => typeof b?.lang === 'string' && typeof b?.source === 'string' && Array.isArray(b?.blocks));
+  return { id, title, markdown, images, cards, embeds, blocks: drawnBlocks };
 }
 
 function register(ctx) {
@@ -105,12 +121,17 @@ function register(ctx) {
   }
 
   // Addons draw their own questions in the main window, so it asks for the note's cards first.
-  ipcMain.handle('notebook:printCards', answer(async ({ target }) => ({
-    cards: noteContents(ctx, target).entries.map((e) => e.card).filter((c) => String(c.type).includes(':')),
-  })));
+  ipcMain.handle('notebook:printCards', answer(async ({ target }) => {
+    const { entries, markdown, embeds } = noteContents(ctx, target);
+    return {
+      // Every card: an addon may add to PolyKit's own types too (api.study.extendType).
+      cards: entries.map((e) => e.card),
+      blocks: addonBlocksIn([markdown, ...Object.values(embeds).map((e) => e.markdown)]),
+    };
+  }));
 
-  ipcMain.handle('notebook:exportPdf', answer(async ({ target, prints }) => {
-    const note = printable(ctx, target, prints);
+  ipcMain.handle('notebook:exportPdf', answer(async ({ target, prints, blocks }) => {
+    const note = printable(ctx, target, prints, blocks);
     return save(note.title, 'pdf', 'PDF document', await renderPdf({ ...note, credit: ctx.store?.loadConfig?.()?.pdf_credit !== false }));
   }));
 
@@ -141,13 +162,13 @@ function register(ctx) {
     }
     const stat = fs.statSync(filePaths[0]);
     if (!stat.isFile() || stat.size > MAX_FILE_BYTES) throw new Error('This bundle is too large.');
-    const result = polynote.importBundle({
+    const result = contentContext.run({ origin: 'import' }, () => polynote.importBundle({
       notebookStore,
       studyDeckStore,
       notebookCardSync,
       buffer: fs.readFileSync(filePaths[0]),
       parentId: parent,
-    });
+    }));
     notify({ kind: 'tree', id: result.id }, { created: result.cards });
     return result;
   }));

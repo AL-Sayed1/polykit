@@ -34,6 +34,7 @@ namespace PolyKitInstaller
         // FILE_TYPES is generated into FileTypes.g.cs from package.json build.fileAssociations at build time.
         private const string CLASSES_KEY = @"Software\Classes";
         private const string APP_CLASS_KEY = @"Software\Classes\Applications\PolyKit.exe";
+        private const string SCHEME = "polykit"; // polykit:// links
 
         private const int SHCNE_ASSOCCHANGED = 0x08000000;
         private const uint SHCNF_IDLIST = 0x0000;
@@ -151,6 +152,22 @@ namespace PolyKitInstaller
             }
             catch { }
 
+            // polykit:// links open PolyKit, from the moment it is installed.
+            try
+            {
+                using (RegistryKey link = root.CreateSubKey(CLASSES_KEY + "\\" + SCHEME))
+                {
+                    link.SetValue("", "URL:PolyKit link");
+                    link.SetValue("URL Protocol", "");
+                    using (RegistryKey icon = link.CreateSubKey("DefaultIcon"))
+                    {
+                        icon.SetValue("", mainExePath + ",0");
+                    }
+                    SetOpenCommand(link, mainExePath);
+                }
+            }
+            catch { }
+
             RegisterThumbnails(root, iconDir);
             NotifyFileTypesChanged();
         }
@@ -194,6 +211,9 @@ namespace PolyKitInstaller
                 catch { }
             }
             try { root.DeleteSubKeyTree(APP_CLASS_KEY, false); } catch { }
+            try { root.DeleteSubKeyTree(CLASSES_KEY + "\\" + SCHEME, false); } catch { }
+            // The app also registers itself for this user when it runs, whichever way it was installed.
+            try { Registry.CurrentUser.DeleteSubKeyTree(CLASSES_KEY + "\\" + SCHEME, false); } catch { }
             NotifyFileTypesChanged();
         }
 

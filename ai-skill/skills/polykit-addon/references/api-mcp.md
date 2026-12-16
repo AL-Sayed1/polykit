@@ -48,6 +48,8 @@ readonly dir: string;
 
 Your addon's own data directory (<userData>/addon-data/<id>).
 
+Since PolyKit 3.0.3.
+
 ### `opts.data.readJson`
 
 ```ts
@@ -56,6 +58,8 @@ readJson<T = Json>(file: string, fallback?: T): T;
 
 Reads a JSON file from your addon's data directory, returning fallback when missing or unreadable.
 
+Since PolyKit 3.0.3.
+
 ### `opts.data.writeJson`
 
 ```ts
@@ -63,6 +67,8 @@ writeJson(file: string, value: Json): boolean;
 ```
 
 Atomically writes JSON to a file in your addon's data directory (the same folder and rules as api.data.writeJson in main).
+
+Since PolyKit 3.0.3.
 
 Relative paths only. Removing the addon deletes the folder.
 
@@ -74,6 +80,8 @@ deleteFile(file: string): boolean;
 
 Deletes a file in your addon's data directory if it exists.
 
+Since PolyKit 3.0.3.
+
 ## opts.polykit
 
 ### `opts.polykit.list`
@@ -84,6 +92,8 @@ list(): string[];
 
 The names of PolyKit's own MCP tools (polykit_notes_write, polykit_study_decks, ...).
 
+Since PolyKit 3.0.3.
+
 The same list as builtins.json mcpTools. Other addons' tools are not in it: addons stand alone.
 
 ### `opts.polykit.call`
@@ -93,6 +103,8 @@ call(name: string, args?: { [key: string]: Json }): Promise<any>;
 ```
 
 Runs one of PolyKit's own MCP tools with the same checks and result an AI client gets, so your tools can do anything PolyKit's tools do.
+
+Since PolyKit 3.0.3.
 
 Resolves with the tool's JSON result (the object the AI would read). A refused call (bad arguments, a tool error) rejects with an Error whose message is the tool's own. The tool descriptions in PolyKit (or polykit_schema_guide) say which arguments each takes. When your tool changes things through call(), give it WRITE_ANNOTATIONS or DESTRUCTIVE_WRITE_ANNOTATIONS so the AI client asks the person as it would for PolyKit's own tool.
 
@@ -110,6 +122,8 @@ parse(html: string): any;
 
 Parses an HTML string with PolyKit's bundled cheerio, available even in the stand-alone stdio MCP server where main activate() never ran.
 
+Since PolyKit 3.0.3.
+
 ## opts.sharedData
 
 ### `opts.sharedData.read`
@@ -119,6 +133,8 @@ read(): { schedule?: Schedule; [section: string]: unknown } | null;
 ```
 
 A copy of the shared data snapshot (the timetable and every addon's sections), read fresh on each call (works while the app is closed).
+
+Since PolyKit 3.1.0.
 
 Addon sections are keyed by their full name, like snap["myuni:attendance"]. Changing the copy changes nothing: write from your main module with api.sharedData.update. Keep what only your tools need in opts.data.
 
@@ -179,3 +195,377 @@ annotations: { READ_ONLY_ANNOTATIONS: any; WRITE_ANNOTATIONS: any; DESTRUCTIVE_W
 ```
 
 The MCP annotation presets PolyKit uses. Prefer READ_ONLY_ANNOTATIONS.
+
+## opts.notes
+
+### `opts.notes.tree`
+
+```ts
+tree(): NoteNode[];
+```
+
+Every notebook and page.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.read`
+
+```ts
+read(id: string): Note;
+```
+
+One page with its markdown and revision.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.readJournal`
+
+```ts
+readJournal(date?: string): JournalDay;
+```
+
+A journal day (YYYY-MM-DD; today when left out).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.create`
+
+```ts
+create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;
+```
+
+Creates a page or notebook. Card lines in the markdown sync to the Study Hub.
+
+Since PolyKit 3.1.0.
+
+The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.write`
+
+```ts
+write(id: string, change: { markdown: string; expectedRevision: string }): Promise<NoteWriteResult>;
+```
+
+Replaces a page's markdown.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Keep the ^b-... anchors of card lines, or their study history is lost. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.writeJournal`
+
+```ts
+writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;
+```
+
+Replaces a journal day (expectedRevision null for a day with no text yet).
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.update`
+
+```ts
+update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;
+```
+
+Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.remove`
+
+```ts
+remove(id: string): Promise<{ trashed: unknown }>;
+```
+
+Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
+
+Since PolyKit 3.1.0.
+
+The running tool must not be read-only and must be marked destructive.
+
+Example: guide/addon-mcp.md
+
+## opts.decks
+
+### `opts.decks.read`
+
+```ts
+read(deckId: string): ContentDeck | null;
+```
+
+One deck with its cards. List decks with study.decks().
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.decks.create`
+
+```ts
+create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+```
+
+Creates a deck, with cards.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.decks.update`
+
+```ts
+update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;
+```
+
+Changes a deck's title, course, description, tags, priority or your ext.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.decks.remove`
+
+```ts
+remove(deckId: string): Promise<{ trashed: number }>;
+```
+
+Moves a deck to the Study Hub trash, where the person can restore it for 30 days.
+
+Since PolyKit 3.1.0.
+
+The running tool must not be read-only and must be marked destructive.
+
+Example: guide/addon-mcp.md
+
+## opts.cards
+
+### `opts.cards.read`
+
+```ts
+read(deckId: string, cardId: string): ContentCard;
+```
+
+One card.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.cards.create`
+
+```ts
+create(deckId: string, card: CardInput): Promise<ContentCard>;
+```
+
+Adds a card to a deck.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.cards.update`
+
+```ts
+update(deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }): Promise<ContentCard>;
+```
+
+Changes a card; its study history stays. A card made from a note is changed in the note.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.cards.remove`
+
+```ts
+remove(deckId: string, cardId: string): Promise<{ removed: number }>;
+```
+
+Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.
+
+Since PolyKit 3.1.0.
+
+The running tool must not be read-only and must be marked destructive.
+
+Example: guide/addon-mcp.md
+
+## opts.tasks
+
+### `opts.tasks.read`
+
+```ts
+read(taskId: string): ContentTask | null;
+```
+
+One task with its revision and ext.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.tasks.create`
+
+```ts
+create(spec: TaskInput & { title: string }): Promise<ContentTask>;
+```
+
+Creates a task.
+
+Since PolyKit 3.1.0.
+
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.tasks.update`
+
+```ts
+update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;
+```
+
+Changes a task.
+
+Since PolyKit 3.1.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.tasks.remove`
+
+```ts
+remove(taskId: string): Promise<{ removed: number }>;
+```
+
+Deletes a task for good. The change record keeps a copy for 30 days.
+
+Since PolyKit 3.1.0.
+
+The running tool must not be read-only and must be marked destructive.
+
+Example: guide/addon-mcp.md
+
+## opts.reviews
+
+### `opts.reviews.list`
+
+```ts
+list(filter?: { since?: string; deckId?: string; limit?: number }): ReviewEntry[];
+```
+
+Review history, oldest first (up to 10000; 1000 by default).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.reviews.append`
+
+```ts
+append(entries: ReviewEntry[]): Promise<{ added: number }>;
+```
+
+Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.
+
+Since PolyKit 3.1.0.
+
+The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+## opts.attachments
+
+### `opts.attachments.read`
+
+```ts
+read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;
+```
+
+A file a note links ("assets/<id>") or a deck picture ("<id>").
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.attachments.add`
+
+```ts
+add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+```
+
+Stores a file and returns the reference to put in a note or card.
+
+Since PolyKit 3.1.0.
+
+Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+## opts.calendar
+
+### `opts.calendar.events`
+
+```ts
+events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;
+```
+
+Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+## opts.changes
+
+### `opts.changes.cursor`
+
+```ts
+cursor(): string;
+```
+
+Where the change log is now. Save it, then ask since(cursor) later.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.changes.since`
+
+```ts
+since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };
+```
+
+What changed since a cursor, from every process. Records are kept 30 days.
+
+Since PolyKit 3.1.0.
+
+Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data.
+
+Example: guide/addon-mcp.md

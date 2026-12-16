@@ -2,6 +2,7 @@
 
 const { createFileConfinement } = require('../../fileConfinement');
 const { check, reply, createNotify } = require('./common');
+const { withBeforeSave } = require('../../addonContent');
 
 const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 const ATTACH_EXTS = [...IMAGE_EXTS, 'pdf', 'pptx', 'docx'];
@@ -21,7 +22,7 @@ function register(ctx) {
 
   ipcMain.handle('notebook:readPage', reply(({ id }) => ({ page: notebookStore.readPage({ id: check.id(id) }) })));
 
-  ipcMain.handle('notebook:writePage', reply(({ id, markdown, expectedRevision, activeLine }) => {
+  const writePage = reply(({ id, markdown, expectedRevision, activeLine }) => {
     const result = notebookCardSync.save({
       pageId: check.id(id),
       markdown: check.markdown(markdown),
@@ -30,7 +31,10 @@ function register(ctx) {
     });
     if (result.saved) notify({ kind: 'page', id, revision: result.revision }, result.sync);
     return result;
-  }));
+  });
+  // Text saved from the editor is checked, never changed: the person is typing in it.
+  ipcMain.handle('notebook:writePage', (event, payload) =>
+    withBeforeSave(ctx, 'page', { id: payload?.id, markdown: payload?.markdown }, () => writePage(event, payload), { transform: false }));
 
   ipcMain.handle('notebook:search', reply(({ query, limit }) => ({
     results: notebookStore.search(check.text(query, 'query', 200), { limit: Number(limit) || 50 }),

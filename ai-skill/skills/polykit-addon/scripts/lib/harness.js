@@ -26,6 +26,8 @@ const { normalizeManifest, validateAddonCardData } = require('./addonPackage');
 const mockMoodle = require('./mockMoodle');
 const ClassSchedule = require('./shared/classSchedule');
 const AddonStorage = require('./shared/addonStorage');
+const { contentMembers } = require('./content');
+const { AsyncLocalStorage } = require('async_hooks');
 const KIP = () => require('./shared/kipData');
 const { SKILL_DIR, shortcuts: Shortcuts } = require('./paths');
 
@@ -137,6 +139,73 @@ function missingMessage(ctx, fullChain) {
   parts.push(`Every member: references/api-${ctx}.md.`);
   return parts.join(' ');
 }
+
+/** Menus, the note editor, viewers and navigation: kept on `app` for tests to inspect and run. */
+function addSurfaces(api, app, addonId) {
+  const list = (name, item) => {
+    app[name].push(item);
+    return () => { app[name] = app[name].filter((x) => x !== item); };
+  };
+  const own = (value, label) => {
+    if (!/^[a-z][a-z0-9-]{0,39}$/.test(String(value || ''))) throw new AddonApiError(`${label} id must be lower-case letters, digits and dashes`);
+    return `${addonId}:${value}`;
+  };
+  const ACTION_KINDS = ['page', 'notebook', 'deck', 'card', 'task', 'selection'];
+  api.content = {
+    addBlock(def = {}) {
+      const key = own(def.lang, 'content.addBlock: lang');
+      if (typeof def.render !== 'function') throw new AddonApiError('content.addBlock needs render(el, source)');
+      if (app.blocks.has(key)) throw new AddonApiError(`content.addBlock: "${def.lang}" is already added`);
+      app.blocks.set(key, def);
+      return () => app.blocks.delete(key);
+    },
+    addAction(def = {}) {
+      const on = (Array.isArray(def.on) ? def.on : [def.on]).map(String);
+      if (on.some((k) => !ACTION_KINDS.includes(k))) throw new AddonApiError(`content.addAction: on is one or more of ${ACTION_KINDS.join(', ')}`);
+      if (typeof def.run !== 'function') throw new AddonApiError('content.addAction needs run({ kind, ids, text })');
+      return list('actions', { ...def, on, key: own(def.id, 'content.addAction') });
+    },
+  };
+  api.editor = {
+    addSuggestion(def = {}) {
+      const char = String(def.char || '');
+      if (!char || char.length > 3 || /\s/.test(char)) throw new AddonApiError('editor.addSuggestion: char is 1 to 3 characters without spaces');
+      if (['/', '[[', '@', '#'].includes(char)) throw new AddonApiError(`editor.addSuggestion: "${char}" opens one of PolyKit's own menus`);
+      if (typeof def.items !== 'function') throw new AddonApiError('editor.addSuggestion needs items(query)');
+      return list('suggestions', def);
+    },
+    addExtension(factory) {
+      if (typeof factory !== 'function') throw new AddonApiError('editor.addExtension needs a function (Kit) => Kit.Extension.create(...)');
+      return list('editorExtensions', factory);
+    },
+  };
+  api.navigate = {
+    async open(target = {}) {
+      const ok = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view'].includes(target.kind) && Boolean(target.id);
+      if (ok) app.navigations.push({ ...target });
+      return ok;
+    },
+  };
+  api.app = {
+    on(event, fn) {
+      if (!['ready', 'quit'].includes(event)) throw new AddonApiError('app.on: the events are ready and quit');
+      if (typeof fn !== 'function') throw new AddonApiError('app needs a function');
+      if (event === 'ready') queueMicrotask(fn);
+      return list('appListeners', { event, fn });
+    },
+  };
+  api.views.addViewer = (def = {}) => {
+    if (!Array.isArray(def.extensions) || !def.extensions.length) throw new AddonApiError('views.addViewer needs extensions, like ["epub"]');
+    if (typeof def.open !== 'function') throw new AddonApiError('views.addViewer needs open(el, { url, name, ext })');
+    return list('viewers', def);
+  };
+}
+
+/** Adds the content groups to an api, keeping what tasks, calendar and study already have. */
+function addContent(api, groups) {
+  for (const [name, members] of Object.entries(groups)) api[name] = { ...members, ...(api[name] || {}) };
+}
+const contentOptions = (h) => ({ onError: (err) => h.uncaught('an onChange callback', err) });
 
 /** Warns about option keys an API call ignores (usually a typo: "onshow", "lable"). */
 function optionKeys(h, where, iface, def) {
@@ -371,6 +440,23 @@ function mainApi(h, opts) {
       },
     },
     tasks: { list: () => clone(h.taskList) },
+    backup: {
+      async create(name = 'backup.pkbackup') {
+        const abs = path.resolve(h.dataDir, ...String(name).replace(/\\/g, '/').split('/'));
+        if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`Invalid addon data path: ${name}`);
+        const body = JSON.stringify({ tasks: h.taskList, decks: h.deckList });
+        fs.mkdirSync(path.dirname(abs), { recursive: true });
+        fs.writeFileSync(abs, body);
+        return { file: String(name), bytes: Buffer.byteLength(body) };
+      },
+      async stage(name) {
+        const abs = path.resolve(h.dataDir, ...String(name || '').replace(/\\/g, '/').split('/'));
+        if (!abs.startsWith(path.resolve(h.dataDir) + path.sep) || !fs.existsSync(abs)) throw new AddonApiError(`api.backup.stage("${name}"): the file must be inside your data folder`);
+        if (h.stagedBackups?.length) throw new AddonApiError('A restore is already waiting in PolyKit');
+        h.stagedBackups = [String(name)];
+        return { staged: true };
+      },
+    },
     secrets: {
       get: (k) => secrets[String(k)] || '',
       set: (k, v) => { if (v === null || v === undefined || v === '') delete secrets[String(k)]; else secrets[String(k)] = String(v); },
@@ -467,7 +553,7 @@ function mainApi(h, opts) {
         const okView = typeof item.view === 'string' && OWN_ID.test(item.view);
         const okUrl = typeof item.url === 'string' && /^https:\/\//.test(item.url);
         if (!label || (!okView && !okUrl)) throw new AddonApiError('menu.add needs a label and a view id or an https:// link');
-        h.menuItems.push(clone(item));
+        return keep(h.menuItems, clone(item));
       },
     },
     electron: electronStub(h),
@@ -495,6 +581,25 @@ function mainApi(h, opts) {
   h.main.settings = settings;
   h.main.secrets = secrets;
   h.main.sharedData = () => clone(shared);
+  addContent(api, contentMembers(h, m.id, 'main', contentOptions(h)));
+  const transfer = (map, method) => (def = {}) => {
+    if (!['deck', 'note'].includes(def.for)) throw new AddonApiError(`content.${method}: for is 'deck' or 'note'`);
+    if (typeof def.run !== 'function') throw new AddonApiError(`content.${method} needs run()`);
+    if (method === 'addImporter' && !(def.extensions || []).length) throw new AddonApiError('content.addImporter needs extensions, like ["csv"]');
+    if (map.has(def.id)) throw new AddonApiError(`content.${method}: "${def.id}" is already added`);
+    map.set(def.id, def);
+    return () => map.delete(def.id);
+  };
+  h.main.importers = new Map();
+  h.main.exporters = new Map();
+  api.content = { addImporter: transfer(h.main.importers, 'addImporter'), addExporter: transfer(h.main.exporters, 'addExporter') };
+  api.links = {
+    handle(fn) {
+      if (typeof fn !== 'function') throw new AddonApiError('links.handle needs a function');
+      h.main.linkHandler = fn;
+      return () => { if (h.main.linkHandler === fn) h.main.linkHandler = null; };
+    },
+  };
   return strict(api, 'main', 'api', { frozen: false });
 }
 
@@ -670,6 +775,15 @@ function appWindow(h, opts) {
     tabs: new Map(),
     layers: [],
     taskActions: [],
+    blocks: new Map(),
+    actions: [],
+    suggestions: [],
+    editorExtensions: [],
+    viewers: [],
+    navigations: [],
+    sessionListeners: [],
+    appListeners: [],
+    cardExtensions: [],
     helpPages: [],
     helpSections: [],
     showMe: new Map(),
@@ -811,7 +925,7 @@ function appWindow(h, opts) {
         if (typeof def.items !== 'function') throw new AddonApiError('calendar.addLayer needs items(start, end)');
         ownIds(def.id, 'Layer');
         if (def.color && !/^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\)|(rgb|hsl)a?\([0-9.,%\s]+\))$/i.test(String(def.color))) h.warn('api.calendar.addLayer', `addLayer("${def.id}"): color "${def.color}" is not a #hex, var(--name), rgb() or hsl() colour, so PolyKit uses var(--accent).`);
-        app.layers.push(def);
+        return keep(app.layers, def);
       },
       refresh: () => {},
     },
@@ -820,7 +934,7 @@ function appWindow(h, opts) {
         optionKeys(h, 'api.tasks.addAction', 'TaskActionDef', def);
         if (typeof def.run !== 'function') throw new AddonApiError('tasks.addAction needs run(task)');
         ownIds(def.id, 'Action');
-        app.taskActions.push(def);
+        return keep(app.taskActions, def);
       },
       list: () => (state.todos || []).map((t) => ({ ...t })),
     },
@@ -959,7 +1073,7 @@ function appWindow(h, opts) {
         if (!label) throw new AddonApiError('widgets.addStat needs a label');
         const key = `${m.id}-${ownIds(def.id, 'Stat card')}`;
         if (app.stats.some((c) => c.key === key)) throw new AddonApiError(`Today already has a stat card called "${key}"`);
-        app.stats.push({ key, label, value: def.value });
+        return keep(app.stats, { key, label, value: def.value });
       },
       addUpNextAction(def = {}) {
         optionKeys(h, 'api.widgets.addUpNextAction', 'UpNextActionDef', def);
@@ -967,7 +1081,7 @@ function appWindow(h, opts) {
         if (!view && typeof def.run !== 'function') throw new AddonApiError('widgets.addUpNextAction needs view or run(nextClass)');
         const key = `${m.id}:${ownIds(def.id, 'Up Next button')}`;
         if (app.upNext.some((a) => a.key === key)) throw new AddonApiError(`Up Next already has a button called "${key}"`);
-        app.upNext.push({ key, label: String(def.label || def.id).slice(0, 30), view, run: view ? null : def.run });
+        return keep(app.upNext, { key, label: String(def.label || def.id).slice(0, 30), view, run: view ? null : def.run });
       },
       registerScope(def = {}) {
         optionKeys(h, 'api.widgets.registerScope', 'WidgetScopeDef', def);
@@ -1073,6 +1187,19 @@ function appWindow(h, opts) {
     notice: (text) => { app.notices.push(String(text)); },
     study: {
       typeId: (name) => `${m.id}:${ownIds(name, 'Question type')}`,
+      onSession(event, fn) {
+        if (!['start', 'end'].includes(event)) throw new AddonApiError('study.onSession.on: the events are start and end');
+        if (typeof fn !== 'function') throw new AddonApiError('study.onSession needs a function');
+        const entry = { event, fn };
+        app.sessionListeners.push(entry);
+        return () => { app.sessionListeners = app.sessionListeners.filter((x) => x !== entry); };
+      },
+      extendType(type, def = {}) {
+        if (!BUILTINS.questionTypes.includes(type)) throw new AddonApiError(`study.extendType: "${type}" is not one of PolyKit's question types`);
+        const entry = { type, def };
+        app.cardExtensions.push(entry);
+        return () => { app.cardExtensions = app.cardExtensions.filter((x) => x !== entry); };
+      },
       registerQuestionType(def = {}) {
         optionKeys(h, 'api.study.registerQuestionType', 'QuestionTypeDef', def);
         const type = `${m.id}:${ownIds(def.name, 'Question type')}`;
@@ -1093,13 +1220,13 @@ function appWindow(h, opts) {
           const bad = provider.fields.filter((f) => !['username', 'password', 'token'].includes(f));
           if (bad.length) h.warn('api.login.registerProvider', `Login method "${pid}": fields ${bad.join(', ')} are dropped; use 'username', 'password', 'token'.`);
         }
-        app.loginProviders.push({ ...provider, id: pid });
+        return keep(app.loginProviders, { ...provider, id: pid });
       },
     },
     spotlight: {
       addProvider(fn) {
-        if (typeof fn !== 'function') { h.warn('api.spotlight.addProvider', 'spotlight.addProvider needs a function; this one is ignored.'); return; }
-        app.spotlight.push(fn);
+        if (typeof fn !== 'function') { h.warn('api.spotlight.addProvider', 'spotlight.addProvider needs a function; this one is ignored.'); return () => {}; }
+        return keep(app.spotlight, fn);
       },
     },
     brand: {
@@ -1125,13 +1252,13 @@ function appWindow(h, opts) {
         optionKeys(h, 'api.status.add', 'StatusChip', chip);
         ownIds(chip.id, 'Status');
         if (typeof chip.isOnline !== 'function') h.warn('api.status.add', `Status chip "${chip.id}": isOnline should be a function; without it the chip always shows offline.`);
-        app.status.push(chip);
+        return keep(app.status, chip);
       },
       refresh: () => {},
     },
     sync: {
-      register(fn) { if (typeof fn === 'function') app.syncHooks.push(fn); else h.warn('api.sync.register', 'sync.register needs a function; this one is ignored.'); },
-      onHydrate(fn) { if (typeof fn === 'function') app.hydrateHooks.push(fn); else h.warn('api.sync.onHydrate', 'sync.onHydrate needs a function; this one is ignored.'); },
+      register(fn) { if (typeof fn === 'function') return keep(app.syncHooks, fn); h.warn('api.sync.register', 'sync.register needs a function; this one is ignored.'); return () => {}; },
+      onHydrate(fn) { if (typeof fn === 'function') return keep(app.hydrateHooks, fn); h.warn('api.sync.onHydrate', 'sync.onHydrate needs a function; this one is ignored.'); return () => {}; },
       run: async (force = true) => h.runSync(Boolean(force), 'addon'),
     },
     kip: {
@@ -1172,6 +1299,7 @@ function appWindow(h, opts) {
       say(text) { app.kipSaid.push(String(text ?? '')); },
       addUnlocks(list) {
         if (!Array.isArray(list) || !list.length) throw new AddonApiError('kip.addUnlocks needs a list of rewards');
+        const added = [];
         for (const u of list) {
           optionKeys(h, 'api.kip.addUnlocks', 'KipUnlockDef', u);
           const level = Math.round(Number(u && u.level));
@@ -1179,9 +1307,10 @@ function appWindow(h, opts) {
           if (!String(u.name || '').trim()) throw new AddonApiError('A Kip reward needs a name');
           const key = `${m.id}:${ownIds(u.id, 'Kip reward')}`;
           if (app.kipUnlocks.some((x) => x.key === key)) throw new AddonApiError(`Kip already has a reward called "${key}"`);
-          app.kipUnlocks.push({ ...u, key, level });
+          added.push(keep(app.kipUnlocks, { ...u, key, level }));
         }
         if (list.length > 30) h.warn('api.kip.addUnlocks', 'Only the first 30 Kip rewards are listed.');
+        return () => added.forEach((off) => off());
       },
       addChoice(def = {}) {
         optionKeys(h, 'api.kip.addChoice', 'KipChoiceDef', def);
@@ -1192,7 +1321,7 @@ function appWindow(h, opts) {
         if (def.tab !== undefined && !['wardrobe', 'studio'].includes(def.tab)) throw new AddonApiError("kip.addChoice: tab must be 'wardrobe' or 'studio'");
         const key = `${m.id}:${ownIds(def.id, 'Choice')}`;
         if (app.kipChoices.some((c) => c.key === key)) throw new AddonApiError(`Kip's Customize already has a choice called "${key}"`);
-        app.kipChoices.push({ ...def, key, options });
+        return keep(app.kipChoices, { ...def, key, options });
       },
     },
     mcp: {
@@ -1211,13 +1340,24 @@ function appWindow(h, opts) {
       },
       decorateCourse(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('schedule.decorateCourse needs a function');
-        app.courseDecorators.push(fn);
+        return keep(app.courseDecorators, fn);
       },
     },
     render: () => {},
   };
+  addContent(api, contentMembers(h, m.id, 'app', contentOptions(h)));
+  addSurfaces(api, app, m.id);
   const frozen = strict(api, 'app', 'api');
   return { api: frozen, doc, timers, switchView };
+}
+
+/** Adds to a harness list and returns the remover PolyKit would return. */
+function keep(list, entry) {
+  list.push(entry);
+  return () => {
+    const at = list.indexOf(entry);
+    if (at >= 0) list.splice(at, 1);
+  };
 }
 
 function browserGlobals(h, doc, timers, where) {
@@ -1335,6 +1475,15 @@ function zStub() {
 
 function mcpRun(h) {
   const m = h.manifest;
+  // As in PolyKit: any tool reads; writing needs readOnlyHint: false, removing also destructiveHint: true.
+  const toolScope = new AsyncLocalStorage();
+  const guard = (op) => {
+    if (op === 'read') return;
+    const tool = toolScope.getStore();
+    if (!tool) throw new AddonApiError('Data can only be changed while one of your tools is running');
+    if (tool.readOnlyHint !== false) throw new AddonApiError('This tool is marked read-only: give it annotations.WRITE_ANNOTATIONS to change data');
+    if (op === 'remove' && tool.destructiveHint !== true) throw new AddonApiError('Removing needs a tool with annotations.DESTRUCTIVE_WRITE_ANNOTATIONS');
+  };
   const tools = new Map();
   const server = {
     registerTool(name, def, handler) { tools.set(String(name), { name: String(name), def, handler }); },
@@ -1383,6 +1532,14 @@ function mcpRun(h) {
     async call(name, args = {}) {
       const n = String(name || '');
       if (!BUILTINS.mcpTools.includes(n)) throw new AddonApiError(`PolyKit has no tool "${n}". Its tools: ${BUILTINS.mcpTools.join(', ')}`);
+      // As in PolyKit: a tool may call only tools no stronger than its own annotations.
+      const tool = toolScope.getStore();
+      if (!tool) throw new AddonApiError('polykit.call works only while one of your tools is running');
+      const access = BUILTINS.mcpToolAccess[n];
+      if (access !== 'read') {
+        if (tool.readOnlyHint !== false) throw new AddonApiError(`${n} changes data: give your read-only tool annotations.WRITE_ANNOTATIONS`);
+        if (access === 'destructive' && tool.destructiveHint !== true) throw new AddonApiError(`${n} can remove or overwrite data: your tool needs annotations.DESTRUCTIVE_WRITE_ANNOTATIONS`);
+      }
       h.polykitCalls.push({ name: n, args: clone(args) });
       const given = (h.opts.polykitTools || {})[n];
       if (given === undefined) {
@@ -1404,7 +1561,9 @@ function mcpRun(h) {
       }
     },
   };
-  const opts = strict({ server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations }, 'mcp', 'opts');
+  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations };
+  addContent(given, contentMembers(h, m.id, 'mcp', { ...contentOptions(h), guard }));
+  const opts = strict(given, 'mcp', 'opts');
   try {
     const mod = runCommonJs(h, m.mcp);
     if (typeof mod.register !== 'function') h.error(m.mcp, `${m.mcp} must export register(opts): exports.register = ({ server, z, registerTool }) => { ... }`);
@@ -1415,7 +1574,7 @@ function mcpRun(h) {
   async function call(name, args = {}) {
     const t = tools.get(String(name));
     if (!t) throw new AddonApiError(`No MCP tool "${name}". Tools: ${[...tools.keys()].join(', ') || 'none'}.`);
-    if (t.handler) return t.handler(args);
+    if (t.handler) return toolScope.run(t.def?.annotations || {}, () => t.handler(args));
     const def = t.def;
     const fields = Object.keys(def.shape || {});
     const allowed = def.actions ? ['action', ...fields] : fields;
@@ -1443,7 +1602,7 @@ function mcpRun(h) {
     }
     if (def.actions && !(args.action in def.actions)) return { isError: true, error: `action: Invalid enum value. Expected ${Object.keys(def.actions).map((a) => `'${a}'`).join(' | ')}` };
     try {
-      const res = await def.run(args);
+      const res = await toolScope.run(def.annotations || {}, () => def.run(args));
       return clone(res);
     } catch (err) {
       return { isError: true, error: err.message };
@@ -1644,7 +1803,7 @@ async function loadAddon(dir, opts = {}) {
       const ctx = { id, instanceId: `${id}#${w.instances.length + 1}`, config: {}, root, timers: timerScope(h), signal: new AbortController().signal };
       w.instances.push(ctx);
       if (spec.mount) h.call(`${id} mount`, () => spec.mount(root, ctx));
-      if (spec.update) h.call(`${id} update`, () => spec.update(data || { sched: h.app.state.classSchedule, dashboard: h.app.state.dashboard, stats: {} }, ctx));
+      if (spec.update) h.call(`${id} update`, () => spec.update(structuredClone(data || { sched: h.app.state.classSchedule, dashboard: h.app.state.dashboard, stats: {} }), ctx));
       return ctx;
     };
   } else if (r.styles && r.styles.length) {
@@ -1825,6 +1984,38 @@ async function loadAddon(dir, opts = {}) {
         await a.run({ ...task });
       });
       for (const fn of app.spotlight) await step('spotlight provider: search "a"', () => checkSpotlight(h, fn));
+      for (const [key, def] of app.blocks) await step(`note block ${key}: draw and print`, () => {
+        for (const source of [def.template || 'sample', '']) {
+          const el = app.document.createElement('div');
+          const cleanup = def.render(el, source);
+          if (typeof cleanup === 'function') cleanup();
+          const blocks = def.print?.(source);
+          if (blocks != null && !Array.isArray(blocks)) throw new AddonApiError(`Note block "${key}": print returns a list of blocks, or null`);
+        }
+      });
+      for (const action of app.actions) await step(`action ${action.key}: run on each kind it lists`, async () => {
+        for (const kind of action.on) {
+          const context = sampleContext(h, kind);
+          if (!action.when || action.when(context)) await action.run(context);
+        }
+      });
+      for (const sug of app.suggestions) await step(`suggestion ${sug.char}: items`, async () => {
+        const items = await sug.items('');
+        if (!Array.isArray(items)) throw new AddonApiError(`Suggestion "${sug.char}": items returns a list of { label, text }`);
+      });
+      for (const { type, def } of app.cardExtensions) await step(`addition to ${type}: panel, editor and print`, async () => {
+        const card = h.deckList.flatMap((d) => d.cards || []).find((c) => c.type === type) || { id: 'card_sample', type, prompt: 'Sample', answerText: 'Sample', ext: {} };
+        def.render?.(app.document.createElement('div'), clone(card), { mode: 'practice' });
+        if (def.editor) {
+          def.editor.render(app.document.createElement('div'));
+          def.editor.populate?.(clone(card));
+          const got = def.editor.collect();
+          if (!got || (got.error === undefined && !('ext' in got))) throw new AddonApiError(`Addition to ${type}: collect returns { ext } or { error }`);
+        }
+        def.print?.(clone(card));
+      });
+      for (const viewer of app.viewers) await step(`viewer for .${viewer.extensions[0]}: open`, () => viewer.open(app.document.createElement('div'), { url: 'polykit-asset://sample', name: `sample.${viewer.extensions[0]}`, ext: viewer.extensions[0] }));
+      for (const l of app.sessionListeners) await step(`study session ${l.event}`, () => l.fn({ mode: 'practice', scope: 'deck', deckId: null, cards: 1, startedAt: new Date().toISOString() }));
       for (const a of app.pomodoroActions) await step(`pomodoro action ${a.id}: run`, () => h.runPomodoroAction(a.id));
       for (const b of app.topbarButtons) {
         if (!b.removed && !b.hidden) await step(`topbar button ${b.id}: click`, () => h.clickTopbarButton(b.id));
@@ -1856,6 +2047,13 @@ async function loadAddon(dir, opts = {}) {
         for (const b of row.row.querySelectorAll('button')) { b.click(); await h.settle(); }
       });
     }
+    // Importers are not run here: only your own test knows what a real file of theirs looks like.
+    for (const [id, def] of h.main.exporters || []) await step(`exporter ${id}: run`, async () => {
+      const ids = def.for === 'deck' ? h.deckList.map((d) => d.id) : [...h.content.notes.keys()];
+      const made = await def.run({ ids });
+      if (made?.bytes && !made.name) throw new AddonApiError(`Exporter "${id}": return { name, bytes }`);
+    });
+    if (h.main.linkHandler) await step('polykit:// link handler: an empty link', () => h.main.linkHandler({ path: '', query: {} }));
     if (h.mcp) {
       for (const [name, t] of h.mcp.tools) await step(`MCP tool ${name}: run`, async () => {
         const args = sampleArgs(t.def);
@@ -1905,6 +2103,14 @@ function checkCalendar(h, layer) {
     if (it && it.view && !BUILTINS.views.includes(it.view) && !h.app.views.has(it.view)) h.warn(where, `${where}: view "${it.view}" does not exist.`);
     optionKeys(h, where, 'CalendarItem', it);
   });
+}
+
+/** What an addon action is told when it is chosen on something of this kind. */
+function sampleContext(h, kind) {
+  const deck = h.deckList[0];
+  const noteId = h.content ? [...h.content.notes.keys()][0] : 'pg_0000000000000001';
+  const ids = { page: noteId, notebook: noteId, selection: noteId, deck: deck?.id, card: deck?.cards?.[0]?.id, task: h.taskList[0]?.id };
+  return { kind, ids: [ids[kind]].filter(Boolean), ...(kind === 'selection' ? { text: 'Sample: 1\nOther: 2' } : {}) };
 }
 
 function checkSpotlight(h, fn) {

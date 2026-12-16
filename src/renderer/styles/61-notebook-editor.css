@@ -462,3 +462,6 @@
   flex-wrap: wrap;
   gap: 6px;
 }
+
+/* An addon's drawing of its ```<addon>:<lang>``` block, under the block's text (core/addonEditor.js). */
+.pk-addon-block { margin: -4px 0 12px; padding: 10px; border: 1px solid var(--border-hairline); border-radius: 8px; overflow: auto; user-select: none; }

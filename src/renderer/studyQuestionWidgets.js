@@ -1080,7 +1080,14 @@
   const registerModalExtras = (type, ext) => MODAL_EXTRAS.set(String(type), ext);
   const addonTypes = () => global.PolyKitAddonQuestionTypes || null;
 
-  function renderQuestionWidget({
+  /** A question drawn, with whatever addons add under PolyKit's types (api.study.extendType). */
+  function renderQuestionWidget(options) {
+    const drawn = renderQuestionBody(options);
+    if (drawn) addonTypes()?.extend?.(options);
+    return drawn;
+  }
+
+  function renderQuestionBody({
     stage,
     card,
     mode = 'practice', // 'practice' | 'exam' | 'review'

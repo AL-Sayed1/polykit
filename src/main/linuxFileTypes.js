@@ -34,11 +34,11 @@ function desktopEntry(exec) {
     'Type=Application',
     'Name=PolyKit',
     'Comment=Open PolyKit addons, decks, notebooks and widgets',
-    `Exec=${quoted} %F`,
+    `Exec=${quoted} %U`,
     'Icon=polykit',
     'Terminal=false',
     'NoDisplay=true',
-    `MimeType=${TYPES.map((t) => t.mime).join(';')};`,
+    `MimeType=${[TYPES[0].mime, 'x-scheme-handler/polykit', ...TYPES.slice(1).map((t) => t.mime)].join(';')};`,
     '',
   ].join('\n');
 }
@@ -69,7 +69,8 @@ function thumbnailerEntry(exec, script) {
  */
 async function registerLinuxFileTypes({ exec, version, stampFile, dataHome, skipCommands = false } = {}) {
   const home = dataHome || process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share');
-  const stamp = JSON.stringify({ exec, version, home, types: TYPES.map((t) => t.ext) });
+  // The launcher's text is part of the stamp, so a rebuilt release with a changed entry is registered again.
+  const stamp = JSON.stringify({ exec, version, home, types: TYPES.map((t) => t.ext), entry: desktopEntry(exec) });
   if (stampFile) {
     try { if (fs.readFileSync(stampFile, 'utf8') === stamp) return []; } catch { /* first run */ }
   }
@@ -93,6 +94,7 @@ async function registerLinuxFileTypes({ exec, version, stampFile, dataHome, skip
     await run('update-desktop-database', [path.join(home, 'applications')]);
     await run('gtk-update-icon-cache', ['-f', '-t', path.join(home, 'icons', 'hicolor')]);
     for (const t of TYPES) await run('xdg-mime', ['default', DESKTOP_ID, t.mime]);
+    await run('xdg-mime', ['default', DESKTOP_ID, 'x-scheme-handler/polykit']);
   }
   if (stampFile) writeIfChanged(stampFile, stamp);
   return written;

@@ -18,6 +18,7 @@ const { resolveCustomDestDir } = require('./lib/common');
 const { getDefaultClient, getDefaultDownloadsDir } = require('./context');
 const { createPolykitMcpServer, listRegisteredToolNames } = require('./createServer');
 const { startHttpServer } = require('./http');
+const contentContext = require('../services/content/context');
 
 let _stdioServer = null;
 
@@ -57,6 +58,8 @@ function parseCliArgs(argv = process.argv.slice(2)) {
 }
 
 async function main() {
+  // Outside the desktop app addons' beforeSave checks cannot run; the change journal records that.
+  contentContext.setProcessDefault({ origin: 'mcp', checked: false });
   const opts = parseCliArgs(process.argv.slice(2));
   if (opts.httpMode) {
     let token = opts.token;

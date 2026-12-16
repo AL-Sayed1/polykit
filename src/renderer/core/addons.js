@@ -151,6 +151,16 @@
       return v;
     };
 
+    /** What a call that added to a slot returns: takes it off again. */
+    const remover = (entry, after) => () => {
+      pkRoot.PolyKitAddonSlots.remove(entry);
+      after?.();
+    };
+    const drop = (list, entry) => {
+      const at = list.indexOf(entry);
+      if (at >= 0) list.splice(at, 1);
+    };
+
     const api = {
       id,
       name: addon.name,
@@ -311,13 +321,14 @@
         addLayer(def = {}) {
           if (typeof def.items !== 'function') throw new Error('calendar.addLayer needs items(start, end)');
           const color = /^(#[0-9a-f]{3,8}|var\(--[a-z0-9-]+\)|(rgb|hsl)a?\([0-9.,%\s]+\))$/i.test(String(def.color || '')) ? def.color : 'var(--accent)';
-          pkRoot.PolyKitAddonSlots.addCalendarLayer({
+          const layer = pkRoot.PolyKitAddonSlots.addCalendarLayer({
             key: `addon:${id}:${ownIds(def.id, 'Layer')}`,
             addonId: id,
             label: cleanText(def.label, 40) || def.id,
             color,
             items: def.items,
           });
+          return remover(layer, () => appApi.renderCalendarView?.());
         },
         /** Draws Calendar again, for example after your data changed. */
         refresh: () => appApi.renderCalendarView?.(),
@@ -328,7 +339,7 @@
         /** def: { id, label, title?, when?(task) → boolean, run(task) }. run gets a copy of the task. */
         addAction(def = {}) {
           if (typeof def.run !== 'function') throw new Error('tasks.addAction needs run(task)');
-          pkRoot.PolyKitAddonSlots.addTaskAction({
+          const action = pkRoot.PolyKitAddonSlots.addTaskAction({
             key: `${id}:${ownIds(def.id, 'Action')}`,
             addonId: id,
             label: cleanText(def.label, 30) || def.id,
@@ -337,6 +348,7 @@
             run: def.run,
           });
           appCtx.features?.tasks?.renderTasksView?.();
+          return remover(action, () => appCtx.features?.tasks?.renderTasksView?.());
         },
         /** All tasks, as copies. */
         list: () => (appApi.state.todos || []).map((t) => ({ ...t })),
@@ -520,6 +532,18 @@
               : true;
           }
           def.addon = id;
+          // An addon's card gets its own things, not PolyKit's app object, and a copy of the dashboard data.
+          const views = new WeakMap();
+          const view = (w) => {
+            if (!views.has(w)) views.set(w, { id: w.id, instanceId: w.instanceId, config: w.config, root: w.root, signal: w.signal, timers: w.timers });
+            return views.get(w);
+          };
+          const { mount, update, unmount, onShow, onHide } = def;
+          if (mount) def.mount = (root, w) => mount.call(def, root, view(w));
+          if (update) def.update = (data, w) => update.call(def, data ? structuredClone(data) : data, view(w));
+          if (unmount) def.unmount = (w) => unmount.call(def, view(w));
+          if (onShow) def.onShow = (w) => onShow.call(def, view(w));
+          if (onHide) def.onHide = (w) => onHide.call(def, view(w));
           const out = appApi.TODAY_WIDGETS.registerWidget(def);
           if (!def.multiple) appApi.TODAY_WIDGETS.mount(def.id);
           cleanups.push(() => appApi.TODAY_WIDGETS?.unregisterWidget?.(def.id));
@@ -533,12 +557,12 @@
           if (typeof def.value !== 'function') throw new Error('widgets.addStat needs value(ctx)');
           const label = cleanText(def.label, 40);
           if (!label) throw new Error('widgets.addStat needs a label');
-          pkRoot.PolyKitAddonSlots.addStatCard({
+          return remover(pkRoot.PolyKitAddonSlots.addStatCard({
             key: `${id}-${ownIds(def.id, 'Stat card')}`,
             addonId: id,
             label,
             value: def.value,
-          });
+          }), () => api.render());
         },
         /**
          * Adds a button to Up Next while it shows your next class. def: { id, label, title?, view? | run(nextClass) }.
@@ -547,14 +571,14 @@
         addUpNextAction(def = {}) {
           const view = typeof def.view === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.view) ? def.view : null;
           if (!view && typeof def.run !== 'function') throw new Error('widgets.addUpNextAction needs view or run(nextClass)');
-          pkRoot.PolyKitAddonSlots.addUpNextAction({
+          return remover(pkRoot.PolyKitAddonSlots.addUpNextAction({
             key: `${id}:${ownIds(def.id, 'Up Next button')}`,
             addonId: id,
             label: cleanText(def.label, 30) || def.id,
             title: cleanText(def.title || '', 120),
             view,
             run: view ? null : def.run,
-          });
+          }), () => api.render());
         },
         /**
          * Registers a read-only AI widget data scope named "<addon id>:<name>".
@@ -739,7 +763,7 @@
           const pid = ownIds(provider?.id, 'Login method');
           if (loginProviders.some((p) => p.id === pid)) throw new Error(`Login method "${pid}" already exists`);
           const fields = Array.isArray(provider.fields) ? provider.fields.filter((f) => ['username', 'password', 'token'].includes(f)) : ['username', 'password', 'token'];
-          loginProviders.push({
+          const entry = {
             id: pid,
             addon: id,
             label: cleanText(provider.label, 60) || pid,
@@ -749,14 +773,18 @@
             fields,
             isDefault: Boolean(provider.default),
             signIn: typeof provider.signIn === 'function' ? provider.signIn : null,
-          });
+          };
+          loginProviders.push(entry);
+          return () => drop(loginProviders, entry);
         },
       },
 
       spotlight: {
         /** fn(query, { scope }) → [{ label, sub?, badge?, searchText?, action }] */
         addProvider(fn) {
-          if (typeof fn === 'function') spotlightProviders.push({ addon: id, fn });
+          const entry = { addon: id, fn };
+          if (typeof fn === 'function') spotlightProviders.push(entry);
+          return () => drop(spotlightProviders, entry);
         },
       },
 
@@ -826,8 +854,14 @@
             railDot.title = btn.title;
             rail.insertBefore(railDot, rail.firstChild);
           }
-          statusChips.push({ addon: id, dot, railDot, text, label, isOnline: typeof isOnline === 'function' ? isOnline : () => false });
+          const chip = { addon: id, dot, railDot, text, label, isOnline: typeof isOnline === 'function' ? isOnline : () => false };
+          statusChips.push(chip);
           refreshStatus();
+          return () => {
+            drop(statusChips, chip);
+            btn.remove();
+            railDot?.remove();
+          };
         },
         refresh: refreshStatus,
       },
@@ -838,11 +872,15 @@
          * change in Settings), 'manual' (the person pressed Refresh) or 'addon' (an addon called sync.run).
          */
         register(fn) {
-          if (typeof fn === 'function') syncHooks.push({ addon: id, fn });
+          const entry = { addon: id, fn };
+          if (typeof fn === 'function') syncHooks.push(entry);
+          return () => drop(syncHooks, entry);
         },
         /** fn() runs once per sync before the network, to paint saved data straight away. */
         onHydrate(fn) {
-          if (typeof fn === 'function') hydrateHooks.push({ addon: id, fn });
+          const entry = { addon: id, fn };
+          if (typeof fn === 'function') hydrateHooks.push(entry);
+          return () => drop(hydrateHooks, entry);
         },
         run: (force = true) => appApi.syncAllPortals(Boolean(force), { reason: 'addon' }),
       },
@@ -979,12 +1017,13 @@
          */
         addUnlocks(list) {
           if (!Array.isArray(list) || !list.length) throw new Error('kip.addUnlocks needs a list of rewards');
+          const added = [];
           for (const u of list.slice(0, 30)) {
             const level = Math.round(Number(u?.level));
             if (!Number.isFinite(level) || level < 2 || level > 50) throw new Error('A Kip reward needs a level from 2 to 50');
             const name = cleanText(u.name, 60);
             if (!name) throw new Error('A Kip reward needs a name');
-            pkRoot.PolyKitAddonSlots.addKipUnlock({
+            added.push(pkRoot.PolyKitAddonSlots.addKipUnlock({
               key: `${id}:${ownIds(u.id, 'Kip reward')}`,
               addonId: id,
               id: `${id}:${u.id}`,
@@ -992,8 +1031,9 @@
               category: 'addon',
               name,
               desc: cleanText(u.description, 140),
-            });
+            }));
           }
+          return () => added.forEach((entry) => pkRoot.PolyKitAddonSlots.remove(entry));
         },
         /**
          * Adds a choice to Kip's Customize sheet, drawn like his own: def { id, tab: 'wardrobe'|'studio', title,
@@ -1010,7 +1050,7 @@
           }));
           if (options.length < 2) throw new Error('kip.addChoice needs at least two options');
           if (def.tab !== undefined && !['wardrobe', 'studio'].includes(def.tab)) throw new Error("kip.addChoice: tab must be 'wardrobe' or 'studio'");
-          pkRoot.PolyKitAddonSlots.addKipChoice({
+          return remover(pkRoot.PolyKitAddonSlots.addKipChoice({
             key: `${id}:${ownIds(def.id, 'Choice')}`,
             addonId: id,
             tab: def.tab || 'studio',
@@ -1018,7 +1058,7 @@
             options,
             value: def.value,
             choose: def.choose,
-          });
+          }));
         },
       },
 
@@ -1069,7 +1109,7 @@
         /** Adds small badge pills to courses on the Today timetable: fn(course) -> { label, tone?, title? } | null. */
         decorateCourse(fn) {
           if (typeof fn !== 'function') throw new Error('schedule.decorateCourse needs a function');
-          pkRoot.PolyKitAddonSlots.addCourseDecorator(id, fn);
+          return remover(pkRoot.PolyKitAddonSlots.addCourseDecorator(id, fn), () => api.render());
         },
       },
 
@@ -1084,7 +1124,45 @@
         refreshStatus();
       },
     };
+    // Notes, decks, cards, tasks, review history, attachments and calendar events (core/addonContent.js).
+    const content = pkRoot.PolyKitAddonContent?.create(id, { polykit, cleanups });
+    if (content) {
+      // tasks and calendar also have the members that add to their pages.
+      const { tasks: taskContent, calendar: calendarContent, ...rest } = content;
+      Object.assign(api, rest);
+      Object.assign(api.tasks, taskContent);
+      Object.assign(api.calendar, calendarContent);
+    }
+    addSurfaces(api, id, cleanups);
     return Object.freeze(api);
+  }
+
+  /** Menus, viewers, navigation, sessions (core/addonSurfaces.js) and the note editor (core/addonEditor.js). */
+  function addSurfaces(api, id, cleanups) {
+    const surfaces = pkRoot.PolyKitAddonSurfaces;
+    const editor = pkRoot.PolyKitAddonEditor;
+    if (!surfaces || !editor) return;
+    const undoable = (off) => {
+      cleanups.push(off);
+      return off;
+    };
+    api.content = {
+      addBlock: (def) => undoable(editor.addBlock(id, def)),
+      addAction: (def) => undoable(surfaces.addAction(id, def)),
+    };
+    api.editor = {
+      addSuggestion: (def) => undoable(editor.addSuggestion(id, def)),
+      addExtension: (factory) => undoable(editor.addExtension(id, factory)),
+    };
+    api.navigate = { open: (target) => surfaces.open(target) };
+    api.app = { on: (event, fn) => undoable(surfaces.onApp(id, event, fn)) };
+    api.views.addViewer = (def) => undoable(surfaces.addViewer(id, def));
+    api.study.onSession = (event, fn) => undoable(surfaces.onSession(id, event, fn));
+    api.study.extendType = (type, def = {}) => {
+      const labels = pkRoot.PolyKitStudyWidgets?.QTYPE_LABELS || {};
+      if (!labels[type] || String(type).includes(':')) throw new Error(`study.extendType: "${type}" is not one of PolyKit's question types`);
+      return undoable(pkRoot.PolyKitAddonQuestionTypes.extendType(id, type, def));
+    };
   }
 
   // ------------------------------------------------------------------ loading
@@ -1171,6 +1249,7 @@
       applyBrand();
       refreshStatus();
       pkRoot.PolyKitThemes?.dropMissing?.();
+      pkRoot.PolyKitAddonSurfaces?.start(ctx);
       return [...loaded.values()];
     })();
     return loadPromise;

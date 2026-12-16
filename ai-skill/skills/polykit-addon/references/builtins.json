@@ -33,6 +33,9 @@
   ],
   "helpPages": [
     "addon-app-api",
+    "addon-content",
+    "addon-coverage",
+    "addon-extend",
     "addon-fit",
     "addon-guide",
     "addon-login",
@@ -226,6 +229,18 @@
     "polykit_study_decks",
     "polykit_timetable"
   ],
+  "mcpToolAccess": {
+    "polykit_dashboard_widgets": "write",
+    "polykit_moodle_assessments": "read",
+    "polykit_moodle_assignments": "write",
+    "polykit_moodle_courses": "read",
+    "polykit_moodle_materials": "write",
+    "polykit_notes_read": "read",
+    "polykit_notes_write": "write",
+    "polykit_schema_guide": "read",
+    "polykit_study_decks": "destructive",
+    "polykit_timetable": "read"
+  },
   "configKeys": [
     "addons",
     "auto_update",

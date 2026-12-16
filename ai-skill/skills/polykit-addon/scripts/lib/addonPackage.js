@@ -94,6 +94,29 @@ function satisfiesPolykitVersion(range, appVersion) {
   return compareVersions(appVersion, min) >= 0;
 }
 
+const OS_NAMES = Object.freeze({ win32: 'Windows', darwin: 'macOS', linux: 'Linux' });
+
+/** manifest `requires`: what the computer must be. A key this PolyKit does not know refuses the addon. */
+function requiresField(raw) {
+  if (raw === undefined) return undefined;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('manifest.requires must be an object, like { "os": ["win32"] }.');
+  for (const key of Object.keys(raw)) {
+    if (key !== 'os') fail(`manifest.requires.${key} is not something this PolyKit knows. A newer PolyKit may be needed.`);
+  }
+  if (raw.os === undefined) return {};
+  const names = Object.keys(OS_NAMES);
+  if (!Array.isArray(raw.os) || !raw.os.length || raw.os.some((os) => !names.includes(os))) fail(`manifest.requires.os must list some of ${names.join(', ')}.`);
+  return { os: [...new Set(raw.os)] };
+}
+
+/** Why this PolyKit on this computer cannot run the addon, or ''. Without `platform` the system is not checked. */
+function unmetRequirement(manifest, { appVersion, platform = null }) {
+  if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) return `Needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`;
+  const os = manifest.requires?.os;
+  if (platform && os && !os.includes(platform)) return `Works only on ${os.map((name) => OS_NAMES[name]).join(' and ')}.`;
+  return '';
+}
+
 function safeRelPath(p) {
   const rel = String(p || '').replace(/\\/g, '/');
   if (!FILE_PATH_RE.test(rel) || rel.split('/').some((seg) => !seg || seg === '.' || seg === '..')) return null;
@@ -363,6 +386,8 @@ function normalizeManifest(raw) {
       styles: stringList(raw.renderer?.styles, 'renderer.styles'),
     },
   };
+  const requires = requiresField(raw.requires);
+  if (requires) out.requires = requires;
   // Scripts and styles for PolyKit's own separate windows (the desktop Kip and the Kip panel).
   out.windows = {};
   const rawWindows = raw.windows && typeof raw.windows === 'object' ? raw.windows : {};
@@ -391,7 +416,7 @@ function normalizeManifest(raw) {
 }
 
 /** Reads a .pkaddon buffer → { manifest, files: Map<rel, Buffer> }. */
-function parsePackage(buffer, { appVersion = '0.0.0' } = {}) {
+function parsePackage(buffer, { appVersion = '0.0.0', platform = null } = {}) {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) fail('The file is empty.');
   if (buffer.length > MAX_PACKAGE_BYTES) fail('The addon file is larger than 20 MB.');
   let json;
@@ -403,9 +428,8 @@ function parsePackage(buffer, { appVersion = '0.0.0' } = {}) {
   if (!json || json.format !== FORMAT) fail('This is not a PolyKit addon file (.pkaddon).');
   if (Number(json.formatVersion) !== FORMAT_VERSION) fail('This addon was made for a different version of PolyKit.');
   const manifest = normalizeManifest(json.manifest);
-  if (!satisfiesPolykitVersion(manifest.polykit, appVersion)) {
-    fail(`${manifest.name} needs PolyKit ${manifest.polykit.replace(/^>=\s*/, '')} or newer.`);
-  }
+  const unmet = unmetRequirement(manifest, { appVersion, platform });
+  if (unmet) fail(`${manifest.name}: ${unmet}`);
   const entries = json.files && typeof json.files === 'object' ? Object.entries(json.files) : [];
   if (entries.length > MAX_FILES) fail('The addon has too many files.');
   const files = new Map();
@@ -514,4 +538,5 @@ module.exports = {
   safeRelPath,
   compareVersions,
   satisfiesPolykitVersion,
+  unmetRequirement,
 };
