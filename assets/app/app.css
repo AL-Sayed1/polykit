@@ -9998,7 +9998,8 @@ padding-block: 0;
 white-space: nowrap;
 }
 .pk-big:is(#btn-study-add-card, #btn-study-import, #btn-study-export, #btn-study-exam-history, #btn-study-open-settings, #btn-study-fullscreen) {
-width: 66px;
+min-width: 66px;
+max-width: none;
 overflow: hidden;
 font-size: 0;
 white-space: normal;
@@ -10010,6 +10011,7 @@ line-height: 20px;
 :is(#btn-study-add-card, #btn-study-import, #btn-study-export, #btn-study-exam-history, #btn-study-open-settings, #btn-study-fullscreen)::after {
 font-size: 11px;
 line-height: 1.2;
+white-space: nowrap;
 }
 #btn-study-add-card::before {
 content: '＋';
