@@ -114,7 +114,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* shared/questionTypes.js */
-// Single source of truth for PolyKit's 15 built-in Study Hub question types, labels, and aliases (UMD).
+// Single source of truth for PolyKit's 14 built-in Study Hub question types, labels, and aliases (UMD).
 // Consumed by services/study/questionTypes, studyQuestionWidgets.js, features/study/hub.js, mcp/tools/study.js,
 // Help docs, website build, and scripts/build-addon-skill.js.
 (function attachPolyKitQuestionTypes(global) {
@@ -135,7 +135,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     Object.freeze({ id: 'ddimageortext', label: 'Drag onto Image', coreMoodle: true }),
     Object.freeze({ id: 'ddmarker', label: 'Drag Markers', coreMoodle: true }),
     Object.freeze({ id: 'essay', label: 'Essay', coreMoodle: true }),
-    Object.freeze({ id: 'coderunner', label: 'CodeRunner', coreMoodle: false }),
   ]);
 
   const VALID_TYPES = new Set(QUESTION_TYPES.map((t) => t.id));
@@ -164,11 +163,26 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     if (['drag_image', 'dragdrop_image', 'dd_image'].includes(t)) return 'ddimageortext';
     if (['drag_markers', 'dragdrop_markers', 'markers'].includes(t)) return 'ddmarker';
     if (t === 'open' || t === 'free_response') return 'essay';
-    if (['code', 'programming', 'code_runner', 'coderunner_question'].includes(t)) return 'coderunner';
     return VALID_TYPES.has(t) ? t : 'flashcard';
   }
 
+  /** What a question is worth in Exam Mode: 1 unless the card says otherwise. */
+  function cardWeight(card) {
+    const n = Number(card?.weight);
+    return Number.isFinite(n) && n > 0 ? Math.min(Math.round(n * 100) / 100, 100) : 1;
+  }
+
+  /** Marks over the graded items of an exam ([{ kind, weight }]). */
+  function examMarks(items) {
+    const sum = (kinds) => Math.round(items.filter((x) => kinds.includes(x.kind)).reduce((n, x) => n + cardWeight(x), 0) * 100) / 100;
+    const earned = sum(['correct']);
+    const total = sum(['correct', 'wrong']);
+    return { earned, total, percent: total > 0 ? Math.round((earned / total) * 100) : 0 };
+  }
+
   const api = Object.freeze({
+    cardWeight,
+    examMarks,
     QUESTION_TYPES,
     VALID_TYPES,
     QTYPE_LABELS,
@@ -311,10 +325,11 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
 /* shared/views.js */
 // Single source of truth for PolyKit's top-level views (UMD: renderer <script> + main-process require()).
-// Order = sidebar/workspace order. The renderer view registry (core/viewRegistry.js), the
-// toolbar titles, the Ctrl/Cmd+1–6 + Alt+[ / ] workspace cycle, Spotlight view commands,
-// and the application-menu accelerators in src/main/topbar.js are all derived from / checked
-// against this list (tests/node/m18_renderer_foundation.test.js guards against drift).
+// Order = the sidebar's default order. The renderer view registry (core/viewRegistry.js), the
+// toolbar titles, Spotlight view commands and the application menu in src/main/topbar.js are all
+// derived from / checked against this list (tests/node/m18_renderer_foundation.test.js guards against drift).
+// Workspace pages have no fixed keys: Mod+1 to Mod+9 open the sidebar's pages in the order it shows them
+// (nav.page1–9 in src/shared/shortcuts.js), so the keys follow what people arrange in Customize on Today.
 (function attachPolyKitViews(global) {
   'use strict';
 
@@ -322,17 +337,15 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     {
       id: 'dashboard',
       title: 'Today',
-      accelerator: 'CmdOrCtrl+1',
       workspaceTab: true,
       docPage: 'today-board',
       spotlight: [{ label: 'Today (Dashboard)' }],
     },
-    { id: 'tasks', title: 'Tasks', accelerator: 'CmdOrCtrl+2', workspaceTab: true, docPage: 'tasks', spotlight: [{ label: 'Tasks' }] },
-    { id: 'calendar', title: 'Calendar', accelerator: 'CmdOrCtrl+3', workspaceTab: true, docPage: 'calendar', spotlight: [{ label: 'Calendar' }] },
+    { id: 'tasks', title: 'Tasks', workspaceTab: true, docPage: 'tasks', spotlight: [{ label: 'Tasks' }] },
+    { id: 'calendar', title: 'Calendar', workspaceTab: true, docPage: 'calendar', spotlight: [{ label: 'Calendar' }] },
     {
       id: 'moodle',
       title: 'Moodle Hub',
-      accelerator: 'CmdOrCtrl+4',
       workspaceTab: true,
       docPage: 'moodle-courses',
       // Moodle lives outside #workspace-scroll (its own full-height container).
@@ -347,7 +360,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     {
       id: 'study',
       title: 'Study Hub',
-      accelerator: 'CmdOrCtrl+5',
       workspaceTab: true,
       docPage: 'study-hub',
       spotlight: [{ label: 'Study Hub & Question Banks' }],
@@ -355,7 +367,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     {
       id: 'ide',
       title: 'AI Integration & MCP',
-      accelerator: 'CmdOrCtrl+6',
       workspaceTab: true,
       docPage: 'ai-mcp',
       spotlight: [{ label: 'AI Integration & MCP' }],
@@ -498,16 +509,31 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     });
   };
 
-  const viewAction = (v) => action(`view.${v.id}`, 'navigation', `Open ${v.title}`, '', v.accelerator.replace('CmdOrCtrl', 'Mod'));
+  // Every view can have its own keys. Workspace pages start without any, because Mod+1 to Mod+9 open the pages
+  // in the order the sidebar shows them (pageAction below).
+  const viewAction = (v) => action(`view.${v.id}`, 'navigation', `Open ${v.title}`, '', String(v.accelerator || '').replace('CmdOrCtrl', 'Mod'));
+
+  // Mod+1 to Mod+9 open the first nine pages in the sidebar, in the order it shows them. Today is pinned first,
+  // so it is always page 1; a page someone moves, removes or an addon adds changes which page a number opens.
+  const PAGE_KEY_COUNT = 9;
+  const pageActionId = (n) => `nav.page${n}`;
+  const pageAction = (n) => action(
+    pageActionId(n),
+    'navigation',
+    n === 1 ? 'Open sidebar page 1 (Today)' : `Open sidebar page ${n}`,
+    n === 1 ? 'Today is pinned first in the sidebar.' : 'Pages follow the order you give them in Customize on Today.',
+    `Mod+${n}`,
+  );
 
   const CORE_ACTIONS = Object.freeze([
     action('nav.spotlight', 'navigation', 'Spotlight search', 'Search views, courses, tasks and files.', 'Mod+K', {
       globalCapable: true,
       globalDescription: 'Opens floating Spotlight without switching apps.',
     }),
+    ...Array.from({ length: PAGE_KEY_COUNT }, (_, i) => pageAction(i + 1)),
     ...Views.VIEWS.map(viewAction),
-    action('nav.prevTab', 'navigation', 'Previous workspace tab', '', 'Mod+['),
-    action('nav.nextTab', 'navigation', 'Next workspace tab', '', 'Mod+]'),
+    action('nav.prevTab', 'navigation', 'Previous sidebar page', '', 'Mod+['),
+    action('nav.nextTab', 'navigation', 'Next sidebar page', '', 'Mod+]'),
     action('nav.sidebar', 'navigation', 'Collapse or expand sidebar', '', 'Mod+\\'),
     action('nav.zoomIn', 'navigation', 'Zoom in', '', 'Mod+='),
     action('nav.zoomOut', 'navigation', 'Zoom out', '', 'Mod+-'),
@@ -966,7 +992,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       return ACTIONS;
     },
     CORE_CATEGORIES, CORE_ACTIONS, CONTEXT_KEYS, LEGACY_GLOBAL_IDS,
-    setAddonActions, isAddonActionId, addonActionId, blockedDefault, defaultMovedBy, builtInDefaultFor,
+    setAddonActions, isAddonActionId, PAGE_KEY_COUNT, pageActionId, addonActionId, blockedDefault, defaultMovedBy, builtInDefaultFor,
     addonProblems: () => addonProblems.slice(),
     getAction, globalKey, baseActionId,
     normalize, modifiersOf, eventToAccelerator, matchesEvent,
@@ -1352,8 +1378,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
    */
   function labelForToken(token) {
     const raw = String(token || '');
-    if (raw === 'Mod+1–8') {
-      const moved = Shortcuts.ACTIONS.some((a) => a.id.startsWith('view.') && binding(a.id) !== defaults[a.id]);
+    // The keys that open the sidebar's pages by their place, shown as one range while none of them was changed.
+    if (raw === `Mod+1–${Shortcuts.PAGE_KEY_COUNT}`) {
+      const moved = Shortcuts.ACTIONS.some((a) => a.id.startsWith('nav.page') && binding(a.id) !== defaults[a.id]);
       return moved ? 'Custom' : Shortcuts.format(raw, platform);
     }
     // Markup names a built-in action by the keys it had before any addon moved them.
@@ -1417,7 +1444,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     custom: 'polykit_kip_custom_v1',
     ui: 'polykit_companion_ui_v1',
     celebratedLevel: 'polykit_kip_celebrated_level_v1',
-    arcadeStats: 'polykit_arcade_stats_v1',
     deadlines: 'polykit_kip_deadline_mentions_v1',
   });
   // Fields that moved here after companion.json first shipped: imported when the file lacks them.
@@ -1549,37 +1575,31 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     { minLevel: 18, title: 'Campus Icon' },
   ];
 
-  // Level table: something new at every level from 2 to 18; the two mini-games get a level to themselves.
-  //   2 succulent   3 mint        4 LO-FI TAPPER   5 glasses      6 string lights  7 SIGNAL PUZZLE
-  //   8 meteors     9 coral+keys  10 mint frame    11 headphones+plant             12 synth dial
-  //   13 ice+gold mug             14 skyline       15 gold frame+polaroids         16 paper+bloom
-  //   17 cap+brew   18 trophy+starlight
+  // Level table: something new at every level from 2 to 18.
+  //   2 succulent   3 mint        4 desk mat+keys  5 glasses      6 string lights  7 headphones
+  //   8 meteors     9 coral       10 gold mug      11 bigger plant 12 synth dial   13 ice
+  //   14 skyline    15 polaroids  16 paper+bloom   17 cap+brew     18 trophy
   const LEVEL_UNLOCKS = [
     { level: 1, category: 'theme', id: 'amber', name: 'Warm Amber Phosphor', desc: 'Signature Warm-Studio CRT screen glow.' },
     { level: 2, category: 'prop', id: 'succulent_1', name: 'Potted Desk Succulent', desc: 'A tiny terracotta sprout appears beside Kip.' },
     { level: 3, category: 'theme', id: 'mint', name: 'Mint Green Phosphor', desc: 'Unlock Mint Green CRT screen color in Customize.' },
-    { level: 4, category: 'game', id: 'lofi_tapper', name: 'Lo-Fi Beat Tapper', desc: 'New break mini-game: tap along to the lo-fi tape.' },
+    { level: 4, category: 'prop', id: 'desk_mat_accent', name: 'Artisan Desk Mat & Keys', desc: 'Mini low-profile studio keyboard accent on the mat.' },
     { level: 5, category: 'accessory', id: 'glasses', name: 'Round Study Glasses', desc: 'Toggleable brass-rimmed spectacles for Kip.' },
     { level: 6, category: 'prop', id: 'string_lights', name: 'Twinkling String Lights', desc: 'Warm fairy bulbs draped across the evening window.' },
-    { level: 7, category: 'game', id: 'signal_untangle', name: "Untangle Kip's Signal", desc: 'New break mini-game: rewire the circuit before the clock runs out.' },
+    { level: 7, category: 'accessory', id: 'headphones', name: 'Lo-Fi Studio Headphones', desc: 'Toggleable analog headphones resting on Kip.' },
     { level: 8, category: 'scene', id: 'shooting_stars', name: 'Shooting Stars Window', desc: 'Meteors streak silently across Kip night window.' },
     { level: 9, category: 'theme', id: 'coral', name: 'Warm Coral Phosphor', desc: 'Unlock Warm Coral CRT screen color in Customize.' },
-    { level: 9, category: 'prop', id: 'desk_mat_accent', name: 'Artisan Desk Mat & Keys', desc: 'Mini low-profile studio keyboard accent on the mat.' },
-    { level: 10, category: 'arcade', id: 'phosphor_mint', name: 'Arcade Mint Phosphor Flair', desc: 'Cosmetic mint CRT frame & glow in Break Arcade.' },
-    { level: 11, category: 'accessory', id: 'headphones', name: 'Lo-Fi Studio Headphones', desc: 'Toggleable analog headphones resting on Kip.' },
+    { level: 10, category: 'prop', id: 'golden_mug', name: 'Golden Artisan Espresso Mug', desc: 'Upgrades the stoneware cup into brushed gold.' },
     { level: 11, category: 'prop', id: 'succulent_2', name: 'Flourishing Succulent', desc: 'Your desk succulent grows full dual rosettes.' },
     { level: 12, category: 'vibe', id: 'synth', name: 'Midnight Synth Dial Mode', desc: 'Adds Midnight Synth frequency to Kip brass dial.' },
     { level: 13, category: 'theme', id: 'ice', name: 'Ice Blue Phosphor', desc: 'Unlock crisp Ice Blue CRT phosphor in Customize.' },
-    { level: 13, category: 'prop', id: 'golden_mug', name: 'Golden Artisan Espresso Mug', desc: 'Upgrades the stoneware cup into brushed gold.' },
     { level: 14, category: 'scene', id: 'skyline_lights', name: 'City Skyline Window', desc: 'Glowing evening cityscape outside the study room.' },
-    { level: 15, category: 'arcade', id: 'sunset_gold', name: 'Arcade Sunset Gold Flair', desc: 'Cosmetic golden warm-studio bezel in Break Arcade.' },
     { level: 15, category: 'prop', id: 'polaroids', name: 'Campus Desk Polaroids', desc: 'Two warm memory Polaroids pinned beside the window.' },
     { level: 16, category: 'theme', id: 'paper', name: 'Paper White Phosphor', desc: 'Unlock high-clarity Paper White monochrome display.' },
     { level: 16, category: 'prop', id: 'succulent_3', name: 'Blooming Desk Succulent', desc: 'Crown bloom opens on the potted desk plant.' },
     { level: 17, category: 'accessory', id: 'grad_cap', name: 'Mini Graduation Cap', desc: 'Wearable mini grad cap paired with golden tassel.' },
     { level: 17, category: 'vibe', id: 'brew', name: 'Artisan Brew Dial Mode', desc: 'Adds Artisan Brew telemetry preset to the brass dial.' },
     { level: 18, category: 'prop', id: 'shelf_trophy', name: 'Campus Shelf Trophy', desc: 'Golden desk shelf cup honoring dedicated study hours.' },
-    { level: 18, category: 'arcade', id: 'starlight', name: 'Arcade Starlight Flair', desc: 'Cosmetic starlight cabinet shimmer in Break Arcade.' },
   ];
 
   const unlockLevelOf = (id) => LEVEL_UNLOCKS.find((u) => u.id === id)?.level || 1;
@@ -1602,13 +1622,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     auto: { id: 'auto', name: 'Manual Weather Click', unlockLevel: 1 },
     shooting_stars: { id: 'shooting_stars', name: 'Shooting Stars Window', unlockLevel: unlockLevelOf('shooting_stars') },
     skyline_lights: { id: 'skyline_lights', name: 'City Skyline Lights', unlockLevel: unlockLevelOf('skyline_lights') },
-  };
-
-  const ARCADE_FLAIRS = {
-    classic: { id: 'classic', name: 'Classic Amber CRT', unlockLevel: 1 },
-    phosphor_mint: { id: 'phosphor_mint', name: 'Mint Phosphor Frame', unlockLevel: unlockLevelOf('phosphor_mint') },
-    sunset_gold: { id: 'sunset_gold', name: 'Sunset Gold Frame', unlockLevel: unlockLevelOf('sunset_gold') },
-    starlight: { id: 'starlight', name: 'Starlight Arcade Trim', unlockLevel: unlockLevelOf('starlight') },
   };
 
   const CELEBRATION_ANIMATIONS = [
@@ -2336,24 +2349,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         'Evening campus skyline twinkling softly past the study window.',
       ],
     },
-    flair: {
-      classic: [
-        'Break Arcade cabinet dressed in Classic Amber CRT trim.',
-      ],
-      phosphor_mint: [
-        'Mint Phosphor frame equipped for your next Pomodoro arcade break!',
-      ],
-      sunset_gold: [
-        'Sunset Gold arcade bezel gleaming! Almost makes me want a quick game now.',
-      ],
-      starlight: [
-        'Starlight Arcade Trim active! Prestige sparkle locked onto every mini-game.',
-      ],
-    },
   };
 
-
-  const api = { STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, POKE_FACES, VIBE_LABELS, PROGRESSION_TITLES, PHOSPHOR_THEMES, KIP_ACCESSORIES, WINDOW_SCENES, ARCADE_FLAIRS, LEVEL_UNLOCKS, unlockLevelOf, CELEBRATION_ANIMATIONS, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, CUSTOMIZE_DIALOGUES };
+  const api = { STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, POKE_FACES, VIBE_LABELS, PROGRESSION_TITLES, PHOSPHOR_THEMES, KIP_ACCESSORIES, WINDOW_SCENES, LEVEL_UNLOCKS, unlockLevelOf, CELEBRATION_ANIMATIONS, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, CUSTOMIZE_DIALOGUES };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipData = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2364,7 +2362,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 (function (root) {
   'use strict';
   const data = root.PolyKitKipData || require('./data.js');
-  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES, ARCADE_FLAIRS } = data;
+  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES } = data;
   const storage = root.PolyKitCompanionStorage || require('../core/companionStorage.js');
 
   function getProgressionTitle(level = 1) {
@@ -2376,16 +2374,23 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return best;
   }
 
+  /** Every level reward: PolyKit's own, then those addons add (api.kip.addUnlocks), in level order. */
+  function allUnlocks() {
+    const extra = root.PolyKitAddonSlots?.kipUnlocks?.() || [];
+    if (!extra.length) return LEVEL_UNLOCKS;
+    return [...LEVEL_UNLOCKS, ...extra].map((u, i) => [u, i]).sort((a, b) => a[0].level - b[0].level || a[1] - b[1]).map(([u]) => u);
+  }
+
   function getUnlockedPerks(level = 1) {
     const lv = Math.max(1, Number(level) || 1);
-    return LEVEL_UNLOCKS.filter((p) => p.level <= lv);
+    return allUnlocks().filter((p) => p.level <= lv);
   }
 
   function getNewlyUnlockedPerks(fromLevel = 1, toLevel = 1) {
     const a = Math.max(1, Number(fromLevel) || 1);
     const b = Math.max(1, Number(toLevel) || 1);
     if (b <= a) return [];
-    return LEVEL_UNLOCKS.filter((p) => p.level > a && p.level <= b);
+    return allUnlocks().filter((p) => p.level > a && p.level <= b);
   }
 
   function getEffectiveVibes(level = 1) {
@@ -2418,7 +2423,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         grad_cap: false,
       },
       windowScene: 'auto',
-      arcadeFlair: 'classic',
     };
     try {
           const parsed = storage.get('custom');
@@ -2436,9 +2440,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
             if (parsed.windowScene && WINDOW_SCENES[parsed.windowScene] && WINDOW_SCENES[parsed.windowScene].unlockLevel <= lv) {
               defaults.windowScene = parsed.windowScene;
             }
-            if (parsed.arcadeFlair && ARCADE_FLAIRS[parsed.arcadeFlair] && ARCADE_FLAIRS[parsed.arcadeFlair].unlockLevel <= lv) {
-              defaults.arcadeFlair = parsed.arcadeFlair;
-            }
           }
     } catch {}
     return defaults;
@@ -2446,21 +2447,24 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   function saveKipCustomization(patch = {}, level = 99) {
     const current = loadKipCustomization(level);
+    // Fields this PolyKit does not know (written by an older or newer one) are kept as they are.
+    let stored = null;
+    try { stored = storage.get('custom'); } catch {}
     const merged = {
+      ...(stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}),
       phosphorTheme: patch.phosphorTheme !== undefined ? patch.phosphorTheme : current.phosphorTheme,
       accessories: {
         ...current.accessories,
         ...(patch.accessories && typeof patch.accessories === 'object' ? patch.accessories : {}),
       },
       windowScene: patch.windowScene !== undefined ? patch.windowScene : current.windowScene,
-      arcadeFlair: patch.arcadeFlair !== undefined ? patch.arcadeFlair : current.arcadeFlair,
     };
     storage.set('custom', merged);
     return loadKipCustomization(level);
   }
 
 
-  const api = { getProgressionTitle, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
+  const api = { getProgressionTitle, allUnlocks, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -5849,9 +5853,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 /* renderer/features/help/showcase/day.js */
 // Docs demos for the "day" pages. Built on features/help/showcase/stage.js, drawn from the app's own parts.
 //   pomodoro-focus: a time-lapsed focus round on Today's Pomodoro card (widgets/pomodoro.js, 62-pomodoro-widget.css)
-//     and the top bar timer. The break begins, the Break Reward banner appears, and the Break Arcade opens on Coffee
-//     Drop (the arcade menu in arcade/core.js, its banner from arcade/menuHero.js, the real coffee sprites) for one
-//     quick merge.
+//     and the top bar timer. The round finishes with a glow, and the short break starts counting down.
 //   today-bento: the Today board in customize mode (today/bento/*.js, 50-bento.css, 52-bento-dock.css). A card is
 //     dragged to a new spot with its landing outline, the others reflow once it is let go, and a card is added from
 //     the widget shelf.
@@ -5928,25 +5930,16 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   }
 
   // ================================================================ pomodoro-focus
-  const P = {
-    start: 700, lapse0: 900, done: 4600, brk: 4950, banner: 5250, play: 6600, modal: 6800,
-    brew: 8600, game: 8750, drop: 9500, end: 11600,
-  };
+  const P = { start: 700, lapse0: 900, done: 4600, brk: 4950, end: 7600 };
   const FOCUS_SEC = 25 * 60;
   const BREAK_SEC = 5 * 60;
   const BREAK_LAPSE = 100; // the break runs ten times faster than life
-  const G = 0.0016; // the falling bean, px per ms^2 on this stage
-  const TANK = { w: 176, h: 196 };
-  const BEAN = 30;
-  const CARDAMOM = 36;
-  const ESPRESSO = 46;
 
   Show.define('pomodoro-focus', (host, ctx) => {
     const { motion: M } = ctx;
     const mac = ctx.platform === 'darwin';
     host.classList.add('pk-sd', 'pk-sd-pomo');
     host.dataset.os = mac ? 'mac' : 'win';
-    const piece = (file) => `<img class="pk-sd-a-piece" src="${ASSET}/arcade/coffee/${file}.png" alt="" />`;
     host.innerHTML = `
       <div class="pk-sd-world">
         ${windowChrome(mac, `
@@ -5960,7 +5953,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
               </svg>
               ${icon('timer', 14)}<span class="pk-sd-tpomo-time">25:00</span>
             </span>
-            <span class="pk-sd-tgame">${icon('play', 11)}<span>Game</span></span>
           </div>
           <div class="pk-sd-p-card" data-phase="focus" data-run="idle">
             <div class="pk-sd-p-head"><span class="pk-sd-p-phase">Focus</span><span class="pk-sd-p-pips"><i></i><i></i><i></i><i></i></span></div>
@@ -5979,7 +5971,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
               <div class="pk-sd-p-label">IT6012 Revision</div>
             </div>
             <div class="pk-sd-p-actions"><span class="pk-sd-btn is-primary" data-sd="main">Start</span><span class="pk-sd-btn">Skip</span><span class="pk-sd-btn is-ghost">Reset</span></div>
-            <div class="pk-sd-p-foot"><span class="pk-sd-p-done">0 done today</span><span class="pk-sd-btn is-primary is-xs pk-sd-p-play">Play Break Game</span><span class="pk-sd-btn is-ghost is-xs">Settings</span></div>
+            <div class="pk-sd-p-foot"><span class="pk-sd-p-done">0 done today</span><span class="pk-sd-btn is-ghost is-xs">Settings</span></div>
           </div>
           <div class="pk-sd-p-side">
             <div class="pk-sd-kicker">FOCUS GOAL</div>
@@ -5990,47 +5982,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
               <div><span>KIP XP TODAY</span><b class="pk-sd-p-xp">+0</b></div>
             </div>
           </div>`)}
-        <div class="pk-sd-a-back"></div>
-        <div class="pk-sd-a-modal">
-          <div class="pk-sd-a-top">
-            <div><div class="pk-sd-a-mode">POMODORO BREAK REWARD · PHYSICS MERGE</div><div class="pk-sd-a-name">Coffee Drop</div></div>
-            <div class="pk-sd-a-topbtns"><span class="pk-sd-btn is-xs">Full Screen</span><span class="pk-sd-btn is-xs">Back to Dashboard</span></div>
-          </div>
-          <div class="pk-sd-a-panel">
-            <div class="pk-sd-a-menu">
-              <div class="pk-sd-a-hero">
-                <div class="pk-sd-a-grid"></div>
-                <div class="pk-sd-a-hero-copy">
-                  <div class="pk-sd-a-kick">ROASTERY SYNTHESIS LAB · EDITION 01</div>
-                  <div class="pk-sd-a-title">Coffee Drop</div>
-                  <div class="pk-sd-a-lead">Merge up the brew chain, from one bean to the Golden Grad Cap.</div>
-                </div>
-                <div class="pk-sd-a-art"><img src="${ASSET}/arcade/coffee/tier_0_bean.png" alt="" /><span>+</span><img class="is-big" src="${ASSET}/arcade/coffee/tier_2_espresso.png" alt="" /><span>=</span><i>?</i></div>
-              </div>
-              <div class="pk-sd-a-split">
-                <div class="pk-sd-a-box"><div class="pk-sd-a-mini">SELECT DIFFICULTY</div>
-                  <div class="pk-sd-a-diffs"><b>Easy</b><b class="is-on">Normal</b><b>Hard</b></div>
-                  <div class="pk-sd-a-note">Balanced physics and classic tank height.</div></div>
-                <div class="pk-sd-a-box"><div class="pk-sd-a-mini">HIGH SCORE (NORMAL)</div><div class="pk-sd-a-best">1,240</div><div class="pk-sd-a-note">9 plays · Overall Best: 1,580</div></div>
-              </div>
-              <div class="pk-sd-a-foot"><span>Move the mouse to aim, click to drop.</span><span class="pk-sd-btn is-primary" data-sd="brew">Start Brewing</span></div>
-            </div>
-            <div class="pk-sd-a-game">
-              <div class="pk-sd-a-tank" style="width:${TANK.w}px;height:${TANK.h}px">
-                <i class="pk-sd-a-guide"></i>
-                ${piece('tier_1_cardamom')}${piece('tier_0_bean')}${piece('tier_2_espresso')}
-                ${piece('tier_0_bean')}${piece('tier_1_cardamom')}${piece('tier_2_espresso')}
-                <div class="pk-sd-a-sparks">${sparks(8)}${sparks(10, 'is-big')}</div>
-              </div>
-              <div class="pk-sd-a-hud">
-                <div><span>SCORE</span><b class="pk-sd-a-score">0</b></div>
-                <div><span>NEXT</span><img src="${ASSET}/arcade/coffee/tier_1_cardamom.png" alt="" /></div>
-                <div><span>BREAK LEFT</span><b class="pk-sd-a-break">05:00</b></div>
-                <div class="pk-sd-a-combo">COMBO ×2</div>
-              </div>
-            </div>
-          </div>
-        </div>
         <div class="pk-sd-p-sparks">${sparks(10)}</div>
         ${CURSOR}
       </div>`;
@@ -6051,22 +6002,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const tpomo = $('.pk-sd-tpomo');
     const tFill = $('.pk-sd-tpomo-fill');
     const tTime = $('.pk-sd-tpomo-time');
-    const tGame = $('.pk-sd-tgame');
-    const playBtn = host.querySelector('.pk-sd-p-play');
-    const back = $('.pk-sd-a-back');
-    const modal = $('.pk-sd-a-modal');
-    const menu = $('.pk-sd-a-menu');
-    const brewBtn = $('[data-sd="brew"]');
-    const game = $('.pk-sd-a-game');
-    const tank = $('.pk-sd-a-tank');
-    const guide = $('.pk-sd-a-guide');
-    const scoreEl = $('.pk-sd-a-score');
-    const breakEl = $('.pk-sd-a-break');
-    const combo = $('.pk-sd-a-combo');
-    const [cardA, beanA, espA, beanNew, cardNew, espNew] = [...host.querySelectorAll('.pk-sd-a-piece')];
     const dialSparks = [...host.querySelectorAll('.pk-sd-p-sparks .pk-sd-spark')];
-    const mergeSparks = [...host.querySelectorAll('.pk-sd-a-sparks .pk-sd-spark:not(.is-big)')];
-    const comboSparks = [...host.querySelectorAll('.pk-sd-a-sparks .pk-sd-spark.is-big')];
     const cursorEl = $('.pk-sd-cursor');
     const text = textCache();
 
@@ -6075,47 +6011,17 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       if (spots) return spots;
       spots = {
         main: stagePos(mainBtn, world, { x: 160, y: 352 }),
-        play: (() => { const had = host.classList.contains('has-game'); host.classList.add('has-game'); const p = stagePos(playBtn, world, { x: 300, y: 420 }); host.classList.toggle('has-game', had); return p; })(),
-        brew: stagePos(brewBtn, world, { x: 560, y: 380 }),
         dial: stagePos(dial, world, { x: 220, y: 200 }),
-        tank: stagePos(tank, world, { x: 260, y: 290, w: TANK.w, h: TANK.h }),
       };
       return spots;
-    }
-
-    // The game: a bean drops onto a bean, the two merge to cardamom, which rolls into the other cardamom: espresso.
-    const FALL_TOP = 16;
-    const floor = (size) => TANK.h - size / 2;
-    const LAND_Y = TANK.h - BEAN - BEAN / 2;
-    const LAND = P.drop + Math.sqrt((2 * (LAND_Y - FALL_TOP)) / G);
-    const M1 = LAND + 90;
-    const M2 = M1 + 520;
-    const AIM_X = 58;
-    function place(el, x, y, size, s = 1, o = 1) {
-      el.style.width = `${size}px`;
-      el.style.height = `${size}px`;
-      el.style.transform = `translate(${(x - size / 2).toFixed(1)}px, ${(y - size / 2).toFixed(1)}px) scale(${s.toFixed(3)})`;
-      el.style.opacity = o.toFixed(3);
     }
 
     function cursorAt(t, L) {
       const rest = { x: 470, y: 400 };
       if (t < P.start) return M.mixP({ x: 300, y: 430 }, L.main, M.easeInOut(M.span(t, 100, P.start - 60)));
-      if (t < 5500) {
-        const p = M.mixP(L.main, rest, M.easeInOut(M.span(t, P.start + 250, 1800)));
-        const sway = M.span(t, 1800, 2400);
-        return { x: p.x + 4 * sway * Math.sin(t / 700), y: p.y + 3 * sway * Math.cos(t / 900) };
-      }
-      if (t < P.modal + 700) return M.mixP(rest, L.play, M.easeInOut(M.span(t, 5500, P.play - 60)));
-      if (t < P.game) return M.mixP(L.play, L.brew, M.easeInOut(M.span(t, P.modal + 700, P.brew - 60)));
-      const top = L.tank.y - L.tank.h / 2 - 6;
-      const aimHigh = { x: L.tank.x - L.tank.w / 2 + 130, y: top };
-      const aim = { x: L.tank.x - L.tank.w / 2 + AIM_X, y: top };
-      if (t < P.drop) {
-        const a = M.mixP(L.brew, aimHigh, M.easeInOut(M.span(t, P.game, P.game + 380)));
-        return M.mixP(a, aim, M.easeInOut(M.span(t, P.game + 420, P.drop - 80)));
-      }
-      return M.mixP(aim, { x: aim.x + 150, y: aim.y + 120 }, M.easeInOut(M.span(t, P.drop + 500, P.end - 300)));
+      const p = M.mixP(L.main, rest, M.easeInOut(M.span(t, P.start + 250, 1800)));
+      const sway = M.span(t, 1800, 2400);
+      return { x: p.x + 4 * sway * Math.sin(t / 700), y: p.y + 3 * sway * Math.cos(t / 900) };
     }
 
     function frame(t) {
@@ -6157,63 +6063,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       dial.style.setProperty('--glow', glow.toFixed(3));
       sparkle(dialSparks, M, t, P.done, L.dial.x, L.dial.y, 118);
 
-      // The break reward: the card's button and the top bar's Game button.
-      host.classList.toggle('has-game', t >= P.banner);
-      const gs = t < P.banner + 120 ? 0 : Math.min(1.08, M.spring(t - P.banner - 120, { stiffness: 260, damping: 14 }));
-      tGame.style.transform = `scale(${gs.toFixed(3)})`;
-      tGame.style.opacity = M.clamp01(gs * 2).toFixed(3);
-      playBtn.classList.toggle('is-hot', t >= P.play - 380 && t < P.modal);
-
-      // The arcade opens.
-      const m = t < P.modal ? 0 : M.spring(t - P.modal, { stiffness: 190, damping: 15 });
-      back.style.opacity = (0.55 * M.span(t, P.modal - 80, P.modal + 260)).toFixed(3);
-      modal.style.opacity = M.clamp01(m * 1.6).toFixed(3);
-      modal.style.transform = `translateY(${((1 - m) * 26).toFixed(2)}px) scale(${(0.86 + 0.14 * m).toFixed(4)})`;
-      modal.style.visibility = t >= P.modal ? 'visible' : 'hidden';
-      brewBtn.classList.toggle('is-hot', t >= P.brew - 400 && t < P.game);
-      const g = M.span(t, P.game, P.game + 260);
-      menu.style.opacity = (1 - g).toFixed(3);
-      game.style.opacity = g.toFixed(3);
-      game.style.transform = `scale(${(0.97 + 0.03 * g).toFixed(4)})`;
-
-      // Coffee Drop: the next bean follows the pointer along the top until the click.
       const cur = cursorAt(t, L);
-      const tankLeft = L.tank.x - L.tank.w / 2;
-      const heldX = Math.max(BEAN / 2, Math.min(TANK.w - BEAN / 2, cur.x - tankLeft));
-      guide.style.opacity = t >= P.game + 200 && t < P.drop ? '1' : '0';
-      guide.style.transform = `translateX(${heldX.toFixed(1)}px)`;
-      place(espA, 128, floor(ESPRESSO), ESPRESSO);
-      // it falls, lands with a squash, then the two beans pull together and pop
-      const mid1 = { x: AIM_X, y: floor(BEAN) - BEAN / 2 };
-      const pull = M.easeIn(M.span(t, LAND + 20, M1));
-      if (t < P.drop) place(beanNew, heldX, FALL_TOP, BEAN, 1, M.span(t, P.game + 150, P.game + 350));
-      else if (t < LAND) { const d = t - P.drop; place(beanNew, AIM_X, FALL_TOP + 0.5 * G * d * d, BEAN); }
-      else {
-        const sq = t < LAND + 90 ? 1 - 0.12 * Math.sin(Math.PI * ((t - LAND) / 90)) : 1;
-        place(beanNew, AIM_X, M.lerp(LAND_Y, mid1.y, pull), BEAN, sq * (1 - 0.5 * pull), t < M1 ? 1 : 0);
-      }
-      place(beanA, AIM_X, M.lerp(floor(BEAN), mid1.y, pull), BEAN, 1 - 0.5 * pull, t < M1 ? 1 : 0);
-      // the new cardamom springs out, drops to the floor and rolls into the other one
-      const cS = t < M1 ? 0 : Math.min(1.12, M.spring(t - M1, { stiffness: 260, damping: 12 }));
-      const cDrop = M.easeIn(M.span(t, M1 + 80, M1 + 240));
-      const roll = M.easeInOut(M.span(t, M1 + 260, M2 - 40));
-      const pull2 = M.easeIn(M.span(t, M2 - 120, M2));
-      const cX = M.lerp(AIM_X, 50, roll);
-      const meet = (cX + 20) / 2;
-      place(cardNew, M.lerp(cX, meet, pull2), M.lerp(mid1.y, floor(CARDAMOM), cDrop), CARDAMOM, cS * (1 - 0.5 * pull2), t < M2 ? 1 : 0);
-      place(cardA, M.lerp(20, meet, pull2), floor(CARDAMOM), CARDAMOM, 1 - 0.5 * pull2, t < M2 ? 1 : 0);
-      const eS = t < M2 ? 0 : Math.min(1.14, M.spring(t - M2, { stiffness: 240, damping: 11 }));
-      place(espNew, M.lerp(meet, 50, M.easeOut(M.span(t, M2 + 100, M2 + 500))), floor(ESPRESSO), ESPRESSO, eS, t < M2 ? 0 : 1);
-      sparkle(mergeSparks, M, t, M1, AIM_X, mid1.y, 34);
-      sparkle(comboSparks, M, t, M2, meet, floor(ESPRESSO), 54);
-      text.set(scoreEl, String(t < M1 ? 0 : t < M2 ? 12 : 36));
-      scoreEl.classList.toggle('is-bump', (t >= M1 && t < M1 + 400) || (t >= M2 && t < M2 + 400));
-      const cb = t < M2 ? 0 : Math.min(1.1, M.spring(t - M2, { stiffness: 220, damping: 12 }));
-      combo.style.opacity = (M.clamp01(cb) * (1 - M.span(t, M2 + 1200, M2 + 1500))).toFixed(3);
-      combo.style.transform = `scale(${(0.6 + 0.4 * cb).toFixed(3)})`;
-      text.set(breakEl, clock(Math.ceil(breakLeft)));
-
-      drawCursor(cursorEl, M, t, cur, [P.start, P.play, P.brew, P.drop], { end: P.end });
+      drawCursor(cursorEl, M, t, cur, [P.start], { end: P.end });
     }
 
     function reset() {
@@ -6221,7 +6072,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       spots = null;
     }
 
-    return { duration: P.end, poster: P.modal + 900, frame, reset };
+    return { duration: P.end, poster: P.brk + 900, frame, reset };
   });
 
   // ================================================================ today-bento
@@ -8899,11 +8750,11 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const scene = (accessories, idPrefix) => (Scene
       ? Scene.buildCompanionSceneSvg({
         mood: 'due_study', vibe: 'study', lampOn: true, level: 5, idPrefix, speakerOn: false, windowScene: 'stars', accessories,
-        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars', arcadeFlair: 'classic' },
+        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars' },
       })
       : '');
     const unlockedAt5 = Data ? Data.LEVEL_UNLOCKS.filter((u) => u.level <= 5).length : 5;
-    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 23;
+    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 20;
     const acc = (name, desc, tag) => `<div class="pk-sx-ku-acc${tag ? ' is-locked' : ''}"><div><b>${name}</b><span>${desc}</span></div>${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : '<em class="pk-sx-ku-equip">EQUIP</em>'}</div>`;
     const chip = (name, tag, on) => `<span class="pk-sx-ku-chip${on ? ' is-on' : ''}${tag ? ' is-locked' : ''}"><i></i>${name}${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : on ? '<em class="pk-sx-ku-lock">ON</em>' : ''}</span>`;
     host.classList.add('pk-sd', 'pk-sx-ku');
@@ -8926,12 +8777,12 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           <div class="pk-sx-ku-head"><b>Customize Kip</b><span class="pk-sx-ku-x">✕</span></div>
           <div class="pk-sx-ku-body">
             <div class="pk-sx-ku-controls">
-              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio &amp; Arcade</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
+              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
               <div class="pk-sx-ku-label">SCREEN COLOUR</div>
               <div class="pk-sx-ku-chips">${chip('Amber', '', true)}${chip('Mint', '')}${chip('Coral', 'Lv.9')}${chip('Ice', 'Lv.13')}</div>
               <div class="pk-sx-ku-label">ACCESSORIES</div>
               ${acc('Round Study Glasses', 'Wireframe study frames perched on Kip.', '')}
-              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.11')}
+              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.7')}
               ${acc('Mini Grad Cap', 'Tiny scholar cap worn proudly atop the shell.', 'Unlock Lv.17')}
             </div>
             <div class="pk-sx-ku-preview">
@@ -10069,7 +9920,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       if (timeEl.textContent !== t) timeEl.textContent = t;
       fillEl.style.strokeDashoffset = String(Math.max(0, Math.min(100, (left / total()) * 100)));
       label.textContent = s.run === 'running' ? (s.phase === 'focus' ? 'IT6012 Revision' : 'Round done. Nice focus!') : s.run === 'paused' ? (s.why || 'Paused') : s.phase === 'focus' && s.done ? 'Ready for round 2' : 'Ready when you are';
-      note.textContent = s.phase === 'short_break' ? 'A real round unlocks an arcade game' : 'A 10-second round, just to try';
+      note.textContent = s.phase === 'short_break' ? 'A real round earns Kip 25 XP' : 'A 10-second round, just to try';
       main.textContent = s.run === 'running' ? 'Pause' : s.run === 'paused' ? 'Resume' : s.phase === 'focus' ? 'Start Focus' : 'Start Break';
       resetBtn.disabled = s.run === 'idle' && s.left === total() && !s.done && s.phase === 'focus';
       $('.pk-pomo-done').textContent = `${s.done} done`;
