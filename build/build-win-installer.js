@@ -10,6 +10,7 @@ const { loadHints } = require('./win-installer/lib/hints');
 const { resolveTools, requireTools, createStepRunner } = require('./win-installer/lib/tools');
 const { computeDirSizeBytes, compressArgs, assembleInstaller } = require('./win-installer/lib/payload');
 const { toAssemblyVersion, prepareSources, cscArgs } = require('./win-installer/lib/stub');
+const { thumbnailDllName, thumbnailCscArgs } = require('./win-installer/lib/thumbs');
 
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -42,6 +43,11 @@ function main() {
   if (!fs.existsSync(path.join(UNPACKED_DIR, `${productName}.exe`))) {
     throw new Error(`Expected ${productName}.exe missing inside ${UNPACKED_DIR}`);
   }
+
+  // The .pkaddon thumbnail handler ships beside the file-type icons; the installer registers it (FileTypes.cs).
+  const thumbDir = path.join(UNPACKED_DIR, 'resources', 'filetypes');
+  fs.mkdirSync(thumbDir, { recursive: true });
+  runStep('Compiling the .pkaddon thumbnail handler', tools.cscExe, thumbnailCscArgs({ ...tools, outPath: path.join(thumbDir, thumbnailDllName(version)) }));
 
   const installSizeMb = String(Math.max(1, Math.round(computeDirSizeBytes(UNPACKED_DIR) / (1024 * 1024))));
   console.log(`\n[build-win] Calculated unpacked install size: ~${installSizeMb} MB (${version}, WinVer ${toAssemblyVersion(version)})`);

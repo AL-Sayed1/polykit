@@ -61,8 +61,11 @@ const MANIFEST_LIMITS = Object.freeze({
   maxQuestionDescLen: 240,
   maxFieldDescLen: 200,
   maxEnumValues: 50,
+  maxLogoKb: 256,
+  minLogoPx: 128,
+  maxLogoPx: 512,
 });
-const KNOWN_FIELDS = Object.freeze(['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', 'questionTypes', '$schema']);
+const KNOWN_FIELDS = Object.freeze(['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', 'questionTypes', 'logo', '$schema']);
 const SHORTCUT_FIELDS = Object.freeze(['name', 'label', 'description', 'keys', 'view', 'after']);
 const QUESTION_FIELD_TYPES = Object.freeze(['string', 'number', 'boolean', 'array', 'object', 'enum']);
 const QUESTION_ARRAY_ITEM_TYPES = Object.freeze(['string', 'number', 'boolean', 'object']);
@@ -320,6 +323,22 @@ function questionTypeList(raw, addonId) {
   });
 }
 
+/**
+ * Why `buf` cannot be an addon's logo, or '' when it can. A square 8-bit RGB or RGBA PNG without interlacing: the only
+ * form PolyKit's file-manager thumbnailers draw.
+ */
+function logoProblem(buf) {
+  const { maxLogoKb, minLogoPx, maxLogoPx } = MANIFEST_LIMITS;
+  if (!Buffer.isBuffer(buf) || buf.length < 33 || buf.toString('hex', 0, 8) !== '89504e470d0a1a0a' || buf.toString('latin1', 12, 16) !== 'IHDR') return 'is not a PNG picture';
+  if (buf.length > maxLogoKb * 1024) return `is larger than ${maxLogoKb} KB`;
+  const width = buf.readUInt32BE(16);
+  const height = buf.readUInt32BE(20);
+  if (width !== height) return `is ${width}×${height}, not square`;
+  if (width < minLogoPx || width > maxLogoPx) return `is ${width} px wide: use ${minLogoPx} to ${maxLogoPx}`;
+  if (buf[24] !== 8 || (buf[25] !== 2 && buf[25] !== 6) || buf[28] !== 0) return 'must be 8-bit RGB or RGBA without interlacing';
+  return '';
+}
+
 /** Validates and normalizes an addon manifest (addon.json). Throws ADDON_INVALID with a readable message. */
 function normalizeManifest(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('The addon has no manifest.');
@@ -357,6 +376,10 @@ function normalizeManifest(raw) {
   out.shortcuts = shortcutList(raw.shortcuts);
   out.notifications = notificationList(raw.notifications);
   out.questionTypes = questionTypeList(raw.questionTypes, id);
+  if (raw.logo !== undefined && raw.logo !== '') {
+    out.logo = safeRelPath(raw.logo) || fail('manifest.logo has an unsafe path.');
+    if (!/\.png$/i.test(out.logo)) fail('manifest.logo must be a .png file.');
+  }
   const windowFiles = (kind) => Object.values(out.windows).flatMap((w) => w[kind]);
   for (const rel of [out.main, out.mcp, ...out.renderer.scripts, ...windowFiles('scripts')]) {
     if (rel && !/\.(c?js)$/.test(rel)) fail(`${rel} must be a .js file.`);
@@ -400,6 +423,11 @@ function parsePackage(buffer, { appVersion = '0.0.0' } = {}) {
   const windowFiles = Object.values(manifest.windows || {}).flatMap((w) => [...w.scripts, ...w.styles]);
   for (const rel of [manifest.main, manifest.mcp, ...manifest.renderer.scripts, ...manifest.renderer.styles, ...windowFiles]) {
     if (rel && !files.has(rel)) fail(`The manifest names ${rel}, but the addon does not include it.`);
+  }
+  if (manifest.logo) {
+    if (!files.has(manifest.logo)) fail(`The manifest names ${manifest.logo}, but the addon does not include it.`);
+    const problem = logoProblem(files.get(manifest.logo));
+    if (problem) fail(`${manifest.logo} ${problem}.`);
   }
   return { manifest, files };
 }
@@ -478,6 +506,7 @@ module.exports = {
   QUESTION_ARRAY_ITEM_TYPES,
   QUESTION_FIELD_NAME_RE,
   validateAddonCardData,
+  logoProblem,
   normalizeManifest,
   parsePackage,
   buildPackage,

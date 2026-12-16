@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "description": "Test addon that uses every extension point.",
   "polykit": ">=3.0.0",
+  "logo": "logo.png",
   "main": "main.js",
   "renderer": { "scripts": ["app.js"] },
   "windows": { "kipPet": { "scripts": ["kip.js"] } },

@@ -55,6 +55,14 @@ const run = (cmd, args) => new Promise((resolve) => {
   execFile(cmd, args, { timeout: 15000 }, () => resolve());
 });
 
+// Each .pkaddon shows its own logo: a freedesktop thumbnailer runs PolyKit as plain Node on a copy of the drawing code
+// kept in the user's data folder (an AppImage's own folder moves on every start).
+function thumbnailerEntry(exec, script) {
+  const quote = (v) => `"${v.replace(/(["`$\\])/g, '\\$1')}"`;
+  const mime = TYPES.find((t) => t.kind === 'addon').mime;
+  return ['[Thumbnailer Entry]', `Exec=env ELECTRON_RUN_AS_NODE=1 ${quote(exec)} ${quote(script)} %i %o %s`, `MimeType=${mime};`, ''].join('\n');
+}
+
 /**
  * Register the PolyKit file types for this user. `exec` is the program a double-click should start.
  * Returns the files written, for tests; pass `{ dataHome, skipCommands }` to keep it away from the real home.
@@ -75,6 +83,10 @@ async function registerLinuxFileTypes({ exec, version, stampFile, dataHome, skip
   }
   put('icons/hicolor/512x512/apps/polykit.png', fs.readFileSync(path.join(ASSETS, 'icon.png')));
   put(`applications/${DESKTOP_ID}`, desktopEntry(exec));
+  put('polykit/thumbnailer/thumbnailCli.js', fs.readFileSync(path.join(__dirname, 'thumbnailCli.js')));
+  put('polykit/thumbnailer/pkaddonIcon.js', fs.readFileSync(path.join(__dirname, '..', 'services', 'pkaddonIcon.js')));
+  for (const name of ['pkaddon-frame.png', 'pkaddon-frame.json']) put(`polykit/thumbnailer/${name}`, fs.readFileSync(path.join(ASSETS, 'filetypes', name)));
+  put('thumbnailers/polykit-pkaddon.thumbnailer', thumbnailerEntry(exec, path.join(home, 'polykit', 'thumbnailer', 'thumbnailCli.js')));
 
   if (!skipCommands) {
     await run('update-mime-database', [path.join(home, 'mime')]);
@@ -86,4 +98,4 @@ async function registerLinuxFileTypes({ exec, version, stampFile, dataHome, skip
   return written;
 }
 
-module.exports = { registerLinuxFileTypes, mimeXml, desktopEntry };
+module.exports = { registerLinuxFileTypes, mimeXml, desktopEntry, thumbnailerEntry };

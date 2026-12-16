@@ -41,6 +41,7 @@
     "prestart": "node scripts/build-mac-native.js --optional",
     "start": "electron .",
     "docs:sync": "node scripts/sync-docs.js",
+    "addons:catalog": "node scripts/official-addons/build.js",
     "site:build": "node site/build.mjs",
     "version:bump": "node scripts/bump-version.js",
     "version": "node scripts/sync-docs.js",
@@ -90,6 +91,12 @@
       "artifactName": "${productName}-${version}-macOS-${arch}.${ext}",
       "identity": "-",
       "sign": "./build/sign-macos.js",
+      "extraFiles": [
+        {
+          "from": "build/mac-thumbnail/out",
+          "to": "PlugIns"
+        }
+      ],
       "icon": "assets/icon.icns",
       "category": "public.app-category.education",
       "darkModeSupport": true,

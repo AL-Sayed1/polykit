@@ -41,6 +41,43 @@ namespace PolyKitInstaller
         [DllImport("shell32.dll")]
         private static extern void SHChangeNotify(int wEventId, uint uFlags, IntPtr dwItem1, IntPtr dwItem2);
 
+        // The .pkaddon thumbnail handler (build/win-installer/thumbs/PkaddonThumbnail.cs): a .NET class Explorer runs in
+        // its thumbnail host process.
+        private const string THUMB_CLSID = "{7C1B7E52-4B55-4B0E-9F0B-1E1B5A2C9D41}";
+        private const string THUMB_SHELLEX = @".pkaddon\ShellEx\{e357fccd-a995-4576-b01f-234630154e96}";
+
+        private static void RegisterThumbnails(RegistryKey root, string iconDir)
+        {
+            try
+            {
+                string[] found = System.IO.Directory.GetFiles(iconDir, "PkaddonThumbnail-__POLYKIT_VERSION__.dll");
+                if (found.Length == 0) return;
+                var name = System.Reflection.AssemblyName.GetAssemblyName(found[0]);
+                using (RegistryKey server = root.CreateSubKey(CLASSES_KEY + "\\CLSID\\" + THUMB_CLSID + "\\InprocServer32"))
+                {
+                    server.SetValue("", "mscoree.dll");
+                    server.SetValue("ThreadingModel", "Both");
+                    server.SetValue("Class", "PolyKit.PkaddonThumbnail");
+                    server.SetValue("Assembly", name.FullName);
+                    server.SetValue("CodeBase", new Uri(found[0]).AbsoluteUri);
+                    server.SetValue("RuntimeVersion", "v4.0.30319");
+                }
+                using (RegistryKey handler = root.CreateSubKey(CLASSES_KEY + "\\" + THUMB_SHELLEX))
+                {
+                    handler.SetValue("", THUMB_CLSID);
+                }
+            }
+            catch { }
+        }
+
+        private static void UnregisterThumbnails(RegistryKey root)
+        {
+            try { root.DeleteSubKeyTree(CLASSES_KEY + "\\CLSID\\" + THUMB_CLSID, false); } catch { }
+            try { root.DeleteSubKeyTree(CLASSES_KEY + "\\" + THUMB_SHELLEX, false); } catch { }
+            // An empty ShellEx left behind would keep the extension's key from being removed.
+            try { root.DeleteSubKey(CLASSES_KEY + "\\.pkaddon\\ShellEx", false); } catch { }
+        }
+
         private static string OpenCommand(string mainExePath)
         {
             return "\"" + mainExePath + "\" \"%1\"";
@@ -114,6 +151,7 @@ namespace PolyKitInstaller
             }
             catch { }
 
+            RegisterThumbnails(root, iconDir);
             NotifyFileTypesChanged();
         }
 
@@ -121,6 +159,7 @@ namespace PolyKitInstaller
         public static void UnregisterFileTypes(bool systemWide)
         {
             RegistryKey root = systemWide ? Registry.LocalMachine : Registry.CurrentUser;
+            UnregisterThumbnails(root);
             foreach (PolyKitFileType type in FILE_TYPES)
             {
                 try { root.DeleteSubKeyTree(CLASSES_KEY + "\\" + type.ProgId, false); } catch { }

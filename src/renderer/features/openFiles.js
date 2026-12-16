@@ -26,15 +26,7 @@
       return;
     }
     const a = about.addon;
-    const sure = await pkRoot.PolyKitSheet?.confirm?.({
-      title: `Install ${a.name}${a.version ? ` ${a.version}` : ''}?`,
-      text: [
-        a.author && `By ${a.author}.`,
-        a.description,
-        'Only install addons from people you trust: an addon runs with the same access as PolyKit. It starts the next time PolyKit opens.',
-      ].filter(Boolean).join(' '),
-      confirmLabel: 'Install',
-    });
+    const sure = await pkRoot.PolyKitAddonReview?.open(a);
     if (!sure) {
       api().files.dismiss(entry.id);
       return;

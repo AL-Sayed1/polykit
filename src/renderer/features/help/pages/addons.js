@@ -514,6 +514,11 @@
                   "Study Hub question types & their `card.data` field schemas: `{ name, label, description, fields, example? }`. Automatically exposed to AI via PolyKit's MCP server. See [[addon-fit#questions]]."
                 ],
                 [
+                  "`logo`",
+                  "No",
+                  "A square `.png` (256×256 is ideal, 128 to 512 px, at most 256 KB, 8-bit RGB or RGBA). Shown when installing, in Settings → Addons and on the `.pkaddon` file itself."
+                ],
+                [
                   "`windows`",
                   "No",
                   "Scripts and styles for the desktop Kip (`kipPet`) and the Kip panel (`kipPanel`). See [[addon-windows]]."

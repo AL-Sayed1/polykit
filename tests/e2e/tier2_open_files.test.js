@@ -73,7 +73,7 @@ describe('Tier 2: opening PolyKit files from the file manager', () => {
           const out = {};
           for (let n = 0; n < 80 && !document.querySelector('.pk-sheet-title'); n += 1) await wait(100);
           out.askTitle = document.querySelector('.pk-sheet-title')?.textContent || '';
-          out.askText = document.querySelector('.pk-sheet-text')?.textContent || '';
+          out.askText = document.querySelector('.pk-addon-trust')?.textContent || '';
           [...document.querySelectorAll('.pk-sheet-actions button')].find((b) => b.textContent === 'Install')?.click();
           for (let n = 0; n < 80; n += 1) {
             const decks = await window.polykit.study.listDecks();
@@ -99,7 +99,7 @@ describe('Tier 2: opening PolyKit files from the file manager', () => {
       const r = smoke.report.customResult;
       assert.equal(r.error, undefined, r.error);
       assert.equal(r.askTitle, 'Install Hooks Demo 1.0.0?');
-      assert.match(r.askText, /Only install addons from people you trust/);
+      assert.match(r.askText, /Only install addons you trust/);
       assert.ok(r.decks.includes('Opened From Files'), `deck imported: ${r.decks}`);
       assert.match(r.tree, /Shared Algorithms/);
       assert.ok(r.widgets.includes('Opened countdown'), `widget arrived: ${r.widgets}`);

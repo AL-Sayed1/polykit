@@ -6,6 +6,7 @@
 const fs = require('fs');
 const { getOpenFiles } = require('../openFiles');
 const { parsePackage } = require('../../services/addonPackage');
+const { describeAddon } = require('../../services/addonSummary');
 
 function register({ ipcMain, addonHost, app }) {
   const openFiles = getOpenFiles();
@@ -24,11 +25,7 @@ function register({ ipcMain, addonHost, app }) {
   ipcMain.handle('files:describeAddon', (_e, id) => {
     try {
       const bytes = fs.readFileSync(openFiles.peek(id, 'addon'));
-      const { manifest } = parsePackage(bytes, { appVersion: appVersion() });
-      return {
-        success: true,
-        addon: { id: manifest.id, name: manifest.name, version: manifest.version, author: manifest.author || '', description: manifest.description || '' },
-      };
+      return { success: true, addon: describeAddon(parsePackage(bytes, { appVersion: appVersion() })) };
     } catch (err) {
       return { success: false, message: err?.message || String(err) };
     }

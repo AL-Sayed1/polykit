@@ -1,5 +1,8 @@
 [
   "addons:cancelRemove",
+  "addons:catalog",
+  "addons:describe",
+  "addons:fetchOfficial",
   "addons:install",
   "addons:installOfficial",
   "addons:invoke",

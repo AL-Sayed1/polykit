@@ -1,0 +1,22 @@
+<main id="main">
+  <section class="news-head market-head">
+    <div class="wrap">
+      <h1 class="h-display">Official addons</h1>
+      <p class="lead">{{ADDON_COUNT}} addons that add question types and break games to PolyKit. Each one is free, open source and installed from a single <code>.pkaddon</code> file.</p>
+      <p class="market-warn"><strong>Only install addons you trust. An addon runs with the same access as PolyKit.</strong></p>
+      <p class="market-how">In PolyKit: <b>Settings → Addons → Browse Addons</b>. Or download a file here and double-click it.</p>
+    </div>
+  </section>
+  <section class="market" aria-label="Addon catalog">
+    <div class="wrap">
+      <div class="market-tools" data-market-tools hidden>
+        <input type="search" class="market-search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" />
+        <div class="market-filters" role="group" aria-label="Category">{{ADDON_FILTERS}}</div>
+      </div>
+      <ul class="market-grid">{{ADDON_CARDS}}
+      </ul>
+      <p class="market-none" data-market-none hidden role="status">Nothing matches that search.</p>
+      <p class="market-build">Made your own? <a href="docs/addon-guide.html">Build an addon</a>.</p>
+    </div>
+  </section>
+</main>

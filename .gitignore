@@ -14,3 +14,4 @@ moodle_downloads/
 node_modules/
 src/main/native/*.node
 dist/
+build/mac-thumbnail/out/

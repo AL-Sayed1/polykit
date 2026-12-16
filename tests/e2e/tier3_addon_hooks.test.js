@@ -37,6 +37,13 @@ describe('Tier 3: addon extension points in the real app', () => {
       fs.mkdirSync(staged, { recursive: true });
       fs.writeFileSync(path.join(staged, 'hooks-demo.pkaddon'), buildPackage(path.join(__dirname, 'fixtures', 'hooks-addon')));
 
+      // A second addon that is never installed: it is picked in Settings, reviewed and cancelled.
+      const picked = path.join(env.dataDir, 'picked-addon');
+      fs.cpSync(path.join(__dirname, 'fixtures', 'hooks-addon'), picked, { recursive: true });
+      const pickedManifest = JSON.parse(fs.readFileSync(path.join(picked, 'addon.json'), 'utf8'));
+      fs.writeFileSync(path.join(picked, 'addon.json'), JSON.stringify({ ...pickedManifest, id: 'review-demo', name: 'Review Demo' }));
+      const pickedBase64 = buildPackage(picked).toString('base64');
+
       const script = `(async () => {
         const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
         const $ = (id) => document.getElementById(id);
@@ -181,6 +188,25 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.unlock = window.PolyKitKipLevels?.allUnlocks?.().some((u) => u.name === 'Demo Stretch Mat');
         out.xp = demo.api.kip.awardXp(10);
         out.progress = demo.api.kip.progress().xp > 0;
+
+        // The review sheet: picking a file shows what it is first, and Cancel stages nothing.
+        const transfer = new DataTransfer();
+        const raw = Uint8Array.from(atob('${pickedBase64}'), (c) => c.charCodeAt(0));
+        transfer.items.add(new File([raw], 'review-demo.pkaddon'));
+        $('set-addon-file').files = transfer.files;
+        $('set-addon-file').dispatchEvent(new Event('change', { bubbles: true }));
+        await sleep(800);
+        const review = document.querySelector('.pk-addon-review');
+        out.review = {
+          logo: review?.querySelector('img.pk-addon-logo')?.naturalWidth || 0,
+          facts: [...(review?.querySelectorAll('.pk-addon-facts li strong') || [])].map((n) => n.textContent),
+          trust: review?.querySelector('.pk-addon-trust')?.textContent || '',
+          weight: review ? Number(getComputedStyle(review.querySelector('.pk-addon-trust')).fontWeight) : 0,
+        };
+        [...document.querySelectorAll('.pk-sheet-actions button')].find((b) => b.textContent === 'Cancel')?.click();
+        await sleep(600);
+        out.afterCancel = (await window.polykit.addons.list()).addons.map((a) => a.id);
+        out.rowLogo = document.querySelector('.pk-addon-row[data-addon-id="hooks-demo"] img.pk-addon-logo')?.naturalWidth || 0;
         return out;
       })()`;
 
@@ -197,6 +223,14 @@ describe('Tier 3: addon extension points in the real app', () => {
       const out = smoke.report.customResult;
       assert.ok(out, JSON.stringify(smoke.report).slice(0, 2000));
       assert.deepEqual(out.installed, ['hooks-demo:active:']);
+
+      assert.equal(out.review.logo, 256);
+      assert.ok(out.review.facts.length >= 3, out.review.facts.join(' | '));
+      assert.match(out.review.facts[0], /background process/);
+      assert.match(out.review.trust, /Only install addons you trust/);
+      assert.ok(out.review.weight >= 700);
+      assert.deepEqual(out.afterCancel, ['hooks-demo']);
+      assert.equal(out.rowLogo, 256);
 
       assert.equal(out.category, true);
       assert.equal(out.openKeys, 'Mod+Shift+Y');

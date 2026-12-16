@@ -1268,7 +1268,12 @@ test('shared data: a campus_data.json from an older build is renamed once, and n
 });
 
 test('official addons: only a listed addon is downloaded, and only a file matching GitHub\'s digest', async () => {
-  const { downloadOfficialAddon } = require('../../src/services/officialAddons');
+  const { createOfficialAddons, CATALOG_URL } = require('../../src/services/officialAddons');
+  const list = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'official-addons.json'), 'utf8');
+  const downloadOfficialAddon = (id, { fetchImpl }) => createOfficialAddons({
+    appVersion: '3.1.0',
+    fetchImpl: async (url, opts) => (url === CATALOG_URL ? { ok: true, text: async () => list } : fetchImpl(url, opts)),
+  }).download(id);
   const body = Buffer.from('addon bytes');
   const sha = require('crypto').createHash('sha256').update(body).digest('hex');
   const github = (asset) => async (url) => ({

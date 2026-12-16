@@ -218,6 +218,16 @@ function checkManifest(r) {
       }
     }
   }
+  if (m.logo !== undefined && m.logo !== '') {
+    const rel = typeof m.logo === 'string' ? Pkg.safeRelPath(m.logo) : null;
+    if (!rel || !/\.png$/i.test(rel)) bad('logo', 'logo must be the path of a .png file inside the addon folder.', 'Example: "logo": "logo.png" (a square PNG, 256×256).');
+    else if (!fs.existsSync(path.join(r.dir, rel))) r.add('PK005', { ...at('logo'), message: `logo names ${rel}, which does not exist.`, fix: `Create ${rel}, or fix the path.` });
+    else {
+      files.logo = rel;
+      const problem = Pkg.logoProblem(fs.readFileSync(path.join(r.dir, rel)));
+      if (problem) bad('logo', `${rel} ${problem}.`, 'Save a square 8-bit RGB or RGBA PNG, 256×256, without interlacing.');
+    }
+  }
   checkManifestShortcuts(r, m, at, bad);
   checkManifestQuestionTypes(r, m, at, bad);
   if (!files.main && !files.mcp && !files.scripts.length && !files.styles.length && !Object.keys(files.windows).length) {
@@ -784,7 +794,7 @@ function check(dir) {
   }
   if (files.length > 2000) r.add('PK070', { message: `The addon has ${files.length} files; PolyKit accepts 2000.`, fix: 'Bundle npm dependencies (for example with esbuild) or drop unused files.' });
   if (total > 60 * 1024 * 1024) r.add('PK070', { message: `The addon is ${(total / 1048576).toFixed(1)} MB unpacked; PolyKit accepts 60 MB.`, fix: 'Remove large files or bundle dependencies.' });
-  const named = [man.files.main, man.files.mcp, ...man.files.scripts, ...man.files.styles, ...Object.values(man.files.windows).flatMap((w) => [...w.scripts, ...w.styles])].filter(Boolean);
+  const named = [man.files.logo, man.files.main, man.files.mcp, ...man.files.scripts, ...man.files.styles, ...Object.values(man.files.windows).flatMap((w) => [...w.scripts, ...w.styles])].filter(Boolean);
   const packed = new Set(files);
   for (const rel of named) {
     if (fs.existsSync(path.join(r.dir, rel)) && !packed.has(rel)) r.add('PK072', { file: rel, message: `${rel} is named in addon.json but sits in a folder pack leaves out (dot folders, dist, test, tests, node_modules).`, fix: 'Move it, for example into app/ or src/.' });

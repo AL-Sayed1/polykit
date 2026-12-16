@@ -18,6 +18,7 @@ const { MoodleClient } = require('../../src/services/moodleClient');
 const Print = require('../../src/shared/deckPrintModel');
 const { printsInOrder } = require('../../src/main/ipc/studyExport');
 const Official = require('../../src/shared/officialAddons');
+const { addons: LISTED } = require('../../official-addons.json');
 
 const store = () => new StudyDeckStore({ dataDir: fs.mkdtempSync(path.join(TMP, 's-')) });
 
@@ -97,16 +98,15 @@ test('a printed note carries what addons drew for its questions', () => {
 });
 
 test('the official addons catalog filters by category and words', () => {
-  for (const addon of Official.LIST) assert.ok(Official.CATEGORIES.includes(addon.category), addon.id);
-  const ids = (category, query) => Official.LIST.filter((a) => Official.matches(a, category, query)).map((a) => a.id);
-  assert.equal(ids().length, Official.LIST.length);
+  const ids = (category, query) => LISTED.filter((a) => Official.matches(a, category, query)).map((a) => a.id);
+  assert.equal(ids().length, LISTED.length);
   assert.deepEqual(ids('Games'), ['kip-arcade']);
   assert.deepEqual(ids('', 'MAP country'), ['atlas']);
   assert.deepEqual(ids('Games', 'map'), []);
 });
 
 test('CodeRunner is an official addon', () => {
-  const addon = Official.find('coderunner');
+  const addon = LISTED.find((a) => a.id === 'coderunner');
   const pick = (...names) => Official.pickAsset(addon, names.map((name) => ({ name })))?.name;
   assert.equal(pick('anything at all.pkaddon', 'notes.txt'), 'anything at all.pkaddon');
   assert.equal(pick('atlas-1.0.0.pkaddon', 'coderunner-1.2.0.pkaddon'), 'coderunner-1.2.0.pkaddon');

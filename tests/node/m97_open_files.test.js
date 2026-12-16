@@ -166,7 +166,10 @@ test('on Linux, the file types, icons and a hidden launcher go into the user dat
   const stampFile = path.join(home, 'stamp.json');
   const exec = '/home/me/Apps/PolyKit "new".AppImage';
   const written = await registerLinuxFileTypes({ exec, version: '3.0.0', stampFile, dataHome: home, skipCommands: true });
-  assert.equal(written.length, 7);
+  assert.equal(written.length, 12);
+  const thumbnailer = fs.readFileSync(path.join(home, 'thumbnailers', 'polykit-pkaddon.thumbnailer'), 'utf8');
+  assert.match(thumbnailer, /MimeType=application\/x-polykit-addon;/);
+  assert.ok(thumbnailer.includes('ELECTRON_RUN_AS_NODE=1') && thumbnailer.includes('%i %o %s'));
   const xml = fs.readFileSync(path.join(home, 'mime/packages/polykit.xml'), 'utf8');
   for (const t of TYPES) {
     assert.ok(xml.includes(`<mime-type type="${t.mime}">`));
@@ -178,5 +181,5 @@ test('on Linux, the file types, icons and a hidden launcher go into the user dat
   assert.match(desktop, /^NoDisplay=true$/m);
   assert.match(desktop, /^MimeType=application\/x-polykit-addon;.*application\/x-polykit-widget;$/m);
   assert.deepEqual(await registerLinuxFileTypes({ exec, version: '3.0.0', stampFile, dataHome: home, skipCommands: true }), []);
-  assert.equal((await registerLinuxFileTypes({ exec, version: '3.0.1', stampFile, dataHome: home, skipCommands: true })).length, 7);
+  assert.equal((await registerLinuxFileTypes({ exec, version: '3.0.1', stampFile, dataHome: home, skipCommands: true })).length, 12);
 });

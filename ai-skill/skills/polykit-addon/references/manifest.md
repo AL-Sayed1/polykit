@@ -17,6 +17,7 @@ Required: id, name, version.
 | `polykit` | matches `^(?:>=\s*)?\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$` | The oldest PolyKit that runs the addon, like ">=3.0.0" (see api.json `polykit`). Older PolyKit versions refuse to install it. |
 | `main` | matches `^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,197}\.c?js$` | Node.js module run in PolyKit's main process: exports.activate = async (api) => {…}. references/api-main.md |
 | `mcp` | matches `^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,197}\.c?js$` | Module that adds AI tools to PolyKit's MCP server: exports.register = (opts) => {…}. references/api-mcp.md |
+| `logo` | matches `^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,196}\.png$` | The addon's picture: a square 8-bit RGB or RGBA .png, 128 to 512 px and at most 256 KB (256×256 is ideal). Shown when installing, in Settings → Addons, in the official addons list and as the .pkaddon file's thumbnail. |
 | `renderer` | object | App scripts call PolyKitAddons.register(id, async (api) => {…}). references/api-app.md |
 | `windows` | object | Scripts for Kip's own windows. Most addons need none. references/api-window.md |
 | `shortcuts` | array, up to 30 items | Keyboard shortcuts. They appear in Settings → Shortcuts and Help, can be changed, and never share keys with another action. references/shortcuts.md |

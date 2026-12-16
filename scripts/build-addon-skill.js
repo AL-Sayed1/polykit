@@ -503,6 +503,7 @@ function manifestSchema(b) {
       polykit: { type: 'string', pattern: `^(?:>=\\s*)?${addonPkg.VERSION_RE.source.slice(1)}`, description: 'The oldest PolyKit that runs the addon, like ">=3.0.0" (see api.json `polykit`). Older PolyKit versions refuse to install it.' },
       main: { ...js, description: 'Node.js module run in PolyKit\'s main process: exports.activate = async (api) => {…}. references/api-main.md' },
       mcp: { ...js, description: 'Module that adds AI tools to PolyKit\'s MCP server: exports.register = (opts) => {…}. references/api-mcp.md' },
+      logo: { type: 'string', pattern: filePathPattern.replace('$', '\\.png$').replace('{1,200}', '{1,196}'), description: `The addon's picture: a square 8-bit RGB or RGBA .png, ${L.minLogoPx} to ${L.maxLogoPx} px and at most ${L.maxLogoKb} KB (256×256 is ideal). Shown when installing, in Settings → Addons, in the official addons list and as the .pkaddon file's thumbnail.` },
       renderer: { ...files('the PolyKit window'), description: 'App scripts call PolyKitAddons.register(id, async (api) => {…}). references/api-app.md' },
       windows: {
         type: 'object',

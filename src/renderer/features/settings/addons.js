@@ -101,7 +101,7 @@
       });
       actions.appendChild(rm);
     }
-    return el('div', { class: 'pk-addon-row', 'data-addon-id': a.id }, [info, actions]);
+    return el('div', { class: 'pk-addon-row', 'data-addon-id': a.id }, [pkRoot.PolyKitAddonReview?.logo(a.logo), info, actions]);
   }
 
   async function install(file) {
@@ -109,6 +109,9 @@
     if (!/\.pkaddon$/i.test(file.name || '')) return toast('Pick a .pkaddon file');
     if (file.size > MAX_BYTES) return toast('That file is larger than 20 MB');
     const bytes = new Uint8Array(await file.arrayBuffer());
+    const about = await api()?.describe(bytes).catch((err) => ({ success: false, message: err?.message }));
+    if (!about?.success) return toast(about?.message || 'That file is not a PolyKit addon');
+    if (!(await pkRoot.PolyKitAddonReview?.open(about.addon))) return;
     const res = await api()?.install(bytes).catch((err) => ({ success: false, message: err?.message }));
     if (!res?.success) return toast(res?.message || 'That file is not a PolyKit addon');
     needsRestart = true;

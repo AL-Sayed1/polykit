@@ -58,6 +58,11 @@
       "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,197}\\.c?js$",
       "description": "Module that adds AI tools to PolyKit's MCP server: exports.register = (opts) => {…}. references/api-mcp.md"
     },
+    "logo": {
+      "type": "string",
+      "pattern": "^(?!.*\\.\\.)(?!\\/)[A-Za-z0-9._\\-/ ]{1,196}\\.png$",
+      "description": "The addon's picture: a square 8-bit RGB or RGBA .png, 128 to 512 px and at most 256 KB (256×256 is ideal). Shown when installing, in Settings → Addons, in the official addons list and as the .pkaddon file's thumbnail."
+    },
     "renderer": {
       "type": "object",
       "additionalProperties": false,

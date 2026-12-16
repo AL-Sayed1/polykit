@@ -201,6 +201,9 @@ fs.copyFileSync(path.join(SRC, 'assets/logo.svg'), path.join(OUT, 'assets/app/im
 
 // Static site assets from main's site/ folder (never touching OUT/assets/media/polykit-trailer.mp4)
 copyDir(path.join(SITE_DIR, 'assets'), path.join(OUT, 'assets'));
+// Official addons release on their own, so their catalog comes from main (like the site's templates), not the release.
+const ADDONS = JSON.parse(read(path.join(MAIN_ROOT, 'official-addons.json')));
+for (const a of ADDONS.addons) write(path.join(OUT, 'assets', 'addons', `${a.id}.png`), Buffer.from(a.logo.split(',')[1], 'base64'));
 fs.copyFileSync(path.join(SITE_DIR, 'googlec92cc55088d81f41.html'), path.join(OUT, 'googlec92cc55088d81f41.html'));
 fs.copyFileSync(path.join(SITE_DIR, 'favicon.ico'), path.join(OUT, 'favicon.ico'));
 write(path.join(OUT, '.nojekyll'), '');
@@ -565,6 +568,7 @@ function siteNav(rel, active) {
   const links = [
     [`${rel}#features`, 'Features', ''],
     [`${rel}docs/`, 'Docs', 'docs'],
+    [`${rel}addons.html`, 'Addons', 'addons'],
     [`${rel}whats-new.html`, "What's new", 'new'],
     [`${rel}#download`, 'Downloads', ''],
     [`https://github.com/${REPO}`, 'GitHub', ''],
@@ -602,7 +606,7 @@ function siteFooter(rel) {
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
         <a href="${dl('win')}">Windows</a><a href="${dl('mac')}">macOS (Apple Silicon)</a><a href="${dl('linux')}">Linux (AppImage)</a><a href="${RELEASES_URL}">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
-        <a href="${rel}docs/">Docs</a><a href="${rel}docs/setup.html">Set up your accounts</a><a href="${rel}docs/addon-guide.html">Build an addon</a><a href="${rel}whats-new.html">What's new</a></div>
+        <a href="${rel}docs/">Docs</a><a href="${rel}docs/setup.html">Set up your accounts</a><a href="${rel}addons.html">Official addons</a><a href="${rel}docs/addon-guide.html">Build an addon</a><a href="${rel}whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
         <a href="https://github.com/${REPO}">Source code</a><a href="https://github.com/${REPO}/issues">Report a problem</a><a href="${rel}docs/privacy.html">Privacy and safety</a><a href="${rel}docs/licenses.html">Licenses</a></div>
     </div>
@@ -797,12 +801,32 @@ function releaseSections(body) {
     .replaceAll('{{KIP}}', HOME_KIP)
     .replace(/\{\{KIP_SCENE:([a-z_]+):([a-z]+):(\d)\}\}/g, (_, pre, mood, lv) => kipScene(pre, mood, Number(lv)))
     .replaceAll('{{RELEASE_LIST}}', releaseHtml)
+    .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.addons.length)))
+    .replaceAll('{{ADDON_FILTERS}}', addonFilters)
+    .replaceAll('{{ADDON_CARDS}}', addonCards)
     .replaceAll('{{LATEST_DATE}}', esc(fmtDate(rels[0].date)))
     .replace(/\{\{ICON:([a-zA-Z]+)(?::(\d+))?\}\}/g, (_, n, sz) => icon(n, Number(sz) || 18))
     .replace(/\{\{KBD:([^}]+)\}\}/g, (_, a) => kbdFor(a))
     .replace(/\{\{ACTION:([^}]+)\}\}/g, (_, id) => kbdForAction(id));
 
+  const addonFilters = ['', ...ADDONS.categories.filter((c) => ADDONS.addons.some((a) => a.category === c))]
+    .map((c) => `<button type="button" data-market-category="${esc(c)}" aria-pressed="${!c}">${esc(c || 'All')}</button>`).join('');
+  const addonCards = ADDONS.addons.map((a) => `
+        <li class="market-card" data-market-addon="${esc(a.id)}" data-category="${esc(a.category)}">
+          <div class="market-top">
+            <img src="assets/addons/${esc(a.id)}.png" alt="" width="64" height="64" />
+            <div><h2>${esc(a.name)}</h2><p>${esc(a.category)} · version ${esc(a.version)}${a.polykit ? ` · needs PolyKit ${esc(a.polykit)} or newer` : ''}</p></div>
+          </div>
+          <p class="market-summary">${esc(a.summary)}</p>
+          <ul class="market-facts">${a.facts.map((f) => `<li${f.tone ? ` data-tone="${esc(f.tone)}"` : ''}><b>${esc(f.title)}</b>${f.detail ? `<span>${esc(f.detail)}</span>` : ''}</li>`).join('')}</ul>
+          <div class="market-actions">
+            <a class="btn-pill btn-pill-primary" href="https://github.com/${esc(a.repo)}/releases/latest">Download .pkaddon</a>
+            <a href="https://github.com/${esc(a.repo)}">Source code</a>
+          </div>
+        </li>`).join('');
+
   const PAGES = [
+    { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: 'Question types and break games for PolyKit, the free study app: what each official addon adds, and where to get it.', rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
     { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. It connects to Moodle too. For Windows, macOS and Linux.', rel: '', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },

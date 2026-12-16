@@ -5,7 +5,8 @@
 //   1. Validates package-lock.json version parity against package.json.
 //   2. Validates all in-app Help pages (src/shared/helpDocs.js) with views, showme, sandbox, and showcase ids.
 //   3. Rebuilds (or checks with --check) the polykit-addon AI skill (ai-skill/skills/polykit-addon).
-//   4. Optionally validates the website build (--check-site) or builds to --site <dir>.
+//   4. Checks the official addons catalog (scripts/official-addons).
+//   5. Optionally validates the website build (--check-site) or builds to --site <dir>.
 
 const fs = require('fs');
 const os = require('os');
@@ -61,6 +62,10 @@ console.log(`Help docs OK (${Docs.ordered().length} pages).`);
 const skillArgs = [path.join(ROOT, 'scripts', 'build-addon-skill.js'), ...(check ? ['--check'] : [])];
 const skillRes = spawnSync(process.execPath, skillArgs, { stdio: 'inherit', cwd: ROOT });
 if (skillRes.status !== 0) process.exit(skillRes.status || 1);
+
+// 3b. The official addons catalog matches the addons' own manifests (skipped when their repositories are not here).
+const catalogRes = spawnSync(process.execPath, [path.join(ROOT, 'scripts', 'official-addons', 'build.js'), ...(check ? ['--check'] : [])], { stdio: 'inherit', cwd: ROOT });
+if (catalogRes.status !== 0) process.exit(catalogRes.status || 1);
 
 // 4. Website build verification (--check-site) or explicit output (--site <dir>).
 const buildScript = path.join(ROOT, 'site', 'build.mjs');
