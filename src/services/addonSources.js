@@ -124,14 +124,10 @@ function createAddonSources({ appVersion = '0.0.0', sources = [OFFICIAL_SOURCE],
         if (entry && !entries.has(entry.listing.id)) entries.set(entry.listing.id, entry);
       }
     }
-    // Each addon's own listing names its category. An index only sets the order of the ones it knows; a category it
-    // does not list yet joins after them (before Miscellaneous), so a new kind of addon shows without editing the index.
-    const fixed = (Array.isArray(top.categories) ? top.categories : []).map((c) => text(c, 40)).filter(Boolean);
-    const categories = fixed.filter((c) => c !== OTHER);
-    for (const { listing } of entries.values()) {
-      if (listing.category !== OTHER && !categories.includes(listing.category)) categories.push(listing.category);
-    }
-    if (fixed.includes(OTHER) || [...entries.values()].some((e) => e.listing.category === OTHER)) categories.push(OTHER);
+    // The categories are the ones the listed addons name, A to Z with Miscellaneous last. No list of them is kept
+    // anywhere, so a new kind of addon gets its filter as soon as it is listed.
+    const categories = [...new Set([...entries.values()].map((e) => e.listing.category))]
+      .sort((a, b) => (a === OTHER) - (b === OTHER) || a.localeCompare(b));
     known.set(source.id, entries);
     return {
       source: { id: source.id, name: source.name, official: Boolean(source.official) },

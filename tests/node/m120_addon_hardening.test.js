@@ -313,6 +313,12 @@ test('quitting waits for addons to stop, but not for ever', async () => {
   assert.ok(Date.now() - started < 2000);
 });
 
+test('the quit that follows stopping addons waits for a later turn', () => {
+  // Called while Electron is still inside will-quit, app.quit() does nothing and PolyKit stays running with no window.
+  const main = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'main', 'main.js'), 'utf8');
+  assert.match(main, /deactivateAll\(\)[^\n]*setImmediate\(\(\) => app\.quit\(\)\)/);
+});
+
 test('a task action can be added again after it is removed, and new exporters are announced', () => {
   const Slots = require('../../src/renderer/core/addonSlots');
   const slots = Slots.PolyKitAddonSlots || globalThis.PolyKitAddonSlots || Slots;

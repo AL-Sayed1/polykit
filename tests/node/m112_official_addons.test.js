@@ -94,7 +94,7 @@ const serving = (table, asked = []) => async (url) => {
 test('the official index links to repositories, and nothing is fetched until the catalog is opened', async () => {
   const index = JSON.parse(fs.readFileSync(path.join(ROOT, 'official-addons.json'), 'utf8'));
   assert.equal(index.format, 1);
-  assert.ok(index.categories.includes('Miscellaneous'));
+  assert.equal(index.categories, undefined); // categories come only from the addons' listings
   for (const url of index.repositories) assert.match(url, /^https:\/\/raw\.githubusercontent\.com\/AL-Sayed1\/polykit-[\w-]+\/main\/addons\.json$/);
   const asked = [];
   createAddonSources({ fetchImpl: serving({}, asked) });
@@ -111,8 +111,8 @@ test('an index gathers its repositories: newest runnable versions, the first of 
   const asked = [];
   const res = await createAddonSources({ appVersion: '3.1.0', fetchImpl: serving(table, asked) }).catalog();
   assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Games', 'A'], ['odd', '1.0.0', 'Flashcard tools', 'B']]);
-  // The index orders the categories it knows; a new one from a listing joins before Miscellaneous.
-  assert.deepEqual(res.categories, ['Games', 'Flashcard tools', 'Miscellaneous']);
+  // Only what the addons name, A to Z; a list an index still carries is ignored.
+  assert.deepEqual(res.categories, ['Flashcard tools', 'Games']);
   assert.deepEqual(res.missing, ['https://down.example/addons.json']);
   assert.ok(!asked.includes('http://plain.example/x'));
 });

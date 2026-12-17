@@ -806,7 +806,9 @@ if (app && typeof app.on === 'function') {
     if (!addonHost.needsStopping?.() || !event?.preventDefault) return;
     // Addons get up to three seconds to finish what they are writing.
     event.preventDefault();
-    addonHost.deactivateAll().catch(() => {}).finally(() => app.quit());
+    // Quit from a later turn: a stop that resolves at once would call app.quit() while Electron is still inside this
+    // event, where it does nothing, and PolyKit would be left running with no window.
+    addonHost.deactivateAll().catch(() => {}).finally(() => setImmediate(() => app.quit()));
   });
   app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {

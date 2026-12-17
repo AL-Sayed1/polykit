@@ -21,7 +21,7 @@
     return `<div class="pk-summary-row">
   <div class="pk-summary-text">
     <span class="pk-summary-main">Official addons</span>
-    <span class="pk-summary-sub" data-official-count>Question types, games and more</span>
+    <span class="pk-summary-sub" data-official-count>See what you can add</span>
   </div>
   <button type="button" class="btn btn-primary btn-sm" data-official-browse aria-haspopup="dialog">Browse Addons…</button>
 </div>`;

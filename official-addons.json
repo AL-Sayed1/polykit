@@ -1,7 +1,6 @@
 {
   "format": 1,
   "name": "PolyKit official addons",
-  "categories": ["Question types", "Games", "Themes", "Miscellaneous"],
   "repositories": [
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-subject-packs/main/addons.json",
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-kip-arcade/main/addons.json",
