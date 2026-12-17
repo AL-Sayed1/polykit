@@ -1289,7 +1289,7 @@ html:not(.js) .desk-layer:not([data-show="1"]) { display: none; }
   align-items: center;
   margin-top: 56px;
 }
-.make-look-text h3 { margin: 14px 0 0; font: 600 clamp(28px, 3vw, 42px)/1.08 var(--font-display); letter-spacing: -0.02em; }
+.make-look-text h3 { margin: 0; font: 600 clamp(28px, 3vw, 42px)/1.08 var(--font-display); letter-spacing: -0.02em; }
 .make-look-text p:not(.make-kicker) { margin: 16px 0 0; color: var(--text-secondary); font-size: 17px; }
 
 /* drag across: PolyKit's own theme on the left, the Kip Terminal addon on the right */
@@ -1373,7 +1373,9 @@ a.make-q:hover .make-q-shot img { transform: scale(1.03); }
 .make-q-text { display: block; padding: 20px 24px 24px; }
 .make-q-text strong { display: block; font: 600 22px/1.2 var(--font-display); letter-spacing: -0.01em; }
 .make-q-text > span { display: block; margin-top: 6px; color: var(--text-secondary); font-size: 15px; }
-.make-hooks { padding-top: 8px; }
+.make-hooks { justify-content: center; padding-top: 8px; background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, var(--band-2)), var(--band-2) 70%); }
+.make-hooks .make-q-text strong { font-size: clamp(28px, 2.6vw, 38px); }
+.make-hooks .make-q-text > span { font-size: 17px; }
 .make-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0 24px; list-style: none; }
 .make-chips li {
   padding: 8px 13px;
@@ -1384,7 +1386,7 @@ a.make-q:hover .make-q-shot img { transform: scale(1.03); }
   font-size: 14px;
   line-height: 1.2;
 }
-.make-hooks-links { display: flex; flex-wrap: wrap; gap: 10px 22px; margin-top: auto; padding: 28px 24px 24px; }
+.make-hooks-links { display: flex; flex-wrap: wrap; gap: 10px 22px; padding: 8px 24px 24px; }
 @media (max-width: 1023px) {
   .make-look { grid-template-columns: 1fr; }
   .make-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
