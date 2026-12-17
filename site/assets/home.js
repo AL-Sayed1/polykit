@@ -458,53 +458,13 @@
     draw();
   }
 
-  // ---------------------------------------------------------------- make it your own: pick a theme, see the app change
-  const make = $('[data-make]');
-  if (make) {
-    const frame = $('.make-frame', make);
-    const shots = $$('.make-shot', make);
-    const packs = $$('.make-pack', make);
-    const crt = $('[data-crt]', make);
-    const last = {};
-    const pick = (id) => {
-      const shot = shots.find((s) => s.dataset.shot === id);
-      if (!shot) return;
-      const show = () => {
-        for (const s of shots) s.classList.toggle('is-on', s === shot);
-        frame.dataset.shotOn = id;
-      };
-      // A picture not yet loaded waits for its bytes, so the swap never flashes an empty frame.
-      if (shot.complete && shot.naturalWidth) show();
-      else { shot.loading = 'eager'; shot.addEventListener('load', show, { once: true }); }
-      for (const pack of packs) {
-        const mine = $$('[data-pick]', pack).some((b) => b.dataset.pick === id);
-        pack.classList.toggle('is-on', mine);
-        if (mine) last[pack.dataset.pack] = id;
-        for (const b of $$('[data-pick]', pack)) b.setAttribute('aria-pressed', String(mine && (b.classList.contains('make-pack-btn') || b.dataset.pick === id)));
-      }
-    };
-    make.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-pick]');
-      if (b) {
-        const pack = b.closest('.make-pack');
-        pick(b.classList.contains('make-pack-btn') ? (last[pack.dataset.pack] || b.dataset.pick) : b.dataset.pick);
-        return;
-      }
-      if (e.target.closest('[data-crt]')) {
-        const on = crt.getAttribute('aria-checked') !== 'true';
-        crt.setAttribute('aria-checked', String(on));
-        frame.toggleAttribute('data-crt-on', on);
-      }
-    });
-    packs[0]?.classList.add('is-on');
-    // The other captures load once the section is near, so a first click swaps at once.
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(([e]) => {
-        if (!e.isIntersecting) return;
-        for (const s of shots) s.loading = 'eager';
-        io.disconnect();
-      }, { rootMargin: '600px 0px' });
-      io.observe(make);
-    }
+  // ---------------------------------------------------------------- make it your own: drag across PolyKit's own theme and an addon's
+  const compare = $('[data-compare]');
+  if (compare) {
+    const range = $('.make-range', compare);
+    const set = () => compare.style.setProperty('--cut', `${range.value}%`);
+    range.addEventListener('input', set);
+    for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['blur', false]]) range.addEventListener(ev, () => compare.classList.toggle('is-dragging', on));
+    set();
   }
 })();
