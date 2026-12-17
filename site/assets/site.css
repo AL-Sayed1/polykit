@@ -943,11 +943,14 @@ body { padding-top: var(--nav-h); }
 .iris-label { top: calc(var(--cy, 50%) + var(--rpx, 200px) + 22px); width: 100%; text-align: center; }
 @media (max-width: 1023px) {
   .iris { height: auto; }
-  .iris-sticky { position: relative; top: 0; height: auto; padding: 96px 0; }
+  /* the section pins while Kip peeks and the iris opens (the spacer is that scroll), then scrolls on as usual */
+  .iris-sticky { height: auto; padding: 96px 0; }
+  .iris::after { content: ''; display: block; height: 150svh; }
   .iris-art, .iris-text { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .iris { height: auto; }
+  .iris::after { display: none; }
   .iris-sticky { position: relative; top: 0; height: auto; padding: 120px 0; }
   .iris-disc { clip-path: none; }
   .iris-ring, .iris-label, .iris-peek { display: none; }

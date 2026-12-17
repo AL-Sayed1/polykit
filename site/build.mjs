@@ -226,8 +226,8 @@ function kipChassis(prefix, mood = 'playful') {
 const KIP_GUIDE = kipChassis('docs_guide_');
 if (KIP_GUIDE.includes('IMG/')) throw new Error('Kip art points at a picture');
 const HOME_KIP = kipChassis('home_kip_', 'happy');
-// Peeking out of the closed iris on the home page: wide eyes, as if just spotted
-const PEEK_KIP = kipChassis('peek_kip_', 'surprised');
+// Peeking out of the closed iris on the home page: one eye wide, checking you out
+const PEEK_KIP = kipChassis('peek_kip_', 'curious');
 
 function kipScene(prefix, mood = 'happy', level = 4) {
   const raw = sandboxEnv.PolyKitKipScene.buildCompanionSceneSvg({ mood, vibe: 'study', lampOn: true, level, idPrefix: prefix, speakerOn: false });
