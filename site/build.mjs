@@ -562,12 +562,14 @@ const MOON = '<svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fil
 
 function siteNav(rel, active) {
   const cur = (k) => (active === k ? ' aria-current="page"' : '');
+  // Features and the downloads are sections of the home page: from any other page, the link has to go there first.
+  const home = active === 'home' ? '' : rel || './';
   const links = [
-    [`${rel}#features`, 'Features', ''],
+    [`${home}#features`, 'Features', ''],
     [`${rel}docs/`, 'Docs', 'docs'],
     [`${rel}addons.html`, 'Addons', 'addons'],
     [`${rel}whats-new.html`, "What's new", 'new'],
-    [`${rel}#download`, 'Downloads', ''],
+    [`${home}#download`, 'Downloads', ''],
     [`https://github.com/${REPO}`, 'GitHub', ''],
   ];
   return `
@@ -580,7 +582,7 @@ function siteNav(rel, active) {
       </nav>
       <div class="nav-end">
         <button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="Switch to light theme" title="Switch theme">${SUN}${MOON}</button>
-        <a class="btn-pill btn-pill-primary nav-cta" href="${rel}#download">Download</a>
+        <a class="btn-pill btn-pill-primary nav-cta" href="${home}#download">Download</a>
         <button type="button" class="icon-btn menu-btn" data-menu aria-expanded="false" aria-controls="phone-menu" aria-label="Open the menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       </div>
     </div>
@@ -847,7 +849,7 @@ async function addonCatalog() {
 
   const PAGES = [
     { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: what each official addon adds, and where to get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
-    { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. It connects to Moodle too. For Windows, macOS and Linux.', rel: '', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
+    { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. It connects to Moodle too. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },
   ];
