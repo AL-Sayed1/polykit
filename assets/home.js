@@ -189,26 +189,46 @@
   const iris = $('[data-iris]');
   if (iris) {
     const sticky = $('.iris-sticky', iris);
+    const art = $('.iris-art', iris);
+    const PROPS = ['--r', '--rpx', '--shut', '--cy', '--ring', '--in', '--peek', '--peek-fade'];
     let raf = 0;
     const paint = () => {
       raf = 0;
-      if (reduced() || window.innerWidth < 1024) {
-        sticky.style.removeProperty('--r');
-        sticky.style.removeProperty('--in');
+      if (reduced()) {
+        PROPS.forEach((k) => sticky.style.removeProperty(k));
         return;
       }
       const r = iris.getBoundingClientRect();
-      const span = iris.offsetHeight - sticky.offsetHeight;
-      const p = clamp(-r.top / span);
-      const open = 1 - Math.pow(1 - clamp(p / .62), 3);
-      const pct = 11 + open * 64;
       const w = sticky.clientWidth;
       const h = sticky.clientHeight;
-      const px = (pct / 100) * Math.hypot(w, h) / Math.SQRT2;
-      sticky.style.setProperty('--r', `${pct.toFixed(2)}%`);
+      const vh = window.innerHeight;
+      const ease = (v) => 1 - Math.pow(1 - clamp(v), 3);
+      let cy = h / 2;
+      let p; // how far through the scene, 0 to 1
+      let peek;
+      if (window.innerWidth >= 1024) {
+        // Wide: the scene is pinned while the iris opens. Kip climbs up as it arrives.
+        p = clamp(-r.top / (iris.offsetHeight - h));
+        peek = ease((vh - r.top) / (vh * .9));
+      } else {
+        // Narrow: nothing is pinned. The iris sits over Kip's desk and opens as that spot scrolls up.
+        cy = art.getBoundingClientRect().top - r.top + art.offsetHeight / 2;
+        const at = (r.top + cy) / vh; // where the circle is on the screen: 0 top, 1 bottom
+        p = clamp((.56 - at) / .3) * .66;
+        peek = ease((1.02 - at) / .36);
+      }
+      const open = ease(p / .62);
+      const shut = window.innerWidth >= 1024 ? .11 * Math.hypot(w, h) / Math.SQRT2 : Math.min(w * .34, 150);
+      const full = Math.hypot(w / 2, Math.max(cy, h - cy));
+      const px = shut + open * (full - shut);
+      sticky.style.setProperty('--cy', `${cy.toFixed(1)}px`);
+      sticky.style.setProperty('--r', `${px.toFixed(1)}px`);
       sticky.style.setProperty('--rpx', `${px.toFixed(1)}px`);
       sticky.style.setProperty('--ring', String(1 - clamp((open - .75) / .25)));
-      sticky.style.setProperty('--in', clamp((p - .42) / .24).toFixed(3));
+      sticky.style.setProperty('--shut', `${shut.toFixed(1)}px`);
+      sticky.style.setProperty('--in', clamp(window.innerWidth >= 1024 ? (p - .42) / .24 : (p - .16) / .24).toFixed(3));
+      sticky.style.setProperty('--peek', (peek * (1 - clamp((open - .1) / .5))).toFixed(3));
+      sticky.style.setProperty('--peek-fade', (1 - clamp((open - .35) / .3)).toFixed(3));
     };
     const ask = () => { if (!raf) raf = requestAnimationFrame(paint); };
     addEventListener('scroll', ask, { passive: true });
