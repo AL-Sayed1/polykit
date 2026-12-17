@@ -815,6 +815,7 @@ async function addonCatalog() {
     .replace(/\{\{KIP_SCENE:([a-z_]+):([a-z]+):(\d)\}\}/g, (_, pre, mood, lv) => kipScene(pre, mood, Number(lv)))
     .replaceAll('{{RELEASE_LIST}}', releaseHtml)
     .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.addons.length)))
+    .replaceAll('{{ADDON_KINDS}}', esc(addonKinds))
     .replaceAll('{{ADDON_FILTERS}}', addonFilters)
     .replaceAll('{{ADDON_CARDS}}', addonCards)
     .replaceAll('{{LATEST_DATE}}', esc(fmtDate(rels[0].date)))
@@ -838,8 +839,14 @@ async function addonCatalog() {
           </div>
         </li>`).join('');
 
+  // The words for what the official addons add come from their own categories, so a new kind shows on the next build.
+  const KIND_WORDS = { Games: 'break games', Miscellaneous: 'other tools' };
+  const kindList = ADDONS.categories.filter((c) => ADDONS.addons.some((a) => a.category === c)).map((c) => KIND_WORDS[c] || c.toLowerCase());
+  const addonKinds = kindList.length ? (kindList.length > 1 ? `${kindList.slice(0, -1).join(', ')} and ${kindList.at(-1)}` : kindList[0]) : 'new features';
+  const addonKindsCap = addonKinds[0].toUpperCase() + addonKinds.slice(1);
+
   const PAGES = [
-    { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: 'Question types and break games for PolyKit, the free study app: what each official addon adds, and where to get it.', rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
+    { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: what each official addon adds, and where to get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
     { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. It connects to Moodle too. For Windows, macOS and Linux.', rel: '', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },

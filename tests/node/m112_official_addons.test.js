@@ -102,15 +102,17 @@ test('the official index links to repositories, and nothing is fetched until the
   assert.equal(OFFICIAL_SOURCE.autoUpdate, false);
 });
 
-test('an index gathers its repositories: newest runnable versions, the first of a repeated id, the rest if one is down', async () => {
+test('an index gathers its repositories: newest runnable versions, the first of a repeated id, a new category, the rest if one is down', async () => {
   const table = {
     [OFFICIAL_SOURCE.url]: { format: 1, categories: ['Games', 'Miscellaneous'], repositories: ['https://a.example/addons.json', 'https://b.example/addons.json', 'https://down.example/addons.json', 'http://plain.example/x'] },
     'https://a.example/addons.json': list('A', [entry('demo', [version('2.0.0', '9.0.0'), version('1.0.0', '3.0.0')])]),
-    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Nonsense' })]),
+    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Flashcard tools' })]),
   };
   const asked = [];
   const res = await createAddonSources({ appVersion: '3.1.0', fetchImpl: serving(table, asked) }).catalog();
-  assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Games', 'A'], ['odd', '1.0.0', 'Miscellaneous', 'B']]);
+  assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Games', 'A'], ['odd', '1.0.0', 'Flashcard tools', 'B']]);
+  // The index orders the categories it knows; a new one from a listing joins before Miscellaneous.
+  assert.deepEqual(res.categories, ['Games', 'Flashcard tools', 'Miscellaneous']);
   assert.deepEqual(res.missing, ['https://down.example/addons.json']);
   assert.ok(!asked.includes('http://plain.example/x'));
 });
