@@ -52,15 +52,15 @@
 <main id="main">
 
   <!-- ============================================================ hero -->
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="wrap hero-grid">
-      <div class="hero-text">
-        <h1 class="h-display" id="hero-title">
-          <span class="line"><span>Your whole</span></span>
-          <span class="line"><span>semester, in one</span></span>
-          <span class="line"><span>warm workspace.</span></span>
-        </h1>
-        <p class="lead">PolyKit is a study app for every student. Your classes, deadlines, notes that turn into flashcards and a tiny CRT companion called Kip, together on your own computer.</p>
+  <section class="hero" aria-labelledby="hero-title" data-hero>
+    <div class="hero-ground" aria-hidden="true"><span class="hero-lamp"></span></div>
+    <div class="wrap hero-text">
+      <a class="hero-pill" href="whats-new.html"><span class="hero-pill-tag">New</span><span>PolyKit 3.1.0 is out</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+      <h1 class="h-display" id="hero-title">
+        <span class="line"><span>Your whole semester,</span></span>
+        <span class="line"><span>in one <em>warm</em> workspace.</span></span>
+      </h1>
+      <p class="lead">PolyKit is a free study app for every student. Your classes, deadlines, notes that turn into flashcards and a tiny CRT companion called Kip, together on your own computer.</p>
         <div class="hero-actions">
           <a class="btn-pill btn-pill-primary" href="#download" data-download>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
@@ -71,13 +71,16 @@
             Watch the trailer
           </a>
         </div>
-        <p class="hero-meta"><a class="hero-source" href="https://github.com/AL-Sayed1/polykit"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Free and open source on GitHub</a><span>Version 3.1.0</span></p>
-      </div>
+        <p class="hero-meta"><a class="hero-source" href="https://github.com/AL-Sayed1/polykit"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Free and open source on GitHub</a><span>Version 3.1.0</span><span>Windows, macOS and Linux</span></p>
+    </div>
 
-      <div class="hero-stage">
+    <div class="wrap hero-stage">
+      <div class="hero-window">
         <div class="hero-frame">
-          <img class="hero-shot" src="assets/img/app-today.webp" srcset="assets/img/app-today-1100.webp 1100w, assets/img/app-today.webp 1800w" sizes="(max-width: 1199px) 100vw, 60vw" width="1800" height="1128" alt="PolyKit's Today page with the next class, Kip's desk, the nearest exam and the focus timer" fetchpriority="high" decoding="async" />
+          <img class="hero-shot" src="assets/img/app-today.webp" srcset="assets/img/app-today-1100.webp 1100w, assets/img/app-today.webp 1800w" sizes="(max-width: 1279px) 100vw, 1200px" width="1800" height="1128" alt="PolyKit's Today page with the next class, Kip's desk, the nearest exam and the focus timer" fetchpriority="high" decoding="async" />
         </div>
+        <img class="hero-float float-kip" src="assets/img/kip-alert.webp" width="276" height="236" alt="" decoding="async" />
+        <img class="hero-float float-task" src="assets/img/desk-spot-task.webp" width="1560" height="1110" alt="" decoding="async" />
       </div>
     </div>
   </section>
@@ -205,6 +208,34 @@
           </div>
           <a class="text-link" href="docs/today-board.html" data-tour-link>Read about Today <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ the rest of the kit: real captures from 3.1 -->
+  <section class="section band kit" aria-labelledby="kit-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h-display" id="kit-title">Every part of the semester, in one window</h2>
+        <p class="lead">Your calendar, your Moodle courses, your revision and your own AI tools sit side by side, so nothing lives in another tab.</p>
+      </div>
+      <div class="kit-grid">
+        <a class="kit-card is-wide" href="docs/calendar.html">
+          <span class="kit-text"><strong>Calendar</strong><span>Your timetable, Moodle deadlines, tasks and .ics feeds as layers on one month.</span></span>
+          <span class="kit-shot"><img src="assets/img/cap-calendar-1600.webp" srcset="assets/img/cap-calendar-900.webp 900w, assets/img/cap-calendar-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 60vw" width="1600" height="1000" alt="PolyKit's Calendar with a month of classes, deadlines and tasks, and the list for one day" loading="lazy" decoding="async" /></span>
+        </a>
+        <a class="kit-card" href="docs/moodle-courses.html">
+          <span class="kit-text"><strong>Moodle Hub</strong><span>Every course, week by week, with a switch that keeps its files offline.</span></span>
+          <span class="kit-shot"><img src="assets/img/cap-moodle-1600.webp" srcset="assets/img/cap-moodle-900.webp 900w, assets/img/cap-moodle-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 40vw" width="1600" height="1000" alt="A Moodle course in PolyKit's Moodle Hub, kept offline, with its lectures and labs by week" loading="lazy" decoding="async" /></span>
+        </a>
+        <a class="kit-card" href="docs/study-hub.html">
+          <span class="kit-text"><strong>Study Hub</strong><span>Today's review, your streak and every quiz and exam coming up, each with a Study button.</span></span>
+          <span class="kit-shot"><img src="assets/img/cap-study-1600.webp" srcset="assets/img/cap-study-900.webp 900w, assets/img/cap-study-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 40vw" width="1600" height="1000" alt="Study Hub's overview with today's review, the streak and the quizzes and exams of the week" loading="lazy" decoding="async" /></span>
+        </a>
+        <a class="kit-card is-wide" href="docs/ai-widgets.html">
+          <span class="kit-text"><strong>Cards your AI builds</strong><span>Ask your AI app for an exam countdown and it waits in the Today dock until you add it.</span></span>
+          <span class="kit-shot"><img src="assets/img/cap-ai-widget-1600.webp" srcset="assets/img/cap-ai-widget-900.webp 900w, assets/img/cap-ai-widget-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 60vw" width="1600" height="1000" alt="The Today page with an exam countdown card made by an AI app, beside the class schedule" loading="lazy" decoding="async" /></span>
+        </a>
       </div>
     </div>
   </section>
@@ -506,6 +537,149 @@
     </div>
   </section>
 
+  <!-- ============================================================ Kip on the desktop: the steps scroll, the screen stays -->
+  <section class="desk" id="desktop" aria-labelledby="desk-title">
+    <div class="wrap desk-head">
+      <h2 class="h-display" id="desk-title">Drag Kip out onto your desktop</h2>
+      <p class="lead">He sits on top of your other windows while you work, and your clicks pass straight through everywhere but Kip.</p>
+    </div>
+    <div class="wrap desk-story" data-desk>
+      <ol class="desk-steps">
+        <li class="desk-step is-on" data-step="0">
+          <span class="desk-num">01</span>
+          <h3>He keeps an eye on your week</h3>
+          <p>Press on Kip in his card and drag. Out on your desktop, his face still changes with your deadlines, so a glance tells you when something is due within a day.</p>
+        </li>
+        <li class="desk-step" data-step="1">
+          <span class="desk-num">02</span>
+          <h3>Eight quick actions, one click away</h3>
+          <p>Click him and a ring of petals blooms: a task, a note, a focus round, a timer, a colour picker, search, your due cards. Press a number to pick one.</p>
+        </li>
+        <li class="desk-step" data-step="2">
+          <span class="desk-num">03</span>
+          <h3>Search all of PolyKit from any app</h3>
+          <p>The Search petal opens Spotlight over whatever you are doing: courses, tasks, assignments and the words inside your synced slides.</p>
+        </li>
+        <li class="desk-step" data-step="3">
+          <span class="desk-num">04</span>
+          <h3>Type a task the way you would say it</h3>
+          <p>Write <code>+task Email Dr. Huda tomorrow 5pm</code> and PolyKit works out the date and time. Press Enter and it is on your list.</p>
+          <a class="text-link desk-link-m" href="docs/kip.html#desktop">Read about desktop Kip <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+        </li>
+      </ol>
+      <div class="desk-stage" role="img" aria-label="Kip on a computer desktop: his petal menu, then Spotlight search, then a new task saved from one line">
+        <div class="desk-screen">
+          <span class="desk-ghost" aria-hidden="true"><i></i><i></i><i></i></span>
+          <img class="desk-layer desk-spot" data-show="2" src="assets/img/desk-spot-results.webp" width="1560" height="1110" alt="" loading="lazy" decoding="async" />
+          <img class="desk-layer desk-spot" data-show="3" src="assets/img/desk-spot-task.webp" width="1560" height="1110" alt="" loading="lazy" decoding="async" />
+          <img class="desk-layer desk-spot" data-show="4" src="assets/img/desk-spot-done.webp" width="1560" height="1110" alt="" loading="lazy" decoding="async" />
+          <img class="desk-layer desk-kip" data-show="0" src="assets/img/desk-kip-alert.webp" width="760" height="530" alt="" loading="lazy" decoding="async" />
+          <img class="desk-layer desk-kip" data-show="1" src="assets/img/desk-kip-petals.webp" width="760" height="530" alt="" loading="lazy" decoding="async" />
+          <img class="desk-layer desk-kip" data-show="2 3 4" src="assets/img/desk-kip.webp" width="760" height="530" alt="" loading="lazy" decoding="async" />
+        </div>
+        <a class="text-link desk-link" href="docs/kip.html#desktop">Read about desktop Kip <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ addons: themes and question types -->
+  <section class="section band make" id="make" aria-labelledby="make-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 class="h-display" id="make-title">Make it <em>your own</em></h2>
+        <p class="lead">An addon can reach almost every part of PolyKit: a whole new look, new kinds of questions, games for your breaks, pages and Today cards, a sign-in for your campus, tools for your AI app. Install one from Browse Addons in Settings, and it works as if it was always there.</p>
+      </div>
+
+      <div class="make-themes" data-make>
+        <div class="make-picker">
+          <p class="make-kicker">Try a theme</p>
+          <div class="make-pack" data-pack="polykit">
+            <button class="make-pack-btn" type="button" data-pick="polykit-dark" aria-pressed="true">
+              <span class="make-sw sw-polykit" aria-hidden="true"></span>
+              <span class="make-pack-text"><strong>PolyKit</strong><span>The warm dark theme it ships with.</span></span>
+            </button>
+          </div>
+          <div class="make-pack" data-pack="kip">
+            <button class="make-pack-btn" type="button" data-pick="kip-terminal" aria-pressed="false">
+              <span class="make-sw sw-kip" aria-hidden="true"></span>
+              <span class="make-pack-text"><strong>Kip Terminal</strong><span>Amber phosphor, every word in monospace.</span></span>
+            </button>
+            <div class="make-vars" role="group" aria-label="Kip Terminal themes">
+              <button type="button" class="make-var" data-pick="kip-terminal" aria-pressed="false">Dark</button>
+              <button type="button" class="make-var" data-pick="kip-paper" aria-pressed="false">Paper</button>
+              <button type="button" class="make-crt-switch" role="switch" aria-checked="true" data-crt>CRT screen</button>
+            </div>
+          </div>
+          <div class="make-pack" data-pack="linen">
+            <button class="make-pack-btn" type="button" data-pick="linen" aria-pressed="false">
+              <span class="make-sw sw-linen" aria-hidden="true"></span>
+              <span class="make-pack-text"><strong>Linen &amp; Sage</strong><span>Unbleached paper and deep sage ink.</span></span>
+            </button>
+            <div class="make-vars" role="group" aria-label="Linen &amp; Sage themes">
+              <button type="button" class="make-var" data-pick="linen" aria-pressed="false">Linen</button>
+              <button type="button" class="make-var" data-pick="moss" aria-pressed="false">Moss</button>
+            </div>
+          </div>
+          <div class="make-pack" data-pack="aurora">
+            <button class="make-pack-btn" type="button" data-pick="aurora" aria-pressed="false">
+              <span class="make-sw sw-aurora" aria-hidden="true"></span>
+              <span class="make-pack-text"><strong>Aurora</strong><span>Northern lights behind frosted glass.</span></span>
+            </button>
+            <div class="make-vars" role="group" aria-label="Aurora themes">
+              <button type="button" class="make-var" data-pick="aurora" aria-pressed="false">Night</button>
+              <button type="button" class="make-var" data-pick="aurora-dawn" aria-pressed="false">Dawn</button>
+            </div>
+          </div>
+          <a class="text-link make-link" href="addons.html">Browse every addon <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
+        </div>
+
+        <div class="make-stage">
+          <div class="make-frame" data-shot-on="polykit-dark" data-crt-on>
+          <img class="make-shot is-on" data-shot="polykit-dark" src="assets/img/theme-polykit-dark-1600.webp" srcset="assets/img/theme-polykit-dark-900.webp 900w, assets/img/theme-polykit-dark-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="PolyKit's Today page in its own dark theme" decoding="async" />
+          <img class="make-shot" data-shot="kip-terminal" src="assets/img/theme-kip-terminal-1600.webp" srcset="assets/img/theme-kip-terminal-900.webp 900w, assets/img/theme-kip-terminal-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="The same Today page in the Kip Terminal theme: amber monospace text on near-black" loading="lazy" decoding="async" />
+          <img class="make-shot" data-shot="kip-paper" src="assets/img/theme-kip-paper-1600.webp" srcset="assets/img/theme-kip-paper-900.webp 900w, assets/img/theme-kip-paper-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="The Today page in Kip Terminal Paper: dark brown monospace text on cream paper" loading="lazy" decoding="async" />
+          <img class="make-shot" data-shot="linen" src="assets/img/theme-linen-1600.webp" srcset="assets/img/theme-linen-900.webp 900w, assets/img/theme-linen-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="The Today page in the Linen theme: sage green on off-white linen" loading="lazy" decoding="async" />
+          <img class="make-shot" data-shot="moss" src="assets/img/theme-moss-1600.webp" srcset="assets/img/theme-moss-900.webp 900w, assets/img/theme-moss-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="The Today page in the Moss theme: soft green on dark moss" loading="lazy" decoding="async" />
+          <img class="make-shot" data-shot="aurora" src="assets/img/theme-aurora-1600.webp" srcset="assets/img/theme-aurora-900.webp 900w, assets/img/theme-aurora-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="The Today page in the Aurora theme: frosted panels over green and rose northern lights" loading="lazy" decoding="async" />
+          <img class="make-shot" data-shot="aurora-dawn" src="assets/img/theme-aurora-dawn-1600.webp" srcset="assets/img/theme-aurora-dawn-900.webp 900w, assets/img/theme-aurora-dawn-1600.webp 1600w" sizes="(max-width: 1023px) 100vw, 64vw" width="1600" height="1000" alt="The Today page in Aurora Dawn: pale frosted panels over a morning sky" loading="lazy" decoding="async" />
+            <span class="make-crt" aria-hidden="true"><span class="make-crt-roll"></span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="make-q-head">
+        <h3>New kinds of questions</h3>
+        <p>Subject addons add questions your decks could never ask before. Each one is checked for you, prints with your deck and can be made by your AI app.</p>
+      </div>
+      <div class="make-q-grid">
+        <a class="make-q" href="addons.html">
+          <span class="make-q-shot"><img src="assets/img/q-coderunner-900.webp" srcset="assets/img/q-coderunner-600.webp 600w, assets/img/q-coderunner-900.webp 900w" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" width="900" height="731" alt="" loading="lazy" decoding="async" /></span>
+          <span class="make-q-text"><strong>CodeRunner</strong><span>Write the function. Hidden tests run it.</span></span>
+        </a>
+        <a class="make-q" href="addons.html">
+          <span class="make-q-shot"><img src="assets/img/q-chemistry-900.webp" srcset="assets/img/q-chemistry-600.webp 600w, assets/img/q-chemistry-900.webp 900w" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" width="900" height="731" alt="" loading="lazy" decoding="async" /></span>
+          <span class="make-q-text"><strong>Chemistry Lab</strong><span>Draw the molecule, bond by bond.</span></span>
+        </a>
+        <a class="make-q" href="addons.html">
+          <span class="make-q-shot"><img src="assets/img/q-logic-900.webp" srcset="assets/img/q-logic-600.webp 600w, assets/img/q-logic-900.webp 900w" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" width="900" height="731" alt="" loading="lazy" decoding="async" /></span>
+          <span class="make-q-text"><strong>Circuit Bench</strong><span>Wire the gates until the truth table holds.</span></span>
+        </a>
+        <a class="make-q" href="addons.html">
+          <span class="make-q-shot"><img src="assets/img/q-atlas-900.webp" srcset="assets/img/q-atlas-600.webp 600w, assets/img/q-atlas-900.webp 900w" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" width="900" height="731" alt="" loading="lazy" decoding="async" /></span>
+          <span class="make-q-text"><strong>Atlas</strong><span>Pin the city on the map.</span></span>
+        </a>
+        <a class="make-q" href="addons.html">
+          <span class="make-q-shot"><img src="assets/img/q-connect-900.webp" srcset="assets/img/q-connect-600.webp 600w, assets/img/q-connect-900.webp 900w" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" width="900" height="731" alt="" loading="lazy" decoding="async" /></span>
+          <span class="make-q-text"><strong>Study Essentials</strong><span>Connect the diagram in the right order.</span></span>
+        </a>
+        <a class="make-q" href="addons.html">
+          <span class="make-q-shot"><img src="assets/img/q-graph-900.webp" srcset="assets/img/q-graph-600.webp 600w, assets/img/q-graph-900.webp 900w" sizes="(max-width: 767px) 100vw, (max-width: 1023px) 50vw, 33vw" width="900" height="731" alt="" loading="lazy" decoding="async" /></span>
+          <span class="make-q-text"><strong>Graph Sketch</strong><span>Type the equation that matches the curve.</span></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
   <!-- ============================================================ make it yours -->
   <section class="section" aria-labelledby="yours-title">
     <div class="wrap">
@@ -626,6 +800,7 @@
   <!-- ============================================================ close -->
   <section class="closing" aria-labelledby="close-title">
     <div class="wrap">
+      <img class="closing-kip" src="assets/img/kip.webp" width="276" height="236" alt="" loading="lazy" decoding="async" />
       <h2 class="h-display" id="close-title">Start your semester in one place</h2>
       <p>Classes, deadlines, notes and revision, with Kip keeping you company.</p>
       <a class="btn-pill btn-pill-primary btn-pill-xl" href="#download" data-download>

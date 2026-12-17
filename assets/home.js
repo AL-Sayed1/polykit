@@ -216,6 +216,59 @@
     paint();
   }
 
+  // ---------------------------------------------------------------- the hero's lamp follows a mouse, slowly
+  const hero = $('[data-hero]');
+  const lamp = hero && $('.hero-lamp', hero);
+  if (lamp && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let raf = 0;
+    let at = null;
+    hero.addEventListener('pointermove', (e) => {
+      if (reduced()) return;
+      const r = hero.getBoundingClientRect();
+      at = [e.clientX - r.left, e.clientY - r.top];
+      if (!raf) raf = requestAnimationFrame(() => {
+        raf = 0;
+        lamp.style.setProperty('--lx', `${at[0].toFixed(0)}px`);
+        lamp.style.setProperty('--ly', `${at[1].toFixed(0)}px`);
+      });
+    }, { passive: true });
+  }
+
+  // ---------------------------------------------------------------- Kip on the desktop: the step at the reading line sets the screen
+  const desk = $('[data-desk]');
+  if (desk) {
+    const steps = $$('.desk-step', desk);
+    const layers = $$('[data-show]', desk);
+    const stage = $('.desk-stage', desk);
+    let shown = -1;
+    let raf = 0;
+    const show = (n) => {
+      if (n === shown) return;
+      shown = n;
+      const step = Math.min(n, steps.length - 1);
+      steps.forEach((s, i) => s.classList.toggle('is-on', i === step));
+      layers.forEach((l) => l.classList.toggle('is-on', l.dataset.show.split(' ').includes(String(n))));
+    };
+    const paint = () => {
+      raf = 0;
+      const vh = window.innerHeight;
+      // Side by side, the line is the middle of the screen; stacked, it is a little below the pinned screen.
+      const stacked = window.innerWidth < 1024;
+      const line = stacked ? Math.min(vh * .8, stage.getBoundingClientRect().bottom + (vh - stage.getBoundingClientRect().bottom) * .45) : vh * .55;
+      let n = 0;
+      steps.forEach((s, i) => { if (s.getBoundingClientRect().top <= line) n = i; });
+      // The last step plays in two beats: the typed task, then Kip's "Task created".
+      const last = steps[steps.length - 1].getBoundingClientRect();
+      if (n === steps.length - 1 && (line - last.top) / last.height > .5) n = steps.length;
+      show(n);
+    };
+    const ask = () => { if (!raf) raf = requestAnimationFrame(paint); };
+    addEventListener('scroll', ask, { passive: true });
+    addEventListener('resize', ask);
+    show(0);
+    paint();
+  }
+
   // ---------------------------------------------------------------- the trailer's own player
   const film = $('[data-film]');
   if (film) {
@@ -403,5 +456,55 @@
       if (!e.isIntersecting && !video.paused && fsEl() !== film) pause();
     }, { threshold: .15 }).observe(film);
     draw();
+  }
+
+  // ---------------------------------------------------------------- make it your own: pick a theme, see the app change
+  const make = $('[data-make]');
+  if (make) {
+    const frame = $('.make-frame', make);
+    const shots = $$('.make-shot', make);
+    const packs = $$('.make-pack', make);
+    const crt = $('[data-crt]', make);
+    const last = {};
+    const pick = (id) => {
+      const shot = shots.find((s) => s.dataset.shot === id);
+      if (!shot) return;
+      const show = () => {
+        for (const s of shots) s.classList.toggle('is-on', s === shot);
+        frame.dataset.shotOn = id;
+      };
+      // A picture not yet loaded waits for its bytes, so the swap never flashes an empty frame.
+      if (shot.complete && shot.naturalWidth) show();
+      else { shot.loading = 'eager'; shot.addEventListener('load', show, { once: true }); }
+      for (const pack of packs) {
+        const mine = $$('[data-pick]', pack).some((b) => b.dataset.pick === id);
+        pack.classList.toggle('is-on', mine);
+        if (mine) last[pack.dataset.pack] = id;
+        for (const b of $$('[data-pick]', pack)) b.setAttribute('aria-pressed', String(mine && (b.classList.contains('make-pack-btn') || b.dataset.pick === id)));
+      }
+    };
+    make.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pick]');
+      if (b) {
+        const pack = b.closest('.make-pack');
+        pick(b.classList.contains('make-pack-btn') ? (last[pack.dataset.pack] || b.dataset.pick) : b.dataset.pick);
+        return;
+      }
+      if (e.target.closest('[data-crt]')) {
+        const on = crt.getAttribute('aria-checked') !== 'true';
+        crt.setAttribute('aria-checked', String(on));
+        frame.toggleAttribute('data-crt-on', on);
+      }
+    });
+    packs[0]?.classList.add('is-on');
+    // The other captures load once the section is near, so a first click swaps at once.
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        for (const s of shots) s.loading = 'eager';
+        io.disconnect();
+      }, { rootMargin: '600px 0px' });
+      io.observe(make);
+    }
   }
 })();
