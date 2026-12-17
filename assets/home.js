@@ -458,13 +458,4 @@
     draw();
   }
 
-  // ---------------------------------------------------------------- make it your own: drag across PolyKit's own theme and an addon's
-  const compare = $('[data-compare]');
-  if (compare) {
-    const range = $('.make-range', compare);
-    const set = () => compare.style.setProperty('--cut', `${range.value}%`);
-    range.addEventListener('input', set);
-    for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false], ['blur', false]]) range.addEventListener(ev, () => compare.classList.toggle('is-dragging', on));
-    set();
-  }
 })();
