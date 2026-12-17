@@ -226,6 +226,8 @@ function kipChassis(prefix, mood = 'playful') {
 const KIP_GUIDE = kipChassis('docs_guide_');
 if (KIP_GUIDE.includes('IMG/')) throw new Error('Kip art points at a picture');
 const HOME_KIP = kipChassis('home_kip_', 'happy');
+// Peeking out of the closed iris on the home page: wide eyes, as if just spotted
+const PEEK_KIP = kipChassis('peek_kip_', 'surprised');
 
 function kipScene(prefix, mood = 'happy', level = 4) {
   const raw = sandboxEnv.PolyKitKipScene.buildCompanionSceneSvg({ mood, vibe: 'study', lampOn: true, level, idPrefix: prefix, speakerOn: false });
@@ -814,6 +816,7 @@ async function addonCatalog() {
     .replaceAll('{{RELEASES}}', RELEASES_URL)
     .replaceAll('{{REPO}}', `https://github.com/${REPO}`)
     .replaceAll('{{KIP}}', HOME_KIP)
+    .replaceAll('{{KIP_PEEK}}', PEEK_KIP)
     .replace(/\{\{KIP_SCENE:([a-z_]+):([a-z]+):(\d)\}\}/g, (_, pre, mood, lv) => kipScene(pre, mood, Number(lv)))
     .replaceAll('{{RELEASE_LIST}}', releaseHtml)
     .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.addons.length)))

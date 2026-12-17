@@ -870,11 +870,36 @@ body { padding-top: var(--nav-h); }
   background:
     radial-gradient(60% 55% at 50% 38%, rgba(255, 180, 90, .28), transparent 70%),
     linear-gradient(165deg, #2C1D13 0%, #1B130D 60%, #130E0A 100%);
-  clip-path: circle(var(--r, 12%) at 50% 50%);
+  clip-path: circle(var(--r, 12%) at 50% var(--cy, 50%));
+}
+/* Kip peeks over the bottom of the closed iris: the same circle, so the rim hides the rest of him */
+.iris-peek {
+  position: absolute;
+  left: 50%; top: var(--cy, 50%);
+  width: calc(var(--shut, 200px) * 2);
+  height: calc(var(--shut, 200px) * 2);
+  border-radius: 50%;
+  overflow: hidden;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: var(--peek-fade, 1);
+}
+.iris-peek .pk-kip-art {
+  position: absolute;
+  left: 14%; bottom: 0;
+  width: 72%; height: auto;
+  transform: translateY(calc(112% - var(--peek, 0) * 98%)) rotate(calc(var(--peek, 0) * -5deg));
+}
+.iris-peek .crt-chassis-group { animation: iris-peek-bob 4.8s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+@keyframes iris-peek-bob {
+  0%, 52%, 100% { transform: translateY(0) rotate(0); }
+  60% { transform: translateY(9px) rotate(0); }
+  70% { transform: translateY(-3px) rotate(4deg); }
+  82% { transform: translateY(0) rotate(4deg); }
 }
 .iris-ring {
   position: absolute;
-  left: 50%; top: 50%;
+  left: 50%; top: var(--cy, 50%);
   width: calc(var(--rpx, 200px) * 2);
   height: calc(var(--rpx, 200px) * 2);
   border-radius: 50%;
@@ -915,20 +940,17 @@ body { padding-top: var(--nav-h); }
   text-transform: uppercase;
   opacity: calc(1 - var(--in, 0) * 3);
 }
-.iris-label { top: calc(50% + var(--rpx, 200px) + 22px); }
+.iris-label { top: calc(var(--cy, 50%) + var(--rpx, 200px) + 22px); width: 100%; text-align: center; }
 @media (max-width: 1023px) {
   .iris { height: auto; }
   .iris-sticky { position: relative; top: 0; height: auto; padding: 96px 0; }
-  .iris-disc { clip-path: none; }
-  .iris-ring, .iris-label { display: none; }
-  .iris-inner { opacity: 1; transform: none; }
   .iris-art, .iris-text { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .iris { height: auto; }
   .iris-sticky { position: relative; top: 0; height: auto; padding: 120px 0; }
   .iris-disc { clip-path: none; }
-  .iris-ring, .iris-label { display: none; }
+  .iris-ring, .iris-label, .iris-peek { display: none; }
   .iris-inner { opacity: 1; transform: none; }
 }
 
