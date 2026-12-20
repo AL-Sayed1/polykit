@@ -22,14 +22,27 @@
   // TODAY WIDGET: ANNOUNCEMENTS
   // =========================================================================
   function updateAnnouncementsWidget({ dashboard: d }) {
-    // Announcements
-    const anns = d?.recent_announcements || [];
-    $('dash-anns-list').innerHTML = anns.length
+    // Announcements (merged across coursework providers + legacy state)
+    const slots = pkRoot.PolyKitAddonSlots;
+    const legacy = d?.recent_announcements || [];
+    const seen = new Set(legacy.map((p) => String(p.id || p.subject)));
+    const extra = (slots?.courseworkData?.('announcements') || [])
+      .filter((a) => !seen.has(String(a.id || a.title)))
+      .map((a) => ({
+        ...a,
+        course_shortname: a.courseCode,
+        subject: a.title,
+        message: a.bodyText,
+        date_formatted: a.postedAt ? new Date(a.postedAt * 1000).toLocaleDateString() : '',
+      }));
+    const anns = [...legacy, ...extra];
+    const box = $('dash-anns-list');
+    box.innerHTML = anns.length
       ? anns
-          .slice(0, 4)
+          .slice(0, 5)
           .map(
             (p) => `
-          <div class="list-row" data-ext-url="${esc(p.url || '')}" style="flex-direction: column; align-items: stretch; gap: 3px;">
+          <div class="list-row" ${p.providerId ? `data-cw-provider="${esc(p.providerId)}" data-cw-id="${esc(p.id)}"` : `data-ext-url="${esc(p.url || '')}"`} style="flex-direction: column; align-items: stretch; gap: 3px;">
             <div style="display: flex; width: 100%; justify-content: space-between; font-size: 11px; color: var(--text-tertiary);">
               <span class="mono" style="color: ${courseColor(p.course_shortname)};">${esc(p.course_shortname)}</span>
               <span>${esc(safeText(p.date_formatted, ''))}</span>
@@ -41,11 +54,18 @@
           )
           .join('')
       : `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">No recent announcements.</div>`;
+    box.querySelectorAll('[data-cw-provider]').forEach((row) => {
+      row.addEventListener('click', () => {
+        slots?.courseworkOpenItem?.({ providerId: row.dataset.cwProvider, kind: 'announcements', id: row.dataset.cwId });
+      });
+    });
   }
 
   /** Header button inside the Announcements widget (removed again on unmount). */
   function mountAnnouncementsWidget(root, w) {
     $('btn-dash-open-anns').addEventListener('click', () => {
+      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      if (hub?.showTab) return hub.showTab('announcements');
       switchView('moodle');
       if (state.moodleAuth) switchMoodleTab('announcements');
     }, { signal: w.signal });

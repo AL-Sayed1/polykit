@@ -1121,6 +1121,10 @@ function appWindow(h, opts) {
         app.showcases.set(full, factory);
         return full;
       },
+      open(pageId, sectionId = null) {
+        if (!String(pageId || '').trim()) throw new AddonApiError('help.open needs a pageId');
+        app.lastHelpOpen = { pageId: String(pageId), sectionId: sectionId ? String(sectionId) : null };
+      },
     },
     updates: {
       status: async () => ({ status: 'idle', current: require('./catalog').API.polykit, latest: null }),

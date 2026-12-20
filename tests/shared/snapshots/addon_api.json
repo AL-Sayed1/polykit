@@ -607,6 +607,11 @@
       "stability": "stable",
       "since": "3.0.3"
     },
+    "api.help.open": {
+      "ts": "open(pageId: string, sectionId?: string | null): void;",
+      "stability": "stable",
+      "since": "4.0.0"
+    },
     "api.hub.addTab": {
       "ts": "addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;",
       "stability": "stable",

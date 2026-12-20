@@ -13,18 +13,87 @@
   // =========================================================================
   // TODAY WIDGET: CONNECT BANNERS
   // =========================================================================
-  // Visibility is driven by the auth UI refresh (features/dataLoaders.js), not by renderDashboard().
+  let dismissed = false;
+  try {
+    dismissed = pkRoot.sessionStorage?.getItem('pk_lms_onboard_dismissed') === '1';
+  } catch {}
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  function renderConnectBanners() {
+    const host = pkRoot.document?.getElementById('dash-connect-banners');
+    if (!host) return;
+    if (dismissed) {
+      host.innerHTML = '';
+      return;
+    }
+    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    const anyConnected = providers.some((p) => {
+      try { return Boolean(p.isConnected?.()); } catch { return false; }
+    });
+    if (anyConnected) {
+      host.innerHTML = '';
+      return;
+    }
+    if (!providers.length) {
+      host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Install an LMS addon">
+        <div class="pk-summary-row">
+          <div class="pk-summary-text">
+            <span class="pk-summary-main">Connect your LMS</span>
+            <span class="pk-summary-sub">Install an official LMS addon (such as Moodle or Canvas) to sync courses, deadlines, files, and quizzes.</span>
+          </div>
+          <div class="wrap-flex">
+            <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="lms">Browse LMS Addons</button>
+            <button type="button" class="btn btn-ghost btn-xs" data-dismiss-lms-onboard aria-label="Dismiss">&times;</button>
+          </div>
+        </div>
+      </div>`;
+    } else {
+      const btns = providers.map((p) => `<button type="button" class="btn btn-primary btn-sm" data-onboard-connect="${esc(p.key)}">Connect ${esc(p.label)}</button>`).join('');
+      host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Connect your LMS account">
+        <div class="pk-summary-row">
+          <div class="pk-summary-text">
+            <span class="pk-summary-main">Sign in to your LMS</span>
+            <span class="pk-summary-sub">Connect your installed LMS addon to sync courses, deadlines, offline files, and quizzes.</span>
+          </div>
+          <div class="wrap-flex">
+            ${btns}
+            <button type="button" class="btn btn-ghost btn-xs" data-dismiss-lms-onboard aria-label="Dismiss">&times;</button>
+          </div>
+        </div>
+      </div>`;
+      host.querySelectorAll('[data-onboard-connect]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = providers.find((x) => x.key === btn.dataset.onboardConnect);
+          p?.openConnect?.();
+        });
+      });
+    }
+    host.querySelector('[data-dismiss-lms-onboard]')?.addEventListener('click', () => {
+      dismissed = true;
+      try { pkRoot.sessionStorage?.setItem('pk_lms_onboard_dismissed', '1'); } catch {}
+      host.innerHTML = '';
+    });
+  }
+
   TODAY_WIDGETS.registerWidget({
     id: 'connect-banners',
     title: 'Connect Banners',
     order: 1,
     defaultSize: { w: 4, h: 1 },
     root: (doc) => doc.getElementById('dash-connect-banners'),
+    mount: () => {
+      renderConnectBanners();
+      pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+        if (what === 'accountProviders' || what === 'rollback') renderConnectBanners();
+      });
+    },
+    update: () => renderConnectBanners(),
   });
   TODAY_WIDGETS.mount('connect-banners');
 
 
   return {
+    renderConnectBanners,
   };
   });
   if (typeof module !== 'undefined' && module.exports) {

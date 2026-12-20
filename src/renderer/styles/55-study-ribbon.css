@@ -198,6 +198,44 @@ body.study-fullscreen .pk-ribbon {
     border-color: var(--border-hairline);
     background: var(--bg-hover);
   }
+  .pk-ribbon-surface-host {
+    display: contents;
+  }
+  .pk-ribbon-big {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 3px;
+    min-width: 58px;
+    max-width: 92px;
+    height: 56px;
+    margin: 0;
+    padding: 7px 6px 2px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+  }
+  .pk-ribbon-big:hover:not(:disabled) {
+    border-color: var(--border-hairline);
+    background: var(--bg-hover);
+  }
+  .pk-ribbon-big svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .pk-ribbon-big.is-primary {
+    color: var(--accent);
+  }
   .pk-big:disabled,
   .pk-tool:disabled {
     opacity: 0.45;

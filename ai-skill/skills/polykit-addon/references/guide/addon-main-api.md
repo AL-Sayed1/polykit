@@ -2,7 +2,7 @@
 
 # Main process API
 
-What an addon's main module gets in activate(api): actions for the window, settings and encrypted secrets, the Moodle client, the shared timetable, notifications, menus and Electron.
+What an addon's main module gets in activate(api): actions for the window, settings and encrypted secrets, remote file sources, header rules, alert sources, quiz importers, capabilities, the shared timetable, notifications, menus and Electron.
 
 <a id="module"></a>
 ## The module
@@ -37,9 +37,13 @@ exports.deactivate = async () => {};
 | `api.settings.get()` / `.set(obj)` | Plain JSON settings, saved in PolyKit's `config.json` under your id. `set` replaces them all. |
 | `api.secrets.get(key)` / `.set(key, value)` / `.clear()` | Small secrets such as passwords and tokens, encrypted with the system keychain when it is available. `set(key, '')` deletes one. **Clear All Credentials** removes them. |
 | `api.onSignOut(fn)` | Runs when the person chooses **Clear All Credentials**, after your secrets are gone. Clear the rest of a sign-in there: a user name in your settings, a cookie session, data cached from that account. |
-| `api.moodle` | PolyKit's own Moodle client, with the user's token and cache, plus `call`, `upload`, `download` and `provide`. See guide/addon-moodle-data.md. |
+| `api.fileSources.register(def)` / `.list()` | Registers a remote file source powering Offline Vault, Download Manager and linked note materials. See guide/addon-moodle-data.md. |
+| `api.net.addHeaderRule({ urls, setHeaders })` | Injects request headers (such as `Referer`) for matching URLs. |
+| `api.notifier.addSource({ id, check })` | Registers scheduled deadline/event notification checks. |
+| `api.study.addImportSource(def)` / `.registerQuestionParser(format, qtype, fn)` | Registers an assessment importer and LMS-specific question parsers for Study Hub. |
+| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Publishes or reads inter-addon capabilities (for example `lms.moodle`). |
+| `api.log.redact(secret)` | Scrubs a token or password from PolyKit logs. |
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | PolyKit's update checker. `status()` returns `{ status, current, latest, installable, mode }` (`status` is `idle`, `checking`, `up-to-date`, `available`, `downloading`, `ready` or `error`), `check()` looks for a new version now, and `onStatus(fn)` calls `fn` with each change while your addon is on. Read-only: an addon cannot install an update or change where PolyKit looks for one. |
-| `api.completeMoodleLogin({ baseUrl, token, userInfo? })` | Saves a Moodle sign-in your own login method made. See guide/addon-login.md. |
 | `api.sharedData.read()` | A copy of the shared data snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`. |
 | `api.sharedData.update(section, data)` | Saves `schedule` or a `<your-id>:<name>` section (for example `'myuni:attendance'`). Passing `null` clears it. Returns `false` when `schedule` belongs to another addon. |
 | `api.sharedData.clear(section)` | Removes your `<your-id>:<name>` section (or `'schedule'` only when your addon owns it; a timetable the user typed comes back). |
@@ -124,16 +128,8 @@ const ok = api.sharedData.update('schedule', {
 > **Tip:** The window keeps its own copy for drawing. After saving, call `api.schedule.set(data)` in your app scripts, or run a sync, so Today updates at once.
 
 <a id="moodle"></a>
-## Using Moodle
+## Connecting an LMS or external service
 
-`api.moodle` is the same client PolyKit uses, so your calls share its sign-in, cache and polite request queue. When the user is not signed in, its calls throw an error with a readable `message`.
+Core PolyKit 4.0+ does not bundle `api.moodle`. Connect any LMS (Moodle, Canvas, Blackboard, or a campus portal) directly from your main module using Node/HTTP, keep tokens in `api.secrets`, call `api.log.redact(token)`, and plug into PolyKit through `api.fileSources.register`, `api.notifier.addSource`, `api.study.addImportSource`, `api.study.registerQuestionParser` and `api.capabilities.provide`. See guide/addon-moodle-data.md.
 
-`main.js`:
-
-```js
-const info = await api.moodle.getSiteInfo();      // { fullname, username, userid, … }
-const courses = await api.moodle.getCourses();
-const raw = await api.moodle.call('core_webservice_get_site_info', {}); // any web service function
-```
-
-> **Note:** Only call web service functions that read, unless the user pressed a button that clearly asks for the change. See the rules in guide/addon-mcp.md.
+> **Note:** Only call LMS endpoints that change data when the user pressed a button that clearly asks for it. See the rules in guide/addon-mcp.md.

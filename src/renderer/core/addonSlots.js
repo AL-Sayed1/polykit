@@ -328,12 +328,20 @@
   }
 
   function addSpotlightScope(def) {
-    if (spotlightScopes.some((s) => s.key === def.key || s.id === def.id)) {
-      throw new Error(`Spotlight already has a scope called "${def.id}"`);
+    if (spotlightScopes.some((s) => s.key === def.key)) {
+      throw new Error(`Spotlight already has a scope called "${def.key}"`);
     }
     spotlightScopes.push(def);
     changed('spotlightScopes');
     return def;
+  }
+
+  function courseworkOpenItem(item) {
+    if (!item?.providerId) return false;
+    const provider = courseworkProviders.get(String(item.providerId));
+    if (typeof provider?.openItem !== 'function') return false;
+    provider.openItem(item);
+    return true;
   }
 
   function addCourseProvider(addonId, fn) {
@@ -451,6 +459,7 @@
     addCourseworkProvider,
     courseworkProviders: () => [...courseworkProviders.values()],
     courseworkData,
+    courseworkOpenItem,
     addAccountProvider,
     accountProviders: () => accountProviders.slice(),
     addSpotlightScope,

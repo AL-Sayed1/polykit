@@ -822,6 +822,10 @@ const APP = [
   M('api.help.registerShowcase', 'registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;', 'Registers an animated Help showcase demo for [\'showcase\', id] blocks. Returns its full id "<addon id>:<name>".', {
     throws: 'help.registerShowcase needs a factory function',
   }),
+  M('api.help.open', 'open(pageId: string, sectionId?: string | null): void;', 'Opens the in-app Help view directly to a documentation page (and optional section).', {
+    since: '4.0.0',
+    throws: 'help.open needs a pageId',
+  }),
   M('api.updates.status', 'status(): Promise<UpdateStatus | null>;', "PolyKit's update checker state."),
   M('api.updates.check', 'check(): Promise<UpdateStatus | null>;', 'Looks for a new PolyKit version now.'),
   M('api.updates.onStatus', 'onStatus(fn: (status: UpdateStatus) => void): () => void;', 'Calls fn on every update state change. Returns an unsubscribe function.'),

@@ -552,9 +552,14 @@ class OfflineVault {
     courseShortname = '',
     { forceRefresh = false, downloadManager = null, politeDelayMs = 450, courseFullname = '' } = {}
   ) {
-    const cid = Number(courseId);
-    const cidStr = String(cid);
-    const sections = await moodleClient.getCourseContents(cid, Boolean(forceRefresh));
+    const cidStr = String(courseId ?? '').trim();
+    const cid = /^\d+$/.test(cidStr) ? Number(cidStr) : cidStr;
+    const sections = typeof moodleClient.listCourseFiles === 'function'
+      ? await moodleClient.listCourseFiles(cid, Boolean(forceRefresh))
+      : await moodleClient.getCourseContents(cid, Boolean(forceRefresh));
+    const normUrl = typeof moodleClient.normalizeUrl === 'function'
+      ? (u) => moodleClient.normalizeUrl(u)
+      : normalizeFileUrl;
     const candidates = [];
     const seenUrls = new Set();
 
@@ -562,7 +567,7 @@ class OfflineVault {
       for (const mod of sec.modules || []) {
         for (const f of mod.files || []) {
           if (!f.fileurl || f.type === 'url') continue;
-          const canon = normalizeFileUrl(f.fileurl);
+          const canon = normUrl(f.fileurl);
           if (canon && seenUrls.has(canon)) continue;
           if (Number(f.filesize || 0) > MAX_VAULT_DOWNLOAD_BYTES) continue;
           if (canon) seenUrls.add(canon);
@@ -831,6 +836,11 @@ class OfflineVault {
     const results = [];
 
     for (const entry of entries) {
+      const entryId = String(entry.courseId ?? '');
+      // Skip courses explicitly namespaced to a different provider when syncing one provider.
+      if (moodleClient?.id && entryId.includes(':') && !entryId.startsWith(`${moodleClient.id}:`)) {
+        continue;
+      }
       const lastSyncMs = entry.syncedAt ? Date.parse(entry.syncedAt) : 0;
       if (minIntervalMs > 0 && Number.isFinite(lastSyncMs) && nowMs - lastSyncMs < minIntervalMs) {
         continue;

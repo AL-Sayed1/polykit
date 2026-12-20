@@ -1531,6 +1531,12 @@ interface AppApi {
      * Throws: help.registerShowcase needs a factory function
      */
     registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;
+    /**
+     * Opens the in-app Help view directly to a documentation page (and optional section).
+     * Since PolyKit 4.0.0.
+     * Throws: help.open needs a pageId
+     */
+    open(pageId: string, sectionId?: string | null): void;
   };
   readonly updates: {
     /**

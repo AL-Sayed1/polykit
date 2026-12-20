@@ -6,12 +6,18 @@
 
   function render(w) {
     const { state, esc } = w;
-    const courses = (state.allCourses?.length ? state.allCourses : state.courses || [])
-      .filter((c) => c.isfavourite || state.favouriteCourseIds.has(Number(c.id)));
+    const providerCourses = (root.PolyKitAddonSlots?.courseworkData?.('courses') || [])
+      .filter((c) => c.starred)
+      .map((c) => ({ ...c, shortname: c.code || c.title, fullname: c.title }));
+    const courses = [
+      ...(state.allCourses?.length ? state.allCourses : state.courses || [])
+        .filter((c) => c.isfavourite || state.favouriteCourseIds.has(Number(c.id))),
+      ...providerCourses,
+    ];
     const assigns = (state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [])
       .filter((a) => state.pinnedIds.includes(Number(a.id)));
     const courseRows = courses.slice(0, 12).map((c) =>
-      `<button type="button" class="pk-row" data-starred-course="${Number(c.id)}"><span class="pk-row-main">★ ${esc(c.shortname)}</span><span class="pk-row-sub">${esc(c.fullname || '')}</span></button>`);
+      `<button type="button" class="pk-row" ${c.providerId ? `data-cw-provider="${esc(c.providerId)}" data-cw-kind="courses" data-cw-id="${esc(c.id)}"` : `data-starred-course="${Number(c.id)}"`}><span class="pk-row-main">★ ${esc(c.shortname)}</span><span class="pk-row-sub">${esc(c.fullname || '')}</span></button>`);
     const assignRows = assigns.slice(0, 12).map((a) =>
       `<button type="button" class="pk-row" data-starred-assign="${Number(a.id)}"><span class="pk-row-main">📌 ${esc(a.name)}</span><span class="pk-row-sub">${esc(a.course_shortname || '')}${a.duedate ? ` · due ${esc(new Date(a.duedate * 1000).toLocaleDateString())}` : ''}</span></button>`);
     const body = w.root.querySelector('.pk-list');
@@ -37,6 +43,11 @@
     },
     mount(el, w) {
       el.addEventListener('click', async (e) => {
+        const cw = e.target.closest('[data-cw-provider]');
+        if (cw) {
+          root.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId: cw.dataset.cwProvider, kind: cw.dataset.cwKind, id: cw.dataset.cwId });
+          return;
+        }
         const hub = root.PolyKitAddonSlots?.getCapability?.('coursework-hub');
         const course = e.target.closest('[data-starred-course]');
         if (course) {

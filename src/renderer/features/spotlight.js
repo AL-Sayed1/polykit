@@ -599,6 +599,15 @@
               out.push({ shortname: code, fullname: String(d.title || code).trim() });
             }
           }
+          for (const c of pkRoot.PolyKitAddonSlots?.spotlightCourses?.() || []) {
+            if (!c) continue;
+            const code = String(c.code || c.shortname || '').trim().toUpperCase();
+            const title = String(c.title || c.fullname || code).trim();
+            if (code && !seenCodes.has(code)) {
+              seenCodes.add(code);
+              out.push({ shortname: code, fullname: title });
+            }
+          }
           return out;
         };
 
@@ -897,6 +906,27 @@
         if (Array.isArray(extra)) items.push(...extra.filter((it) => it && typeof it.action === 'function'));
       } catch {
         /* a broken provider must not break Spotlight */
+      }
+    }
+    // Named scope providers registered via api.spotlight.addScope (coexists across multiple LMS addons).
+    const addonScopes = pkRoot.PolyKitAddonSlots?.spotlightScopes?.() || [];
+    const scopeQuery = terms.join(' ');
+    for (const s of addonScopes) {
+      const matched = scope
+        ? s.id === scope || (Array.isArray(s.aliases) && s.aliases.includes(scope))
+        : Boolean(scopeQuery);
+      if (!matched) continue;
+      try {
+        const found = s.search(scopeQuery || courseFilter, { scope, courseFilter, statusFilter });
+        if (Array.isArray(found)) {
+          for (const row of found) {
+            if (row && typeof row.action === 'function') {
+              items.push({ ...row, searchText: String(row.searchText || `${row.label || ''} ${row.sub || ''}`).toLowerCase() });
+            }
+          }
+        }
+      } catch {
+        /* a broken addon scope must not break Spotlight */
       }
     }
 

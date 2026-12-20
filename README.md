@@ -49,13 +49,13 @@ Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/relea
 3. Go to **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway**.
 4. Confirm with your password or Touch ID, then click **Open Anyway** again. You only do this once.
 
-When PolyKit opens, look around right away — notes, decks and tasks work offline. Install an LMS addon (such as Moodle) in Settings → Addons to connect your courses.
+When PolyKit opens, look around right away — notes, decks and tasks work offline. With no LMS addon installed, a gentle prompt on **Today** and in **Settings → Accounts** opens the official addon marketplace pre-filtered to **LMS**, where you can install **Moodle** or **Canvas LMS**.
 
 ## ✨ Highlights
 
 See every release note in [**What's new**](https://al-sayed1.github.io/polykit/whats-new.html) or on [**GitHub Releases**](https://github.com/AL-Sayed1/polykit/releases).
 
-- 🌍 **LMS-agnostic via addons.** Connect Moodle and other LMS platforms through official addons.
+- 🌍 **LMS-agnostic via addons.** Connect **Moodle** or **Canvas LMS** (and other LMS platforms) through official addons filtered under **LMS** in the marketplace.
 - 🗓️ **Your own class timetable:** set it up once in **Settings**, and it shows on Today, the calendar and Kip.
 - 🧩 **Addons:** install a single `.pkaddon` file in **Settings → Addons** and restart to add campus features, new pages, sign-in methods and AI tools.
 - 📖 **A developer guide** for building addons, at the end of **Help**.
@@ -125,8 +125,10 @@ Bring in quizzes via LMS addons, sit a timed **Exam Mode** with flags and attemp
 
 PolyKit stays small and LMS-agnostic. Addons bring your LMS (such as Moodle or Canvas) and campus needs: a timetable synced from your student portal, attendance and grades, single sign-on, new pages, Today widgets, Spotlight results, links and AI tools.
 
-1. Open **Settings → Addons** and choose a `.pkaddon` file.
+1. Open **Settings → Addons → Browse Addons…** (or press **Browse LMS Addons** from the onboarding banner on Today to jump straight to the **LMS** filter) — or pick a `.pkaddon` file directly.
 2. Restart PolyKit to install it. Removing an addon works the same way.
+
+For **Canvas LMS**, generate an access token in Canvas under **Account → Settings → Approved Integrations → + New Access Token** and paste it into the Canvas sign-in screen (which includes a **How to get a token** button opening an illustrated step-by-step guide inside Help).
 
 Install addons only from people you trust: an addon runs with the same access as PolyKit. Start PolyKit with `POLYKIT_ADDONS=off` to skip every addon once.
 

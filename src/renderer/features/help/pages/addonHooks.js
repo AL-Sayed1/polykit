@@ -78,14 +78,14 @@
                   "Names are `<addon id>:<name>`; declared in `addon.json` `questionTypes`"
                 ],
                 [
-                  "Moodle Hub tabs, Calendar layers, Task buttons, Today cards",
+                  "Coursework Hub tabs, Calendar layers, Task buttons, Study surfaces, Today cards",
                   "See [[addon-places]]",
                   "Their own ids, the same order and hiding rules"
                 ],
                 [
-                  "How Moodle data is fetched",
+                  "LMS data, remote files, coursework providers and alerts",
                   "See [[addon-moodle-data]]",
-                  "One addon per kind of data"
+                  "Generic hooks for any LMS addon"
                 ]
               ]
             ]
@@ -112,7 +112,7 @@
                 ],
                 [
                   "Two addons want the same thing",
-                  "The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, ways of fetching Moodle data and question parsers."
+                  "The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, capabilities, file sources and question parsers."
                 ],
                 [
                   "The class timetable",
@@ -234,7 +234,7 @@
             ],
             [
               "p",
-              "Page and section ids must be new, so start them with your addon id. Show me ids are always `<addon id>:<name>`. Your pages are searchable and your shortcuts appear on the Keyboard shortcuts page by themselves."
+              "Page and section ids must be new, so start them with your addon id. Show me ids are always `<addon id>:<name>`. Open any page (such as a setup or token guide) from your own UI with `api.help.open(pageId, sectionId?)`. Your pages are searchable and your shortcuts appear on the Keyboard shortcuts page by themselves."
             ]
           ]
         },
@@ -266,16 +266,16 @@
             ],
             [
               "p",
-              "A card may carry `weight`, its marks in Exam Mode (1 unless set). PolyKit scores the exam by marks and fills it in from Moodle quizzes, so a type and its parser need to do nothing."
+              "A card may carry `weight`, its marks in Exam Mode (1 unless set). PolyKit scores the exam by marks and keeps any weight an LMS importer supplies, so a type and its parser need to do nothing."
             ],
             [
               "p",
-              "To bring your type in from Moodle quizzes, add a parser in your main module. It runs before PolyKit's own handling of that Moodle type, and returning `null` hands the question back to PolyKit."
+              "To bring your type in from LMS quizzes or question banks, register a parser in your main module for the source format and question type name. Returning `null` hands the question back to the importer."
             ],
             [
               "code",
               "main.js",
-              "api.study.registerMoodleParser('pmatchjme', (ctx) => ({\n  type: api.study.typeId('map-pin'),\n  prompt: ctx.basePrompt,\n  answerText: ctx.rightAnswerRaw || '',\n  data: { place: ctx.rightAnswerRaw || '' },\n}));"
+              "api.study.registerQuestionParser('moodle', 'pmatchjme', (ctx) => ({\n  type: api.study.typeId('map-pin'),\n  prompt: ctx.basePrompt,\n  answerText: ctx.rightAnswerRaw || '',\n  data: { place: ctx.rightAnswerRaw || '' },\n}));"
             ]
           ]
         }
@@ -285,10 +285,10 @@
       "id": "addon-places",
       "group": "developers",
       "after": "addon-fit",
-      "title": "Moodle Hub, Calendar, Tasks and Today",
+      "title": "Hub, Calendar, Tasks, Study and Today",
       "kicker": "Developer guide",
       "icon": "grid",
-      "summary": "Add a tab to Moodle Hub, a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, your own kind of alert, a stage over the whole window, something to do in a Pomodoro break, or rewards and XP for Kip. Each one follows the order, hiding and layout rules of the built-in ones.",
+      "summary": "Add a tab to the active Coursework Hub, inject action buttons into Study Hub surfaces, add a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, your own kind of alert, a stage over the whole window, something to do in a Pomodoro break, or rewards and XP for Kip.",
       "keywords": [
         "moodle hub",
         "tab",
@@ -320,20 +320,25 @@
       "sections": [
         {
           "id": "moodle-tabs",
-          "title": "Moodle Hub tabs",
+          "title": "Coursework Hub tabs & host surfaces",
           "blocks": [
             [
               "p",
-              "A tab sits next to Courses, Assignments and the others. It shows while the person is signed in to Moodle, takes the next Alt+number, and Spotlight finds it as \"Moodle\" and its label."
+              "In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability (such as the official Moodle addon). Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:"
             ],
             [
               "code",
               "app.js",
-              "const panel = api.moodleHub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any built-in tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.moodleHub.show('files');  // opens Moodle Hub on your tab"
+              "const panel = api.hub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any hub tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.hub.show('files');  // opens the active Coursework Hub on your tab"
             ],
             [
               "p",
-              "Built-in tabs are `courses`, `assignments`, `quizzes`, `grades`, `announcements` and `inbox`. Your tab's id becomes `<addon id>-<id>`, so it never clashes."
+              "To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:"
+            ],
+            [
+              "code",
+              "app.js",
+              "api.surfaces.addAction({\n  surface: 'study.sidebar.create',\n  id: 'pull-quiz',\n  label: 'Pull Quiz',\n  tone: 'primary',\n  run: () => openQuizImporter(),\n});\napi.surfaces.list(); // lists every available host surface"
             ]
           ]
         },
@@ -505,21 +510,24 @@
       "id": "addon-moodle-data",
       "group": "developers",
       "after": "addon-places",
-      "title": "Moodle data",
+      "title": "LMS & coursework data",
       "kicker": "Developer guide",
       "icon": "bridge",
-      "summary": "Use the person's Moodle sign-in from your addon, call any web service function, upload and download files, or change how PolyKit gets a kind of data, for example from an older portal. Includes a Private files tab for Moodle Hub.",
+      "summary": "PolyKit 4.0+ is LMS-agnostic. Connect Moodle, Canvas or any campus platform using generic extension hooks: coursework providers, remote file sources, header rules, alert sources, quiz importers, accounts, Spotlight scopes and capabilities.",
       "keywords": [
+        "lms",
         "moodle",
-        "web service",
-        "token",
-        "upload",
-        "download",
-        "private files",
-        "data provider",
-        "portal",
-        "older moodle",
-        "core_files_get_files"
+        "canvas",
+        "coursework",
+        "fileSources",
+        "remote files",
+        "offline vault",
+        "accounts",
+        "import source",
+        "notifier",
+        "header rule",
+        "capabilities",
+        "spotlight scope"
       ],
       "related": [
         "addon-main-api",
@@ -530,11 +538,11 @@
       "sections": [
         {
           "id": "connection",
-          "title": "The Moodle connection",
+          "title": "Main-process LMS hooks",
           "blocks": [
             [
               "p",
-              "In your main module, `api.moodle` is PolyKit's own Moodle client for the signed-in person. Your calls share its sign-in, cache and request pace."
+              "Core PolyKit 4.0+ does not bundle an LMS client or `api.moodle` — Moodle ships as the official **polykit-moodle-addon**. Build any LMS integration using these general-purpose main-process hooks:"
             ],
             [
               "table",
@@ -544,97 +552,94 @@
               ],
               [
                 [
-                  "`api.moodle.siteUrl()`",
-                  "The Moodle address the person signed in to."
+                  "`api.fileSources.register(def)` / `.list()`",
+                  "Registers a remote file source (`buildDownloadRequest`, optional `listCourses`, `listCourseFiles`, `fetchDataUrl`, `matchesUrl`, `normalizeUrl`, `allowedOrigin`) powering Offline Vault, Download Manager and linked note materials."
                 ],
                 [
-                  "`api.moodle.signedIn()`",
-                  "`true` while there is a sign-in."
+                  "`api.net.addHeaderRule({ urls, setHeaders })`",
+                  "Adds request headers (such as `Referer`) for matching URL patterns."
                 ],
                 [
-                  "`await api.moodle.userId()`",
-                  "The person's Moodle user id."
+                  "`api.notifier.addSource({ id, check })`",
+                  "Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier."
                 ],
                 [
-                  "`await api.moodle.call(fn, params)`",
-                  "Any web service function the site allows, such as `core_files_get_files`."
+                  "`api.study.addImportSource(def)`",
+                  "Registers a quiz/assessment importer (`id`, `importSelection`, optional `listCourses`, `listAssessments`)."
                 ],
                 [
-                  "`await api.moodle.upload(path, { itemid })`",
-                  "Uploads a file to a draft area. The answer includes the draft `itemid`."
+                  "`api.study.registerQuestionParser(format, qtype, fn)`",
+                  "Parses an LMS-specific question type into a Study Hub card."
                 ],
                 [
-                  "`await api.moodle.download(url, dest, opts)`",
-                  "Downloads a Moodle file through PolyKit's download queue. `opts.onProgress(received, total)` reports progress."
+                  "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list()`",
+                  "Shares an implementation with other addons (for example `lms.moodle`)."
                 ],
                 [
-                  "`api.moodle.fileUrl(url)`",
-                  "A link to a Moodle file that works for this sign-in."
-                ],
-                [
-                  "`api.moodle.getCourses()`, `getSiteInfo()` and the rest",
-                  "PolyKit's own client methods."
+                  "`api.log.redact(secret)`",
+                  "Scrubs a token or password from PolyKit logs."
                 ]
               ]
             ],
             [
               "note",
-              "Only call functions that change something in Moodle (upload, send, submit) when the person pressed a button that clearly asks for it."
+              "Keep tokens and passwords in `api.secrets`, call `api.log.redact(token)`, and only send writes back to an LMS when the person pressed a button that clearly asks for it."
             ]
           ]
         },
         {
           "id": "providers",
-          "title": "Changing how data is fetched",
+          "title": "App-side LMS hooks",
           "blocks": [
             [
               "p",
-              "`api.moodle.provide(name, handler)` takes over one kind of data. Every part of PolyKit that reads it, from Today to the Study Hub, then gets your version. Call `next` to fall back to PolyKit's own way."
+              "In your app script, register the UI and data surfaces that connect your LMS to Today, Calendar, Settings, Spotlight, Study Hub and campus addons:"
             ],
             [
-              "code",
-              "main.js",
-              "// One web service function: handler(params, next)\napi.moodle.provide('core_calendar_get_action_events_by_timesort', async (params, next) => {\n  if (!(await isOldPortal())) return next(params);\n  return fetchEventsFromOldPortal(params);\n});\n\n// One client method: handler(next, ...args)\napi.moodle.provide('getCourses', async (next) => {\n  const courses = await next();\n  return courses.filter((c) => !c.hidden);\n});"
-            ],
-            [
-              "p",
-              "Only one addon can provide each name. If another addon already has it, `provide` returns `null` and a note appears under your addon in Settings → **Addons**. Otherwise it returns a function that gives the data back to PolyKit. `api.moodle.providers()` lists what every addon provides."
-            ],
-            [
-              "warn",
-              "PolyKit's AI tools (MCP) run in their own process with their own Moodle client, so providers do not change what they read. Add your own AI tools for that data, see [[addon-mcp]]."
-            ]
-          ]
-        },
-        {
-          "id": "private-files",
-          "title": "Example: Private files in Moodle Hub",
-          "blocks": [
-            [
-              "p",
-              "Moodle gives every student a small personal file area. This addon shows it as a **Private files** tab in Moodle Hub, with upload and download. The main module talks to Moodle:"
-            ],
-            [
-              "code",
-              "main.js",
-              "const path = require('path');\n\nexports.activate = (api) => {\n  const area = async () => ({ contextid: -1, contextlevel: 'user', instanceid: await api.moodle.userId(),\n    component: 'user', filearea: 'private', itemid: 0, filepath: '/', filename: '' });\n\n  api.ipc.handle('private-files:list', async () => {\n    const res = await api.moodle.call('core_files_get_files', await area());\n    const files = (res.files || []).filter((f) => !f.isdir).map((f) => ({ name: f.filename, size: f.filesize, url: f.url }));\n    return { success: true, files };\n  });\n\n  api.ipc.handle('private-files:upload', async () => {\n    const { dialog } = api.electron;\n    const pick = await dialog.showOpenDialog({ properties: ['openFile'] });\n    if (pick.canceled || !pick.filePaths[0]) return { success: false };\n    const draft = await api.moodle.upload(pick.filePaths[0]); // { itemid, filename, ... }\n    await api.moodle.call('core_user_add_user_private_files', { draftid: draft.itemid });\n    return { success: true };\n  });\n\n  api.ipc.handle('private-files:download', async (file) => {\n    const { dialog, app } = api.electron;\n    const save = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('downloads'), path.basename(file.name)) });\n    if (save.canceled || !save.filePath) return { success: false };\n    await api.moodle.download(file.url, save.filePath); // the file's own url, as Moodle lists it\n    return { success: true };\n  });\n};"
-            ],
-            [
-              "p",
-              "The app script adds the tab and draws the list:"
+              "table",
+              [
+                "Member",
+                "What it does"
+              ],
+              [
+                [
+                  "`api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()`",
+                  "Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit."
+                ],
+                [
+                  "`api.accounts.register(def)` / `.list()`",
+                  "Adds an account card under Settings → **Accounts** with connect and sign-out actions."
+                ],
+                [
+                  "`api.hub.addTab(def)` / `.show(tab)`",
+                  "Adds a tab to whichever addon provides the `coursework-hub` capability."
+                ],
+                [
+                  "`api.surfaces.addAction(def)` / `.list()`",
+                  "Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`)."
+                ],
+                [
+                  "`api.study.addImportSource(def)`",
+                  "Adds an import option inside Study Hub."
+                ],
+                [
+                  "`api.spotlight.addScope(def)` / `.addCourseProvider(fn)`",
+                  "Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results."
+                ],
+                [
+                  "`api.capabilities.provide(name, impl)` / `.get(name)`",
+                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`."
+                ],
+                [
+                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)`",
+                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers."
+                ]
+              ]
             ],
             [
               "code",
               "app.js",
-              "PolyKitAddons.register('private-files', (api) => {\n  const panel = api.moodleHub.addTab({\n    id: 'files',\n    label: 'Private files',\n    html: `<div class=\"card\">\n      <div class=\"section-heading\"><span>Private files</span>\n        <button class=\"btn btn-sm\" data-upload>Upload</button></div>\n      <div data-list></div></div>`,\n    onShow: () => draw(),\n  });\n  const list = panel.querySelector('[data-list]');\n\n  async function draw() {\n    list.textContent = 'Loading…';\n    const res = await api.invoke('private-files:list');\n    if (!res.success) { list.textContent = res.message || 'Could not load your files.'; return; }\n    list.textContent = res.files.length ? '' : 'No files yet.';\n    for (const f of res.files) {\n      const row = document.createElement('div');\n      row.className = 'row-flex';\n      row.textContent = `${f.name} (${Math.ceil(f.size / 1024)} KB) `;\n      const get = document.createElement('button');\n      get.className = 'btn btn-ghost btn-xs';\n      get.textContent = 'Download';\n      get.onclick = async () => (await api.invoke('private-files:download', f)).success && api.toast('Downloaded');\n      row.append(get);\n      list.append(row);\n    }\n  }\n\n  panel.querySelector('[data-upload]').onclick = async () => {\n    if ((await api.invoke('private-files:upload')).success) { api.toast('Uploaded'); draw(); }\n  };\n});"
-            ],
-            [
-              "p",
-              "Use `textContent` for anything that comes from Moodle, as above, so a file name can never add markup to the page."
-            ],
-            [
-              "note",
-              "`core_user_add_user_private_files` has to be allowed on the site's mobile web service. Some sites switch it off; then the upload stops with Moodle's own message."
+              "api.coursework.registerProvider({\n  id: 'my-lms',\n  label: 'My LMS',\n  capabilities: ['courses', 'assignments', 'quizzes', 'grades'],\n  getData: (kind) => cache[kind] || [],\n  openItem: () => api.views.show('my-lms'),\n});\n\napi.accounts.register({\n  id: 'my-lms',\n  label: 'My LMS',\n  isConnected: () => Boolean(auth.authenticated),\n  openConnect: () => openConnectSheet(),\n  signOut: () => api.invoke('logout'),\n});"
             ]
           ]
         }

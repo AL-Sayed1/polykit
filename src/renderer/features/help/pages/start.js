@@ -52,17 +52,17 @@
       kicker: 'Addons and your timetable',
       guide: 'Add your timetable first; install an LMS addon to sync courses.',
       icon: 'key',
-      summary: 'Add your weekly class timetable and optionally install an LMS addon (such as Moodle) for courses and deadlines. Your sign-ins stay on your computer.',
+      summary: 'Add your weekly class timetable and optionally install an LMS addon (such as Moodle or Canvas) for courses and deadlines. Your sign-ins stay on your computer.',
       open: { view: 'settings', label: 'Open Settings' },
-      keywords: ['login', 'sign in', 'moodle', 'url', 'site', 'address', 'token', 'accounts', 'connect', 'username', 'password', 'sign out', 'timetable', 'schedule', 'classes', 'weekend'],
+      keywords: ['login', 'sign in', 'moodle', 'canvas', 'lms', 'marketplace', 'url', 'site', 'address', 'token', 'accounts', 'connect', 'username', 'password', 'sign out', 'timetable', 'schedule', 'classes', 'weekend'],
       sections: [
         {
           id: 'what',
           title: 'What you can connect',
           blocks: [
-            ['p', 'PolyKit is LMS-agnostic. Add your timetable right away, and install an LMS addon (like Moodle) from Settings → **Addons** whenever you want courses, deadlines, and files synced.'],
+            ['p', 'PolyKit is LMS-agnostic. Add your timetable right away, and install an LMS addon (like **Moodle** or **Canvas LMS**) from the official addon marketplace whenever you want courses, deadlines, and files synced. When no LMS addon is installed or connected, Today shows a one-click prompt that opens the marketplace pre-filtered to **LMS**.'],
             ['cards', [
-              ['book', 'LMS Addons', 'Install an addon for your LMS (such as Moodle) to bring courses, files, assignments, quizzes, and grades into PolyKit.'],
+              ['book', 'LMS Addons', 'Install an addon for your LMS (such as Moodle or Canvas) to bring courses, files, assignments, quizzes, and grades into PolyKit.'],
               ['calendar', 'Class Timetable', 'The classes you take each week, with times and rooms. You type it in once in Settings, or an addon for your campus fills it in for you.'],
               ['puzzle', 'Campus Addons', 'Extra features for your campus, such as a portal sign-in, more pages or Today cards. See [[addons|Addons]].'],
             ]],
@@ -74,9 +74,10 @@
           title: 'Connect an LMS addon',
           blocks: [
             ['steps', [
-              'Open Settings with {key:Mod+,} → **Addons** and install your LMS addon (for example, the official Moodle addon).',
-              'Open **Accounts** in Settings, or click the connection chip at the bottom of the sidebar.',
-              'Enter your LMS site address and sign in with your username/password or a security token.',
+              'When no LMS addon is installed, press {ui:Browse LMS Addons} on the Today onboarding banner (or in Settings → **Accounts**) to open the official marketplace pre-filtered to **LMS**.',
+              'Install your LMS addon (for example, **Moodle** or **Canvas LMS**) and restart PolyKit.',
+              'Open Settings → **Accounts**, or click the connection chip at the bottom of the sidebar.',
+              'For **Moodle**, enter your site address and sign in with your username/password or security token. For **Canvas**, enter your Canvas URL and paste an access token generated under **Account → Settings → Approved Integrations → + New Access Token** (the Canvas addon also includes an illustrated step-by-step token guide inside Help).',
             ]],
             ['note', 'PolyKit core ships with zero built-in LMS credentials. Some universities sign in through SSO — a campus addon can register its own sign-in method with the LMS addon.'],
             ['facts', [

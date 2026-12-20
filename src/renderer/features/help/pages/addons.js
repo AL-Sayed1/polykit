@@ -51,7 +51,7 @@
           "blocks": [
             [
               "p",
-              "PolyKit works with any Moodle site on its own. An addon brings what is special about one campus or one need, and fits it into the app as if it was always there."
+              "PolyKit is an LMS-agnostic workspace out of the box. Install an LMS addon (such as the official Moodle addon) or a campus addon to connect courses, assignments, grades and quizzes."
             ],
             [
               "cards",
@@ -391,12 +391,12 @@
                 "[[addon-manifest]]: every field of `addon.json`, the file format and its limits.",
                 "[[addon-main-api]]: what your main module can do, from secrets to the timetable.",
                 "[[addon-app-api]]: pages, Today cards, settings, Spotlight, sync and branding.",
-                "[[addon-login]]: add your own way to sign in to Moodle, such as single sign-on.",
+                "[[addon-login]]: add a custom sign-in method (such as single sign-on) through an LMS addon's login capability.",
                 "[[addon-mcp]]: AI tools, data shapes, and the safety rules every addon should follow.",
             "[[addon-content]]: read and change notes, decks, cards and tasks, follow changes, and check what is saved.",
             "[[addon-fit]]: shortcuts, settings, themes, help pages and question types that feel built in.",
-            "[[addon-places]]: Moodle Hub tabs, Calendar layers, task buttons and Today cards.",
-            "[[addon-moodle-data]]: the Moodle connection, changing how data is fetched, and a Private files tab.",
+            "[[addon-places]]: Coursework Hub tabs, Study surfaces, Calendar layers, task buttons and Today cards.",
+            "[[addon-moodle-data]]: generic LMS hooks (`fileSources`, `coursework`, `accounts`, `notifier`, `capabilities`, `study.addImportSource`).",
             "[[addon-windows]]: the desktop Kip and the Kip panel."
               ]
             ]
@@ -637,7 +637,7 @@
       "title": "Main process API",
       "kicker": "Developer guide",
       "icon": "gear",
-      "summary": "What an addon's main module gets in activate(api): actions for the window, settings and encrypted secrets, the Moodle client, the shared timetable, notifications, menus and Electron.",
+      "summary": "What an addon's main module gets in activate(api): actions for the window, settings and encrypted secrets, remote file sources, header rules, alert sources, quiz importers, capabilities, the shared timetable, notifications, menus and Electron.",
       "keywords": [
         "main",
         "activate",
@@ -734,16 +734,32 @@
                   "Runs when the person chooses {ui:Clear All Credentials}, after your secrets are gone. Clear the rest of a sign-in there: a user name in your settings, a cookie session, data cached from that account."
                 ],
                 [
-                  "`api.moodle`",
-                  "PolyKit's own Moodle client, with the user's token and cache, plus `call`, `upload`, `download` and `provide`. See [[addon-moodle-data]]."
+                  "`api.fileSources.register(def)` / `.list()`",
+                  "Registers a remote file source powering Offline Vault, Download Manager and linked note materials. See [[addon-moodle-data]]."
+                ],
+                [
+                  "`api.net.addHeaderRule({ urls, setHeaders })`",
+                  "Injects request headers (such as `Referer`) for matching URLs."
+                ],
+                [
+                  "`api.notifier.addSource({ id, check })`",
+                  "Registers scheduled deadline/event notification checks."
+                ],
+                [
+                  "`api.study.addImportSource(def)` / `.registerQuestionParser(format, qtype, fn)`",
+                  "Registers an assessment importer and LMS-specific question parsers for Study Hub."
+                ],
+                [
+                  "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list()`",
+                  "Publishes or reads inter-addon capabilities (for example `lms.moodle`)."
+                ],
+                [
+                  "`api.log.redact(secret)`",
+                  "Scrubs a token or password from PolyKit logs."
                 ],
                 [
                   "`api.updates.status()` / `.check()` / `.onStatus(fn)`",
                   "PolyKit's update checker. `status()` returns `{ status, current, latest, installable, mode }` (`status` is `idle`, `checking`, `up-to-date`, `available`, `downloading`, `ready` or `error`), `check()` looks for a new version now, and `onStatus(fn)` calls `fn` with each change while your addon is on. Read-only: an addon cannot install an update or change where PolyKit looks for one."
-                ],
-                [
-                  "`api.completeMoodleLogin({ baseUrl, token, userInfo? })`",
-                  "Saves a Moodle sign-in your own login method made. See [[addon-login]]."
                 ],
                 [
                   "`api.sharedData.read()`",
@@ -854,20 +870,15 @@
         },
         {
           "id": "moodle",
-          "title": "Using Moodle",
+          "title": "Connecting an LMS or external service",
           "blocks": [
             [
               "p",
-              "`api.moodle` is the same client PolyKit uses, so your calls share its sign-in, cache and polite request queue. When the user is not signed in, its calls throw an error with a readable `message`."
-            ],
-            [
-              "code",
-              "main.js",
-              "const info = await api.moodle.getSiteInfo();      // { fullname, username, userid, … }\nconst courses = await api.moodle.getCourses();\nconst raw = await api.moodle.call('core_webservice_get_site_info', {}); // any web service function"
+              "Core PolyKit 4.0+ does not bundle `api.moodle`. Connect any LMS (Moodle, Canvas, Blackboard, or a campus portal) directly from your main module using Node/HTTP, keep tokens in `api.secrets`, call `api.log.redact(token)`, and plug into PolyKit through `api.fileSources.register`, `api.notifier.addSource`, `api.study.addImportSource`, `api.study.registerQuestionParser` and `api.capabilities.provide`. See [[addon-moodle-data]]."
             ],
             [
               "note",
-              "Only call web service functions that read, unless the user pressed a button that clearly asks for the change. See the rules in [[addon-mcp]]."
+              "Only call LMS endpoints that change data when the user pressed a button that clearly asks for it. See the rules in [[addon-mcp]]."
             ]
           ]
         }
@@ -1091,16 +1102,40 @@
                   "The same update checker as in your main module, for the page: show your own notice when `status` becomes `available`, or check before something that needs a newer PolyKit. Returns an unsubscribe function from `onStatus`."
                 ],
                 [
-                  "`api.help.addPages([page, …])`",
-                  "Adds Help pages in the same format as PolyKit's own (`src/shared/helpDocs.js`). They go under **Addons** unless you set `group` or place them with `after` or `before`. Page ids must be unique, so prefix them with your id. See [[addon-fit]]."
+                  "`api.help.addPages([page, …])` / `.open(pageId, sectionId?)`",
+                  "Adds Help pages in the same format as PolyKit's own (`src/shared/helpDocs.js`), or opens a Help page programmatically. They go under **Addons** unless you set `group` or place them with `after` or `before`. Page ids must be unique, so prefix them with your id. See [[addon-fit]]."
                 ],
                 [
-                  "`api.spotlight.addProvider(fn)`",
-                  "`fn(query, { scope })` returns `[{ label, sub?, badge?, searchText?, action }]`. `action()` runs when the user picks the result. Return an empty list quickly when the query does not concern you."
+                  "`api.spotlight.addProvider(fn)` / `.addScope(def)` / `.addCourseProvider(fn)`",
+                  "`addProvider` adds free-form Spotlight results (`[{ label, sub?, badge?, searchText?, action }]`). `addScope` registers a scoped prefix (e.g. `course`, `assign`, `quiz`), and `addCourseProvider` supplies course entries."
                 ],
                 [
-                  "`api.login.registerProvider(p)`",
-                  "Adds a way to sign in to Moodle. See [[addon-login]]."
+                  "`api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()`",
+                  "Publishes normalized courses, assignments, assessments, grades, announcements, materials and messages to Today, Calendar, Study Hub and Kip. See [[addon-moodle-data]]."
+                ],
+                [
+                  "`api.accounts.register(def)` / `.list()`",
+                  "Adds an account card under Settings → **Accounts** with connect and sign-out actions."
+                ],
+                [
+                  "`api.hub.addTab(def)` / `.show(tab)`",
+                  "Adds a tab to the active Coursework Hub addon (whoever provides `coursework-hub`). See [[addon-places]]."
+                ],
+                [
+                  "`api.surfaces.addAction(def)` / `.list()`",
+                  "Injects buttons into host UI surfaces such as `study.sidebar.create`, `study.ribbon.study`, `study.overview.empty` and `study.decks.empty`."
+                ],
+                [
+                  "`api.study.addImportSource(def)`",
+                  "Registers a quiz/assessment import source in Study Hub."
+                ],
+                [
+                  "`api.capabilities.provide(name, impl)` / `.get(name)`",
+                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`. See [[addon-login]]."
+                ],
+                [
+                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)`",
+                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers."
                 ]
               ]
             ],
@@ -1204,10 +1239,10 @@
     {
       "id": "addon-login",
       "group": "developers",
-      "title": "Custom Moodle sign-in",
+      "title": "Custom LMS sign-in",
       "kicker": "Developer guide",
       "icon": "key",
-      "summary": "Moodle sign-ins differ from campus to campus. A login provider can preset your campus address, change the fields, become the default, or replace the sign-in with your own, such as single sign-on.",
+      "summary": "In PolyKit 4.0+, LMS sign-in lives inside LMS addons. Campus addons register custom sign-in flows (such as single sign-on) through the active LMS addon's lms.loginProviders capability.",
       "keywords": [
         "login",
         "sign in",
@@ -1230,16 +1265,12 @@
           "blocks": [
             [
               "p",
-              "Out of the box, the {ui:Connect Moodle} window asks for a Moodle URL and a username and password, or a Moodle Mobile token. PolyKit exchanges the password for a token through `login/token.php` and keeps only the token."
-            ],
-            [
-              "p",
-              "Login providers change that window. When any are registered, it shows a **Sign in with** list. Each provider is one entry in it."
+              "Core PolyKit 4.0+ is LMS-free and no longer ships `api.login.registerProvider` or `api.completeMoodleLogin`. Instead, an LMS addon (such as the official Moodle addon) publishes an `lms.loginProviders` capability in the renderer via `api.capabilities.provide`, and campus addons register their preset or single sign-on method on it."
             ],
             [
               "code",
               "app.js",
-              "api.login.registerProvider({\n  id: 'myuni',\n  label: 'My University',\n  description: 'Use your university username and password.',\n  moodleUrl: 'https://moodle.myuni.edu',\n  lockUrl: true,          // hide the address field\n  fields: ['username', 'password'],\n  default: true,          // first in the list\n});"
+              "const loginProviders = api.capabilities.get('lms.loginProviders');\nif (loginProviders) {\n  loginProviders.register({\n    id: 'myuni',\n    label: 'My University',\n    description: 'Use your university username and password.',\n    baseUrl: 'https://moodle.myuni.edu',\n    lockUrl: true,\n    fields: ['username', 'password'],\n    default: true,\n  });\n}"
             ]
           ]
         },
@@ -1300,12 +1331,12 @@
             ],
             [
               "p",
-              "Do the sign-in in your main module, then save the result with `api.completeMoodleLogin({ baseUrl, token, userInfo })`. PolyKit stores the token as its own, checks it with Moodle, and from then on every Moodle feature works as usual."
+              "Do the sign-in in your main module, then save the token through the LMS addon's IPC handler or capability (or in your own addon with `api.secrets.set` and `api.log.redact`)."
             ],
             [
               "code",
               "app.js",
-              "api.login.registerProvider({\n  id: 'myuni-sso',\n  label: 'My University (single sign-on)',\n  description: 'Opens your university sign-in page.',\n  moodleUrl: 'https://moodle.myuni.edu',\n  lockUrl: true,\n  fields: [],\n  default: true,\n  signIn: () => api.invoke('sso:signIn'),\n});"
+              "api.capabilities.get('lms.loginProviders')?.register({\n  id: 'myuni-sso',\n  label: 'My University (single sign-on)',\n  description: 'Opens your university sign-in page.',\n  baseUrl: 'https://moodle.myuni.edu',\n  lockUrl: true,\n  fields: [],\n  default: true,\n  signIn: () => api.invoke('sso:signIn'),\n});"
             ]
           ]
         },
@@ -1320,7 +1351,7 @@
             [
               "code",
               "main.js",
-              "const crypto = require('crypto');\nconst BASE = 'https://moodle.myuni.edu';\n\nexports.activate = async (api) => {\n  const { BrowserWindow, session } = api.electron;\n\n  api.ipc.handle('sso:signIn', () => new Promise((resolve) => {\n    const passport = crypto.randomBytes(8).toString('hex');\n    const win = new BrowserWindow({\n      width: 480, height: 720, title: 'Sign in',\n      webPreferences: { session: session.fromPartition('myuni-sso'), sandbox: true },\n    });\n    let done = false;\n    const finish = async (result) => {\n      if (done) return;\n      done = true;\n      if (!win.isDestroyed()) win.close();\n      resolve(result);\n    };\n    const onUrl = async (event, url) => {\n      if (!url.startsWith('moodlemobile://token=')) return;\n      event.preventDefault();\n      // token= base64(\"<signature>:::<token>[:::<privatetoken>]\")\n      const decoded = Buffer.from(url.slice('moodlemobile://token='.length), 'base64').toString('utf8');\n      const [signature, token] = decoded.split(':::');\n      const expected = crypto.createHash('md5').update(BASE + passport).digest('hex');\n      if (signature !== expected || !token) return finish({ success: false, message: 'Sign-in could not be checked.' });\n      try {\n        const res = await api.completeMoodleLogin({ baseUrl: BASE, token });\n        finish({ success: true, user: res.user_info });\n      } catch (err) {\n        finish({ success: false, message: err.message });\n      }\n    };\n    win.webContents.on('will-redirect', onUrl);\n    win.webContents.on('will-navigate', onUrl);\n    win.on('closed', () => finish({ success: false, message: 'Sign-in was closed.' }));\n    win.loadURL(`${BASE}/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=${passport}&urlscheme=moodlemobile`);\n  }));\n};"
+              "const crypto = require('crypto');\nconst BASE = 'https://moodle.myuni.edu';\n\nexports.activate = async (api) => {\n  const { BrowserWindow, session } = api.electron;\n\n  api.ipc.handle('sso:signIn', () => new Promise((resolve) => {\n    const passport = crypto.randomBytes(8).toString('hex');\n    const win = new BrowserWindow({\n      width: 480, height: 720, title: 'Sign in',\n      webPreferences: { session: session.fromPartition('myuni-sso'), sandbox: true },\n    });\n    let done = false;\n    const finish = async (result) => {\n      if (done) return;\n      done = true;\n      if (!win.isDestroyed()) win.close();\n      resolve(result);\n    };\n    const onUrl = async (event, url) => {\n      if (!url.startsWith('moodlemobile://token=')) return;\n      event.preventDefault();\n      // token= base64(\"<signature>:::<token>[:::<privatetoken>]\")\n      const decoded = Buffer.from(url.slice('moodlemobile://token='.length), 'base64').toString('utf8');\n      const [signature, token] = decoded.split(':::');\n      const expected = crypto.createHash('md5').update(BASE + passport).digest('hex');\n      if (signature !== expected || !token) return finish({ success: false, message: 'Sign-in could not be checked.' });\n      try {\n        api.secrets.set('token', token); api.log.redact(token); finish({ success: true });\n      } catch (err) {\n        finish({ success: false, message: err.message });\n      }\n    };\n    win.webContents.on('will-redirect', onUrl);\n    win.webContents.on('will-navigate', onUrl);\n    win.on('closed', () => finish({ success: false, message: 'Sign-in was closed.' }));\n    win.loadURL(`${BASE}/admin/tool/mobile/launch.php?service=moodle_mobile_app&passport=${passport}&urlscheme=moodlemobile`);\n  }));\n};"
             ],
             [
               "note",

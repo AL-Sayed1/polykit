@@ -5,42 +5,53 @@
   if (!TODAY_WIDGETS) return;
 
   const MAX_COURSES = 8;
-  const allCourses = (state) => (state.allCourses?.length ? state.allCourses : state.courses || []);
+  const allCourses = (state) => {
+    const legacy = state.allCourses?.length ? state.allCourses : state.courses || [];
+    const extra = (root.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({
+      ...c,
+      id: c.key || c.id,
+      shortname: c.code || c.title,
+      fullname: c.title,
+    }));
+    const seen = new Set(legacy.map((c) => String(c.id)));
+    return [...legacy, ...extra.filter((c) => !seen.has(String(c.id)))];
+  };
 
   function render(w) {
     const { state, esc } = w;
-    const ids = Array.isArray(w.config.courseIds) ? w.config.courseIds : [];
-    const byId = new Map(allCourses(state).map((c) => [Number(c.id), c]));
+    const ids = Array.isArray(w.config.courseIds) ? w.config.courseIds.map(String) : [];
+    const byId = new Map(allCourses(state).map((c) => [String(c.id), c]));
     const vault = state.vaultStatus?.courses || {};
     const rows = ids.filter((id) => byId.has(id)).map((id) => {
       const c = byId.get(id);
       return `<div class="pk-link-row"><span class="pk-row-main" title="${esc(c.fullname || '')}">${esc(c.shortname)}</span><span class="pk-link-actions">`
-        + `<button type="button" class="btn btn-ghost btn-xs" data-course-open="${id}">Open</button>`
-        + `<button type="button" class="btn btn-ghost btn-xs" data-course-vault="${id}" ${vault[id]?.courseDir ? '' : 'disabled title="Sync this course for offline use first"'}>Vault folder</button>`
+        + `<button type="button" class="btn btn-ghost btn-xs" data-course-open="${esc(id)}" ${c.providerId ? `data-course-provider="${esc(c.providerId)}"` : ''}>Open</button>`
+        + `<button type="button" class="btn btn-ghost btn-xs" data-course-vault="${esc(id)}" ${vault[id]?.courseDir ? '' : 'disabled title="Sync this course for offline use first"'}>Vault folder</button>`
         + '</span></div>';
     });
+    const hasAnySource = state.moodleAuth || (root.PolyKitAddonSlots?.courseworkProviders?.().length || 0) > 0;
     w.root.querySelector('.pk-list').innerHTML = rows.length
       ? rows.join('')
-      : `<div class="pk-muted-text">${state.moodleAuth ? 'Open Edit layout, then Settings on this card, to choose courses.' : 'Connect Moodle to add course links.'}</div>`;
+      : `<div class="pk-muted-text">${hasAnySource ? 'Open Edit layout, then Settings on this card, to choose courses.' : 'Connect an LMS addon to add course links.'}</div>`;
   }
 
   async function configure(config, appCtx) {
     const courses = allCourses(appCtx.state);
     if (!courses.length) {
-      appCtx.toast('Connect Moodle first, then add course links');
+      appCtx.toast('Connect an LMS addon first, then add course links');
       return null;
     }
     const doc = root.document;
     const body = doc.createElement('div');
     body.className = 'pk-form pk-check-list';
-    const chosen = new Set(config.courseIds || []);
+    const chosen = new Set((config.courseIds || []).map(String));
     for (const c of courses) {
       const label = doc.createElement('label');
       label.className = 'pk-check';
       const box = doc.createElement('input');
       box.type = 'checkbox';
       box.value = String(c.id);
-      box.checked = chosen.has(Number(c.id));
+      box.checked = chosen.has(String(c.id));
       const text = doc.createElement('span');
       text.textContent = `${c.shortname} · ${c.fullname || ''}`;
       label.append(box, text);
@@ -57,7 +68,7 @@
           label: 'Save',
           primary: true,
           value: () => {
-            const ids = [...body.querySelectorAll('input:checked')].map((i) => Number(i.value));
+            const ids = [...body.querySelectorAll('input:checked')].map((i) => i.value);
             if (ids.length && ids.length <= MAX_COURSES) return { courseIds: ids };
             appCtx.toast(`Choose between 1 and ${MAX_COURSES} courses`);
             return undefined;
@@ -87,6 +98,14 @@
       el.addEventListener('click', async (e) => {
         const open = e.target.closest('[data-course-open]');
         if (open) {
+          if (open.dataset.courseProvider) {
+            root.PolyKitAddonSlots?.courseworkOpenItem?.({
+              providerId: open.dataset.courseProvider,
+              kind: 'courses',
+              id: open.dataset.courseOpen.replace(/^[^:]+:/, ''),
+            });
+            return;
+          }
           w.features.shell.switchView('moodle');
           w.features.moodleLayout.switchMoodleTab('courses');
           await w.features.moodleCourses.loadCourseMaterials(Number(open.dataset.courseOpen));

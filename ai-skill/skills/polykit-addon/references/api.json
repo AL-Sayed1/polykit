@@ -1039,6 +1039,14 @@
           "throws": "help.registerShowcase needs a factory function"
         },
         {
+          "path": "api.help.open",
+          "ts": "open(pageId: string, sectionId?: string | null): void;",
+          "summary": "Opens the in-app Help view directly to a documentation page (and optional section).",
+          "stability": "stable",
+          "since": "4.0.0",
+          "throws": "help.open needs a pageId"
+        },
+        {
           "path": "api.updates.status",
           "ts": "status(): Promise<UpdateStatus | null>;",
           "summary": "PolyKit's update checker state.",

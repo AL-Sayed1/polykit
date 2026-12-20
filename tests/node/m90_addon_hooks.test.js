@@ -171,9 +171,12 @@ test('the developer guide documents every new hook', () => {
   const guide = ['addons.js', 'addonHooks.js'].map((f) => fs.readFileSync(path.join(ROOT, 'src/renderer/features/help/pages', f), 'utf8')).join('\n');
   for (const needle of [
     'api.shortcuts.on', 'api.settings.addRow', 'api.settings.onShow', 'api.themes.register', 'api.help.addShowMe',
-    'api.help.addSections', 'api.study.registerQuestionType', 'api.study.registerMoodleParser', 'api.moodleHub.addTab',
-    'api.calendar.addLayer', 'api.tasks.addAction', 'api.moodle.provide', 'api.moodle.upload', 'api.moodle.download',
-    'core_files_get_files', 'core_user_add_user_private_files', 'PolyKitAddonWindow.register', 'api.kip.addLines',
+    'api.help.addSections', 'api.study.registerQuestionType', 'api.study.registerQuestionParser', 'api.hub.addTab',
+    'api.calendar.addLayer', 'api.tasks.addAction', 'api.fileSources.register', 'api.net.addHeaderRule',
+    'api.notifier.addSource', 'api.study.addImportSource', 'api.coursework.registerProvider', 'api.accounts.register',
+    'api.surfaces.addAction', 'api.spotlight.addScope', 'api.capabilities.provide', 'api.ui.sheet',
+    'api.ui.confirmSubmission', 'api.ui.openDocumentViewer', 'api.log.redact', 'api.help.open',
+    'PolyKitAddonWindow.register', 'api.kip.addLines',
     'api.widgets.addStat', 'api.widgets.addUpNextAction', 'api.widgets.registerScope', 'api.data.readJson', 'api.html.parse',
     'api.pomodoro.addAction', 'api.settings.reveal', 'print(card)', 'api.mcp.addToolCard', 'api.schedule.decorateCourse', '\"notifications\"', 'once:',
   ]) assert.ok(guide.includes(needle), `the guide does not mention ${needle}`);

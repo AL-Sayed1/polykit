@@ -98,9 +98,15 @@ api.widgets.register({
 | --- | --- |
 | `api.settings.addSection({ title, html, section?, position? })` | Adds a card under Settings → **Addons** (or another section with `section`, at `start` or `end`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections (`accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about`, `addons`). See guide/addon-fit.md. |
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | The same update checker as in your main module, for the page: show your own notice when `status` becomes `available`, or check before something that needs a newer PolyKit. Returns an unsubscribe function from `onStatus`. |
-| `api.help.addPages([page, …])` | Adds Help pages in the same format as PolyKit's own (`src/shared/helpDocs.js`). They go under **Addons** unless you set `group` or place them with `after` or `before`. Page ids must be unique, so prefix them with your id. See guide/addon-fit.md. |
-| `api.spotlight.addProvider(fn)` | `fn(query, { scope })` returns `[{ label, sub?, badge?, searchText?, action }]`. `action()` runs when the user picks the result. Return an empty list quickly when the query does not concern you. |
-| `api.login.registerProvider(p)` | Adds a way to sign in to Moodle. See guide/addon-login.md. |
+| `api.help.addPages([page, …])` / `.open(pageId, sectionId?)` | Adds Help pages in the same format as PolyKit's own (`src/shared/helpDocs.js`), or opens a Help page programmatically. They go under **Addons** unless you set `group` or place them with `after` or `before`. Page ids must be unique, so prefix them with your id. See guide/addon-fit.md. |
+| `api.spotlight.addProvider(fn)` / `.addScope(def)` / `.addCourseProvider(fn)` | `addProvider` adds free-form Spotlight results (`[{ label, sub?, badge?, searchText?, action }]`). `addScope` registers a scoped prefix (e.g. `course`, `assign`, `quiz`), and `addCourseProvider` supplies course entries. |
+| `api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()` | Publishes normalized courses, assignments, assessments, grades, announcements, materials and messages to Today, Calendar, Study Hub and Kip. See guide/addon-moodle-data.md. |
+| `api.accounts.register(def)` / `.list()` | Adds an account card under Settings → **Accounts** with connect and sign-out actions. |
+| `api.hub.addTab(def)` / `.show(tab)` | Adds a tab to the active Coursework Hub addon (whoever provides `coursework-hub`). See guide/addon-places.md. |
+| `api.surfaces.addAction(def)` / `.list()` | Injects buttons into host UI surfaces such as `study.sidebar.create`, `study.ribbon.study`, `study.overview.empty` and `study.decks.empty`. |
+| `api.study.addImportSource(def)` | Registers a quiz/assessment import source in Study Hub. |
+| `api.capabilities.provide(name, impl)` / `.get(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`. See guide/addon-login.md. |
+| `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers. |
 
 `app.js`:
 

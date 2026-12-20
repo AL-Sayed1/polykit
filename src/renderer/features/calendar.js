@@ -185,6 +185,46 @@
         if (ms >= startMs - 1 && ms <= endMs) items.push(it);
       }
     }
+    // Normalized LMS provider deadlines (assignments & assessments) when no dedicated layer already lists them.
+    if (state.calLayers.moodle !== false && !(state.assignments?.length || state.quizzes?.length)) {
+      for (const a of slots?.courseworkData?.('assignments') || []) {
+        if (!a.dueAt) continue;
+        const dt = new Date(Number(a.dueAt) * 1000);
+        const ms = dt.getTime();
+        if (ms < startMs || ms > endMs) continue;
+        const hh = String(dt.getHours()).padStart(2, '0');
+        const mm = String(dt.getMinutes()).padStart(2, '0');
+        items.push({
+          type: 'moodle',
+          dateKey: toLocalDateKey(dt),
+          sortTime: `${hh}:${mm}`,
+          timeLabel: `Due ${hh}:${mm}`,
+          title: a.title,
+          sub: a.courseCode || 'Assignment',
+          color: 'var(--red)',
+          completed: a.status === 'submitted' || a.status === 'graded',
+        });
+      }
+      for (const q of slots?.courseworkData?.('assessments') || []) {
+        const ts = q.closeAt || q.openAt;
+        if (!ts) continue;
+        const dt = new Date(Number(ts) * 1000);
+        const ms = dt.getTime();
+        if (ms < startMs || ms > endMs) continue;
+        const hh = String(dt.getHours()).padStart(2, '0');
+        const mm = String(dt.getMinutes()).padStart(2, '0');
+        items.push({
+          type: 'moodle',
+          dateKey: toLocalDateKey(dt),
+          sortTime: `${hh}:${mm}`,
+          timeLabel: q.closeAt ? `Quiz ${hh}:${mm}` : `Opens ${hh}:${mm}`,
+          title: q.title,
+          sub: q.courseCode || 'Quiz',
+          color: 'var(--red)',
+          url: q.url || undefined,
+        });
+      }
+    }
 
     items.sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime));
     return items;

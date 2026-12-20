@@ -554,10 +554,23 @@
       toast(res.message);
     }
   }
-  $('btn-study-import')?.addEventListener('click', (e) => {
+  $('btn-study-import')?.addEventListener('click', async (e) => {
+    const anchor = e.currentTarget;
+    const addonSources = pkRoot.PolyKitAddonSlots?.studyImportSources?.() || [];
     const surfaces = pkRoot.PolyKitAddonSurfaces;
+    if (addonSources.length && pkRoot.PolyKitMenu?.open) {
+      const items = [
+        { label: 'Deck file…', run: importDeckFile },
+        ...addonSources.map((src) => ({
+          label: src.label,
+          title: src.description || '',
+          run: () => src.open?.({ state }),
+        })),
+      ];
+      return pkRoot.PolyKitMenu.open({ anchor, label: 'Import into Study Hub', items });
+    }
     if (!surfaces) return importDeckFile();
-    return surfaces.importButton(e.currentTarget, 'deck', { label: 'Deck file…', run: importDeckFile }, () => loadStudyHub());
+    return surfaces.importButton(anchor, 'deck', { label: 'Deck file…', run: importDeckFile }, () => loadStudyHub());
   });
   $('btn-study-delete-deck')?.addEventListener('click', () => {
     if (!state.selectedDeckId) return;

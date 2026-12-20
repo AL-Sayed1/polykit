@@ -654,6 +654,14 @@
           pkRoot.PolyKitHelpShowcase?.define?.(full, factory);
           return full;
         },
+        /** Opens the Help view directly to a docs page (and optional section id). */
+        open(pageId, sectionId = null) {
+          const target = String(pageId || '').trim();
+          if (!target) throw new Error('help.open needs a pageId');
+          const opts = sectionId ? { section: String(sectionId) } : {};
+          appCtx.features?.help?.open?.(target, opts);
+          appCtx.api?.switchView?.('help');
+        },
       },
 
       updates: {

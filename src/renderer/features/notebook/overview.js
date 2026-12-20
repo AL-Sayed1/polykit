@@ -212,6 +212,13 @@
           ${more > 0 ? `<button type="button" class="btn btn-xs btn-ghost" data-more-decks="${esc(course.code)}" aria-expanded="${open}">${open ? 'Show fewer' : `${more} more`}</button>` : ''}
         </div>`;
       }).join('') || `<div class="pk-ov-empty" data-surface-host="study.overview.empty" data-surface-style="button"><p class="pk-nb-hint">No decks yet. Create one, or import questions with an LMS addon.</p>${press('btn-study-new-deck', 'New Deck')}</div>`);
+      const emptyHost = $('ov-mastery')?.querySelector('[data-surface-host="study.overview.empty"]');
+      if (emptyHost && pkRoot.PolyKitSurfaceActions?.renderInto) {
+        pkRoot.PolyKitSurfaceActions.renderInto(emptyHost, 'study.overview.empty', {
+          style: 'button',
+          data: { state: appCtx.state },
+        });
+      }
     }
 
     /** Nothing queued: what belongs here, and the two ways to fill it. */
@@ -370,6 +377,11 @@
       if (!(await features().notebookCapture.capture(input.value))) return;
       input.value = '';
       render();
+    });
+    pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+      if (what === 'surfaceActions' || what === 'rollback') {
+        if (!$('study-section-overview')?.classList.contains('hidden')) mastery();
+      }
     });
 
     return { render };

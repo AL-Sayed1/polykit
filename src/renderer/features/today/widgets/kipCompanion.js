@@ -121,8 +121,10 @@
     const reviewedToday = Number(tc.reviewedToday || 0);
     const streakDays = Number(tc.streakDays || 0);
     const completedTodos = (state.todos || []).filter((t) => t.completed).length;
-    const assigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
-    const submittedAssigns = assigns.filter((a) => (a.submission_status?.status || '') === 'submitted').length;
+    const legacyAssigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
+    const providerAssigns = pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [];
+    const submittedAssigns = legacyAssigns.filter((a) => (a.submission_status?.status || '') === 'submitted').length
+      + providerAssigns.filter((a) => a.status === 'submitted' || a.status === 'graded').length;
     const pomoSessions = Number(state.pomodoro?.completedToday || 0);
     // XP addons gave Kip (api.kip.awardXp), kept per addon and removed with it.
     const addonXp = Object.values(window.PolyKitCompanionStorage?.get?.('addonXp') || {})

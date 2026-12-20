@@ -10,21 +10,45 @@ function createVaultSync({ getFileSources = () => null, offlineVault, downloadMa
     if (vaultSyncInFlight) return vaultSyncInFlight;
     vaultSyncInFlight = (async () => {
       const registry = getFileSources();
-      const active = registry?.list?.().map((s) => registry.get(s.id)).find((s) => s?.isAuthenticated?.()) || null;
-      if (!active) {
+      const activeSources = (registry?.list?.() || []).map((s) => registry.get(s.id)).filter((s) => s?.isAuthenticated?.());
+      if (!activeSources.length) {
         return { success: false, message: 'No authenticated course-file source connected.', status: offlineVault.getStatus() };
       }
-      const res = await offlineVault.syncAllTrackedCourses(active, {
-        forceRefresh,
-        downloadManager,
-        politeDelayMs: 600,
-        minIntervalMs,
-      });
-      const mainWindow = getMainWindow();
-      if (res?.changed && mainWindow && !mainWindow.isDestroyed?.() && mainWindow.webContents) {
-        mainWindow.webContents.send('vault:updated', res);
+      let coursesChecked = 0;
+      let totalAdded = 0;
+      let totalUpdated = 0;
+      let totalRemoved = 0;
+      let changed = false;
+      const results = [];
+      for (const source of activeSources) {
+        const res = await offlineVault.syncAllTrackedCourses(source, {
+          forceRefresh,
+          downloadManager,
+          politeDelayMs: 600,
+          minIntervalMs,
+        });
+        coursesChecked += res?.coursesChecked || 0;
+        totalAdded += res?.totalAdded || 0;
+        totalUpdated += res?.totalUpdated || 0;
+        totalRemoved += res?.totalRemoved || 0;
+        if (res?.changed) changed = true;
+        if (Array.isArray(res?.results)) results.push(...res.results);
       }
-      return res;
+      const merged = {
+        success: true,
+        coursesChecked,
+        totalAdded,
+        totalUpdated,
+        totalRemoved,
+        changed,
+        results,
+        status: offlineVault.getStatus(),
+      };
+      const mainWindow = getMainWindow();
+      if (merged.changed && mainWindow && !mainWindow.isDestroyed?.() && mainWindow.webContents) {
+        mainWindow.webContents.send('vault:updated', merged);
+      }
+      return merged;
     })().finally(() => {
       vaultSyncInFlight = null;
     });

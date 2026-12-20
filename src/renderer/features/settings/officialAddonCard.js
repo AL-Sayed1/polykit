@@ -11,6 +11,7 @@
   const api = () => pkRoot.polykit?.addons;
   let catalog = null;
   let category = '';
+  let pendingCategory = '';
   // What the last fetch gave: null until the catalog has been opened.
   let listed = null;
 
@@ -76,6 +77,17 @@
     listed = res;
     category = '';
     body.innerHTML = catalogHtml(res);
+    if (pendingCategory) {
+      const want = pendingCategory.toLowerCase();
+      pendingCategory = '';
+      const opts = [...(menu()?.querySelectorAll('[data-official-category]') || [])];
+      const matched = opts.find((o) => String(o.dataset.officialCategory || '').toLowerCase() === want);
+      if (matched) {
+        choose(matched);
+        await refresh();
+        return;
+      }
+    }
     filter();
     await refresh();
   }
@@ -113,7 +125,8 @@
     catalog.body.querySelector('.pk-manage-none').classList.toggle('hidden', shown > 0);
   }
 
-  function browse() {
+  function browse(opts = {}) {
+    pendingCategory = String(opts?.category || '').trim();
     if (!catalog) {
       const body = pkRoot.document.createElement('div');
       body.className = 'pk-official-catalog';
@@ -211,6 +224,8 @@
   pkRoot.PolyKitOfficialAddonCard = card;
   if (pkRoot.document) {
     pkRoot.document.addEventListener('click', (e) => {
+      const catBtn = e.target?.closest?.('[data-official-browse-category]');
+      if (catBtn) return browse({ category: catBtn.dataset.officialBrowseCategory || '' });
       if (e.target?.closest?.('[data-official-browse]')) browse();
       const btn = e.target?.closest?.('[data-official-action]');
       if (btn && !btn.disabled) run(btn);

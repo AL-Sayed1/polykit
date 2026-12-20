@@ -212,6 +212,7 @@
       if ($('btn-study-ai-prompt')) split.querySelector('.pk-ribbon-pop-group').prepend($('btn-study-ai-prompt'));
 
       body('study').insertAdjacentHTML('beforeend', big('btn-study-bank-toggle', '▤', 'Question Bank', ' aria-pressed="false"'));
+      body('study').insertAdjacentHTML('beforeend', '<div class="pk-ribbon-surface-host" data-surface-host="study.ribbon.study" data-surface-style="ribbon-big"></div>');
       $('btn-study-bank-toggle').addEventListener('click', () => {
         $($('btn-study-mode-bank')?.classList.contains('active') ? 'btn-study-mode-practice' : 'btn-study-mode-bank')?.click();
       });
@@ -438,7 +439,16 @@
       $('ribbon-exam')?.addEventListener('click', practise('btn-study-mode-exam'));
       // Their sheets open over whichever section is showing.
       $('ribbon-new-deck')?.addEventListener('click', () => $('btn-study-new-deck')?.click());
-      $('ribbon-pull-quizzes')?.addEventListener('click', () => $('btn-study-from-quizzes')?.click());
+      // Bind Study Hub ribbon surface hosts (LMS addons put "Pull Quiz" / "Pull Quizzes" here).
+      ribbon().querySelectorAll('[data-surface-host="study.ribbon.study"]').forEach((host) => {
+        pkRoot.PolyKitSurfaceActions?.bindHost?.(host, 'study.ribbon.study', () => ({
+          style: 'ribbon-big',
+          data: { state: appCtx.state },
+        }));
+      });
+      pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+        if (what === 'surfaceActions' || what === 'rollback') relayout();
+      });
     }
 
     return { exportPdf, exportBundle, wire, copyPagePrompt, buildNotes, show, layout: relayout, setPracticeCount, document: document_, folder: (id) => exportState(null, id) };

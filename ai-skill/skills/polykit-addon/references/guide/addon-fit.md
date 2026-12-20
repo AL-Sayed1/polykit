@@ -16,8 +16,8 @@ Everything an addon adds goes where a person would look for the built-in version
 | A theme | Settings → **Appearance**, next to Light and Dark | Comes back to PolyKit's theme when the addon is gone |
 | Help pages | Next to the page you name, in search, with Show me buttons | Unique ids, working links |
 | Question types | The card editor, practice, Exam Mode, grading, quiz import and MCP (`polykit_study_decks`) | Names are `<addon id>:<name>`; declared in `addon.json` `questionTypes` |
-| Moodle Hub tabs, Calendar layers, Task buttons, Today cards | See guide/addon-places.md | Their own ids, the same order and hiding rules |
-| How Moodle data is fetched | See guide/addon-moodle-data.md | One addon per kind of data |
+| Coursework Hub tabs, Calendar layers, Task buttons, Study surfaces, Today cards | See guide/addon-places.md | Their own ids, the same order and hiding rules |
+| LMS data, remote files, coursework providers and alerts | See guide/addon-moodle-data.md | Generic hooks for any LMS addon |
 
 <a id="together"></a>
 ## How addons fit together
@@ -27,7 +27,7 @@ Anyone can write an addon, and a person may run several at once. These rules kee
 | Question | How PolyKit answers it |
 | --- | --- |
 | Can an addon change PolyKit? | It adds: pages, cards, buttons, settings, tools. The person arranges and hides what they see. Where PolyKit offers a choice, such as a theme or a sign-in method, an addon adds an option and the person picks it. An addon never hides or rewrites something it did not add. |
-| Two addons want the same thing | The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, ways of fetching Moodle data and question parsers. |
+| Two addons want the same thing | The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, capabilities, file sources and question parsers. |
 | The class timetable | There is one. The person types it in Settings, or one addon fills it in with `api.sharedData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed. |
 | Sign-in | Every login method shows in the sign-in window. Methods marked `default` come first, in the order the addons loaded, so with two defaults the window opens on the first. |
 | Private data | `api.settings`, `api.secrets`, `api.dataDir`, `api.storage` and your AI tools' `data` are yours alone, and all of it goes when your addon is removed. |
@@ -128,7 +128,7 @@ api.help.addShowMe('grades-btn', { view: 'myuni-grades', selector: '#myuni-grade
 api.help.addSections('tasks', [{ id: 'myuni-export', title: 'Send a task to the portal', blocks: [['p', '…']] }]);
 ```
 
-Page and section ids must be new, so start them with your addon id. Show me ids are always `<addon id>:<name>`. Your pages are searchable and your shortcuts appear on the Keyboard shortcuts page by themselves.
+Page and section ids must be new, so start them with your addon id. Show me ids are always `<addon id>:<name>`. Open any page (such as a setup or token guide) from your own UI with `api.help.open(pageId, sectionId?)`. Your pages are searchable and your shortcuts appear on the Keyboard shortcuts page by themselves.
 
 <a id="questions"></a>
 ## Question types
@@ -202,14 +202,14 @@ In Exam Mode, save the answer in `q.examAnswers` (a Map) and PolyKit passes it t
 
 A printed deck or note (**Export > PDF document**) shows your type through `print(card)`, which returns `{ blocks, answer }`: the question, then its entry in the answer key. Blocks are `text`, `note`, `lines` (`count`), `options` (`items` of `mark` and `text`), `rows`, `bank` (`title`, `items`), `code` (`title`, `text`), `drawing` (an `svg` string, shown as a picture on white paper, so put its `<style>` inside it) and `picture` (a `data:image` `src`, with `zones` in percent; a zone with `w` and `h` covers that part). Without `print`, the card prints as a flashcard. One card may draw up to 6 MB, so keep drawings small.
 
-A card may carry `weight`, its marks in Exam Mode (1 unless set). PolyKit scores the exam by marks and fills it in from Moodle quizzes, so a type and its parser need to do nothing.
+A card may carry `weight`, its marks in Exam Mode (1 unless set). PolyKit scores the exam by marks and keeps any weight an LMS importer supplies, so a type and its parser need to do nothing.
 
-To bring your type in from Moodle quizzes, add a parser in your main module. It runs before PolyKit's own handling of that Moodle type, and returning `null` hands the question back to PolyKit.
+To bring your type in from LMS quizzes or question banks, register a parser in your main module for the source format and question type name. Returning `null` hands the question back to the importer.
 
 `main.js`:
 
 ```js
-api.study.registerMoodleParser('pmatchjme', (ctx) => ({
+api.study.registerQuestionParser('moodle', 'pmatchjme', (ctx) => ({
   type: api.study.typeId('map-pin'),
   prompt: ctx.basePrompt,
   answerText: ctx.rightAnswerRaw || '',

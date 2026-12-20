@@ -36,11 +36,20 @@
   function renderUpdatesList() {
     const box = $('dash-updates-list');
     if (!box) return;
-    if (!state.moodleAuth) {
+    const slots = pkRoot.PolyKitAddonSlots;
+    const providerUpdates = (slots?.courseworkData?.('updates') || []).map((u) => ({
+      ...u,
+      course_id: u.courseId,
+      course_shortname: u.courseCode,
+      module_name: u.title,
+      timeupdated_formatted: u.updatedAt ? new Date(u.updatedAt * 1000).toLocaleDateString() : '',
+    }));
+    const list = [...(state.moodleUpdates || []), ...providerUpdates];
+    const hasProvider = state.moodleAuth || (slots?.courseworkProviders?.().length || 0) > 0;
+    if (!hasProvider && !list.length) {
       box.innerHTML = `<div style="color: var(--text-tertiary);">Connect a coursework addon to see newly uploaded slides, posted grades, and recent course activity.</div>`;
       return;
     }
-    const list = state.moodleUpdates || [];
     if (!list.length) {
       box.innerHTML = `<div style="color: var(--text-tertiary); padding: 8px 0;">You're all caught up — no new coursework changes since your last check.</div>`;
       return;
@@ -49,7 +58,7 @@
       .slice(0, 6)
       .map(
         (u) => `
-        <div class="update-item-row" data-open-update-course="${u.course_id}" data-open-update-url="${esc(u.url || '')}">
+        <div class="update-item-row" ${u.providerId ? `data-cw-provider="${esc(u.providerId)}" data-cw-course="${esc(u.course_id)}" data-cw-id="${esc(u.id)}"` : `data-open-update-course="${u.course_id}"`} data-open-update-url="${esc(u.url || '')}">
           <div style="min-width: 0; flex: 1;">
             <div class="mono" style="font-size: 10.5px; color: ${courseColor(u.course_shortname)};">${esc(u.course_shortname || u.course_name)} · ${esc((u.kinds || []).join(', '))}</div>
             <div style="font-weight: 600; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(u.module_name)}</div>
@@ -65,6 +74,16 @@
         switchView('moodle');
         switchMoodleTab('courses');
         await loadCourseMaterials(cid);
+      };
+    });
+    box.querySelectorAll('[data-cw-provider]').forEach((row) => {
+      row.onclick = () => {
+        slots?.courseworkOpenItem?.({
+          providerId: row.dataset.cwProvider,
+          kind: 'updates',
+          courseId: row.dataset.cwCourse,
+          id: row.dataset.cwId,
+        });
       };
     });
   }

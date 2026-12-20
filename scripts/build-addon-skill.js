@@ -235,6 +235,22 @@ const PROVIDE_EXCLUDED = [...new Set([...NOT_PROVIDABLE, ...MOODLE_BLOCKED_PROPS
 const CHANGES_MOODLE = /^(submit|save|send|create|reply|delete|mark|set|toggle|upload)/;
 
 function moodleMarkdown(methods) {
+  if (!methods.length) {
+    return [
+      GENERATED,
+      '',
+      '# LMS integrations in PolyKit 4.0+',
+      '',
+      'PolyKit 4.0+ is LMS-agnostic and no longer ships `src/services/moodleClient.js` or `api.moodle` in core. Moodle now lives in the official **`polykit-moodle-addon`** repository (`AL-Sayed1/polykit-moodle-addon`).',
+      '',
+      'To build an LMS addon or extend an installed one, use the generic extension hooks documented in `references/api-main.md`, `references/api-app.md`, and `references/guide/addon-moodle-data.md`:',
+      '',
+      '- **Main process:** `api.fileSources.register`, `api.net.addHeaderRule`, `api.notifier.addSource`, `api.study.addImportSource`, `api.study.registerQuestionParser`, `api.capabilities.provide`, `api.log.redact`.',
+      '- **App (renderer):** `api.coursework.registerProvider`, `api.accounts.register`, `api.hub.addTab`, `api.surfaces.addAction`, `api.study.addImportSource`, `api.spotlight.addScope`, `api.spotlight.addCourseProvider`, `api.ui.sheet`, `api.ui.confirmSubmission`, `api.ui.openDocumentViewer`, `api.capabilities.provide`.',
+      '- **Inter-addon login providers:** consume or expose the `lms.loginProviders` capability instead of the removed `api.login.registerProvider` / `api.completeMoodleLogin`.',
+      '',
+    ].join('\n');
+  }
   const out = [
     GENERATED,
     '',

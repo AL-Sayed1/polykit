@@ -214,10 +214,72 @@
     }
   }
 
+  function renderSettingsAccounts() {
+    const host = $('set-accounts-providers');
+    const empty = $('set-accounts-empty');
+    if (!host) return;
+    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    if (empty) empty.classList.toggle('hidden', providers.length > 0);
+    if (!providers.length) {
+      host.innerHTML = '';
+      return;
+    }
+    host.innerHTML = providers.map((p) => {
+      let connected = false;
+      try { connected = Boolean(p.isConnected?.()); } catch {}
+      let statusText = connected ? 'Connected' : 'Disconnected';
+      try {
+        if (typeof p.statusLabel === 'function') statusText = String(p.statusLabel() || statusText);
+      } catch {}
+      return `<div class="card ix-16" data-account-provider="${esc(p.key)}">
+        <div class="section-heading ix-7">
+          <span>${esc(p.label)}</span>
+          <span class="pill ${connected ? 'pill-submitted' : 'pill-neutral'}">${esc(statusText)}</span>
+        </div>
+        <div class="pk-summary-row">
+          <div class="pk-summary-text"><span class="pk-summary-main">${esc(p.description || '')}</span></div>
+          <div class="wrap-flex">
+            <button type="button" class="btn ${connected ? 'btn-sm' : 'btn-primary btn-sm'}" data-account-connect="${esc(p.key)}">${connected ? 'Manage' : 'Connect'}</button>
+            ${connected && typeof p.signOut === 'function' ? `<button type="button" class="btn btn-danger btn-sm" data-account-signout="${esc(p.key)}">Sign Out</button>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    host.querySelectorAll('[data-account-connect]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = providers.find((x) => x.key === btn.dataset.accountConnect);
+        p?.openConnect?.();
+      });
+    });
+    host.querySelectorAll('[data-account-signout]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const p = providers.find((x) => x.key === btn.dataset.accountSignout);
+        if (!p?.signOut) return;
+        const ok = pkRoot.PolyKitSheet?.confirm
+          ? await pkRoot.PolyKitSheet.confirm({
+              title: `Sign out of ${p.label}?`,
+              text: 'Your saved token for this account will be cleared. Your notes, tasks, and decks stay safe.',
+              confirmLabel: 'Sign Out',
+              danger: true,
+            })
+          : true;
+        if (!ok) return;
+        await p.signOut();
+        renderSettingsAccounts();
+      });
+    });
+  }
+
+  pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+    if (what === 'accountProviders' || what === 'rollback') renderSettingsAccounts();
+  });
+  pkRoot.document?.addEventListener?.('polykit:addons-changed', () => renderSettingsAccounts());
+
   async function loadSettingsView() {
     const [settings, paths] = await Promise.all([polykit.settings.get(), polykit.settings.getPaths()]);
     state.settings = settings;
 
+    renderSettingsAccounts();
     pkRoot.PolyKitSettingsTimetable?.render(settings);
     pkRoot.PolyKitSettingsAddons?.render();
     pkRoot.PolyKitSettingsUpdates?.render(settings);

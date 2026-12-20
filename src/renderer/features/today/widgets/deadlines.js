@@ -23,13 +23,39 @@
   // TODAY WIDGET: UPCOMING DEADLINES & QUIZZES
   // =========================================================================
   function updateDeadlinesWidget({ dashboard: d }) {
-    // Upcoming Deadlines & Quizzes
-    const up = d?.upcoming_assignments || [];
-    const quizRows = (state.quizzes || []).slice(0, 3);
+    // Upcoming Deadlines & Quizzes (merged across all coursework providers + legacy state)
+    const slots = pkRoot.PolyKitAddonSlots;
+    const providerAssigns = (slots?.courseworkData?.('assignments') || []).filter((a) => a.status !== 'submitted' && a.status !== 'graded');
+    const providerQuizzes = slots?.courseworkData?.('assessments') || [];
+    const legacyUp = d?.upcoming_assignments || [];
+    const seenAssign = new Set(legacyUp.map((a) => String(a.id)));
+    const up = [
+      ...legacyUp,
+      ...providerAssigns.filter((a) => !seenAssign.has(String(a.id))).map((a) => ({
+        ...a,
+        name: a.title,
+        course_shortname: a.courseCode,
+        duedate: a.dueAt,
+        duedate_formatted: a.dueAt ? formatEpoch(a.dueAt) : 'TBA',
+      })),
+    ].sort((a, b) => (Number(a.duedate || a.dueAt || 1e15)) - (Number(b.duedate || b.dueAt || 1e15)));
+
+    const legacyQuizzes = state.quizzes || [];
+    const seenQuiz = new Set(legacyQuizzes.map((q) => String(q.id)));
+    const quizRows = [
+      ...legacyQuizzes,
+      ...providerQuizzes.filter((q) => !seenQuiz.has(String(q.id))).map((q) => ({
+        ...q,
+        name: q.title,
+        course_shortname: q.courseCode,
+        timeclose: q.closeAt,
+      })),
+    ].slice(0, 4);
+
     const upHtml = [
       ...up.slice(0, 6).map(
         (a) => `
-        <div class="list-row" data-jump-assign="${a.id}">
+        <div class="list-row" ${a.providerId ? `data-cw-provider="${esc(a.providerId)}" data-cw-kind="assignments" data-cw-id="${esc(a.id)}"` : `data-jump-assign="${a.id}"`}>
           <div class="deadline-row-left">
             <span class="course-dot" style="background: ${courseColor(a.course_shortname)};"></span>
             <div style="min-width: 0;">
@@ -39,15 +65,14 @@
             </div>
           </div>
           <div class="row-flex" style="flex-shrink: 0;">
-            ${statusPill(a)}
-            <button type="button" class="btn btn-pin btn-xs ${isPinned(a.id) ? 'pinned' : ''}" data-toggle-pin="${a.id}" title="${isPinned(a.id) ? 'Unpin' : 'Pin assignment'}">★</button>
+            ${a.providerId ? `<span class="pill pill-neutral">${esc(a.status || 'pending')}</span>` : `${statusPill(a)}<button type="button" class="btn btn-pin btn-xs ${isPinned(a.id) ? 'pinned' : ''}" data-toggle-pin="${a.id}" title="${isPinned(a.id) ? 'Unpin' : 'Pin assignment'}">★</button>`}
           </div>
         </div>
       `
       ),
       ...quizRows.map(
         (q) => `
-        <div class="list-row" data-jump-view="moodle" data-jump-mtab="quizzes">
+        <div class="list-row" ${q.providerId ? `data-cw-provider="${esc(q.providerId)}" data-cw-kind="assessments" data-cw-id="${esc(q.id)}"` : 'data-jump-view="moodle" data-jump-mtab="quizzes"'}>
           <div class="deadline-row-left">
             <span class="course-dot" style="background: ${courseColor(q.course_shortname)};"></span>
             <div style="min-width: 0;">
@@ -62,8 +87,18 @@
       ),
     ].join('');
 
-    $('dash-upcoming-list').innerHTML =
-      upHtml || `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">No upcoming Moodle deadlines or quizzes.</div>`;
+    const box = $('dash-upcoming-list');
+    box.innerHTML =
+      upHtml || `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">No upcoming deadlines or quizzes.</div>`;
+    box.querySelectorAll('[data-cw-provider]').forEach((row) => {
+      row.addEventListener('click', () => {
+        slots?.courseworkOpenItem?.({
+          providerId: row.dataset.cwProvider,
+          kind: row.dataset.cwKind,
+          id: row.dataset.cwId,
+        });
+      });
+    });
   }
 
   TODAY_WIDGETS.registerWidget({
