@@ -271,7 +271,8 @@
 
     $('workspace-scroll').classList.remove('hidden');
 
-    VIEW_REGISTRY.workspaceViewIds().forEach((v) => {
+    // Toggle every registered view (including addon views with layout: 'full' / standalone: true mounted in #addon-views-slot).
+    VIEW_REGISTRY.ids().forEach((v) => {
       $(`view-${v}`)?.classList.toggle('hidden', v !== view);
     });
 

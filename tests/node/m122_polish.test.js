@@ -94,6 +94,12 @@ test('selectionBlockRange spans multiple blocks and blockMenu removes 3-dots gut
   assert.deepEqual(range, { start: 1, end: 3, text: 'Line one\n\nLine two' });
 });
 
+test('shell.js unhides standalone/full-layout addon views (canvas, moodle)', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'src/renderer/features/shell.js'), 'utf8');
+  assert.match(src, /VIEW_REGISTRY\.ids\(\)\.forEach/);
+  assert.doesNotMatch(src, /VIEW_REGISTRY\.workspaceViewIds\(\)\.forEach/);
+});
+
 test('notebook docs explain page links, tags, @notebooks, and automatic → breadcrumb', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/renderer/features/help/pages/notebooks.js'), 'utf8');
   assert.match(src, /→ \[\[Page Name\]\]/);
