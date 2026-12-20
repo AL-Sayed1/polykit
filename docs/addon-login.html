@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Custom Moodle sign-in · PolyKit Docs</title>
-  <meta name="description" content="Moodle sign-ins differ from campus to campus. A login provider can preset your campus address, change the fields, become the default, or replace the sign-in with your own, such as single sign-on." />
+  <title>Custom LMS sign-in · PolyKit Docs</title>
+  <meta name="description" content="In PolyKit 4.0+, LMS sign-in lives inside LMS addons. Campus addons register custom sign-in flows (such as single sign-on) through the active LMS addon&#39;s lms.loginProviders capability." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -13,8 +13,8 @@
   <link rel="apple-touch-icon" href="/polykit/assets/app/img/apple-touch-icon.png" />
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/docs/addon-login.html" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Custom Moodle sign-in · PolyKit Docs" />
-  <meta property="og:description" content="Moodle sign-ins differ from campus to campus. A login provider can preset your campus address, change the fields, become the default, or replace the sign-in with your own, such as single sign-on." />
+  <meta property="og:title" content="Custom LMS sign-in · PolyKit Docs" />
+  <meta property="og:description" content="In PolyKit 4.0+, LMS sign-in lives inside LMS addons. Campus addons register custom sign-in flows (such as single sign-on) through the active LMS addon&#39;s lms.loginProviders capability." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -60,7 +60,7 @@
           </div>
           <div class="pk-docs-bar">
             <button type="button" class="pk-docs-menu-btn" id="btn-help-menu" aria-expanded="false" aria-controls="help-docs-panel">
-              <span>Build addons › Custom Moodle sign-in</span>
+              <span>Build addons › Custom LMS sign-in</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <button type="button" class="pk-docs-search-btn" id="btn-help-search" aria-label="Search the docs" title="Search the docs" aria-expanded="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button>
@@ -115,7 +115,7 @@
       <div class="pk-docs-navgroup is-open" data-group="Build addons">
         <div class="pk-docs-navgroup-title">Build addons</div>
         <button type="button" class="pk-docs-navgroup-toggle" data-group-toggle aria-expanded="true">Build addons</button>
-        <div class="pk-docs-navgroup-pages"><a href="addon-guide.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 00-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 005.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span>Build an addon</span></a><a href="addon-manifest.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h11a2 2 0 012 2V8h-4M7 3.5a2 2 0 00-2 2V18.5a2 2 0 002 2h9a2 2 0 002-2V8"/><path d="M9 9.5h5M9 13h5M9 16.5h3"/></svg><span>Manifest and packaging</span></a><a href="addon-main-api.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Main process API</span></a><a href="addon-app-api.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>App API</span></a><a href="addon-content.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>Notes, decks and tasks</span></a><a href="addon-coverage.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>What addons can do</span></a><a href="addon-login.html" class="pk-docs-navlink is-active" aria-current="page"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>Custom Moodle sign-in</span></a><a href="addon-mcp.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>AI tools, data and safety</span></a><a href="addon-fit.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>Fitting into PolyKit</span></a><a href="addon-places.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Moodle Hub, Calendar, Tasks and Today</span></a><a href="addon-moodle-data.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 15-6 18 0"/><path d="M3 17h18M7 13.5V17M12 12v5M17 13.5V17"/></svg><span>Moodle data</span></a><a href="addon-extend.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>Notes, menus, files and links</span></a><a href="addon-windows.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="3"/><path d="M9 21h6M12 17v4"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/></svg><span>Kip windows</span></a></div>
+        <div class="pk-docs-navgroup-pages"><a href="addon-guide.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 00-5.3 5.3L4 17l3 3 5.2-5.2a4 4 0 005.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><span>Build an addon</span></a><a href="addon-manifest.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3.5h11a2 2 0 012 2V8h-4M7 3.5a2 2 0 00-2 2V18.5a2 2 0 002 2h9a2 2 0 002-2V8"/><path d="M9 9.5h5M9 13h5M9 16.5h3"/></svg><span>Manifest and packaging</span></a><a href="addon-main-api.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span>Main process API</span></a><a href="addon-app-api.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>App API</span></a><a href="addon-content.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>Notes, decks and tasks</span></a><a href="addon-coverage.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>What addons can do</span></a><a href="addon-login.html" class="pk-docs-navlink is-active" aria-current="page"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg><span>Custom LMS sign-in</span></a><a href="addon-mcp.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7.5 3v6c0 4.5-3.2 7.8-7.5 9-4.3-1.2-7.5-4.5-7.5-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><span>AI tools, data and safety</span></a><a href="addon-fit.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>Fitting into PolyKit</span></a><a href="addon-places.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Hub, Calendar, Tasks, Study and Today</span></a><a href="addon-moodle-data.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17c3-6 15-6 18 0"/><path d="M3 17h18M7 13.5V17M12 12v5M17 13.5V17"/></svg><span>LMS &amp; coursework data</span></a><a href="addon-extend.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5h4v3a2 2 0 104 0v-3h2.5v6h-3a2 2 0 100 4h3V20.5h-6v-3a2 2 0 10-4 0v3H3.5v-6h3a2 2 0 100-4h-3v-7z"/></svg><span>Notes, menus, files and links</span></a><a href="addon-windows.html" class="pk-docs-navlink"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="13" rx="3"/><path d="M9 21h6M12 17v4"/><circle cx="9.5" cy="10.5" r="1"/><circle cx="14.5" cy="10.5" r="1"/></svg><span>Kip windows</span></a></div>
       </div></nav>
             <div class="pk-docs-results hidden" id="help-search-results" role="list"></div>
           </div>
@@ -123,35 +123,38 @@
         <article class="pk-docs-article" id="help-doc-article" data-page="addon-login">
       <header class="pk-doc-head">
         <div class="pk-doc-kicker">Build addons · Developer guide</div>
-        <h1 class="pk-doc-title">Custom Moodle sign-in</h1>
-        <p class="pk-doc-lead">Moodle sign-ins differ from campus to campus. A login provider can preset your campus address, change the fields, become the default, or replace the sign-in with your own, such as single sign-on.</p>
+        <h1 class="pk-doc-title">Custom LMS sign-in</h1>
+        <p class="pk-doc-lead">In PolyKit 4.0+, LMS sign-in lives inside LMS addons. Campus addons register custom sign-in flows (such as single sign-on) through the active LMS addon&#39;s lms.loginProviders capability.</p>
         
       </header>
       
       
       <section class="pk-doc-sec" id="how" data-sec="how">
         <h2>How sign-in works</h2>
-        <p>Out of the box, the <span class="pk-doc-ui">Connect Moodle</span> window asks for a Moodle URL and a username and password, or a Moodle Mobile token. PolyKit exchanges the password for a token through <code>login/token.php</code> and keeps only the token.</p><p>Login providers change that window. When any are registered, it shows a <strong>Sign in with</strong> list. Each provider is one entry in it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.login.registerProvider({
-  id: &#39;myuni&#39;,
-  label: &#39;My University&#39;,
-  description: &#39;Use your university username and password.&#39;,
-  moodleUrl: &#39;https://moodle.myuni.edu&#39;,
-  lockUrl: true,          // hide the address field
-  fields: [&#39;username&#39;, &#39;password&#39;],
-  default: true,          // first in the list
-});</code></pre></figure>
+        <p>Core PolyKit 4.0+ is LMS-free and no longer ships <code>api.login.registerProvider</code> or <code>api.completeMoodleLogin</code>. Instead, an LMS addon (such as the official Moodle addon) publishes an <code>lms.loginProviders</code> capability in the renderer via <code>api.capabilities.provide</code>, and campus addons register their preset or single sign-on method on it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const loginProviders = api.capabilities.get(&#39;lms.loginProviders&#39;);
+if (loginProviders) {
+  loginProviders.register({
+    id: &#39;myuni&#39;,
+    label: &#39;My University&#39;,
+    description: &#39;Use your university username and password.&#39;,
+    baseUrl: &#39;https://moodle.myuni.edu&#39;,
+    lockUrl: true,
+    fields: [&#39;username&#39;, &#39;password&#39;],
+    default: true,
+  });
+}</code></pre></figure>
       </section>
       <section class="pk-doc-sec" id="fields" data-sec="fields">
         <h2>Provider fields</h2>
-        <div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Field</th><th>What it does</th></tr></thead><tbody><tr><td><code>id</code>, <code>label</code></td><td>A unique id and the name in the list.</td></tr><tr><td><code>description</code></td><td>A line under the list, such as which password to use.</td></tr><tr><td><code>moodleUrl</code></td><td>Fills in the Moodle URL.</td></tr><tr><td><code>lockUrl</code></td><td>Hides the address field, so the preset address is always used.</td></tr><tr><td><code>fields</code></td><td>Which of <code>username</code>, <code>password</code> and <code>token</code> to show.</td></tr><tr><td><code>default</code></td><td>Puts this provider first, so the window opens on it.</td></tr><tr><td><code>signIn(form)</code></td><td>Your own sign-in. See below. Without it, PolyKit&#39;s normal sign-in runs with your preset address.</td></tr></tbody></table></div><p>A preset like the one above needs no main module at all: PolyKit&#39;s own sign-in runs against your address.</p>
+        <div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>Field</th><th>What it does</th></tr></thead><tbody><tr><td><code>id</code>, <code>label</code></td><td>A unique id and the name in the list.</td></tr><tr><td><code>description</code></td><td>A line under the list, such as which password to use.</td></tr><tr><td><code>url</code> / <code>baseUrl</code></td><td>Fills in the LMS site URL (older addons may also pass <code>moodleUrl</code>).</td></tr><tr><td><code>lockUrl</code></td><td>Hides the address field, so the preset address is always used.</td></tr><tr><td><code>fields</code></td><td>Which of <code>username</code>, <code>password</code> and <code>token</code> to show.</td></tr><tr><td><code>default</code></td><td>Puts this provider first, so the window opens on it.</td></tr><tr><td><code>signIn(form)</code></td><td>Your own sign-in. See below. Without it, PolyKit&#39;s normal sign-in runs with your preset address.</td></tr></tbody></table></div><p>A preset like the one above needs no main module at all: PolyKit&#39;s own sign-in runs against your address.</p>
       </section>
       <section class="pk-doc-sec" id="custom" data-sec="custom">
         <h2>Your own sign-in</h2>
-        <p>When <code>signIn(form)</code> is set, PolyKit calls it instead of its own sign-in. <code>form</code> holds <code>moodleUrl</code>, <code>username</code>, <code>password</code> and <code>token</code>, for the fields you show. Return <code>{ success: true, user }</code> or <code>{ success: false, message }</code>. The message is shown in the window.</p><p>Do the sign-in in your main module, then save the result with <code>api.completeMoodleLogin({ baseUrl, token, userInfo })</code>. PolyKit stores the token as its own, checks it with Moodle, and from then on every Moodle feature works as usual.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.login.registerProvider({
+        <p>When <code>signIn(form)</code> is set, PolyKit calls it instead of its own sign-in. <code>form</code> holds <code>moodleUrl</code>, <code>username</code>, <code>password</code> and <code>token</code>, for the fields you show. Return <code>{ success: true, user }</code> or <code>{ success: false, message }</code>. The message is shown in the window.</p><p>Do the sign-in in your main module, then save the token through the LMS addon&#39;s IPC handler or capability (or in your own addon with <code>api.secrets.set</code> and <code>api.log.redact</code>).</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.capabilities.get(&#39;lms.loginProviders&#39;)?.register({
   id: &#39;myuni-sso&#39;,
   label: &#39;My University (single sign-on)&#39;,
   description: &#39;Opens your university sign-in page.&#39;,
-  moodleUrl: &#39;https://moodle.myuni.edu&#39;,
+  baseUrl: &#39;https://moodle.myuni.edu&#39;,
   lockUrl: true,
   fields: [],
   default: true,
@@ -188,8 +191,7 @@ exports.activate = async (api) =&gt; {
       const expected = crypto.createHash(&#39;md5&#39;).update(BASE + passport).digest(&#39;hex&#39;);
       if (signature !== expected || !token) return finish({ success: false, message: &#39;Sign-in could not be checked.&#39; });
       try {
-        const res = await api.completeMoodleLogin({ baseUrl: BASE, token });
-        finish({ success: true, user: res.user_info });
+        api.secrets.set(&#39;token&#39;, token); api.log.redact(token); finish({ success: true });
       } catch (err) {
         finish({ success: false, message: err.message });
       }
@@ -211,7 +213,7 @@ exports.activate = async (api) =&gt; {
           <div class="pk-doc-related-grid">
             <a href="addon-app-api.html" class="pk-doc-related-card"><span class="pk-doc-map-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg></span><span><strong>App API</strong><span>Developer guide</span></span></a>
             <a href="addon-main-api.html" class="pk-doc-related-card"><span class="pk-doc-map-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg></span><span><strong>Main process API</strong><span>Developer guide</span></span></a>
-            <a href="setup.html" class="pk-doc-related-card"><span class="pk-doc-map-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg></span><span><strong>Set up your accounts</strong><span>Moodle and your timetable</span></span></a>
+            <a href="setup.html" class="pk-doc-related-card"><span class="pk-doc-map-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2"/></svg></span><span><strong>Set up your accounts</strong><span>Addons and your timetable</span></span></a>
           </div>
         </section>
       <nav class="pk-doc-pager" aria-label="Previous and next page">
@@ -230,7 +232,7 @@ exports.activate = async (api) =&gt; {
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.1.0/PolyKit-3.1.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.1.0/PolyKit-3.1.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.1.0/PolyKit-3.1.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Official addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -238,7 +240,7 @@ exports.activate = async (api) =&gt; {
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 3.1.0</p>
+      <p>Version 4.0.0</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>

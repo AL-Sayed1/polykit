@@ -59,15 +59,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     'about',
   ]);
 
-  const BUILT_IN_MOODLE_TABS = Object.freeze([
-    'courses',
-    'assignments',
-    'quizzes',
-    'grades',
-    'announcements',
-    'inbox',
-  ]);
-
   const AI_SKILL_TOOLS = Object.freeze([
     Object.freeze({ id: 'claude', name: 'Claude Code', home: Object.freeze(['.claude']), skills: Object.freeze(['.claude', 'skills']) }),
     Object.freeze({ id: 'codex', name: 'Codex', home: Object.freeze(['.codex']), skills: Object.freeze(['.codex', 'skills']) }),
@@ -103,7 +94,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     DEFAULT_MCP_PORT,
     ADDON_LIMITS,
     SETTINGS_SECTIONS,
-    BUILT_IN_MOODLE_TABS,
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
     formatAiToolList,
@@ -206,8 +196,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const MCP_TIERS = Object.freeze([
     Object.freeze({
       id: 'readOnly',
-      title: 'Read-Only Moodle & Timetable',
-      description: 'Courses, deadlines, grades, files and your class timetable. Nothing is ever submitted or changed there; downloads are saved to this computer.',
+      title: 'Read-Only Timetable',
+      description: 'Your class timetable, from Settings or an addon.',
     }),
     Object.freeze({
       id: 'notes',
@@ -222,38 +212,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   ]);
 
   const MCP_TOOLS = Object.freeze([
-    Object.freeze({
-      name: 'polykit_moodle_courses',
-      tier: 'readOnly',
-      safety: 'readOnly',
-      tileDesc: 'Courses, dashboard, announcements & messages',
-      helpDesc: 'Your courses, upcoming deadlines, announcements and unread notifications.',
-      changes: 'Nothing',
-    }),
-    Object.freeze({
-      name: 'polykit_moodle_assignments',
-      tier: 'readOnly',
-      safety: 'write',
-      tileDesc: 'Deadlines, briefs & starter files',
-      helpDesc: 'Assignments with due dates and submission status. Opening one also downloads its starter files.',
-      changes: 'Files on your computer',
-    }),
-    Object.freeze({
-      name: 'polykit_moodle_materials',
-      tier: 'readOnly',
-      safety: 'write',
-      tileDesc: 'Search, read & download course files',
-      helpDesc: 'Lists, searches, reads and downloads course files.',
-      changes: 'Files on your computer',
-    }),
-    Object.freeze({
-      name: 'polykit_moodle_assessments',
-      tier: 'readOnly',
-      safety: 'readOnly',
-      tileDesc: 'Quiz windows & grades',
-      helpDesc: 'Quiz dates and attempts, and your Moodle grades.',
-      changes: 'Nothing',
-    }),
     Object.freeze({
       name: 'polykit_timetable',
       tier: 'readOnly',
@@ -343,20 +301,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     },
     { id: 'tasks', title: 'Tasks', workspaceTab: true, docPage: 'tasks', spotlight: [{ label: 'Tasks' }] },
     { id: 'calendar', title: 'Calendar', workspaceTab: true, docPage: 'calendar', spotlight: [{ label: 'Calendar' }] },
-    {
-      id: 'moodle',
-      title: 'Moodle Hub',
-      workspaceTab: true,
-      docPage: 'moodle-courses',
-      // Moodle lives outside #workspace-scroll (its own full-height container).
-      standalone: true,
-      spotlight: [
-        { label: 'Moodle Assignments', moodleTab: 'assignments' },
-        { label: 'Moodle Course Materials', moodleTab: 'courses' },
-        { label: 'Moodle Quizzes', moodleTab: 'quizzes' },
-        { label: 'Moodle Grades', moodleTab: 'grades' },
-      ],
-    },
     {
       id: 'study',
       title: 'Study Hub',
@@ -1029,7 +973,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     ['pinned-strip', 0, 3, 12, 2],
     ['timetable', 0, 5, 8, 13],
     ['quick-tasks', 8, 5, 4, 13],
-    ['moodle-updates', 0, 18, 6, 10],
+    ['coursework-updates', 0, 18, 6, 10],
     ['kip-companion', 6, 18, 6, 10],
     ['deadlines', 0, 28, 6, 9],
     ['announcements', 6, 28, 6, 9],
@@ -1037,7 +981,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
   const LEGACY_HEIGHTS = Object.freeze({
-    'spotlight-hero': 3, timetable: 13, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
+    'spotlight-hero': 3, timetable: 13, 'coursework-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
     deadlines: 9, announcements: 6, 'calendar-full': 10, starred: 4, 'course-links': 4,
   });
 
@@ -1731,16 +1675,16 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Alert pixels active! Knock out {urgentTitle} before midnight hits.',
       'Skipping perfection for completion today: {urgentCount} item{urgentPlural} under 24h.',
       'Telemetry check: {urgentTitle} wants submitting soon.',
-      'Twenty-four hour buzzer! Open Moodle or Tasks and clear {urgentTitle}.',
+      'Twenty-four hour buzzer! Open your coursework or Tasks and clear {urgentTitle}.',
       'One focused Pomodoro puts {urgentTitle} right in the done column.',
       'Warm CRT fan spinning fast: {urgentCount} urgent deadline{urgentPlural} waiting.',
       'Take a breath, open the brief for {urgentTitle}, and write step one.',
       'Close the extra tabs. {urgentCount} item{urgentPlural} under 24 hours.',
-      'No last-minute Moodle upload roulette for {urgentTitle}.',
+      'No last-minute upload roulette for {urgentTitle}.',
       'Submitting {urgentTitle} early earns instant peace of mind.',
       'High priority signal: {urgentCount} deadline{urgentPlural} inside 24h.',
       'Start a 25 minute timer and aim solely at {urgentTitle}.',
-      'Check the Moodle file format and rubric on {urgentTitle} before hitting submit.',
+      'Check the file format and rubric on {urgentTitle} before hitting submit.',
       'Draft uploaded early beats a frantic upload at 11:58 PM.',
     ],
     due: [
@@ -1776,7 +1720,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       '{classCourse} coming up {classCd} at {classLoc}.',
       'Timetable locked: {classCourse} in {classLoc}.',
       'Skim last week\'s {classCourse} slides before walking into {classLoc}.',
-      'Check if {classCourse} has a lab brief open in Moodle before {classCd}.',
+      'Check if {classCourse} has a lab brief open before {classCd}.',
     ],
     classInProgress: [
       '{classCourse} is live right now in {classLoc}. Eyes on the lecture!',
@@ -1805,7 +1749,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Low-power screensaver mode: step away from the desk soon.',
       'Tomorrow\'s lecture hurts less if you log off before {nextHourLabel}.',
       'Even a vintage CRT needs standby time after {hourLabel}.',
-      'Save drafts to Moodle, close your eyes, hit fresh tomorrow.',
+      'Save your drafts, close your eyes, hit fresh tomorrow.',
       'Screensaver Zzz bouncing softly. Last sip of water, then rest.',
       'Late-night campus hours! Wrap this tab and recharge.',
       'Reminder at {hourLabel}: tired errors take twice as long to fix in daylight.',
@@ -1829,7 +1773,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Midday check: switch to active practice if reading feels heavy.',
       'Post-lunch fog? A 15 minute sprint timer gets momentum moving again.',
       'Keep afternoon energy steady: small wins beat giant intimidating to-do lists.',
-      'Halfway through {dayName}. Knock out one quick Moodle check and keep rolling.',
+      'Halfway through {dayName}. Knock out one quick coursework check and keep rolling.',
       'Change the desk vibe or window weather if afternoon focus dips.',
     ],
     weekend: [
@@ -1879,11 +1823,11 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Momentum check: {streakDays} consecutive study days locked into FSRS.',
     ],
     inboxUnread: [
-      '{unreadCount} unread Moodle message{unreadPlural} waiting in Inbox.',
+      '{unreadCount} unread message{unreadPlural} waiting in Inbox.',
       'Mail light blinking: {unreadCount} unread message{unreadPlural} from campus.',
-      'Pop into Moodle Inbox to clear {unreadCount} unread update{unreadPlural}.',
+      'Pop into your Inbox to clear {unreadCount} unread update{unreadPlural}.',
       'Don\'t miss a teammate or lecturer note: {unreadCount} unread in Inbox.',
-      'Envelope icon lit up! {unreadCount} Moodle conversation{unreadPlural} waiting.',
+      'Envelope icon lit up! {unreadCount} conversation{unreadPlural} waiting.',
     ],
     allTasksDone: [
       'Tasks list is spotless! Zero pending todos on your plate.',
@@ -1895,14 +1839,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     chill: [
       'Zero due tasks, zero overdue cards. Pure chill mode.',
       'Desk tidy, espresso warm, deadlines under control. Rare peace achieved.',
-      'Caught up across Moodle and Study Hub! Vibe mode authorized.',
+      'Caught up across coursework and Study Hub! Vibe mode authorized.',
       'Clean queue, calm schedule, steady momentum. Enjoy the quiet.',
       'Nothing burning on the syllabus today. Try spinning the lo-fi dial.',
       'All caught up! Maybe pull a quick future preview or just relax.',
-      'Coast mode engaged. PolyKit is keeping an eye on Moodle.',
+      'Coast mode engaged. PolyKit is keeping an eye on your deadlines.',
       'Smooth sailing this evening. Click around the desk props if bored.',
       'Dashboard green across the board. You earned an easy break.',
-      'Zero fires on Moodle today. Rare campus unicorn moment.',
+      'Zero fires on the board today. Rare campus unicorn moment.',
       'Phosphor humming happily with zero overdue work in sight.',
       'Free evening unlocked! Spin the cassette deck or check tomorrow\'s room.',
       'Everything synced and calm. Maybe test a quick 15m Pomodoro just for fun.',
@@ -1912,7 +1856,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Stop poking the CRT glass! Scanlines bruise easily.',
       'Telemetry check: still handsome, still phosphor amber.',
       'Hey! Fingerprints mess up my clean studio aesthetics.',
-      'You tap me more than you tap Moodle Refresh.',
+      'You tap me more than you tap Refresh.',
       'Careful, poke again and I\'ll leak static across Today view.',
       'Beep! Focus energy transferred (+0.1% productivity).',
       'Why poke the monitor when Start Review is right over there?',
@@ -2025,7 +1969,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'Sticky note: 10 minutes of daily review beats 3 hours of weekend panic.',
       `Sticky note: Press ${root.PolyKitPlatform?.formatShortcut ? root.PolyKitPlatform.formatShortcut('Mod+Shift+P') : 'Ctrl+Shift+P'} (or click the tomato icon) for Pomodoro!`,
       'Sticky note: Hover the top-right refresh icon to see sync timestamps.',
-      'Sticky note: Sync a course in Moodle Hub to index its slides offline.',
+      'Sticky note: Sync a course to index its slides offline.',
     ],
     tassel: [
       'Golden tassel flicked! Eye on graduation day.',
@@ -3873,10 +3817,10 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       section: 'Search Filters',
       items: [
         { token: 'files:', label: 'files:', title: 'Inside File Contents', desc: 'Search text inside synced slides, PDFs & sheets' },
-        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search Moodle course materials & filenames' },
-        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Moodle assignments & submission status' },
+        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search course materials & filenames' },
+        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Assignments & submission status' },
         { token: 'course:', label: 'course:', title: 'Course Code', desc: 'Filter results by course (e.g. course:IT7001)' },
-        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Moodle quizzes & close dates' },
+        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Quizzes & close dates' },
         { token: 'task:', label: 'task:', title: 'Tasks & Exams', desc: 'Search your personal tasks & exams' },
         { token: 'tag:', label: 'tag:', title: 'Tags', desc: 'Notes and decks that share a tag' },
         { token: 'is:pending', label: 'is:pending', title: 'Pending Work', desc: 'Unsubmitted assignments' },
@@ -3936,11 +3880,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         const val = tok.slice(colonIdx + 1);
         const valLower = val.toLowerCase();
 
-        if (SPOTLIGHT_SCOPES[key]) {
-          scope = SPOTLIGHT_SCOPES[key];
-          if (val) terms.push(valLower);
-          continue;
-        }
+        const addonScope = (global.PolyKitAddonSlots?.spotlightScopes?.() || []).find((s) => s.id === key || s.aliases?.includes?.(key));
+        if (SPOTLIGHT_SCOPES[key] || addonScope) { scope = SPOTLIGHT_SCOPES[key] || addonScope.id; if (val) terms.push(valLower); continue; }
         if (key === 'course' || key === 'courses' || key === 'in') {
           if (val) {
             courseFilter = valLower;

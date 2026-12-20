@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>What&#39;s new in PolyKit</title>
-  <meta name="description" content="Every change in PolyKit 3.1.0 and the releases before it." />
+  <meta name="description" content="Every change in PolyKit 4.0.0 and the releases before it." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,7 +14,7 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/whats-new.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="What&#39;s new in PolyKit" />
-  <meta property="og:description" content="Every change in PolyKit 3.1.0 and the releases before it." />
+  <meta property="og:description" content="Every change in PolyKit 4.0.0 and the releases before it." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -53,19 +53,43 @@
   <section class="news-head">
     <div class="wrap">
       <h1 class="h-display">Every change, release by release</h1>
-      <p class="lead">PolyKit 3.1.0 is the latest version. Here is what each release brought, newest first.</p>
+      <p class="lead">PolyKit 4.0.0 is the latest version. Here is what each release brought, newest first.</p>
       <div class="hero-actions">
-        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 3.1.0</a>
+        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 4.0.0</a>
         <a class="btn-pill" href="https://github.com/AL-Sayed1/polykit/releases/latest">Every release on GitHub</a>
       </div>
     </div>
   </section>
   <div class="wrap news-list">
-      <article class="release is-latest" id="v3.1.0">
+      <article class="release is-latest" id="v4.0.0">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 4.0.0</h2>
+          <time datetime="2026-12-20T14:55:34Z">20 December 2026</time>
+          <span class="release-badge">Latest</span>
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v4.0.0">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">PolyKit is now LMS-agnostic, with official Moodle and Canvas LMS addons side by side.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>Breaking Changes in 4.0.0</h3>
+              <p>&gt; [!WARNING]</p>
+<p>&gt; <strong>Upgrading from PolyKit 3.x?</strong> Please read these two changes before updating.</p>
+<ul><li><strong>LMS support moved into official addons:</strong> Built-in Moodle has been removed from core. After updating, open <strong>Settings → Addons</strong>, filter by <strong>LMS</strong>, install <strong>Moodle</strong> or <strong>Canvas LMS</strong>, restart PolyKit, and reconnect your account. Your local notes, Study Hub decks, tasks, and calendar stay intact.</li><li><strong>Pre-4.0 addons need an update:</strong> <code>api.moodle.*</code>, <code>api.completeMoodleLogin</code>, and Moodle-specific IPC channels have been removed in favor of LMS-agnostic hooks (<code>api.fileSources</code>, <code>api.coursework</code>, <code>api.accounts</code>, <code>api.surfaces</code>, <code>api.ui</code>, <code>api.hub</code>, <code>api.spotlight</code>, <code>api.help.open</code>). Addon authors should migrate and set <code>&quot;polykit&quot;: &quot;&gt;=4.0.0&quot;</code> in <code>addon.json</code>.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Highlights</h3>
+              <ul><li><strong>Canvas LMS (<code>1.0.2</code>):</strong> Full Canvas workspace (courses, modules, syllabus, pages, assignments with guarded submissions, discussions, announcements, people, files, inbox, What-If grades), <strong>Offline Sync</strong>, three Today Bento widgets (<strong>Canvas Grades</strong>, <strong>Canvas Inbox</strong>, <strong>Canvas Planner &amp; To-Do</strong>), opt-in <strong>To-Do &amp; Planner Notes Tasks sync</strong>, Classic + New Quizzes import, and read-only AI tools.</li><li><strong>Moodle (<code>1.0.3</code>):</strong> Full Moodle parity as an official addon, including automatic URL discovery, readable HTML/SSO/WAF error messages, reliable downloads, default campus presets, and the <strong>Moodle Quick Chat</strong> Today widget (moved out of core).</li><li><strong>Multi-LMS Coexistence &amp; Accounts:</strong> Run Moodle and Canvas side by side with isolated Offline Vault storage, shared Spotlight scopes, a unified sidebar Account card, and <strong>Settings → Accounts</strong> to manage multiple logins.</li><li><strong>Customizable Sidebar Web Links:</strong> Empty <strong>Web Links</strong> header hides automatically. In Today <strong>Customize</strong> mode, add custom links (with an in-app <strong>Icons</strong> and <strong>Emojis</strong> picker), restore addon links, edit, reorder, or remove cleanly.</li><li><strong>Study Hub &amp; Notebook Polish:</strong> Shared resizable sidebar across Notebooks and Decks, smoother Auto-Focus mode, clickable inline <code>#tags</code>, cleaner <code>Moved to [[Page Name]]</code> links, restyled <code>![[Page]]</code> embed cards, multi-select Trash restore/delete, and unified hover tooltips style.</li><li><strong>Docs &amp; Addon API (<code>4.0.0</code>):</strong> Updated Docs layout with selectable text and anchored tips, plus new addon hooks (<code>api.help.open</code>, <code>api.downloads.*</code>, <code>api.html.parseFragment</code>, <code>api.ui.wireSplitSidebar</code>, <code>api.capabilities.list</code>, and <code>api.accounts.register</code> <code>getUser</code>).</li></ul>
+<p>Happy studying!</p>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v3.1.0">
         <aside class="release-meta">
           <h2 class="release-version"><span>PolyKit</span> 3.1.0</h2>
           <time datetime="2026-12-16T20:30:47Z">16 December 2026</time>
-          <span class="release-badge">Latest</span>
+          
           <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v3.1.0">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </aside>
         <div class="release-body">
@@ -299,7 +323,7 @@
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.1.0/PolyKit-3.1.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.1.0/PolyKit-3.1.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v3.1.0/PolyKit-3.1.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="docs/">Docs</a><a href="docs/setup.html">Set up your accounts</a><a href="addons.html">Official addons</a><a href="docs/addon-guide.html">Build an addon</a><a href="whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -307,7 +331,7 @@
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 3.1.0</p>
+      <p>Version 4.0.0</p>
     </div>
   </footer>
   <script src="assets/site.js" defer></script>
