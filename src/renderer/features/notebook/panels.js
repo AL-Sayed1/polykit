@@ -8,10 +8,14 @@
     const Tree = pkRoot.PolyKitNotebookTree;
     const features = () => appCtx.features;
     let ticket = 0;
+    let popoverTicket = 0;
+    let popoverEl = null;
+    let popoverAnchor = null;
 
     const unique = (values) => [...new Map(values.map((v) => [Refs.fold(v), v])).values()];
     const notebookNamed = (name) => features().notebookTree.notebooks().find((n) => Refs.fold(n.title) === Refs.fold(name));
     let previews = [];
+    let chipsDocKey = '';
 
     async function openNotebook(name) {
       const node = notebookNamed(name);
@@ -19,16 +23,38 @@
       else toast(`No notebook named “${name}”`);
     }
 
-    function chips(markdown) {
+    function chips(markdown, { reset = false } = {}) {
       const host = $('nb-chips');
       if (!host) return;
       const { links, tags, notebooks } = Refs.extract(markdown);
-      host.innerHTML = [
-        ...unique(notebooks.map((n) => n.name)).filter(notebookNamed)
-          .map((n) => `<button type="button" class="pk-nb-chip pk-nb-pill" data-open-notebook="${esc(n)}" dir="auto">@${esc(n)}</button>`),
-        ...unique(links.map((l) => l.target)).map((t) => `<button type="button" class="pk-nb-chip" data-link="${esc(t)}" dir="auto">[[${esc(t)}]]</button>`),
-        ...unique(tags.map((t) => t.tag)).map((t) => `<button type="button" class="pk-nb-chip is-tag" data-tag="${esc(t)}" dir="auto">#${esc(t)}</button>`),
+      const nbList = unique(notebooks.map((n) => n.name)).filter(notebookNamed);
+      const linkList = unique(links.map((l) => l.target));
+      const tagList = unique(tags.map((t) => t.tag));
+      const total = nbList.length + linkList.length + tagList.length;
+      if (!total) {
+        host.innerHTML = '';
+        host.classList.add('hidden');
+        return;
+      }
+      const keepOpen = !reset && Boolean(host.querySelector('details')?.open);
+      const parts = [];
+      if (nbList.length) parts.push(`${nbList.length} ${nbList.length === 1 ? 'notebook' : 'notebooks'}`);
+      if (linkList.length) parts.push(`${linkList.length} ${linkList.length === 1 ? 'link' : 'links'}`);
+      if (tagList.length) parts.push(`${tagList.length} ${tagList.length === 1 ? 'tag' : 'tags'}`);
+      const pills = [
+        ...nbList.map((n) => `<button type="button" class="pk-nb-chip pk-nb-pill" data-open-notebook="${esc(n)}" dir="auto">@${esc(n)}</button>`),
+        ...linkList.map((t) => `<button type="button" class="pk-nb-chip" data-link="${esc(t)}" dir="auto">[[${esc(t)}]]</button>`),
+        ...tagList.map((t) => `<button type="button" class="pk-nb-chip is-tag" data-tag="${esc(t)}" dir="auto">#${esc(t)}</button>`),
       ].join('');
+      host.classList.remove('hidden');
+      host.innerHTML = `<details class="pk-nb-chips-details"${keepOpen ? ' open' : ''}>
+        <summary class="pk-nb-chips-summary">
+          <span class="pk-nb-chips-caret" aria-hidden="true">▸</span>
+          <span class="pk-nb-chips-label">Links &amp; tags</span>
+          <span class="pk-nb-chips-meta">${esc(parts.join(' · '))}</span>
+        </summary>
+        <div class="pk-nb-chips-list">${pills}</div>
+      </details>`;
     }
 
     const row = (r) => `<button type="button" class="pk-nb-ref" data-ref-kind="${esc(r.kind)}" data-ref-id="${esc(r.id)}">
@@ -94,6 +120,7 @@
       const grouped = list.some((r) => r.section);
       host.innerHTML = list.length ? `<details${open || wasOpen || grouped ? ' open' : ''}><summary class="pk-nb-panel-title">${esc(title)} <span class="mono">${list.length}</span></summary><ul class="pk-nb-refs">${referenceList(list)}</ul></details>` : '';
       if (grouped) showSections(host, list);
+      return list.length;
     }
 
     async function promote(date, line) {
@@ -156,8 +183,118 @@
 
     /* ------------------------------------------------------------ the open note */
 
+    function ensurePopover() {
+      if (popoverEl && popoverEl.isConnected) return popoverEl;
+      popoverEl = document.createElement('div');
+      popoverEl.id = 'nb-tag-popover';
+      popoverEl.className = 'pk-nb-tag-popover hidden';
+      popoverEl.setAttribute('role', 'dialog');
+      popoverEl.setAttribute('aria-label', 'Tag mentions');
+      popoverEl.addEventListener('click', (e) => {
+        const hit = e.target.closest('[data-pop-close], [data-ref-id]');
+        if (!hit) return;
+        const data = hit.dataset;
+        if (data.popClose !== undefined) closeTagPopover();
+        else if (data.refKind === 'deck') { closeTagPopover(); openDeck(data.refId); }
+        else if (data.refId !== undefined) { closeTagPopover(); features().notebook.openDoc({ kind: data.refKind, id: data.refId }); }
+      });
+      document.body.appendChild(popoverEl);
+      return popoverEl;
+    }
+
+    function closeTagPopover() {
+      popoverTicket += 1;
+      popoverAnchor = null;
+      if (!popoverEl) return;
+      popoverEl.classList.remove('is-open');
+      popoverEl.classList.add('hidden');
+    }
+
+    function positionPopover(el, anchor) {
+      const vw = pkRoot.innerWidth || document.documentElement.clientWidth || 1024;
+      const vh = pkRoot.innerHeight || document.documentElement.clientHeight || 768;
+      const edge = 12;
+      const gap = 8;
+      const pr = el.getBoundingClientRect();
+      const pw = pr.width || 320;
+      const ph = pr.height || 180;
+      if (!anchor || (!anchor.width && !anchor.height)) {
+        el.style.left = `${Math.max(edge, Math.round(vw - pw - 20))}px`;
+        el.style.top = `${Math.max(edge, Math.round(vh - ph - 20))}px`;
+        return;
+      }
+      let left = anchor.left;
+      if (left + pw + edge > vw) left = Math.max(edge, vw - pw - edge);
+      if (left < edge) left = edge;
+      let top = anchor.bottom + gap;
+      if (top + ph + edge > vh) {
+        const above = anchor.top - ph - gap;
+        top = above >= edge ? above : Math.max(edge, vh - ph - edge);
+      }
+      el.style.left = `${Math.round(left)}px`;
+      el.style.top = `${Math.round(top)}px`;
+    }
+
+    function kindLabel(kind) {
+      if (kind === 'journal') return 'Journal';
+      if (kind === 'deck') return 'Deck';
+      return 'Note';
+    }
+
+    function popoverRow(r) {
+      const snippet = r.text && r.kind !== 'deck' ? `<span class="pk-nb-pop-snippet" dir="auto">${esc(r.text)}</span>` : '';
+      return `<button type="button" class="pk-nb-pop-item" data-ref-kind="${esc(r.kind)}" data-ref-id="${esc(r.id)}">
+        <span class="pk-nb-pop-item-head">
+          <strong dir="auto">${esc(r.title)}</strong>
+          <span class="pk-nb-pop-kind">${esc(kindLabel(r.kind))}</span>
+        </span>
+        ${snippet}
+      </button>`;
+    }
+
+    async function openTag(tag, anchor = null) {
+      const clean = String(tag || '').replace(/^#+/, '').trim();
+      if (!clean) return;
+      const el = ensurePopover();
+      if (!el) return;
+      const mine = ++popoverTicket;
+      const rect = anchor && typeof anchor.getBoundingClientRect === 'function' ? anchor.getBoundingClientRect() : anchor;
+      popoverAnchor = rect ? { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, width: rect.width, height: rect.height } : null;
+
+      el.dataset.tag = clean;
+      el.setAttribute('aria-label', `Mentions of #${clean}`);
+      el.innerHTML = `<div class="pk-nb-pop-head">
+        <span class="pk-nb-pop-title"><span class="pk-nb-pop-badge">#${esc(clean)}</span><span class="pk-nb-pop-count mono">…</span></span>
+        <button type="button" class="pk-nb-pop-close" data-pop-close aria-label="Close mentions">×</button>
+      </div>
+      <div class="pk-nb-pop-body"><div class="pk-nb-pop-empty">Searching mentions…</div></div>`;
+      el.classList.remove('hidden');
+      positionPopover(el, popoverAnchor);
+      el.classList.add('is-open');
+
+      const [res, decks] = await Promise.all([
+        polykit.notebook.references({ tag: clean }).catch(() => null),
+        taggedDecks(clean),
+      ]);
+      if (mine !== popoverTicket || !el.isConnected) return;
+      const list = [...(res?.success ? res.references : []), ...decks];
+      const countEl = el.querySelector('.pk-nb-pop-count');
+      const bodyEl = el.querySelector('.pk-nb-pop-body');
+      if (countEl) countEl.textContent = String(list.length);
+      if (bodyEl) {
+        bodyEl.innerHTML = list.length
+          ? list.map(popoverRow).join('')
+          : `<div class="pk-nb-pop-empty">No saved mentions of #${esc(clean)} yet.</div>`;
+      }
+      positionPopover(el, popoverAnchor);
+    }
+
     function documentPanels(doc) {
-      chips(features().notebookPage.markdown());
+      const nextKey = `${doc.kind}:${doc.id}`;
+      const reset = nextKey !== chipsDocKey;
+      if (reset) closeTagPopover();
+      chipsDocKey = nextKey;
+      chips(features().notebookPage.markdown(), { reset });
       journalTools(doc);
       const query = doc.kind === 'page' ? { id: doc.id } : { title: doc.id };
       references($('nb-refs'), query, 'Linked references');
@@ -165,6 +302,8 @@
 
     function clear() {
       ticket += 1;
+      closeTagPopover();
+      chipsDocKey = '';
       dropPreviews();
       delete $('nb-refs')?.dataset.signature;
       for (const id of ['nb-entries', 'nb-refs', 'nb-folder']) $(id)?.classList.add('hidden');
@@ -224,15 +363,16 @@
     }
 
     $('study-section-notes')?.addEventListener('click', (e) => {
-      const hit = e.target.closest('[data-link], [data-tag], [data-ref-id], [data-file], [data-new-page], [data-open], [data-open-notebook], [data-promote], #nb-file-page');
+      const hit = e.target.closest('[data-pop-close], [data-link], [data-tag], [data-ref-id], [data-file], [data-new-page], [data-open], [data-open-notebook], [data-promote], #nb-file-page');
       if (!hit) return;
       const data = hit.dataset;
-      if (data.openNotebook !== undefined) openNotebook(data.openNotebook);
+      if (data.popClose !== undefined) closeTagPopover();
+      else if (data.openNotebook !== undefined) openNotebook(data.openNotebook);
       else if (data.promote !== undefined) promote(data.date, Number(data.promote));
       else if (data.link !== undefined) openLink(data.link);
-      else if (data.tag !== undefined) references($('nb-refs'), { tag: data.tag }, `Mentions of #${data.tag}`, true);
-      else if (data.refKind === 'deck') openDeck(data.refId);
-      else if (data.refId !== undefined) features().notebook.openDoc({ kind: data.refKind, id: data.refId });
+      else if (data.tag !== undefined) openTag(data.tag, hit);
+      else if (data.refKind === 'deck') { closeTagPopover(); openDeck(data.refId); }
+      else if (data.refId !== undefined) { closeTagPopover(); features().notebook.openDoc({ kind: data.refKind, id: data.refId }); }
       else if (data.file !== undefined) file(data.file);
       else if (data.newPage) features().notebookTree.createPage(data.newPage);
       else if (data.open) {
@@ -244,10 +384,23 @@
     $('study-section-notes')?.addEventListener('change', (e) => {
       if (e.target.id === 'nb-days') features().notebook.openDoc({ kind: 'journal', id: e.target.value });
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && popoverEl && !popoverEl.classList.contains('hidden')) {
+        e.stopPropagation();
+        closeTagPopover();
+      }
+    }, true);
+    document.addEventListener('mousedown', (e) => {
+      if (!popoverEl || popoverEl.classList.contains('hidden')) return;
+      if (popoverEl.contains(e.target)) return;
+      if (e.target.closest?.('.pk-tag-pill, [data-tag]')) return;
+      closeTagPopover();
+    });
+    pkRoot.addEventListener?.('resize', () => {
+      if (popoverEl && !popoverEl.classList.contains('hidden')) positionPopover(popoverEl, popoverAnchor);
+    });
 
-    const openTag = (tag) => references($('nb-refs'), { tag }, `Mentions of #${tag}`, true);
-
-    return { document: documentPanels, chips, folder, clear, openNotebook, openLink, openTag, openDeck };
+    return { document: documentPanels, chips, folder, clear, openNotebook, openLink, openTag, closeTagPopover, openDeck };
   });
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { name: 'notebookPanels', factory };

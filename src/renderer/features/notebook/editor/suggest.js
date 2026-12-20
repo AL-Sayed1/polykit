@@ -5,16 +5,16 @@
   const MAX_ITEMS = 12;
 
   const factory = pkRegistry.define('notebookSuggest', function createNotebookSuggestFeature(appCtx) {
-    let popup = null;
-
     /** One list for every trigger: arrows move, Enter or Tab picks, Esc closes. */
     function menu(label) {
+      let popup = null;
       let items = [];
       let pick = null;
       let active = 0;
       let editorDom = null;
 
       function paint() {
+        if (!popup) return;
         popup.textContent = '';
         items.forEach((item, i) => {
           const row = document.createElement('div');
@@ -37,7 +37,7 @@
       }
 
       function place(rect) {
-        if (!rect) return;
+        if (!popup || !rect) return;
         const height = popup.offsetHeight;
         const below = rect.bottom + 6 + height <= window.innerHeight;
         popup.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - popup.offsetWidth - 8))}px`;
@@ -54,6 +54,7 @@
 
       return {
         onStart(props) {
+          document.getElementById('nb-suggest')?.remove();
           popup?.remove();
           popup = document.createElement('div');
           popup.id = 'nb-suggest';

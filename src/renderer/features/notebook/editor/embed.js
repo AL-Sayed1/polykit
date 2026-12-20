@@ -97,6 +97,10 @@
       }
       Object.assign(card, { view, revision: page.revision, baseline: view.markdown(), conflict: false });
       card.name.textContent = page.title;
+      card.name.classList.add('is-link');
+      card.name.setAttribute('role', 'button');
+      card.name.setAttribute('tabindex', '0');
+      card.name.title = `Open “${page.title}”`;
       card.open.classList.remove('hidden');
       card.edit.classList.remove('hidden');
     }
@@ -204,9 +208,23 @@
       icon.className = 'pk-transclude-icon';
       icon.setAttribute('aria-hidden', 'true');
       icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+      const openCardPage = async () => {
+        if (!card.pageId) return;
+        if (await flush()) features().notebook.openDoc({ kind: 'page', id: card.pageId });
+      };
       const name = document.createElement('strong');
       name.dir = 'auto';
       name.textContent = title;
+      name.addEventListener('click', (e) => {
+        if (!card.pageId || e.button !== 0) return;
+        e.preventDefault();
+        openCardPage();
+      });
+      name.addEventListener('keydown', (e) => {
+        if (!card.pageId || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        openCardPage();
+      });
       const state = document.createElement('span');
       state.className = 'pk-transclude-state';
       const card = { el, title, chain, name, state, view: null, gone: false };
@@ -219,9 +237,7 @@
         if (editing) card.view.focus();
         else status(card, '');
       });
-      card.open = button('Open', async () => {
-        if (await flush()) features().notebook.openDoc({ kind: 'page', id: card.pageId });
-      });
+      card.open = button('Open', openCardPage);
       card.edit.title = 'Edit this embedded page inline';
       card.open.title = 'Open this page';
       card.edit.classList.add('hidden');
@@ -242,10 +258,11 @@
       const { fold, notebookTag } = pkRoot.PolyKitNoteRefs;
       const { embedTarget } = pkRoot.PolyKitNoteSections;
       const known = new Map(features().notebookTree.notebooks().map((n) => [fold(n.title), n.title]));
-      const open = pkRoot.PolyKitPlatform.formatShortcut('Mod+click');
+      const alt = pkRoot.PolyKitPlatform.isMac() ? 'Option' : 'Alt';
       const { from: selFrom, to: selTo } = state.selection;
       const seen = new Map();
       const out = [];
+      let hasEmbed = false;
       state.doc.descendants((node, pos) => {
         if (!node.isTextblock) return true;
         if (node.type.name === 'codeBlock') return false;
@@ -260,7 +277,7 @@
             const e = s + hit[0].length;
             matchedSpans.push([s, e]);
             out.push(Decoration.inline(s, e, {
-              class: 'pk-nb-pill', 'data-notebook': name, title: `${open} to open the notebook`,
+              class: 'pk-nb-pill', 'data-notebook': name, title: `Click to open the notebook (${alt}+click to edit)`,
             }));
           }
           for (const hit of line.text.matchAll(WIKI_LINK_RE)) {
@@ -273,7 +290,7 @@
             out.push(Decoration.inline(s, e, {
               class: 'pk-wiki-link',
               'data-wiki-link': target,
-              title: `${open} to open “${target}”`,
+              title: `Click to open “${target}” (${alt}+click to edit)`,
             }));
           }
           for (const hit of line.text.matchAll(TAG_PILL_RE)) {
@@ -284,11 +301,12 @@
             if (overlaps(s, e)) continue;
             matchedSpans.push([s, e]);
             out.push(Decoration.inline(s, e, {
-              class: 'pk-tag-pill', 'data-tag-pill': rawTag, title: `Click to browse mentions of #${rawTag}`,
+              class: 'pk-tag-pill', 'data-tag-pill': rawTag, title: `Click to browse mentions of #${rawTag} (${alt}+click to edit)`,
             }));
           }
           const title = embedTarget(line.text);
           if (!title) continue;
+          hasEmbed = true;
           const n = (seen.get(title) || 0) + 1;
           seen.set(title, n);
           if (lines.length === 1) {
@@ -305,7 +323,43 @@
         }
         return false;
       });
-      return DecorationSet.create(state.doc, out);
+      return { set: DecorationSet.create(state.doc, out), hasEmbed };
+    }
+
+    function pillFromTarget(rawTarget) {
+      const el = rawTarget?.nodeType === 1 ? rawTarget : rawTarget?.parentElement;
+      if (!el?.closest) return null;
+      const tag = el.closest('.pk-tag-pill');
+      if (tag?.dataset?.tagPill) return { kind: 'tag', value: tag.dataset.tagPill, anchorRect: rectOf(tag) };
+      const pill = el.closest('.pk-nb-pill');
+      if (pill?.dataset?.notebook) return { kind: 'notebook', value: pill.dataset.notebook, anchorRect: rectOf(pill) };
+      const link = el.closest('.pk-wiki-link');
+      if (link?.dataset?.wikiLink) return { kind: 'link', value: link.dataset.wikiLink, anchorRect: rectOf(link) };
+      return null;
+    }
+
+    function rectOf(el) {
+      const r = el?.getBoundingClientRect?.();
+      if (!r || (!r.width && !r.height)) return null;
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+    }
+
+    function activatePill(hit) {
+      if (!hit) return false;
+      const panels = features().notebookPanels;
+      if (hit.kind === 'tag') {
+        panels.openTag?.(hit.value, hit.anchorRect);
+        return true;
+      }
+      if (hit.kind === 'notebook') {
+        panels.openNotebook?.(hit.value);
+        return true;
+      }
+      if (hit.kind === 'link') {
+        panels.openLink?.(hit.value);
+        return true;
+      }
+      return false;
     }
 
     function extension(chain = rootChain) {
@@ -325,6 +379,15 @@
         name: 'pkEmbed',
         addProseMirrorPlugins() {
           let editorView = null;
+          let hasEmbed = false;
+          let downInfo = null;
+          let handledAt = 0;
+          const runOnce = (hit, event) => {
+            event.preventDefault();
+            handledAt = Date.now();
+            activatePill(hit);
+            return true;
+          };
           return [new Kit.Plugin({
             key,
             view: (v) => {
@@ -332,42 +395,56 @@
               return {};
             },
             props: {
-              decorations: (state) => decorate(state, chain, Boolean(editorView?.hasFocus())),
+              decorations: (state) => {
+                const built = decorate(state, chain, Boolean(editorView?.hasFocus()));
+                hasEmbed = built.hasEmbed;
+                return built.set;
+              },
               handleDOMEvents: {
                 focus(v) {
-                  v.dispatch(v.state.tr.setMeta(key, true));
+                  if (hasEmbed) v.dispatch(v.state.tr.setMeta(key, true));
                   return false;
                 },
                 blur(v) {
-                  v.dispatch(v.state.tr.setMeta(key, true));
+                  downInfo = null;
+                  if (hasEmbed) v.dispatch(v.state.tr.setMeta(key, true));
                   return false;
+                },
+                mousedown(_v, event) {
+                  downInfo = null;
+                  if (event.button !== 0 || event.altKey) return false;
+                  const hit = pillFromTarget(event.target);
+                  if (!hit) return false;
+                  downInfo = { hit, x: event.clientX, y: event.clientY };
+                  return false;
+                },
+                mouseup(v, event) {
+                  const info = downInfo;
+                  downInfo = null;
+                  if (!info || event.button !== 0 || event.altKey) return false;
+                  if (Math.hypot(event.clientX - info.x, event.clientY - info.y) >= 5) return false;
+                  const sel = pkRoot.getSelection?.();
+                  if (sel && !sel.isCollapsed) return false;
+                  if (!v.state.selection.empty) return false;
+                  return runOnce(info.hit, event);
                 },
                 click(v, event) {
-                  const rawTarget = event.target;
-                  const el = rawTarget?.nodeType === 1 ? rawTarget : rawTarget?.parentElement;
-                  const tag = el?.closest?.('.pk-tag-pill');
-                  if (tag && event.button === 0 && v.state.selection.empty) {
-                    event.preventDefault();
-                    features().notebookPanels.openTag?.(tag.dataset.tagPill);
-                    document.getElementById('nb-refs')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
-                    return true;
+                  if (event.button !== 0 || event.altKey) return false;
+                  if (Date.now() - handledAt < 120) {
+                    const hit = pillFromTarget(event.target);
+                    if (hit) {
+                      event.preventDefault();
+                      return true;
+                    }
+                    return false;
                   }
-                  return false;
+                  const hit = pillFromTarget(event.target);
+                  if (!hit) return false;
+                  const sel = pkRoot.getSelection?.();
+                  if (sel && !sel.isCollapsed) return false;
+                  if (!v.state.selection.empty) return false;
+                  return runOnce(hit, event);
                 },
-              },
-              handleClick(view, pos, event) {
-                if (!pkRoot.PolyKitPlatform.isModKey(event)) return false;
-                const pill = event.target.closest?.('.pk-nb-pill');
-                if (pill) {
-                  features().notebookPanels.openNotebook(pill.dataset.notebook);
-                  return true;
-                }
-                const link = event.target.closest?.('.pk-wiki-link');
-                if (link) {
-                  features().notebookPanels.openLink?.(link.dataset.wikiLink);
-                  return true;
-                }
-                return false;
               },
             },
           })];
