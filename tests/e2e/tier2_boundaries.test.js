@@ -10,7 +10,6 @@ const path = require('node:path');
 const { execSync } = require('node:child_process');
 
 const configStore = require('../../src/services/configStore');
-const { MoodleClient, MoodleError } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
 
 const { STUDENT, CLASS_SCHEDULE, assertNoForbiddenPersonalData } = require('./fixtures/syntheticData');
@@ -66,7 +65,6 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
         const cfg = store.loadConfig();
         validators.assertValidConfig(cfg);
-        assert.equal(cfg.moodle.token, '');
         assert.deepEqual(cfg.addons, {});
       } finally {
         env.cleanup();
@@ -110,10 +108,10 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       try {
         const unavailableSafe = { isEncryptionAvailable: () => false };
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: unavailableSafe });
-        const saved = store.saveConfig({ moodle: { token: STUDENT.moodleToken } });
-        assert.equal(saved.moodle.token, STUDENT.moodleToken);
+        const saved = store.saveConfig({ mcp: { token: 'synthetic-mcp-token' } });
+        assert.equal(saved.mcp.token, 'synthetic-mcp-token');
         const reloaded = store.loadConfig();
-        assert.equal(reloaded.moodle.token, STUDENT.moodleToken);
+        assert.equal(reloaded.mcp.token, 'synthetic-mcp-token');
       } finally {
         env.cleanup();
       }
@@ -124,12 +122,12 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       try {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
         store.saveConfig({
-          moodle: { token: STUDENT.moodleToken },
+          mcp: { token: 'synthetic-mcp-token' },
           addons: { 'campus-portal': { secrets: { password: STUDENT.password } } },
         });
         assert.throws(() => store.clearCredentials('invalid-target'), /Invalid clearCredentials target/);
         const after = store.loadConfig();
-        assert.equal(after.moodle.token, STUDENT.moodleToken);
+        assert.equal(after.mcp.token, 'synthetic-mcp-token');
         assert.equal(after.addons['campus-portal'].secrets.password, STUDENT.password);
       } finally {
         env.cleanup();
@@ -210,154 +208,19 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
   });
 
   // ==========================================================================
-  // F8: Moodle Client Boundaries & Faults (6 cases)
-  // ==========================================================================
-  describe('F8: Moodle Client Boundaries & Faults', () => {
-    it('T2-F08-01: invalidlogin throws MoodleError and loginWithToken failure clears stale token', async () => {
-      const env = createHermeticEnv();
-      try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        const client = new MoodleClient({ configStore: store });
-
-        await assert.rejects(
-          () => client.loginWithCredentials(STUDENT.id, 'wrong-password', suite.urls.moodle),
-          (err) => err instanceof MoodleError && /invalid/i.test(err.message)
-        );
-
-        await client.loginWithToken(STUDENT.moodleToken, suite.urls.moodle);
-        assert.equal(client.isAuthenticated, true);
-
-        await assert.rejects(
-          () => client.loginWithToken('expired-bad-token', suite.urls.moodle),
-          (err) => err instanceof MoodleError
-        );
-        assert.equal(client.isAuthenticated, false);
-        assert.equal(env.readConfig().moodle.token, '');
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T2-F08-02: restricted WS cannotviewreport throws MoodleError while Moodle dashboard remains healthy', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        await assert.rejects(
-          () => client.call('core_completion_get_course_completion_status', { courseid: 701 }),
-          (err) => err instanceof MoodleError && /cannot view this report/i.test(err.message)
-        );
-
-        const dash = await client.getDashboardSummary();
-        validators.assertValidMcpDashboard(dash);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T2-F08-03: assignment with duedate=0, nosubmissions=true, and null grades is handled cleanly', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const assigns = await client.getAssignments({ includeStatus: true });
-        const infoOnly = assigns.find((a) => a.id === 505);
-        assert.ok(infoOnly);
-        assert.equal(infoOnly.duedate, 0);
-        assert.equal(infoOnly.nosubmissions, true);
-        assert.equal(infoOnly.hours_left, null);
-        assert.equal(infoOnly.is_overdue, false);
-
-        const grades = await client.getGrades();
-        assert.ok(grades.some((g) => g.course_id === 703 && Array.isArray(g.items) && g.items.length === 0));
-        const gradeOverview = await client.getGradeOverview();
-        assert.ok(gradeOverview.some((g) => g.course_id === 703 && g.raw_grade === null && g.grade === '-'));
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T2-F08-04: mod_quiz_get_quizzes_by_courses returning { quizzes: [] } returns [] cleanly', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        suite.faults.moodle.emptyQuizzes = true;
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const quizzes = await client.getQuizzes();
-        assert.deepEqual(quizzes, []);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T2-F08-05: invalid authtoken on /calendar/export_execute.php surfaces HTTP 403 cleanly', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        suite.faults.moodle.invalidIcsToken = true;
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const exp = await client.getCalendarExportUrl();
-        const res = await globalThis.fetch(exp.url);
-        assert.equal(res.status, 403);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T2-F08-06: an MCP download cannot name its own URL or filename', async () => {
-      const env = createHermeticEnv();
-      env.seedConfig({
-        moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-      });
-      const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
-      try {
-        await mcp.initialize();
-        const hostile = await mcp
-          .callTool('polykit_moodle_materials', {
-            action: 'download',
-            material_id: '../../evil',
-            filename: '../../evil.txt',
-            file_url: 'https://attacker.example/pluginfile.php/1/evil.txt',
-            dest_dir: env.downloadsDir,
-          })
-          .catch((err) => ({ error: err.message }));
-        assert.match(JSON.stringify(hostile), /Unknown parameter\(s\)/);
-        const unknown = await mcp.callTool('polykit_moodle_materials', { action: 'download', material_id: '../../evil' });
-        assert.match(unknown.data.error, /Unknown material_id/);
-        assert.equal(fs.existsSync(path.resolve(env.tempRoot, 'evil.txt')), false);
-      } finally {
-        await mcp.close();
-        env.cleanup();
-      }
-    });
-  });
-
-  // ==========================================================================
   // F9: MCP Server & Notifier Boundaries (5 cases)
   // ==========================================================================
   describe('F9: MCP Server & Notifier Boundaries', () => {
-    it('T2-F09-01: MCP tool call when unauthenticated returns structured { error, action_required } without crashing', async () => {
+    it('T2-F09-01: a tool with nothing to read returns structured { error, action_required } without crashing', async () => {
       const env = createHermeticEnv();
       const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
       try {
         await mcp.initialize();
-        const res = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-        assert.match(res.data.error, /Not logged in/i);
+        const res = await mcp.callTool('polykit_timetable', { action: 'timetable' });
+        assert.match(res.data.error, /No class timetable/i);
         assert.ok(res.data.action_required);
 
-        // Still alive after unauthenticated call
+        // Still alive afterwards
         const tools = await mcp.listTools();
         assert.equal(tools.length, EXPECTED_MCP_TOOL_COUNT);
       } finally {
@@ -366,36 +229,13 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       }
     });
 
-    it('T2-F09-02: assignment get with a non-existent assignment_id returns { error }', async () => {
+    it('T2-F09-02: reading a page id that does not exist returns an error', async () => {
       const env = createHermeticEnv();
-      env.seedConfig({
-        moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-      });
       const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
       try {
         await mcp.initialize();
-        const res = await mcp.callTool('polykit_moodle_assignments', { action: 'get', assignment_id: 999999 });
-        assert.match(res.data.error, /not found/i);
-      } finally {
-        await mcp.close();
-        env.cleanup();
-      }
-    });
-
-    it('T2-F09-03: a submit tool call is refused and never reaches mod_assign_submit_for_grading', async () => {
-      const env = createHermeticEnv();
-      env.seedConfig({
-        moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-      });
-      const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
-      try {
-        await mcp.initialize();
-        const gone = await mcp.callTool('polykit_submit_assignment', { assignment_id: 501 }).catch((err) => ({ error: err.message }));
-        assert.match(JSON.stringify(gone), /not found/i, 'no MCP tool submits work');
-        assert.equal(
-          suite.state.wsCalls.filter((c) => c.wsfunction === 'mod_assign_submit_for_grading').length,
-          0
-        );
+        const res = await mcp.callTool('polykit_notes_read', { page_id: 'pg_missing' }).catch((err) => ({ data: { error: err.message } }));
+        assert.match(JSON.stringify(res.data ?? res), /not found/i);
       } finally {
         await mcp.close();
         env.cleanup();
@@ -406,8 +246,12 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       const env = createHermeticEnv();
       try {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        const client = new MoodleClient({ configStore: store });
-        const notifier = new DeadlineNotifier(client, { statePath: env.notifiedPath, notifyFn: () => {} });
+        const notifier = new DeadlineNotifier(null, {
+          config: store.loadConfig(),
+          saveConfig: (config) => store.saveConfig(config),
+          statePath: env.notifiedPath,
+          notifyFn: () => {},
+        });
 
         const updated = notifier.updateSettings({ enabled: true, interval_minutes: 1, thresholds_hours: [24, 6] });
         assert.equal(updated.interval_minutes, 15);
@@ -417,23 +261,25 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       }
     });
 
-    it('T2-F09-05: DeadlineNotifier skips overdue, nosubmissions=true, and already submitted assignments', async () => {
+    it('T2-F09-05: DeadlineNotifier skips overdue and completed tasks', async () => {
       const env = createHermeticEnv();
       try {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        store.saveConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-          notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [100] },
-        });
-        const client = new MoodleClient({ configStore: store });
-        const notifier = new DeadlineNotifier(client, { statePath: env.notifiedPath, notifyFn: () => {} });
+        const config = store.saveConfig({ notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [100] } });
+        const { createTodoStore } = require('../../src/services/todoStore');
+        const todoStore = createTodoStore({ dataDir: env.dataDir });
+        const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+        const add = (title, offset) => todoStore.createTodo({ title, dueDate: day(offset), dueTime: '23:59' });
+        add('Upcoming brief', 0);
+        add('Overdue lab', -3);
+        add('Finished quiz', 0);
+        const done = todoStore.listTodos().find((t) => t.title === 'Finished quiz');
+        todoStore.updateTodo(done.id, { completed: true });
+        const notifier = new DeadlineNotifier(null, { config, todoStore, statePath: env.notifiedPath, notifyFn: () => {} });
 
-        const triggered = await notifier.checkOnce(true);
-        const ids = triggered.map((t) => t.assign_id);
-        assert.equal(ids.includes(503), false, 'Submitted 503 must be skipped');
-        assert.equal(ids.includes(504), false, 'Overdue 504 must be skipped');
-        assert.equal(ids.includes(505), false, 'No-submission 505 must be skipped');
-        assert.ok(ids.includes(501), 'Unsubmitted upcoming 501 should trigger');
+        const bodies = (await notifier.checkOnce(true)).map((t) => t.body).join('\n');
+        assert.match(bodies, /Upcoming brief/);
+        assert.doesNotMatch(bodies, /Overdue lab|Finished quiz/);
       } finally {
         env.cleanup();
       }
@@ -544,40 +390,6 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
           assert.equal(ok, false, `Should reject ${badUrl}`);
         }
         assert.equal(harness.openedExternalUrls.length, 0);
-      } finally {
-        harness.restore();
-        env.cleanup();
-      }
-    });
-
-    it('T2-F11-03: moodle:login with unreachable/blocked URL returns { success: false, message }', async () => {
-      const env = createHermeticEnv();
-      const harness = createElectronMockHarness({ dataDir: env.dataDir });
-      try {
-        harness.loadMain();
-        const res = await harness.invokeIpc('moodle:login', {
-          username: STUDENT.id,
-          password: STUDENT.password,
-          moodle_url: 'https://unreachable.invalid/moodle',
-        });
-        assert.equal(res.success, false);
-        assert.ok(typeof res.message === 'string' && res.message.length > 0);
-      } finally {
-        harness.restore();
-        env.cleanup();
-      }
-    });
-
-    it('T2-F11-04: moodle:downloadFile with canceled save dialog returns { success: false, canceled: true }', async () => {
-      const env = createHermeticEnv();
-      const harness = createElectronMockHarness({
-        dataDir: env.dataDir,
-        saveDialogResult: { canceled: true, filePath: undefined },
-      });
-      try {
-        harness.loadMain();
-        const res = await harness.invokeIpc('moodle:downloadFile', 'https://moodle.example.edu/moodle/x.pdf', 'x.pdf');
-        assert.deepEqual(res, { success: false, canceled: true });
       } finally {
         harness.restore();
         env.cleanup();
@@ -762,30 +574,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       }
     });
 
-    it('T2-F13-04: Moodle connected + no class timetable renders Moodle Up Next without blocking', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const smoke = await runElectronSmoke({
-          dataDir: env.dataDir,
-          configPath: env.configPath,
-          electronUserData: env.electronUserData,
-          rewriteMap: suite.rewriteMap,
-          script: `(async () => {
-            await new Promise((r) => setTimeout(r, 800));
-            return { text: document.body.innerText };
-          })()`,
-        });
-        assert.equal(smoke.exitCode, 0, smoke.stderr);
-        assert.match(smoke.report.customResult.text, /Sprint 2 Architecture Brief/);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T2-F13-05: class timetable set up + Moodle disconnected renders Timetable and non-blocking Moodle connect card', async () => {
+    it('T2-F13-05: class timetable set up + no LMS addon renders Timetable and a non-blocking LMS card', async () => {
       const env = createHermeticEnv();
       try {
         env.seedSharedData({ schedule: CLASS_SCHEDULE });
@@ -801,6 +590,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
         assert.match(smoke.report.customResult.text, /Software Engineering Studio|IT\s*6011/);
+        assert.match(smoke.report.customResult.text, /Connect your LMS/);
       } finally {
         env.cleanup();
       }
@@ -811,53 +601,24 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
   // F14: Secondary View Boundaries (5 cases)
   // ==========================================================================
   describe('F14: Secondary View Boundaries', () => {
-    it('T2-F14-01: Settings credential update replaces old credentials and invalidates stale caches', async () => {
+    it('T2-F14-01: settings:save from the window can never write addon settings or secrets', async () => {
       const env = createHermeticEnv();
       const harness = createElectronMockHarness({ dataDir: env.dataDir });
       try {
+        env.seedConfig({ addons: { 'campus-portal': { region: 'north' } } });
         harness.loadMain();
-        await harness.invokeIpc('settings:save', { moodle: { base_url: 'https://moodle.example.edu/moodle', token: STUDENT.moodleToken } });
-        await harness.invokeIpc('schedule:get');
         await harness.invokeIpc('settings:save', {
-          moodle: { base_url: 'https://lms.example.edu', token: STUDENT.altPassword },
-          // The renderer can never write addon settings or secrets through settings:save.
+          theme: 'light',
           addons: { 'campus-portal': { secrets: { password: STUDENT.password } } },
         });
         const cfg = env.readConfig();
-        assert.equal(cfg.moodle.base_url, 'https://lms.example.edu');
-        assert.notEqual(cfg.moodle.token, STUDENT.moodleToken);
+        assert.equal(cfg.theme, 'light');
         assert.equal(JSON.stringify(cfg.addons || {}).includes(STUDENT.password), false);
       } finally {
         harness.restore();
         env.cleanup();
       }
     });
-
-    it('T2-F14-03: Moodle Hub course with zero materials/forums/quizzes renders empty states cleanly', async () => {
-      const env = createHermeticEnv();
-      try {
-        suite.faults.moodle.emptyQuizzes = true;
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const smoke = await runElectronSmoke({
-          dataDir: env.dataDir,
-          configPath: env.configPath,
-          electronUserData: env.electronUserData,
-          rewriteMap: suite.rewriteMap,
-          script: `(async () => {
-            document.querySelector('[data-view="moodle"]')?.click();
-            await new Promise((r) => setTimeout(r, 600));
-            return { ok: true };
-          })()`,
-        });
-        assert.equal(smoke.exitCode, 0, smoke.stderr);
-        assert.equal(smoke.report.pageErrors.length, 0);
-      } finally {
-        env.cleanup();
-      }
-    });
-
   });
 
   // ==========================================================================

@@ -93,7 +93,6 @@ function getMilestoneCapabilityMap() {
   return {
     M1_core_services: {
       configStore: check('src/services/configStore.js'),
-      moodleClient: check('src/services/moodleClient.js'),
       notifier: check('src/services/notifier.js'),
       mcpServer: check('src/mcp/mcpServer.js'),
     },
@@ -231,9 +230,7 @@ async function runSelfCheck({ verbose = false } = {}) {
     log('[self-check]    OK (all 5 mock servers + faults + fetchRewriter verified)');
 
     log('[self-check] 4. Verifying testEnv, MCP stdio client, Electron mock harness & Electron offscreen smoke...');
-    env.seedConfig({
-      moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-    });
+    env.seedConfig({ theme: 'dark' });
     assert.ok(fs.existsSync(env.configPath));
     env.assertNoNewRepoArtifacts();
 
@@ -245,7 +242,7 @@ async function runSelfCheck({ verbose = false } = {}) {
     assert.equal(serverInfo.name, 'PolyKit');
     const tools = await mcp.listTools();
     assert.equal(tools.length, EXPECTED_MCP_TOOL_COUNT);
-    const mcpRes = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
+    const mcpRes = await mcp.callTool('polykit_timetable', { action: 'timetable' });
     assert.ok(mcpRes.data !== null);
     await mcp.close();
 
@@ -253,7 +250,7 @@ async function runSelfCheck({ verbose = false } = {}) {
     try {
       const api = mockHarness.loadPreload();
       assert.equal(api.platform, 'darwin');
-      assert.ok(api.moodle && api.schedule && api.notifier && api.window);
+      assert.ok(api.schedule && api.addons && api.notifier && api.window);
     } finally {
       mockHarness.restore();
     }

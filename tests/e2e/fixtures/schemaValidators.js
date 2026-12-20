@@ -9,11 +9,6 @@ const { z } = require('zod');
 
 const ConfigSchema = z.object({
   theme: z.enum(['dark', 'light', 'system']),
-  moodle: z.object({
-    base_url: z.string(),
-    token: z.string(),
-    user_info: z.any().nullable(),
-  }),
   addons: z.record(z.string(), z.any()),
   notifier: z.object({
     enabled: z.boolean(),

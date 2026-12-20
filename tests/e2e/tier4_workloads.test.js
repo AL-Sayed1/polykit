@@ -38,7 +38,6 @@ const {
 } = require('./fixtures/schemaValidators');
 
 const { createConfigStore } = require('../../src/services/configStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
 
 const isProgressive = process.env.POLYKIT_E2E_PROGRESSIVE === '1';
@@ -53,8 +52,7 @@ function hasM3() {
   if (!fs.existsSync(htmlPath)) return false;
   const html = fs.readFileSync(htmlPath, 'utf8');
   return (
-    /data-nav=["']settings["']|view-settings/i.test(html) &&
-    /data-nav=["']moodle["']|view-moodle/i.test(html)
+    /data-nav=["']settings["']|view-settings/i.test(html)
   );
 }
 
@@ -111,7 +109,7 @@ async function setupWorkload({ seedMoodle = false, seedSchedule = false, configE
 }
 
 describe('Tier 4: End-to-End Real-World Student Workloads', () => {
-  it('T4-W01: Scenario 1 — New student first launch, privacy-clean onboarding, Settings Moodle + timetable setup, Dashboard hydration & reload persistence', async () => {
+  it('T4-W01: Scenario 1 — New student first launch, privacy-clean onboarding, theme + timetable setup & reload persistence', async () => {
     const ctx = await setupWorkload();
     try {
       ctx.env.assertNoRepoArtifacts();
@@ -121,22 +119,11 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       // First boot defaults contain zero pre-filled credentials
       const initialCfg = ctx.store.loadConfig();
       assertValidConfig(initialCfg);
-      assert.equal(initialCfg.moodle.token, '');
+      assert.equal(initialCfg.mcp.token, '');
       assert.deepEqual(initialCfg.addons, {});
 
-      // Student saves theme, connects Moodle and enters their class timetable
-      ctx.store.saveConfig({ theme: 'dark', moodle: { base_url: ctx.suite.urls.moodle } });
-      const moodle1 = new MoodleClient({ configStore: ctx.store });
-      const moodleUser = await moodle1.loginWithCredentials(
-        STUDENT.id,
-        STUDENT.password,
-        ctx.suite.urls.moodle
-      );
-      assert.equal(moodleUser.userid, STUDENT.moodleUserId);
-
-      const dash1 = await moodle1.getDashboardSummary();
-      assert.ok(dash1.upcoming_assignments.length >= 1);
-
+      // Student picks a theme and enters their class timetable
+      ctx.store.saveConfig({ theme: 'dark' });
       if (hasM2() && hasM3()) {
         const harness = createElectronMockHarness({ dataDir: ctx.env.dataDir, platform: 'darwin' });
         try {
@@ -157,12 +144,6 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       const reloadedCfg = ctx.store.loadConfig();
       assertValidConfig(reloadedCfg);
       assert.equal(reloadedCfg.theme, 'dark');
-      assert.equal(reloadedCfg.moodle.token, STUDENT.moodleToken);
-
-      const moodle2 = new MoodleClient({ configStore: ctx.store });
-      assert.equal(moodle2.isAuthenticated, true);
-      const dash2 = await moodle2.getDashboardSummary();
-      assert.equal(dash2.active_courses.length, dash1.active_courses.length);
 
       if (hasM2() && hasM3()) {
         const harness = createElectronMockHarness({ dataDir: ctx.env.dataDir, platform: 'darwin' });
@@ -185,66 +166,6 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
     }
   });
 
-  it('T4-W03: Scenario 3 — Assignment workflow via IDE: Moodle brief & starter download, MCP stdio draft save, confirm=false guard, confirm=true submit', async () => {
-    const ctx = await setupWorkload({ seedMoodle: true });
-    const mcp = createMcpClient({
-      env: ctx.env.getChildEnv(),
-      rewriteMap: ctx.suite.rewriteMap,
-    });
-    try {
-      const serverInfo = await mcp.initialize();
-      assert.equal(serverInfo.name, 'PolyKit');
-
-      const tools = await mcp.listTools();
-      assert.equal(tools.length, EXPECTED_MCP_TOOL_COUNT);
-
-      const dash = await mcp.callTool('polykit_moodle_courses', { action: 'dashboard' });
-      assertValidMcpDashboard(dash.data);
-
-      const unsub = await mcp.callTool('polykit_moodle_assignments', { action: 'list', only_unsubmitted: true });
-      assert.ok(Array.isArray(unsub.data));
-      assert.ok(unsub.data.some((a) => a.id === 501));
-      assert.equal(unsub.data.some((a) => a.id === 503 || a.id === 505), false);
-
-      // Fetch assignment brief & download starter attachment into POLYKIT_DATA_DIR/downloads
-      const assign501 = await mcp.callTool('polykit_moodle_assignments', {
-        action: 'get',
-        assignment_id: 501,
-        download_attachments: true,
-      });
-      assert.equal(assign501.data.id, 501);
-      assert.match(assign501.data.instructions, /architecture brief/i);
-      assert.equal(assign501.data.downloaded_attachments.length, 1);
-
-      const downloadedPath = assign501.data.downloaded_attachments[0].local_path;
-      assert.ok(
-        downloadedPath.startsWith(ctx.env.downloadsDir),
-        `Starter file must download inside POLYKIT_DATA_DIR/downloads, got ${downloadedPath}`
-      );
-      assert.equal(fs.existsSync(downloadedPath), true);
-      assert.match(fs.readFileSync(downloadedPath, 'utf8'), /def solve/);
-
-      // MCP can only read: the student saves and submits in the desktop app
-      const moodle = new MoodleClient({ configStore: ctx.store });
-      const solFile = ctx.env.writeWorkspaceFile('refactored_solution.py', 'def solve(x):\n    return x * 3\n');
-      const gone = await mcp.callTool('polykit_submit_assignment', { assignment_id: 501, confirm: true }).catch((err) => ({ error: err.message }));
-      assert.match(JSON.stringify(gone), /not found/i, 'no MCP tool submits work');
-      const draftRes = await moodle.saveAssignmentDraft(501, {
-        onlineText: 'Refactored architecture brief and starter solution.',
-        filePaths: [solFile],
-      });
-      assert.equal(draftRes.mode, 'draft');
-      assert.equal((await moodle.getSubmissionStatus(501, true)).status, 'draft');
-      assert.equal((await moodle.submitAssignment(501, true)).mode, 'submitted');
-      assert.equal((await moodle.getSubmissionStatus(501, true)).status, 'submitted');
-
-      ctx.env.assertNoNewRepoArtifacts();
-    } finally {
-      await mcp.close();
-      await ctx.cleanup();
-    }
-  });
-
   it('T4-W05: Scenario 5 — Theme & topbar daily usage: Dark/Light switch in Settings, reload persistence, macOS topbar title & menu', async (t) => {
     if (isProgressive && (!hasM2() || !hasM3())) {
       t.skip('awaiting M2/M3: src/main/topbar.js and Settings Dark/Light theme persistence');
@@ -253,7 +174,6 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
 
     const ctx = await setupWorkload({
       seedSchedule: true,
-      seedMoodle: true,
       configExtra: { theme: 'dark', topbar: { enabled: true, show_next_event: true } },
     });
 
@@ -303,27 +223,24 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
       return;
     }
 
-    const ctx = await setupWorkload({ seedMoodle: true, seedSchedule: true });
+    const ctx = await setupWorkload({ seedSchedule: true });
     const mcp = createMcpClient({
       env: ctx.env.getChildEnv(),
       rewriteMap: ctx.suite.rewriteMap,
     });
     try {
-      // Rotate an addon's campus password, then clear Moodle & verify MCP blocks while the addon secret stays
+      // Rotate an addon's campus password; MCP keeps reading local data and never hands the secret out
       ctx.store.saveConfig({ addons: { 'campus-portal': { secrets: { password: STUDENT.altPassword } } } });
 
       await mcp.initialize();
-      assert.ok(Array.isArray((await mcp.callTool('polykit_moodle_courses', { action: 'list' })).data));
-
-      ctx.store.clearCredentials('moodle');
-      const unauthedMcp = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-      assert.match(unauthedMcp.data.error || '', /Not logged in/i);
-      assert.equal(ctx.store.loadConfig().addons['campus-portal'].secrets.password, STUDENT.altPassword);
+      const timetable = await mcp.callTool('polykit_timetable', { action: 'timetable' });
+      assert.equal(timetable.data.data.courses.length, CLASS_SCHEDULE.courses.length);
+      assert.equal(JSON.stringify(timetable.data).includes(STUDENT.altPassword), false);
 
       // Clear all credentials cleanly
       ctx.store.clearCredentials('all');
       const cleared = ctx.store.loadConfig();
-      assert.equal(cleared.moodle.token, '');
+      assert.equal(cleared.mcp.token, '');
       assert.deepEqual(cleared.addons['campus-portal'].secrets, {});
 
       // Repo & packaging privacy audit
@@ -362,7 +279,7 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
   });
 
   it('T4-W08: Scenario 8 — Full Electron smoke launch: offscreen window, zero errors, window.polykit, nodeIntegration:false, non-zero PNG, views & themes', async () => {
-    const ctx = await setupWorkload({ seedSchedule: true, seedMoodle: true, configExtra: { theme: 'dark' } });
+    const ctx = await setupWorkload({ seedSchedule: true, configExtra: { theme: 'dark' } });
     try {
       const m3Ready = hasM3();
       const shouldVerifyM3 = m3Ready || !isProgressive;
@@ -412,7 +329,7 @@ describe('Tier 4: End-to-End Real-World Student Workloads', () => {
         assert.equal(smoke.report.themePersistence.storedLight, 'light');
         assert.equal(smoke.report.themePersistence.storedDark, 'dark');
         const navs = new Set((smoke.report.customResult?.navButtons || []).map((b) => b.nav));
-        for (const requiredView of ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide', 'settings']) {
+        for (const requiredView of ['dashboard', 'tasks', 'calendar', 'study', 'ide', 'settings']) {
           assert.equal(navs.has(requiredView), true, `Missing M3 nav view: ${requiredView}`);
         }
       }

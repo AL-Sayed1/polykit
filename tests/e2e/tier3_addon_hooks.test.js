@@ -15,18 +15,11 @@ const { STUDENT } = require('./fixtures/syntheticData');
 const { buildPackage } = require('../../src/services/addonPackage');
 
 describe('Tier 3: addon extension points in the real app', () => {
-  it('T3-AH-01: a demo addon adds shortcuts, settings, a theme, help, a question type, a Moodle Hub tab, a Calendar layer, a task button, Today figures and buttons, alert switches, Kip window files and a Moodle data provider', async () => {
+  it('T3-AH-01: a demo addon adds shortcuts, settings, a theme, help, a question type, a coursework hub tab, a Calendar layer, a task button, Today figures and buttons, alert switches, Kip window files and a capability', async () => {
     const suite = await createMockPortalSuite();
     const restoreFetch = installFetchRewriter(suite.rewriteMap, { blockExternal: true });
     const env = createHermeticEnv();
     try {
-      env.seedConfig({
-        moodle: {
-          base_url: suite.urls.moodle,
-          token: STUDENT.moodleToken,
-          user_info: { userid: STUDENT.moodleUserId, username: STUDENT.id.toLowerCase(), fullname: STUDENT.fullName },
-        },
-      });
       // A Today card saved under the demo card's former id.
       const bento = require('../../src/shared/bentoGrid');
       const seeded = bento.defaultLayout();
@@ -53,7 +46,6 @@ describe('Tier 3: addon extension points in the real app', () => {
         const out = {};
         const list = (await window.polykit.addons.list()).addons;
         out.installed = list.map((a) => a.id + ':' + a.status + ':' + (a.error || ''));
-        out.mainNotices = list.find((a) => a.id === 'hooks-demo')?.notices || [];
         out.notices = window.PolyKitAddons.notices('hooks-demo');
         out.provides = list.find((a) => a.id === 'hooks-demo')?.provides || [];
         const savedLayout = (await window.polykit.dashboard.getLayout())?.layout?.breakpoints?.lg || [];
@@ -88,7 +80,6 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.shortcutsText = $('shortcuts-sheet')?.innerText || '';
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
         await sleep(200);
-        out.addonsText = $('set-sec-addons')?.innerText || '';
 
         // Help: placed after Tasks, with a Show me button and an extra section on Tasks.
         const order = window.PolyKitHelpDocs.ordered().map((p) => p.id);
@@ -122,13 +113,10 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.gradeWrong = W.gradeExamType(card, new Map([['c1', 'West Wing']]), new Map())?.kind;
         out.answered = W.isExamAnswered(card, new Map([['c1', '']]));
 
-        // Moodle Hub: the tab after the built-in six, and it opens.
-        demo.api.views.show('moodle');
-        await sleep(400);
-        out.moodleTabs = [...$('moodle-segmented').querySelectorAll('button[data-mtab]')].map((b) => b.dataset.mtab);
-        demo.api.moodleHub.show('files');
-        await sleep(300);
-        out.tabShown = Boolean(demo.tabShown) && !$('hooks-demo-files')?.closest('.pk-addon-mtab')?.classList.contains('hidden');
+        // Coursework hub: the tab is registered, and show() reaches whoever draws the hub.
+        out.hubTabs = window.PolyKitAddonSlots.hubTabs().map((t) => t.id + ':' + t.label);
+        demo.api.hub.show('files');
+        out.tabShown = demo.tabShown;
 
         // Calendar: its own pill, and the item on the page.
         demo.api.views.show('calendar');
@@ -160,7 +148,7 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.alertTiles = tiles.map((t) => t.dataset.notifAddonCat + ':' + t.checked);
         out.alerts = await demo.api.invoke('alerts:try');
 
-        // Kip windows and the Moodle data provider.
+        // Kip windows and the main process's capability.
         out.kipPetFiles = (await window.polykit.addons.rendererList('kipPet')).addons;
         out.kipPanelFiles = (await window.polykit.addons.rendererList('kipPanel')).addons;
         out.files = await demo.api.invoke('files:list');
@@ -260,8 +248,6 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.themeAccent, '#3fb6a8');
       assert.equal(out.themeAttr, 'hooks-demo:harbour');
       assert.equal(out.themeColor, '', 'only CSS variables are kept');
-      assert.match(out.addonsText, /Could not take over/);
-      assert.ok(out.mainNotices.some((n) => /Could not take over/.test(n)));
 
       assert.equal(out.helpAfterTasks, 'hooks-demo-page');
       assert.ok(out.tasksSections.includes('hooks-demo-more'));
@@ -278,8 +264,8 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.gradeWrong, 'wrong');
       assert.equal(out.answered, false);
 
-      assert.deepEqual(out.moodleTabs, ['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox', 'hooks-demo-files']);
-      assert.equal(out.tabShown, true);
+      assert.deepEqual(out.hubTabs, ['hooks-demo-files:Private files']);
+      assert.equal(out.tabShown, 'files');
 
       assert.equal(out.layerPill, true);
       assert.match(out.calendarText, /Demo exam/);
@@ -303,11 +289,7 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.deepEqual(out.kipPetFiles[0].scripts, ['polykit-addon://hooks-demo/kip.js']);
       assert.deepEqual(out.kipPanelFiles, []);
 
-      assert.equal(out.files.second, true, 'a second claim on the same name is turned down');
-      assert.equal(out.files.signedIn, true);
-      assert.equal(out.files.res.via, 'provider');
-      assert.equal(out.files.res.asked.filearea, 'private');
-      assert.deepEqual(out.files.providers.map((p) => p.name), ['core_files_get_files']);
+      assert.deepEqual(out.files, { files: ['notes.pdf'], providers: 1 });
 
       assert.equal(out.breakBefore, true, 'no break action outside an earned break');
       assert.ok(out.pomo.includes('focus>short_break:true'), JSON.stringify(out.pomo));

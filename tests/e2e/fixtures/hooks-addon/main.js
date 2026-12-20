@@ -1,18 +1,11 @@
-// Test addon main module: a Moodle data provider and the Moodle connection.
+// Test addon main module: a capability on the bus, and alerts.
 exports.activate = (api) => {
-  api.moodle.provide('core_files_get_files', async (params) => ({
-    via: 'provider',
-    asked: params,
-    files: [{ filename: 'notes.pdf', filesize: 2048, isdir: false, url: 'https://moodle.example/pluginfile.php/1/user/private/notes.pdf' }],
-  }));
-  // A second claim on the same name is turned down with a note in Settings.
-  const second = api.moodle.provide('core_files_get_files', async () => ({}));
+  api.capabilities.provide('demo.files', { list: () => ['old.pdf'] });
+  // Claiming the name again replaces this addon's own claim instead of adding a second one.
+  api.capabilities.provide('demo.files', { list: () => ['notes.pdf'] });
   api.ipc.handle('files:list', async () => ({
-    second: second === null,
-    signedIn: api.moodle.signedIn(),
-    siteUrl: api.moodle.siteUrl(),
-    res: await api.moodle.call('core_files_get_files', { contextid: -1, filearea: 'private' }),
-    providers: api.moodle.providers(),
+    files: api.capabilities.get('demo.files').list(),
+    providers: api.capabilities.list('demo.files').length,
   }));
   api.ipc.handle('alerts:try', async () => {
     let unknown = '';

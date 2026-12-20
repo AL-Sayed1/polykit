@@ -9,7 +9,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const configStore = require('../../src/services/configStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
 
 const { STUDENT, CLASS_SCHEDULE, assertNoForbiddenPersonalData } = require('./fixtures/syntheticData');
@@ -102,9 +101,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
         const cfg = store.loadConfig();
         validators.assertValidConfig(cfg);
-        assert.equal(cfg.moodle.token, '');
-        assert.equal(cfg.moodle.user_info, null);
-        assert.equal(cfg.moodle.base_url, '');
+        assert.equal('moodle' in cfg, false, 'sign-ins belong to the addon that makes them');
         assert.deepEqual(cfg.addons, {});
         assert.deepEqual(cfg.notifier.thresholds_hours, [48, 24, 6, 2]);
         assert.equal(cfg.notifier.enabled, true);
@@ -123,14 +120,11 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
           notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [24, 6] },
           addons: { 'campus-portal': { region: 'north', secrets: { password: 'enc:x' } } },
         });
-        const merged = store.saveConfig({
-          theme: 'dark',
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken },
-        });
+        const merged = store.saveConfig({ theme: 'dark', topbar: { show_next_event: false } });
         validators.assertValidConfig(merged);
         assert.equal(merged.theme, 'dark');
         assert.deepEqual(merged.addons['campus-portal'], { region: 'north', secrets: { password: 'enc:x' } });
-        assert.equal(merged.moodle.token, STUDENT.moodleToken);
+        assert.equal(merged.topbar.show_next_event, false);
         assert.equal(merged.notifier.interval_minutes, 30);
         assert.deepEqual(merged.notifier.thresholds_hours, [6, 24]);
 
@@ -143,33 +137,30 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F01-04: clearCredentials selectively wipes moodle, one addon, or all while preserving theme and notifier', () => {
+    it('T1-F01-04: clearCredentials selectively wipes one addon or all while preserving theme and notifier', () => {
       const env = createHermeticEnv();
       try {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
         store.saveConfig({
           theme: 'light',
           notifier: { enabled: false, interval_minutes: 60, thresholds_hours: [12, 3] },
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-          addons: { 'campus-portal': { region: 'north', secrets: { password: 'enc:x' } } },
+          mcp: { token: 'synthetic-mcp-token' },
+          addons: {
+            'campus-portal': { region: 'north', secrets: { password: 'enc:x' } },
+            'course-tool': { secrets: { token: 'enc:t' } },
+          },
         });
 
-        const afterMoodle = store.clearCredentials('moodle');
-        assert.equal(afterMoodle.moodle.token, '');
-        assert.equal(afterMoodle.moodle.user_info, null);
-        assert.deepEqual(afterMoodle.addons['campus-portal'].secrets, { password: 'enc:x' });
-        assert.equal(afterMoodle.theme, 'light');
-        assert.equal(afterMoodle.notifier.enabled, false);
-
-        store.saveConfig({ moodle: { token: STUDENT.moodleToken } });
         const afterAddon = store.clearCredentials('addon:campus-portal');
         assert.deepEqual(afterAddon.addons['campus-portal'], { region: 'north', secrets: {} });
-        assert.equal(afterAddon.moodle.token, STUDENT.moodleToken);
+        assert.deepEqual(afterAddon.addons['course-tool'].secrets, { token: 'enc:t' });
+        assert.equal(afterAddon.mcp.token, 'synthetic-mcp-token');
+        assert.equal(afterAddon.theme, 'light');
+        assert.equal(afterAddon.notifier.enabled, false);
 
-        store.saveConfig({ addons: { 'campus-portal': { region: 'north', secrets: { password: 'enc:y' } } } });
         const afterAll = store.clearCredentials('all');
-        assert.equal(afterAll.moodle.token, '');
-        assert.deepEqual(afterAll.addons['campus-portal'].secrets, {});
+        assert.deepEqual(afterAll.addons['course-tool'].secrets, {});
+        assert.equal(afterAll.mcp.token, '');
         assert.equal(afterAll.theme, 'light');
         assert.deepEqual(afterAll.notifier.thresholds_hours, [3, 12]);
       } finally {
@@ -229,9 +220,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
         const def = store.getDefaultConfig();
         assertNoForbiddenPersonalData(def, 'defaultConfig');
-        assert.equal(def.moodle.token, '');
-        assert.equal(def.moodle.user_info, null);
-        assert.equal(def.moodle.base_url, '');
+        assert.equal(def.mcp.token, '');
         assert.deepEqual(def.addons, {});
       } finally {
         env.cleanup();
@@ -249,173 +238,13 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F02-05: fresh MoodleClient and DeadlineNotifier create zero files in repo root', async () => {
+    it('T1-F02-05: fresh ConfigStore and DeadlineNotifier create zero files in repo root', async () => {
       const env = createHermeticEnv();
       try {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        const moodle = new MoodleClient({ configStore: store });
-        const notifier = new DeadlineNotifier(moodle, {
-          statePath: store.getNotifiedPath(),
-          notifyFn: () => {},
-        });
-
-        assert.equal(moodle.isAuthenticated, false);
+        const notifier = new DeadlineNotifier(null, { statePath: store.getNotifiedPath(), config: store.loadConfig() });
         await notifier.checkOnce(false);
         env.assertNoNewRepoArtifacts();
-      } finally {
-        env.cleanup();
-      }
-    });
-  });
-
-  // ==========================================================================
-  // F8: Preserved & Expanded Moodle Client (6 cases)
-  // ==========================================================================
-  describe('F8: Preserved & Expanded Moodle Client', () => {
-    it('T1-F08-01: loginWithCredentials exchanges credentials, validates via site info, and saves token in configStore', async () => {
-      const env = createHermeticEnv();
-      try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        const client = new MoodleClient({ configStore: store });
-        const userInfo = await client.loginWithCredentials(STUDENT.id, STUDENT.password, suite.urls.moodle);
-
-        assert.equal(userInfo.userid, STUDENT.moodleUserId);
-        assert.equal(client.isAuthenticated, true);
-        assert.equal(client.token, STUDENT.moodleToken);
-
-        const diskCfg = env.readConfig();
-        assert.equal(diskCfg.moodle.token, STUDENT.moodleToken);
-        env.assertNoNewRepoArtifacts();
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T1-F08-02: preserves getCourses, getAssignments, getSubmissionStatus, getCourseContents, getGrades, getAnnouncements, and getDashboardSummary', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const courses = await client.getCourses();
-        validators.assertValidMoodleCourses(courses);
-
-        const assignments = await client.getAssignments({ includeStatus: true });
-        validators.assertValidMoodleAssignments(assignments);
-
-        const teamSub = await client.getSubmissionStatus(502);
-        assert.equal(teamSub.is_team, true);
-        assert.equal(teamSub.status, 'draft');
-
-        const contents = await client.getCourseContents(701);
-        assert.ok(contents.length >= 1);
-
-        const grades = await client.getGrades();
-        validators.assertValidMoodleGrades(grades);
-
-        const announcements = await client.getAnnouncements();
-        assert.ok(announcements.length >= 1);
-
-        const dash = await client.getDashboardSummary();
-        validators.assertValidMcpDashboard(dash);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T1-F08-03: getQuizzes calls mod_quiz_get_quizzes_by_courses and normalizes quiz fields', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const quizzes = await client.getQuizzes([701, 702]);
-        validators.assertValidMoodleQuizzes(quizzes);
-        assert.ok(quizzes.length >= 2);
-        const q = quizzes.find((x) => x.id === 801);
-        assert.ok(q);
-        assert.equal(q.timelimit, 1800);
-        assert.equal(q.attempts, 2);
-        assert.equal(q.grade, 10);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T1-F08-04: getCalendarExportUrl calls core_calendar_get_calendar_export_token and produces working .ics URL', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const exp = await client.getCalendarExportUrl();
-        assert.equal(exp.authtoken, STUDENT.calendarAuthToken);
-        assert.match(exp.url, /\/calendar\/export_execute\.php\?/);
-
-        const res = await globalThis.fetch(exp.url);
-        assert.equal(res.status, 200);
-        validators.assertValidMoodleIcs(await res.text());
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T1-F08-05: getNotificationsAndMessages fetches unread notification count and conversations', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const notif = await client.getNotificationsAndMessages();
-        validators.assertValidMoodleNotifications(notif);
-        assert.equal(notif.unread_notifications_count, 3);
-        assert.ok(notif.conversations.length >= 1);
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T1-F08-06: getEnrolledCoursesOverview, getGradeOverview, saveAssignmentDraft, and submitAssignment work end-to-end', async () => {
-      const env = createHermeticEnv();
-      try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const client = new MoodleClient({ configStore: configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null }) });
-
-        const inProgress = await client.getEnrolledCoursesOverview('inprogress');
-        assert.ok(inProgress.length >= 3);
-        assert.equal(inProgress.some((c) => c.id === 699), false);
-
-        const overviewGrades = await client.getGradeOverview();
-        assert.ok(overviewGrades.length >= 2);
-        assert.equal(overviewGrades[0].grade, '88.50');
-
-        const draftFile = env.writeWorkspaceFile('solution.txt', 'synthetic solution');
-        const draftRes = await client.saveAssignmentDraft(501, {
-          onlineText: '<p>Draft answer</p>',
-          filePaths: [draftFile],
-        });
-        assert.equal(draftRes.success, true);
-        assert.equal(draftRes.mode, 'draft');
-
-        let status = await client.getSubmissionStatus(501, true);
-        assert.equal(status.status, 'draft');
-
-        const subRes = await client.submitAssignment(501, true);
-        assert.equal(subRes.success, true);
-        assert.equal(subRes.mode, 'submitted');
-
-        status = await client.getSubmissionStatus(501, true);
-        assert.equal(status.status, 'submitted');
       } finally {
         env.cleanup();
       }
@@ -460,63 +289,25 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F09-02: MCP read tools return valid JSON payloads from desktop-saved POLYKIT_DATA_DIR config', async () => {
+    it('T1-F09-02: MCP read tools return valid JSON payloads from desktop-saved POLYKIT_DATA_DIR data', async () => {
       const env = createHermeticEnv();
-      env.seedConfig({
-        moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-      });
+      env.seedSharedData({ schedule: CLASS_SCHEDULE });
+      const { NotebookStore } = require('../../src/services/notebookStore');
+      const page = new NotebookStore({ dataDir: env.dataDir }).createNode({ title: 'Week 1', markdown: 'Transport layer' });
       const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
       try {
         await mcp.initialize();
-        const dash = await mcp.callTool('polykit_moodle_courses', { action: 'dashboard' });
-        validators.assertValidMcpDashboard(dash.data);
+        const timetable = await mcp.callTool('polykit_timetable', { action: 'timetable' });
+        assert.equal(timetable.data.source, 'manual');
+        assert.equal(timetable.data.data.courses.length, CLASS_SCHEDULE.courses.length);
 
-        const courses = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-        validators.assertValidMoodleCourses(courses.data);
+        const read = await mcp.callTool('polykit_notes_read', { page_id: page.id });
+        assert.equal(read.data.page.title, 'Week 1');
 
-        const assigns = await mcp.callTool('polykit_moodle_assignments', { action: 'list', only_unsubmitted: true });
-        assert.ok(Array.isArray(assigns.data));
-        assert.ok(assigns.data.some((a) => a.id === 501));
-
-        const grades = await mcp.callTool('polykit_moodle_assessments', { action: 'grades' });
-        validators.assertValidMoodleGrades(grades.data);
-
-        const ann = await mcp.callTool('polykit_moodle_courses', { action: 'announcements', limit: 5 });
-        assert.ok(Array.isArray(ann.data));
-
-        const mats = await mcp.callTool('polykit_moodle_materials', { action: 'list', course_id: 701 });
-        assert.ok(Array.isArray(mats.data.sections));
-      } finally {
-        await mcp.close();
-        env.cleanup();
-      }
-    });
-
-    it('T1-F09-03: assignment and material downloads save files strictly inside POLYKIT_DATA_DIR/downloads', async () => {
-      const env = createHermeticEnv();
-      env.seedConfig({
-        moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-      });
-      const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
-      try {
-        await mcp.initialize();
-        const assignRes = await mcp.callTool('polykit_moodle_assignments', {
-          action: 'get',
-          assignment_id: 501,
-          download_attachments: true,
+        const deck = await mcp.callTool('polykit_study_decks', {
+          action: 'create', title: 'Net deck', cards: [{ type: 'flashcard', q: 'q', a: 'a' }],
         });
-        assert.equal(assignRes.data.downloaded_attachments.length, 1);
-        const attPath = path.resolve(assignRes.data.downloaded_attachments[0].local_path);
-        assert.ok(attPath.startsWith(path.resolve(env.downloadsDir) + path.sep));
-        assert.ok(fs.existsSync(attPath));
-
-        const found = await mcp.callTool('polykit_moodle_materials', { action: 'list', course_id: 701 });
-        const slides = found.data.sections.flatMap((sec) => sec.modules.flatMap((m) => m.files)).find((f) => /\.pdf$/i.test(f.filename));
-        const matRes = await mcp.callTool('polykit_moodle_materials', { action: 'download', material_id: slides.material_id });
-        assert.equal(matRes.data.success, true);
-        const matPath = path.resolve(matRes.data.local_path);
-        assert.ok(matPath.startsWith(path.resolve(env.downloadsDir) + path.sep));
-        assert.ok(fs.existsSync(matPath));
+        assert.ok(!deck.data.error, JSON.stringify(deck.data));
         env.assertNoNewRepoArtifacts();
       } finally {
         await mcp.close();
@@ -524,74 +315,52 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F09-04: no MCP tool saves a draft or submits on Moodle', async () => {
+    it('T1-F09-04: no MCP tool saves a draft or submits work', async () => {
       const env = createHermeticEnv();
-      env.seedConfig({
-        moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-      });
       const mcp = createMcpClient({ env: env.getChildEnv(), rewriteMap: suite.rewriteMap });
       try {
         await mcp.initialize();
-        const writes = () => suite.state.wsCalls.filter((c) => /mod_assign_(save_submission|submit_for_grading)/.test(c.wsfunction)).length;
-        const before = writes();
-        const filePath = env.writeWorkspaceFile('mcp_draft.py', 'print("draft")');
-        const draft = await mcp
-          .callTool('polykit_save_assignment_draft', { assignment_id: 501, file_paths: [filePath] })
-          .catch((err) => ({ error: err.message }));
-        assert.match(JSON.stringify(draft), /not found/i);
-        const gone = await mcp.callTool('polykit_submit_assignment', { assignment_id: 501, confirm: true }).catch((err) => ({ error: err.message }));
-        assert.match(JSON.stringify(gone), /not found/i, 'no MCP tool submits work');
-        assert.equal(writes(), before);
+        for (const name of ['polykit_save_assignment_draft', 'polykit_submit_assignment']) {
+          const gone = await mcp.callTool(name, { assignment_id: 501, confirm: true }).catch((err) => ({ error: err.message }));
+          assert.match(JSON.stringify(gone), /not found/i, name);
+        }
+        assert.equal((await mcp.listTools()).some((t) => /submit|moodle/i.test(t.name)), false);
       } finally {
         await mcp.close();
         env.cleanup();
       }
     });
 
-    it('T1-F09-05: the desktop client still saves a draft and submits it', async () => {
+    it('T1-F09-06: DeadlineNotifier hands custom thresholds_hours to addon sources, deduplicates notified.json, and fires notifyFn', async () => {
       const env = createHermeticEnv();
       try {
         const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        store.saveConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
-        const moodle = new MoodleClient({ configStore: store });
-        const filePath = env.writeWorkspaceFile('draft.py', 'print("draft")');
-        const draft = await moodle.saveAssignmentDraft(501, { onlineText: 'Draft notes', filePaths: [filePath] });
-        assert.equal(draft.mode, 'draft');
-        assert.deepEqual(draft.uploaded_files, ['draft.py']);
-        assert.equal(suite.state.drafts[501].status, 'draft');
-        const submitted = await moodle.submitAssignment(501, true);
-        assert.equal(submitted.mode, 'submitted');
-        assert.equal(suite.state.drafts[501].status, 'submitted');
-      } finally {
-        env.cleanup();
-      }
-    });
-
-    it('T1-F09-06: DeadlineNotifier honors custom thresholds_hours, deduplicates notified.json in POLYKIT_DATA_DIR, and fires notifyFn', async () => {
-      const env = createHermeticEnv();
-      try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
-        store.saveConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-          notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [72, 12, 3] },
-        });
-        const client = new MoodleClient({ configStore: store });
+        const config = store.saveConfig({ notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [72, 12, 3] } });
         const fired = [];
-        const notifier = new DeadlineNotifier(client, {
+        const notifier = new DeadlineNotifier(null, {
+          config,
           statePath: store.getNotifiedPath(),
           notifyFn: (title, body) => fired.push({ title, body }),
         });
+        const seen = [];
+        notifier.registerSource({
+          addonId: 'course-tool',
+          id: 'deadlines',
+          check: ({ thresholdsHours }) => {
+            seen.push(thresholdsHours);
+            return [{ key: 'brief-72h', title: 'Brief due', body: 'Sprint 2 Architecture Brief' }];
+          },
+        });
 
         const first = await notifier.checkOnce(true);
-        assert.ok(first.length >= 1);
-        assert.equal(fired.length, first.length);
+        assert.equal(first.length, 1);
+        assert.deepEqual(seen[0], [3, 12, 72]);
+        assert.equal(fired.length, 1);
         assert.ok(fs.existsSync(env.notifiedPath));
 
         const second = await notifier.checkOnce(true);
         assert.equal(second.length, 0);
-        assert.equal(fired.length, first.length);
+        assert.equal(fired.length, 1);
         env.assertNoNewRepoArtifacts();
       } finally {
         env.cleanup();
@@ -715,15 +484,14 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       const harness = createElectronMockHarness({ dataDir: env.dataDir, platform: 'darwin' });
       try {
         const api = harness.loadPreload();
-        for (const ns of ['platform', 'window', 'settings', 'theme', 'moodle', 'schedule', 'addons', 'notifier', 'topbar', 'notebook']) {
+        for (const ns of ['platform', 'window', 'settings', 'theme', 'schedule', 'addons', 'notifier', 'topbar', 'notebook', 'tasks', 'study']) {
           assert.ok(api[ns] !== undefined, `Missing window.polykit.${ns}`);
         }
         assert.equal(typeof api.schedule.get, 'function');
         assert.equal(typeof api.schedule.save, 'function');
         assert.equal(typeof api.addons.install, 'function');
         assert.equal(typeof api.addons.invoke, 'function');
-        assert.equal(typeof api.moodle.quizzes, 'function');
-        assert.equal(typeof api.moodle.calendarExportUrl, 'function');
+        assert.equal(api.moodle, undefined, 'an LMS addon brings its own IPC');
       } finally {
         harness.restore();
         env.cleanup();
@@ -734,20 +502,16 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       const env = createHermeticEnv();
       const harness = createElectronMockHarness({ dataDir: env.dataDir });
       try {
+        env.seedConfig({ addons: { 'campus-portal': { secrets: { password: 'enc:x' } } } });
         harness.loadMain();
-        await harness.invokeIpc('settings:save', {
-          theme: 'light',
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken },
-        });
+        await harness.invokeIpc('settings:save', { theme: 'light' });
         const got = await harness.invokeIpc('settings:get');
         assert.equal(got.theme || got.config?.theme, 'light');
         const paths = await harness.invokeIpc('settings:getPaths');
         assert.ok(Object.values(paths).some((v) => typeof v === 'string' && v.includes(env.dataDir)));
 
-        await harness.invokeIpc('settings:clearCredentials', 'moodle');
-        const afterClear = await harness.invokeIpc('settings:get');
-        const token = afterClear.moodle?.token ?? afterClear.config?.moodle?.token ?? '';
-        assert.equal(token, '');
+        await harness.invokeIpc('settings:clearCredentials', 'addon:campus-portal');
+        assert.deepEqual(env.readConfig().addons['campus-portal'].secrets, {});
         assert.equal(env.readConfig().theme, 'light');
       } finally {
         harness.restore();
@@ -1028,7 +792,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
           timeoutMs: 45000,
           script: `(async () => {
             const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-            const rgba = (c) => { const n = (String(c).match(/[\\d.]+/g) || []).map(Number); return [n[0], n[1], n[2], n.length > 3 ? n[3] : 1]; };
+            const rgba = (c) => { const n = (String(c).match(/[\\d.]+/g) || []).map(Number); const k = String(c).startsWith('color(srgb') ? 255 : 1; return [n[0] * k, n[1] * k, n[2] * k, n.length > 3 ? n[3] : 1]; };
             const lum = (c) => { const s = c.slice(0, 3).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * s[0] + 0.7152 * s[1] + 0.0722 * s[2]; };
             const behind = (el) => {
               const layers = [];
@@ -1139,12 +903,9 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F13-03: Dashboard Up Next card highlights next upcoming class or Moodle deadline', async () => {
+    it('T1-F13-03: Dashboard Up Next card highlights the next upcoming class', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
         env.seedSharedData({ schedule: CLASS_SCHEDULE });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
@@ -1157,25 +918,26 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
           })()`,
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
-        assert.match(smoke.report.customResult.text, /Up Next|Sprint 2 Architecture Brief|IT\s*6011/i);
+        assert.match(smoke.report.customResult.text, /Up Next|Next Class|IT\s*6011/i);
       } finally {
         env.cleanup();
       }
     });
 
-    it('T1-F13-04: Moodle deadlines, upcoming quizzes, and announcements panels render on Dashboard', async () => {
+    it('T1-F13-04: saved tasks and exams render on Dashboard, and deadlines are empty without an LMS addon', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
+        const { createTodoStore } = require('../../src/services/todoStore');
+        const todos = createTodoStore({ dataDir: env.dataDir });
+        const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+        todos.createTodo({ title: 'Sprint 2 Architecture Brief', dueDate: day });
+        todos.createTodo({ title: 'Networks midterm', dueDate: day, isExam: true });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,
           electronUserData: env.electronUserData,
           rewriteMap: suite.rewriteMap,
           script: `(async () => {
-            // Moodle data arrives after the first paint; slow CI machines need more than a fixed wait.
             for (let i = 0; i < 75 && !/Sprint 2 Architecture Brief/.test(document.body.innerText); i++) {
               await new Promise((r) => setTimeout(r, 200));
             }
@@ -1184,24 +946,27 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
         assert.match(smoke.report.customResult.text, /Sprint 2 Architecture Brief/);
+        assert.match(smoke.report.customResult.text, /Networks midterm/);
+        assert.match(smoke.report.customResult.text, /No upcoming deadlines or quizzes/);
       } finally {
         env.cleanup();
       }
     });
 
-    it('T1-F13-05: with no timetable saved, Dashboard shows a non-blocking Settings prompt while Moodle panels render', async () => {
+    it('T1-F13-05: with no timetable saved, Dashboard shows a non-blocking Settings prompt while tasks render', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
+        const { createTodoStore } = require('../../src/services/todoStore');
+        const todos = createTodoStore({ dataDir: env.dataDir });
+        const day = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+        todos.createTodo({ title: 'Sprint 2 Architecture Brief', dueDate: day });
+        todos.createTodo({ title: 'Networks midterm', dueDate: day, isExam: true });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,
           electronUserData: env.electronUserData,
           rewriteMap: suite.rewriteMap,
           script: `(async () => {
-            // Moodle data arrives after the first paint; slow CI machines need more than a fixed wait.
             for (let i = 0; i < 75 && !/Sprint 2 Architecture Brief/.test(document.body.innerText); i++) {
               await new Promise((r) => setTimeout(r, 200));
             }
@@ -1221,7 +986,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
   // F14: Moodle Hub, IDE & Settings Views
   // ==========================================================================
   describe('F14: Moodle Hub, IDE & Settings Views', () => {
-    it('T1-F14-01: Settings view exposes Moodle login/clear, the timetable editor, addons, Theme toggle, Notifier, and Topbar prefs', async () => {
+    it('T1-F14-01: Settings view exposes accounts, the timetable editor, addons, Theme toggle, Notifier, and Topbar prefs', async () => {
       const env = createHermeticEnv();
       try {
         const smoke = await runElectronSmoke({
@@ -1242,12 +1007,12 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
                 empty: view.querySelector('.pk-set-empty:not(.hidden)')?.textContent || '',
               };
             };
-            const found = { zoom: type('interface ZOOM'), synonym: type('dark mode'), field: type('security token'), none: type('zzqqxx'), cleared: type('') };
+            const found = { zoom: type('interface ZOOM'), synonym: type('dark mode'), field: type('subscription'), none: type('zzqqxx'), cleared: type('') };
             return {
               found,
               text: document.body.innerText,
               inputs: document.querySelectorAll('#view-settings input, [data-panel="settings"] input').length,
-              ids: ['set-moodle-url', 'btn-set-moodle-save', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart'].filter((id) => document.getElementById(id)),
+              ids: ['set-accounts-empty', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart'].filter((id) => document.getElementById(id)),
             };
           })()`,
         });
@@ -1261,32 +1026,29 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         // Without a search, one section shows again: Accounts.
         assert.ok(found.cleared.rows.length > 0 && !found.cleared.rows.includes('Interface Zoom') && !found.cleared.empty && !found.cleared.hits, String(found.cleared.rows));
         assert.match(smoke.report.customResult.text, /Settings/i);
-        assert.deepEqual(smoke.report.customResult.ids, ['set-moodle-url', 'btn-set-moodle-save', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart']);
+        assert.deepEqual(smoke.report.customResult.ids, ['set-accounts-empty', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart']);
         assert.ok(smoke.report.customResult.inputs >= 2);
       } finally {
         env.cleanup();
       }
     });
 
-    it('T1-F14-03: Moodle Hub exposes Assignments, Courses, Quizzes, Grades, Notifications, and iCal Copy button', async () => {
+    it('T1-F14-03: without an LMS addon there is no coursework page, and Today offers one', async () => {
       const env = createHermeticEnv();
       try {
-        env.seedConfig({
-          moodle: { base_url: suite.urls.moodle, token: STUDENT.moodleToken, user_info: { userid: STUDENT.moodleUserId } },
-        });
         const smoke = await runElectronSmoke({
           dataDir: env.dataDir,
           configPath: env.configPath,
           electronUserData: env.electronUserData,
           rewriteMap: suite.rewriteMap,
           script: `(async () => {
-            document.querySelector('[data-view="moodle"]')?.click();
             await new Promise((r) => setTimeout(r, 600));
-            return { text: document.body.innerText };
+            return { pages: [...document.querySelectorAll('#sidebar-pages .nav-btn[data-nav]')].map((b) => b.dataset.nav), text: document.body.innerText };
           })()`,
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
-        assert.match(smoke.report.customResult.text, /Quizzes|Calendar|\.ics/i);
+        assert.equal(smoke.report.customResult.pages.includes('moodle'), false);
+        assert.match(smoke.report.customResult.text, /Connect your LMS/);
       } finally {
         env.cleanup();
       }

@@ -16,7 +16,9 @@ PolyKitAddons.register('hooks-demo', (api) => {
     print: (card) => ({ blocks: [{ kind: 'text', text: `Pin ${card.data.place}` }] }),
     grade: (card, answer) => ({ kind: answer === card.data.place ? 'correct' : 'wrong' }),
   });
-  api.moodleHub.addTab({ id: 'files', label: 'Private files', html: '<div id="hooks-demo-files">files</div>', onShow: () => { window.__hooksDemo.tabShown = true; } });
+  api.hub.addTab({ id: 'files', label: 'Private files', html: '<div id="hooks-demo-files">files</div>' });
+  // PolyKit keeps the tabs; whichever addon draws the coursework hub shows them. Here the demo stands in for it.
+  api.capabilities.provide('coursework-hub', { showTab: (tab) => { window.__hooksDemo.tabShown = tab; return true; } });
   api.calendar.addLayer({ id: 'exams', label: 'Demo exams', color: '#3fb6a8',
     items: (start, end) => [{ title: 'Demo exam', start: new Date((start.getTime() + end.getTime()) / 2) }] });
   api.tasks.addAction({ id: 'portal', label: 'To portal', run: (task) => window.__hooksDemo.taskRuns.push(task.title) });

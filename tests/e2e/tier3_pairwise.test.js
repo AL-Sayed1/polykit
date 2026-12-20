@@ -35,7 +35,6 @@ const {
 } = require('./fixtures/schemaValidators');
 
 const { createConfigStore } = require('../../src/services/configStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
 
 const isProgressive = process.env.POLYKIT_E2E_PROGRESSIVE === '1';
@@ -50,8 +49,7 @@ function hasM3() {
   if (!fs.existsSync(htmlPath)) return false;
   const html = fs.readFileSync(htmlPath, 'utf8');
   return (
-    /data-nav=["']settings["']|view-settings/i.test(html) &&
-    /data-nav=["']moodle["']|view-moodle/i.test(html)
+    /data-nav=["']settings["']|view-settings/i.test(html)
   );
 }
 
@@ -104,39 +102,45 @@ async function setupContext({ seedMoodle = false, seedSchedule = false, configEx
   return { suite, restoreFetch, env, store, cleanup };
 }
 
+function stageAddon(ctx, id, rendererScript) {
+  const { buildPackage } = require('../../src/services/addonPackage');
+  const src = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pk-addon-src-'));
+  try {
+    fs.writeFileSync(path.join(src, 'addon.json'), JSON.stringify({
+      id, name: id, version: '1.0.0', polykit: '>=4.0.0', renderer: { scripts: ['renderer/main.js'] },
+    }));
+    fs.mkdirSync(path.join(src, 'renderer'));
+    fs.writeFileSync(path.join(src, 'renderer', 'main.js'), rendererScript);
+    const staged = path.join(ctx.env.dataDir, 'addons', '.staged');
+    fs.mkdirSync(staged, { recursive: true });
+    fs.writeFileSync(path.join(staged, `${id}.pkaddon`), buildPackage(src));
+  } finally {
+    fs.rmSync(src, { recursive: true, force: true });
+  }
+}
+
+/** A coursework provider with `count` synthetic assignments, the first due in two days. */
+function stageCourseworkAddon(ctx, count) {
+  const due = Math.floor(Date.now() / 1000) + 2 * 86400;
+  stageAddon(ctx, 'campus-work', `window.PolyKitAddons.register('campus-work', (api) => {
+    api.coursework.registerProvider({
+      label: 'Campus Work',
+      capabilities: ['assignments'],
+      getData: () => Array.from({ length: ${count} }, (_, i) => ({
+        id: String(i + 1), courseCode: 'IT6011', title: 'Sprint ' + (i + 2) + ' Architecture Brief', dueAt: ${due} + i * 3600, status: 'pending',
+      })),
+    });
+  });`);
+}
+
 describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
-  it('T3-PW-01: F1 ConfigStore x F8 MoodleClient — desktop login persists token and new MoodleClient auto-hydrates', async () => {
-    const ctx = await setupContext({ seedMoodle: false });
-    try {
-      const client1 = new MoodleClient({ configStore: ctx.store });
-      assert.equal(client1.isAuthenticated, false);
-
-      const user = await client1.loginWithCredentials(STUDENT.id, STUDENT.password, ctx.suite.urls.moodle);
-      assert.equal(user.userid, STUDENT.moodleUserId);
-
-      const saved = ctx.env.readConfig();
-      assertValidConfig(saved);
-      assert.equal(saved.moodle.token, STUDENT.moodleToken);
-      assert.equal(saved.moodle.base_url, ctx.suite.urls.moodle);
-
-      const client2 = new MoodleClient({ configStore: ctx.store });
-      assert.equal(client2.isAuthenticated, true);
-      assert.equal(client2.token, STUDENT.moodleToken);
-
-      const courses = await client2.getCourses();
-      assertValidMoodleCourses(courses);
-      assert.ok(courses.some((c) => c.id === 701 && c.is_active));
-    } finally {
-      await ctx.cleanup();
-    }
-  });
-
-  it('T3-PW-02: F1 ConfigStore x F9 MCP Server — desktop Moodle login unlocks stdio MCP tools immediately without restart', async () => {
-    const ctx = await setupContext({ seedMoodle: false });
+  it('T3-PW-02: F4 timetable save x F9 MCP Server — a desktop save reaches stdio MCP tools immediately without restart', async () => {
+    const ctx = await setupContext();
     const mcp = createMcpClient({
       env: ctx.env.getChildEnv(),
       rewriteMap: ctx.suite.rewriteMap,
     });
+    const harness = createElectronMockHarness({ dataDir: ctx.env.dataDir });
     try {
       const serverInfo = await mcp.initialize();
       assert.equal(serverInfo.name, 'PolyKit');
@@ -144,132 +148,33 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       const tools = await mcp.listTools();
       assert.equal(tools.length, EXPECTED_MCP_TOOL_COUNT);
 
-      // Before desktop login, MCP returns structured auth error
-      const before = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-      assert.match(before.data.error || '', /Not logged in/i);
+      const before = await mcp.callTool('polykit_timetable', { action: 'timetable' });
+      assert.match(before.data.error || '', /No class timetable/i);
 
-      // Desktop logs in and persists token to shared POLYKIT_DATA_DIR/config.json
-      const desktopMoodle = new MoodleClient({ configStore: ctx.store });
-      await desktopMoodle.loginWithCredentials(STUDENT.id, STUDENT.password, ctx.suite.urls.moodle);
+      harness.loadMain();
+      assert.equal((await harness.invokeIpc('schedule:save', CLASS_SCHEDULE)).success, true);
 
-      // Without restarting MCP process, tools immediately work
-      const afterCourses = await mcp.callTool('polykit_moodle_courses', { action: 'list', include_past: false });
-      assert.ok(Array.isArray(afterCourses.data));
-      assertValidMoodleCourses(afterCourses.data);
-      assert.equal(afterCourses.data.some((c) => c.id === 699), false);
-
-      const afterDash = await mcp.callTool('polykit_moodle_courses', { action: 'dashboard' });
-      assertValidMcpDashboard(afterDash.data);
+      // Without restarting the MCP process, the tool reads what the app saved.
+      const after = await mcp.callTool('polykit_timetable', { action: 'timetable' });
+      assert.equal(after.data.data.courses.length, CLASS_SCHEDULE.courses.length);
     } finally {
+      harness.restore();
       await mcp.close();
       await ctx.cleanup();
     }
   });
 
-  it('T3-PW-10: F8 Moodle Quizzes x Calendar .ics export — quiz and assignment deadlines export to valid VCALENDAR', async () => {
-    const ctx = await setupContext({ seedMoodle: true });
-    try {
-      const moodle = new MoodleClient({ configStore: ctx.store });
-      const quizzes = await moodle.getQuizzes();
-      assertValidMoodleQuizzes(quizzes);
-      assert.ok(quizzes.length >= 2);
-
-      const dash = await moodle.getDashboardSummary();
-      assert.ok(dash.upcoming_events.some((e) => e.modulename === 'assign'));
-      assert.ok(dash.upcoming_events.some((e) => e.modulename === 'quiz'));
-
-      const cal = await moodle.getCalendarExportUrl();
-      assert.match(cal.url, /export_execute\.php/);
-      const icsRes = await globalThis.fetch(cal.url);
-      assert.equal(icsRes.status, 200);
-      const icsText = await icsRes.text();
-      assertValidMoodleIcs(icsText);
-      assert.match(icsText, /Sprint 2 Architecture Brief/);
-      assert.match(icsText, /Quiz 1/);
-    } finally {
-      await ctx.cleanup();
-    }
-  });
-
-  it('T3-PW-11: F8 Moodle draft upload x F9 MCP confirm=true submit — end-to-end draft-to-submitted state transition', async () => {
-    const ctx = await setupContext({ seedMoodle: true });
-    const mcp = createMcpClient({
-      env: ctx.env.getChildEnv(),
-      rewriteMap: ctx.suite.rewriteMap,
-    });
-    try {
-      const solPath = ctx.env.writeWorkspaceFile('solution.py', 'print("synthetic draft")\n');
-      const moodle = new MoodleClient({ configStore: ctx.store });
-
-      const draftRes = await moodle.saveAssignmentDraft(501, {
-        onlineText: 'Draft solution notes',
-        filePaths: [solPath],
-      });
-      assert.equal(draftRes.success, true);
-      assert.equal(draftRes.mode, 'draft');
-
-      const statusDraft = await moodle.getSubmissionStatus(501, true);
-      assert.equal(statusDraft.status, 'draft');
-      assert.ok(statusDraft.submitted_files.some((f) => f.filename === 'solution.py'));
-
-      await mcp.initialize();
-
-      const gone = await mcp.callTool('polykit_submit_assignment', { assignment_id: 501, confirm: true }).catch((err) => ({ error: err.message }));
-      assert.match(JSON.stringify(gone), /not found/i, 'no MCP tool submits work');
-      assert.equal((await moodle.getSubmissionStatus(501, true)).status, 'draft');
-
-      // Submitting stays a desktop action
-      assert.equal((await moodle.submitAssignment(501, true)).mode, 'submitted');
-
-      const statusAfter = await moodle.getSubmissionStatus(501, true);
-      assert.equal(statusAfter.status, 'submitted');
-    } finally {
-      await mcp.close();
-      await ctx.cleanup();
-    }
-  });
-
-  it('T3-PW-12: F9 DeadlineNotifier x F8 submit — submitting assignment suppresses subsequent threshold alerts', async () => {
-    const ctx = await setupContext({ seedMoodle: true });
-    try {
-      const moodle = new MoodleClient({ configStore: ctx.store });
-      const fired = [];
-      const notifier = new DeadlineNotifier(moodle, {
-        statePath: ctx.env.notifiedPath,
-        notifyFn: (title, body) => fired.push({ title, body }),
-      });
-      notifier.updateSettings({ enabled: true, thresholds_hours: [48, 24, 6, 2] });
-
-      const first = await notifier.checkOnce(true);
-      assert.ok(first.some((item) => item.key === '501:6'));
-      assert.equal(fs.existsSync(ctx.env.notifiedPath), true);
-
-      const draftPath = ctx.env.writeWorkspaceFile('brief.txt', 'final brief');
-      await moodle.saveAssignmentDraft(501, { onlineText: 'final brief', filePaths: [draftPath] });
-      assert.equal((await moodle.submitAssignment(501, true)).success, true);
-
-      // Even if a closer threshold (5h) is configured, submitted assignment 501 is suppressed
-      moodle.clearCache();
-      notifier.updateSettings({ thresholds_hours: [48, 24, 6, 5, 2] });
-      const second = await notifier.checkOnce(true);
-      assert.equal(second.some((item) => item.assign_id === 501), false);
-    } finally {
-      await ctx.cleanup();
-    }
-  });
-
-  it('T3-PW-13: F10 Topbar x F4/F8 Next Event — topbar title and menu template reflect next class and Moodle deadline', async (t) => {
+  it('T3-PW-13: F10 Topbar x F4/F8 Next Event — topbar title and menu template reflect next class and deadline', async (t) => {
     if (isProgressive && !hasM2()) {
       t.skip('awaiting M2: src/main/topbar.js');
       return;
     }
 
-    const ctx = await setupContext({ seedSchedule: true, seedMoodle: true });
+    const ctx = await setupContext({ seedSchedule: true });
     const harness = createElectronMockHarness({ dataDir: ctx.env.dataDir, platform: 'darwin' });
     try {
       harness.loadMain();
-      const moodle = new MoodleClient({ configStore: ctx.store });
-      const [schedRes, dash] = await Promise.all([harness.invokeIpc('schedule:get'), moodle.getDashboardSummary()]);
+      const schedRes = await harness.invokeIpc('schedule:get');
       const sched = schedRes.data || schedRes.schedule || schedRes;
 
       const topbarMod = harness.loadModule('src/main/topbar.js');
@@ -281,9 +186,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
               location: sched.courses[0].meetings[0]?.locationLabel || 'Online / TBA',
             }
           : null,
-        nextDeadline: dash.next_up
-          ? { title: dash.next_up.name, hoursLeft: dash.next_up.hours_left }
-          : null,
+        nextDeadline: { title: 'Sprint 2 Architecture Brief', hoursLeft: 4 },
         show_next_event: true,
       };
 
@@ -358,40 +261,6 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     }
   });
 
-  it('T3-PW-15: F11 IPC settings:clearCredentials(moodle) x F9 MCP — clearing Moodle invalidates MCP while the class timetable stays', async (t) => {
-    if (isProgressive && !hasM2()) {
-      t.skip('awaiting M2: settings:clearCredentials and schedule:* IPC handlers');
-      return;
-    }
-
-    const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
-    const mcp = createMcpClient({
-      env: ctx.env.getChildEnv(),
-      rewriteMap: ctx.suite.rewriteMap,
-    });
-    const harness = createElectronMockHarness({ dataDir: ctx.env.dataDir, platform: 'darwin' });
-    try {
-      await mcp.initialize();
-      const before = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-      assert.ok(Array.isArray(before.data));
-
-      harness.loadMain();
-      await harness.invokeIpc('settings:clearCredentials', 'moodle');
-
-      const after = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-      assert.match(after.data.error || '', /Not logged in/i);
-
-      const sched = await harness.invokeIpc('schedule:get');
-      assert.equal(sched.success, true);
-      const courses = (sched.data || sched.schedule || {}).courses || [];
-      assert.equal(courses.length, CLASS_SCHEDULE.courses.length);
-    } finally {
-      harness.restore();
-      await mcp.close();
-      await ctx.cleanup();
-    }
-  });
-
   it('T3-PW-16: F11 IPC mcp:config x F15 package.json asarUnpack — unpacked mcp_script aligns with build.asarUnpack', async (t) => {
     if (isProgressive && !hasM4PkgConfig()) {
       t.skip('awaiting M4: package.json build.asarUnpack configuration');
@@ -424,7 +293,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
     try {
       const script = `(async () => {
-        const navIds = ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide', 'settings'];
+        const navIds = ['dashboard', 'tasks', 'calendar', 'study', 'ide', 'settings'];
         const results = [];
         for (const theme of ['dark', 'light']) {
           if (window.polykit?.theme?.set) {
@@ -475,27 +344,21 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     }
   });
 
-  it('T3-PW-18: F2 Privacy Scrub x F1 POLYKIT_DATA_DIR isolation — onboarding, downloads, and notifier write zero repo-root artifacts', async () => {
-    const ctx = await setupContext({ seedMoodle: false, seedSchedule: false });
+  it('T3-PW-18: F2 Privacy Scrub x F1 POLYKIT_DATA_DIR isolation — settings, tasks and notifier write zero repo-root artifacts', async () => {
+    const ctx = await setupContext();
     try {
       ctx.env.assertNoRepoArtifacts();
 
-      const moodle = new MoodleClient({ configStore: ctx.store });
-      await moodle.loginWithCredentials(STUDENT.id, STUDENT.password, ctx.suite.urls.moodle);
+      ctx.store.saveConfig({ theme: 'light' });
+      const { createTodoStore } = require('../../src/services/todoStore');
+      const todoStore = createTodoStore({ dataDir: ctx.env.dataDir });
+      todoStore.createTodo({ title: 'Read chapter 1', dueDate: new Date().toISOString().slice(0, 10), dueTime: '23:59' });
 
-
-      const dlTarget = path.join(ctx.store.getDefaultDownloadsDir(), 'starter_code.py');
-      await moodle.downloadFile(
-        `${ctx.suite.urls.moodle}/webservice/pluginfile.php/99/mod_assign/introattachment/501/starter_code.py`,
-        dlTarget
-      );
-      assert.equal(fs.existsSync(dlTarget), true);
-
-      const notifier = new DeadlineNotifier(moodle, { statePath: ctx.store.getNotifiedPath() });
+      const notifier = new DeadlineNotifier(null, { config: ctx.store.loadConfig(), todoStore, statePath: ctx.store.getNotifiedPath() });
       await notifier.checkOnce(false);
 
       assert.equal(fs.existsSync(ctx.env.configPath), true);
-      assert.equal(fs.existsSync(ctx.env.notifiedPath), true);
+      assert.equal(fs.existsSync(path.join(ctx.env.dataDir, 'todos.json')), true);
       assertNoForbiddenPersonalData(ctx.env.readConfig(), 'hermetic config');
 
       ctx.env.assertNoNewRepoArtifacts();
@@ -507,7 +370,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
   });
 
   it('T3-PW-20: F15 Legacy Python exclusion x F9/F11 Node/Electron runtime — MCP and Electron run cleanly without Python', async () => {
-    const ctx = await setupContext({ seedMoodle: true });
+    const ctx = await setupContext({ seedSchedule: true });
     const mcp = createMcpClient({
       env: { ...ctx.env.getChildEnv(), PYTHONPATH: '', PYTHONHOME: '' },
       rewriteMap: ctx.suite.rewriteMap,
@@ -529,8 +392,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
 
       // Node MCP server & Electron both run completely independent of Python
       await mcp.initialize();
-      const courses = await mcp.callTool('polykit_moodle_courses', { action: 'list' });
-      assertValidMoodleCourses(courses.data);
+      const timetable = await mcp.callTool('polykit_timetable', { action: 'timetable' });
+      assert.equal(timetable.data.data.courses.length, CLASS_SCHEDULE.courses.length);
 
       const smoke = await runElectronSmoke({
         dataDir: ctx.env.dataDir,
@@ -567,9 +430,11 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           perWidget.push({ id, mountedBefore, before, afterUnmount, afterRemount: T.activeCount(), mounted: reg.isMounted(id) });
         }
         const strip = document.getElementById('dash-instructors-strip');
-        const stripHiddenBefore = strip.classList.contains('hidden');
+        let toggles = 0;
+        const toggle = strip.classList.toggle.bind(strip.classList);
+        strip.classList.toggle = (...args) => { toggles += 1; return toggle(...args); };
         document.getElementById('btn-dash-instructors-toggle').click();
-        const toggledOnce = strip.classList.contains('hidden') !== stripHiddenBefore;
+        const toggledOnce = toggles === 1;
         const visibleCount = T.activeCount();
         document.querySelector('.nav-btn[data-nav="tasks"]').click();
         await new Promise((r) => setTimeout(r, 50));
@@ -592,7 +457,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.deepEqual(smoke.report.pageErrors, []);
       const r = smoke.report.customResult;
       for (const id of ['greeting', 'connect-banners', 'stat-cards', 'spotlight-hero', 'pinned-strip', 'timetable',
-        'quick-tasks', 'deadlines', 'announcements', 'moodle-updates', 'kip-companion', 'milestones']) {
+        'quick-tasks', 'deadlines', 'announcements', 'coursework-updates', 'kip-companion', 'milestones']) {
         assert.ok(r.ids.includes(id), `widget ${id} registered`);
       }
       const shelfOnly = ['stat-cards']; // not on the default board: it waits on the shelf until someone adds it
@@ -1248,7 +1113,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     try {
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
-      const widgets = ['spotlight-hero', 'stat-cards', 'timetable', 'moodle-updates', 'kip-companion',
+      const widgets = ['spotlight-hero', 'stat-cards', 'timetable', 'coursework-updates', 'kip-companion',
         'quick-tasks', 'deadlines', 'announcements', 'calendar-full', 'sticky-note', 'starred', 'course-links'];
       const items = widgets.map((widget, y) => ({ i: widget, widget, x: 0, y, w: 1, h: 1 }));
       new DashboardLayoutStore({ dataDir: ctx.env.dataDir })
@@ -1301,8 +1166,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
   });
 
   it('T3-PW-56: B2 Up Next x card size — a narrow or short card keeps its countdown and buttons inside it', async () => {
-    const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
+    const ctx = await setupContext({ seedSchedule: true });
     try {
+      stageCourseworkAddon(ctx, 1);
       const smoke = await runElectronSmoke({
         dataDir: ctx.env.dataDir,
         configPath: ctx.env.configPath,
@@ -1496,15 +1362,16 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     }
   });
 
-  it('T3-PW-33: new widgets x fixed rows — Pomodoro, Study Hub and Quick chat work from Today, and a tall card never stretches its neighbours', async () => {
-    const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
+  it('T3-PW-33: new widgets x fixed rows — Pomodoro and Study Hub work from Today, and a tall card never stretches its neighbours', async () => {
+    const ctx = await setupContext({ seedSchedule: true });
     try {
+      stageCourseworkAddon(ctx, 8);
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
       const items = [
         { i: 'pomodoro-timer-a1', widget: 'pomodoro-timer', x: 0, y: 0, w: 4, h: 5 },
         { i: 'study-hub-a1', widget: 'study-hub', x: 4, y: 0, w: 4, h: 6 },
-        { i: 'quick-chat-a1', widget: 'quick-chat', x: 8, y: 0, w: 4, h: 7 },
+        { i: 'quick-tasks', widget: 'quick-tasks', x: 8, y: 0, w: 4, h: 7 },
         { i: 'deadlines', widget: 'deadlines', x: 0, y: 7, w: 6, h: 3 },
         { i: 'kip-companion', widget: 'kip-companion', x: 6, y: 7, w: 6, h: 4 },
       ];
@@ -1533,11 +1400,6 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           const running = pomo.querySelector('[data-pomo="main"]').textContent;
           const after = pomo.querySelector('.pk-pomo-time').textContent;
           pomo.querySelector('[data-pomo="reset"]').click();
-          const chat = cell('quick-chat');
-          for (let i = 0; i < 20 && !chat.querySelector('[data-chat-conv]'); i += 1) await wait(150);
-          const conversations = chat.querySelectorAll('[data-chat-conv]').length;
-          chat.querySelector('[data-chat-conv]')?.click();
-          for (let i = 0; i < 20 && !chat.querySelector('.pk-chat-compose'); i += 1) await wait(150);
           const rowHeight = (id) => Math.round(cell(id).getBoundingClientRect().height);
           const deadlines = cell('deadlines');
           // The Kip card fits at any span: extras give way, his scene does not shrink below its floor.
@@ -1584,10 +1446,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
             kipSizes,
             bubbleFaults,
             bubblesSeen,
-            before, after, running, conversations, deep, pips, presetsWhileRunning,
-            thread: Boolean(chat.querySelector('.pk-chat-compose input')),
+            before, after, running, deep, pips, presetsWhileRunning,
             study: cell('study-hub').querySelector('.pk-study-body').textContent.trim().length > 0,
-            heights: { deadlines: rowHeight('deadlines'), kip: rowHeight('kip-companion'), chat: rowHeight('quick-chat') },
+            heights: { deadlines: rowHeight('deadlines'), kip: rowHeight('kip-companion'), tasks: rowHeight('quick-tasks') },
             deadlinesScrolls: deadlines.firstElementChild.scrollHeight > deadlines.firstElementChild.clientHeight,
           };
         })()`,
@@ -1601,11 +1462,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.equal(r.pips, 4);
       assert.equal(r.presetsWhileRunning, false, 'presets are offered only while idle');
       assert.notEqual(r.after, r.before, 'the widget counts down');
-      assert.ok(r.conversations > 0, 'Moodle conversations are listed');
-      assert.equal(r.thread, true, 'a conversation opens with a reply box');
       assert.equal(r.study, true);
       // Rows are 40 px with 16 px gaps: a card is exactly as tall as its span, even when its content is taller.
-      assert.deepEqual(r.heights, { deadlines: 3 * 40 + 2 * 16, kip: 4 * 40 + 3 * 16, chat: 7 * 40 + 6 * 16 });
+      assert.deepEqual(r.heights, { deadlines: 3 * 40 + 2 * 16, kip: 4 * 40 + 3 * 16, tasks: 7 * 40 + 6 * 16 });
       assert.equal(r.deadlinesScrolls, true, 'content taller than the card scrolls inside it');
       assert.deepEqual(r.kipSizes.filter((k) => k.over || k.small), [], 'the Kip card neither clips nor shrinks him');
       assert.ok(r.bubblesSeen > 0, 'the speech bubble was measured');
@@ -2097,7 +1956,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         const practice = groups();
         const inRibbon = ['btn-study-add-card', 'btn-study-import', 'btn-study-edit-deck', 'btn-study-delete-deck']
           .every((id) => el(id) && el('study-ribbon').contains(el(id)));
-        const inSidebar = ['btn-study-new-deck', 'btn-study-from-quizzes'].every((id) => el(id)?.closest('.study-sidebar-card > .pk-side-create'));
+        const inSidebar = ['btn-study-new-deck'].every((id) => el(id)?.closest('.study-sidebar-card > .pk-side-create'));
         document.querySelector('#study-deck-list [data-deck-id]')?.click();
         await wait(900);
         const inMenu = ['btn-study-remind-task', 'btn-study-delete-deck'].every((id) => el('study-deck-menu').contains(el(id)));
@@ -2147,9 +2006,10 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(1200);
         const appWidth = localStorage.getItem('polykit_sidebar_width');
         const appCollapsed = localStorage.getItem('polykit_sidebar_collapsed');
+        el('nb-focus').click();
         pm().editor.commands.focus();
         for (let i = 0; i < 8; i += 1) { pm().editor.commands.insertContent('word '); await wait(220); }
-        const hidden = () => [getComputedStyle(el('sidebar')).display, getComputedStyle(el('nb-side')).display];
+        const hidden = () => [el('sidebar'), el('nb-side')].map((e) => e.getBoundingClientRect().width < 2);
         const focused = hidden();
         key(document.body, 'Escape');
         await wait(300);
@@ -2174,8 +2034,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.ok(r.narrow.folded.includes('deck'), JSON.stringify(r.narrow));
       assert.notEqual(r.popover, 'none');
       assert.equal(r.closed, 'none');
-      assert.deepEqual(r.focused, ['none', 'none'], 'Focus Mode hides both sidebars');
-      assert.ok(r.restored.every((d) => d !== 'none'), 'Escape restores them');
+      assert.deepEqual(r.focused, [true, true], 'Focus Mode hides both sidebars');
+      assert.deepEqual(r.restored, [false, false], 'Escape restores them');
       assert.equal(r.samePrefs, true);
       assert.equal(r.collapsed, 'none');
       assert.ok(r.overflow <= 0);
@@ -2465,9 +2325,6 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(300);
         none.sheet = [!el('task-create-sheet').classList.contains('hidden'), el('task-is-exam-input').checked];
         el('btn-cancel-task-create').click();
-        el('ov-radar').querySelector('[data-moodle]').click();
-        await wait(600);
-        none.moodle = !el('view-moodle').classList.contains('hidden');
         await window.polykit.tasks.create({ title: 'IT6011 midterm', dueDate: day(3), isExam: true, linkedDeckIds: [deck.id] });
         for (let n = 10; n < 17; n += 1) await window.polykit.tasks.create({ title: 'IT8101 sitting ' + n, courseCode: 'IT8101', dueDate: day(n), isExam: true });
         await openStudy();
@@ -2494,10 +2351,6 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(300);
         out.newDeck = !el('study-deck-sheet').classList.contains('hidden');
         el('btn-cancel-sdeck').click();
-        el('ribbon-pull-quizzes').click();
-        await wait(300);
-        out.quizzes = !el('quiz-bank-picker-sheet').classList.contains('hidden');
-        el('quiz-bank-picker-sheet').classList.add('hidden');
         out.stayed = shown();
 
         el('ov-radar').querySelector('[data-study]').click();
@@ -2514,10 +2367,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(900);
         return { ...out, daily: [shown(), el('study-deck-title').textContent] };
       `);
-      assert.match(r.none.text, /^No upcoming exams or quizzes ?Exam tasks and saved Moodle deadlines appear here\. ?\+ Add Exam Task ?Open Moodle$/);
+      assert.match(r.none.text, /^No upcoming exams or quizzes ?Exam tasks and connected LMS deadlines appear here\. ?\+ Add Exam Task$/);
       assert.ok(Math.abs(r.none.level) <= 2, `the empty radar ends ${r.none.level}px from the column beside it`);
       assert.deepEqual(r.none.sheet, [true, true]);
-      assert.equal(r.none.moodle, true);
       assert.match(r.mastery, /^0% IT6011 ?0 due · 1 new ?Study Net deck 0%/);
       assert.match(r.radar, /This week.*IT6011 midterm Exam · IT6011 · Net deck Study Notes.*Later.*Show all 8/);
       assert.equal(r.start, 'Start Daily Review (1 card)');
@@ -2529,7 +2381,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.equal(r.all, 8);
       assert.deepEqual(r.sheet, ['IT8101 sitting 10', 'IT8101']);
       assert.deepEqual(r.made, [['overview'], true]);
-      assert.deepEqual([r.newDeck, r.quizzes], [true, true]);
+      assert.equal(r.newDeck, true);
       assert.deepEqual(r.stayed, ['overview']);
       assert.deepEqual(r.after, ['practice']);
       assert.match(r.course, /IT6011/);
@@ -2695,10 +2547,11 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(1500);
         positions.push(tabs());
         const chips = [...el('nb-materials').querySelectorAll('.pk-nb-material-name')].map((n) => n.textContent);
+        let preview = null;
+        window.PolyKitAddonSlots.provideCapability('campus-demo', 'coursework-hub', { openDocPreview: (spec) => { preview = spec; } });
         el('nb-materials').querySelector('[data-act="open"]').click();
-        await wait(900);
-        const frame = el('doc-preview-body').querySelector('iframe')?.getAttribute('src') || '';
-        el('btn-close-doc-preview').click();
+        await wait(300);
+        const served = JSON.stringify(await preview.resolve());
         el('nb-copy-id').click();
         await wait(200);
         const id = copied;
@@ -2725,13 +2578,13 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         el('nb-materials').querySelector('[data-act="remove"]').click();
         await wait(500);
         const left = (await window.polykit.notebook.materials({ target: { pageId: '${page.id}' } })).materials.length;
-        return { prompt, positions, chips, frame, copied, focused, notesGroups, decksGroups: groups('practice'), label, collapsed,
+        return { prompt, positions, chips, served, copied, focused, notesGroups, decksGroups: groups('practice'), label, collapsed,
           bottomGap: Math.round(workspace.bottom - side.bottom), sideLeft: Math.round(side.left - workspace.left), left };
       `);
       assert.deepEqual(r.positions[1], r.positions[0], 'the tab strip does not move');
       assert.deepEqual(r.positions[2], r.positions[0], 'the tab strip does not move');
       assert.deepEqual(r.chips, ['Week 1.pdf']);
-      assert.match(r.frame, /^polykit-asset:\/\/preview\//);
+      assert.match(r.served, /polykit-asset:\/\/preview\//);
       assert.equal(r.copied, page.id);
       assert.equal(r.focused, 'true');
       assert.deepEqual(r.notesGroups, ['view', 'page', 'text', 'lists', 'insert', 'recall', 'transfer', 'study']);
@@ -3007,7 +2860,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         search.dispatchEvent(new Event('input'));
         document.querySelector('.pk-sheet .btn-primary').click();
         await until('sent', async () => (await file()).includes('loose thought'));
-        await until('breadcrumb', () => pm().textContent.includes('→ [[Algorithms]]'));
+        await until('breadcrumb', async () => (await journal()).includes('Moved to [[Algorithms]]'));
         const sent = await journal();
 
         const end = () => pm().editor.state.doc.content.size;
@@ -3053,8 +2906,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.match(r.section, /Dijkstra[\s\S]*BFS/);
       assert.ok(!r.section.includes('loose thought'), 'the divider ends the section');
       assert.match(r.promoted[0], /Intro\n\n- Dijkstra @Computing\n- BFS :: breadth first \^b-/);
-      assert.match(r.promoted[1], /^- → \[\[Algorithms\]\]\n\n---/);
-      assert.match(r.sent, /→ \[\[Algorithms\]\]\s*$/);
+      assert.match(r.promoted[1], /^- Moved to \[\[Algorithms\]\]\n\n---/);
+      assert.match(r.sent, /Moved to \[\[Algorithms\]\]\s*$/);
       assert.equal(r.readOnly, 'false');
       assert.equal(r.sourceKept, true);
       assert.deepEqual(r.pills, ['1', true]);
@@ -3169,7 +3022,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           await until(() => !sheet.querySelector('.is-editing'));
           sheet.querySelector('.pk-sc-foot [data-sc-close]').click();
           const helpKey = document.querySelector('#help-key-pomodoro kbd').textContent;
-          const title = document.getElementById('btn-pomodoro').title;
+          const title = document.getElementById('btn-pomodoro').getAttribute('aria-label');
           const spotlightHidden = document.getElementById('toolbar-cmd-k').classList.contains('hidden');
           document.activeElement.blur();
           press('k', 'KeyK');
@@ -3222,51 +3075,32 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     }
   });
 
-  it('T3-PW-56: an uploaded addon installs on the next launch, and its default sign-in method is picked first', async () => {
+  it('T3-PW-56: an uploaded addon installs on the next launch and its account shows in Settings', async () => {
     const ctx = await setupContext({});
-    const src = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pk-addon-src-'));
     try {
-      const { buildPackage } = require('../../src/services/addonPackage');
-      fs.writeFileSync(path.join(src, 'addon.json'), JSON.stringify({
-        id: 'campus-demo', name: 'Campus Demo', version: '1.0.0', polykit: '>=3.0.0',
-        renderer: { scripts: ['renderer/main.js'] },
-      }));
-      fs.mkdirSync(path.join(src, 'renderer'));
-      fs.writeFileSync(path.join(src, 'renderer', 'main.js'), `window.PolyKitAddons.register('campus-demo', (api) => {
-        api.login.registerProvider({ id: 'campus', label: 'Campus Demo', moodleUrl: 'https://moodle.example.edu/moodle', lockUrl: true, default: true });
+      stageAddon(ctx, 'campus-demo', `window.PolyKitAddons.register('campus-demo', (api) => {
+        api.accounts.register({ label: 'Campus Demo', description: 'A synthetic campus account.', isConnected: () => false, openConnect: () => {} });
       });`);
-      const staged = path.join(ctx.env.dataDir, 'addons', '.staged');
-      fs.mkdirSync(staged, { recursive: true });
-      fs.writeFileSync(path.join(staged, 'campus-demo.pkaddon'), buildPackage(src));
-      const script = `(async () => {
-        await new Promise((r) => setTimeout(r, 1200));
-        const listed = (await window.polykit.addons.list()).addons.map((a) => a.id + ':' + a.status);
-        document.getElementById('btn-dash-moodle-connect').click();
-        const first = document.getElementById('login-provider').value;
-        const urlHidden = document.getElementById('login-url-wrap').classList.contains('hidden');
-        document.getElementById('login-provider').value = '';
-        document.getElementById('login-provider').dispatchEvent(new Event('change'));
-        document.getElementById('login-sheet').classList.add('hidden');
-        document.getElementById('btn-dash-moodle-connect').click();
-        return { listed, first, urlHidden, kept: document.getElementById('login-provider').value };
-      })()`;
       const smoke = await runElectronSmoke({
         dataDir: ctx.env.dataDir,
         configPath: ctx.env.configPath,
         electronUserData: ctx.env.electronUserData,
         rewriteMap: ctx.suite.rewriteMap,
-        script,
         timeoutMs: 30000,
+        script: `(async () => {
+          await new Promise((r) => setTimeout(r, 1200));
+          const listed = (await window.polykit.addons.list()).addons.map((a) => a.id + ':' + a.status);
+          document.querySelector('[data-view="settings"]').click();
+          await new Promise((r) => setTimeout(r, 600));
+          return { listed, settings: document.getElementById('view-settings').textContent };
+        })()`,
       });
       assert.equal(smoke.exitCode, 0, smoke.stderr);
       const out = smoke.report.customResult;
       assert.deepEqual(out.listed, ['campus-demo:active']);
-      assert.equal(out.first, 'campus', 'the addon marked default is picked the first time the sheet opens');
-      assert.equal(out.urlHidden, true);
-      assert.equal(out.kept, '', 'a later pick is kept when the sheet opens again');
+      assert.match(out.settings, /Campus Demo/);
       assert.ok(fs.existsSync(path.join(ctx.env.dataDir, 'addons', 'campus-demo', 'addon.json')));
     } finally {
-      fs.rmSync(src, { recursive: true, force: true });
       await ctx.cleanup();
     }
   });
@@ -3775,9 +3609,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           const afterDrag = shown();
           const ideNow = btn('ide');
           ptr(ideNow, 'pointerdown', mid('ide'));
-          for (let y = mid('ide'); y <= mid('moodle'); y += 8) { ptr(ideNow, 'pointermove', y); await wait(16); }
+          for (let y = mid('ide'); y <= mid('study'); y += 8) { ptr(ideNow, 'pointermove', y); await wait(16); }
           document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await wait(400);
-          ptr(ideNow, 'pointerup', mid('moodle')); await wait(200);
+          ptr(ideNow, 'pointerup', mid('study')); await wait(200);
           const afterCancel = shown();
           if (isArranging()) { $('btn-bento-edit').click(); await wait(400); }
           return { before, third, arranging, badges, pinned, stayed, afterRemove, dockCards, afterMove, todayStays, midDrag, afterDrag, afterCancel, doneArranging, thirdNow, tip, restored };
@@ -3787,23 +3621,23 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.deepEqual(smoke.report.pageErrors, []);
       assert.deepEqual(smoke.report.consoleErrors, []);
       const r = smoke.report.customResult;
-      assert.deepEqual(r.before, ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide']);
+      assert.deepEqual(r.before, ['dashboard', 'tasks', 'calendar', 'study', 'ide']);
       assert.equal(r.third, 'view-calendar', 'Mod+3 opens the third page');
       assert.equal(r.arranging, true);
-      assert.deepEqual(r.badges, ['tasks', 'calendar', 'moodle', 'study', 'ide'], 'Today has no remove badge');
+      assert.deepEqual(r.badges, ['tasks', 'calendar', 'study', 'ide'], 'Today has no remove badge');
       assert.deepEqual(r.pinned, ['true', 'true', 'true']);
       assert.equal(r.stayed, 'view-dashboard', 'clicking a page while arranging does not leave Today');
-      assert.deepEqual(r.afterRemove, ['dashboard', 'tasks', 'moodle', 'study', 'ide']);
+      assert.deepEqual(r.afterRemove, ['dashboard', 'tasks', 'study', 'ide']);
       assert.deepEqual(r.dockCards, ['page:calendar'], 'the removed page waits in the dock');
-      assert.deepEqual(r.afterMove, ['dashboard', 'tasks', 'study', 'moodle', 'ide']);
+      assert.deepEqual(r.afterMove, ['dashboard', 'study', 'tasks', 'ide']);
       assert.equal(r.todayStays, 'dashboard', 'nothing moves in front of Today');
       assert.deepEqual(r.midDrag, { dragging: true, landing: true, groupOutline: 'none' }, 'the page follows the pointer over a landing slot, with no box around the group');
-      assert.deepEqual(r.afterDrag, ['dashboard', 'tasks', 'ide', 'calendar', 'study', 'moodle'], 'a dragged page lands where it was dropped');
+      assert.deepEqual(r.afterDrag, ['dashboard', 'tasks', 'ide', 'study', 'calendar'], 'a dragged page lands where it was dropped');
       assert.deepEqual(r.afterCancel, r.afterDrag, 'Escape cancels a drag');
       assert.equal(r.doneArranging, false);
       assert.equal(r.thirdNow, 'view-study', 'Mod+3 follows the new order');
       assert.match(r.tip, /Study Hub/);
-      assert.deepEqual(r.restored, ['dashboard', 'tasks', 'calendar', 'study', 'moodle', 'ide'], 'a page comes back to its place');
+      assert.deepEqual(r.restored, ['dashboard', 'tasks', 'study', 'calendar', 'ide'], 'a page comes back to its place');
     } finally {
       await ctx.cleanup();
     }
