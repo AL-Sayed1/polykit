@@ -218,11 +218,20 @@
       tbHint.classList.toggle('hidden', !Keys.binding('nav.spotlight'));
     }
     const spotBtn = $('btn-spotlight');
-    if (spotBtn) spotBtn.title = hinted('Quick jump & file search', 'nav.spotlight');
+    if (spotBtn) {
+      spotBtn.removeAttribute('title');
+      spotBtn.setAttribute('aria-label', hinted('Quick jump & file search', 'nav.spotlight'));
+    }
     const syncBtn = $('btn-sync-all');
-    if (syncBtn) syncBtn.title = hinted('Sync All: timetable, feeds and addons', 'general.sync');
+    if (syncBtn) {
+      syncBtn.removeAttribute('title');
+      syncBtn.setAttribute('aria-label', hinted('Sync All: timetable, feeds and addons', 'general.sync'));
+    }
     const pomoBtn = $('btn-pomodoro');
-    if (pomoBtn) pomoBtn.title = hinted('Pomodoro Timer', 'study.pomodoro');
+    if (pomoBtn) {
+      pomoBtn.removeAttribute('title');
+      pomoBtn.setAttribute('aria-label', hinted('Pomodoro Timer', 'study.pomodoro'));
+    }
 
     const osKicker = $('help-kbd-os-kicker');
     if (osKicker) osKicker.textContent = `KEYBOARD SHORTCUTS · ${OS_LABEL}`;

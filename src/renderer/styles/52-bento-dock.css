@@ -157,6 +157,7 @@
 .pk-hint-wrap:has(:focus-visible) .toolbar-hover-card {
   opacity: 1;
   transform: translateY(0);
+  transition-delay: 750ms;
 }
 .pk-hint-wrap.is-up .toolbar-hover-card {
   top: auto;

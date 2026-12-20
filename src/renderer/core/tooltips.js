@@ -8,7 +8,7 @@
   const DEFAULT_DELAY_MS = 750;
   const GAP_PX = 8;
   const EDGE_PX = 8;
-  const SKIP_WRAP_SELECTOR = '.toolbar-search-wrap, .toolbar-pomo-wrap, .toolbar-sync-wrap, .toolbar-addon-wrap';
+  const SKIP_WRAP_SELECTOR = '.toolbar-search-wrap, .toolbar-pomo-wrap, .toolbar-sync-wrap, .toolbar-addon-wrap, .pk-hint-wrap, .course-offline-wrap';
   const TRIGGER_SELECTOR = '[data-tip-title], [data-tip-desc], [data-tip], [title], [data-pk-orig-title]';
   const SHORTCUT_RE = /^(.*?)\s*\(((?:Ctrl|Cmd|Alt|Opt|Option|Shift|Mod|Win|Meta|⌘|⌥|⇧|⌃)[^)]{0,24})\)\s*$/i;
 
@@ -40,6 +40,7 @@
 
     let tipEl = null;
     let activeTarget = null;
+    let stashedOnlyTarget = null;
     let showTimer = null;
 
     const ensureEl = () => {
@@ -178,16 +179,35 @@
       const el = node.closest(TRIGGER_SELECTOR);
       if (!el) return null;
       if (el.tagName === 'title' || el.tagName === 'TITLE') return null;
-      if (el.closest(SKIP_WRAP_SELECTOR)?.querySelector('.toolbar-hover-card')) return null;
-      return el;
+      if (el.closest(SKIP_WRAP_SELECTOR)?.querySelector('.toolbar-hover-card')) return { el, suppressOnly: true };
+      return { el, suppressOnly: false };
+    };
+
+    const clearSuppressed = () => {
+      if (stashedOnlyTarget) {
+        restoreTitle(stashedOnlyTarget);
+        stashedOnlyTarget = null;
+      }
     };
 
     const enter = (node) => {
-      const target = findTrigger(node);
-      if (!target) {
+      const found = findTrigger(node);
+      if (!found) {
+        clearSuppressed();
         if (activeTarget) hide();
         return;
       }
+      const { el: target, suppressOnly } = found;
+      if (suppressOnly) {
+        if (activeTarget) hide();
+        if (stashedOnlyTarget !== target) {
+          clearSuppressed();
+          stashTitle(target);
+          stashedOnlyTarget = target;
+        }
+        return;
+      }
+      clearSuppressed();
       if (target === activeTarget) return;
       hide();
       activeTarget = target;
@@ -209,12 +229,16 @@
 
     doc.addEventListener('pointerover', (e) => enter(e.target), true);
     doc.addEventListener('pointerout', (e) => {
+      if (stashedOnlyTarget && (!e.relatedTarget || !stashedOnlyTarget.contains?.(e.relatedTarget)) && stashedOnlyTarget.contains?.(e.target)) {
+        clearSuppressed();
+      }
       if (!activeTarget) return;
       if (e.relatedTarget && activeTarget.contains?.(e.relatedTarget)) return;
       if (activeTarget.contains?.(e.target)) hide();
     }, true);
     doc.addEventListener('focusin', (e) => enter(e.target), true);
     doc.addEventListener('focusout', (e) => {
+      if (stashedOnlyTarget && stashedOnlyTarget.contains?.(e.target)) clearSuppressed();
       if (activeTarget && activeTarget.contains?.(e.target)) hide();
     }, true);
     doc.addEventListener('pointerdown', () => hide(), true);
