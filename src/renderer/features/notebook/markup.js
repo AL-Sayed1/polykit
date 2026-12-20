@@ -101,7 +101,7 @@
           <button type="button" class="pk-side-create-btn" id="nb-new-notebook" title="New notebook"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 13h6M12 10v6"/></svg><span>Notebook</span></button>
         </div>
         <div class="pk-nb-side-tools">
-          <input type="search" class="input" id="nb-tree-search" placeholder="Filter notes..." aria-label="Filter notebooks and pages" />
+          <input type="search" class="input" id="nb-tree-search" placeholder="Filter notes or #tags..." aria-label="Search notebooks and pages by name, course code or #tag" />
           <button type="button" class="btn btn-ghost btn-xs" id="nb-select-toggle" title="Select multiple notebooks or pages" aria-pressed="false">Select</button>
         </div>
         <ul class="pk-nb-tree" id="nb-tree" role="tree" aria-label="Notes"></ul>

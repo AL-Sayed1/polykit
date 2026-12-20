@@ -30,7 +30,7 @@
       { id: 'tree', title: 'Find your way around', blocks: [
         ['p', 'The sidebar holds everything. {ui:Today\'s Journal} is pinned on top, then your notebooks, then **Unfiled** for pages that are not in a notebook yet, then **Trash** when something is in it.'],
         ['cards', [
-          ['search', 'Filter', 'Type in {ui:Filter notes...} to narrow the tree by page title, notebook name or course code.'],
+          ['search', 'Filter', 'Type in {ui:Filter notes or #tags...} to search every notebook and page by title or course code, however deep. Matches show under their notebooks, and the tree goes back as it was when you clear the box. `#exam` finds pages tagged #exam, and `#[[big idea]]` works too.'],
           ['notebook', 'Notebook hubs', 'Click a notebook to see its pages, a {ui:New page} button, and recent journal lines that mention it.'],
           ['stack', 'Sub-notebooks', 'Notebooks can hold notebooks. Use {ui:+ New Sub-notebook} on a notebook\'s menu.'],
           ['arrowRight', 'Drag to move', 'Drag a row onto a notebook to put it inside, or between rows to reorder.'],

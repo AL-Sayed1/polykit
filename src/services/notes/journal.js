@@ -6,6 +6,7 @@
 const crypto = require('crypto');
 const path = require('path');
 const noteRefs = require('../../shared/noteRefs');
+const { tagKey } = require('../tagIndex');
 const noteSections = require('../../shared/noteSections');
 const files = require('./files');
 
@@ -171,6 +172,15 @@ module.exports = {
       out.push({ kind: 'notebook', id: node.id, title: node.title, tags: [...[].concat(node.tags || []), ...[node.courseCode].filter(Boolean)] });
     }
     return out.filter((n) => n.tags.length);
+  },
+
+  /**
+   * Ids of every note and notebook with a tag holding `text` (`#exam`, `#[[big idea]]`); all tagged ones for a
+   * bare `#`. Unlike the tag index this has no limit, so a search misses nothing.
+   */
+  taggedIds(text) {
+    const wanted = tagKey(String(text || '').trim().replace(/^#+(\[\[)?/, '').replace(/\]\]$/, ''));
+    return this.taggedNotes().filter((n) => n.tags.some((tag) => tagKey(tag).includes(wanted))).map((n) => n.id);
   },
 
   /** Journal lines tagged `@Notebook`, newest day first. */

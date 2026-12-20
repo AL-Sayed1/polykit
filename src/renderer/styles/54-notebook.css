@@ -134,6 +134,10 @@ body.platform-darwin.pk-writing-focus .toolbar {
   .pk-nb-row:hover {
     background: var(--bg-hover);
   }
+  /* In a search, a notebook listed only to show where a match sits. */
+  .pk-nb-row.is-context {
+    color: var(--text-secondary);
+  }
   .pk-nb-row.is-selected {
     background: var(--bg-active-row);
     font-weight: 600;

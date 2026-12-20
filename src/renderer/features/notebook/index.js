@@ -153,6 +153,7 @@
       const ev = change || {};
       parts.notebookPage.onChanged(ev);
       parts.notebookRecall.refresh();
+      if (ev.kind && ev.kind !== 'tree') parts.notebookTree.noteChanged();
       if (state.view !== 'study') return;
       clearTimeout(treeTimer);
       treeTimer = setTimeout(() => {

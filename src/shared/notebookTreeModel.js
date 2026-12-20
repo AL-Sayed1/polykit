@@ -45,6 +45,39 @@
     return out;
   }
 
+  const fold = (text) => String(text || '').normalize('NFKC').toLowerCase().trim();
+
+  /**
+   * Which notes the search box's text picks out, or null when it is empty. Titles and course codes always count;
+   * text starting with `#` also picks the notes in `tagged`, the ids carrying that tag.
+   */
+  function matcher(query, tagged = new Set()) {
+    const text = fold(query);
+    if (!text) return null;
+    const byTag = text.startsWith('#');
+    return (node) => fold(`${node.title || ''} ${node.courseCode || ''}`).includes(text) || (byTag && tagged.has(node.id));
+  }
+
+  /**
+   * A search's rows: every match under the notebooks above it, however deep, whatever was open before. A row
+   * that is only there to show where a match sits is `context`; all are `locked`, so none can be folded.
+   */
+  function searchRows(model, matches) {
+    const walk = (node, depth, section) => {
+      const kids = node.kind === 'notebook' ? model.childrenOf(node.id) : [];
+      const below = kids.flatMap((kid) => walk(kid, depth + 1, section));
+      const hit = matches(node);
+      if (!hit && !below.length) return [];
+      const open = below.length > 0;
+      return [{ id: node.id, node, depth, section, hasChildren: open, expanded: open, locked: true, context: !hit }, ...below];
+    };
+    const top = model.childrenOf(null);
+    return [
+      ...top.filter((n) => n.kind === 'notebook').flatMap((n) => walk(n, 0, 'notebooks')),
+      ...top.filter((n) => n.kind === 'page').flatMap((n) => walk(n, 0, 'unfiled')),
+    ];
+  }
+
   /** `before`, `inside` or `after`, from how far down the target row the pointer is (0..1). */
   function dropPosition(ratio, targetKind) {
     if (targetKind !== 'notebook') return ratio < 0.5 ? 'before' : 'after';
@@ -91,7 +124,7 @@
       return row.hasChildren ? { focus: list[at + 1].id } : null;
     }
     if (key === 'ArrowLeft') {
-      if (row.expanded) return { collapse: row.id };
+      if (row.expanded && !row.locked) return { collapse: row.id };
       return row.node.parentId ? { focus: row.node.parentId } : null;
     }
     return null;
@@ -138,5 +171,5 @@
     });
   }
 
-  return { MAX_DEPTH, build, rows, dropPosition, dropMove, dropMoves, topmost, range, keyMove, courseCodeOf };
+  return { MAX_DEPTH, build, rows, matcher, searchRows, dropPosition, dropMove, dropMoves, topmost, range, keyMove, courseCodeOf };
 });

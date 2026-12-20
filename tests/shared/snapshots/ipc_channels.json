@@ -120,6 +120,7 @@
   "notebook:resolvePage",
   "notebook:restoreNode",
   "notebook:search",
+  "notebook:tagged",
   "notebook:tags",
   "notebook:transferBlocks",
   "notebook:trashNode",

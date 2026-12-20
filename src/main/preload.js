@@ -210,6 +210,7 @@ contextBridge.exposeInMainWorld('polykit', {
     promoteSection: (payload) => ipcRenderer.invoke('notebook:promoteSection', payload),
     resolvePage: (payload) => ipcRenderer.invoke('notebook:resolvePage', payload),
     tags: () => ipcRenderer.invoke('notebook:tags'),
+    tagged: (payload) => ipcRenderer.invoke('notebook:tagged', payload),
   },
 
   vault: {

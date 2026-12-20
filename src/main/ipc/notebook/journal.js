@@ -59,6 +59,11 @@ function register(ctx) {
     tags: buildTagIndex({ notes: notebookStore.taggedNotes(), decks: studyDeckStore.listDecks() }),
   })));
 
+  /** Which notes and notebooks carry a tag, for the sidebar's search. */
+  ipcMain.handle('notebook:tagged', reply(({ text } = {}) => ({
+    ids: notebookStore.taggedIds(check.optionalText(text, 'text', 200) || ''),
+  })));
+
   ipcMain.handle('notebook:references', reply(({ id, title, tag, notebook }) => ({
     references: notebookStore.references({
       id: check.optionalId(id, 'id'),

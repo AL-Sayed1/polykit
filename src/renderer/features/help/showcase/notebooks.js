@@ -54,7 +54,7 @@
         </div>
         <aside class="pk-sdn-side">
           <div class="pk-sdn-create"><span class="is-primary">+ New Page</span><span>Notebook</span></div>
-          <div class="pk-sdn-filter">Filter notes...</div>
+          <div class="pk-sdn-filter">Filter notes or #tags...</div>
           <ul class="pk-sdn-tree">${tree}</ul>
         </aside>
         <div class="pk-sdn-main">

@@ -17,10 +17,44 @@
     const markedTrash = new Set();
     let dragId = null;
     let filterQuery = '';
+    let tagged = new Set(); // ids carrying the tag being searched for
+    let lookup = 0;
 
     const features = () => appCtx.features;
     const nodeById = (id) => model.byId.get(id) || null;
     const saveExpanded = () => prefs?.setJSON(PREF, [...expanded]);
+    const searching = () => Boolean(filterQuery.trim());
+
+    /** What the sidebar lists now: the tree as it was left, or a search's matches under their notebooks. */
+    function shownRows() {
+      const matches = Model.matcher(filterQuery, tagged);
+      return matches ? Model.searchRows(model, matches) : Model.rows(model, expanded);
+    }
+
+    /** Draws a search. A `#` search first asks which notes carry the tag. */
+    async function search(text) {
+      filterQuery = text;
+      const mine = ++lookup;
+      if (text.trim().startsWith('#')) {
+        const res = await polykit.notebook.tagged({ text: text.trim() }).catch(() => null);
+        if (mine !== lookup) return; // the box changed while waiting
+        tagged = new Set(res?.success ? res.ids : []);
+      }
+      render();
+    }
+
+    /** Empties the box, so something just made is not hidden by the search. */
+    function endSearch() {
+      const box = $('nb-tree-search');
+      if (box) box.value = '';
+      filterQuery = '';
+      lookup += 1;
+    }
+
+    /** A page was saved: its tags may have changed. */
+    function noteChanged() {
+      if (filterQuery.trim().startsWith('#')) search(filterQuery);
+    }
 
     async function refresh() {
       const res = await polykit?.notebook?.getTree({ includeTrashed: true }).catch(() => null);
@@ -30,7 +64,8 @@
       }
       nodes = res.nodes;
       model = Model.build(nodes);
-      render();
+      if (filterQuery.trim().startsWith('#')) await search(filterQuery);
+      else render();
     }
 
     /** Runs a notebook request, reports a failure and redraws. */
@@ -47,7 +82,7 @@
       const { node } = row;
       const folder = node.kind === 'notebook';
       const marked = features().notebookMarks.has(node.id);
-      return `<li class="pk-nb-row${folder ? ' is-notebook' : ''}${selected === node.id ? ' is-selected' : ''}${marked ? ' is-marked' : ''}"
+      return `<li class="pk-nb-row${folder ? ' is-notebook' : ''}${row.context ? ' is-context' : ''}${selected === node.id ? ' is-selected' : ''}${marked ? ' is-marked' : ''}"
         role="treeitem" data-id="${esc(node.id)}" data-depth="${row.depth}" aria-level="${row.depth + 1}"
         ${folder ? `aria-expanded="${row.expanded}"` : ''} aria-selected="${features().notebookMarks.size() ? marked : selected === node.id}" tabindex="-1" draggable="true">
         <span class="pk-nb-twist" aria-hidden="true">${folder ? (row.expanded ? '▾' : '▸') : ''}</span>
@@ -64,13 +99,10 @@
       if (!list || list.querySelector('.pk-nb-rename')) return;
       const hadFocus = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
       features().notebookMarks.sync();
-      const rows = Model.rows(model, expanded);
-      const q = filterQuery.trim().toLowerCase();
-      const filteredRows = q
-        ? rows.filter((r) => `${r.node.title || ''} ${r.node.courseCode || ''}`.toLowerCase().includes(q))
-        : rows;
-      const notebooks = filteredRows.filter((r) => r.section === 'notebooks');
-      const unfiled = filteredRows.filter((r) => r.section === 'unfiled');
+      const rows = shownRows();
+      const notebooks = rows.filter((r) => r.section === 'notebooks');
+      const unfiled = rows.filter((r) => r.section === 'unfiled');
+      const onlyUnfiled = searching() && !notebooks.length && unfiled.length > 0;
       const liveTrashIds = new Set(model.trash.map((n) => n.id));
       for (const tid of markedTrash) if (!liveTrashIds.has(tid)) markedTrash.delete(tid);
       if (!model.trash.length) {
@@ -114,10 +146,10 @@
       list.innerHTML = [
         `<li class="pk-nb-row pk-nb-today${selected === 'journal' ? ' is-selected' : ''}" role="treeitem" data-id="journal" aria-level="1" aria-selected="${selected === 'journal'}" tabindex="-1">
           <span class="pk-nb-twist" aria-hidden="true">◆</span><span class="pk-nb-name">Today's Journal</span></li>`,
-        heading('Notebooks'),
-        notebooks.length
+        onlyUnfiled ? '' : heading('Notebooks'),
+        notebooks.length || onlyUnfiled
           ? notebooks.map(rowHtml).join('')
-          : `<li class="pk-nb-hint" role="presentation">${q ? 'No matching notebooks or pages.' : 'Make a notebook for each course.'}</li>`,
+          : `<li class="pk-nb-hint" role="presentation">${searching() ? 'No matching notebooks or pages.' : 'Make a notebook for each course.'}</li>`,
         unfiled.length ? heading('Unfiled') + unfiled.map(rowHtml).join('') : '',
         trashHtml,
       ].join('');
@@ -135,14 +167,17 @@
       render();
     }
 
-    /** Expands the notebooks above a node and marks it. */
+    /** Expands the notebooks above a node and marks it. A search already shows them, and leaves the tree alone. */
     function reveal(id) {
-      for (let node = nodeById(nodeById(id)?.parentId); node; node = nodeById(node.parentId)) expanded.add(node.id);
-      saveExpanded();
+      if (!searching()) {
+        for (let node = nodeById(nodeById(id)?.parentId); node; node = nodeById(node.parentId)) expanded.add(node.id);
+        saveExpanded();
+      }
       select(id);
     }
 
     function setExpanded(id, open) {
+      if (searching()) return; // clearing the box puts the tree back as it was
       if (open) expanded.add(id);
       else expanded.delete(id);
       saveExpanded();
@@ -178,6 +213,7 @@
     }
 
     async function createPage(parentId = null) {
+      endSearch();
       const res = await run(polykit.notebook.createNode({ kind: 'page', parentId, title: 'Untitled' }));
       if (!res) return;
       await features().notebook.openDoc({ kind: 'page', id: res.node.id });
@@ -222,6 +258,7 @@
     async function askAndCreate(parentId) {
       const title = await ask(parentId ? 'New sub-notebook' : 'New notebook', 'Name, e.g. IT6011 Networks');
       if (!title) return;
+      endSearch();
       const courseCode = parentId ? null : Model.courseCodeOf(title);
       const res = await run(polykit.notebook.createNode({ kind: 'notebook', parentId, title, courseCode }));
       if (!res) return;
@@ -582,7 +619,7 @@
           handled();
           actions(row);
         } else {
-          const visible = [{ id: 'journal', node: { kind: 'page' } }, ...Model.rows(model, expanded)];
+          const visible = [{ id: 'journal', node: { kind: 'page' } }, ...shownRows()];
           const move = Model.keyMove(visible, id, e.key);
           if (!move) return;
           handled();
@@ -639,10 +676,7 @@
     $('nb-new-notebook')?.addEventListener('click', () => createNotebook(null));
     // A held Enter keeps repeating on the refocused button.
     $('nb-new-notebook')?.addEventListener('keydown', (e) => { if (e.repeat) e.preventDefault(); });
-    $('nb-tree-search')?.addEventListener('input', (e) => {
-      filterQuery = e.target.value || '';
-      render();
-    });
+    $('nb-tree-search')?.addEventListener('input', (e) => { search(e.target.value || ''); });
     $('nb-select-toggle')?.addEventListener('click', () => {
       features().notebookMarks?.toggleMode?.();
     });
@@ -661,7 +695,8 @@
       moveNodes,
       trash,
       render,
-      visibleIds: () => Model.rows(model, expanded).map((r) => r.id),
+      noteChanged,
+      visibleIds: () => shownRows().map((r) => r.id),
       node: nodeById,
       model: () => model,
       pages: () => nodes.filter((n) => n.kind === 'page' && !n.deletedAt),
