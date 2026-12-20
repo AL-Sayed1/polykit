@@ -42,17 +42,6 @@
   const guide = article.querySelector('[data-guide]');
   if (guide) {
     requestAnimationFrame(() => guide.classList.add('is-play'));
-    guide.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-guide-close]')) return;
-      const head = guide.closest('.pk-doc-head');
-      const title = head?.querySelector('.pk-doc-title');
-      if (guide.contains(document.activeElement) && title) {
-        title.setAttribute('tabindex', '-1');
-        title.focus({ preventScroll: true });
-      }
-      guide.classList.add('is-leaving');
-      setTimeout(() => guide.remove(), reduced() ? 0 : 260);
-    });
   }
 
   // ---------------------------------------------------------------- the rail: groups, menu and search on narrow pages
