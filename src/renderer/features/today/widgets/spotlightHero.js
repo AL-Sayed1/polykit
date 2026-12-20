@@ -44,7 +44,17 @@
 
   const OPEN_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
   /** The button after the due line that opens that assignment. */
-  const openButton = (id) => `<button type="button" class="spotlight-open" data-jump-assign="${Number(id)}" title="Open assignment" aria-label="Open assignment">${OPEN_ICON}</button>`;
+  const openButton = (item) => {
+    const label = item.kind === 'assessments' ? 'Open quiz' : 'Open assignment';
+    const from = item.providerId ? ` data-jump-provider="${esc(item.providerId)}" data-jump-kind="${esc(item.kind)}"` : '';
+    return `<button type="button" class="spotlight-open" data-jump-assign="${esc(item.id)}"${from} title="${label}" aria-label="${label}">${OPEN_ICON}</button>`;
+  };
+
+  /** The deadline the card names: the soonest one any coursework provider reports. */
+  function nextDue() {
+    const due = pkRoot.PolyKitAddonSlots?.nextDeadline?.();
+    return due ? { ...due, duedate_formatted: appApi.formatEpoch(due.duedate) } : null;
+  }
 
   // =========================================================================
   // TODAY WIDGET: UP NEXT SPOTLIGHT HERO
@@ -56,7 +66,7 @@
     // Up Next Spotlight Hero
     const nextClass = findNextUniversityClass();
     shownClass = nextClass || null;
-    const nextUp = d?.next_up;
+    const nextUp = d?.next_up || nextDue();
     const spot = $('dash-spotlight');
 
     FEAT.dataLoaders.countdownTargetMs = nextClass?.targetTs
@@ -70,7 +80,7 @@
     // Says which of the two it counts down to: a class wins over a deadline as the target.
     const countdownLabel = nextClass?.targetTs
       ? 'Class starts in'
-      : nextUp?.id && nextUp.intro_text !== undefined ? 'Assignment due in' : 'Due in';
+      : nextUp?.kind === 'assignments' || (nextUp?.id && nextUp.intro_text !== undefined) ? 'Assignment due in' : 'Due in';
     const countdownBox = FEAT.dataLoaders.countdownTargetMs
       ? `<div class="spotlight-countdown">
           <div>
@@ -92,7 +102,7 @@
           <div class="spotlight-title">${esc(nextClass.title)}</div>
           <div class="spotlight-sub spotlight-due">
             <span class="spotlight-due-text">Due next: <strong class="spotlight-strong">${esc(nextUp.name)}</strong> (${esc(nextUp.duedate_formatted || nextUp.due_formatted || formatHours(nextUp.hours_left))})</span>
-            ${nextUp.id ? openButton(nextUp.id) : ''}
+            ${nextUp.id ? openButton(nextUp) : ''}
           </div>
         </div>
         ${countdownBox}
@@ -124,7 +134,7 @@
           <div class="spotlight-title">${esc(nextUp.name)}</div>
           <div class="spotlight-sub spotlight-due">
             <span class="spotlight-due-text">Due ${esc(safeText(nextUp.duedate_formatted || nextUp.due_formatted, ''))}</span>
-            ${isAssign ? openButton(nextUp.id) : ''}
+            ${isAssign || nextUp.providerId ? openButton(nextUp) : ''}
           </div>
         </div>
         ${countdownBox}

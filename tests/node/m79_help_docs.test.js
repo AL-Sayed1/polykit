@@ -53,6 +53,16 @@ test('{os:...} picks each platform its own words, and no page hedges with Ctrl/C
   assert.doesNotMatch(src, /Ctrl\/Cmd|Cmd\/Ctrl|\(Win\/Mac\)/);
 });
 
+test('a link to a section of a page renders as a link that opens that section', () => {
+  const [page] = Docs.ordered();
+  const section = page.sections[0].id;
+  const html = Docs.inline(`See [[${page.id}#${section}|there]].`);
+  assert.ok(html.includes(`data-doc-link="${page.id}" data-doc-section="${section}">there</a>`), html);
+  assert.equal(Docs.plain(`See [[${page.id}#${section}|there]].`), 'See there.');
+  const rendered = Docs.ordered().flatMap((p) => p.sections.flatMap((s) => s.blocks)).map((b) => Docs.plain(JSON.stringify(b)));
+  assert.deepEqual(rendered.filter((text) => /\[\[[a-z0-9-]+#/.test(text)), [], 'no section link is left as raw text');
+});
+
 test('search finds the page and the section that answer a question', () => {
   const top = (q) => Docs.search(q, win)[0];
   assert.equal(top('drag kip').page.id, 'kip');

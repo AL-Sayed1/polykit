@@ -74,10 +74,11 @@
       el.onclick = () => {
         const id = el.dataset.jumpAssign;
         const providerId = el.dataset.jumpProvider || '';
-        if (providerId && pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind: 'assignments', id })) return;
+        const kind = el.dataset.jumpKind || 'assignments';
+        if (providerId && pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind, id })) return;
         const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-        if (hub?.openItem) hub.openItem({ kind: 'assignments', id });
-        else if (hub?.showTab) hub.showTab('assignments');
+        if (hub?.openItem) hub.openItem({ kind, id });
+        else if (hub?.showTab) hub.showTab(kind);
       };
     });
     document.querySelectorAll('[data-jump-view]').forEach((el) => {

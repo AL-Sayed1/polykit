@@ -191,6 +191,9 @@
     return String(text ?? '').replace(/\{os:([^|{}]*)\|([^{}]*)\}/g, (_, win, mac) => (isMac(platform) ? mac : win));
   }
 
+  /** [[page]], [[page#section]] and either with |label. */
+  const PAGE_LINK = /\[\[([a-z0-9-]+)(?:#([a-z0-9-]+))?(?:\|([^\]]+))?\]\]/g;
+
   /**
    * Inline text to HTML. opts: { platform, keys(accel) -> label, action(id) -> label, title(pageId) -> title }.
    * Text is escaped before any markup is added, so only the format above becomes HTML.
@@ -204,10 +207,11 @@
     s = s.replace(/\{key:([A-Za-z0-9+=\-[\]\\/,.;']+)\}/g, (_, accel) => `<kbd class="pk-doc-kbd" data-kbd="${accel}">${esc(keys(accel))}</kbd>`);
     s = s.replace(/\{kbd:([a-zA-Z0-9.]+)\}/g, (_, id) => `<kbd class="pk-doc-kbd" data-shortcut="${id}">${esc(action(id))}</kbd>`);
     s = s.replace(/\{ui:([^{}]+)\}/g, '<span class="pk-doc-ui">$1</span>');
-    s = s.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, label) => {
+    s = s.replace(PAGE_LINK, (_, id, section, label) => {
       const known = Boolean(get(id));
       const text2 = label || esc(title(id));
-      return known ? `<a href="#" class="pk-doc-link" data-doc-link="${id}">${text2}</a>` : `<span class="pk-doc-link is-missing">${text2}</span>`;
+      const at = section ? ` data-doc-section="${section}"` : '';
+      return known ? `<a href="#" class="pk-doc-link" data-doc-link="${id}"${at}>${text2}</a>` : `<span class="pk-doc-link is-missing">${text2}</span>`;
     });
     s = s.replace(WEB_LINK, (_, label, url) => `<a class="pk-doc-link is-web" href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`);
     s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
@@ -223,7 +227,7 @@
       .replace(/\{key:([^}]+)\}/g, (_, a) => keys(a))
       .replace(/\{kbd:([^}]+)\}/g, (_, id) => action(id))
       .replace(/\{ui:([^}]+)\}/g, '$1')
-      .replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g, (_, id, label) => label || (get(id) ? get(id).title : id))
+      .replace(PAGE_LINK, (_, id, section, label) => label || (get(id) ? get(id).title : id))
       .replace(WEB_LINK, '$1')
       .replace(/\*\*([^*]+)\*\*/g, '$1');
   }
@@ -320,11 +324,13 @@
    */
   function validate({ showcaseIds = null, sandboxIds = null, showmeIds = null, views = null } = {}) {
     const problems = [];
-    const linkRe = /\[\[([a-z0-9-]+)(?:\|[^\]]+)?\]\]/g;
     const factRe = /\{fact:([a-zA-Z0-9_]+)\}/g;
     const knownFacts = builtInFacts();
     const checkText = (page, text) => {
-      for (const m of String(text || '').matchAll(linkRe)) if (!byId.has(m[1])) problems.push(`${page.id}: link to missing page "${m[1]}"`);
+      for (const [, id, section] of String(text || '').matchAll(PAGE_LINK)) {
+        if (!byId.has(id)) problems.push(`${page.id}: link to missing page "${id}"`);
+        else if (section && !byId.get(id).sections.some((sec) => sec.id === section)) problems.push(`${page.id}: link to missing section "${id}#${section}"`);
+      }
       for (const m of String(text || '').matchAll(factRe)) if (!Object.prototype.hasOwnProperty.call(knownFacts, m[1])) problems.push(`${page.id}: unknown fact "${m[1]}"`);
       if (/\b(Ctrl|Cmd)\s*\/\s*(Cmd|Ctrl)\b/.test(text)) problems.push(`${page.id}: hedged OS wording "${text}"`);
     };

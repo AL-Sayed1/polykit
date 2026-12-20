@@ -191,3 +191,22 @@ test('layout validation rejects bad input', () => {
     assert.equal(grid.validateLayout(bad).ok, false);
   }
 });
+
+test('a saved card that changed id keeps its place under the new one', () => {
+  const root = dir();
+  const file = path.join(root, 'dashboard', 'layout.json');
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const card = (widget, x) => ({ i: widget, widget, x, y: 0, w: 6, h: 10 });
+  const read = (items, extra = {}) => {
+    fs.writeFileSync(file, JSON.stringify({ version: grid.VERSION, breakpoints: { lg: items }, customWidgets: [], ...extra }));
+    return new DashboardLayoutStore({ dataDir: root }).get().layout.breakpoints.lg;
+  };
+
+  assert.deepEqual(read([card('moodle-updates', 0), card('deadlines', 6)]), [card('coursework-updates', 0), card('deadlines', 6)]);
+  assert.deepEqual(read([card('coursework-updates', 0), card('moodle-updates', 6)]), [card('coursework-updates', 0)]);
+
+  // A layout from before fixed rows also gets the card's minimum height under its new id.
+  const [old] = read([{ ...card('moodle-updates', 0), h: 1 }], { version: 0 });
+  assert.equal(old.widget, 'coursework-updates');
+  assert.ok(old.h > 1);
+});

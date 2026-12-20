@@ -7,6 +7,28 @@ const revisioned = require('./storage/revisionedFile');
 const { runMigrations } = require('./storage/migrations');
 const bento = require('../shared/bentoGrid');
 
+// Cards that changed id: saved layouts keep them in place under the new one.
+const RENAMED_WIDGETS = Object.freeze({ 'moodle-updates': 'coursework-updates' });
+
+function renameWidgets(data) {
+  if (!data?.breakpoints || typeof data.breakpoints !== 'object') return data;
+  const breakpoints = {};
+  for (const [bp, items] of Object.entries(data.breakpoints)) {
+    if (!Array.isArray(items)) {
+      breakpoints[bp] = items;
+      continue;
+    }
+    const taken = new Set(items.map((it) => it?.widget));
+    breakpoints[bp] = items.flatMap((it) => {
+      const to = RENAMED_WIDGETS[it?.widget];
+      if (!to) return [it];
+      // A board that already has the new card keeps that one.
+      return taken.has(to) ? [] : [{ ...it, i: it.i === it.widget ? to : it.i, widget: to }];
+    });
+  }
+  return { ...data, breakpoints };
+}
+
 class DashboardLayoutStore {
   constructor({ dataDir } = {}) {
     if (!dataDir) throw new Error('DashboardLayoutStore: dataDir required');
@@ -17,13 +39,7 @@ class DashboardLayoutStore {
   get() {
     const { data, revision } = revisioned.read(this.file);
     if (revision === null) return { layout: bento.defaultLayout(), revision, isDefault: true };
-    const upgraded = runMigrations({ name: 'layout.json', data, currentVersion: bento.VERSION, steps: { 0: (d) => d, 1: bento.migrateToFixedRows } });
-    // Upgrade legacy 3.1.0 'moodle-updates' widget id to LMS-agnostic 'coursework-updates'.
-    if (Array.isArray(upgraded.data?.widgets)) {
-      for (const w of upgraded.data.widgets) {
-        if (w && w.id === 'moodle-updates') w.id = 'coursework-updates';
-      }
-    }
+    const upgraded = runMigrations({ name: 'layout.json', data: renameWidgets(data), currentVersion: bento.VERSION, steps: { 0: (d) => d, 1: bento.migrateToFixedRows } });
     const checked = bento.validateLayout(upgraded.data);
     if (!checked.ok) {
       // Keep a copy before the next save replaces it with a valid layout.

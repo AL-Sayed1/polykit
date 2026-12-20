@@ -597,7 +597,7 @@
   function pushTopbarSummary({ ifChanged = false } = {}) {
     if (!polykit?.topbar?.updateSummary) return;
     const nextClass = findNextUniversityClass();
-    const nextUp = state.dashboard?.next_up;
+    const nextUp = state.dashboard?.next_up || pkRoot.PolyKitAddonSlots?.nextDeadline?.();
     const nextDeadline = nextUp
       ? { title: nextUp.name, hoursLeft: nextUp.hours_left }
       : null;

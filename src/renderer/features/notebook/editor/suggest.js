@@ -188,7 +188,13 @@
       });
     }
 
-    return { extension, menu, isOpen: () => Boolean(popup && !popup.classList.contains('hidden')) };
+    /** Whether one of these menus is showing: each keeps its own list, all under the same id. */
+    function isOpen() {
+      const list = document.getElementById('nb-suggest');
+      return Boolean(list && !list.classList.contains('hidden'));
+    }
+
+    return { extension, menu, isOpen };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

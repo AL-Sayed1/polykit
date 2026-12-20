@@ -336,6 +336,27 @@
     return def;
   }
 
+  /** The open assignment or quiz due soonest across every coursework provider, or null. */
+  function nextDeadline(now = Date.now()) {
+    const nowSec = now / 1000;
+    const open = courseworkData('assignments').filter((a) => a.status !== 'submitted' && a.status !== 'graded');
+    const soonest = [
+      ...open.map((a) => ({ item: a, kind: 'assignments', due: a.dueAt })),
+      ...courseworkData('assessments').map((q) => ({ item: q, kind: 'assessments', due: q.closeAt })),
+    ].filter((d) => d.due > nowSec).sort((a, b) => a.due - b.due)[0];
+    if (!soonest) return null;
+    const { item, kind, due } = soonest;
+    return {
+      providerId: item.providerId,
+      id: item.id,
+      kind,
+      name: item.title,
+      course_shortname: item.courseCode,
+      duedate: due,
+      hours_left: (due - nowSec) / 3600,
+    };
+  }
+
   function courseworkOpenItem(item) {
     if (!item?.providerId) return false;
     const provider = courseworkProviders.get(String(item.providerId));
@@ -474,6 +495,7 @@
     addCourseworkProvider,
     courseworkProviders: () => [...courseworkProviders.values()],
     courseworkData,
+    nextDeadline,
     courseworkOpenItem,
     addAccountProvider,
     accountProviders: () => accountProviders.slice(),
