@@ -25,7 +25,6 @@
   function refreshCourseDatalist() { return appApi.refreshCourseDatalist.apply(this, arguments); }
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
   function armOutlookFeedAutoSync() { return appApi.armOutlookFeedAutoSync.apply(this, arguments); }
-  function loadCourseMaterials() { return appApi.loadCourseMaterials.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
   // app.js mutable bindings, referenced live as appApi.<name>: appZoomFactor
 
@@ -374,7 +373,7 @@
     if (!main || !sub) return;
     if (!courseList.length) {
       main.textContent = 'No subjects kept offline yet';
-      sub.textContent = 'Turn on Keep Offline inside any Moodle course to save its slides and PDFs here.';
+      sub.textContent = 'Turn on Keep Offline inside any course to save its slides and PDFs here.';
       return;
     }
     const files = courseList.reduce((n, e) => n + (Number(e.fileCount) || 0), 0);
@@ -410,86 +409,94 @@
     renderVaultSummary(courseList, st.totalBytes);
 
     if (!courseList.length) {
-      listEl.innerHTML = `<div style="font-size: 12px; color: var(--text-tertiary);">No subjects kept offline yet. Turn on <strong>Keep Offline</strong> inside any Moodle course to save its slides and PDFs.</div>`;
+      listEl.innerHTML = `<div style="font-size: 12px; color: var(--text-tertiary);">No subjects kept offline yet. Turn on <strong>Keep Offline</strong> inside any course to save its slides and PDFs.</div>`;
       return;
     }
 
-    const activeCourseIds = new Set((state.allCourses || []).filter((c) => c.is_active).map((c) => String(c.id)));
-    listEl.innerHTML = courseList
-      .map((entry) => {
-        const cid = String(entry.courseId);
-        const isPast = state.allCourses?.length ? !activeCourseIds.has(cid) : false;
-        const syncedStr = entry.syncedAt ? new Date(entry.syncedAt).toLocaleDateString() : 'Synced';
-        const indexedCount = entry.indexedTextCount ?? entry.fileCount ?? 0;
-        return `
-          <div class="vault-settings-course-row">
-            <div style="min-width: 0; flex: 1;">
-              <div class="wrap-flex" style="gap: 6px; align-items: center;">
-                <span class="mono" style="font-size: 11.5px; font-weight: 700; color: ${courseColor(entry.courseShortname || cid)};">${esc(entry.courseShortname || `Course ${cid}`)}</span>
-                <span class="pill ${isPast ? 'pill-neutral' : 'pill-submitted'}" style="font-size: 10px; padding: 1px 6px;">${isPast ? 'Past Semester' : 'Active'}</span>
-              </div>
-              ${entry.courseFullname ? `<div style="font-size: 12px; font-weight: 600; margin-top: 2px;">${esc(entry.courseFullname)}</div>` : ''}
-              <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary); margin-top: 2px;">
-                ${entry.fileCount || 0} files · ${indexedCount} Spotlight-indexed · ${formatBytes(entry.totalBytes || 0)} · Last sync ${esc(syncedStr)}
-              </div>
+  const allCourses = [...(state.allCourses || []), ...(pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || [])];
+  const activeCourseIds = new Set();
+  for (const c of allCourses) {
+    if (c.is_active === false || c.active === false) continue;
+    activeCourseIds.add(String(c.id));
+    if (c.providerId) activeCourseIds.add(`${c.providerId}:${c.id}`);
+  }
+  listEl.innerHTML = courseList
+    .map((entry) => {
+      const cid = String(entry.courseId);
+      const entryProvider = entry.providerId || (cid.includes(':') ? cid.split(':')[0] : '');
+      const isPast = allCourses.length ? !activeCourseIds.has(cid) : false;
+      const syncedStr = entry.syncedAt ? new Date(entry.syncedAt).toLocaleDateString() : 'Synced';
+      const indexedCount = entry.indexedTextCount ?? entry.fileCount ?? 0;
+      return `
+        <div class="vault-settings-course-row">
+          <div style="min-width: 0; flex: 1;">
+            <div class="wrap-flex" style="gap: 6px; align-items: center;">
+              <span class="mono" style="font-size: 11.5px; font-weight: 700; color: ${courseColor(entry.courseShortname || cid)};">${esc(entry.courseShortname || `Course ${cid}`)}</span>
+              ${entryProvider ? `<span class="pill pill-neutral" style="font-size: 10px; padding: 1px 6px;">${esc(entryProvider)}</span>` : ''}
+              <span class="pill ${isPast ? 'pill-neutral' : 'pill-submitted'}" style="font-size: 10px; padding: 1px 6px;">${isPast ? 'Past Semester' : 'Active'}</span>
             </div>
-            <div class="wrap-flex" style="gap: 6px; flex-shrink: 0;">
-              ${entry.courseDir ? `<button type="button" class="btn btn-xs" data-vault-open-dir="${esc(entry.courseDir)}">Open</button>` : ''}
-              <button type="button" class="btn btn-xs" data-vault-sync-cid="${esc(cid)}" data-vault-sync-short="${esc(entry.courseShortname || '')}" data-vault-sync-full="${esc(entry.courseFullname || '')}">Sync</button>
-              <button type="button" class="btn btn-danger btn-xs" data-vault-del-cid="${esc(cid)}" data-vault-del-name="${esc(entry.courseShortname || cid)}">Delete Files</button>
+            ${entry.courseFullname ? `<div style="font-size: 12px; font-weight: 600; margin-top: 2px;">${esc(entry.courseFullname)}</div>` : ''}
+            <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary); margin-top: 2px;">
+              ${entry.fileCount || 0} ${entry.fileCount === 1 ? 'file' : 'files'} · ${indexedCount} Spotlight-indexed · ${formatBytes(entry.totalBytes || 0)} · Last sync ${esc(syncedStr)}
             </div>
           </div>
-        `;
-      })
-      .join('');
+          <div class="wrap-flex" style="gap: 6px; flex-shrink: 0;">
+            ${entry.courseDir ? `<button type="button" class="btn btn-xs" data-vault-open-dir="${esc(entry.courseDir)}">Open</button>` : ''}
+            <button type="button" class="btn btn-xs" data-vault-sync-cid="${esc(cid)}" data-vault-sync-provider="${esc(entryProvider)}" data-vault-sync-short="${esc(entry.courseShortname || '')}" data-vault-sync-full="${esc(entry.courseFullname || '')}">Sync</button>
+            <button type="button" class="btn btn-danger btn-xs" data-vault-del-cid="${esc(cid)}" data-vault-del-name="${esc(entry.courseShortname || cid)}">Delete Files</button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
 
-    listEl.querySelectorAll('[data-vault-open-dir]').forEach((btn) => {
-      btn.onclick = async () => {
-        const r = await polykit.vault.openFolder(btn.dataset.vaultOpenDir);
-        if (!r?.success) toast(r?.message || 'Could not open folder');
-      };
-    });
-    listEl.querySelectorAll('[data-vault-sync-cid]').forEach((btn) => {
-      btn.onclick = async () => {
-        btn.disabled = true;
-        btn.textContent = 'Syncing...';
-        const res = await polykit.vault.syncCourse(
-          Number(btn.dataset.vaultSyncCid),
-          btn.dataset.vaultSyncShort || '',
-          true,
-          btn.dataset.vaultSyncFull || ''
-        );
-        if (res?.success) {
-          state.vaultStatus = res.status || state.vaultStatus;
-          toast(`Synced ${btn.dataset.vaultSyncShort || 'course'} (${res.indexedFiles || 0} files)`);
-        } else {
-          toast(res?.message || 'Sync failed');
-        }
+  listEl.querySelectorAll('[data-vault-open-dir]').forEach((btn) => {
+    btn.onclick = async () => {
+      const r = await polykit.vault.openFolder(btn.dataset.vaultOpenDir);
+      if (!r?.success) toast(r?.message || 'Could not open folder');
+    };
+  });
+  listEl.querySelectorAll('[data-vault-sync-cid]').forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      btn.textContent = 'Syncing...';
+      const cid = btn.dataset.vaultSyncCid;
+      const providerId = btn.dataset.vaultSyncProvider || (cid.includes(':') ? cid.split(':')[0] : '');
+      const res = await polykit.vault.syncCourse(
+        cid,
+        btn.dataset.vaultSyncShort || '',
+        true,
+        btn.dataset.vaultSyncFull || '',
+        providerId
+      );
+      if (res?.success) {
+        state.vaultStatus = res.status || state.vaultStatus;
+        toast(`Synced ${btn.dataset.vaultSyncShort || 'course'} (${res.indexedFiles || 0} files)`);
+      } else {
+        toast(res?.message || 'Sync failed');
+      }
+      await renderSettingsOfflineVault();
+    };
+  });
+  listEl.querySelectorAll('[data-vault-del-cid]').forEach((btn) => {
+    btn.onclick = async () => {
+      const cid = btn.dataset.vaultDelCid;
+      const name = btn.dataset.vaultDelName || cid;
+      const sure = await pkRoot.PolyKitSheet.confirm({
+        title: `Remove offline files for ${name}?`,
+        text: 'Downloaded course slides and Spotlight full-text index entries for this course will be removed from this computer.',
+        confirmLabel: 'Remove files',
+        danger: true,
+      });
+      if (!sure) return;
+      const res = await polykit.vault.removeCourse(cid);
+      if (res?.success) {
+        state.vaultStatus = res;
+        toast(`Deleted offline files for ${name}`);
         await renderSettingsOfflineVault();
-      };
-    });
-    listEl.querySelectorAll('[data-vault-del-cid]').forEach((btn) => {
-      btn.onclick = async () => {
-        const cid = btn.dataset.vaultDelCid;
-        const name = btn.dataset.vaultDelName || cid;
-        const sure = await pkRoot.PolyKitSheet.confirm({
-          title: `Remove offline files for ${name}?`,
-          text: 'Downloaded course slides and Spotlight full-text index entries for this course will be removed from this computer.',
-          confirmLabel: 'Remove files',
-          danger: true,
-        });
-        if (!sure) return;
-        const res = await polykit.vault.removeCourse(Number(cid));
-        if (res?.success) {
-          state.vaultStatus = res;
-          toast(`Deleted offline files for ${name}`);
-          await renderSettingsOfflineVault();
-          if (state.view === 'moodle' && state.selectedCourseId === Number(cid)) {
-            loadCourseMaterials(Number(cid), null, false);
-          }
-        }
-      };
-    });
+      }
+    };
+  });
   }
 
   $('btn-set-vault-pick-dir')?.addEventListener('click', async () => {
@@ -747,6 +754,7 @@
 
 
   return {
+    renderSettingsAccounts,
     renderSettingsCalendarIntegrations,
     loadSettingsView,
     renderSettingsOfflineVault,

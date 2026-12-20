@@ -849,7 +849,7 @@ const APP = [
   }),
   M('api.spotlight.addProvider', 'addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;', 'Adds Spotlight results. Returns a function that removes it.', { details: 'Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.' }),
   M('api.brand.set', 'set(opts: BrandOptions): void;', 'Changes the sidebar title and subtitle, the Today footer, and the window title.'),
-  M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url' }),
+  M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url', details: 'The Web Links section hides itself when empty. Users can edit, reorder, or remove addon links in Today Customize mode (removed addon links stay hidden across reloads until restored via Add -> From installed addons).' }),
   M('api.status.add', 'add(chip: StatusChip): () => void;', 'Adds a connection chip to the sidebar account card. Returns a function that removes it.'),
   M('api.status.refresh', 'refresh(): void;', 'Redraws every status chip.'),
   M('api.sync.register', "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;", 'Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.', { details: "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
@@ -946,6 +946,13 @@ MAIN.push(
   NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the main process for clean addon-to-addon composition.'),
   NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named capability registered by another addon in the main process, or null.'),
   NEW('api.capabilities.list', 'list(): Array<{ name: string; addonId: string }>;', 'Lists active main-process capabilities.'),
+  NEW('api.html.parseFragment', 'parseFragment(html: string): any;', "Parses an HTML fragment with PolyKit's bundled cheerio (isDocument=false) so fragments are not wrapped in html/body."),
+  NEW('api.downloads.available', 'available(): boolean;', 'Whether PolyKit DownloadManager is available for confined course-file downloads.'),
+  NEW('api.downloads.toAssetUrl', 'toAssetUrl(localPath: string): string | null;', 'Converts a confined local path into a CSP-safe polykit-asset:// URL, or null if outside allowed roots.'),
+  NEW('api.downloads.fetchToCache', 'fetchToCache(opts: { sourceId?: string; fileUrl?: string; url?: string; filename?: string; courseId?: any; timemodified?: number; filesize?: number; timeoutMs?: number; stallTimeoutMs?: number; bypassCache?: boolean }): Promise<any>;', 'Downloads a remote file through DownloadManager into the confined preview cache and returns { localPath, assetUrl, ... }.'),
+  NEW('api.downloads.downloadToPath', 'downloadToPath(opts: { sourceId?: string; fileUrl?: string; url?: string; destPath: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;', 'Downloads a remote file through DownloadManager to an explicit destination path.'),
+  NEW('api.downloads.saveWithDialog', 'saveWithDialog(opts: { sourceId?: string; fileUrl?: string; url?: string; defaultFilename?: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;', 'Prompts with a native Save dialog and downloads the file through DownloadManager.'),
+  NEW('api.downloads.offlineVaultAvailable', 'offlineVaultAvailable(): boolean;', 'Whether core OfflineVault is available.'),
 );
 
 APP.push(
@@ -969,12 +976,14 @@ APP.push(
   NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.'),
   NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
   NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),
-  NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.'),
+  NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.', { details: 'May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting.' }),
   NEW('api.accounts.list', 'list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;', 'Lists registered account providers.'),
   NEW('api.spotlight.addScope', 'addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;', 'Registers a named Spotlight filter scope prefix.'),
   NEW('api.spotlight.addCourseProvider', 'addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;', 'Supplies course codes/titles for natural-language Spotlight parsing.'),
   NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the renderer for clean addon-to-addon composition.'),
   NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named renderer capability registered by another addon, or null.'),
+  NEW('api.capabilities.list', 'list(name: string): Array<{ addonId: string; impl: any }>;', 'Lists all renderer providers registered under a capability name.'),
+  NEW('api.ui.wireSplitSidebar', 'wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;', 'Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.'),
 );
 
 MAIN.push(...contentEntries('main', M));

@@ -34,14 +34,9 @@
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
   function openTaskCreateSheet() { return appApi.openTaskCreateSheet.apply(this, arguments); }
   function closeTaskCreateSheet() { return appApi.closeTaskCreateSheet.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
-  function closeMessageUserSheet() { return appApi.closeMessageUserSheet.apply(this, arguments); }
-  function closeDocPreview() { return appApi.closeDocPreview.apply(this, arguments); }
-  function openDocPreview() { return appApi.openDocPreview.apply(this, arguments); }
-  function loadAssignments() { return appApi.loadAssignments.apply(this, arguments); }
-  function closeSubmitConfirmSheet() { return appApi.closeSubmitConfirmSheet.apply(this, arguments); }
-  function selectAssignment() { return appApi.selectAssignment.apply(this, arguments); }
-  function loadCourseMaterials() { return appApi.loadCourseMaterials.apply(this, arguments); }
+  function closeMessageUserSheet() { return appApi.closeMessageUserSheet?.apply(this, arguments); }
+  function closeDocPreview() { return appApi.closeDocPreview?.apply(this, arguments); }
+  function closeSubmitConfirmSheet() { return appApi.closeSubmitConfirmSheet?.apply(this, arguments); }
   function closeSectionDrawer() { return appApi.closeSectionDrawer.apply(this, arguments); }
   function formatPomoTime() { return appApi.formatPomoTime.apply(this, arguments); }
   function savePomodoroConfig() { return appApi.savePomodoroConfig.apply(this, arguments); }
@@ -417,7 +412,9 @@
     closeSpotlight();
     // The sheet draws again when these land; a window elsewhere cannot, so read them first.
     if (/^\s*\+notes?(\s|$)/i.test(q)) await appApi.FEAT.notebookTree?.refresh?.().catch?.(() => {});
-    if (/(^|\s)(assign(ments?)?|course|in):/i.test(q) && state.moodleAuth && !state.assignments.length) await loadAssignments(false)?.catch?.(() => {});
+    if (/(^|\s)(assign(ments?)?|course|in):/i.test(q) && state.moodleAuth && !state.assignments.length) {
+      await pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub')?.refreshAssignments?.(false);
+    }
     spotlightTreeRequested = true;
     headlessSeq += 1;
     const seq = headlessSeq;
@@ -747,7 +744,8 @@
 
     if ((scope === 'assignments' || courseFilter) && state.moodleAuth && !state.assignments.length && !spotlightHydrateRequested) {
       spotlightHydrateRequested = true;
-      loadAssignments(false).then(() => {
+      const hubRef = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      Promise.resolve(hubRef?.refreshAssignments?.(false)).then(() => {
         if (!$('spotlight-sheet').classList.contains('hidden')) {
           renderSpotlight($('spotlight-input').value);
         }
@@ -789,16 +787,17 @@
             label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
             sub: h.locationLabel || h.moduleName || 'Offline Vault',
             action: () => {
-              if (h.fileurl) {
-                openDocPreview({
+              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              if (h.localPath && polykit?.files?.openLocal) {
+                polykit.files.openLocal(h.localPath);
+              } else if (h.fileurl && typeof hub?.openDocPreview === 'function') {
+                hub.openDocPreview({
                   title: h.filename,
                   meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
                   fileUrl: h.fileurl,
                   filename: h.filename,
                   mimetype: h.mimetype || '',
                 });
-              } else if (h.localPath && polykit?.files?.openLocal) {
-                polykit.files.openLocal(h.localPath);
               }
             },
           }));
@@ -820,8 +819,27 @@
     }
 
     if (scope === 'materials') {
+      const addonMatScopes = (pkRoot.PolyKitAddonSlots?.spotlightScopes?.() || []).filter(
+        (s) => s.id === 'materials' || (Array.isArray(s.aliases) && s.aliases.includes('materials'))
+      );
+      if (addonMatScopes.length) {
+        const scopeQuery = terms.join(' ');
+        const rows = [];
+        for (const s of addonMatScopes) {
+          try {
+            const found = s.search(scopeQuery || courseFilter, { scope, courseFilter, statusFilter });
+            if (Array.isArray(found)) {
+              for (const row of found) {
+                if (row && typeof row.action === 'function') rows.push(row);
+              }
+            }
+          } catch {}
+        }
+        renderSpotlightList(rows, rows.length ? '' : 'No matching course materials found.');
+        return;
+      }
       if (!state.moodleAuth) {
-        renderSpotlightList([], 'Sign in to Moodle to search course material & file names.');
+        renderSpotlightList([], 'Connect an LMS addon to search course material & file names.');
         return;
       }
       const queryText = terms.join(' ');
@@ -830,10 +848,10 @@
           badge: 'Course',
           label: `${c.shortname} — ${c.fullname}`,
           sub: 'Open Materials',
-          action: async () => {
-            switchView('moodle');
-            switchMoodleTab('courses');
-            await loadCourseMaterials(c.id);
+          action: () => {
+            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+            if (hub?.openItem) hub.openItem({ kind: 'courses', id: c.id });
+            else if (hub?.showTab) hub.showTab('courses');
           },
         }));
         renderSpotlightList(courseItems, 'Type keywords (e.g. materials: lecture 3) or course:CODE.');
@@ -862,10 +880,11 @@
             quiet: !(f.fileurl && f.source_type !== 'url'),
             sub: `${f.course_shortname || 'Course'} · ${f.source_type === 'folder' && f.filepath && f.filepath !== '/' ? `${f.filepath} · ` : ''}${f.module_name || f.section || f.source_type}`,
             action: () => {
-              if (f.fileurl && f.source_type !== 'url') {
-                openDocPreview({
+              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              if (f.fileurl && f.source_type !== 'url' && typeof hub?.openDocPreview === 'function') {
+                hub.openDocPreview({
                   title: f.filename,
-                  meta: `${f.course_shortname || 'Moodle'} · ${f.module_name || 'File'}`,
+                  meta: `${f.course_shortname || 'Course'} · ${f.module_name || 'File'}`,
                   fileUrl: f.fileurl,
                   filename: f.filename,
                   mimetype: f.mimetype || '',
@@ -879,10 +898,10 @@
             badge: 'Material',
             label: `${m.course_shortname}: ${m.module_name}`,
             sub: `${m.section || m.modname}${(m.files || []).length ? ` · ${m.files.length} file${m.files.length > 1 ? 's' : ''}` : ''}`,
-            action: async () => {
-              switchView('moodle');
-              switchMoodleTab('courses');
-              await loadCourseMaterials(m.course_id, m.module_name);
+            action: () => {
+              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              if (hub?.openItem) hub.openItem({ kind: 'courses', id: m.course_id, moduleName: m.module_name });
+              else if (hub?.showTab) hub.showTab('courses');
             },
           }));
           const combined = [...fileRows, ...matRows].slice(0, 25);
@@ -942,7 +961,11 @@
           label: cmd.label,
           sub: 'View',
           action: cmd.moodleTab
-            ? () => { switchView(cmd.view); switchMoodleTab(cmd.moodleTab); }
+            ? () => {
+                const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+                if (hub?.showTab) hub.showTab(cmd.moodleTab);
+                else switchView(cmd.view);
+              }
             : () => switchView(cmd.view),
         }))
         .forEach((v) => items.push({ ...v, badge: 'View', searchText: `${v.label} ${v.sub}`.toLowerCase() }));
@@ -1077,10 +1100,10 @@
           label: `${c.shortname} — ${c.fullname}`,
           sub: 'Materials',
           searchText: `${courseText} course materials`,
-          action: async () => {
-            switchView('moodle');
-            switchMoodleTab('courses');
-            await loadCourseMaterials(c.id);
+          action: () => {
+            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+            if (hub?.openItem) hub.openItem({ kind: 'courses', id: c.id });
+            else if (hub?.showTab) hub.showTab('courses');
           },
         });
       });
@@ -1122,11 +1145,10 @@
           label: `${a.course_shortname}: ${a.name}`,
           sub: isPinned(a.id) ? '★ Pinned Assignment' : a.duedate_formatted || 'Assignment',
           searchText: `${a.course_shortname} ${a.course_name} ${a.name} ${a.duedate_formatted || ''} ${subStatus} assignment`,
-          action: async () => {
-            switchView('moodle');
-            switchMoodleTab('assignments');
-            if (!state.assignments.length) await loadAssignments(false);
-            selectAssignment(a.id);
+          action: () => {
+            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+            if (hub?.openItem) hub.openItem({ kind: 'assignments', id: a.id });
+            else if (hub?.showTab) hub.showTab('assignments');
           },
         });
       });
@@ -1143,7 +1165,8 @@
           searchText: `${qz.course_shortname} ${qz.course_name} ${qz.name} quiz`,
           action: () => {
             switchView('moodle');
-            switchMoodleTab('quizzes');
+            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+            if (hub?.showTab) hub.showTab('quizzes');
           },
         });
       });
@@ -1236,16 +1259,17 @@
             label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
             sub: h.locationLabel || h.moduleName || 'Offline Vault',
             action: () => {
-              if (h.fileurl) {
-                openDocPreview({
+              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              if (h.localPath && polykit?.files?.openLocal) {
+                polykit.files.openLocal(h.localPath);
+              } else if (h.fileurl && typeof hub?.openDocPreview === 'function') {
+                hub.openDocPreview({
                   title: h.filename,
                   meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
                   fileUrl: h.fileurl,
                   filename: h.filename,
                   mimetype: h.mimetype || '',
                 });
-              } else if (h.localPath && polykit?.files?.openLocal) {
-                polykit.files.openLocal(h.localPath);
               }
             },
           }));
@@ -1256,10 +1280,11 @@
             quiet: !(f.fileurl && f.source_type !== 'url'),
             sub: `${f.course_shortname || 'Moodle'} · ${f.module_name || f.section || 'File'}`,
             action: () => {
-              if (f.fileurl && f.source_type !== 'url') {
-                openDocPreview({
+              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              if (f.fileurl && f.source_type !== 'url' && typeof hub?.openDocPreview === 'function') {
+                hub.openDocPreview({
                   title: f.filename,
-                  meta: `${f.course_shortname || 'Moodle'} · ${f.module_name || 'File'}`,
+                  meta: `${f.course_shortname || 'Course'} · ${f.module_name || 'File'}`,
                   fileUrl: f.fileurl,
                   filename: f.filename,
                   mimetype: f.mimetype || '',

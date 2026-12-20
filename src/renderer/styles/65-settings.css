@@ -356,3 +356,26 @@
 .pk-official-status { flex-basis: 100%; margin: 0; color: var(--text-secondary); font-size: 12px; }
 .pk-official-status:empty { display: none; }
 .pk-official-status[data-tone="bad"] { color: var(--red-fg); }
+
+.vault-dir-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+}
+.vault-settings-course-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-elevated);
+}

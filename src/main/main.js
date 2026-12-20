@@ -168,6 +168,8 @@ const addonHost = createAddonHost({
   appVersion: app?.getVersion?.() || APP_VERSION,
   electron: { app, BrowserWindow, session, shell, Notification, dialog },
   downloadManager,
+  offlineVault,
+  toAssetUrl: (filePath) => createFileConfinement({ app, offlineVault, downloadManager, notebookStore: ctx.notebookStore }).toAssetUrl(filePath),
   todoStore,
   studyDeckStore,
   sharedData,
@@ -635,26 +637,32 @@ if (app && typeof app.setAppUserModelId === 'function') {
 
 if (app && typeof app.whenReady === 'function') {
   app.whenReady().then(async () => {
-    // Provide Moodle Referer on embedded Vimeo/YouTube player requests from local file:// SPA
+    // Provide addon-registered Referer rules on embedded media player requests from local file:// SPA
     if (session?.defaultSession?.webRequest?.onBeforeSendHeaders) {
-      try {
-        session.defaultSession.webRequest.onBeforeSendHeaders(
-          {
-            urls: [
-              'https://player.vimeo.com/*',
-              'https://www.youtube-nocookie.com/embed/*',
-              'https://www.youtube.com/embed/*',
-            ],
-          },
-          (details, callback) => {
-            const headers = { ...(details.requestHeaders || {}) };
-            const nextHeaders = addonHost.netHeaderRules?.apply?.(details.url, headers) || headers;
-            callback({ requestHeaders: nextHeaders });
-          }
-        );
-      } catch {
-        // non-fatal
-      }
+      const bindHeaderRules = () => {
+        try {
+          const patterns = addonHost.netHeaderRules?.allPatterns?.() || [];
+          const urls = patterns.length
+            ? patterns
+            : [
+                'https://player.vimeo.com/*',
+                'https://www.youtube-nocookie.com/embed/*',
+                'https://www.youtube.com/embed/*',
+              ];
+          session.defaultSession.webRequest.onBeforeSendHeaders(
+            { urls },
+            (details, callback) => {
+              const headers = { ...(details.requestHeaders || {}) };
+              const nextHeaders = addonHost.netHeaderRules?.apply?.(details.url, headers) || headers;
+              callback({ requestHeaders: nextHeaders });
+            }
+          );
+        } catch {
+          // non-fatal
+        }
+      };
+      bindHeaderRules();
+      addonHost.netHeaderRules?.onChange?.(bindHeaderRules);
     }
     registerIpc();
     deepLinks.connect({

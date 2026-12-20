@@ -25,9 +25,6 @@
   function updateTasksBadge() { return appApi.updateTasksBadge.apply(this, arguments); }
   function renderDashboardTodos() { return appApi.renderDashboardTodos.apply(this, arguments); }
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
-  function loadAssignments() { return appApi.loadAssignments.apply(this, arguments); }
-  function selectAssignment() { return appApi.selectAssignment.apply(this, arguments); }
 
   // =========================================================================
   // INTERACTIVE CALENDAR PAGE
@@ -185,10 +182,13 @@
         if (ms >= startMs - 1 && ms <= endMs) items.push(it);
       }
     }
-    // Normalized LMS provider deadlines (assignments & assessments) when no dedicated layer already lists them.
+    // Normalized LMS provider deadlines (assignments & assessments) ONLY for providers without a dedicated calendar layer.
+    const layeredAddons = new Set((slots?.calendarLayers?.() || []).map((l) => l.addonId));
+    const providerAddon = new Map((slots?.courseworkProviders?.() || []).map((p) => [p.id, p.addonId]));
     if (state.calLayers.moodle !== false && !(state.assignments?.length || state.quizzes?.length)) {
       for (const a of slots?.courseworkData?.('assignments') || []) {
         if (!a.dueAt) continue;
+        if (layeredAddons.has(providerAddon.get(a.providerId) || a.providerId)) continue;
         const dt = new Date(Number(a.dueAt) * 1000);
         const ms = dt.getTime();
         if (ms < startMs || ms > endMs) continue;
@@ -196,6 +196,9 @@
         const mm = String(dt.getMinutes()).padStart(2, '0');
         items.push({
           type: 'moodle',
+          providerId: a.providerId || '',
+          itemKind: 'assignments',
+          itemId: a.id,
           dateKey: toLocalDateKey(dt),
           sortTime: `${hh}:${mm}`,
           timeLabel: `Due ${hh}:${mm}`,
@@ -208,6 +211,7 @@
       for (const q of slots?.courseworkData?.('assessments') || []) {
         const ts = q.closeAt || q.openAt;
         if (!ts) continue;
+        if (layeredAddons.has(providerAddon.get(q.providerId) || q.providerId)) continue;
         const dt = new Date(Number(ts) * 1000);
         const ms = dt.getTime();
         if (ms < startMs || ms > endMs) continue;
@@ -215,6 +219,9 @@
         const mm = String(dt.getMinutes()).padStart(2, '0');
         items.push({
           type: 'moodle',
+          providerId: q.providerId || '',
+          itemKind: 'assessments',
+          itemId: q.id,
           dateKey: toLocalDateKey(dt),
           sortTime: `${hh}:${mm}`,
           timeLabel: q.closeAt ? `Quiz ${hh}:${mm}` : `Opens ${hh}:${mm}`,
@@ -422,12 +429,13 @@
     });
 
     box.querySelectorAll('[data-cal-assign]').forEach((btn) => {
-      btn.onclick = async () => {
-        const id = Number(btn.dataset.calAssign);
-        switchView('moodle');
-        switchMoodleTab('assignments');
-        if (!state.assignments.length) await loadAssignments(false);
-        selectAssignment(id);
+      btn.onclick = () => {
+        const id = btn.dataset.calAssign;
+        const providerId = btn.dataset.calProvider || '';
+        if (providerId && pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind: 'assignments', id })) return;
+        const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+        if (hub?.openItem) hub.openItem({ kind: 'assignments', id });
+        else if (hub?.showTab) hub.showTab('assignments');
       };
     });
 

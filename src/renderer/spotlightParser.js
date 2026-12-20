@@ -6,10 +6,10 @@
       section: 'Search Filters',
       items: [
         { token: 'files:', label: 'files:', title: 'Inside File Contents', desc: 'Search text inside synced slides, PDFs & sheets' },
-        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search Moodle course materials & filenames' },
-        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Moodle assignments & submission status' },
+        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search course materials & filenames' },
+        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Assignments & submission status' },
         { token: 'course:', label: 'course:', title: 'Course Code', desc: 'Filter results by course (e.g. course:IT7001)' },
-        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Moodle quizzes & close dates' },
+        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Quizzes & close dates' },
         { token: 'task:', label: 'task:', title: 'Tasks & Exams', desc: 'Search your personal tasks & exams' },
         { token: 'tag:', label: 'tag:', title: 'Tags', desc: 'Notes and decks that share a tag' },
         { token: 'is:pending', label: 'is:pending', title: 'Pending Work', desc: 'Unsubmitted assignments' },
@@ -69,11 +69,8 @@
         const val = tok.slice(colonIdx + 1);
         const valLower = val.toLowerCase();
 
-        if (SPOTLIGHT_SCOPES[key]) {
-          scope = SPOTLIGHT_SCOPES[key];
-          if (val) terms.push(valLower);
-          continue;
-        }
+        const addonScope = (global.PolyKitAddonSlots?.spotlightScopes?.() || []).find((s) => s.id === key || s.aliases?.includes?.(key));
+        if (SPOTLIGHT_SCOPES[key] || addonScope) { scope = SPOTLIGHT_SCOPES[key] || addonScope.id; if (val) terms.push(valLower); continue; }
         if (key === 'course' || key === 'courses' || key === 'in') {
           if (val) {
             courseFilter = valLower;

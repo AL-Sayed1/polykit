@@ -150,6 +150,36 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.downloads.available": {
+      "ts": "available(): boolean;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.downloads.downloadToPath": {
+      "ts": "downloadToPath(opts: { sourceId?: string; fileUrl?: string; url?: string; destPath: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.downloads.fetchToCache": {
+      "ts": "fetchToCache(opts: { sourceId?: string; fileUrl?: string; url?: string; filename?: string; courseId?: any; timemodified?: number; filesize?: number; timeoutMs?: number; stallTimeoutMs?: number; bypassCache?: boolean }): Promise<any>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.downloads.offlineVaultAvailable": {
+      "ts": "offlineVaultAvailable(): boolean;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.downloads.saveWithDialog": {
+      "ts": "saveWithDialog(opts: { sourceId?: string; fileUrl?: string; url?: string; defaultFilename?: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.downloads.toAssetUrl": {
+      "ts": "toAssetUrl(localPath: string): string | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.electron": {
       "ts": "readonly electron: { app: any; BrowserWindow: any; session: any; shell: any; Notification: any; dialog: any; [key: string]: any };",
       "stability": "stable",
@@ -174,6 +204,11 @@
       "ts": "parse(html: string): any;",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.html.parseFragment": {
+      "ts": "parseFragment(html: string): any;",
+      "stability": "stable",
+      "since": "3.1.0"
     },
     "api.id": {
       "ts": "readonly id: string;",
@@ -487,6 +522,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.capabilities.list": {
+      "ts": "list(name: string): Array<{ addonId: string; impl: any }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.capabilities.provide": {
       "ts": "provide(name: string, impl: any): () => void;",
       "stability": "stable",
@@ -602,15 +642,15 @@
       "stability": "stable",
       "since": "3.0.0"
     },
-    "api.help.registerShowcase": {
-      "ts": "registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;",
-      "stability": "stable",
-      "since": "3.0.3"
-    },
     "api.help.open": {
       "ts": "open(pageId: string, sectionId?: string | null): void;",
       "stability": "stable",
       "since": "4.0.0"
+    },
+    "api.help.registerShowcase": {
+      "ts": "registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;",
+      "stability": "stable",
+      "since": "3.0.3"
     },
     "api.hub.addTab": {
       "ts": "addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;",
@@ -1044,6 +1084,11 @@
     },
     "api.ui.sheet": {
       "ts": "sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.ui.wireSplitSidebar": {
+      "ts": "wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;",
       "stability": "stable",
       "since": "3.1.0"
     },

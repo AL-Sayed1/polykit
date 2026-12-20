@@ -12,22 +12,44 @@
   }
 
   /* ---------------------------------------------------------- header */
+  /* Every docs page opens on the warm hero panel Today and Welcome use. */
   .pk-doc-head {
+    position: relative;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    padding: 6px 0 8px;
+    gap: 12px;
+    padding: 34px 36px 32px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--bg-hero);
+    box-shadow: var(--shadow-card);
+    color: var(--hero-text);
+  }
+  .pk-doc-head::after {
+    content: '';
+    position: absolute;
+    right: -60px;
+    top: -80px;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--hero-accent) 30%, transparent), transparent 68%);
+    pointer-events: none;
+  }
+  .pk-doc-head > * {
+    position: relative;
+    z-index: var(--z-raised);
   }
   .pk-doc-kicker {
-    color: var(--accent);
+    color: var(--hero-accent);
     font: 600 11px var(--font-mono);
     letter-spacing: 0.12em;
     text-transform: uppercase;
   }
   .pk-doc-title {
     margin: 0;
-    color: var(--text-primary);
+    color: var(--hero-text);
     font-family: var(--font-display);
     font-size: clamp(32px, 3.6vw, 46px);
     font-weight: 700;
@@ -35,16 +57,16 @@
     line-height: 1.04;
     text-wrap: balance;
   }
-  /* Focused by script only (after the first-run tour or closing Kip's tip), so a keyboard user knows where they are. */
+  /* Focused by script only (after the first-run tour), so a keyboard user knows where they are. */
   .pk-doc-title:focus-visible {
     border-radius: 6px;
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--hero-accent);
     outline-offset: 4px;
   }
   .pk-doc-lead {
     max-width: 34em;
     margin: 2px 0 4px;
-    color: var(--text-secondary);
+    color: var(--hero-muted);
     font-size: 16px;
     line-height: 1.6;
     text-wrap: pretty;
@@ -62,37 +84,10 @@
     transform: translateX(2px);
   }
 
-  /* The welcome page opens on the warm hero panel Today uses. */
-  .pk-doc-head.is-home {
-    position: relative;
-    gap: 12px;
-    padding: 34px 36px 32px;
-    overflow: hidden;
-    border-radius: 18px;
-    background: var(--bg-hero);
-    box-shadow: var(--shadow-card);
-    color: var(--hero-text);
-  }
-  .pk-doc-head.is-home::after {
-    content: '';
-    position: absolute;
-    right: -60px;
-    top: -80px;
-    width: 300px;
-    height: 300px;
-    border-radius: 50%;
-    background: radial-gradient(circle, color-mix(in srgb, var(--hero-accent) 30%, transparent), transparent 68%);
-    pointer-events: none;
-  }
-  .pk-doc-head.is-home .pk-doc-kicker {
-    color: var(--hero-accent);
-  }
   .pk-doc-head.is-home .pk-doc-title {
-    color: var(--hero-text);
     font-size: clamp(36px, 4.2vw, 54px);
   }
   .pk-doc-head.is-home .pk-doc-lead {
-    color: var(--hero-muted);
     font-size: 16.5px;
   }
 

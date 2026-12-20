@@ -33,7 +33,7 @@ if (loginProviders) {
 | --- | --- |
 | `id`, `label` | A unique id and the name in the list. |
 | `description` | A line under the list, such as which password to use. |
-| `moodleUrl` | Fills in the Moodle URL. |
+| `url` / `baseUrl` | Fills in the LMS site URL (older addons may also pass `moodleUrl`). |
 | `lockUrl` | Hides the address field, so the preset address is always used. |
 | `fields` | Which of `username`, `password` and `token` to show. |
 | `default` | Puts this provider first, so the window opens on it. |

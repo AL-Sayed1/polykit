@@ -18,6 +18,12 @@ class DashboardLayoutStore {
     const { data, revision } = revisioned.read(this.file);
     if (revision === null) return { layout: bento.defaultLayout(), revision, isDefault: true };
     const upgraded = runMigrations({ name: 'layout.json', data, currentVersion: bento.VERSION, steps: { 0: (d) => d, 1: bento.migrateToFixedRows } });
+    // Upgrade legacy 3.1.0 'moodle-updates' widget id to LMS-agnostic 'coursework-updates'.
+    if (Array.isArray(upgraded.data?.widgets)) {
+      for (const w of upgraded.data.widgets) {
+        if (w && w.id === 'moodle-updates') w.id = 'coursework-updates';
+      }
+    }
     const checked = bento.validateLayout(upgraded.data);
     if (!checked.ok) {
       // Keep a copy before the next save replaces it with a valid layout.

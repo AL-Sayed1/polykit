@@ -53,8 +53,10 @@
       }
       if (act.kind === 'today') return appApi.switchView('dashboard');
       if (act.kind === 'course' && act.courseId) {
-        appApi.switchView('moodle');
-        return appApi.loadCourseMaterials(act.courseId);
+        const hub = global.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+        if (hub?.openItem) return hub.openItem({ kind: 'courses', id: act.courseId });
+        if (hub?.showTab) return hub.showTab('courses');
+        return appApi.switchView('dashboard');
       }
       appApi.switchView('dashboard');
       if (act.kind === 'timetable') return doc.getElementById('dash-university-schedule')?.scrollIntoView({ block: 'center' });

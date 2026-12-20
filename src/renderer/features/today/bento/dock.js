@@ -14,7 +14,7 @@
     'pinned-strip': [[8, 20, 24, 12, 1], [36, 20, 24, 12, 0], [64, 20, 24, 12, 0]],
     'stat-cards': [8, 29, 50, 71].flatMap((x) => [[x, 12, 17, 28, 0], [x + 4, 20, 9, 8, 1]]),
     timetable: [[8, 8, 14, 24, 1], [25, 18, 14, 18, 0], [42, 8, 14, 24, 1], [59, 24, 14, 20, 0], [76, 12, 12, 20, 1]],
-    'moodle-updates': rowsWithDots,
+    'coursework-updates': rowsWithDots,
     'kip-companion': [[26, 8, 44, 32, 1], [32, 13, 32, 19, 0], [40, 19, 5, 5, 1], [52, 19, 5, 5, 1], [18, 43, 60, 3, 0]],
     'quick-tasks': [10, 23, 36].flatMap((y) => [[8, y, 7, 7, 0], [21, y + 1, 58, 5, 0]]).concat([[9, 11, 5, 5, 1]]),
     deadlines: rowsWithDots,
@@ -26,7 +26,6 @@
     'web-page': [[8, 8, 80, 7, 0], [11, 10, 3, 3, 1], [8, 19, 80, 25, 0], [20, 27, 56, 8, 1]],
     'pomodoro-timer': [[30, 6, 36, 14, 1], [16, 26, 64, 4, 0], [16, 26, 30, 4, 1], [22, 36, 24, 9, 1], [50, 36, 24, 9, 0]],
     'study-hub': [[8, 8, 22, 14, 1], [37, 8, 22, 14, 0], [66, 8, 22, 14, 0], [8, 28, 80, 7, 0], [8, 39, 60, 7, 0]],
-    'quick-chat': [[8, 8, 50, 10, 0], [38, 22, 50, 10, 1], [8, 36, 44, 10, 0]],
     custom: [[8, 8, 80, 36, 0], [18, 27, 10, 10, 1], [34, 19, 10, 18, 1], [50, 23, 10, 14, 1], [66, 13, 10, 24, 1]],
   };
 
@@ -34,7 +33,7 @@
   const CATEGORIES = [
     { id: 'overview', title: 'Overview', widgets: ['spotlight-hero', 'stat-cards', 'kip-companion'] },
     { id: 'schedule', title: 'Schedule', widgets: ['timetable', 'calendar-full'] },
-    { id: 'coursework', title: 'Coursework', widgets: ['deadlines', 'pinned-strip', 'moodle-updates', 'announcements', 'course-links', 'starred', 'quick-chat'] },
+    { id: 'coursework', title: 'Coursework', widgets: ['deadlines', 'pinned-strip', 'coursework-updates', 'announcements', 'course-links', 'starred'] },
     { id: 'focus', title: 'Study & focus', widgets: ['study-hub', 'pomodoro-timer'] },
     { id: 'tools', title: 'Tools', widgets: ['quick-tasks', 'sticky-note', 'web-page'] },
     { id: 'ai', title: 'Made by AI', widgets: [], empty: 'Widgets your AI assistant builds appear here.' },

@@ -62,9 +62,19 @@
     function wireSidebar(section) {
       const spec = SIDEBARS[section];
       if (!spec.sidebar) {
-        spec.sidebar = appCtx.features.moodleLayout?.wireMoodleSplitSidebar({
-          sidebar: $(spec.side), resizer: $(spec.resizer), syncGroup: section, defaultWidth: 260,
-          keys: { width: `${spec.key}_w`, collapsed: `${spec.key}_collapsed` },
+        spec.sidebar = pkRoot.PolyKitSplitSidebar.wire({
+          sidebar: $(spec.side),
+          resizer: $(spec.resizer),
+          syncGroup: 'study',
+          defaultWidth: 260,
+          minWidth: 200,
+          maxWidth: 520,
+          keys: {
+            width: 'polykit_study_sidebar_w',
+            legacyWidths: ['polykit_notes_sidebar_w', 'polykit_decks_sidebar_w'],
+            collapsed: `${spec.key}_collapsed`,
+            syncCollapse: false,
+          },
         });
         if (spec.sidebar && pkRoot.ResizeObserver) {
           new pkRoot.ResizeObserver(([entry]) => {
@@ -75,6 +85,12 @@
             syncToggle(section);
           }).observe($(`study-section-${section}`));
         }
+      } else {
+        // Keep width aligned with whichever Study Hub tab was resized most recently.
+        pkRoot.PolyKitSplitSidebar.syncGroup('study', {
+          width: 'polykit_study_sidebar_w',
+          syncCollapse: false,
+        }, 260);
       }
       syncToggle(section);
     }

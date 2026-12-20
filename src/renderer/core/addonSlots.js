@@ -372,18 +372,33 @@
   }
 
   function provideCapability(addonId, name, impl) {
-    if (capabilities.has(name) && capabilities.get(name).addonId !== addonId) {
-      throw new Error(`Capability "${name}" is already provided by "${capabilities.get(name).addonId}"`);
+    let list = capabilities.get(name);
+    if (!Array.isArray(list)) {
+      list = list ? [list] : [];
+      capabilities.set(name, list);
     }
+    const existingIdx = list.findIndex((e) => e.addonId === addonId);
     const entry = { addonId, impl };
-    capabilities.set(name, entry);
+    if (existingIdx >= 0) list[existingIdx] = entry;
+    else list.push(entry);
     changed('capabilities');
     return () => {
-      if (capabilities.get(name) === entry) {
-        capabilities.delete(name);
+      const cur = capabilities.get(name);
+      if (!Array.isArray(cur)) return;
+      const idx = cur.indexOf(entry);
+      if (idx >= 0) {
+        cur.splice(idx, 1);
+        if (!cur.length) capabilities.delete(name);
         changed('capabilities');
       }
     };
+  }
+
+  function listCapabilities(name) {
+    const list = capabilities.get(name);
+    if (!list) return [];
+    const arr = Array.isArray(list) ? list : [list];
+    return arr.map((e) => ({ addonId: e.addonId, impl: e.impl }));
   }
 
   /** Calendar items from one addon layer for a date range, in the shape calendar.js draws. Bad items are skipped. */
@@ -469,7 +484,17 @@
     addStudyImportSource,
     studyImportSources: () => studyImportSources.slice(),
     provideCapability,
-    getCapability: (name) => capabilities.get(String(name || ''))?.impl ?? null,
+    getCapability: (name) => {
+      const list = capabilities.get(String(name || ''));
+      if (!list) return null;
+      const arr = Array.isArray(list) ? list : [list];
+      if (!arr.length) return null;
+      const connected = arr.find((e) => {
+        try { return Boolean(e.impl?.isConnected?.()); } catch { return false; }
+      });
+      return (connected || arr[0]).impl ?? null;
+    },
+    listCapabilities,
     calendarItems,
     onChange(fn) {
       listeners.add(fn);
@@ -502,7 +527,13 @@
         if (v?.addonId === addonId) courseworkProviders.delete(k);
       }
       for (const [k, v] of capabilities.entries()) {
-        if (v?.addonId === addonId) capabilities.delete(k);
+        if (Array.isArray(v)) {
+          const next = v.filter((e) => e.addonId !== addonId);
+          if (next.length) capabilities.set(k, next);
+          else capabilities.delete(k);
+        } else if (v?.addonId === addonId) {
+          capabilities.delete(k);
+        }
       }
       for (const [k, v] of widgetScopes.entries()) {
         if (v?.addonId === addonId) widgetScopes.delete(k);

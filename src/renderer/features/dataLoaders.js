@@ -27,7 +27,6 @@
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
   function renderCalendarView() { return appApi.renderCalendarView.apply(this, arguments); }
   function armOutlookFeedAutoSync() { return appApi.armOutlookFeedAutoSync.apply(this, arguments); }
-  function loadAssignments() { return appApi.loadAssignments.apply(this, arguments); }
   function loadSettingsView() { return appApi.loadSettingsView.apply(this, arguments); }
   function syncPomodoroFromSettings() { return appApi.syncPomodoroFromSettings.apply(this, arguments); }
   function refreshHubStatsOnly() { return appApi.refreshHubStatsOnly.apply(this, arguments); }
@@ -182,10 +181,35 @@
     return clean[0];
   }
 
+  function normalizeAccountUser(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const fullname = String(raw.fullname || raw.displayName || raw.name || raw.shortName || raw.short_name || '').trim();
+    const username = String(raw.username || raw.loginId || raw.login_id || raw.email || raw.primary_email || '').trim();
+    const avatarUrl = String(raw.avatarUrl || raw.avatar_url || raw.userpictureurl || '').trim();
+    if (!fullname && !username) return null;
+    return { fullname, username, avatarUrl };
+  }
+
+  function resolveActiveAccountUser(providersList) {
+    const providers = providersList || pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    for (const p of providers) {
+      let ok = false;
+      try { ok = Boolean(p.isConnected?.()); } catch {}
+      if (!ok || typeof p.getUser !== 'function') continue;
+      try {
+        const user = normalizeAccountUser(p.getUser());
+        if (user) return { user, provider: p };
+      } catch {}
+    }
+    const legacy = normalizeAccountUser(state.user);
+    return legacy ? { user: legacy, provider: null } : { user: null, provider: null };
+  }
+
   function updateGreeting() {
     const h = new Date().getHours();
     const g = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-    const greetingName = extractGreetingName(state.user);
+    const { user } = resolveActiveAccountUser();
+    const greetingName = extractGreetingName(user);
     const first = greetingName ? `, ${greetingName}` : '';
     $('dash-greeting').textContent = `${g}${first}`;
     $('dash-date').textContent = new Date().toLocaleDateString(undefined, {
@@ -208,16 +232,17 @@
     return 'PK';
   }
 
-  function updatePortalStatusUI() {
+  function updatePortalStatusUI(opts = {}) {
     updateGreeting();
 
-    const displayName = extractDisplayName(state.user);
+    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    const { user: activeUser } = resolveActiveAccountUser(providers);
+    const displayName = extractDisplayName(activeUser);
     const hasName = Boolean(displayName && displayName !== 'Student');
     const avatarEl = $('sidebar-avatar');
     const nameEl = $('sidebar-account-name');
     const metaEl = $('sidebar-account-meta');
 
-    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
     let connectedCount = 0;
     const connectedLabels = [];
     for (const p of providers) {
@@ -229,22 +254,31 @@
       }
     }
 
-    if (avatarEl) avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', state.user?.username);
-    if (nameEl) nameEl.textContent = hasName ? displayName : 'Your Account';
+    if (avatarEl) {
+      const initials = hasName
+        ? getAvatarInitials(displayName, activeUser?.username)
+        : (activeUser?.username ? getAvatarInitials('', activeUser.username) : (connectedCount === 1 ? getAvatarInitials(connectedLabels[0]) : 'PK'));
+      avatarEl.textContent = initials;
+    }
+    if (nameEl) {
+      nameEl.textContent = hasName
+        ? displayName
+        : (connectedCount === 1 ? connectedLabels[0] : (connectedCount > 1 ? `${connectedCount} Accounts` : 'Your Account'));
+    }
     if (metaEl) {
-      if (state.user?.username) {
-        metaEl.textContent = state.user.username;
+      if (connectedCount >= 2) {
+        metaEl.textContent = activeUser?.username ? `${activeUser.username} · ${connectedCount} connected` : `${connectedCount} accounts connected`;
+      } else if (connectedCount === 1) {
+        metaEl.textContent = activeUser?.username ? `${activeUser.username} · ${connectedLabels[0]}` : `${connectedLabels[0]} · Connected`;
       } else if (!providers.length) {
         metaEl.textContent = 'No LMS connected — click to browse';
-      } else if (connectedCount === 0) {
-        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected — click to manage';
-      } else if (connectedCount === 1) {
-        metaEl.textContent = `${connectedLabels[0]} connected`;
       } else {
-        metaEl.textContent = `${connectedCount} accounts connected`;
+        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected — click to manage';
       }
     }
-    pkRoot.PolyKitAddons?.refreshStatus?.();
+    if (!opts?.skipStatusChips) {
+      pkRoot.PolyKitAddons?.refreshStatus?.();
+    }
   }
 
   async function loadTasksState() {
@@ -287,7 +321,11 @@
   function armHourlyAutoSync() {
     if (hourlySyncTimer) APP_TIMERS.clearInterval(hourlySyncTimer);
     hourlySyncTimer = APP_TIMERS.setInterval(() => {
-      if (state.moodleAuth || state.scheduleLinked) {
+      const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+      const anyConnected = providers.some((p) => {
+        try { return Boolean(p.isConnected?.()); } catch { return false; }
+      });
+      if (state.moodleAuth || state.scheduleLinked || anyConnected) {
         syncAllPortals(false, { reason: 'auto' });
       }
     }, HOURLY_AUTO_SYNC_MS);
@@ -323,7 +361,7 @@
     lastManualSyncAt = now;
     const syncBtn = $('btn-sync-all');
     syncBtn?.classList.add('is-syncing');
-    toast('Refreshing Moodle, timetable & feeds...');
+    toast('Refreshing courses, timetable & feeds...');
     try {
       await syncAllPortals(true, { reason: 'manual' });
       if (state.icsSubscriptions?.length || state.importedCalendars?.length) {
@@ -388,7 +426,8 @@
           })
         );
         if (state.pinnedIds.length || state.view === 'moodle' || state.stale.has('assignments')) {
-          tasks.push(loadAssignments(force));
+          const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+          if (typeof hub?.refreshAssignments === 'function') tasks.push(Promise.resolve(hub.refreshAssignments(force)).catch(() => {}));
         }
         tasks.push(loadRecentUpdates(force).catch(() => {}));
         tasks.push(loadUserBadges(force).catch(() => {}));
@@ -619,6 +658,7 @@
     closeLoginSheet,
     extractDisplayName,
     updateGreeting,
+    updatePortalStatusUI,
     loadTasksState,
     updateTasksBadge,
     armHourlyAutoSync,

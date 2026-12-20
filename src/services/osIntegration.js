@@ -27,7 +27,7 @@ function buildLinuxDesktopEntry({ execPath, args = [] } = {}) {
     '[Desktop Entry]',
     'Type=Application',
     'Name=PolyKit',
-    'Comment=Study companion for Moodle',
+    'Comment=Study companion for students',
     `Exec=${exec}`,
     'Terminal=false',
     'X-GNOME-Autostart-enabled=true',

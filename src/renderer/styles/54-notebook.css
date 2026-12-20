@@ -12,9 +12,18 @@
   min-height: 0;
 }
 
-/* Focus Mode: the app sidebar steps aside too; its saved width is not touched. */
+/* Focus Mode: the app sidebar slides gently aside; its saved width is not touched. */
 body.pk-writing-focus #sidebar {
-  display: none;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  border-right-color: transparent;
+  transform: translateX(-28px);
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 /* macOS: with the sidebar gone, the window buttons sit over the toolbar. They do not scale with the
    zoom, so this clears them down to 70%. */
@@ -60,8 +69,13 @@ body.platform-darwin.pk-writing-focus .toolbar {
   /* Sidebar: flush with the window, resizable like the Moodle lists. */
   .pk-nb-side {
     min-width: 200px;
+    max-width: 520px;
     gap: 10px;
     padding: 12px 10px;
+    transition: max-width 260ms cubic-bezier(0.22, 1, 0.36, 1), min-width 260ms cubic-bezier(0.22, 1, 0.36, 1), padding 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, border-color 200ms ease;
+  }
+  .pk-nb-side.is-resizing {
+    transition: none;
   }
   .pk-nb-side-tools {
     display: flex;
@@ -79,7 +93,19 @@ body.platform-darwin.pk-writing-focus .toolbar {
     background: var(--accent-soft);
   }
   :scope.is-focus .pk-nb-side {
-    display: none;
+    min-width: 0;
+    max-width: 0;
+    padding-left: 0;
+    padding-right: 0;
+    border-right-color: transparent;
+    transform: translateX(-24px);
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+  :scope.is-focus .pk-nb-side .split-resizer {
+    opacity: 0;
+    pointer-events: none;
   }
   .pk-nb-tree {
     list-style: none;
@@ -548,4 +574,13 @@ body.platform-darwin.pk-writing-focus .toolbar {
 .pk-bubble [data-bubble='code'],
 .pk-bubble [data-bubble='cloze'] {
   font-family: var(--font-mono);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.pk-writing-focus #sidebar,
+  #sidebar,
+  .toolbar,
+  .pk-nb-side {
+    transition: none;
+  }
 }

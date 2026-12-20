@@ -471,3 +471,65 @@
     animation: none;
   }
 }
+
+/* Unified in-app floating tooltip (core/tooltips.js) matching .toolbar-hover-card */
+.pk-app-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--z-modal) + 15);
+  max-width: 280px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-sheet);
+  color: var(--text-primary);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition: opacity 130ms ease, transform 130ms var(--ease-spring);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pk-app-tooltip.is-above {
+  transform: translateY(3px);
+}
+.pk-app-tooltip.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+.pk-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pk-tip-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+.pk-tip-kbd {
+  flex-shrink: 0;
+}
+.pk-tip-desc {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+.pk-tip-meta {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-tertiary);
+  padding-top: 4px;
+  border-top: 1px solid var(--border-hairline);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-app-tooltip {
+    transition: opacity 80ms linear;
+    transform: none;
+  }
+}

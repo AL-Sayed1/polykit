@@ -779,6 +779,12 @@ interface MainApi {
      * Use this instead of bundling cheerio or probing internal paths.
      */
     parse(html: string): any;
+    /**
+     * Parses an HTML fragment with PolyKit's bundled cheerio (isDocument=false) so fragments are not wrapped in html/body.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    parseFragment(html: string): any;
   };
   readonly updates: {
     /**
@@ -1022,6 +1028,44 @@ interface MainApi {
      * See references/guide/addon-extend.md
      */
     list(): Array<{ name: string; addonId: string }>;
+  };
+  readonly downloads: {
+    /**
+     * Whether PolyKit DownloadManager is available for confined course-file downloads.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    available(): boolean;
+    /**
+     * Converts a confined local path into a CSP-safe polykit-asset:// URL, or null if outside allowed roots.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    toAssetUrl(localPath: string): string | null;
+    /**
+     * Downloads a remote file through DownloadManager into the confined preview cache and returns { localPath, assetUrl, ... }.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    fetchToCache(opts: { sourceId?: string; fileUrl?: string; url?: string; filename?: string; courseId?: any; timemodified?: number; filesize?: number; timeoutMs?: number; stallTimeoutMs?: number; bypassCache?: boolean }): Promise<any>;
+    /**
+     * Downloads a remote file through DownloadManager to an explicit destination path.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    downloadToPath(opts: { sourceId?: string; fileUrl?: string; url?: string; destPath: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;
+    /**
+     * Prompts with a native Save dialog and downloads the file through DownloadManager.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    saveWithDialog(opts: { sourceId?: string; fileUrl?: string; url?: string; defaultFilename?: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;
+    /**
+     * Whether core OfflineVault is available.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    offlineVaultAvailable(): boolean;
   };
   readonly notes: {
     /**
@@ -1289,6 +1333,12 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;
+    /**
+     * Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;
   };
   readonly storage: {
     /**
@@ -1652,6 +1702,7 @@ interface AppApi {
   readonly links: {
     /**
      * Adds a link under Web Links in the sidebar; it opens in the browser.
+     * The Web Links section hides itself when empty. Users can edit, reorder, or remove addon links in Today Customize mode (removed addon links stay hidden across reloads until restored via Add -> From installed addons).
      * Throws: links.add needs an http(s) url
      */
     add(link: { label: string; url: string; title?: string }): HTMLElement;
@@ -1883,6 +1934,7 @@ interface AppApi {
     /**
      * Registers an account provider shown in Settings -> Accounts.
      * Since PolyKit 3.1.0.
+     * May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting.
      * See references/guide/addon-extend.md
      */
     register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;
@@ -1906,6 +1958,12 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     get(name: string): any;
+    /**
+     * Lists all renderer providers registered under a capability name.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    list(name: string): Array<{ addonId: string; impl: any }>;
   };
   readonly notes: {
     /**

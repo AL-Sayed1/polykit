@@ -12,7 +12,9 @@ Core PolyKit 4.0+ does not bundle an LMS client or `api.moodle` — Moodle ships
 | Member | What it does |
 | --- | --- |
 | `api.fileSources.register(def)` / `.list()` | Registers a remote file source (`buildDownloadRequest`, optional `listCourses`, `listCourseFiles`, `fetchDataUrl`, `matchesUrl`, `normalizeUrl`, `allowedOrigin`) powering Offline Vault, Download Manager and linked note materials. |
-| `api.net.addHeaderRule({ urls, setHeaders })` | Adds request headers (such as `Referer`) for matching URL patterns. |
+| `api.net.addHeaderRule({ urls, isActive?, setHeaders })` | Adds request headers (such as `Referer`) for matching URL patterns. Pass `isActive()` so multiple LMS addons only apply rules while connected. |
+| `api.downloads.*` | Confined course-file downloads through `DownloadManager`: `available()`, `offlineVaultAvailable()`, `toAssetUrl(path)`, `fetchToCache(opts)`, `downloadToPath(opts)` and `saveWithDialog(opts)`. |
+| `api.html.parse(html)` / `.parseFragment(html)` | Parses HTML with PolyKit's bundled cheerio (`parseFragment` avoids wrapping snippets in `<html>`/`<body>`). |
 | `api.notifier.addSource({ id, check })` | Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier. |
 | `api.study.addImportSource(def)` | Registers a quiz/assessment importer (`id`, `importSelection`, optional `listCourses`, `listAssessments`). |
 | `api.study.registerQuestionParser(format, qtype, fn)` | Parses an LMS-specific question type into a Study Hub card. |
@@ -29,13 +31,13 @@ In your app script, register the UI and data surfaces that connect your LMS to T
 | Member | What it does |
 | --- | --- |
 | `api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()` | Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit. |
-| `api.accounts.register(def)` / `.list()` | Adds an account card under Settings → **Accounts** with connect and sign-out actions. |
+| `api.accounts.register(def)` / `.list()` | Adds an account card under Settings → **Accounts** with connect and sign-out actions. Optional `getUser()` populates the sidebar Account card name, initials and Today greeting. |
 | `api.hub.addTab(def)` / `.show(tab)` | Adds a tab to whichever addon provides the `coursework-hub` capability. |
 | `api.surfaces.addAction(def)` / `.list()` | Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`). |
 | `api.study.addImportSource(def)` | Adds an import option inside Study Hub. |
 | `api.spotlight.addScope(def)` / `.addCourseProvider(fn)` | Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results. |
-| `api.capabilities.provide(name, impl)` / `.get(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`. |
-| `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers. |
+| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders` across coexisting LMS addons. |
+| `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`). |
 
 `app.js`:
 

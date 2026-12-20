@@ -55,7 +55,7 @@
       const sorted = Array.from(codes).sort();
       srcSel.innerHTML = [
         '<option value="all">All Sources / Courses</option>',
-        '<option value="moodle">From Moodle</option>',
+        '<option value="lms">From Courses</option>',
         '<option value="personal">Personal Only</option>',
         ...sorted.map((code) => `<option value="course:${esc(code)}">${esc(code)}</option>`),
       ].join('');

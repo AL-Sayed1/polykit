@@ -214,8 +214,8 @@ contextBridge.exposeInMainWorld('polykit', {
 
   vault: {
     status: () => ipcRenderer.invoke('vault:status'),
-    syncCourse: (courseId, courseShortname = '', forceRefresh = true, courseFullname = '') =>
-      ipcRenderer.invoke('vault:syncCourse', courseId, courseShortname, forceRefresh, courseFullname),
+    syncCourse: (courseId, courseShortname = '', forceRefresh = true, courseFullname = '', providerId = '') =>
+      ipcRenderer.invoke('vault:syncCourse', courseId, courseShortname, forceRefresh, courseFullname, providerId),
     syncAll: (force = true) => ipcRenderer.invoke('vault:syncAll', force),
     removeCourse: (courseId) => ipcRenderer.invoke('vault:removeCourse', courseId),
     search: (query, opts = {}) => ipcRenderer.invoke('vault:search', query, opts),

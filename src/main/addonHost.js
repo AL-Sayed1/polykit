@@ -181,6 +181,8 @@ function createAddonHost({
   appVersion = '0.0.0',
   electron = {},
   downloadManager = null,
+  offlineVault = null,
+  toAssetUrl = null,
   todoStore = null,
   studyDeckStore = null,
   sharedData = null,
@@ -433,6 +435,65 @@ function createAddonHost({
           const cheerio = require('cheerio');
           return cheerio.load(String(markup || ''));
         },
+        parseFragment(markup) {
+          const cheerio = require('cheerio');
+          return cheerio.load(String(markup || ''), null, false);
+        },
+      },
+      /** Confined download & preview helpers routed through DownloadManager and fileConfinement (I-3b, I-5). */
+      downloads: {
+        available: () => Boolean(downloadManager),
+        toAssetUrl(localPath) {
+          return typeof toAssetUrl === 'function' ? toAssetUrl(localPath) : null;
+        },
+        async fetchToCache({ sourceId = '', fileUrl = '', url = '', filename = 'file', courseId = null, timemodified = 0, filesize = 0, timeoutMs = 45000, stallTimeoutMs = 45000, bypassCache = false } = {}) {
+          if (!downloadManager) throw new Error('DownloadManager is not available');
+          const targetUrl = String(fileUrl || url || '').trim();
+          const source = fileSources.get(sourceId || id) || fileSources.findForUrl(targetUrl);
+          if (!source) throw new Error(`No file source registered for "${sourceId || id}"`);
+          const cached = await downloadManager.fetchToCache(source, {
+            fileurl: targetUrl,
+            filename,
+            courseId,
+            timemodified,
+            filesize,
+            timeoutMs,
+            stallTimeoutMs,
+            bypassCache,
+          });
+          const localPath = cached?.localPath || '';
+          return {
+            ...cached,
+            localPath,
+            assetUrl: localPath && typeof toAssetUrl === 'function' ? toAssetUrl(localPath) : null,
+          };
+        },
+        async downloadToPath({ sourceId = '', fileUrl = '', url = '', destPath = '', timeoutMs = 60000, stallTimeoutMs = 45000 } = {}) {
+          if (!downloadManager) throw new Error('DownloadManager is not available');
+          const targetUrl = String(fileUrl || url || '').trim();
+          const source = fileSources.get(sourceId || id) || fileSources.findForUrl(targetUrl);
+          if (!source) throw new Error(`No file source registered for "${sourceId || id}"`);
+          if (!destPath) throw new Error('destPath is required');
+          return downloadManager.downloadToPath(source, targetUrl, destPath, { timeoutMs, stallTimeoutMs });
+        },
+        async saveWithDialog({ sourceId = '', fileUrl = '', url = '', defaultFilename = 'download', timeoutMs = 60000, stallTimeoutMs = 45000 } = {}) {
+          if (!downloadManager) throw new Error('DownloadManager is not available');
+          const dlg = electron?.dialog;
+          if (!dlg?.showSaveDialog) throw new Error('Save dialog is not available');
+          const win = getMainWindow?.();
+          const safeName = path.basename(String(defaultFilename || 'download').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')) || 'download';
+          const pick = await dlg.showSaveDialog(win && !win.isDestroyed?.() ? win : undefined, {
+            title: 'Save Course File',
+            defaultPath: safeName,
+          });
+          if (pick.canceled || !pick.filePath) return { success: false, canceled: true };
+          const targetUrl = String(fileUrl || url || '').trim();
+          const source = fileSources.get(sourceId || id) || fileSources.findForUrl(targetUrl);
+          if (!source) return { success: false, message: `No file source registered for "${sourceId || id}"` };
+          const res = await downloadManager.downloadToPath(source, targetUrl, pick.filePath, { timeoutMs, stallTimeoutMs });
+          return { success: true, filePath: pick.filePath, ...(res || {}) };
+        },
+        offlineVaultAvailable: () => Boolean(offlineVault),
       },
       /**
        * Runs when the person signs out of everything (Clear All Credentials in Settings → Storage & Data), after
@@ -571,17 +632,50 @@ function createAddonHost({
         provide(name, impl) {
           const key = String(name || '').trim();
           if (!/^[a-z][a-zA-Z0-9._-]{1,63}$/.test(key)) throw new Error('capabilities.provide: invalid capability name');
-          if (capabilities.has(key) && capabilities.get(key).addonId !== id) {
-            throw new Error(`Capability "${key}" is already provided by "${capabilities.get(key).addonId}"`);
+          let list = capabilities.get(key);
+          if (!Array.isArray(list)) {
+            list = list ? [list] : [];
+            capabilities.set(key, list);
           }
           const rec = { addonId: id, impl };
-          capabilities.set(key, rec);
-          const off = () => { if (capabilities.get(key) === rec) capabilities.delete(key); };
+          const prevIdx = list.findIndex((x) => x.addonId === id);
+          if (prevIdx >= 0) list[prevIdx] = rec;
+          else list.push(rec);
+          const off = () => {
+            const cur = capabilities.get(key);
+            if (!Array.isArray(cur)) return;
+            const idx = cur.indexOf(rec);
+            if (idx >= 0) {
+              cur.splice(idx, 1);
+              if (!cur.length) capabilities.delete(key);
+            }
+          };
           entry.cleanups.push(off);
           return off;
         },
-        get: (name) => capabilities.get(String(name || ''))?.impl ?? null,
-        list: () => [...capabilities.entries()].map(([name, rec]) => ({ name, addonId: rec.addonId })),
+        get: (name) => {
+          const list = capabilities.get(String(name || ''));
+          if (!list) return null;
+          const arr = Array.isArray(list) ? list : [list];
+          if (!arr.length) return null;
+          const connected = arr.find((r) => {
+            try { return Boolean(r.impl?.isConnected?.()); } catch { return false; }
+          });
+          return (connected || arr[0]).impl ?? null;
+        },
+        list: (name) => {
+          if (name !== undefined && name !== null && String(name).trim() !== '') {
+            const list = capabilities.get(String(name));
+            const arr = Array.isArray(list) ? list : (list ? [list] : []);
+            return arr.map((rec) => ({ addonId: rec.addonId, impl: rec.impl }));
+          }
+          const out = [];
+          for (const [k, v] of capabilities.entries()) {
+            const arr = Array.isArray(v) ? v : (v ? [v] : []);
+            for (const rec of arr) out.push({ name: k, addonId: rec.addonId });
+          }
+          return out;
+        },
       },
       /** Timetable and other data shared with Today, Calendar and the notifier. */
       sharedData: {

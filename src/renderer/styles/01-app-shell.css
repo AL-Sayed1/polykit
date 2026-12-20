@@ -20,7 +20,7 @@
   flex-direction: column;
   justify-content: space-between;
   padding: 12px 10px;
-  transition: width 220ms var(--ease-spring), min-width 220ms var(--ease-spring), padding 220ms var(--ease-spring);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), min-width 260ms cubic-bezier(0.22, 1, 0.36, 1), max-width 260ms cubic-bezier(0.22, 1, 0.36, 1), padding 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease, border-color 220ms ease;
   z-index: calc(var(--z-raised) + 10);
   overflow: hidden;
 }
@@ -653,4 +653,170 @@ body.resizing-sidebar * {
 @media (prefers-reduced-motion: reduce) {
   .sidebar-page-landing,
   .sidebar-pages.is-dragging-page { transition: none; }
+}
+
+/* Sidebar Web Links section (hidden when empty; editable in Today customize mode) */
+.sidebar-web-links-section.hidden {
+  display: none;
+}
+.sidebar-web-links-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 6px;
+}
+.sidebar-link-add-btn {
+  display: none;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+.sidebar-link-add-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent);
+}
+.sidebar-web-links-section.is-arranging .sidebar-link-add-btn {
+  display: inline-flex;
+  align-items: center;
+}
+.sidebar-link-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+}
+.sidebar-link-row .nav-btn {
+  flex: 1;
+  min-width: 0;
+}
+.sidebar-web-links-section.is-arranging .sidebar-link-row {
+  border: 1px dashed var(--border-strong);
+  margin-bottom: 2px;
+  cursor: grab;
+}
+.sidebar-link-row.is-dragging {
+  opacity: 0.45;
+}
+.sidebar-link-row.is-drag-over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.sidebar-link-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  padding-right: 2px;
+  flex-shrink: 0;
+}
+.sidebar-link-act {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-primary);
+  opacity: 0.78;
+  font-size: 11px;
+  cursor: pointer;
+}
+.sidebar-link-act:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+  opacity: 1;
+}
+.sidebar-link-act:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.sidebar-link-emoji {
+  font-size: 14px;
+  line-height: 1;
+}
+.app-shell.sidebar-collapsed .sidebar-web-links-head,
+.app-shell.sidebar-collapsed .sidebar-link-actions {
+  display: none;
+}
+
+/* Add / Edit Web Link sheet */
+.sidebar-link-modal,
+.sidebar-link-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sidebar-link-tabs {
+  align-self: flex-start;
+}
+.sidebar-link-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+.sidebar-link-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sidebar-link-icon-opt {
+  width: 32px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+  color: var(--text-secondary);
+  font-size: 15px;
+  cursor: pointer;
+}
+.sidebar-link-icon-opt.active,
+.sidebar-link-icon-opt:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sidebar-link-error {
+  font-size: 12px;
+  color: var(--badge-danger-fg);
+}
+.sidebar-link-addon-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow: auto;
+}
+.sidebar-link-addon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+}
+.sidebar-link-addon-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 12.5px;
+}
+.sidebar-link-addon-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

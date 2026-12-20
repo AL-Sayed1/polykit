@@ -25,7 +25,23 @@
     // Pinned Assignments Strip
     const pinnedStrip = $('dash-pinned-strip');
     const pinnedBox = $('dash-pinned-cards');
-    const pinnedAssigns = state.pinnedIds.map((id) => findAssignmentById(id)).filter(Boolean);
+    const providerAssigns = pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [];
+    const findPinned = (id) => {
+      const legacy = findAssignmentById(id);
+      if (legacy) return legacy;
+      const s = String(id);
+      const hit = providerAssigns.find((a) => String(a.id) === s || `${a.providerId}:${a.id}` === s);
+      if (!hit) return null;
+      return {
+        id: hit.id,
+        providerId: hit.providerId,
+        course_shortname: hit.courseCode || '',
+        name: hit.title || '',
+        duedate_formatted: hit.dueAt ? new Date(Number(hit.dueAt) * 1000).toLocaleDateString() : 'No due date',
+        status: hit.status,
+      };
+    };
+    const pinnedAssigns = state.pinnedIds.map(findPinned).filter(Boolean);
     if (pinnedStrip && pinnedBox) {
       pinnedStrip.classList.toggle('hidden', pinnedAssigns.length === 0);
       pinnedBox.innerHTML = pinnedAssigns

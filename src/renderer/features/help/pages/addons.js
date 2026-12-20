@@ -738,8 +738,16 @@
                   "Registers a remote file source powering Offline Vault, Download Manager and linked note materials. See [[addon-moodle-data]]."
                 ],
                 [
-                  "`api.net.addHeaderRule({ urls, setHeaders })`",
-                  "Injects request headers (such as `Referer`) for matching URLs."
+                  "`api.net.addHeaderRule({ urls, isActive?, setHeaders })`",
+                  "Injects request headers (such as `Referer`) for matching URL patterns. Pass `isActive()` so multiple LMS addons never override each other's rules when signed out."
+                ],
+                [
+                  "`api.downloads.*`",
+                  "Confined course-file download helpers backed by PolyKit's `DownloadManager`: `available()`, `offlineVaultAvailable()`, `toAssetUrl(localPath)`, `fetchToCache(opts)`, `downloadToPath(opts)` and `saveWithDialog(opts)`."
+                ],
+                [
+                  "`api.html.parse(html)` / `.parseFragment(html)`",
+                  "Parses HTML using PolyKit's bundled cheerio. Use `parseFragment` for snippets so fragments are not wrapped in `<html>`/`<body>`."
                 ],
                 [
                   "`api.notifier.addSource({ id, check })`",
@@ -751,7 +759,7 @@
                 ],
                 [
                   "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list()`",
-                  "Publishes or reads inter-addon capabilities (for example `lms.moodle`)."
+                  "Publishes or reads inter-addon capabilities (for example `lms.moodle`, `lms.canvas`). Multiple providers can coexist under one name."
                 ],
                 [
                   "`api.log.redact(secret)`",
@@ -1055,7 +1063,7 @@
             ],
             [
               "p",
-              "`api.views.show(id)` opens any page, yours or PolyKit's (`dashboard`, `tasks`, `calendar`, `moodle`, `study`, `ide`, `settings`, `help`)."
+              "`api.views.show(id)` opens any page, yours or PolyKit's (`dashboard`, `tasks`, `calendar`, `study`, `ide`, `settings`, `help`). Use `layout: 'full'` on `api.views.add` for full-bleed split-view hubs, and strictly scope all addon CSS under `#view-<id>` or a unique widget prefix so styles never leak into core or Spotlight."
             ],
             [
               "p",
@@ -1115,7 +1123,7 @@
                 ],
                 [
                   "`api.accounts.register(def)` / `.list()`",
-                  "Adds an account card under Settings → **Accounts** with connect and sign-out actions."
+                  "Adds an account card under Settings → **Accounts** with connect and sign-out actions. Supply optional `getUser()` returning `{ displayName?, fullname?, name?, username?, avatarUrl? }` to populate the sidebar Account card and Today greeting."
                 ],
                 [
                   "`api.hub.addTab(def)` / `.show(tab)`",
@@ -1130,12 +1138,12 @@
                   "Registers a quiz/assessment import source in Study Hub."
                 ],
                 [
-                  "`api.capabilities.provide(name, impl)` / `.get(name)`",
-                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`. See [[addon-login]]."
+                  "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)`",
+                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`. Use `list(name)` when multiple LMS addons coexist. See [[addon-login]]."
                 ],
                 [
-                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)`",
-                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers."
+                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
+                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires a shared resizable/collapsible split-view sidebar (`syncGroup`)."
                 ]
               ]
             ],
@@ -1163,7 +1171,7 @@
                 ],
                 [
                   "`api.links.add({ label, url, title? })`",
-                  "Adds a link under **Web Links** in the sidebar. It opens in the user's browser."
+                  "Adds a link under **Web Links** in the sidebar (opens in the user's browser). Users can edit, reorder, or hide addon links from Today's Customize mode and restore them from **Add → From installed addons**."
                 ],
                 [
                   "`api.status.add({ id, label, isOnline, title?, onClick? })`",
@@ -1294,8 +1302,8 @@
                   "A line under the list, such as which password to use."
                 ],
                 [
-                  "`moodleUrl`",
-                  "Fills in the Moodle URL."
+                  "`url` / `baseUrl`",
+                  "Fills in the LMS site URL (older addons may also pass `moodleUrl`)."
                 ],
                 [
                   "`lockUrl`",

@@ -17,8 +17,6 @@
   function esc() { return appApi.esc.apply(this, arguments); }
   function toast() { return appApi.toast.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
-  function loadCourseMaterials() { return appApi.loadCourseMaterials.apply(this, arguments); }
 
   // =========================================================================
   // TODAY WIDGET: MOODLE UPDATES
@@ -37,13 +35,16 @@
     const box = $('dash-updates-list');
     if (!box) return;
     const slots = pkRoot.PolyKitAddonSlots;
-    const providerUpdates = (slots?.courseworkData?.('updates') || []).map((u) => ({
-      ...u,
-      course_id: u.courseId,
-      course_shortname: u.courseCode,
-      module_name: u.title,
-      timeupdated_formatted: u.updatedAt ? new Date(u.updatedAt * 1000).toLocaleDateString() : '',
-    }));
+    const seenAt = Number(state.moodleUpdatesSeenAt || 0);
+    const providerUpdates = (slots?.courseworkData?.('updates') || [])
+      .filter((u) => !seenAt || !u.updatedAt || Number(u.updatedAt) > seenAt)
+      .map((u) => ({
+        ...u,
+        course_id: u.courseId,
+        course_shortname: u.courseCode,
+        module_name: u.title,
+        timeupdated_formatted: u.updatedAt ? new Date(u.updatedAt * 1000).toLocaleDateString() : '',
+      }));
     const list = [...(state.moodleUpdates || []), ...providerUpdates];
     const hasProvider = state.moodleAuth || (slots?.courseworkProviders?.().length || 0) > 0;
     if (!hasProvider && !list.length) {
@@ -69,11 +70,11 @@
       )
       .join('');
     box.querySelectorAll('[data-open-update-course]').forEach((row) => {
-      row.onclick = async () => {
-        const cid = Number(row.dataset.openUpdateCourse);
-        switchView('moodle');
-        switchMoodleTab('courses');
-        await loadCourseMaterials(cid);
+      row.onclick = () => {
+        const cid = row.dataset.openUpdateCourse;
+        const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+        if (hub?.openItem) hub.openItem({ kind: 'courses', id: cid });
+        else if (hub?.showTab) hub.showTab('courses');
       };
     });
     box.querySelectorAll('[data-cw-provider]').forEach((row) => {
@@ -88,9 +89,11 @@
     });
   }
 
-  /** Header buttons inside the Moodle Updates widget (removed again on unmount). */
+  /** Header buttons inside the Coursework Updates widget (removed again on unmount). */
   function mountMoodleUpdatesWidget(root, w) {
-    $('btn-updates-refresh')?.addEventListener('click', () => loadRecentUpdates(true), { signal: w.signal });
+    $('btn-updates-refresh')?.addEventListener('click', () => {
+      appApi.triggerManualSync?.();
+    }, { signal: w.signal });
     $('btn-updates-mark-seen')?.addEventListener('click', () => {
       const nowSec = Math.floor(Date.now() / 1000);
       state.moodleUpdatesSeenAt = nowSec;

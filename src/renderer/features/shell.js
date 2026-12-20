@@ -16,7 +16,6 @@
   function toast() { return appApi.toast.apply(this, arguments); }
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function checkPendingKipCelebration() { return appApi.checkPendingKipCelebration.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
   function moodleViewHidden() { return appApi.moodleViewHidden?.apply(this, arguments); }
   function moodleViewShown() { return appApi.moodleViewShown?.apply(this, arguments); }
   function loadSettingsView() { return appApi.loadSettingsView.apply(this, arguments); }
@@ -257,6 +256,7 @@
   VIEW_REGISTRY.registerView({ id: 'settings', onShow: () => loadSettingsView() });
 
   function switchView(view) {
+    pkRoot.PolyKitTooltips?.hide?.();
     if (view !== 'study' && state.studyFullscreen && typeof setStudyFullscreen === 'function') {
       setStudyFullscreen(false);
     }
@@ -270,6 +270,7 @@
     });
 
     $('workspace-scroll').classList.remove('hidden');
+    $('workspace-scroll').classList.toggle('no-pad', Boolean(VIEW_REGISTRY.get(view)?.standalone));
 
     // Toggle every registered view (including addon views with layout: 'full' / standalone: true mounted in #addon-views-slot).
     VIEW_REGISTRY.ids().forEach((v) => {

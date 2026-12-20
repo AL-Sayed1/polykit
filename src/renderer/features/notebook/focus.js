@@ -14,10 +14,18 @@
     function syncButton() {
       const btn = $('nb-focus');
       if (!btn) return;
-      btn.setAttribute('aria-pressed', String(armed));
+      btn.setAttribute?.('aria-pressed', String(armed));
+      btn.setAttribute?.('data-tip-title', armed ? 'Auto-Focus Mode (On)' : 'Auto-Focus Mode (Off)');
+      btn.setAttribute?.('data-tip-desc', armed
+        ? 'Sidebars slide away automatically as soon as you type and page headers fade out. Your saved sidebar widths are never changed.'
+        : 'Click to arm Auto-Focus. As soon as you start typing, both the app sidebar and notebooks sidebar slide away and page headers fade out for distraction-free writing.');
+      btn.setAttribute?.('data-tip-meta', armed
+        ? 'Click to turn off · Press Esc or touch the left edge to bring sidebars back'
+        : 'Exit anytime: press Esc or move your mouse to the left edge');
+      btn.setAttribute?.('data-tip-delay', '120');
       btn.title = armed
-        ? 'Auto-Focus is ON — hides sidebars as soon as you type (click to turn off)'
-        : 'Auto-Focus Mode — turn on to hide sidebars as soon as you type';
+        ? 'Auto-Focus is ON — sidebars slide away as soon as you type (click to turn off)'
+        : 'Auto-Focus Mode — turn on to slide sidebars away as soon as you type';
     }
 
     function set(next) {

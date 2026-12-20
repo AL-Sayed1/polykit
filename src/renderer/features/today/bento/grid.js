@@ -461,6 +461,7 @@
       dragLayer.cancel();
       dock?.show(on);
       pages?.setArranging(on);
+      pkRoot.PolyKitSidebarLinks?.get?.(pkRoot.document)?.setArranging(on);
       view.classList.toggle('is-editing', on);
       const btn = $('btn-bento-edit');
       if (btn) {
@@ -489,6 +490,7 @@
     if (!ok) return;
     layout = (await persistence.reset()) || Grid.defaultLayout();
     pages?.reset();
+    pkRoot.PolyKitSidebarLinks?.get?.(pkRoot.document)?.reset();
     // The default layout includes the cards addons place on their first run.
     try {
       const auto = new Set(registry.list().filter((s) => s.autoAdd).map((s) => s.id));

@@ -18,11 +18,8 @@
   function switchView() { return appApi.switchView.apply(this, arguments); }
   function buildMailtoUrl() { return appApi.buildMailtoUrl.apply(this, arguments); }
   function openInstructorPopover() { return appApi.openInstructorPopover.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
   function copyAssignmentAiPrompt() { return appApi.copyAssignmentAiPrompt.apply(this, arguments); }
-  function loadAssignments() { return appApi.loadAssignments.apply(this, arguments); }
   function renderAssignMasterList() { return appApi.renderAssignMasterList.apply(this, arguments); }
-  function selectAssignment() { return appApi.selectAssignment.apply(this, arguments); }
 
   // =========================================================================
   // TODAY: DASHBOARD CORE (WIDGET LOOP, PINNING HELPERS, DYNAMIC TRIGGERS)
@@ -38,12 +35,8 @@
       state.pinnedIds = res.pinnedAssignmentIds || [];
       toast(res.pinned ? 'Assignment pinned to Today' : 'Assignment unpinned');
       renderDashboard();
-      if (state.view === 'moodle' && state.moodleTab === 'assignments') {
-        renderAssignMasterList();
-        if (state.selectedAssignId === Number(assignId)) {
-          selectAssignment(assignId);
-        }
-      }
+      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      if (hub?.refreshView) hub.refreshView();
     }
   }
 
@@ -78,18 +71,24 @@
       };
     });
     document.querySelectorAll('[data-jump-assign]').forEach((el) => {
-      el.onclick = async () => {
-        const id = Number(el.dataset.jumpAssign);
-        switchView('moodle');
-        switchMoodleTab('assignments');
-        if (!state.assignments.length) await loadAssignments(false);
-        selectAssignment(id);
+      el.onclick = () => {
+        const id = el.dataset.jumpAssign;
+        const providerId = el.dataset.jumpProvider || '';
+        if (providerId && pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind: 'assignments', id })) return;
+        const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+        if (hub?.openItem) hub.openItem({ kind: 'assignments', id });
+        else if (hub?.showTab) hub.showTab('assignments');
       };
     });
     document.querySelectorAll('[data-jump-view]').forEach((el) => {
       el.onclick = () => {
-        switchView(el.dataset.jumpView);
-        if (el.dataset.jumpMtab && state.moodleAuth) switchMoodleTab(el.dataset.jumpMtab);
+        const targetView = el.dataset.jumpView;
+        if (targetView === 'moodle') {
+          const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+          if (hub?.showTab && el.dataset.jumpMtab) return hub.showTab(el.dataset.jumpMtab);
+          if (hub?.showTab) return hub.showTab('courses');
+        }
+        switchView(targetView);
       };
     });
     document.querySelectorAll('[data-ext-url]').forEach((el) => {

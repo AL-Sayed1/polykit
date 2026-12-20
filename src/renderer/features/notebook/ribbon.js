@@ -410,9 +410,21 @@
       set('nb-copy-id', doc?.kind === 'page', 'Copy this page ID for an AI assistant');
       set('nb-copy-more', doc?.kind === 'page');
       set('nb-attach', Boolean(doc), 'Link course materials or files');
-      set('nb-focus', Boolean(doc), features().notebookFocus?.armed?.()
-        ? 'Auto-Focus is ON — hides sidebars as soon as you type (click to turn off)'
-        : 'Auto-Focus Mode — turn on to hide sidebars as soon as you type');
+      set('nb-focus', Boolean(doc), appCtx.features?.notebookFocus?.armed?.()
+        ? 'Auto-Focus is ON — sidebars slide away as soon as you type (click to turn off)'
+        : 'Auto-Focus Mode — turn on to slide sidebars away as soon as you type');
+      const focusBtn = $('nb-focus');
+      if (focusBtn) {
+        const isArmed = Boolean(appCtx.features?.notebookFocus?.armed?.());
+        focusBtn.setAttribute?.('data-tip-title', isArmed ? 'Auto-Focus Mode (On)' : 'Auto-Focus Mode (Off)');
+        focusBtn.setAttribute?.('data-tip-desc', isArmed
+          ? 'Sidebars slide away automatically as soon as you type and page headers fade out. Your saved sidebar widths are never changed.'
+          : 'Click to arm Auto-Focus. As soon as you start typing, both the app sidebar and notebooks sidebar slide away and page headers fade out for distraction-free writing.');
+        focusBtn.setAttribute?.('data-tip-meta', isArmed
+          ? 'Click to turn off · Press Esc or touch the left edge to bring sidebars back'
+          : 'Exit anytime: press Esc or move your mouse to the left edge');
+        focusBtn.setAttribute?.('data-tip-delay', '120');
+      }
       set('nb-practice', Boolean(doc), 'Study the cards of this notebook');
       if (!doc) setPracticeCount(0);
     }

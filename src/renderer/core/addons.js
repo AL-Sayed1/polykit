@@ -111,18 +111,32 @@
 
   // ------------------------------------------------------------------ status chips (sidebar)
 
+  let refreshingStatus = false;
   function refreshStatus() {
-    for (const chip of statusChips) {
-      let online = false;
-      try {
-        online = Boolean(chip.isOnline());
-      } catch {
-        online = false;
+    if (refreshingStatus) return;
+    refreshingStatus = true;
+    try {
+      for (const chip of statusChips) {
+        let online = false;
+        try {
+          online = Boolean(chip.isOnline());
+        } catch {
+          online = false;
+        }
+        chip.dot.classList.toggle('online', online);
+        chip.railDot?.classList.toggle('online', online);
+        const label = typeof chip.label === 'function' ? chip.label(online) : chip.label;
+        chip.text.textContent = cleanText(label, 40);
       }
-      chip.dot.classList.toggle('online', online);
-      chip.railDot?.classList.toggle('online', online);
-      const label = typeof chip.label === 'function' ? chip.label(online) : chip.label;
-      chip.text.textContent = cleanText(label, 40);
+      const api = appCtx?.api;
+      if (typeof api?.updatePortalStatusUI === 'function') {
+        api.updatePortalStatusUI({ skipStatusChips: true });
+      }
+      if (typeof api?.renderSettingsAccounts === 'function' && el('set-accounts-providers')) {
+        api.renderSettingsAccounts();
+      }
+    } finally {
+      refreshingStatus = false;
     }
   }
 
@@ -237,6 +251,8 @@
             buttons: [{ label: 'Close', value: null, primary: true }],
           });
         },
+        /** Shared resizable, collapsible split-view sidebar helper (reused by Study Hub & LMS addons). */
+        wireSplitSidebar: (opts) => pkRoot.PolyKitSplitSidebar?.wire?.(opts) || null,
       },
 
       /** Your own small JSON storage in PolyKit's windows (shared/addonStorage.js). Removing the addon wipes it. */
@@ -265,7 +281,8 @@
           const title = cleanText(def.title, 60) || viewId;
           const section = doc().createElement('section');
           section.id = `view-${viewId}`;
-          section.className = 'view hidden';
+          const isFull = def.layout === 'full' || def.standalone === true;
+          section.className = isFull ? 'view is-full hidden' : 'view hidden';
           section.dataset.addon = id;
           section.appendChild(fromHtml(def.html));
           el('addon-views-slot')?.appendChild(section);
@@ -545,6 +562,11 @@
             const root = holder.firstElementChild;
             if (root) root.dataset.addon = id;
             (el('pk-bento-parking') || doc().body).appendChild(root);
+            def.root = () => root;
+          } else if (!def.multiple && !def.root && typeof def.create === 'function') {
+            const root = def.create(doc());
+            if (root) root.dataset.addon = id;
+            if (root) (el('pk-bento-parking') || doc().body).appendChild(root);
             def.root = () => root;
           }
           delete def.html;
@@ -912,6 +934,7 @@
             description: cleanText(def.description || '', 200),
             isConnected: typeof def.isConnected === 'function' ? def.isConnected : () => false,
             statusLabel: typeof def.statusLabel === 'function' ? def.statusLabel : null,
+            getUser: typeof def.getUser === 'function' ? def.getUser : null,
             openConnect: typeof def.openConnect === 'function' ? def.openConnect : null,
             signOut: typeof def.signOut === 'function' ? def.signOut : null,
           });
@@ -929,6 +952,7 @@
           return off;
         },
         get: (name) => pkRoot.PolyKitAddonSlots.getCapability(name),
+        list: (name) => pkRoot.PolyKitAddonSlots.listCapabilities(name),
       },
 
       brand: {
@@ -959,6 +983,17 @@
         add({ label, url, title } = {}) {
           const href = safeUrl(url);
           if (!href) throw new Error('links.add needs an http(s) url');
+          const controller = pkRoot.PolyKitSidebarLinks?.get?.(doc());
+          if (controller) {
+            const handle = controller.registerAddonLink({
+              addonId: id,
+              label: cleanText(label, 40),
+              url: href,
+              title: cleanText(title || label, 80),
+            });
+            cleanups.push(() => handle.remove());
+            return handle;
+          }
           const btn = doc().createElement('button');
           btn.className = 'nav-btn';
           btn.dataset.addon = id;
@@ -967,6 +1002,7 @@
           btn.querySelector('.nav-label').textContent = cleanText(label, 40);
           btn.addEventListener('click', () => polykit.window.openExternal(href));
           el('addon-links-slot')?.appendChild(btn);
+          cleanups.push(() => btn.remove());
           return btn;
         },
       },

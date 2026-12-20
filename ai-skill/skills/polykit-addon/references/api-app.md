@@ -636,6 +636,8 @@ add(link: { label: string; url: string; title?: string }): HTMLElement;
 
 Adds a link under Web Links in the sidebar; it opens in the browser.
 
+The Web Links section hides itself when empty. Users can edit, reorder, or remove addon links in Today Customize mode (removed addon links stay hidden across reloads until restored via Add -> From installed addons).
+
 Throws: links.add needs an http(s) url
 
 ## api.status
@@ -1176,6 +1178,8 @@ Registers an account provider shown in Settings -> Accounts.
 
 Since PolyKit 3.1.0.
 
+May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting.
+
 Example: guide/addon-extend.md
 
 ### `api.accounts.list`
@@ -1237,6 +1241,32 @@ get(name: string): any;
 ```
 
 Reads a named renderer capability registered by another addon, or null.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.capabilities.list`
+
+```ts
+list(name: string): Array<{ addonId: string; impl: any }>;
+```
+
+Lists all renderer providers registered under a capability name.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.ui
+
+### `api.ui.wireSplitSidebar`
+
+```ts
+wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;
+```
+
+Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.
 
 Since PolyKit 3.1.0.
 

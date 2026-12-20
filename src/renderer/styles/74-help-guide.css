@@ -116,14 +116,14 @@
   gap: 4px;
   min-width: 0;
   margin-left: auto;
-  margin-bottom: -8px; /* his clip edge sits on the header's bottom edge */
+  margin-bottom: -32px; /* his clip edge sits on the hero panel's bottom edge */
 }
 .pk-doc-guide-bubble {
   position: relative;
   flex: 0 1 272px;
   min-width: 180px;
-  margin-bottom: 14px;
-  padding: 8px 32px 8px 12px;
+  margin-bottom: 20px;
+  padding: 8px 12px;
   border: 1px solid var(--border-medium);
   border-radius: 12px 12px 4px 12px;
   background: var(--bg-elevated);
@@ -149,29 +149,6 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
-.pk-doc-guide-x {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-tertiary);
-  cursor: pointer;
-}
-.pk-doc-guide-x:hover {
-  background: var(--bg-hover);
-  color: var(--text-primary);
-}
-.pk-doc-guide-x:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-}
 /* He peeks up over the header's bottom edge: the box clips his lower half. */
 .pk-doc-guide-peek {
   position: relative;
@@ -194,12 +171,6 @@
 .pk-doc-guide.is-play .pk-doc-guide-bubble {
   animation: pk-guide-bubble 260ms var(--ease-spring) 380ms both;
 }
-.pk-doc-guide.is-leaving .pk-kip-art {
-  animation: pk-guide-duck 240ms ease-in both;
-}
-.pk-doc-guide.is-leaving .pk-doc-guide-bubble {
-  animation: pk-guide-fade 160ms ease-in both;
-}
 @keyframes pk-guide-peek {
   from { transform: translateY(100%) rotate(6deg); }
   to { transform: translateY(0) rotate(0); }
@@ -207,19 +178,6 @@
 @keyframes pk-guide-bubble {
   from { opacity: 0; transform: translateY(4px) scale(0.92); }
   to { opacity: 1; transform: none; }
-}
-@keyframes pk-guide-duck {
-  to { transform: translateY(100%); }
-}
-@keyframes pk-guide-fade {
-  to { opacity: 0; transform: scale(0.94); }
-}
-/* The welcome page's hero panel: Kip rises from the panel's own bottom edge. */
-.pk-doc-head.is-home .pk-doc-guide {
-  margin-bottom: -32px;
-}
-.pk-doc-head.is-home .pk-doc-guide-bubble {
-  margin-bottom: 20px;
 }
 /* Narrow: the tip moves under the button when it cannot sit beside it, and is left out rather than squeezed when the
    column is too thin for it at all. */
@@ -312,9 +270,7 @@
     transition: none;
   }
   .pk-doc-guide.is-play .pk-kip-art,
-  .pk-doc-guide.is-play .pk-doc-guide-bubble,
-  .pk-doc-guide.is-leaving .pk-kip-art,
-  .pk-doc-guide.is-leaving .pk-doc-guide-bubble {
+  .pk-doc-guide.is-play .pk-doc-guide-bubble {
     animation: none;
   }
   .pk-docs-invite,

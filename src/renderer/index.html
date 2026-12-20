@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./styles/04-cards-tables.css" />
   <link rel="stylesheet" href="./styles/05-today.css" />
   <link rel="stylesheet" href="./styles/06-tasks-calendar.css" />
+  <link rel="stylesheet" href="./styles/07-split-layout.css" />
   <link rel="stylesheet" href="./styles/08-academics-settings.css" />
   <link rel="stylesheet" href="./styles/09-calendar-page.css" />
   <link rel="stylesheet" href="./styles/10-modals-spotlight.css" />
@@ -119,8 +120,13 @@
           </button>
           </div>
 
-          <div class="nav-section-label">Web Links</div>
-          <div id="addon-links-slot" class="addon-nav-slot"></div>
+          <div id="sidebar-web-links-section" class="sidebar-web-links-section hidden">
+            <div class="sidebar-web-links-head">
+              <div class="nav-section-label">Web Links</div>
+              <button type="button" id="btn-sidebar-add-link" class="sidebar-link-add-btn" title="Add web link" aria-label="Add web link">+ Add</button>
+            </div>
+            <div id="addon-links-slot" class="addon-nav-slot"></div>
+          </div>
         </nav>
       </div>
 
@@ -873,7 +879,7 @@
             <div class="ix-111">
               <div>
                 <div class="section-heading ix-112"><span>Desktop Notifications</span></div>
-                <div class="ix-4">Alerts for classes, tasks and Moodle deadlines.</div>
+                <div class="ix-4">Alerts for classes, tasks and coursework deadlines.</div>
               </div>
               <div class="wrap-flex ix-116">
                 <label class="row-flex ix-117">
@@ -901,15 +907,15 @@
               <label class="notif-cat-tile">
                 <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-assignments" />
                 <div>
-                  <div class="ix-118">Moodle Assignment Deadlines</div>
-                  <div class="ix-96">Reminders for unsubmitted Moodle assignments</div>
+                  <div class="ix-118">Assignment Deadlines</div>
+                  <div class="ix-96">Reminders for unsubmitted assignments</div>
                 </div>
               </label>
               <label class="notif-cat-tile">
                 <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-quizzes" />
                 <div>
-                  <div class="ix-118">Moodle Quizzes Closing Soon</div>
-                  <div class="ix-96">Alerts before open Moodle quizzes close</div>
+                  <div class="ix-118">Quizzes Closing Soon</div>
+                  <div class="ix-96">Alerts before open quizzes close</div>
                 </div>
               </label>
             </div>
@@ -932,7 +938,7 @@
                     <input type="number" id="set-notif-task-lead" class="input mono" min="1" max="168" value="24" />
                   </div>
                   <div>
-                    <span class="field-label">Moodle Check Interval (min)</span>
+                    <span class="field-label">LMS Check Interval (min)</span>
                     <input type="number" id="set-notif-interval" class="input mono" min="15" max="720" value="45" />
                   </div>
                   <div>
@@ -996,7 +1002,7 @@
                     </select>
                   </div>
                   <div>
-                    <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling Moodle quiz questions: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
+                    <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling quiz questions from an LMS addon: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
                     <select id="set-study-quiz-target" class="select">
                       <option value="existing_or_new">Match Existing or Create New</option>
                       <option value="existing">Always Prefer Existing Deck</option>
@@ -1011,7 +1017,7 @@
                 <label class="row-flex ix-108">
                   <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-study-quiz-dedupe" checked />
                   <span>Auto-remove duplicate quiz questions</span>
-                  <span class="info-tip" tabindex="0" aria-label="Deduplicate help" data-tip="Skips identical questions when importing multiple Moodle quiz attempts and fills in missing answers once graded.">?</span>
+                  <span class="info-tip" tabindex="0" aria-label="Deduplicate help" data-tip="Skips identical questions when importing multiple quiz attempts and fills in missing answers once graded.">?</span>
                 </label>
               </div>
             </details>
@@ -2179,7 +2185,7 @@
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
   <script src="./core/companionStorage.js"></script>
   <script src="./core/viewRegistry.js"></script>
-  <script src="./core/features.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/addons.js"></script>
+  <script src="./core/features.js"></script><script src="./core/splitSidebar.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/sidebarLinks.js"></script><script src="./core/tooltips.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/addons.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>
@@ -2236,7 +2242,7 @@
   <script src="./features/today/widgets/calendarFull.js"></script>
   <script src="./features/today/widgets/starred.js"></script>
   <script src="./features/today/widgets/courseLinks.js"></script>
-  <script src="./features/today/widgets/iframe.js"></script><script src="./features/today/widgets/pomodoro.js"></script><script src="./features/today/widgets/studyHub.js"></script><script src="./features/today/widgets/quickChat.js"></script>
+  <script src="./features/today/widgets/iframe.js"></script><script src="./features/today/widgets/pomodoro.js"></script><script src="./features/today/widgets/studyHub.js"></script>
   <script src="./features/today/widgets/custom/bridge.js"></script>
   <script src="./features/today/widgets/custom/watchdog.js"></script>
   <script src="./features/today/widgets/custom/consent.js"></script>

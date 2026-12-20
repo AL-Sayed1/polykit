@@ -5,7 +5,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 # PolyKit addons
 
-PolyKit is an LMS-agnostic Electron desktop app for students (tasks, timetable, calendar, notes, flashcards, focus timer, addons and an MCP server for AI assistants). LMS platforms like Moodle ship as addons (for example `AL-Sayed1/polykit-moodle-addon`). An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Addons can add almost anything and extend PolyKit cleanly through general-purpose hooks.
+PolyKit is an LMS-agnostic Electron desktop app for students (tasks, timetable, calendar, notes, flashcards, focus timer, addons and an MCP server for AI assistants). LMS platforms ship as official addons — for example `AL-Sayed1/polykit-moodle-addon` (including **Moodle Quick Chat**) and `AL-Sayed1/polykit-canvas-addon` (including Offline Sync, **Canvas Grades / Inbox / Planner & To-Do** widgets, and opt-in To-Do/Planner Tasks sync). An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Always scope addon CSS strictly under `#view-<id>` or unique widget prefixes so styles never leak into core views or Spotlight.
 
 This skill describes the PolyKit **4.0.0** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.0.0"`, the first PolyKit with every hook listed here.
 
@@ -87,9 +87,10 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | A card on Today | `api.widgets.register` (app) | guide/addon-places.md |
 | A tab in the Coursework Hub | `api.hub.addTab` / `api.hub.show` (app) | guide/addon-places.md |
 | A button in a Study Hub surface | `api.surfaces.addAction` (app) | guide/addon-places.md, api-app.md |
-| Connect an LMS (courses, assignments, grades, files) | `api.coursework.registerProvider` + `api.accounts.register` (app) + `api.fileSources.register` + `api.notifier.addSource` + `api.net.addHeaderRule` (main) | guide/addon-moodle-data.md |
-| Shared sheets, submission confirm or doc viewer | `api.ui.sheet`, `api.ui.confirmSubmission`, `api.ui.openDocumentViewer` (app) | api-app.md |
-| Inter-addon capabilities (e.g. `coursework-hub`, `lms.loginProviders`) | `api.capabilities.provide` / `.get` (main, app) | guide/addon-moodle-data.md, guide/addon-login.md |
+| Connect an LMS (courses, assignments, grades, files) | `api.coursework.registerProvider` + `api.accounts.register` (with `getUser()`) (app) + `api.fileSources.register` + `api.notifier.addSource` + `api.net.addHeaderRule` (with `isActive`) + `api.downloads.*` + `api.html.parseFragment` (main) | guide/addon-moodle-data.md |
+| Shared sheets, submission confirm, doc viewer or split sidebar | `api.ui.sheet`, `api.ui.confirmSubmission`, `api.ui.openDocumentViewer`, `api.ui.wireSplitSidebar` (app) | api-app.md |
+| Inter-addon capabilities (e.g. `coursework-hub`, `lms.loginProviders`) | `api.capabilities.provide` / `.get` / `.list` (main, app) | guide/addon-moodle-data.md, guide/addon-login.md |
+| Customizable sidebar web links | `api.links.add` (app) — users can reorder, edit, hide & restore in Today Customize | api-app.md |
 | Events in the Calendar | `api.calendar.addLayer` (app) | guide/addon-places.md |
 | A button on each task | `api.tasks.addAction` (app) | guide/addon-places.md |
 | A button for breaks or focus time | `api.pomodoro.addAction` with `when(state)`; `api.pomodoro.state` / `onChange` to read the timer (app) | api-app.md, guide/addon-places.md#pomodoro |

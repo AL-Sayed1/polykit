@@ -106,9 +106,12 @@
             });
             return;
           }
-          w.features.shell.switchView('moodle');
-          w.features.moodleLayout.switchMoodleTab('courses');
-          await w.features.moodleCourses.loadCourseMaterials(Number(open.dataset.courseOpen));
+          const hub = root.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+          if (hub?.openItem) {
+            hub.openItem({ kind: 'courses', id: open.dataset.courseOpen });
+          } else if (hub?.showTab) {
+            hub.showTab('courses');
+          }
           return;
         }
         const folder = e.target.closest('[data-course-vault]');

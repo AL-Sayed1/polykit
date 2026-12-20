@@ -1,0 +1,249 @@
+// Unified in-app hover tooltips matching PolyKit's .toolbar-hover-card Warm Studio styling.
+// - Intercepts native [title] attributes so the OS tooltip never clashes with the in-app card.
+// - Supports rich data-tip-title / data-tip-desc / data-tip-meta / data-tip-kbd / data-tip-delay.
+// - Toolbar/immediate triggers (data-tip-delay="0") show right away; general controls use a subtle
+//   380ms delay with instant warm-group handoff (220ms after a tip closes).
+(function attachPolyKitTooltips(pkRoot) {
+  'use strict';
+
+  const DEFAULT_DELAY_MS = 380;
+  const WARM_WINDOW_MS = 220;
+  const GAP_PX = 8;
+  const EDGE_PX = 8;
+  const SKIP_WRAP_SELECTOR = '.toolbar-search-wrap, .toolbar-pomo-wrap, .toolbar-sync-wrap, .toolbar-addon-wrap';
+  const TRIGGER_SELECTOR = '[data-tip-title], [data-tip-desc], [data-tip], [title], [data-pk-orig-title]';
+  const IMMEDIATE_SELECTOR = '.toolbar-search-btn, .btn-toolbar-icon, .btn-toolbar-pomo, .btn-toolbar-addon';
+  const SHORTCUT_RE = /^(.*?)\s*\(((?:Ctrl|Cmd|Alt|Opt|Option|Shift|Mod|Win|Meta|⌘|⌥|⇧|⌃)[^)]{0,24})\)\s*$/i;
+
+  function parseTitle(raw) {
+    const clean = String(raw || '').replace(/\s+/g, ' ').trim();
+    if (!clean) return null;
+    let title = clean;
+    let kbd = '';
+    const m = clean.match(SHORTCUT_RE);
+    if (m && m[1].trim()) {
+      title = m[1].trim();
+      kbd = m[2].trim();
+    }
+    const dashIdx = title.indexOf(' — ');
+    if (dashIdx > 0) {
+      return {
+        title: title.slice(0, dashIdx).trim(),
+        desc: title.slice(dashIdx + 3).trim(),
+        kbd,
+        meta: '',
+      };
+    }
+    return { title, desc: '', kbd, meta: '' };
+  }
+
+  function install(doc = pkRoot.document) {
+    if (!doc || doc.__pkTooltipsInstalled) return;
+    doc.__pkTooltipsInstalled = true;
+
+    let tipEl = null;
+    let activeTarget = null;
+    let showTimer = null;
+    let lastHiddenAt = 0;
+
+    const ensureEl = () => {
+      if (tipEl && tipEl.isConnected) return tipEl;
+      tipEl = doc.createElement('div');
+      tipEl.id = 'pk-app-tooltip';
+      tipEl.className = 'pk-app-tooltip';
+      tipEl.setAttribute('role', 'tooltip');
+      tipEl.setAttribute('aria-hidden', 'true');
+      doc.body.appendChild(tipEl);
+      return tipEl;
+    };
+
+    const stashTitle = (el) => {
+      if (!el || typeof el.getAttribute !== 'function') return;
+      if (el.hasAttribute('title')) {
+        const cur = el.getAttribute('title');
+        if (cur) el.dataset.pkOrigTitle = cur;
+        el.removeAttribute('title');
+      }
+    };
+
+    const restoreTitle = (el) => {
+      if (!el || !el.dataset || el.dataset.pkOrigTitle === undefined) return;
+      if (!el.hasAttribute('title')) {
+        el.setAttribute('title', el.dataset.pkOrigTitle);
+      }
+      delete el.dataset.pkOrigTitle;
+    };
+
+    const readSpec = (el) => {
+      const ds = el.dataset || {};
+      if (ds.tipTitle || ds.tipDesc || ds.tipMeta) {
+        return {
+          title: ds.tipTitle || '',
+          desc: ds.tipDesc || '',
+          kbd: ds.tipKbd || '',
+          meta: ds.tipMeta || '',
+        };
+      }
+      if (ds.tip) return parseTitle(ds.tip);
+      const rawTitle = ds.pkOrigTitle || el.getAttribute('title') || '';
+      return parseTitle(rawTitle);
+    };
+
+    const delayFor = (el) => {
+      const raw = el.dataset?.tipDelay;
+      if (raw !== undefined && raw !== '') {
+        const n = Number(raw);
+        if (Number.isFinite(n) && n >= 0) return n;
+      }
+      if (el.matches?.(IMMEDIATE_SELECTOR)) return 0;
+      if (Date.now() - lastHiddenAt < WARM_WINDOW_MS) return 0;
+      return DEFAULT_DELAY_MS;
+    };
+
+    const position = (target, box, trInput = null) => {
+      const tr = trInput || target.getBoundingClientRect();
+      const br = box.getBoundingClientRect();
+      const vw = pkRoot.innerWidth || doc.documentElement.clientWidth || 1024;
+      const vh = pkRoot.innerHeight || doc.documentElement.clientHeight || 768;
+
+      let left = tr.left + tr.width / 2 - br.width / 2;
+      left = Math.max(EDGE_PX, Math.min(vw - br.width - EDGE_PX, left));
+
+      let top = tr.bottom + GAP_PX;
+      let above = false;
+      if (top + br.height + EDGE_PX > vh && tr.top - br.height - GAP_PX >= EDGE_PX) {
+        top = tr.top - br.height - GAP_PX;
+        above = true;
+      }
+      top = Math.max(EDGE_PX, Math.min(vh - br.height - EDGE_PX, top));
+      box.style.left = `${Math.round(left)}px`;
+      box.style.top = `${Math.round(top)}px`;
+      box.classList.toggle('is-above', above);
+    };
+
+    const hide = (restore = true) => {
+      if (showTimer) {
+        clearTimeout(showTimer);
+        showTimer = null;
+      }
+      const prev = activeTarget;
+      activeTarget = null;
+      if (restore && prev) restoreTitle(prev);
+      if (tipEl && tipEl.classList.contains('is-visible')) {
+        tipEl.classList.remove('is-visible');
+        tipEl.setAttribute('aria-hidden', 'true');
+        lastHiddenAt = Date.now();
+      }
+    };
+
+    const renderAndShow = (target) => {
+      if (!target || !target.isConnected) return hide(false);
+      const tr = target.getBoundingClientRect();
+      if (tr.width === 0 && tr.height === 0) return hide();
+      const spec = readSpec(target);
+      if (!spec || (!spec.title && !spec.desc)) return hide();
+      const box = ensureEl();
+      box.innerHTML = '';
+
+      if (spec.title || spec.kbd) {
+        const head = doc.createElement('div');
+        head.className = 'pk-tip-head';
+        if (spec.title) {
+          const t = doc.createElement('span');
+          t.className = 'pk-tip-title';
+          t.textContent = spec.title;
+          head.appendChild(t);
+        }
+        if (spec.kbd) {
+          const k = doc.createElement('kbd');
+          k.className = 'kbd pk-tip-kbd';
+          k.textContent = spec.kbd;
+          head.appendChild(k);
+        }
+        box.appendChild(head);
+      }
+      if (spec.desc) {
+        const d = doc.createElement('div');
+        d.className = 'pk-tip-desc';
+        d.textContent = spec.desc;
+        box.appendChild(d);
+      }
+      if (spec.meta) {
+        const m = doc.createElement('div');
+        m.className = 'pk-tip-meta';
+        m.textContent = spec.meta;
+        box.appendChild(m);
+      }
+
+      position(target, box, tr);
+      box.setAttribute('aria-hidden', 'false');
+      box.classList.add('is-visible');
+    };
+
+    const findTrigger = (node) => {
+      if (!node || typeof node.closest !== 'function') return null;
+      const el = node.closest(TRIGGER_SELECTOR);
+      if (!el) return null;
+      if (el.tagName === 'title' || el.tagName === 'TITLE') return null;
+      if (el.closest(SKIP_WRAP_SELECTOR)?.querySelector('.toolbar-hover-card')) return null;
+      return el;
+    };
+
+    const enter = (node) => {
+      const target = findTrigger(node);
+      if (!target) {
+        if (activeTarget) hide();
+        return;
+      }
+      if (target === activeTarget) return;
+      hide();
+      activeTarget = target;
+      stashTitle(target);
+      const spec = readSpec(target);
+      if (!spec || (!spec.title && !spec.desc)) {
+        hide();
+        return;
+      }
+      const delay = delayFor(target);
+      if (delay <= 0) renderAndShow(target);
+      else {
+        showTimer = setTimeout(() => {
+          showTimer = null;
+          if (activeTarget === target) renderAndShow(target);
+        }, delay);
+      }
+    };
+
+    doc.addEventListener('pointerover', (e) => enter(e.target), true);
+    doc.addEventListener('pointerout', (e) => {
+      if (!activeTarget) return;
+      if (e.relatedTarget && activeTarget.contains?.(e.relatedTarget)) return;
+      if (activeTarget.contains?.(e.target)) hide();
+    }, true);
+    doc.addEventListener('focusin', (e) => enter(e.target), true);
+    doc.addEventListener('focusout', (e) => {
+      if (activeTarget && activeTarget.contains?.(e.target)) hide();
+    }, true);
+    doc.addEventListener('pointerdown', () => hide(), true);
+    doc.addEventListener('click', () => hide(), true);
+    doc.addEventListener('scroll', () => hide(), true);
+    doc.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hide();
+    }, true);
+    pkRoot.addEventListener?.('resize', () => hide());
+    pkRoot.addEventListener?.('blur', () => hide());
+    return { hide };
+  }
+
+  let activeCtl = null;
+  const hide = () => activeCtl?.hide?.();
+  pkRoot.PolyKitTooltips = { install: (d) => { activeCtl = install(d) || activeCtl; return activeCtl; }, hide, parseTitle };
+  if (typeof pkRoot.document !== 'undefined') {
+    if (pkRoot.document.readyState === 'loading') {
+      pkRoot.document.addEventListener('DOMContentLoaded', () => { activeCtl = install(pkRoot.document) || activeCtl; }, { once: true });
+    } else {
+      activeCtl = install(pkRoot.document) || activeCtl;
+    }
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = { install, parseTitle };
+})(typeof window !== 'undefined' ? window : globalThis);

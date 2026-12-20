@@ -622,6 +622,94 @@ Since PolyKit 3.1.0.
 
 Example: guide/addon-extend.md
 
+## api.html
+
+### `api.html.parseFragment`
+
+```ts
+parseFragment(html: string): any;
+```
+
+Parses an HTML fragment with PolyKit's bundled cheerio (isDocument=false) so fragments are not wrapped in html/body.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.downloads
+
+### `api.downloads.available`
+
+```ts
+available(): boolean;
+```
+
+Whether PolyKit DownloadManager is available for confined course-file downloads.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.downloads.toAssetUrl`
+
+```ts
+toAssetUrl(localPath: string): string | null;
+```
+
+Converts a confined local path into a CSP-safe polykit-asset:// URL, or null if outside allowed roots.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.downloads.fetchToCache`
+
+```ts
+fetchToCache(opts: { sourceId?: string; fileUrl?: string; url?: string; filename?: string; courseId?: any; timemodified?: number; filesize?: number; timeoutMs?: number; stallTimeoutMs?: number; bypassCache?: boolean }): Promise<any>;
+```
+
+Downloads a remote file through DownloadManager into the confined preview cache and returns { localPath, assetUrl, ... }.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.downloads.downloadToPath`
+
+```ts
+downloadToPath(opts: { sourceId?: string; fileUrl?: string; url?: string; destPath: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;
+```
+
+Downloads a remote file through DownloadManager to an explicit destination path.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.downloads.saveWithDialog`
+
+```ts
+saveWithDialog(opts: { sourceId?: string; fileUrl?: string; url?: string; defaultFilename?: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;
+```
+
+Prompts with a native Save dialog and downloads the file through DownloadManager.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.downloads.offlineVaultAvailable`
+
+```ts
+offlineVaultAvailable(): boolean;
+```
+
+Whether core OfflineVault is available.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
 ## api.notes
 
 ### `api.notes.tree`

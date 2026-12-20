@@ -115,7 +115,7 @@
           title: 'Sign out or switch accounts',
           blocks: [
             ['table', ['Button', 'Where', 'What it removes'], [
-              ['{ui:Sign Out}', 'Moodle card in Accounts', 'Your Moodle token and the Moodle data PolyKit kept.'],
+              ['{ui:Sign Out}', 'LMS card in Accounts', 'Your saved sign-in and cached data for that LMS addon.'],
               ['{ui:Clear All}', 'Class Timetable card in Calendar', 'The timetable you typed in or an addon saved.'],
               ['{ui:Clear All Credentials}', 'Storage & Data', 'Every sign-in, addon sign-ins included, and the token your AI assistant uses to reach PolyKit.'],
             ]],
@@ -143,12 +143,12 @@
             ['table', ['Workspace', 'What is there'], [
               ['Today', 'Your day at a glance: classes, deadlines, Kip and your focus timer.'],
               ['Tasks', 'Your own tasks and exams.'],
-              ['Calendar', 'Tasks, your timetable, Moodle deadlines and the calendar feeds you add.'],
-              ['Moodle', 'Courses, files, assignments, quizzes and grades.'],
+              ['Calendar', 'Tasks, your timetable, coursework deadlines from LMS addons and the calendar feeds you add.'],
+              ['LMS Addons', 'Optional pages like Moodle or Canvas for courses, files, assignments, quizzes and grades.'],
               ['Study Hub', 'PolyNotebooks, flashcard decks and your daily review.'],
               ['AI Integration & MCP', 'Connect an AI assistant to your coursework.'],
             ]],
-            ['p', 'Small counters keep you posted: **Tasks** shows how many tasks are still open, and **Moodle** how much is due this week.'],
+            ['p', 'Small counters keep you posted: **Tasks** shows how many tasks are still open, and installed LMS addons can show how much is due this week.'],
             ['p', 'Pages that addons add join the list after these. You can put the pages in any order, or take out the ones you never use, from Today\'s Customize mode. See [[today-board#sidebar|Arrange the sidebar]].'],
             ['p', 'Settings and these docs sit at the very bottom of the sidebar, next to your account card.'],
           ],
@@ -177,7 +177,7 @@
             ['cards', [
               ['search', 'Search', 'Opens [[spotlight|Spotlight]]: pages, courses, tasks and the words inside your course files, plus one-line commands like `+task`.'],
               ['timer', 'Pomodoro', 'Starts and shows your focus timer. More in [[pomodoro]].'],
-              ['repeat', 'Sync', 'Refreshes Moodle, your timetable, Tasks, your calendar feeds and any addon that syncs. Point at it to see when you last synced.'],
+              ['repeat', 'Sync', 'Refreshes your timetable, Tasks, calendar feeds and any connected LMS or addon that syncs. Point at it to see when you last synced.'],
             ]],
             ['launch', [['+task ', 'Make a task'], ['+pomo ', 'Start a focus session']]],
             ['note', 'In a very narrow window, Search, Sync and the timer step aside to make room. Their shortcuts still work.'],
@@ -203,8 +203,8 @@
           id: 'outside',
           title: 'Beyond the window',
           blocks: [
-            ['p', 'Under **Web Links**, the sidebar opens {ui:Moodle Web} and {ui:Outlook Web} in your normal browser, plus any links an addon adds. {ui:Moodle Web} shows once you have saved your Moodle URL. PolyKit does not sign in there for you.'],
-            ['p', 'The account card at the bottom shows your Moodle chip, and a chip for each addon that signs in somewhere. Click **Moodle** to sign in, or to manage it once you are connected.'],
+            ['p', 'Under **Web Links**, the sidebar opens your favorite web portals in your normal browser — including any links added by connected addons (such as **Moodle Web**, **Canvas Web**, or **Registration Portal**). The section hides itself automatically when empty, and you can add, edit, reorder, or remove links from Today\'s {ui:Customize} mode. PolyKit does not sign in there for you.'],
+            ['p', 'The account card at the bottom shows your active name, initials, and a connection chip for each addon that signs in somewhere. Click any chip to sign in, or to manage it once you are connected.'],
             ['p', 'With {ui:Keep Running in Background} on, which it is to start with, closing the window keeps PolyKit running. {os:Find it again in the system tray, whose menu also has **Pomodoro Timer**, **Refresh** and **Quit PolyKit**.|Turn on **Menu Bar Item** in Settings to see your next class or deadline in the menu bar, and use **Quit** in that menu to close PolyKit fully.}'],
             ['open', 'settings', 'Open Settings'],
           ],

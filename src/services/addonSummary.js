@@ -15,7 +15,7 @@ function factsOf(manifest) {
   const facts = [];
   const add = (id, title, detail = '', tone = '') => facts.push({ id, title, detail, tone });
   if (m.main) add('main', 'Runs code in PolyKit’s background process', 'It can reach your files, the internet and other programs, as PolyKit itself can.', 'strong');
-  if (hasFiles(m.renderer)) add('window', 'Runs in the PolyKit window', 'It can see your Moodle data and do anything the window can, including installing other addons.', 'strong');
+  if (hasFiles(m.renderer)) add('window', 'Runs in the PolyKit window', 'It can see your PolyKit data and do anything the window can, including installing other addons.', 'strong');
   const windows = [['kipPet', 'desktop Kip'], ['kipPanel', 'the Kip panel']].filter(([key]) => hasFiles(m.windows?.[key])).map(([, name]) => name);
   if (windows.length) add('kip', `Runs in ${windows.join(' and ')}`);
   if (m.mcp) add('mcp', 'Adds tools for AI assistants', 'Assistants connected to PolyKit’s MCP server can use them.');

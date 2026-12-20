@@ -54,8 +54,9 @@
 
     async function openMaterial(material, external) {
       const request = { target: target(), key: material.key };
-      if (!external && material.previewable) {
-        appCtx.features.moodleContent.openDocPreview({
+      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      if (!external && material.previewable && typeof hub?.openDocPreview === 'function') {
+        hub.openDocPreview({
           title: material.name,
           meta: material.kind === 'remote' ? 'Course material' : 'Attached file',
           filename: material.name,
@@ -72,8 +73,12 @@
 
     /** A course, then any of its files. Resolves with the chosen entries or null. */
     async function pickFromMoodle() {
+      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      if (typeof hub?.pickCourseFile === 'function') {
+        return hub.pickCourseFile();
+      }
       if (!polykit?.moodle?.courses) {
-        toast('Install an LMS addon to link remote course files.');
+        toast('Install and connect an LMS addon to link remote course files.');
         return null;
       }
       const res = await polykit.moodle.courses().catch((err) => ({ success: false, message: err.message }));
@@ -152,7 +157,7 @@
         buttons: [
           { label: 'Cancel', value: null },
           { label: 'From this computer…', value: 'local' },
-          { label: 'From a Moodle course…', value: 'moodle', primary: true },
+          { label: 'From a course…', value: 'moodle', primary: true },
         ],
       });
       if (!from) return;

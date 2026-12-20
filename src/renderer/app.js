@@ -442,11 +442,9 @@
     applyPlatformShortcutLabels,
     applyThemeDom,
     armOutlookFeedAutoSync,
-    bindMoodleLinks,
     closePomodoroSheet,
     closeTaskCreateSheet,
     computeCompanionProgress,
-    copyAssignmentAiPrompt,
     copyText,
     courseColor,
     esc,
@@ -460,24 +458,19 @@
     formatExamSubmittedAt,
     formatHhmm,
     formatHours,
-    formatPlainTextAsHtml,
     formatPomoTime,
     formatPulseCountdown,
     getFilteredStudyCards,
     humanStatusLabel,
-    hydrateMoodleImages,
     isAnyModalOpen,
     isEditableTarget,
     isPinned,
-    loadAssignments,
     loadCalendarEvents,
-    loadCourseMaterials,
     loadMoodleDashboard,
     loadMoodleQuizzes,
     loadSettingsView,
     loadStudyHub,
     loadTasksState,
-    openDocPreview,
     openPomodoroSheet,
     openStudyScope,
     openTaskCreateSheet,
@@ -485,21 +478,18 @@
     refreshActiveStudyScope,
     refreshCourseDatalist,
     refreshHubStatsOnly,
-    renderAssignMasterList,
     renderCalendarView,
-    renderCourseParticipantsTab,
     renderDashboard,
     renderDashboardInstructors,
     renderDeskCompanionCard,
     renderExamResults,
+    renderSettingsAccounts,
     renderStudyMode,
     renderTasksView,
     resetPomodoroTimer,
     resumePomodoroTimer,
     safeText,
-    sanitizeMoodleHtml,
     savePomodoroConfig,
-    selectAssignment,
     sendTodoToOutlook,
     setStudyFullscreen,
     skipPomodoroPhase,
@@ -507,17 +497,16 @@
     startPomodoroPhase,
     statusPill,
     stopExamTimer,
-    switchMoodleTab,
     switchView,
     syncAllPortals,
     syncBackgroundSettingRow,
     syncPomodoroFromSettings,
     toast,
     toggleTodoCompleted,
+    updatePortalStatusUI,
     updateTasksBadge,
     updateZoomUiLabel,
     wireDynamicTriggers,
-    wireMoodleSplitSidebar,
   });
   Object.defineProperties(appApi, {
     $: { get: () => $, enumerable: true },
@@ -636,6 +625,9 @@
   // Extracted to src/renderer/features/dataLoaders.js (Stage 12). The factory runs HERE so the
   // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
   window.PolyKitFeatures.create('dataLoaders', appCtx);
+  function updatePortalStatusUI() {
+    return FEAT.dataLoaders.updatePortalStatusUI.apply(this, arguments);
+  }
   function updateGreeting() {
     return FEAT.dataLoaders.updateGreeting.apply(this, arguments);
   }
@@ -850,20 +842,7 @@
     return FEAT.calendar.armOutlookFeedAutoSync.apply(this, arguments);
   }
 
-  // Moodle Hub views live in the official Moodle LMS addon (polykit-moodle-addon).
-  function wireMoodleSplitSidebar() {}
-  function switchMoodleTab() {}
-  function formatPlainTextAsHtml(s) { return esc(s); }
-  function sanitizeMoodleHtml(s) { return String(s || ''); }
-  function bindMoodleLinks() {}
-  function hydrateMoodleImages() {}
-  function openDocPreview() {}
-  function renderCourseParticipantsTab() {}
-  function copyAssignmentAiPrompt() {}
-  function loadAssignments() { return Promise.resolve(); }
-  function renderAssignMasterList() {}
-  function selectAssignment() {}
-  function loadCourseMaterials() { return Promise.resolve(); }
+  // Moodle/Canvas Hub views live in their respective LMS addons.
 
   // =========================================================================
   // IDE (MCP) & NOTIFICATIONS
@@ -882,6 +861,9 @@
   window.PolyKitFeatures.create('settingsLayout', appCtx);
   function loadSettingsView() {
     return FEAT.settings.loadSettingsView.apply(this, arguments);
+  }
+  function renderSettingsAccounts() {
+    return FEAT.settings.renderSettingsAccounts.apply(this, arguments);
   }
   function renderSettingsOfflineVault() {
     return FEAT.settings.renderSettingsOfflineVault.apply(this, arguments);
@@ -1070,26 +1052,9 @@
       polykit.vault.onUpdated((payload) => {
         if (payload?.status) {
           state.vaultStatus = payload.status;
-          if (state.view === 'moodle' && state.moodleTab === 'courses' && state.selectedCourseId) {
-            loadCourseMaterials(state.selectedCourseId, null, false);
-          }
           if (state.view === 'settings') {
             renderSettingsOfflineVault();
           }
-        }
-      });
-    }
-    if (polykit?.moodle?.onWebSessionUpdated) {
-      polykit.moodle.onWebSessionUpdated((info) => {
-        const wsBody = $('course-ws-body');
-        if (
-          info?.cmid &&
-          state.view === 'moodle' &&
-          state.moodleTab === 'courses' &&
-          wsBody &&
-          typeof wsBody._refreshWebActivity === 'function'
-        ) {
-          wsBody._refreshWebActivity(Number(info.cmid), info.modname);
         }
       });
     }

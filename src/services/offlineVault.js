@@ -550,10 +550,13 @@ class OfflineVault {
     moodleClient,
     courseId,
     courseShortname = '',
-    { forceRefresh = false, downloadManager = null, politeDelayMs = 450, courseFullname = '' } = {}
+    { forceRefresh = false, downloadManager = null, politeDelayMs = 450, courseFullname = '', providerId = '' } = {}
   ) {
     const cidStr = String(courseId ?? '').trim();
+    const resolvedProvider = String(providerId || moodleClient?.id || (cidStr.includes(':') ? cidStr.split(':')[0] : '')).trim();
     const cid = /^\d+$/.test(cidStr) ? Number(cidStr) : cidStr;
+    let failedFiles = 0;
+    let lastError = '';
     const sections = typeof moodleClient.listCourseFiles === 'function'
       ? await moodleClient.listCourseFiles(cid, Boolean(forceRefresh))
       : await moodleClient.getCourseContents(cid, Boolean(forceRefresh));
@@ -753,7 +756,9 @@ class OfflineVault {
         });
         if (prev) updated += 1;
         else added += 1;
-      } catch {
+      } catch (err) {
+        failedFiles += 1;
+        lastError = String(err?.message || err || 'Download failed').slice(0, 240);
         // Keep previous record if transient network failure occurs on refresh
         if (prev && fileExists) {
           nextCourseFiles.push(prev);
@@ -786,6 +791,7 @@ class OfflineVault {
     const prevMeta = idx.courses[cidStr] || {};
     idx.courses[cidStr] = {
       courseId: cidStr,
+      providerId: resolvedProvider || prevMeta.providerId || '',
       courseShortname: courseShortname || prevMeta.courseShortname || `Course ${cid}`,
       courseFullname: courseFullname || prevMeta.courseFullname || '',
       courseDir,
@@ -800,11 +806,14 @@ class OfflineVault {
     return {
       success: true,
       courseId: cid,
+      providerId: resolvedProvider || prevMeta.providerId || '',
       indexedFiles: nextCourseFiles.length,
       added,
       updated,
       unchanged,
       removed,
+      failedFiles,
+      ...(lastError ? { lastError } : {}),
       syncedAt,
       status: this.getStatus(),
     };
@@ -837,9 +846,11 @@ class OfflineVault {
 
     for (const entry of entries) {
       const entryId = String(entry.courseId ?? '');
-      // Skip courses explicitly namespaced to a different provider when syncing one provider.
-      if (moodleClient?.id && entryId.includes(':') && !entryId.startsWith(`${moodleClient.id}:`)) {
-        continue;
+      // Isolate tracked courses per provider so one LMS never syncs or deletes another LMS's courses.
+      // Legacy unprefixed numeric entries without providerId belong to 'moodle'.
+      if (moodleClient?.id) {
+        const entryProvider = entry.providerId || (entryId.includes(':') ? entryId.split(':')[0] : 'moodle');
+        if (entryProvider !== moodleClient.id) continue;
       }
       const lastSyncMs = entry.syncedAt ? Date.parse(entry.syncedAt) : 0;
       if (minIntervalMs > 0 && Number.isFinite(lastSyncMs) && nowMs - lastSyncMs < minIntervalMs) {

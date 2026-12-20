@@ -202,7 +202,7 @@
           <TextBlock x:Name="VersionPillText" Text="v__POLYKIT_VERSION__" FontFamily="Consolas" FontSize="10.5" Foreground="#C9B9AB" />
         </Border>
         <Border Background="#2B1C12" BorderBrush="#5C3720" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="7,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="FOR MOODLE STUDENTS" FontFamily="Segoe UI Bold" FontSize="9.5" Foreground="#F29F67" />
+          <TextBlock Text="STUDY COMPANION" FontFamily="Segoe UI Bold" FontSize="9.5" Foreground="#F29F67" />
         </Border>
       </StackPanel>
 
@@ -234,7 +234,7 @@
             </Border>
             <StackPanel Margin="16,2,0,0" VerticalAlignment="Center">
               <TextBlock Text="PolyKit" FontFamily="Segoe UI Bold" FontSize="28" Foreground="#FAF6F0" LineHeight="32" />
-              <TextBlock Text="Desktop companion for Moodle students" FontFamily="Segoe UI" FontSize="12.5" Foreground="#BEB1A4" TextWrapping="Wrap" MaxWidth="275" Margin="0,3,0,0" />
+              <TextBlock Text="Desktop study companion for students" FontFamily="Segoe UI" FontSize="12.5" Foreground="#BEB1A4" TextWrapping="Wrap" MaxWidth="275" Margin="0,3,0,0" />
             </StackPanel>
           </StackPanel>
 
@@ -362,7 +362,7 @@
           </Border>
 
           <TextBlock x:Name="ReadyHeadline" Text="PolyKit is Ready!" FontFamily="Segoe UI Bold" FontSize="26" Foreground="#FAF6F0" HorizontalAlignment="Center" />
-          <TextBlock x:Name="ReadySubtext" Text="Installation finished cleanly. Open PolyKit anytime from your Desktop or Start Menu and sign in to your school's Moodle." FontFamily="Segoe UI" FontSize="13" Foreground="#C2B5A8" TextAlignment="Center" TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,22" />
+          <TextBlock x:Name="ReadySubtext" Text="Installation finished cleanly. Open PolyKit anytime from your Desktop or Start Menu to get started." FontFamily="Segoe UI" FontSize="13" Foreground="#C2B5A8" TextAlignment="Center" TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,22" />
 
           <Border Background="#A81B1714" BorderBrush="#2E2620" BorderThickness="1" CornerRadius="12" Padding="14,10" Margin="0,0,0,22">
             <TextBlock x:Name="ReadyTip" FontFamily="Segoe UI" FontSize="11.5" Foreground="#B5A79A" TextAlignment="Center" TextWrapping="Wrap" />
@@ -409,7 +409,7 @@
 
     <!-- Footer note -->
     <Grid Grid.Row="2" Margin="28,0,28,8">
-      <TextBlock Text="Free and open source · Works with any Moodle site." FontFamily="Segoe UI" FontSize="11" Foreground="#7A6E64" VerticalAlignment="Center" HorizontalAlignment="Left" />
+      <TextBlock Text="Free and open source · Standalone study kit with optional LMS addons." FontFamily="Segoe UI" FontSize="11" Foreground="#7A6E64" VerticalAlignment="Center" HorizontalAlignment="Left" />
       <TextBlock Text="Local-First · Windows x64" FontFamily="Consolas" FontSize="10.5" Foreground="#6E6359" VerticalAlignment="Center" HorizontalAlignment="Right" />
     </Grid>
   </Grid>

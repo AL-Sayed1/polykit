@@ -35,6 +35,8 @@
 .pill-upcoming { background: var(--blue-soft); color: var(--blue); }
 .pill-submitted, .pill-ok { background: var(--green-soft); color: var(--green); }
 .pill-draft, .pill-warning { background: var(--amber-soft); color: var(--amber); }
+.pill-accent { background: var(--accent-soft); color: var(--accent); }
+.pill-overdue { background: var(--red-soft); color: var(--red-fg); }
 
 .cta-banner {
   display: flex;

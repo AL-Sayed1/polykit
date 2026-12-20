@@ -14,7 +14,6 @@
   function applyAppZoom() { return appApi.applyAppZoom.apply(this, arguments); }
   function setStudyFullscreen() { return appApi.setStudyFullscreen.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
   function toggleSidebar() { return appApi.toggleSidebar.apply(this, arguments); }
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function openPomodoroSheet() { return appApi.openPomodoroSheet.apply(this, arguments); }
@@ -171,11 +170,12 @@
     const isRightBracket = e.key === ']' || code === 'BracketRight';
 
     if (e.altKey && !mod && !isAnyModalOpen()) {
-      if (state.view === 'moodle' && state.moodleAuth) {
+      const activeHub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      if (state.view === 'moodle' && activeHub?.showTab) {
         const MOODLE_TAB_ORDER = moodleTabOrder();
         if (digitKey && Number(digitKey) >= 1 && Number(digitKey) <= MOODLE_TAB_ORDER.length) {
           e.preventDefault();
-          switchMoodleTab(MOODLE_TAB_ORDER[Number(digitKey) - 1]);
+          activeHub.showTab(MOODLE_TAB_ORDER[Number(digitKey) - 1]);
           return;
         }
         if (isLeftBracket || isRightBracket) {
@@ -184,7 +184,7 @@
           const step = isRightBracket ? 1 : -1;
           const nextM =
             curM === -1 ? 0 : (curM + step + MOODLE_TAB_ORDER.length) % MOODLE_TAB_ORDER.length;
-          switchMoodleTab(MOODLE_TAB_ORDER[nextM]);
+          activeHub.showTab(MOODLE_TAB_ORDER[nextM]);
           return;
         }
       }

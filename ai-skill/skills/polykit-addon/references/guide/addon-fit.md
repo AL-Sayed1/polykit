@@ -27,7 +27,7 @@ Anyone can write an addon, and a person may run several at once. These rules kee
 | Question | How PolyKit answers it |
 | --- | --- |
 | Can an addon change PolyKit? | It adds: pages, cards, buttons, settings, tools. The person arranges and hides what they see. Where PolyKit offers a choice, such as a theme or a sign-in method, an addon adds an option and the person picks it. An addon never hides or rewrites something it did not add. |
-| Two addons want the same thing | The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, capabilities, file sources and question parsers. |
+| Two addons want the same thing | The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`). |
 | The class timetable | There is one. The person types it in Settings, or one addon fills it in with `api.sharedData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed. |
 | Sign-in | Every login method shows in the sign-in window. Methods marked `default` come first, in the order the addons loaded, so with two defaults the window opens on the first. |
 | Private data | `api.settings`, `api.secrets`, `api.dataDir`, `api.storage` and your AI tools' `data` are yours alone, and all of it goes when your addon is removed. |

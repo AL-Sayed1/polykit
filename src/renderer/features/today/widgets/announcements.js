@@ -16,7 +16,6 @@
   function esc() { return appApi.esc.apply(this, arguments); }
   function safeText() { return appApi.safeText.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
-  function switchMoodleTab() { return appApi.switchMoodleTab.apply(this, arguments); }
 
   // =========================================================================
   // TODAY WIDGET: ANNOUNCEMENTS
@@ -63,11 +62,20 @@
 
   /** Header button inside the Announcements widget (removed again on unmount). */
   function mountAnnouncementsWidget(root, w) {
-    $('btn-dash-open-anns').addEventListener('click', () => {
+    const syncOpenBtn = () => {
+      const btn = $('btn-dash-open-anns');
+      if (!btn) return;
+      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      btn.classList.toggle('hidden', !hub?.showTab);
+    };
+    syncOpenBtn();
+    const off = pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+      if (what === 'capabilities' || what === 'rollback') syncOpenBtn();
+    });
+    w.signal?.addEventListener?.('abort', () => off?.(), { once: true });
+    $('btn-dash-open-anns')?.addEventListener('click', () => {
       const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
       if (hub?.showTab) return hub.showTab('announcements');
-      switchView('moodle');
-      if (state.moodleAuth) switchMoodleTab('announcements');
     }, { signal: w.signal });
   }
 

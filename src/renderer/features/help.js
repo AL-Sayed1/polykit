@@ -61,7 +61,6 @@
   const Platform = pkRoot.PolyKitPlatform;
   const prefs = appCtx.prefs;
   const PREF_PAGE = 'help.page';
-  const PREF_GUIDE_OFF = 'help.guide.hidden';
   const PREF_INVITE = 'help.invite';
   const HOME = 'welcome';
   if (!Docs || !$('view-help')) return {};
@@ -220,9 +219,7 @@
   }
 
   // ---------------------------------------------------------------- Kip, the guide
-  const guideClosed = new Set(); // pages whose tip was closed in this session
   const kipArt = new Map();
-  const guideOff = () => prefs?.get(PREF_GUIDE_OFF) === '1';
 
   /** Kip's CRT body, built from the Today card's own scene the way desktop Kip draws him (kipPet/page.js). */
   function kipSvg(prefix, mood) {
@@ -243,12 +240,12 @@
   }
 
   function guideMarkup(page) {
-    if (!page.guide || guideOff() || guideClosed.has(page.id)) return '';
+    if (!page.guide) return '';
     const art = kipSvg('docs_guide_', 'playful');
     if (!art) return '';
     return `
       <div class="pk-doc-guide" data-guide>
-        <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>${inline(page.guide)}</p><button type="button" class="pk-doc-guide-x" data-guide-close aria-label="Close Kip's tip" title="Close">${icon('close', 12)}</button></div>
+        <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>${inline(page.guide)}</p></div>
         <div class="pk-doc-guide-peek">${art}</div>
       </div>`;
   }
@@ -260,34 +257,6 @@
     el.classList.remove('is-play');
     void el.offsetWidth;
     el.classList.add('is-play');
-  }
-
-  function closeGuide(el) {
-    const page = current;
-    guideClosed.add(page);
-    // Closed from the keyboard: focus moves on to the page's Open button (or its title), not to the window.
-    if (el.contains(document.activeElement)) {
-      const head = el.closest('.pk-doc-head');
-      const next = head?.querySelector('.pk-doc-open') || head?.querySelector('.pk-doc-title');
-      if (next && !next.matches('button')) next.setAttribute('tabindex', '-1');
-      next?.focus({ preventScroll: true });
-    }
-    el.classList.add('is-leaving');
-    setTimeout(() => el.remove(), reducedMotion() ? 0 : 260);
-    appApi.toast?.("Kip's tip is closed on this page.", {
-      actionLabel: 'Hide on every page',
-      onAction: () => {
-        prefs?.set(PREF_GUIDE_OFF, '1');
-        appApi.toast?.("Kip's page tips are off.", {
-          actionLabel: 'Undo',
-          onAction: () => {
-            prefs?.remove(PREF_GUIDE_OFF);
-            guideClosed.delete(page);
-            if (current === page) open(page, { keepScroll: true });
-          },
-        });
-      },
-    });
   }
 
   function article(page) {
@@ -696,11 +665,6 @@
     const showme = e.target.closest('[data-showme]');
     if (showme) {
       showMe(showme.dataset.showme);
-      return;
-    }
-    const guideX = e.target.closest('[data-guide-close]');
-    if (guideX) {
-      closeGuide(guideX.closest('[data-guide]'));
       return;
     }
     const runner = e.target.closest('[data-run]');

@@ -427,6 +427,19 @@ function mainApi(h, opts) {
           return $;
         }
       },
+      parseFragment(markup) {
+        try { return require('cheerio').load(String(markup || ''), null, false); } catch {
+          return this.parse(markup);
+        }
+      },
+    },
+    downloads: {
+      available: () => false,
+      toAssetUrl: () => null,
+      async fetchToCache() { throw new Error('downloads unavailable in harness'); },
+      async downloadToPath() { throw new Error('downloads unavailable in harness'); },
+      async saveWithDialog() { return { success: false, canceled: true }; },
+      offlineVaultAvailable: () => false,
     },
     onSignOut(fn) {
       if (typeof fn !== 'function') throw new AddonApiError('onSignOut needs a function');
@@ -880,6 +893,7 @@ function appWindow(h, opts) {
       async sheet() { return null; },
       async confirmSubmission() { return true; },
       async openDocumentViewer() { return null; },
+      wireSplitSidebar: () => null,
     },
     invoke: (name, ...args) => h.invoke(name, ...args),
     on(name, fn) {
@@ -1264,6 +1278,7 @@ function appWindow(h, opts) {
         return () => app.capabilities.delete(String(name));
       },
       get: (name) => app.capabilities?.get(String(name)) ?? null,
+      list: (name) => (app.capabilities?.has(String(name)) ? [{ addonId: m.id, impl: app.capabilities.get(String(name)) }] : []),
     },
     brand: {
       set(next = {}) {

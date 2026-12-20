@@ -67,11 +67,12 @@
               ['{key:Escape}', 'Put the card back where it was when you reached it.'],
             ]],
         ] },
-        { id: 'sidebar', title: 'Arrange the sidebar', blocks: [
-            ['p', 'Customize mode also lets you arrange the pages in the sidebar, including pages that addons add.'],
+        { id: 'sidebar', title: 'Arrange the sidebar & Web Links', blocks: [
+            ['p', 'Customize mode also lets you arrange the pages and **Web Links** in the sidebar, including pages and links that addons add. When no Web Links are visible, the **Web Links** header hides itself automatically.'],
             ['list', [
               'Drag a page up or down the sidebar to move it.',
               'Press the small cross on a page to take it out of the sidebar. It waits in the {ui:Sidebar} tab of the shelf, and {ui:Add} puts it back.',
+              'Under **Web Links**, click {ui:+ Add} to add a custom link (title, URL and icon/emoji) or restore a link from your installed addons. Use the row buttons (or drag) to reorder, edit or remove any link. Removed addon links stay hidden until you add them back.',
               '{ui:Today}, {ui:Settings} and {ui:Help} stay where they are, so you can always find your way back.',
             ]],
             ['p', '{kbd:nav.page1} to {kbd:nav.page9} follow the order you choose: the first key opens the first page in the sidebar, the second key the second, and so on. A page you take out is still in Spotlight.'],
@@ -94,7 +95,7 @@
       title: 'Today widgets',
       kicker: 'What each tile shows',
       icon: 'widget',
-      summary: 'Every card you can place on Today, from your timetable and tasks to Moodle messages, sticky notes and the Pomodoro dial, and how to get the most from each.',
+      summary: 'Every card you can place on Today, from your timetable and tasks to coursework updates, sticky notes and the Pomodoro dial, and how to get the most from each.',
       open: { view: 'dashboard', label: 'Open Today' },
       keywords: ['widget', 'tile', 'schedule', 'stat cards', 'timetable', 'friend', 'compare', 'sticky note', 'web page', 'chat'],
       sections: [
@@ -112,12 +113,12 @@
             ['table', ['Card', 'What it gives you'], [
               ['Upcoming Deadlines & Quizzes', 'What is due next, assignments and quizzes. Click the star on an assignment to pin it.'],
               ['Pinned Assignments', 'The assignments you pinned, in one strip. It hides itself when nothing is pinned.'],
-              ['Moodle Updates', 'New slides, grades and activity from the last 7 days, or since you last pressed {ui:Mark Seen}.'],
+              ['Coursework Updates', 'New slides, grades and activity from your connected LMS addons in the last 7 days, or since you last pressed {ui:Mark Seen}.'],
               ['Recent Announcements', 'The newest posts from your courses.'],
               ['Course links', 'The courses you choose, each with {ui:Open} and {ui:Vault folder} for its offline files.'],
               ['Starred', 'Your starred courses and pinned assignments in one place.'],
-              ['Quick chat', 'Your Moodle messages with unread counts. Open a conversation to read it and reply without leaving Today.'],
             ]],
+            ['note', 'Installed LMS addons add their own Coursework cards to the shelf — for example **Moodle Quick Chat** (from the Moodle addon) and **Canvas Grades**, **Canvas Inbox** and **Canvas Planner & To-Do** (from the Canvas LMS addon).'],
             ['tip', 'Add {ui:Course links} more than once: one card for this week\'s hardest courses, another for the rest.'],
         ] },
         { id: 'focus-tools', title: 'Study, focus and tools', blocks: [

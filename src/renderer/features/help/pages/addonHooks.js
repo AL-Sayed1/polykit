@@ -112,7 +112,7 @@
                 ],
                 [
                   "Two addons want the same thing",
-                  "The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, capabilities, file sources and question parsers."
+                  "The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`)."
                 ],
                 [
                   "The class timetable",
@@ -386,7 +386,7 @@
           "blocks": [
             [
               "p",
-              "Today cards use the same registry as PolyKit's own, so they can be added, moved, resized and removed in **Customize** like any other. See the example in [[addon-app-api]]. With `autoAdd`, the card is placed on Today the first time your addon runs. `autoAdd: { x, y, shareWith: 'quick-tasks' }` slides your card into the top of that card's space, wherever the person put it. `category` and `preview` pick the card's shelf group and the little picture on its shelf tile."
+              "Today cards use the same registry as PolyKit's own, so they can be added, moved, resized and removed in **Customize** like any other. See the example in [[addon-app-api]]. With `autoAdd`, the card is placed on Today the first time your addon runs; leave `autoAdd` off (shelf-only) for LMS-specific widgets such as **Moodle Quick Chat** or **Canvas Grades / Inbox / Planner**, and pass `formerIds` when migrating a saved card id. `autoAdd: { x, y, shareWith: 'quick-tasks' }` slides your card into the top of that card's space, wherever the person put it. `category` and `preview` pick the card's shelf group and the little picture on its shelf tile."
             ],
             [
               "code",
@@ -556,8 +556,16 @@
                   "Registers a remote file source (`buildDownloadRequest`, optional `listCourses`, `listCourseFiles`, `fetchDataUrl`, `matchesUrl`, `normalizeUrl`, `allowedOrigin`) powering Offline Vault, Download Manager and linked note materials."
                 ],
                 [
-                  "`api.net.addHeaderRule({ urls, setHeaders })`",
-                  "Adds request headers (such as `Referer`) for matching URL patterns."
+                  "`api.net.addHeaderRule({ urls, isActive?, setHeaders })`",
+                  "Adds request headers (such as `Referer`) for matching URL patterns. Pass `isActive()` so multiple LMS addons only apply rules while connected."
+                ],
+                [
+                  "`api.downloads.*`",
+                  "Confined course-file downloads through `DownloadManager`: `available()`, `offlineVaultAvailable()`, `toAssetUrl(path)`, `fetchToCache(opts)`, `downloadToPath(opts)` and `saveWithDialog(opts)`."
+                ],
+                [
+                  "`api.html.parse(html)` / `.parseFragment(html)`",
+                  "Parses HTML with PolyKit's bundled cheerio (`parseFragment` avoids wrapping snippets in `<html>`/`<body>`)."
                 ],
                 [
                   "`api.notifier.addSource({ id, check })`",
@@ -608,7 +616,7 @@
                 ],
                 [
                   "`api.accounts.register(def)` / `.list()`",
-                  "Adds an account card under Settings → **Accounts** with connect and sign-out actions."
+                  "Adds an account card under Settings → **Accounts** with connect and sign-out actions. Optional `getUser()` populates the sidebar Account card name, initials and Today greeting."
                 ],
                 [
                   "`api.hub.addTab(def)` / `.show(tab)`",
@@ -627,12 +635,12 @@
                   "Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results."
                 ],
                 [
-                  "`api.capabilities.provide(name, impl)` / `.get(name)`",
-                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders`."
+                  "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)`",
+                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders` across coexisting LMS addons."
                 ],
                 [
-                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)`",
-                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers."
+                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
+                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
                 ]
               ]
             ],

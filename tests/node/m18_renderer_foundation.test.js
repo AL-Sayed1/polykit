@@ -39,7 +39,7 @@ const NON_FEATURE_MODULES = new Set([
   'today/bento/sheet.js', 'today/bento/persistence.js', 'today/bento/editMode.js', 'today/bento/drag.js', 'today/bento/dock.js',
   'today/widgets/stickyNote.js', 'today/widgets/calendarFull.js', 'today/widgets/starred.js',
   'today/widgets/courseLinks.js', 'today/widgets/iframe.js',
-  'today/widgets/pomodoro.js', 'today/widgets/studyHub.js', 'today/widgets/quickChat.js',
+  'today/widgets/pomodoro.js', 'today/widgets/studyHub.js',
   'today/widgets/custom/bridge.js', 'today/widgets/custom/watchdog.js',
   'today/widgets/custom/consent.js', 'today/widgets/custom/host.js',
 ]);

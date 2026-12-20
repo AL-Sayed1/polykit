@@ -236,16 +236,6 @@
         </div>`;
     }
 
-    /** Signed in, a sync brings the deadlines here; signed out, Moodle is where to sign in. */
-    async function moodle() {
-      if (!appCtx.state?.moodleAuth) {
-        appCtx.api.switchView('moodle');
-        return;
-      }
-      await appCtx.api.triggerManualSync();
-      await render();
-    }
-
     function radar() {
       const when = (days) => (days <= 0 ? 'Today' : days === 1 ? 'Tomorrow' : `${days} days`);
       const event = (i) => `

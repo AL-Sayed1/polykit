@@ -420,6 +420,62 @@
           "guide": "guide/addon-extend.md"
         },
         {
+          "path": "api.html.parseFragment",
+          "ts": "parseFragment(html: string): any;",
+          "summary": "Parses an HTML fragment with PolyKit's bundled cheerio (isDocument=false) so fragments are not wrapped in html/body.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.downloads.available",
+          "ts": "available(): boolean;",
+          "summary": "Whether PolyKit DownloadManager is available for confined course-file downloads.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.downloads.toAssetUrl",
+          "ts": "toAssetUrl(localPath: string): string | null;",
+          "summary": "Converts a confined local path into a CSP-safe polykit-asset:// URL, or null if outside allowed roots.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.downloads.fetchToCache",
+          "ts": "fetchToCache(opts: { sourceId?: string; fileUrl?: string; url?: string; filename?: string; courseId?: any; timemodified?: number; filesize?: number; timeoutMs?: number; stallTimeoutMs?: number; bypassCache?: boolean }): Promise<any>;",
+          "summary": "Downloads a remote file through DownloadManager into the confined preview cache and returns { localPath, assetUrl, ... }.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.downloads.downloadToPath",
+          "ts": "downloadToPath(opts: { sourceId?: string; fileUrl?: string; url?: string; destPath: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;",
+          "summary": "Downloads a remote file through DownloadManager to an explicit destination path.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.downloads.saveWithDialog",
+          "ts": "saveWithDialog(opts: { sourceId?: string; fileUrl?: string; url?: string; defaultFilename?: string; timeoutMs?: number; stallTimeoutMs?: number }): Promise<any>;",
+          "summary": "Prompts with a native Save dialog and downloads the file through DownloadManager.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.downloads.offlineVaultAvailable",
+          "ts": "offlineVaultAvailable(): boolean;",
+          "summary": "Whether core OfflineVault is available.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
           "path": "api.notes.tree",
           "ts": "tree(): NoteNode[];",
           "summary": "Every notebook and page.",
@@ -1167,7 +1223,8 @@
           "summary": "Adds a link under Web Links in the sidebar; it opens in the browser.",
           "stability": "stable",
           "since": "3.0.0",
-          "throws": "links.add needs an http(s) url"
+          "throws": "links.add needs an http(s) url",
+          "details": "The Web Links section hides itself when empty. Users can edit, reorder, or remove addon links in Today Customize mode (removed addon links stay hidden across reloads until restored via Add -> From installed addons)."
         },
         {
           "path": "api.status.add",
@@ -1513,7 +1570,8 @@
           "summary": "Registers an account provider shown in Settings -> Accounts.",
           "stability": "stable",
           "since": "3.1.0",
-          "guide": "guide/addon-extend.md"
+          "guide": "guide/addon-extend.md",
+          "details": "May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting."
         },
         {
           "path": "api.accounts.list",
@@ -1551,6 +1609,22 @@
           "path": "api.capabilities.get",
           "ts": "get(name: string): any;",
           "summary": "Reads a named renderer capability registered by another addon, or null.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.capabilities.list",
+          "ts": "list(name: string): Array<{ addonId: string; impl: any }>;",
+          "summary": "Lists all renderer providers registered under a capability name.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.ui.wireSplitSidebar",
+          "ts": "wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;",
+          "summary": "Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"

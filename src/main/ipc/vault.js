@@ -19,8 +19,15 @@ function register(ctx) {
   ipcMain.handle('vault:syncCourse', async (_, courseId, courseShortname = '', forceRefresh = true, courseFullname = '', providerId = '') => {
     try {
       const registry = addonHost?.fileSources;
-      const source = providerId
-        ? registry?.get?.(providerId)
+      const cidStr = String(courseId ?? '').trim();
+      const idxEntry = offlineVault.getStatus?.()?.courses?.[cidStr] || null;
+      const inferredProvider = String(
+        providerId
+        || idxEntry?.providerId
+        || (cidStr.includes(':') ? cidStr.split(':')[0] : '')
+      ).trim();
+      const source = inferredProvider
+        ? registry?.get?.(inferredProvider)
         : registry?.list?.().map((s) => registry.get(s.id)).find((s) => s?.isAuthenticated?.()) || null;
       if (!source) return { success: false, message: 'No authenticated course-file source connected.' };
       const res = await offlineVault.syncCourse(source, courseId, courseShortname, {
@@ -28,6 +35,7 @@ function register(ctx) {
         downloadManager,
         politeDelayMs: 450,
         courseFullname: String(courseFullname || ''),
+        providerId: source.id || inferredProvider,
       });
       if (getMainWindow() && !getMainWindow().isDestroyed?.() && getMainWindow().webContents) {
         getMainWindow().webContents.send('vault:updated', res);

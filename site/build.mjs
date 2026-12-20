@@ -413,7 +413,7 @@ function guideMarkup(page) {
   if (!text) return '';
   return `
       <div class="pk-doc-guide" data-guide>
-        <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>${webInline(text)}</p><button type="button" class="pk-doc-guide-x" data-guide-close aria-label="Close Kip's tip" title="Close">${icon('close', 12)}</button></div>
+        <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>${webInline(text)}</p></div>
         <div class="pk-doc-guide-peek">${KIP_GUIDE}</div>
       </div>`;
 }
