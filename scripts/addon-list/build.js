@@ -48,8 +48,24 @@ function sameContents(a, b) {
     && code(a).every((rel) => plain(a.files.get(rel)).equals(plain(b.files.get(rel))));
 }
 
+/**
+ * Installs an addon's locked dependencies before its tests run, when it has any. Addon tests may need
+ * devDependencies (e.g. an HTML parser) that the shipped addon borrows from PolyKit at runtime, so the
+ * addon repository cannot rely on a workflow build step to install them. A fresh CI checkout has no
+ * node_modules and gets a reproducible `npm ci`; a local checkout that already installed keeps its
+ * node_modules untouched.
+ */
+function installDeps(dir) {
+  if (!fs.existsSync(path.join(dir, 'package-lock.json'))) return;
+  if (fs.existsSync(path.join(dir, 'node_modules'))) return;
+  const npm = process.platform === 'win32' ? 'npm.cmd' : 'npm';
+  const res = spawnSync(npm, ['ci'], { cwd: dir, encoding: 'utf8', shell: process.platform === 'win32' });
+  if (res.status !== 0) throw new Error(`${path.basename(dir)}: npm ci failed\n${res.stdout || ''}${res.stderr || ''}`);
+}
+
 /** Tests and packs one folder with PolyKit's own tool. */
 function packAddon(dir) {
+  installDeps(dir);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-pack-'));
   const out = path.join(tmp, 'addon.pkaddon');
   try {

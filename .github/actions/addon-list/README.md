@@ -32,4 +32,4 @@ jobs:
 - **Pull requests:** every addon is checked, tested and packed. A changed addon whose `version` was not raised fails (editing a README or other top-level `.md` file needs no new version).
 - **Pushes to main:** each new version is released as `<id>-v<version>` with `<id>.pkaddon`, and `addons.json` is updated.
 - Release notes are read from `.github/release-notes/<id>-v<version>.md` or `v<version>.md`, when there.
-- `build` runs a command first, if your addons need a build step.
+- `build` runs a command first, if your addons need a build step. Locked dependencies need no build step: an addon with a `package-lock.json` and no `node_modules` gets `npm ci` before its tests run.
