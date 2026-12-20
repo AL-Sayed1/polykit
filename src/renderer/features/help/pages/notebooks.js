@@ -204,28 +204,27 @@
         ['tip', 'Want it while another app is in front? Turn on {ui:Work from any app} for this shortcut, as shown in [[keyboard-shortcuts|Keyboard shortcuts]]. It is off until you do.'],
       ] },
       { id: 'links', title: 'Links, colours and linked references', blocks: [
-        ['p', 'Type `[[` and pick a page to link it. In the editor, `[[Page Links]]` appear highlighted in **teal**, `#tags` in **violet**, and `@Notebooks` in **amber** so they stand out cleanly from regular writing. {os:Ctrl-click|Command-click} any link, tag or notebook pill right inside your prose — or click its matching chip under the title — to jump there. A link to a page that does not exist yet offers {ui:Create page}.'],
+        ['p', 'Type `[[` and pick a page to link it. In the editor, `[[Page Links]]` appear highlighted in **teal**, `#tags` in **violet**, and `@Notebooks` in **amber** so they stand out cleanly from regular writing. Click any `#tag` pill directly in the editor body (or under the title) to browse its mentions; {os:Ctrl-click|Command-click} any `[[Page]]` link or `@Notebook` pill to jump there. A link to a page that does not exist yet offers {ui:Create page}.'],
         ['p', 'At the bottom of every page, **Linked references** lists the lines in other notes that point to it, newest journal days first. You get backlinks without doing anything.'],
         ['tip', 'Put `[[Algorithms]]` on its own line in the journal and write under it all week. Everything under it shows on the Algorithms page, and {ui:Promote to Page Body} moves it in when you are ready.', 'Collect now, sort later'],
       ] },
-      { id: 'tags', title: 'Syntax reference: links, tags, @notebooks and breadcrumbs', blocks: [
+      { id: 'tags', title: 'Syntax reference: links, tags and @notebooks', blocks: [
         ['table', ['Syntax', 'Colour', 'What it does'], [
           ['`[[Page Name]]`', 'Teal link', 'Links directly to another page. Keeps working after a rename because old titles stay as aliases.'],
-          ['`![[Page Name]]`', 'Embed card', 'On its own line, shows that whole page inline so you can read or edit it in place.'],
+          ['`![[Page Name]]`', 'Embed card', 'On its own line, shows that whole page inside a clean inline card (raw syntax stays hidden until you place the cursor on that line).'],
           ['`#exam` or `#[[two words]]`', 'Violet pill', 'Tags the note. Needs at least one letter, so `#1` stays a normal number.'],
           ['`@Networks` or `@[[Data Structures]]`', 'Amber pill', 'Mentions a notebook. The line shows up on that notebook\'s hub under recent journal captures.'],
-          ['`→ [[Page Name]]`', 'Arrow + dashed teal', 'A **move breadcrumb** inserted automatically by PolyKit (you never need to type `→` yourself). It marks where text moved when you used {ui:Send to page} with {ui:Leave a link behind} or {ui:Promote to Page Body}.'],
         ]],
-        ['p', 'Note tags and Study Hub deck tags share one list. Click a tag chip (or {os:Ctrl-click|Command-click} a tag pill in the editor) to see every note and deck that uses it, or search `tag:` in Spotlight.'],
+        ['p', 'Note tags and Study Hub deck tags share one list. Click any `#tag` pill right inside your note (or its matching chip under the title) to see every note and deck that uses it, or search `tag:` in Spotlight.'],
       ] },
       { id: 'embeds', title: 'Embed and Send to page', blocks: [
-        ['p', 'A line holding only `![[Week 3]]`, or `/embed`, shows that whole page inside this one. Choose {ui:Edit} to change it in place; it saves to its own file. {ui:Open} takes you there.'],
+        ['p', 'A line holding only `![[Week 3]]`, or `/embed`, renders that whole page inside a clean inline card. Raw syntax hides automatically until you click into that line. Choose {ui:Edit} to change it in place; it saves to its own file. {ui:Open} takes you there.'],
         ['p', 'To move or copy one or more lines to another page, **select the text** and choose {ui:Send to page} from the floating selection bar (or type `/send`). Pick an existing page or type a new title to create one, choose {ui:Move} or {ui:Copy}, and click {ui:Send}.'],
-        ['note', '{ui:Leave a link behind} is checked by default when you move. PolyKit replaces the moved block with a clickable `→ [[Page Name]]` breadcrumb — you do not need to type the arrow yourself — so you always remember where those lines went, and later journal captures will not accidentally group under the old heading. Flashcards travel cleanly with their lines.'],
+        ['note', '{ui:Leave a link behind} is checked by default when you move. PolyKit replaces the moved block with plain text (`Moved to [[Page Name]]`) so you always remember where those lines went, and later journal captures will not accidentally group under the old heading. Flashcards travel cleanly with their lines.'],
       ] },
       { id: 'workflows', title: 'Getting the most out of connected notes', blocks: [
         ['cards', [
-          ['notebook', 'Daily inbox → permanent pages', 'Capture quick thoughts all day with {kbd:notebook.quickCapture} or `+note` and add `@Course`. At the end of the day, select related lines and use {ui:Send to page} with {ui:Leave a link behind} so your journal stays a clean timeline of `→ [[Page]]` breadcrumbs.'],
+          ['notebook', 'Daily inbox → permanent pages', 'Capture quick thoughts all day with {kbd:notebook.quickCapture} or `+note` and add `@Course`. At the end of the day, select related lines and use {ui:Send to page} with {ui:Leave a link behind} so your journal stays a clean timeline of `Moved to [[Page]]` links.'],
           ['link', 'Topic & exam maps', 'Create a summary page per midterm or topic and link lectures with `[[Week 1]]`, `[[Week 2]]`. Every linked lecture automatically gathers its backlinks in **Linked references**.'],
           ['grid', 'Cross-course #tags', 'Use `#exam`, `#lab`, or `#[[review again]]` on both notes and Study Hub decks. Searching `tag:review again` in Spotlight brings your notes and flashcards together in one view.'],
           ['pen', 'Living embeds', 'Keep key formulas or checklists on one page and drop `![[Formula Sheet]]` into any revision page. Edit it inside the embed and every other page updates immediately.'],

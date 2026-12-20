@@ -47,7 +47,7 @@ test('indented lines belong to their link item; links in code or prose start not
   assert.deepEqual(shape(md('- [[A]]', '  - child', '  - two', '- sibling')), [['A', 1, ['- child\n- two', '- sibling']]]);
   assert.deepEqual(shape(md('```', '[[A]]', '```', 'see [[B]] later', '`[[C]]`', '![[D]]')), []);
   assert.deepEqual(shape('[[Alone]]\nunder it'), [['Alone', 1, ['under it']]]);
-  assert.deepEqual(shape('- → [[Sent]]\n- next'), [], 'a breadcrumb is not a section');
+  assert.deepEqual(shape('- Moved to [[Sent]]\n- next'), [], 'a moved link is not a section');
   assert.deepEqual(shape('\\[\\[A & B\\]\\]\n\nx'), [['A & B', 1, ['x']]]);
 });
 

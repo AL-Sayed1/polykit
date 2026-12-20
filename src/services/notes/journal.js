@@ -121,7 +121,7 @@ module.exports = {
 
   /**
    * Turns one quick note (`key`) or a whole journal day into a page, in a notebook or unfiled.
-   * The journal keeps a `→ [[link]]` where the text was, so the day still shows it.
+   * The journal keeps a `Moved to [[link]]` where the text was, so the day still shows it.
    */
   promoteEntry({ date, key = null, notebookId = null, title = '' } = {}) {
     const file = this._journalFile(date);
@@ -145,7 +145,7 @@ module.exports = {
 
       // The page is written first: an interruption can leave a copy, never a loss.
       const page = this._create(index, { kind: 'page', parentId: notebookId, title: unique, markdown: content, extra: { source: `journals/${date}` } });
-      const link = `- ${time ? `${time} ` : ''}→ [[${page.title}]]`;
+      const link = `- ${time ? `${time} ` : ''}Moved to [[${page.title}]]`;
       if (range) lines.splice(range.start, range.end - range.start, link);
       this._saveBody(file, range ? lines.join('\n') : link, undefined, { title: date, journal: date });
       // A whole day takes its linked materials with it.

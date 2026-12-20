@@ -100,10 +100,10 @@ test('shell.js unhides standalone/full-layout addon views (canvas, moodle)', () 
   assert.doesNotMatch(src, /VIEW_REGISTRY\.workspaceViewIds\(\)\.forEach/);
 });
 
-test('notebook docs explain page links, tags, @notebooks, and automatic → breadcrumb', () => {
+test('notebook docs explain page links, tags, @notebooks, and plain Moved to links', () => {
   const src = fs.readFileSync(path.join(ROOT, 'src/renderer/features/help/pages/notebooks.js'), 'utf8');
-  assert.match(src, /→ \[\[Page Name\]\]/);
-  assert.match(src, /never need to type `→` yourself|do not need to type the arrow yourself/i);
+  assert.match(src, /Moved to \[\[Page Name\]\]/);
+  assert.doesNotMatch(src, /→ \[\[Page Name\]\]/);
   assert.match(src, /Getting the most out of connected notes/);
   assert.match(src, /Leave a link behind/);
   assert.match(src, /Auto-Focus/);

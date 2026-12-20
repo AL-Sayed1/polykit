@@ -200,6 +200,10 @@
       el.dataset.embed = title;
       const head = document.createElement('div');
       head.className = 'pk-transclude-head';
+      const icon = document.createElement('span');
+      icon.className = 'pk-transclude-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
       const name = document.createElement('strong');
       name.dir = 'auto';
       name.textContent = title;
@@ -218,9 +222,11 @@
       card.open = button('Open', async () => {
         if (await flush()) features().notebook.openDoc({ kind: 'page', id: card.pageId });
       });
+      card.edit.title = 'Edit this embedded page inline';
+      card.open.title = 'Open this page';
       card.edit.classList.add('hidden');
       card.open.classList.add('hidden');
-      head.append(name, state, card.edit, card.open);
+      head.append(icon, name, state, card.edit, card.open);
       card.body = document.createElement('div');
       card.body.className = 'pk-transclude-body';
       el.append(head, card.body);
@@ -230,13 +236,14 @@
       return el;
     }
 
-    function decorate(state, chain) {
+    function decorate(state, chain, focused) {
       const { Decoration, DecorationSet } = pkRoot.PolyKitEditorKit;
       const { textblockLines } = pkRoot.PolyKitNotebookLines;
       const { fold, notebookTag } = pkRoot.PolyKitNoteRefs;
       const { embedTarget } = pkRoot.PolyKitNoteSections;
       const known = new Map(features().notebookTree.notebooks().map((n) => [fold(n.title), n.title]));
       const open = pkRoot.PolyKitPlatform.formatShortcut('Mod+click');
+      const { from: selFrom, to: selTo } = state.selection;
       const seen = new Map();
       const out = [];
       state.doc.descendants((node, pos) => {
@@ -262,21 +269,11 @@
             const s = line.from + hit.index;
             const e = s + hit[0].length;
             if (overlaps(s, e)) continue;
-            const before = line.text.slice(0, hit.index);
-            const crumbMatch = /(→[ \t]*)$/.exec(before);
             matchedSpans.push([s, e]);
-            if (crumbMatch) {
-              const as = s - crumbMatch[1].length;
-              out.push(Decoration.inline(as, as + 1, {
-                class: 'pk-crumb-arrow', title: 'Moved here via Send to Page',
-              }));
-            }
             out.push(Decoration.inline(s, e, {
-              class: `pk-wiki-link${crumbMatch ? ' is-breadcrumb' : ''}`,
+              class: 'pk-wiki-link',
               'data-wiki-link': target,
-              title: crumbMatch
-                ? `Moved to “${target}” — ${open} to open`
-                : `${open} to open “${target}”`,
+              title: `${open} to open “${target}”`,
             }));
           }
           for (const hit of line.text.matchAll(TAG_PILL_RE)) {
@@ -287,14 +284,17 @@
             if (overlaps(s, e)) continue;
             matchedSpans.push([s, e]);
             out.push(Decoration.inline(s, e, {
-              class: 'pk-tag-pill', 'data-tag-pill': rawTag, title: `${open} to browse mentions of #${rawTag}`,
+              class: 'pk-tag-pill', 'data-tag-pill': rawTag, title: `Click to browse mentions of #${rawTag}`,
             }));
           }
           const title = embedTarget(line.text);
           if (!title) continue;
           const n = (seen.get(title) || 0) + 1;
           seen.set(title, n);
-          if (lines.length === 1) out.push(Decoration.node(pos, pos + node.nodeSize, { class: 'pk-transclude-src' }));
+          if (lines.length === 1) {
+            const editing = focused && selFrom <= pos + node.nodeSize - 1 && selTo >= pos + 1;
+            out.push(Decoration.node(pos, pos + node.nodeSize, { class: editing ? 'pk-transclude-src' : 'pk-transclude-src is-hidden' }));
+          }
           out.push(Decoration.widget(pos + node.nodeSize, () => build(title, chain), {
             key: `embed:${epoch}:${n}:${title}`,
             side: 1,
@@ -310,6 +310,7 @@
 
     function extension(chain = rootChain) {
       const Kit = pkRoot.PolyKitEditorKit;
+      const key = new Kit.PluginKey('pkEmbed');
       features().notebookCommands.add({
         id: 'embed',
         label: 'Embed a page',
@@ -323,9 +324,37 @@
       return Kit.Extension.create({
         name: 'pkEmbed',
         addProseMirrorPlugins() {
+          let editorView = null;
           return [new Kit.Plugin({
+            key,
+            view: (v) => {
+              editorView = v;
+              return {};
+            },
             props: {
-              decorations: (state) => decorate(state, chain),
+              decorations: (state) => decorate(state, chain, Boolean(editorView?.hasFocus())),
+              handleDOMEvents: {
+                focus(v) {
+                  v.dispatch(v.state.tr.setMeta(key, true));
+                  return false;
+                },
+                blur(v) {
+                  v.dispatch(v.state.tr.setMeta(key, true));
+                  return false;
+                },
+                click(v, event) {
+                  const rawTarget = event.target;
+                  const el = rawTarget?.nodeType === 1 ? rawTarget : rawTarget?.parentElement;
+                  const tag = el?.closest?.('.pk-tag-pill');
+                  if (tag && event.button === 0 && v.state.selection.empty) {
+                    event.preventDefault();
+                    features().notebookPanels.openTag?.(tag.dataset.tagPill);
+                    document.getElementById('nb-refs')?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+                    return true;
+                  }
+                  return false;
+                },
+              },
               handleClick(view, pos, event) {
                 if (!pkRoot.PolyKitPlatform.isModKey(event)) return false;
                 const pill = event.target.closest?.('.pk-nb-pill');
@@ -336,11 +365,6 @@
                 const link = event.target.closest?.('.pk-wiki-link');
                 if (link) {
                   features().notebookPanels.openLink?.(link.dataset.wikiLink);
-                  return true;
-                }
-                const tag = event.target.closest?.('.pk-tag-pill');
-                if (tag) {
-                  features().notebookPanels.openTag?.(tag.dataset.tagPill);
                   return true;
                 }
                 return false;

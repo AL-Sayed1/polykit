@@ -1,18 +1,15 @@
 // Unified in-app hover tooltips matching PolyKit's .toolbar-hover-card Warm Studio styling.
 // - Intercepts native [title] attributes so the OS tooltip never clashes with the in-app card.
 // - Supports rich data-tip-title / data-tip-desc / data-tip-meta / data-tip-kbd / data-tip-delay.
-// - Toolbar/immediate triggers (data-tip-delay="0") show right away; general controls use a subtle
-//   380ms delay with instant warm-group handoff (220ms after a tip closes).
+// - Every tooltip waits the same 750ms hover delay independently (no shared warm-group wait pool).
 (function attachPolyKitTooltips(pkRoot) {
   'use strict';
 
-  const DEFAULT_DELAY_MS = 380;
-  const WARM_WINDOW_MS = 220;
+  const DEFAULT_DELAY_MS = 750;
   const GAP_PX = 8;
   const EDGE_PX = 8;
   const SKIP_WRAP_SELECTOR = '.toolbar-search-wrap, .toolbar-pomo-wrap, .toolbar-sync-wrap, .toolbar-addon-wrap';
   const TRIGGER_SELECTOR = '[data-tip-title], [data-tip-desc], [data-tip], [title], [data-pk-orig-title]';
-  const IMMEDIATE_SELECTOR = '.toolbar-search-btn, .btn-toolbar-icon, .btn-toolbar-pomo, .btn-toolbar-addon';
   const SHORTCUT_RE = /^(.*?)\s*\(((?:Ctrl|Cmd|Alt|Opt|Option|Shift|Mod|Win|Meta|⌘|⌥|⇧|⌃)[^)]{0,24})\)\s*$/i;
 
   function parseTitle(raw) {
@@ -44,7 +41,6 @@
     let tipEl = null;
     let activeTarget = null;
     let showTimer = null;
-    let lastHiddenAt = 0;
 
     const ensureEl = () => {
       if (tipEl && tipEl.isConnected) return tipEl;
@@ -95,8 +91,6 @@
         const n = Number(raw);
         if (Number.isFinite(n) && n >= 0) return n;
       }
-      if (el.matches?.(IMMEDIATE_SELECTOR)) return 0;
-      if (Date.now() - lastHiddenAt < WARM_WINDOW_MS) return 0;
       return DEFAULT_DELAY_MS;
     };
 
@@ -132,7 +126,6 @@
       if (tipEl && tipEl.classList.contains('is-visible')) {
         tipEl.classList.remove('is-visible');
         tipEl.setAttribute('aria-hidden', 'true');
-        lastHiddenAt = Date.now();
       }
     };
 

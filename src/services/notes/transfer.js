@@ -68,7 +68,7 @@ module.exports = {
 
   /**
    * Sends lines `start`–`end` of a page or journal day to the bottom of a page. `expected` is what
-   * the caller saw there: a note that changed since is left alone. A move leaves `→ [[Page]]` behind
+   * the caller saw there: a note that changed since is left alone. A move leaves `Moved to [[Page]]` behind
    * unless `breadcrumb` is false. A copied embedded question gets a new id, listed in `questions`.
    */
   transferBlocks({ from, start, end, expected, toPageId, mode = 'move', breadcrumb = true } = {}) {
@@ -89,7 +89,7 @@ module.exports = {
       this._saveBody(ends.targetFile, appendBlock(ends.targetBody, moved), undefined, this._pageMeta(index, ends.target));
       if (mode === 'move') {
         const item = ITEM_RE.exec(picked[0]);
-        const link = `${item ? `${item[1]}${item[2] || ''}` : ''}→ [[${ends.target.title}]]`;
+        const link = `${item ? `${item[1]}${item[2] || ''}` : ''}Moved to [[${ends.target.title}]]`;
         this._saveBody(ends.sourceFile, splice(ends.lines, start, end, breadcrumb ? [link] : []), undefined, ends.sourceMeta);
       }
       return { page: { id: ends.target.id, title: ends.target.title }, questions };
@@ -109,8 +109,8 @@ module.exports = {
         .reduce((all, next) => (all ? appendBlock(all, next) : next), '');
       this._saveBody(ends.targetFile, appendBlock(ends.targetBody, content), undefined, this._pageMeta(index, ends.target));
       const lines = [...ends.lines];
-      // The link stays as a breadcrumb, so later captures do not gather under it.
-      if (!section.heading) lines[line - 1] = lines[line - 1].replace(/(?<!→ )(\\?\[\\?\[)/, '→ $1');
+      // The link stays as a plain note, so later captures do not gather under it.
+      if (!section.heading) lines[line - 1] = lines[line - 1].replace(/(?<!Moved to )(\\?\[\\?\[)/, 'Moved to $1');
       const rest = splice(lines, section.blocks[0].start, section.blocks[section.blocks.length - 1].end, []);
       this._saveBody(ends.sourceFile, rest, undefined, ends.sourceMeta);
       return { page: { id: ends.target.id, title: ends.target.title } };

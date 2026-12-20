@@ -40,16 +40,16 @@ test('a move appends at the bottom, drops the capture time and leaves a link', (
   const { day, body, send } = setup(md('- 09:00 first', '- 09:01 second', '  - child', '- 09:02 third'));
   send(2, 3);
   assert.equal(body(), md('Existing', '', '- second', '  - child'));
-  assert.equal(day(), md('- 09:00 first', '- 09:01 → [[Algorithms]]', '- 09:02 third'));
+  assert.equal(day(), md('- 09:00 first', '- 09:01 Moved to [[Algorithms]]', '- 09:02 third'));
 });
 
 test('a paragraph leaves a plain link, or nothing, and a copy leaves the source alone', () => {
   const a = setup(md('one', '', 'two', '', 'three'), '');
   a.send(3, 3);
-  assert.equal(a.day(), md('one', '', '→ [[Algorithms]]', '', 'three'));
+  assert.equal(a.day(), md('one', '', 'Moved to [[Algorithms]]', '', 'three'));
   assert.equal(a.body(), 'two');
   a.send(1, 1, { breadcrumb: false });
-  assert.equal(a.day(), md('→ [[Algorithms]]', '', 'three'));
+  assert.equal(a.day(), md('Moved to [[Algorithms]]', '', 'three'));
   const before = a.day();
   a.send(3, 3, { mode: 'copy' });
   assert.equal(a.day(), before);
@@ -90,7 +90,7 @@ test('a section is listed with its blocks and promoted into the page, keeping th
   assert.throws(() => notes.promoteSection({ date: DAY, line: 2, pageId: page.id }), /reload/);
   notes.promoteSection({ date: DAY, line: 1, pageId: page.id });
   assert.equal(body(), md('Existing', '', '- Dijkstra', '- see [[Algorithms]] again'));
-  assert.equal(day(), md('- 09:00 → [[Algorithms]]', '', '---', '', 'other'));
+  assert.equal(day(), md('- 09:00 Moved to [[Algorithms]]', '', '---', '', 'other'));
 });
 
 test('@Notebook lists journal captures, and a page is found by its old title', () => {

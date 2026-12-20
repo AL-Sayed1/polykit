@@ -186,7 +186,7 @@
   pointer-events: none;
   opacity: 0;
   transform: translateY(-4px);
-  transition: opacity 140ms ease, transform 140ms var(--ease-spring);
+  transition: opacity 140ms ease 0ms, transform 140ms var(--ease-spring) 0ms;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -202,6 +202,7 @@
 .toolbar-addon-wrap:focus-within .toolbar-hover-card {
   opacity: 1;
   transform: translateY(0);
+  transition-delay: 750ms;
 }
 
 .toolbar-hover-head {

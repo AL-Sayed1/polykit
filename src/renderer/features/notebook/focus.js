@@ -22,7 +22,7 @@
       btn.setAttribute?.('data-tip-meta', armed
         ? 'Click to turn off · Press Esc or touch the left edge to bring sidebars back'
         : 'Exit anytime: press Esc or move your mouse to the left edge');
-      btn.setAttribute?.('data-tip-delay', '120');
+      btn.removeAttribute?.('data-tip-delay');
       btn.title = armed
         ? 'Auto-Focus is ON — sidebars slide away as soon as you type (click to turn off)'
         : 'Auto-Focus Mode — turn on to slide sidebars away as soon as you type';

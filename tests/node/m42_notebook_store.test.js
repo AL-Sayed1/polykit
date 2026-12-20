@@ -289,13 +289,13 @@ test('a quick note or a whole day is promoted into a notebook in one call', () =
   assert.equal(page.title, 'Subnetting tricks');
   assert.equal(store.readPage({ id: page.id }).markdown, 'Subnetting **tricks** #IT6011\n/24 has 254 hosts');
   assert.match(read('Networks/Subnetting tricks.md'), /\nsource: journals\/2026-12-10\n/);
-  assert.equal(store.readJournal().markdown, '- 14:32 first\n- 14:32 → [[Subnetting tricks]]');
+  assert.equal(store.readJournal().markdown, '- 14:32 first\n- 14:32 Moved to [[Subnetting tricks]]');
   assert.deepEqual(store.references({ id: page.id }).map((r) => r.kind), ['journal']);
   assert.throws(() => store.promoteEntry({ date: '2026-12-10', key }), /reload the journal/);
 
   const day = store.promoteEntry({ date: '2026-12-10', title: 'Thursday' });
   assert.equal(day.parentId, null);
-  assert.equal(store.readJournal().markdown, '- → [[Thursday]]');
+  assert.equal(store.readJournal().markdown, '- Moved to [[Thursday]]');
   assert.match(store.readPage({ id: day.id }).markdown, /first/);
 });
 

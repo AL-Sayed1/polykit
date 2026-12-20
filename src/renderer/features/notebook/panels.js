@@ -122,7 +122,7 @@
       }</select>`;
       const res = await polykit.notebook.journalEntries({ date: doc.id }).catch(() => null);
       if (features().notebookPage.current() !== doc) return;
-      const entries = (res?.success ? res.entries : []).filter((e) => !/^(?:→ )?\[\[[^\]]*\]\]$/.test(e.markdown.replace(/^\d{2}:\d{2} /, '')));
+      const entries = (res?.success ? res.entries : []).filter((e) => !/^(?:Moved to |→ )?\[\[[^\]]*\]\]$/.test(e.markdown.replace(/^\d{2}:\d{2} /, '')));
       const open = entriesHost.querySelector('details')?.open;
       entriesHost.classList.toggle('hidden', !entries.length);
       entriesHost.innerHTML = entries.length

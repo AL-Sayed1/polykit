@@ -423,7 +423,7 @@
         focusBtn.setAttribute?.('data-tip-meta', isArmed
           ? 'Click to turn off · Press Esc or touch the left edge to bring sidebars back'
           : 'Exit anytime: press Esc or move your mouse to the left edge');
-        focusBtn.setAttribute?.('data-tip-delay', '120');
+        focusBtn.removeAttribute?.('data-tip-delay');
       }
       set('nb-practice', Boolean(doc), 'Study the cards of this notebook');
       if (!doc) setPracticeCount(0);
