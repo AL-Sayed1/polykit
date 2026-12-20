@@ -37,6 +37,13 @@ A change that weakens any invariant below is rejected regardless of test results
 | **I-8** | **Untrusted content never runs with app privileges.** | MCP- or user-supplied markup is sanitized before `innerHTML`; always `esc()` interpolated text (`src/shared/escape.js`). AI widget code runs inside `<iframe sandbox="allow-scripts">` with frame CSP `connect-src 'none'`, data through the scoped read-only `postMessage` bridge after approval, and `pk.fetch` restricted to `https` GET on exact approved public hostnames. Core personal scopes (`grades`, `timetable`, `assignments`, `deadlines`, `tasks`) and addon scopes `<addonId>:<name>` (personal by default unless marked `personal: false`) require explicit `shareDataWithDomains` opt-in before combining with external domains. |
 | **I-9** | **Windows and macOS parity.** | Features must work on both Windows and macOS cleanly, with OS-aware UI text via `src/shared/platform.js` (`Ctrl` on Windows/Linux, `⌘` on macOS). |
 
+### No Stubs, No Dead Code & Visual/Addon Verification
+
+1. **No silent stubs or swallowed breakages:** Never replace deleted or refactored code with no-op stubs (e.g. `function foo() {}`), silent `?.` fallbacks, or broad `.catch(() => null)` handlers just to keep `npm test` green. If a core feature still references a removed module, CSS selector, or IPC channel, restore/migrate the real implementation or fail loudly.
+2. **No orphaned files:** Do not copy files into a repo/addon unless they are actually wired up and loaded. Either integrate them or delete them.
+3. **Baseline regression check on refactors:** Before reporting completion on any refactor or extraction, check `git diff --stat` against the previous release tag and list every deleted shared CSS selector, JS helper, or IPC channel still referenced by core.
+4. **Live Electron verification for UI & addon changes:** Unit tests passing is not enough to declare UI or multi-addon work done. Boot Electron cleanly with the relevant addons loaded together (e.g., both `moodle` and `canvas`), check for console/init errors, and visually confirm affected views and Spotlight have no CSS leaks or layout regressions.
+
 ---
 
 ## 2. Architecture Boundaries — Where New Code Lives
