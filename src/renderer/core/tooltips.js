@@ -101,6 +101,22 @@
       const vw = pkRoot.innerWidth || doc.documentElement.clientWidth || 1024;
       const vh = pkRoot.innerHeight || doc.documentElement.clientHeight || 768;
 
+      const sidebar = target.closest?.('#sidebar, .sidebar');
+      const preferRight = Boolean(sidebar) || target.dataset?.tipSide === 'right';
+      if (preferRight) {
+        const anchorRight = sidebar ? sidebar.getBoundingClientRect().right : tr.right;
+        if (anchorRight + GAP_PX + br.width + EDGE_PX <= vw) {
+          const left = anchorRight + GAP_PX;
+          const top = Math.max(EDGE_PX, Math.min(vh - br.height - EDGE_PX, tr.top + tr.height / 2 - br.height / 2));
+          box.style.left = `${Math.round(left)}px`;
+          box.style.top = `${Math.round(top)}px`;
+          box.classList.remove('is-above');
+          box.classList.add('is-right');
+          return;
+        }
+      }
+
+      box.classList.remove('is-right');
       let left = tr.left + tr.width / 2 - br.width / 2;
       left = Math.max(EDGE_PX, Math.min(vw - br.width - EDGE_PX, left));
 

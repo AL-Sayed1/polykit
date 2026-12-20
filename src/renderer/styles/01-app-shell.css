@@ -665,6 +665,9 @@ body.resizing-sidebar * {
   justify-content: space-between;
   padding-right: 6px;
 }
+.sidebar-web-links-section.is-arranging .sidebar-web-links-head {
+  margin-bottom: 5px;
+}
 .sidebar-link-add-btn {
   display: none;
   border: 1px solid var(--border-strong);
@@ -686,6 +689,13 @@ body.resizing-sidebar * {
   display: inline-flex;
   align-items: center;
 }
+#addon-links-slot {
+  position: relative;
+}
+#addon-links-slot.is-dragging-link .sidebar-link-row {
+  position: relative;
+  z-index: var(--z-raised);
+}
 .sidebar-link-row {
   position: relative;
   display: flex;
@@ -697,22 +707,40 @@ body.resizing-sidebar * {
   min-width: 0;
 }
 .sidebar-web-links-section.is-arranging .sidebar-link-row {
-  border: 1px dashed var(--border-strong);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  outline: 1.5px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: -1.5px;
+  background: color-mix(in srgb, var(--accent-soft) 60%, transparent);
   margin-bottom: 2px;
+}
+.sidebar-web-links-section.is-arranging .sidebar-link-row:hover {
+  outline-color: var(--accent);
+  background: var(--accent-soft);
+}
+.sidebar-web-links-section.is-arranging .sidebar-link-row .nav-btn {
+  background: transparent;
   cursor: grab;
 }
-.sidebar-link-row.is-dragging {
-  opacity: 0.45;
+.sidebar-web-links-section.is-arranging .sidebar-link-row.is-dragging,
+.sidebar-web-links-section.is-arranging .sidebar-link-row.is-dragging:hover {
+  cursor: grabbing;
+  outline-style: solid;
+  outline-color: var(--accent);
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)), var(--bg-elevated);
+  box-shadow: 0 8px 22px rgb(0 0 0 / 22%);
+  opacity: 1;
+  z-index: var(--z-sticky);
 }
-.sidebar-link-row.is-drag-over {
-  border-color: var(--accent);
-  background: var(--accent-soft);
+.sidebar-web-links-section.is-arranging .sidebar-link-row.is-dragging .nav-btn {
+  cursor: grabbing;
 }
 .sidebar-link-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0;
-  padding-right: 2px;
+  gap: 4px;
+  padding-right: 6px;
   flex-shrink: 0;
 }
 .sidebar-link-act {
@@ -733,6 +761,17 @@ body.resizing-sidebar * {
   background: var(--bg-hover);
   color: var(--text-primary);
   opacity: 1;
+}
+.sidebar-link-act-remove {
+  border-radius: 99px;
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger-fg);
+  opacity: 1;
+}
+.sidebar-link-act-remove:hover:not(:disabled) {
+  background: var(--badge-danger-bg);
+  color: var(--badge-danger-fg);
+  filter: brightness(1.08);
 }
 .sidebar-link-act:disabled {
   opacity: 0.25;

@@ -497,9 +497,12 @@
 .pk-app-tooltip.is-above {
   transform: translateY(3px);
 }
+.pk-app-tooltip.is-right {
+  transform: translateX(-4px);
+}
 .pk-app-tooltip.is-visible {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate(0, 0);
 }
 .pk-tip-head {
   display: flex;

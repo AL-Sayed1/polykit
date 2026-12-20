@@ -1,6 +1,6 @@
 // Customizable sidebar "Web Links" section: manages addon-registered links and user custom links.
 // - Hides the entire WEB LINKS header whenever zero links are visible (outside Today customize mode).
-// - In Today customize mode: reorder (drag or Up/Down), edit (title, URL, icon/emoji), remove cleanly
+// - In Today customize mode: reorder (pointer drag or Alt+Arrow keys), edit (title, URL, icon/emoji), remove cleanly
 //   (no persistent dock/tray; removed addon links stay hidden across reloads), and add either a custom
 //   link or a link from installed addons (including previously removed ones).
 (function attachPolyKitSidebarLinks(pkRoot) {
@@ -149,11 +149,24 @@
   const slugify = (v) => String(v || 'link').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32) || 'link';
 
   function safeUrl(raw) {
-    const s = String(raw || '').trim();
-    if (!s) return '';
+    let s = String(raw || '').trim();
+    if (!s || /\s/.test(s)) return '';
+    const isHostPort = /^(?:localhost|[a-z0-9-]+(?:\.[a-z0-9-]+)+):\d+(?:[/?#]|$)/i.test(s);
+    const hasScheme = !isHostPort && /^[a-z][a-z0-9+.-]*:/i.test(s);
+    if (!hasScheme) {
+      if (s.startsWith('//')) s = `https:${s}`;
+      else if (/^localhost(?::\d+)?(?:[/?#]|$)/i.test(s)) s = `http://${s}`;
+      else s = `https://${s}`;
+    }
     try {
       const u = new URL(s);
-      return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : '';
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+      const host = u.hostname || '';
+      const validHost =
+        host === 'localhost' ||
+        (host.includes('.') && !host.startsWith('.') && !host.endsWith('.')) ||
+        /^\[[0-9a-f:]+\]$/i.test(host);
+      return validHost ? u.href : '';
     } catch {
       return '';
     }
@@ -188,11 +201,17 @@
 
   const instances = new WeakMap();
 
+  const START_PX = 4;
+  const GLIDE_MS = 200;
+  const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
+  const EDGE_PX = 36;
+
   function createController(doc) {
     let state = loadState();
     let arranging = false;
-    let dragId = '';
+    let dragging = null;
     const addonLinks = new Map(); // id -> { id, addonId, label, url, title, removed }
+    const reducedMotion = () => Boolean(pkRoot.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
     const sectionEl = () => doc.getElementById('sidebar-web-links-section');
     const slotEl = () => doc.getElementById('addon-links-slot');
@@ -329,7 +348,7 @@
         </label>
         <label class="sidebar-link-field">
           <span>URL</span>
-          <input type="url" class="input" data-sl="url" placeholder="https://example.edu" />
+          <input type="text" inputmode="url" class="input" data-sl="url" placeholder="google.com or https://example.edu" />
         </label>
         <div class="sidebar-link-field">
           <span>Icon or Emoji</span>
@@ -481,7 +500,7 @@
             return null;
           }
           if (!url) {
-            errEl.textContent = 'Enter a valid http:// or https:// URL.';
+            errEl.textContent = 'Enter a valid website address (e.g. google.com or https://example.edu).';
             errEl.classList.remove('hidden');
             return null;
           }
@@ -619,10 +638,219 @@
       });
     };
 
+    const rowElements = (slot) => [...slot.querySelectorAll('.sidebar-link-row')];
+    const scroller = (slot) => slot.closest('.sidebar-nav') || slot.parentElement;
+
+    const glideIn = (el, from) => {
+      if (!el || !from || reducedMotion()) return;
+      const to = el.getBoundingClientRect();
+      const dx = from.left - to.left;
+      const dy = from.top - to.top;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+      el.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: GLIDE_MS, easing: EASE });
+    };
+
+    const snapshot = (slot) => new Map(rowElements(slot).map((r) => [r.dataset.linkId, r.getBoundingClientRect()]));
+
+    const glideAll = (slot, before) => {
+      for (const r of rowElements(slot)) glideIn(r, before.get(r.dataset.linkId));
+    };
+
+    const edgeScroll = (slot, getY, onScroll) => {
+      let frame = 0;
+      const box = scroller(slot);
+      const tick = () => {
+        if (box && box.scrollHeight > box.clientHeight) {
+          const r = box.getBoundingClientRect();
+          const y = getY();
+          const delta = y < r.top + EDGE_PX ? -8 : y > r.bottom - EDGE_PX && y < r.bottom ? 8 : 0;
+          const was = box.scrollTop;
+          if (delta) box.scrollTop += delta;
+          if (box.scrollTop !== was) onScroll?.();
+        }
+        frame = pkRoot.requestAnimationFrame?.(tick) || 0;
+      };
+      if (pkRoot.requestAnimationFrame) frame = pkRoot.requestAnimationFrame(tick);
+      return () => {
+        if (frame && pkRoot.cancelAnimationFrame) pkRoot.cancelAnimationFrame(frame);
+      };
+    };
+
+    const layoutSession = (slot, draggedRow) => {
+      const shown = rowElements(slot);
+      const others = shown.filter((r) => r !== draggedRow);
+      const box = scroller(slot);
+      const scroll0 = box?.scrollTop || 0;
+      const rects = others.map((r) => r.getBoundingClientRect());
+      const from = shown.indexOf(draggedRow);
+      const h = draggedRow.getBoundingClientRect().height || 32;
+      const rowGap = parseFloat(pkRoot.getComputedStyle?.(slot)?.rowGap) || 0;
+      const marginBottom = parseFloat(pkRoot.getComputedStyle?.(draggedRow)?.marginBottom) || 0;
+      const measuredStep = shown.length > 1 ? shown[1].getBoundingClientRect().top - shown[0].getBoundingClientRect().top : h + rowGap + marginBottom;
+      const step = measuredStep > 0 ? measuredStep : h + rowGap + marginBottom;
+      const gap = Math.max(0, step - h);
+      const top0 = slot.getBoundingClientRect().top;
+
+      const landing = doc.createElement('div');
+      landing.className = 'sidebar-page-landing';
+      landing.setAttribute('aria-hidden', 'true');
+      landing.style.height = `${h}px`;
+      slot.appendChild(landing);
+
+      for (const r of others) r.style.transition = reducedMotion() ? 'none' : `transform ${GLIDE_MS}ms ${EASE}`;
+      let target = from >= 0 ? from : others.length;
+
+      const baseTop = (i) => rects[i].top - (i >= from ? step : 0);
+
+      const place = () => {
+        others.forEach((r, i) => {
+          const shift = (i >= target ? step : 0) - (i >= from ? step : 0);
+          r.style.transform = shift ? `translateY(${shift}px)` : '';
+        });
+        const n = others.length;
+        const top = target < n ? baseTop(target) : n ? baseTop(n - 1) + rects[n - 1].height + gap : top0;
+        landing.style.transform = `translateY(${top - top0}px)`;
+      };
+
+      const update = (clientY) => {
+        const scrolled = (box?.scrollTop || 0) - scroll0;
+        const at = clientY + scrolled;
+        let t = 0;
+        others.forEach((r, i) => {
+          if (at > baseTop(i) + rects[i].height / 2) t = i + 1;
+        });
+        target = t;
+        place();
+      };
+
+      const order = (id) => {
+        const ids = others.map((r) => r.dataset.linkId);
+        ids.splice(target, 0, id);
+        return ids.filter(Boolean);
+      };
+
+      const clear = () => {
+        landing.remove();
+        for (const r of others) {
+          r.style.transition = '';
+          r.style.transform = '';
+        }
+      };
+
+      place();
+      return { update, order, clear };
+    };
+
+    const ensureDragBound = (slot) => {
+      if (slot.dataset.pkLinkDragBound === '1') return;
+      slot.dataset.pkLinkDragBound = '1';
+      slot.addEventListener('pointerdown', (e) => {
+        if (!arranging || e.button !== 0 || dragging) return;
+        if (e.target.closest?.('.sidebar-link-actions')) return;
+        const row = e.target.closest?.('.sidebar-link-row');
+        if (!row || row.parentNode !== slot) return;
+        const id = row.dataset.linkId;
+        if (!id) return;
+
+        const pointerId = e.pointerId;
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const box = scroller(slot);
+        const scroll0 = box?.scrollTop || 0;
+        let x = startX;
+        let y = startY;
+        let session = null;
+        let stopScroll = null;
+
+        const end = () => {
+          row.removeEventListener('pointermove', onMove);
+          row.removeEventListener('pointerup', onUp);
+          row.removeEventListener('pointercancel', onCancel);
+          doc.removeEventListener('keydown', onKey, true);
+          stopScroll?.();
+          dragging = null;
+        };
+
+        const follow = () => {
+          const scrolled = (box?.scrollTop || 0) - scroll0;
+          row.style.transform = `translateY(${y - startY + scrolled}px)`;
+          session.update(y);
+        };
+
+        const settle = (change) => {
+          const before = snapshot(slot);
+          row.classList.remove('is-dragging');
+          slot.classList.remove('is-dragging-link');
+          row.style.transform = '';
+          const keep = session;
+          session = null;
+          keep.clear();
+          change();
+          glideAll(slot, before);
+        };
+
+        function onMove(ev) {
+          if (ev.pointerId !== pointerId) return;
+          x = ev.clientX;
+          y = ev.clientY;
+          if (!session) {
+            if (Math.hypot(x - startX, y - startY) < START_PX) return;
+            pkRoot.PolyKitTooltips?.hide?.();
+            session = layoutSession(slot, row);
+            row.classList.add('is-dragging');
+            slot.classList.add('is-dragging-link');
+            stopScroll = edgeScroll(slot, () => y, follow);
+          }
+          follow();
+        }
+
+        function onUp(ev) {
+          if (ev.pointerId !== pointerId) return;
+          end();
+          if (!session) return;
+          const nextIds = session.order(id);
+          settle(() => {
+            const curMap = new Map(orderedVisibleItems().map((it) => [it.id, it]));
+            const nextItems = nextIds.map((nid) => curMap.get(nid)).filter(Boolean);
+            for (const [cid, it] of curMap) {
+              if (!nextIds.includes(cid)) nextItems.push(it);
+            }
+            syncOrderFromList(nextItems);
+            render();
+          });
+        }
+
+        function onCancel() {
+          end();
+          if (!session) return;
+          settle(() => render());
+        }
+
+        function onKey(ev) {
+          if (ev.key !== 'Escape') return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          onCancel();
+        }
+
+        try {
+          row.setPointerCapture?.(pointerId);
+        } catch {
+          // Pointer already gone; element events still complete cleanup.
+        }
+        row.addEventListener('pointermove', onMove);
+        row.addEventListener('pointerup', onUp);
+        row.addEventListener('pointercancel', onCancel);
+        doc.addEventListener('keydown', onKey, true);
+        dragging = { cancel: onCancel };
+      });
+    };
+
     const render = () => {
       const section = sectionEl();
       const slot = slotEl();
       if (!slot) return;
+      ensureDragBound(slot);
 
       const items = orderedVisibleItems();
       slot.innerHTML = '';
@@ -641,44 +869,11 @@
         });
       }
 
-      items.forEach((item, idx) => {
+      items.forEach((item) => {
         const row = doc.createElement('div');
         row.className = 'sidebar-link-row';
         row.dataset.linkId = item.id;
         if (item.addonId) row.dataset.addon = item.addonId;
-        if (arranging) {
-          row.draggable = true;
-          row.addEventListener('dragstart', (e) => {
-            dragId = item.id;
-            row.classList.add('is-dragging');
-            try { e.dataTransfer?.setData('text/plain', item.id); } catch {}
-          });
-          row.addEventListener('dragend', () => {
-            dragId = '';
-            row.classList.remove('is-dragging');
-            slot.querySelectorAll('.is-drag-over').forEach((n) => n.classList.remove('is-drag-over'));
-          });
-          row.addEventListener('dragover', (e) => {
-            if (!dragId || dragId === item.id) return;
-            e.preventDefault();
-            row.classList.add('is-drag-over');
-          });
-          row.addEventListener('dragleave', () => row.classList.remove('is-drag-over'));
-          row.addEventListener('drop', (e) => {
-            e.preventDefault();
-            row.classList.remove('is-drag-over');
-            const fromId = dragId || (() => { try { return e.dataTransfer?.getData('text/plain') || ''; } catch { return ''; } })();
-            if (!fromId || fromId === item.id) return;
-            const cur = orderedVisibleItems();
-            const fromIdx = cur.findIndex((x) => x.id === fromId);
-            const toIdx = cur.findIndex((x) => x.id === item.id);
-            if (fromIdx < 0 || toIdx < 0) return;
-            const [moved] = cur.splice(fromIdx, 1);
-            cur.splice(toIdx, 0, moved);
-            syncOrderFromList(cur);
-            render();
-          });
-        }
 
         const btn = doc.createElement('button');
         btn.type = 'button';
@@ -696,27 +891,33 @@
           if (arranging) return;
           pkRoot.polykit?.window?.openExternal?.(item.url);
         });
+        btn.addEventListener('keydown', (e) => {
+          if (!arranging) return;
+          if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            e.preventDefault();
+            moveItem(item.id, e.key === 'ArrowUp' ? -1 : 1);
+            const movedBtn = [...slot.querySelectorAll('.sidebar-link-row')].find((r) => r.dataset.linkId === item.id)?.querySelector('.nav-btn');
+            movedBtn?.focus?.();
+          }
+        });
         row.appendChild(btn);
 
         if (arranging) {
           const actions = doc.createElement('div');
           actions.className = 'sidebar-link-actions';
-          const mkAct = (label, title, disabled, onClick) => {
+          const mkAct = (label, title, extraClass, onClick) => {
             const ab = doc.createElement('button');
             ab.type = 'button';
-            ab.className = 'sidebar-link-act';
+            ab.className = `sidebar-link-act${extraClass ? ` ${extraClass}` : ''}`;
             ab.textContent = label;
             ab.title = title;
             ab.setAttribute('aria-label', title);
-            ab.disabled = disabled;
             ab.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
             return ab;
           };
           actions.append(
-            mkAct('↑', 'Move link up', idx === 0, () => moveItem(item.id, -1)),
-            mkAct('↓', 'Move link down', idx === items.length - 1, () => moveItem(item.id, 1)),
-            mkAct('✎', 'Edit link', false, () => openEditModal(item)),
-            mkAct('×', 'Remove link', false, () => removeItem(item.id)),
+            mkAct('✎', 'Edit link', '', () => openEditModal(item)),
+            mkAct('×', 'Remove link', 'sidebar-link-act-remove', () => removeItem(item.id)),
           );
           row.appendChild(actions);
         }
@@ -755,7 +956,9 @@
     };
 
     const setArranging = (on) => {
-      arranging = Boolean(on);
+      const next = Boolean(on);
+      if (!next) dragging?.cancel?.();
+      arranging = next;
       render();
     };
 
@@ -778,6 +981,6 @@
     return instances.get(doc);
   }
 
-  pkRoot.PolyKitSidebarLinks = { get };
-  if (typeof module !== 'undefined' && module.exports) module.exports = { get };
+  pkRoot.PolyKitSidebarLinks = { get, safeUrl };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { get, safeUrl };
 })(typeof window !== 'undefined' ? window : globalThis);
