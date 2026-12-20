@@ -12,6 +12,9 @@
     const expanded = new Set(prefs?.getJSON(PREF, []) || []);
     let selected = 'journal';
     let trashOpen = false;
+    let trashSelectMode = false;
+    let trashAnchor = null;
+    const markedTrash = new Set();
     let dragId = null;
     let filterQuery = '';
 
@@ -68,6 +71,46 @@
         : rows;
       const notebooks = filteredRows.filter((r) => r.section === 'notebooks');
       const unfiled = filteredRows.filter((r) => r.section === 'unfiled');
+      const liveTrashIds = new Set(model.trash.map((n) => n.id));
+      for (const tid of markedTrash) if (!liveTrashIds.has(tid)) markedTrash.delete(tid);
+      if (!model.trash.length) {
+        trashSelectMode = false;
+        trashAnchor = null;
+      }
+      const trashPicking = trashSelectMode || markedTrash.size > 0;
+      const trashHtml = model.trash.length
+        ? `<li class="pk-nb-heading pk-nb-trash-head" role="presentation">
+            <button type="button" class="pk-nb-trash-toggle" aria-expanded="${trashOpen}">${trashOpen ? '▾' : '▸'} Trash (${model.trash.length})</button>
+            <span class="pk-nb-trash-head-acts">
+              ${trashOpen ? `<button type="button" class="btn btn-ghost btn-xs" data-trash-select aria-pressed="${trashPicking}">${trashPicking ? 'Done' : 'Select'}</button>` : ''}
+              <button type="button" class="btn btn-ghost btn-xs" data-empty-trash>Empty</button>
+            </span>
+          </li>${
+          trashOpen && trashPicking
+            ? `<li class="pk-nb-trash-bar" role="toolbar" aria-label="Selected trashed items">
+                <span class="mono">${markedTrash.size} selected</span>
+                <button type="button" class="btn btn-ghost btn-xs" data-trash-all>${markedTrash.size === model.trash.length ? 'None' : 'All'}</button>
+                <button type="button" class="btn btn-xs" data-trash-restore-sel${markedTrash.size ? '' : ' disabled'}>Restore</button>
+                <button type="button" class="btn btn-danger btn-xs" data-trash-destroy-sel${markedTrash.size ? '' : ' disabled'}>Delete</button>
+              </li>`
+            : ''
+        }${
+          trashOpen
+            ? model.trash.map((n) => {
+              const checked = markedTrash.has(n.id);
+              return `<li class="pk-nb-trashed${checked ? ' is-marked' : ''}" role="presentation" data-trash-row="${esc(n.id)}">${
+                trashPicking
+                  ? `<input type="checkbox" class="pk-nb-trash-check" data-trash-check="${esc(n.id)}"${checked ? ' checked' : ''} aria-label="Select ${esc(n.title)}" />`
+                  : ''
+              }<span class="pk-nb-name" dir="auto">${esc(n.title)}</span>${
+                trashPicking
+                  ? ''
+                  : `<button type="button" class="btn btn-ghost btn-xs" data-restore="${esc(n.id)}">Restore</button><button type="button" class="btn btn-ghost btn-xs pk-nb-destroy" data-destroy="${esc(n.id)}" title="Delete permanently" aria-label="Delete ${esc(n.title)} permanently">×</button>`
+              }</li>`;
+            }).join('')
+            : ''
+        }`
+        : '';
       list.innerHTML = [
         `<li class="pk-nb-row pk-nb-today${selected === 'journal' ? ' is-selected' : ''}" role="treeitem" data-id="journal" aria-level="1" aria-selected="${selected === 'journal'}" tabindex="-1">
           <span class="pk-nb-twist" aria-hidden="true">◆</span><span class="pk-nb-name">Today's Journal</span></li>`,
@@ -76,12 +119,7 @@
           ? notebooks.map(rowHtml).join('')
           : `<li class="pk-nb-hint" role="presentation">${q ? 'No matching notebooks or pages.' : 'Make a notebook for each course.'}</li>`,
         unfiled.length ? heading('Unfiled') + unfiled.map(rowHtml).join('') : '',
-        model.trash.length
-          ? `<li class="pk-nb-heading pk-nb-trash-head" role="presentation"><button type="button" class="pk-nb-trash-toggle" aria-expanded="${trashOpen}">${trashOpen ? '▾' : '▸'} Trash (${model.trash.length})</button><button type="button" class="btn btn-ghost btn-xs" data-empty-trash>Empty Trash</button></li>${
-            trashOpen
-              ? model.trash.map((n) => `<li class="pk-nb-trashed" role="presentation"><span class="pk-nb-name" dir="auto">${esc(n.title)}</span><button type="button" class="btn btn-ghost btn-xs" data-restore="${esc(n.id)}">Restore</button><button type="button" class="btn btn-ghost btn-xs pk-nb-destroy" data-destroy="${esc(n.id)}" title="Delete permanently" aria-label="Delete ${esc(n.title)} permanently">×</button></li>`).join('')
-              : ''}`
-          : '',
+        trashHtml,
       ].join('');
       list.querySelectorAll('[data-depth]').forEach((el) => el.style.setProperty('--nb-depth', el.dataset.depth));
       const focusable = list.querySelector(`[role="treeitem"][data-id="${CSS.escape(hadFocus || selected || 'journal')}"]`)
@@ -300,6 +338,66 @@
       if (res) toast(node ? 'Deleted permanently' : 'Trash emptied');
     }
 
+    async function restoreTrashIds(ids) {
+      const wanted = ids.filter((id) => model.trash.some((n) => n.id === id));
+      if (!wanted.length) return;
+      let done = 0;
+      for (const id of wanted) {
+        const res = await polykit.notebook.restoreNode({ id }).catch((err) => ({ success: false, message: err.message }));
+        if (!res?.success) {
+          if (res?.message) toast(res.message);
+          break;
+        }
+        markedTrash.delete(id);
+        done += 1;
+      }
+      if (!markedTrash.size) trashSelectMode = false;
+      await refresh();
+      if (done) toast(`Restored ${done} item${done === 1 ? '' : 's'}`);
+    }
+
+    async function destroyTrashIds(ids) {
+      const wanted = ids.filter((id) => model.trash.some((n) => n.id === id));
+      if (!wanted.length) return;
+      const sure = await pkRoot.PolyKitSheet.confirm({
+        title: `Delete ${wanted.length} trashed item${wanted.length === 1 ? '' : 's'} permanently?`,
+        text: 'They and everything inside them, with the cards made from them, are deleted for good.',
+        confirmLabel: 'Delete permanently',
+        danger: true,
+      });
+      if (!sure) return;
+      let done = 0;
+      for (const id of wanted) {
+        const res = await polykit.notebook.deleteForever({ id }).catch((err) => ({ success: false, message: err.message }));
+        if (!res?.success) {
+          if (res?.message) toast(res.message);
+          break;
+        }
+        markedTrash.delete(id);
+        done += 1;
+      }
+      if (!markedTrash.size) trashSelectMode = false;
+      await refresh();
+      if (done) toast(`Deleted ${done} item${done === 1 ? '' : 's'} permanently`);
+    }
+
+    function toggleTrashMark(id, shiftKey = false) {
+      if (shiftKey && trashAnchor) {
+        const order = model.trash.map((n) => n.id);
+        const a = order.indexOf(trashAnchor);
+        const b = order.indexOf(id);
+        if (a >= 0 && b >= 0) {
+          const [lo, hi] = a <= b ? [a, b] : [b, a];
+          for (let i = lo; i <= hi; i += 1) markedTrash.add(order[i]);
+          render();
+          return;
+        }
+      }
+      if (!markedTrash.delete(id)) markedTrash.add(id);
+      trashAnchor = id;
+      render();
+    }
+
     function startRename(id) {
       const row = host()?.querySelector(`[role="treeitem"][data-id="${CSS.escape(id)}"]`);
       const node = nodeById(id);
@@ -384,7 +482,37 @@
       list.addEventListener('click', (e) => {
         if (e.target.closest('.pk-nb-trash-toggle')) {
           trashOpen = !trashOpen;
+          if (!trashOpen) {
+            trashSelectMode = false;
+            markedTrash.clear();
+            trashAnchor = null;
+          }
           render();
+          return;
+        }
+        if (e.target.closest('[data-trash-select]')) {
+          if (trashSelectMode || markedTrash.size) {
+            trashSelectMode = false;
+            markedTrash.clear();
+            trashAnchor = null;
+          } else {
+            trashSelectMode = true;
+          }
+          render();
+          return;
+        }
+        if (e.target.closest('[data-trash-all]')) {
+          if (markedTrash.size === model.trash.length) markedTrash.clear();
+          else model.trash.forEach((n) => markedTrash.add(n.id));
+          render();
+          return;
+        }
+        if (e.target.closest('[data-trash-restore-sel]')) {
+          restoreTrashIds([...markedTrash]);
+          return;
+        }
+        if (e.target.closest('[data-trash-destroy-sel]')) {
+          destroyTrashIds([...markedTrash]);
           return;
         }
         if (e.target.closest('[data-empty-trash]')) {
@@ -399,6 +527,16 @@
         const restore = e.target.closest('[data-restore]');
         if (restore) {
           run(polykit.notebook.restoreNode({ id: restore.dataset.restore }));
+          return;
+        }
+        const trashCheck = e.target.closest('[data-trash-check]');
+        if (trashCheck) {
+          toggleTrashMark(trashCheck.dataset.trashCheck, e.shiftKey);
+          return;
+        }
+        const trashRow = e.target.closest('[data-trash-row]');
+        if (trashRow && (trashSelectMode || markedTrash.size || e.shiftKey || pkRoot.PolyKitPlatform?.isModKey?.(e))) {
+          toggleTrashMark(trashRow.dataset.trashRow, e.shiftKey);
           return;
         }
         const row = e.target.closest('[role="treeitem"]');

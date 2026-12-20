@@ -1,5 +1,5 @@
-// PolyKit renderer feature: each block's ⋯ menu, and Send to Page… (also `/send`). A block is a
-// top-level block of the note, or one item of a top-level list.
+// PolyKit renderer feature: Send to Page… for selected lines/blocks (via the floating selection
+// toolbar or `/send`). A block is a top-level block of the note, or one item of a top-level list.
 (function attachPolyKitFeatureNotebookBlockMenu(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../../core/features.js');
   const LISTS = new Set(['bulletList', 'orderedList', 'taskList']);
@@ -45,22 +45,40 @@
     return { start: from + 1, end, text: lines.slice(from, end).join('\n') };
   }
 
+  /** The 1-based Markdown lines spanning a selection from `fromPos` to `toPos`. */
+  function selectionBlockRange(doc, serialize, fromPos, toPos) {
+    const startBlock = blockAt(doc, fromPos);
+    const endPos = toPos > fromPos ? toPos - 1 : toPos;
+    const endBlock = blockAt(doc, endPos);
+    if (!startBlock || !endBlock) return null;
+    const startRange = blockRange(doc, serialize, startBlock);
+    const endRange = blockRange(doc, serialize, endBlock);
+    if (!startRange && !endRange) return null;
+    const r1 = startRange || endRange;
+    const r2 = endRange || startRange;
+    const start = Math.min(r1.start, r2.start);
+    const end = Math.max(r1.end, r2.end);
+    const lines = serialize(doc).split('\n');
+    let trimmedStart = start;
+    while (trimmedStart <= end && !lines[trimmedStart - 1]?.trim()) trimmedStart += 1;
+    if (trimmedStart > end) return null;
+    return { start: trimmedStart, end, text: lines.slice(trimmedStart - 1, end).join('\n') };
+  }
+
   const factory = pkRegistry.define('notebookBlockMenu', function createNotebookBlockMenuFeature(appCtx) {
     const { polykit, toast } = appCtx;
     const features = () => appCtx.features;
 
-    async function send(block) {
+    async function sendRange(range) {
       const page = features().notebookPage;
       const note = page.current();
-      if (!note || !block) return;
+      if (!note) return;
       if (!(await page.flush())) {
-        toast('Save this note before sending a block');
+        toast('Save this note before sending');
         return;
       }
-      const adapter = page.editor();
-      const range = blockRange(adapter.editor.state.doc, adapter.serialize, block);
       if (!range) {
-        toast('That block is empty');
+        toast('That selection is empty');
         return;
       }
       const choice = await features().notebookPagePicker.open({ exclude: note.kind === 'page' ? note.id : null });
@@ -77,78 +95,45 @@
       toast(res.success ? `${choice.mode === 'copy' ? 'Copied' : 'Moved'} to “${res.page.title}”` : res.message);
     }
 
-    const sendAtCaret = () => {
-      const { editor } = features().notebookPage.editor();
-      return send(blockAt(editor.state.doc, editor.state.selection.head));
-    };
-
-    /** One button at the end of the block under the pointer, or holding the caret. */
-    function gutter(view) {
-      const host = view.dom.parentElement;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'pk-block-more hidden';
-      button.textContent = '⋯';
-      button.setAttribute('aria-label', 'Block actions');
-      button.setAttribute('aria-haspopup', 'true');
-      host.append(button);
-      let target = null;
-
-      function aim(block) {
-        const dom = block && view.nodeDOM(block.pos);
-        if (!dom?.getBoundingClientRect || !block.node.nodeSize || (block.node.isTextblock && !block.node.content.size)) {
-          button.classList.add('hidden');
-          target = null;
-          return;
-        }
-        target = block;
-        button.classList.remove('hidden');
-        button.style.top = `${dom.getBoundingClientRect().top - host.getBoundingClientRect().top}px`;
+    async function send(block) {
+      const page = features().notebookPage;
+      const note = page.current();
+      if (!note || !block) return;
+      if (!(await page.flush())) {
+        toast('Save this note before sending a block');
+        return;
       }
-
-      const hover = (e) => {
-        if (button.contains(e.target) || e.target.closest('.pk-transclude')) return;
-        const box = view.dom.getBoundingClientRect();
-        const hit = view.posAtCoords({ left: Math.min(Math.max(e.clientX, box.left + 8), box.right - 8), top: e.clientY });
-        if (hit) aim(blockAt(view.state.doc, hit.pos));
-      };
-      host.addEventListener('mousemove', hover);
-      button.addEventListener('mousedown', (e) => e.preventDefault());
-      button.addEventListener('click', () => {
-        const block = target;
-        pkRoot.PolyKitMenu.open({
-          anchor: button,
-          label: 'Block actions',
-          items: [{ label: 'Send to Page…', run: () => send(block) }],
-        });
-      });
-      return {
-        update(next, previous) {
-          if (next.state.doc === previous.doc && next.state.selection.eq(previous.selection)) return;
-          aim(next.hasFocus() ? blockAt(next.state.doc, next.state.selection.head) : null);
-        },
-        destroy() {
-          host.removeEventListener('mousemove', hover);
-          button.remove();
-        },
-      };
+      const adapter = page.editor();
+      const range = blockRange(adapter.editor.state.doc, adapter.serialize, block);
+      await sendRange(range);
     }
+
+    async function sendSelection() {
+      const page = features().notebookPage;
+      const note = page.current();
+      if (!note) return;
+      if (!(await page.flush())) {
+        toast('Save this note before sending');
+        return;
+      }
+      const adapter = page.editor();
+      const { from, to } = adapter.editor.state.selection;
+      const range = selectionBlockRange(adapter.editor.state.doc, adapter.serialize, from, to);
+      await sendRange(range);
+    }
+
+    const sendAtCaret = () => sendSelection();
 
     function extension() {
       const Kit = pkRoot.PolyKitEditorKit;
-      features().notebookCommands.add({ id: 'send', label: 'Send to Page…', keywords: 'move copy block', run: () => sendAtCaret() });
-      return Kit.Extension.create({
-        name: 'pkBlockMenu',
-        addProseMirrorPlugins() {
-          return [new Kit.Plugin({ view: gutter })];
-        },
-      });
+      features().notebookCommands.add({ id: 'send', label: 'Send to Page…', keywords: 'move copy block send', run: () => sendSelection() });
+      return Kit.Extension.create({ name: 'pkBlockMenu' });
     }
 
-    return { extension, send, sendAtCaret };
+    return { extension, send, sendSelection, sendAtCaret };
   });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { name: 'notebookBlockMenu', factory, blockAt, blockRange };
+    module.exports = { name: 'notebookBlockMenu', factory, blockAt, blockRange, selectionBlockRange };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

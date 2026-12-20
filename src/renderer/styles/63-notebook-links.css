@@ -10,35 +10,57 @@
   .pk-nb-pill {
     border-radius: 99px;
     background: var(--accent-soft);
-    color: var(--text-primary);
+    border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+    color: var(--accent);
     font-weight: 600;
-    padding: 1px 7px;
+    padding: 0 7px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
   .pk-nb-chip.pk-nb-pill {
     padding: 3px 10px;
   }
 
-  /* The ⋯ of the block under the pointer, in the page margin. */
-  .pk-block-more {
-    position: absolute;
-    inset-inline-end: -16px;
-    width: 20px;
-    height: 24px;
-    padding: 0;
-    border: 0;
+  /* Inline [[Page Links]], #tags, and → [[Page Name]] move breadcrumbs */
+  .pk-wiki-link {
     border-radius: 5px;
-    background: transparent;
-    color: var(--text-secondary);
-    line-height: 22px;
-    cursor: pointer;
+    background: var(--blue-soft);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--blue) 55%, transparent);
+    color: var(--blue);
+    font-weight: 600;
+    padding: 0 4px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    cursor: text;
   }
-  .pk-block-more:hover,
-  .pk-block-more[aria-expanded='true'] {
-    background: var(--bg-hover);
-    color: var(--text-primary);
+  .pk-wiki-link:hover {
+    background: color-mix(in srgb, var(--blue) 22%, transparent);
+    border-bottom-color: var(--blue);
   }
-  .pk-block-more.hidden {
-    display: none;
+  .pk-wiki-link.is-breadcrumb {
+    border-bottom-style: dashed;
+    background: color-mix(in srgb, var(--blue-soft) 72%, var(--bg-card-subtle));
+  }
+  .pk-crumb-arrow {
+    color: var(--accent);
+    font-weight: 700;
+    padding-inline-end: 2px;
+  }
+  .pk-tag-pill {
+    border-radius: 99px;
+    background: var(--course-c4-bg);
+    border: 1px solid color-mix(in srgb, var(--course-c4) 28%, transparent);
+    color: var(--course-c4);
+    font-weight: 600;
+    font-size: 0.92em;
+    padding: 0 7px;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    cursor: text;
+  }
+  .pk-tag-pill:hover {
+    background: color-mix(in srgb, var(--course-c4) 22%, transparent);
+    border-color: var(--course-c4);
   }
 
   /* An embedded page under its `![[…]]` line */

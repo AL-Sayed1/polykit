@@ -5,6 +5,8 @@
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../../core/features.js');
   const SAVE_DELAY = 1000;
   const NOTEBOOK_RE = /(?<=^|[\s([{,;>"'])@(?:\[\[([^[\]\n]+)\]\]|([\p{L}\p{M}\p{N}_-]+))/gu;
+  const WIKI_LINK_RE = /(?<![\\!#@])\[\[([^[\]\n]+)\]\]/g;
+  const TAG_PILL_RE = /(?<=^|[\s([{,;>"'])#(?:\[\[([^[\]\n]+)\]\]|([\p{L}\p{M}\p{N}_/-]+))/gu;
 
   const factory = pkRegistry.define('notebookEmbed', function createNotebookEmbedFeature(appCtx) {
     const { polykit, toast } = appCtx;
@@ -242,11 +244,50 @@
         if (node.type.name === 'codeBlock') return false;
         const lines = textblockLines(node, pos);
         for (const line of lines) {
+          const matchedSpans = [];
+          const overlaps = (start, end) => matchedSpans.some(([s, e]) => start < e && end > s);
           for (const hit of line.text.matchAll(NOTEBOOK_RE)) {
             const name = known.get(fold(hit[1] || hit[2]));
             if (!name || !notebookTag(name)) continue;
-            out.push(Decoration.inline(line.from + hit.index, line.from + hit.index + hit[0].length, {
+            const s = line.from + hit.index;
+            const e = s + hit[0].length;
+            matchedSpans.push([s, e]);
+            out.push(Decoration.inline(s, e, {
               class: 'pk-nb-pill', 'data-notebook': name, title: `${open} to open the notebook`,
+            }));
+          }
+          for (const hit of line.text.matchAll(WIKI_LINK_RE)) {
+            const target = String(hit[1] || '').split('|')[0].trim();
+            if (!target) continue;
+            const s = line.from + hit.index;
+            const e = s + hit[0].length;
+            if (overlaps(s, e)) continue;
+            const before = line.text.slice(0, hit.index);
+            const crumbMatch = /(→[ \t]*)$/.exec(before);
+            matchedSpans.push([s, e]);
+            if (crumbMatch) {
+              const as = s - crumbMatch[1].length;
+              out.push(Decoration.inline(as, as + 1, {
+                class: 'pk-crumb-arrow', title: 'Moved here via Send to Page',
+              }));
+            }
+            out.push(Decoration.inline(s, e, {
+              class: `pk-wiki-link${crumbMatch ? ' is-breadcrumb' : ''}`,
+              'data-wiki-link': target,
+              title: crumbMatch
+                ? `Moved to “${target}” — ${open} to open`
+                : `${open} to open “${target}”`,
+            }));
+          }
+          for (const hit of line.text.matchAll(TAG_PILL_RE)) {
+            const rawTag = String(hit[1] || hit[2] || '').trim();
+            if (!rawTag || (!hit[1] && !/\p{L}/u.test(rawTag))) continue;
+            const s = line.from + hit.index;
+            const e = s + hit[0].length;
+            if (overlaps(s, e)) continue;
+            matchedSpans.push([s, e]);
+            out.push(Decoration.inline(s, e, {
+              class: 'pk-tag-pill', 'data-tag-pill': rawTag, title: `${open} to browse mentions of #${rawTag}`,
             }));
           }
           const title = embedTarget(line.text);
@@ -286,10 +327,23 @@
             props: {
               decorations: (state) => decorate(state, chain),
               handleClick(view, pos, event) {
+                if (!pkRoot.PolyKitPlatform.isModKey(event)) return false;
                 const pill = event.target.closest?.('.pk-nb-pill');
-                if (!pill || !pkRoot.PolyKitPlatform.isModKey(event)) return false;
-                features().notebookPanels.openNotebook(pill.dataset.notebook);
-                return true;
+                if (pill) {
+                  features().notebookPanels.openNotebook(pill.dataset.notebook);
+                  return true;
+                }
+                const link = event.target.closest?.('.pk-wiki-link');
+                if (link) {
+                  features().notebookPanels.openLink?.(link.dataset.wikiLink);
+                  return true;
+                }
+                const tag = event.target.closest?.('.pk-tag-pill');
+                if (tag) {
+                  features().notebookPanels.openTag?.(tag.dataset.tagPill);
+                  return true;
+                }
+                return false;
               },
             },
           })];

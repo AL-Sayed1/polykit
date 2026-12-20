@@ -410,7 +410,9 @@
       set('nb-copy-id', doc?.kind === 'page', 'Copy this page ID for an AI assistant');
       set('nb-copy-more', doc?.kind === 'page');
       set('nb-attach', Boolean(doc), 'Link course materials or files');
-      set('nb-focus', Boolean(doc), 'Focus Mode');
+      set('nb-focus', Boolean(doc), features().notebookFocus?.armed?.()
+        ? 'Auto-Focus is ON — hides sidebars as soon as you type (click to turn off)'
+        : 'Auto-Focus Mode — turn on to hide sidebars as soon as you type');
       set('nb-practice', Boolean(doc), 'Study the cards of this notebook');
       if (!doc) setPracticeCount(0);
     }

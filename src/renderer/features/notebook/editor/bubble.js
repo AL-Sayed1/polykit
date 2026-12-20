@@ -27,6 +27,7 @@
       items: [
         { id: 'cloze', label: 'Cloze', text: '{{Cloze}}', shortcut: 'Mod+Shift+C' },
         { id: 'link', label: 'Link', text: 'Link', active: ['link'] },
+        { id: 'send', label: 'Send selected lines to another page', text: 'Send to page' },
       ],
     },
   ];
@@ -102,6 +103,8 @@
         const { $from, $to } = view.state.selection;
         bar.querySelector('[data-bubble="cloze"]').disabled = !$from.sameParent($to) || editor.isActive('heading') || editor.isActive('table')
           || view.state.doc.textBetween(from, to, '', '\n').includes('\n');
+        const sendBtn = bar.querySelector('[data-bubble="send"]');
+        if (sendBtn) sendBtn.disabled = !appCtx.features.notebookPage?.current?.();
 
         const start = view.coordsAtPos(from);
         const end = view.coordsAtPos(to, -1);
@@ -161,6 +164,11 @@
           dismissed = `${from}:${to}`;
           update();
           appCtx.features.notebookToolbar.editLink();
+        } else if (item.id === 'send') {
+          const { from, to } = view.state.selection;
+          dismissed = `${from}:${to}`;
+          update();
+          appCtx.features.notebookBlockMenu.sendSelection();
         } else item.run(editor);
       });
       bar.addEventListener('focusout', left);

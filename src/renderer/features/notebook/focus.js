@@ -1,37 +1,47 @@
-// PolyKit renderer feature: Focus Mode. After a moment of uninterrupted typing the note sidebar,
-// the app sidebar and the extra chrome step aside. Temporary: no sidebar preference is changed.
+// PolyKit renderer feature: Focus Mode. Toggling Focus ON arms auto-focus so the note sidebar,
+// the app sidebar and the extra chrome step aside as soon as you start typing (no autosave wait).
+// Temporary: no sidebar preference is changed.
 (function attachPolyKitFeatureNotebookFocus(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
 
   const factory = pkRegistry.define('notebookFocus', function createNotebookFocusFeature(appCtx) {
     const { $ } = appCtx;
-    const ENTER_AFTER = 1200;
-    // A longer pause than this starts the count again.
-    const PAUSE = 1500;
     const EDGE_PX = 12;
 
-    let since = 0;
-    let last = 0;
+    let armed = false;
     let on = false;
 
+    function syncButton() {
+      const btn = $('nb-focus');
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(armed));
+      btn.title = armed
+        ? 'Auto-Focus is ON — hides sidebars as soon as you type (click to turn off)'
+        : 'Auto-Focus Mode — turn on to hide sidebars as soon as you type';
+    }
+
     function set(next) {
-      since = 0;
-      if (on === next) return;
+      if (on === next) {
+        syncButton();
+        return;
+      }
       on = next;
       $('study-section-notes')?.classList.toggle('is-focus', on);
       document.body.classList.toggle('pk-writing-focus', on);
-      $('nb-focus')?.setAttribute('aria-pressed', String(on));
+      syncButton();
     }
 
     const exit = () => set(false);
 
-    /** Call on every edit made by typing. */
+    function toggle() {
+      armed = !armed;
+      if (!armed) set(false);
+      else syncButton();
+    }
+
+    /** Call on every edit made by typing — enters immediately when auto-focus is armed. */
     function typed() {
-      if (on) return;
-      const now = Date.now();
-      if (!since || now - last > PAUSE) since = now;
-      last = now;
-      if (now - since >= ENTER_AFTER) set(true);
+      if (armed && !on) set(true);
     }
 
     document.addEventListener('keydown', (e) => {
@@ -39,11 +49,16 @@
       exit();
     });
     document.addEventListener('mousemove', (e) => {
-      if (!on) since = 0;
-      else if (e.clientX <= EDGE_PX) exit();
+      if (on && e.clientX <= EDGE_PX) exit();
     });
 
-    return { typed, exit, toggle: () => set(!on), active: () => on };
+    return {
+      typed,
+      exit,
+      toggle,
+      active: () => on,
+      armed: () => armed,
+    };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

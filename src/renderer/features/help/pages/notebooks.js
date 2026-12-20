@@ -41,11 +41,12 @@
       { id: 'saving', title: 'Saving, and Focus Mode', blocks: [
         ['p', 'You never need to save. PolyKit saves as you type, and a little **Saved** next to the breadcrumb tells you it is safe.'],
         ['p', 'If the file changes somewhere else while you are editing, for example when an AI assistant writes to it, a banner offers {ui:Load the other version} or {ui:Keep mine}.'],
-        ['p', '**Focus Mode** starts by itself after a moment of steady typing, or with {ui:Focus} on the ribbon. Both sidebars step aside and the extras around the page fade. Press Esc, move the pointer to the left edge of the window, or choose {ui:Focus} again to come back.'],
+        ['p', '**Focus Mode** hides both sidebars and fades the chrome around the page so you can write without distractions. Click {ui:Focus} on the ribbon to turn **Auto-Focus** on; it activates the instant you start typing (no waiting for autosave). Press Esc or move the pointer to the left edge of the window to peek back without turning Auto-Focus off, or click {ui:Focus} again to turn it off.'],
       ] },
       { id: 'trash', title: 'Trash, and working with several', blocks: [
         ['p', '{ui:Move to Trash} moves a page or a notebook, with everything inside it, to Trash for 30 days. {ui:Restore} brings it all back, flashcards and their progress included.'],
-        ['warn', 'The **×** in Trash and {ui:Empty Trash} delete for good, along with the cards made from those pages. PolyKit always asks first.'],
+        ['p', 'Need to handle several trashed items at once? Open **Trash**, click {ui:Select} (or {os:Ctrl-click|Command-click} / Shift-click rows) to tick multiple items, then use {ui:Restore} or {ui:Delete} on the Trash toolbar.'],
+        ['warn', 'The **×** in Trash, bulk {ui:Delete}, and {ui:Empty} delete for good, along with the cards made from those pages. PolyKit always asks first.'],
         ['steps', [
           '{os:Ctrl-click|Command-click} rows to pick them one by one, or Shift-click to pick a run. {ui:Select} turns plain clicks into picks.',
           'A bar shows how many you picked, with {ui:Move…}, {ui:Export ▾} and {ui:Trash}.',
@@ -88,11 +89,11 @@
           ['Flashcard, Reveal card, Cloze, Question', 'Study cards. See [[notebook-cards]].'],
           ['Embed a page, Send to Page…', 'Show another page inside this one, or move a block. See [[journal-links]].'],
         ]],
-        ['p', 'A few other characters open their own menus: `[[` links a page, `@` tags a notebook, and `#` followed by a letter suggests tags.'],
+        ['p', 'A few other characters open their own menus: `[[` links a page, `@` tags a notebook, and `#` followed by a letter suggests tags. Each appears in its own colour right inside your prose — teal for `[[page links]]`, violet for `#tags`, and warm amber for `@notebooks` — matching the clickable chips under the title.'],
       ] },
       { id: 'ribbon', title: 'The ribbon and the floating bar', blocks: [
         ['p', 'The ribbon above the page works like a word processor: {ui:Text} for styles and B, I, U, S, then {ui:Lists & Align}, {ui:Insert}, {ui:Recall} for cards, {ui:Transfer} and {ui:Study}. A {ui:Table} group appears while you are in a table. When the window is narrow, groups fold into small dropdowns, so nothing is lost.'],
-        ['p', 'Select some text and a small bar floats above it with headings, bold, italic, underline, strike, inline code, **{{Cloze}}** and {ui:Link}.'],
+        ['p', 'Select some text and a small bar floats above it with headings, bold, italic, underline, strike, inline code, **{{Cloze}}**, {ui:Link} and {ui:Send to page}. Selecting across multiple lines or list items lets you send them all together.'],
         ['keys', [
           ['key:Mod+B', 'Bold'],
           ['key:Mod+I', 'Italic'],
@@ -202,22 +203,33 @@
         ['launch', [['+note ', 'Write in today\'s journal'], ['tag: ', 'Browse your tags']]],
         ['tip', 'Want it while another app is in front? Turn on {ui:Work from any app} for this shortcut, as shown in [[keyboard-shortcuts|Keyboard shortcuts]]. It is off until you do.'],
       ] },
-      { id: 'links', title: 'Links and linked references', blocks: [
-        ['p', 'Type `[[` and pick a page to link it. Links, tags and notebooks you mention show as chips under the title; click one to go there. A link to a page that does not exist yet offers {ui:Create page}.'],
+      { id: 'links', title: 'Links, colours and linked references', blocks: [
+        ['p', 'Type `[[` and pick a page to link it. In the editor, `[[Page Links]]` appear highlighted in **teal**, `#tags` in **violet**, and `@Notebooks` in **amber** so they stand out cleanly from regular writing. {os:Ctrl-click|Command-click} any link, tag or notebook pill right inside your prose — or click its matching chip under the title — to jump there. A link to a page that does not exist yet offers {ui:Create page}.'],
         ['p', 'At the bottom of every page, **Linked references** lists the lines in other notes that point to it, newest journal days first. You get backlinks without doing anything.'],
         ['tip', 'Put `[[Algorithms]]` on its own line in the journal and write under it all week. Everything under it shows on the Algorithms page, and {ui:Promote to Page Body} moves it in when you are ready.', 'Collect now, sort later'],
       ] },
-      { id: 'tags', title: '@notebooks and #tags', blocks: [
-        ['table', ['Write', 'What it does'], [
-          ['`@Networks`', 'Tags a notebook. For names with spaces the `@` menu writes `@[[Data Structures]]`. The line shows on the notebook\'s hub under recent journal captures.'],
-          ['`#exam`', 'A tag. Use `#[[two words]]` for longer ones. Tags need a letter, so `#1` stays a number.'],
+      { id: 'tags', title: 'Syntax reference: links, tags, @notebooks and breadcrumbs', blocks: [
+        ['table', ['Syntax', 'Colour', 'What it does'], [
+          ['`[[Page Name]]`', 'Teal link', 'Links directly to another page. Keeps working after a rename because old titles stay as aliases.'],
+          ['`![[Page Name]]`', 'Embed card', 'On its own line, shows that whole page inline so you can read or edit it in place.'],
+          ['`#exam` or `#[[two words]]`', 'Violet pill', 'Tags the note. Needs at least one letter, so `#1` stays a normal number.'],
+          ['`@Networks` or `@[[Data Structures]]`', 'Amber pill', 'Mentions a notebook. The line shows up on that notebook\'s hub under recent journal captures.'],
+          ['`→ [[Page Name]]`', 'Arrow + dashed teal', 'A **move breadcrumb** inserted automatically by PolyKit (you never need to type `→` yourself). It marks where text moved when you used {ui:Send to page} with {ui:Leave a link behind} or {ui:Promote to Page Body}.'],
         ]],
-        ['p', 'Note tags and deck tags are one set. Click a tag chip to see every note and deck that uses it, or search `tag:` in Spotlight.'],
+        ['p', 'Note tags and Study Hub deck tags share one list. Click a tag chip (or {os:Ctrl-click|Command-click} a tag pill in the editor) to see every note and deck that uses it, or search `tag:` in Spotlight.'],
       ] },
-      { id: 'embeds', title: 'Embed and send', blocks: [
+      { id: 'embeds', title: 'Embed and Send to page', blocks: [
         ['p', 'A line holding only `![[Week 3]]`, or `/embed`, shows that whole page inside this one. Choose {ui:Edit} to change it in place; it saves to its own file. {ui:Open} takes you there.'],
-        ['p', 'To move a paragraph or list item to where it belongs, use the **⋯** button beside it, or type `/send`, and choose {ui:Send to Page…}. Pick a page or make a new one, then choose {ui:Move} or {ui:Copy} and {ui:Send}.'],
-        ['note', '{ui:Leave a link behind} is on by default when you move, so you can still find the block from where it was. Any flashcards travel with their lines.'],
+        ['p', 'To move or copy one or more lines to another page, **select the text** and choose {ui:Send to page} from the floating selection bar (or type `/send`). Pick an existing page or type a new title to create one, choose {ui:Move} or {ui:Copy}, and click {ui:Send}.'],
+        ['note', '{ui:Leave a link behind} is checked by default when you move. PolyKit replaces the moved block with a clickable `→ [[Page Name]]` breadcrumb — you do not need to type the arrow yourself — so you always remember where those lines went, and later journal captures will not accidentally group under the old heading. Flashcards travel cleanly with their lines.'],
+      ] },
+      { id: 'workflows', title: 'Getting the most out of connected notes', blocks: [
+        ['cards', [
+          ['notebook', 'Daily inbox → permanent pages', 'Capture quick thoughts all day with {kbd:notebook.quickCapture} or `+note` and add `@Course`. At the end of the day, select related lines and use {ui:Send to page} with {ui:Leave a link behind} so your journal stays a clean timeline of `→ [[Page]]` breadcrumbs.'],
+          ['link', 'Topic & exam maps', 'Create a summary page per midterm or topic and link lectures with `[[Week 1]]`, `[[Week 2]]`. Every linked lecture automatically gathers its backlinks in **Linked references**.'],
+          ['grid', 'Cross-course #tags', 'Use `#exam`, `#lab`, or `#[[review again]]` on both notes and Study Hub decks. Searching `tag:review again` in Spotlight brings your notes and flashcards together in one view.'],
+          ['pen', 'Living embeds', 'Keep key formulas or checklists on one page and drop `![[Formula Sheet]]` into any revision page. Edit it inside the embed and every other page updates immediately.'],
+        ]],
       ] },
     ],
     related: ['notebooks', 'spotlight', 'notebook-editor', 'keyboard-shortcuts'],

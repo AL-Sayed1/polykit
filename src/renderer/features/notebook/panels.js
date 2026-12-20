@@ -245,7 +245,9 @@
       if (e.target.id === 'nb-days') features().notebook.openDoc({ kind: 'journal', id: e.target.value });
     });
 
-    return { document: documentPanels, chips, folder, clear, openNotebook, openDeck };
+    const openTag = (tag) => references($('nb-refs'), { tag }, `Mentions of #${tag}`, true);
+
+    return { document: documentPanels, chips, folder, clear, openNotebook, openLink, openTag, openDeck };
   });
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { name: 'notebookPanels', factory };

@@ -199,9 +199,37 @@ body.platform-darwin.pk-writing-focus .toolbar {
     justify-content: space-between;
     gap: 4px;
   }
+  .pk-nb-trash-head-acts {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
   .pk-nb-trash-head .btn {
     text-transform: none;
     letter-spacing: 0;
+  }
+  .pk-nb-trash-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 6px;
+    margin: 2px 0 4px;
+    border-radius: 7px;
+    background: var(--bg-card-subtle);
+    border: 1px solid var(--border-hairline);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+  .pk-nb-trash-bar > span {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .pk-nb-trash-check {
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex: 0 0 auto;
+    margin: 0;
   }
   .pk-nb-trashed .pk-nb-name {
     flex: 1;
@@ -215,8 +243,18 @@ body.platform-darwin.pk-writing-focus .toolbar {
     align-items: center;
     gap: 6px;
     padding: 3px 6px;
+    border-radius: 6px;
     font-size: 12.5px;
     color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .pk-nb-trashed:hover {
+    background: var(--bg-hover);
+  }
+  .pk-nb-trashed.is-marked {
+    background: var(--accent-soft);
+    color: var(--text-primary);
+    box-shadow: inset 3px 0 0 var(--accent);
   }
 
   /* Note: the whole pane is the page, with a readable column in the middle. */
@@ -333,8 +371,23 @@ body.platform-darwin.pk-writing-focus .toolbar {
     font-size: 12px;
     cursor: pointer;
   }
+  .pk-nb-chip[data-link] {
+    background: var(--blue-soft);
+    border-color: color-mix(in srgb, var(--blue) 32%, transparent);
+    color: var(--blue);
+    font-weight: 600;
+  }
+  .pk-nb-chip[data-link]:hover {
+    border-color: var(--blue);
+  }
   .pk-nb-chip.is-tag {
-    background: var(--ai-soft);
+    background: var(--course-c4-bg);
+    border-color: color-mix(in srgb, var(--course-c4) 32%, transparent);
+    color: var(--course-c4);
+    font-weight: 600;
+  }
+  .pk-nb-chip.is-tag:hover {
+    border-color: var(--course-c4);
   }
   .pk-nb-chip:hover {
     border-color: var(--accent);

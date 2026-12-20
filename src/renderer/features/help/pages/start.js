@@ -105,9 +105,9 @@
           id: 'check',
           title: 'Check that it worked',
           blocks: [
-            ['p', 'The chips at the bottom of the sidebar show your connections at a glance: **Moodle Live** or **Moodle Offline**, plus a chip for each addon that signs in somewhere.'],
-            ['p', 'PolyKit refreshes Moodle by itself while you are signed in. To refresh now, choose {ui:Sync All} at the top right or press {kbd:general.sync}. It updates Moodle, your timetable, Tasks, your calendar feeds and any addon that syncs, in one go.'],
-            ['keys', [['general.sync', 'Refresh Moodle, your timetable and your feeds']]],
+            ['p', 'The chips at the bottom of the sidebar show each installed LMS or campus addon and its current state (for example, **Connected**, **Not connected**, or **Token expired**). With no LMS addon installed, no status chip is shown.'],
+            ['p', 'Connected LMS addons refresh by themselves while you are signed in. To refresh now, choose {ui:Sync All} at the top right or press {kbd:general.sync}. It updates your connected LMS accounts, timetable, Tasks, calendar feeds and any addon that syncs, in one go.'],
+            ['keys', [['general.sync', 'Refresh connected accounts, timetable and feeds']]],
           ],
         },
         {

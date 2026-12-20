@@ -227,14 +227,16 @@
     host.innerHTML = providers.map((p) => {
       let connected = false;
       try { connected = Boolean(p.isConnected?.()); } catch {}
-      let statusText = connected ? 'Connected' : 'Disconnected';
+      let statusText = connected ? 'Connected' : 'Not connected';
       try {
         if (typeof p.statusLabel === 'function') statusText = String(p.statusLabel() || statusText);
       } catch {}
+      const expired = /expired/i.test(statusText);
+      const pillClass = connected ? 'pill-submitted' : expired ? 'pill-overdue' : 'pill-neutral';
       return `<div class="card ix-16" data-account-provider="${esc(p.key)}">
         <div class="section-heading ix-7">
           <span>${esc(p.label)}</span>
-          <span class="pill ${connected ? 'pill-submitted' : 'pill-neutral'}">${esc(statusText)}</span>
+          <span class="pill ${pillClass}">${esc(statusText)}</span>
         </div>
         <div class="pk-summary-row">
           <div class="pk-summary-text"><span class="pk-summary-main">${esc(p.description || '')}</span></div>

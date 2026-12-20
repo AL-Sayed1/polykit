@@ -2996,10 +2996,12 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
 
         row('journal').click();
         const loose = await until('journal', () => [...pm().querySelectorAll(':scope > p')].find((p) => p.textContent === 'loose thought'));
-        const box = loose.getBoundingClientRect();
-        loose.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: box.left + 5, clientY: box.top + box.height / 2 }));
-        (await until('block button', () => document.querySelector('.pk-block-more:not(.hidden)'))).click();
-        menuItem('Send to Page…').click();
+        let loosePos = 0;
+        pm().editor.state.doc.descendants((node, pos) => {
+          if (node.isTextblock && node.textContent === 'loose thought') loosePos = pos;
+        });
+        pm().editor.chain().focus().setTextSelection({ from: loosePos + 1, to: loosePos + 1 + 'loose thought'.length }).run();
+        (await until('send bubble button', () => document.querySelector('.pk-bubble [data-bubble="send"]'))).click();
         const search = await until('picker', () => el('nb-pick-search'));
         search.value = 'Algo';
         search.dispatchEvent(new Event('input'));
@@ -3020,6 +3022,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         const sourceKept = md().includes('![[Algorithms]]') && !md().includes('typed in the embed');
 
         el('nb-focus').click();
+        pm().editor.chain().focus().insertContentAt(end(), ' ').run();
         await until('focus', () => el('nb-tree').closest('.is-focus') || document.querySelector('.pk-notebook.is-focus'));
           if (document.body.classList.contains('platform-darwin')) await until('room for the window buttons', () => parseFloat(getComputedStyle(document.querySelector('.toolbar')).paddingLeft) >= 100);
         await wait(300);

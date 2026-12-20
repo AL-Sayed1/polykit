@@ -105,10 +105,6 @@
     $('login-site-label').textContent = siteLabel($('login-url').value);
   });
 
-  $('btn-sidebar-moodle-action')?.addEventListener('click', async () => {
-    switchView('settings');
-  });
-
   $('login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('btn-submit-login');
@@ -221,20 +217,34 @@
     const nameEl = $('sidebar-account-name');
     const metaEl = $('sidebar-account-meta');
 
+    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    let connectedCount = 0;
+    const connectedLabels = [];
+    for (const p of providers) {
+      let ok = false;
+      try { ok = Boolean(p.isConnected?.()); } catch {}
+      if (ok) {
+        connectedCount += 1;
+        connectedLabels.push(p.label || p.id);
+      }
+    }
+
     if (avatarEl) avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', state.user?.username);
     if (nameEl) nameEl.textContent = hasName ? displayName : 'Your Account';
     if (metaEl) {
-      metaEl.textContent = state.user?.username || 'Manage accounts & addons';
+      if (state.user?.username) {
+        metaEl.textContent = state.user.username;
+      } else if (!providers.length) {
+        metaEl.textContent = 'No LMS connected — click to browse';
+      } else if (connectedCount === 0) {
+        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected — click to manage';
+      } else if (connectedCount === 1) {
+        metaEl.textContent = `${connectedLabels[0]} connected`;
+      } else {
+        metaEl.textContent = `${connectedCount} accounts connected`;
+      }
     }
     pkRoot.PolyKitAddons?.refreshStatus?.();
-
-    $('dot-moodle')?.classList.toggle('online', state.moodleAuth);
-    $('dot-moodle-rail')?.classList.toggle('online', state.moodleAuth);
-    if ($('sidebar-moodle-label')) $('sidebar-moodle-label').textContent = state.moodleAuth ? 'Online' : 'Offline';
-
-    $('dash-moodle-cta')?.classList.toggle('hidden', state.moodleAuth);
-    $('moodle-disconnected-pane')?.classList.toggle('hidden', state.moodleAuth);
-    $('moodle-subbar')?.classList.toggle('hidden', !state.moodleAuth);
   }
 
   async function loadTasksState() {
@@ -599,6 +609,11 @@
   // The 1 s Today countdown tick moved into the spotlight-hero and kip-companion widgets (Stage 15),
   // so it pauses while Today is hidden.
 
+
+  pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+    if (what === 'accountProviders' || what === 'rollback') updatePortalStatusUI();
+  });
+  pkRoot.document?.addEventListener?.('polykit:addons-changed', updatePortalStatusUI);
 
   return {
     closeLoginSheet,
