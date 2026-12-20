@@ -229,7 +229,7 @@ stage.setFullScreen(false); // back to a layer over the page</code></pre></figur
 api.pomodoro.onChange((now, before) =&gt; {
   if (before.phase !== &#39;focus&#39; &amp;&amp; now.phase === &#39;focus&#39;) endStretchesSoon(); // the break is over
 });
-const { phase, remainingSec, focusCompleted } = api.pomodoro.state();</code></pre></figure><p>Every addon&#39;s actions show in the Pomodoro sheet and on Today&#39;s Pomodoro card while <code>when(timer)</code> says so; without <code>when</code>, in every break. <code>focusCompleted</code> is true in a break that follows a finished (not skipped) focus session. For a button in the top bar as well, add one with <code>api.topbar.addButton</code> and show it from <code>onChange</code> (see [[addon-places#topbar]]).</p>
+const { phase, remainingSec, focusCompleted } = api.pomodoro.state();</code></pre></figure><p>Every addon&#39;s actions show in the Pomodoro sheet and on Today&#39;s Pomodoro card while <code>when(timer)</code> says so; without <code>when</code>, in every break. <code>focusCompleted</code> is true in a break that follows a finished (not skipped) focus session. For a button in the top bar as well, add one with <code>api.topbar.addButton</code> and show it from <code>onChange</code> (see <a href="#" class="pk-doc-link" data-doc-link="addon-places" data-doc-section="topbar">Hub, Calendar, Tasks, Study and Today</a>).</p>
       </section>
       <section class="pk-doc-sec" id="topbar" data-sec="topbar">
         <h2>Buttons in the top bar</h2>
