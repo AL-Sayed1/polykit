@@ -190,11 +190,22 @@
       box.classList.add('is-visible');
     };
 
+    // The note editor redraws any of its own content whose attributes change. Moving a title aside there redrew the
+    // element under the pointer again and again, so it could not be clicked. That content keeps its title; a
+    // data-tip there still gets the in-app card, because reading one changes nothing.
+    const isEditorContent = (el) => {
+      const editor = el.closest('.ProseMirror');
+      if (!editor) return false;
+      const widget = el.closest('.ProseMirror-widget');
+      return !(widget && editor.contains(widget));
+    };
+
     const findTrigger = (node) => {
       if (!node || typeof node.closest !== 'function') return null;
       const el = node.closest(TRIGGER_SELECTOR);
       if (!el) return null;
       if (el.tagName === 'title' || el.tagName === 'TITLE') return null;
+      if (el.hasAttribute?.('title') && isEditorContent(el)) return null;
       if (el.closest(SKIP_WRAP_SELECTOR)?.querySelector('.toolbar-hover-card')) return { el, suppressOnly: true };
       return { el, suppressOnly: false };
     };

@@ -165,6 +165,8 @@ test('addonHost exposes generic Phase 1 main-process hooks with rollback', async
       api.study.registerQuestionParser('qti', 'choice', () => null);
       api.capabilities.provide('lms-probe.cap', { ok: true });
       globalThis.__lmsCap = api.capabilities.get('lms-probe.cap');
+      // What an LMS addon does with a parser another addon registered.
+      globalThis.__lmsParser = [api.study.getQuestionParser('QTI', 'choice'), api.study.getQuestionParser('qti', 'essay')];
     };
   `);
   const registeredSources = [];
@@ -182,5 +184,8 @@ test('addonHost exposes generic Phase 1 main-process hooks with rollback', async
   assert.equal(registeredSources.length, 1);
   assert.equal(host.importSources().length, 1);
   assert.equal(typeof host.getQuestionParser('qti', 'choice'), 'function');
+  assert.equal(typeof globalThis.__lmsParser[0], 'function');
+  assert.equal(globalThis.__lmsParser[1], null);
   delete globalThis.__lmsCap;
+  delete globalThis.__lmsParser;
 });

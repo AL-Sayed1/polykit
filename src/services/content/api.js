@@ -186,6 +186,35 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       const ext = ownExt(spec.ext);
       return writeChecked(() => publicDeck(study().createDeck({ ...draft, cards, ext })));
     },
+    /** Adds cards to a deck, leaving out questions it already has. Never removes a card. */
+    async importCards(spec) {
+      await prepare('write');
+      object(spec, 'spec');
+      need(Array.isArray(spec.cards) && spec.cards.length, 'cards are required');
+      const title = spec.deckId ? null : text(spec.title, 'title');
+      const cards = [];
+      for (const card of spec.cards) {
+        object(card, 'card');
+        cards.push(await check('card', { ...card, id: undefined, ext: ownExt(card.ext) }));
+      }
+      return writeChecked(() => {
+        const s = study();
+        return s._withLock(() => {
+          const res = s.mergeImportedQuestions({
+            targetDeckId: spec.deckId ? String(spec.deckId) : null,
+            createNew: Boolean(spec.createNew),
+            courseCode: spec.courseCode || 'GENERAL',
+            title,
+            cards,
+            dedupe: spec.dedupe !== false,
+            tags: spec.tags,
+            description: spec.description || null,
+            compactExisting: false,
+          });
+          return { deck: publicDeck(s.getDeck(res.deck.id)), added: res.added, updated: res.updated, skippedDuplicates: res.skippedDuplicates, total: res.total };
+        });
+      });
+    },
     async update(id, patch, { expectedRevision } = {}) {
       await prepare('write');
       object(patch, 'patch');

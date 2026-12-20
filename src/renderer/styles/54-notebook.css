@@ -122,7 +122,8 @@ body.platform-darwin.pk-writing-focus .toolbar {
     display: flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 6px 5px calc(6px + var(--nb-depth, 0) * 14px);
+    /* Past the third level the indent narrows, so a deeply nested name still has room. */
+    padding: 5px 6px 5px calc(6px + min(var(--nb-depth, 0), 3) * 14px + max(var(--nb-depth, 0) - 3, 0) * 6px);
     border-radius: 7px;
     border: 1px solid transparent;
     cursor: pointer;
@@ -325,9 +326,16 @@ body.platform-darwin.pk-writing-focus .toolbar {
   }
   .pk-nb-crumbs {
     flex: 1;
+    display: flex;
     min-width: 0;
     font-size: 11.5px;
     color: var(--text-secondary);
+    white-space: pre;
+  }
+  .pk-nb-crumb {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .pk-nb-save {
     font-size: 11.5px;

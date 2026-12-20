@@ -223,6 +223,7 @@ contextBridge.exposeInMainWorld('polykit', {
     setCustomDir: (dirPath = '', opts = {}) => ipcRenderer.invoke('vault:setCustomDir', dirPath, opts),
     openFolder: (dirPath = '') => ipcRenderer.invoke('vault:openFolder', dirPath),
     onUpdated: (cb) => subscribe('vault:updated', cb),
+    onProgress: (cb) => subscribe('vault:progress', cb),
   },
 
   // Native OS Notifications

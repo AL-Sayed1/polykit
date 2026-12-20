@@ -1,6 +1,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { SyncJobs, fileProgress } = require('./syncJobs');
 const { getUserDataDir } = require('./configStore');
 const { extractMaterialText } = require('./documentExtractor');
 const { writeJsonAtomic, atomicCopyFile } = require('./storage/atomicJson');
@@ -163,6 +164,7 @@ class OfflineVault {
     }
     this.indexPath = path.join(this.indexDir, 'search_index.json');
     this._customDirOverride = undefined;
+    this._syncJobs = new SyncJobs();
     this._lastSeenGetterDir = this._readGetterDir();
   }
 
@@ -320,7 +322,16 @@ class OfflineVault {
       filesDir: detail.filesDir,
       defaultDir: detail.defaultDir,
       isCustomDir: detail.isCustomDir,
+      syncing: this.getSyncJobs(),
     };
+  }
+
+  getSyncJobs() {
+    return this._syncJobs.list();
+  }
+
+  onSyncProgress(listener) {
+    return this._syncJobs.listen(listener);
   }
 
   setCustomDir(newDirPath = '', { migrate = true } = {}) {
@@ -546,11 +557,17 @@ class OfflineVault {
     return record;
   }
 
-  async syncCourse(
+  /** Downloads a course's files; a course already being synced is not started twice. */
+  syncCourse(moodleClient, courseId, courseShortname = '', options = {}) {
+    return this._syncJobs.run(courseId, (report) => this._downloadCourse(moodleClient, courseId, courseShortname, options, report));
+  }
+
+  async _downloadCourse(
     moodleClient,
     courseId,
-    courseShortname = '',
-    { forceRefresh = false, downloadManager = null, politeDelayMs = 450, courseFullname = '', providerId = '' } = {}
+    courseShortname,
+    { forceRefresh = false, downloadManager = null, politeDelayMs = 450, courseFullname = '', providerId = '' },
+    report
   ) {
     const cidStr = String(courseId ?? '').trim();
     const resolvedProvider = String(providerId || moodleClient?.id || (cidStr.includes(':') ? cidStr.split(':')[0] : '')).trim();
@@ -625,7 +642,10 @@ class OfflineVault {
     let unchanged = 0;
     let networkRequests = 0;
 
-    for (const item of capped) {
+    const progress = fileProgress(capped, report);
+
+    for (const [position, item] of capped.entries()) {
+      progress.at(position);
       const prev = prevByCanon.get(item.canonicalUrl || item.filename) || null;
       const targetPath = reservePath(item.section, item.filename);
 
@@ -719,6 +739,7 @@ class OfflineVault {
         if (downloadManager && typeof downloadManager.downloadToPath === 'function') {
           await downloadManager.downloadToPath(moodleClient, item.fileurl, targetPath, {
             stallTimeoutMs: 45000,
+            onProgress: progress.bytes(position),
           });
         } else {
           await moodleClient.downloadFile(item.fileurl, targetPath, {
@@ -784,12 +805,15 @@ class OfflineVault {
       }
     }
 
-    idx.files = (idx.files || []).filter((f) => String(f.courseId) !== cidStr).concat(nextCourseFiles);
+    progress.at(capped.length);
+    // Read the index again: another course may have been synced while this one was downloading.
+    const latest = this._loadIndex();
+    latest.files = (latest.files || []).filter((f) => String(f.courseId) !== cidStr).concat(nextCourseFiles);
     const syncedAt = new Date().toISOString();
     const totalBytes = nextCourseFiles.reduce((acc, f) => acc + Math.max(0, Number(f.filesize || 0)), 0);
     const indexedTextCount = nextCourseFiles.filter((f) => typeof f.text === 'string' && f.text.trim().length > 0).length;
-    const prevMeta = idx.courses[cidStr] || {};
-    idx.courses[cidStr] = {
+    const prevMeta = latest.courses[cidStr] || {};
+    latest.courses[cidStr] = {
       courseId: cidStr,
       providerId: resolvedProvider || prevMeta.providerId || '',
       courseShortname: courseShortname || prevMeta.courseShortname || `Course ${cid}`,
@@ -801,7 +825,7 @@ class OfflineVault {
       syncedAt,
       autoSync: true,
     };
-    this._saveIndex(idx);
+    this._saveIndex(latest);
 
     return {
       success: true,

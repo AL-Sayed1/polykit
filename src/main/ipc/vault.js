@@ -11,6 +11,12 @@ function register(ctx) {
   // Only folders chosen via the native OS picker (or '' to reset) may become the custom vault root (I-3b).
   const approvedCustomDirs = new Set();
 
+  // Course syncs run here, not in a page: the window is told how far each one is and can ask again (vault:status).
+  offlineVault.onSyncProgress((job) => {
+    const win = getMainWindow();
+    if (win && !win.isDestroyed?.()) win.webContents?.send('vault:progress', job);
+  });
+
   // Offline Vault & Full-Text Course Material Search
   ipcMain.handle('vault:status', () => {
     return { success: true, ...offlineVault.getStatus() };

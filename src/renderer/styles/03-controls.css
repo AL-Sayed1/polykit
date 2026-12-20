@@ -30,6 +30,18 @@
   opacity: 0.48;
   cursor: not-allowed;
 }
+/* A course sync in progress (core/syncButtons.js): the button fills with green up to --pk-progress. */
+button.btn.is-syncing {
+  opacity: 1;
+  cursor: progress;
+  color: var(--text-primary);
+  border-color: var(--green);
+  background-color: var(--bg-segment);
+  background-image: linear-gradient(color-mix(in srgb, var(--green) 55%, transparent), color-mix(in srgb, var(--green) 55%, transparent));
+  background-repeat: no-repeat;
+  background-size: var(--pk-progress, 0%) 100%;
+  transition: background-size 0.25s ease;
+}
 .btn:focus-visible,
 .input:focus-visible,
 .select:focus-visible,

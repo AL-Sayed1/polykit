@@ -576,8 +576,16 @@
                   "Registers a quiz/assessment importer (`id`, `importSelection`, optional `listCourses`, `listAssessments`)."
                 ],
                 [
+                  "`api.decks.importCards(spec)`",
+                  "Saves imported questions: adds cards to a deck (by `deckId`, or by `title` and `courseCode`), leaving out questions it already has and never removing a card. Returns `{ deck, added, updated, skippedDuplicates, total }`. Picture data URLs are stored for you."
+                ],
+                [
+                  "`data-offline-sync=\"<course id>\"` on a button",
+                  "While `window.polykit.vault.syncCourse` downloads that course, PolyKit fills the button with green and shows the percentage, even if the page is drawn again after navigating away. Use the same course id you pass to `syncCourse`."
+                ],
+                [
                   "`api.study.registerQuestionParser(format, qtype, fn)`",
-                  "Parses an LMS-specific question type into a Study Hub card."
+                  "Parses an LMS-specific question type into a Study Hub card. The addon that imports that format looks it up with `.getQuestionParser(format, qtype)` and uses your card."
                 ],
                 [
                   "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list()`",

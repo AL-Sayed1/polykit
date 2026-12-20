@@ -277,7 +277,7 @@
             const e = s + hit[0].length;
             matchedSpans.push([s, e]);
             out.push(Decoration.inline(s, e, {
-              class: 'pk-nb-pill', 'data-notebook': name, title: `Click to open the notebook (${alt}+click to edit)`,
+              class: 'pk-nb-pill', 'data-notebook': name, 'data-tip': `Click to open the notebook (${alt}+click to edit)`,
             }));
           }
           for (const hit of line.text.matchAll(WIKI_LINK_RE)) {
@@ -290,7 +290,7 @@
             out.push(Decoration.inline(s, e, {
               class: 'pk-wiki-link',
               'data-wiki-link': target,
-              title: `Click to open “${target}” (${alt}+click to edit)`,
+              'data-tip': `Click to open “${target}” (${alt}+click to edit)`,
             }));
           }
           for (const hit of line.text.matchAll(TAG_PILL_RE)) {
@@ -301,7 +301,7 @@
             if (overlaps(s, e)) continue;
             matchedSpans.push([s, e]);
             out.push(Decoration.inline(s, e, {
-              class: 'pk-tag-pill', 'data-tag-pill': rawTag, title: `Click to browse mentions of #${rawTag} (${alt}+click to edit)`,
+              class: 'pk-tag-pill', 'data-tag-pill': rawTag, 'data-tip': `Click to browse mentions of #${rawTag} (${alt}+click to edit)`,
             }));
           }
           const title = embedTarget(line.text);
@@ -380,14 +380,6 @@
         addProseMirrorPlugins() {
           let editorView = null;
           let hasEmbed = false;
-          let downInfo = null;
-          let handledAt = 0;
-          const runOnce = (hit, event) => {
-            event.preventDefault();
-            handledAt = Date.now();
-            activatePill(hit);
-            return true;
-          };
           return [new Kit.Plugin({
             key,
             view: (v) => {
@@ -406,44 +398,22 @@
                   return false;
                 },
                 blur(v) {
-                  downInfo = null;
                   if (hasEmbed) v.dispatch(v.state.tr.setMeta(key, true));
                   return false;
                 },
+                // A plain click on a pill opens it, like a link, so the press must not move the caret into the pill
+                // (that would open the typing menu, left behind after the page changes). Alt+click edits.
                 mousedown(_v, event) {
-                  downInfo = null;
+                  if (event.button !== 0 || event.altKey || !pillFromTarget(event.target)) return false;
+                  event.preventDefault();
+                  return true;
+                },
+                click(_v, event) {
                   if (event.button !== 0 || event.altKey) return false;
                   const hit = pillFromTarget(event.target);
                   if (!hit) return false;
-                  downInfo = { hit, x: event.clientX, y: event.clientY };
-                  return false;
-                },
-                mouseup(v, event) {
-                  const info = downInfo;
-                  downInfo = null;
-                  if (!info || event.button !== 0 || event.altKey) return false;
-                  if (Math.hypot(event.clientX - info.x, event.clientY - info.y) >= 5) return false;
-                  const sel = pkRoot.getSelection?.();
-                  if (sel && !sel.isCollapsed) return false;
-                  if (!v.state.selection.empty) return false;
-                  return runOnce(info.hit, event);
-                },
-                click(v, event) {
-                  if (event.button !== 0 || event.altKey) return false;
-                  if (Date.now() - handledAt < 120) {
-                    const hit = pillFromTarget(event.target);
-                    if (hit) {
-                      event.preventDefault();
-                      return true;
-                    }
-                    return false;
-                  }
-                  const hit = pillFromTarget(event.target);
-                  if (!hit) return false;
-                  const sel = pkRoot.getSelection?.();
-                  if (sel && !sel.isCollapsed) return false;
-                  if (!v.state.selection.empty) return false;
-                  return runOnce(hit, event);
+                  event.preventDefault();
+                  return activatePill(hit);
                 },
               },
             },

@@ -356,6 +356,20 @@ ext takes YOUR value only; reading gives { "<addon id>": value } for every addon
 
 Example: guide/addon-mcp.md
 
+### `opts.decks.importCards`
+
+```ts
+importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
+```
+
+Adds cards to a deck and leaves out questions it already has. Never removes a card.
+
+Since PolyKit 4.0.0.
+
+With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
 ### `opts.decks.update`
 
 ```ts

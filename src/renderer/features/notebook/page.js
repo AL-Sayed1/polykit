@@ -207,7 +207,21 @@
       const path = [];
       const tree = features().notebookTree;
       for (let node = tree.node(doc.parentId); node; node = tree.node(node.parentId)) path.unshift(node.title);
-      if (crumbs) crumbs.textContent = journal ? (doc.id === doc.today ? "Today's Journal" : 'Journal') : path.join(' / ') || 'Unfiled';
+      if (!crumbs) return;
+      if (!journal && path.length) return renderCrumbs(crumbs, path);
+      crumbs.removeAttribute('title');
+      crumbs.textContent = journal ? (doc.id === doc.today ? "Today's Journal" : 'Journal') : 'Unfiled';
+    }
+
+    /** One line: each name shortens on its own, and a deep path keeps its first and last two notebooks. */
+    function renderCrumbs(crumbs, path) {
+      const shown = path.length > 3 ? [path[0], '…', ...path.slice(-2)] : path;
+      const piece = (text, className) => Object.assign(document.createElement('span'), { className, textContent: text });
+      crumbs.title = path.join(' / ');
+      crumbs.replaceChildren(...shown.flatMap((name, i) => [
+        ...(i ? [piece(' / ', 'pk-nb-crumb-sep')] : []),
+        piece(name, name === '…' ? 'pk-nb-crumb-sep' : 'pk-nb-crumb'),
+      ]));
     }
 
     /** After a rename or move. */

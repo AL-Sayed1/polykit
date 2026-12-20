@@ -199,9 +199,18 @@ function freshIds(markdown, known) {
   return { text, renamed };
 }
 
+/** How many notebooks deep the bundle goes. Its nodes list a parent before its children. */
+function notebookLevels(nodes) {
+  const level = new Map();
+  for (const node of nodes) level.set(node.ref, (level.get(node.parent) || 0) + Number(node.kind === 'notebook'));
+  return Math.max(0, ...level.values());
+}
+
 /** Adds the bundle under `parentId` (null: the top level). Nothing existing is changed. */
 function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer, parentId = null }) {
   const bundle = readBundle(buffer);
+  // Checked before anything is written, so a bundle that is too deep leaves nothing behind.
+  notebookStore.assertRoom(parentId, notebookLevels(bundle.nodes));
   const store = (name, file) => notebookStore.media.saveFile({ buffer: bundle.files.get(file), ext: extOf(file), filename: name });
   for (const file of bundle.files.keys()) if (file.startsWith('attachments/')) store(file, file);
 

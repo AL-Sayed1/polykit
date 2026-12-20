@@ -13,6 +13,7 @@ const { keptLogs } = require('./study/reviewLogs');
 const deckTrash = require('./study/deckTrash');
 const { VALID_TYPES, normalizeQuestionType, isAddonQuestionType } = require('./study/questionTypes');
 const { cardFingerprint, mergeIntoExistingCard } = require('./study/questionTypes/dedup');
+const { percentZones } = require('./study/pixelZones');
 const { cardWeight, examMarks } = require('../shared/questionTypes');
 const { ContentAddressedMedia, MEDIA_ID_RE } = require('./contentAddressedMedia');
 
@@ -729,6 +730,7 @@ class StudyDeckStore {
       next.backgroundImage = bgRef.mediaId;
       if (bgRef.width && !next.backgroundWidth && !next.background_width) next.backgroundWidth = bgRef.width;
       if (bgRef.height && !next.backgroundHeight && !next.background_height) next.backgroundHeight = bgRef.height;
+      if (next.dropzones) next.dropzones = percentZones(next.dropzones, bgRef.width, bgRef.height);
     }
     delete next.background_image;
 
@@ -1057,7 +1059,7 @@ class StudyDeckStore {
     return deck;
   }
 
-  mergeImportedQuestions({ targetDeckId = null, createNew = false, courseCode = 'GENERAL', title = null, cards = [], dedupe = true, tags = ['imported'], description = null } = {}) {
+  mergeImportedQuestions({ targetDeckId = null, createNew = false, courseCode = 'GENERAL', title = null, cards = [], dedupe = true, tags = ['imported'], description = null, compactExisting = true } = {}) {
     const code = String(courseCode || 'GENERAL').trim().toUpperCase();
     const store = this._loadRaw();
     let deck = null;
@@ -1100,18 +1102,18 @@ class StudyDeckStore {
       added = incoming.length;
     } else {
       const byFp = new Map();
-      const compactExisting = [];
+      const kept = [];
       for (const c of deck.cards || []) {
         const fp = cardFingerprint(c);
         const prev = byFp.get(fp);
-        if (prev) {
+        if (prev && compactExisting) {
           mergeIntoExistingCard(prev, c);
         } else {
-          byFp.set(fp, c);
-          compactExisting.push(c);
+          if (!prev) byFp.set(fp, c);
+          kept.push(c);
         }
       }
-      deck.cards = compactExisting;
+      deck.cards = kept;
 
       for (const c of incoming) {
         const fp = cardFingerprint(c);

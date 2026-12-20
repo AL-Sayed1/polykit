@@ -213,6 +213,20 @@
     }
   }
 
+  /** Who is signed in and where, for one account card; the provider's description while signed out. */
+  function accountSummary(provider, connected) {
+    let user = null;
+    try {
+      user = connected ? provider.getUser?.() : null;
+    } catch (err) {
+      console.warn(`[settings] ${provider.key}: getUser failed`, err);
+    }
+    const name = String(user?.fullname || user?.displayName || user?.name || '');
+    if (!name) return { main: String(provider.description || ''), sub: '' };
+    const site = String(user.siteUrl || '').replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+    return { main: name, sub: [user.username, site].filter(Boolean).join(' · ') };
+  }
+
   function renderSettingsAccounts() {
     const host = $('set-accounts-providers');
     const empty = $('set-accounts-empty');
@@ -232,13 +246,17 @@
       } catch {}
       const expired = /expired/i.test(statusText);
       const pillClass = connected ? 'pill-submitted' : expired ? 'pill-overdue' : 'pill-neutral';
+      const who = accountSummary(p, connected);
       return `<div class="card ix-16" data-account-provider="${esc(p.key)}">
         <div class="section-heading ix-7">
           <span>${esc(p.label)}</span>
           <span class="pill ${pillClass}">${esc(statusText)}</span>
         </div>
         <div class="pk-summary-row">
-          <div class="pk-summary-text"><span class="pk-summary-main">${esc(p.description || '')}</span></div>
+          <div class="pk-summary-text">
+            <span class="pk-summary-main">${esc(who.main)}</span>
+            ${who.sub ? `<span class="pk-summary-sub">${esc(who.sub)}</span>` : ''}
+          </div>
           <div class="wrap-flex">
             <button type="button" class="btn ${connected ? 'btn-sm' : 'btn-primary btn-sm'}" data-account-connect="${esc(p.key)}">${connected ? 'Manage' : 'Connect'}</button>
             ${connected && typeof p.signOut === 'function' ? `<button type="button" class="btn btn-danger btn-sm" data-account-signout="${esc(p.key)}">Sign Out</button>` : ''}
@@ -247,9 +265,10 @@
       </div>`;
     }).join('');
     host.querySelectorAll('[data-account-connect]').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const p = providers.find((x) => x.key === btn.dataset.accountConnect);
-        p?.openConnect?.();
+        await p?.openConnect?.();
+        renderSettingsAccounts(); // the connect sheet has closed: show what it changed
       });
     });
     host.querySelectorAll('[data-account-signout]').forEach((btn) => {
@@ -442,7 +461,7 @@
           </div>
           <div class="wrap-flex" style="gap: 6px; flex-shrink: 0;">
             ${entry.courseDir ? `<button type="button" class="btn btn-xs" data-vault-open-dir="${esc(entry.courseDir)}">Open</button>` : ''}
-            <button type="button" class="btn btn-xs" data-vault-sync-cid="${esc(cid)}" data-vault-sync-provider="${esc(entryProvider)}" data-vault-sync-short="${esc(entry.courseShortname || '')}" data-vault-sync-full="${esc(entry.courseFullname || '')}">Sync</button>
+            <button type="button" class="btn btn-xs" data-offline-sync="${esc(cid)}" data-vault-sync-cid="${esc(cid)}" data-vault-sync-provider="${esc(entryProvider)}" data-vault-sync-short="${esc(entry.courseShortname || '')}" data-vault-sync-full="${esc(entry.courseFullname || '')}">Sync</button>
             <button type="button" class="btn btn-danger btn-xs" data-vault-del-cid="${esc(cid)}" data-vault-del-name="${esc(entry.courseShortname || cid)}">Delete Files</button>
           </div>
         </div>
@@ -459,7 +478,6 @@
   listEl.querySelectorAll('[data-vault-sync-cid]').forEach((btn) => {
     btn.onclick = async () => {
       btn.disabled = true;
-      btn.textContent = 'Syncing...';
       const cid = btn.dataset.vaultSyncCid;
       const providerId = btn.dataset.vaultSyncProvider || (cid.includes(':') ? cid.split(':')[0] : '');
       const res = await polykit.vault.syncCourse(

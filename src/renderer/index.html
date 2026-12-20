@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="./styles/90-overflow.css" />
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
+  <div class="app-shell is-booting" id="app-shell">
     <script src="./boot/sidebar.js"></script>
 
     <!-- ================================================================= -->
@@ -142,7 +142,6 @@
           </div>
           <div class="account-portal-chips" id="account-portal-chips"></div>
         </div>
-        <div class="portal-dots-rail" id="portal-dots-rail" data-jump="settings" role="button" tabindex="0" title="Connections (click to manage)" aria-label="Manage connections"></div>
         <button type="button" class="sidebar-update-btn" id="sidebar-update-btn" hidden></button>
         <div class="sidebar-footer-actions">
           <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="settings" data-view="settings" data-pinned="true" title="Settings (Ctrl+,)" data-title-tpl="Settings ({KBD:Mod+,})" aria-label="Settings">
@@ -1340,14 +1339,25 @@
                 <span class="ix-135">Decks</span>
                 <span class="pill pill-neutral mono" id="study-deck-count">0</span>
               </div>
-              <input type="text" id="study-deck-search" class="input" placeholder="Search decks, course codes, or #tags..." />
-              <div class="ix-49">
-                <select id="study-course-filter" class="select">
-                  <option value="">All Courses</option>
-                </select>
-                <select id="study-tag-filter" class="select">
-                  <option value="">All Tags</option>
-                </select>
+              <div class="study-deck-search-row">
+                <input type="text" id="study-deck-search" class="input" placeholder="Search decks or #tags..." />
+                <button type="button" class="btn study-filter-btn" id="btn-study-filters" aria-expanded="false" aria-controls="study-deck-filters" aria-label="Filter decks by course or tag" title="Filter by course or tag">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16l-6 7v6l-4 2v-8z"/></svg>
+                  <span class="study-filter-count mono hidden" id="study-filter-count"></span>
+                </button>
+                <div class="study-deck-filters hidden" id="study-deck-filters" role="group" aria-label="Deck filters">
+                  <label class="study-filter-field">Course
+                    <select id="study-course-filter" class="select">
+                      <option value="">All Courses</option>
+                    </select>
+                  </label>
+                  <label class="study-filter-field">Tag
+                    <select id="study-tag-filter" class="select">
+                      <option value="">All Tags</option>
+                    </select>
+                  </label>
+                  <button type="button" class="btn btn-ghost btn-xs hidden" id="btn-study-filters-reset">Clear filters</button>
+                </div>
               </div>
               <button type="button" class="btn btn-sm hidden ix-136" id="btn-study-scope-filtered" aria-label="Study filtered decks"></button>
 
@@ -2185,7 +2195,8 @@
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
   <script src="./core/companionStorage.js"></script>
   <script src="./core/viewRegistry.js"></script>
-  <script src="./core/features.js"></script><script src="./core/splitSidebar.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/sidebarLinks.js"></script><script src="./core/tooltips.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/addons.js"></script>
+  <script src="./core/features.js"></script><script src="./core/splitSidebar.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/sidebarLinks.js"></script><script src="./core/tooltips.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/syncButtons.js"></script>
+<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/addons.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>

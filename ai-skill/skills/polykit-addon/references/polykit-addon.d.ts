@@ -842,6 +842,12 @@ interface MainApi {
      * See references/guide/addon-extend.md
      */
     registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;
+    /**
+     * Returns the parser an addon registered with registerQuestionParser for this format and question type, or null. An LMS importer asks before parsing a question itself.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    getQuestionParser(format: string, qtype: string): ((ctx: any) => any) | null;
   };
   readonly sharedData: {
     /**
@@ -1147,6 +1153,13 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+    /**
+     * Adds cards to a deck and leaves out questions it already has. Never removes a card.
+     * Since PolyKit 4.0.0.
+     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
+     * See references/guide/addon-content.md
+     */
+    importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
     /**
      * Changes a deck's title, course, description, tags, priority or your ext.
      * Since PolyKit 3.1.0.
@@ -1934,7 +1947,7 @@ interface AppApi {
     /**
      * Registers an account provider shown in Settings -> Accounts.
      * Since PolyKit 3.1.0.
-     * May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting.
+     * May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.
      * See references/guide/addon-extend.md
      */
     register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;
@@ -2038,6 +2051,13 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+    /**
+     * Adds cards to a deck and leaves out questions it already has. Never removes a card.
+     * Since PolyKit 4.0.0.
+     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
+     * See references/guide/addon-content.md
+     */
+    importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
     /**
      * Changes a deck's title, course, description, tags, priority or your ext.
      * Since PolyKit 3.1.0.
@@ -2383,6 +2403,13 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+    /**
+     * Adds cards to a deck and leaves out questions it already has. Never removes a card.
+     * Since PolyKit 4.0.0.
+     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
     /**
      * Changes a deck's title, course, description, tags, priority or your ext.
      * Since PolyKit 3.1.0.

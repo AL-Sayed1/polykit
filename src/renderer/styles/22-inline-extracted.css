@@ -159,12 +159,6 @@
   padding: 6px 10px;
 }
 
-.ix-49:not(#_) {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
 .ix-52:not(#_) {
   cursor: pointer;
 }

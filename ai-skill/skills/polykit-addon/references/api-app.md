@@ -1178,7 +1178,7 @@ Registers an account provider shown in Settings -> Accounts.
 
 Since PolyKit 3.1.0.
 
-May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting.
+May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.
 
 Example: guide/addon-extend.md
 
@@ -1401,6 +1401,20 @@ Creates a deck, with cards.
 Since PolyKit 3.1.0.
 
 ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.decks.importCards`
+
+```ts
+importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
+```
+
+Adds cards to a deck and leaves out questions it already has. Never removes a card.
+
+Since PolyKit 4.0.0.
+
+With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
 
 Example: guide/addon-content.md
 

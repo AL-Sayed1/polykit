@@ -125,6 +125,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.decks.importCards": {
+      "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
+      "stability": "stable",
+      "since": "4.0.0"
+    },
     "api.decks.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
@@ -410,6 +415,11 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.study.getQuestionParser": {
+      "ts": "getQuestionParser(format: string, qtype: string): ((ctx: any) => any) | null;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.study.registerQuestionParser": {
       "ts": "registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;",
       "stability": "stable",
@@ -596,6 +606,11 @@
       "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.decks.importCards": {
+      "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
+      "stability": "stable",
+      "since": "4.0.0"
     },
     "api.decks.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
@@ -1265,6 +1280,11 @@
       "ts": "create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.decks.importCards": {
+      "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
+      "stability": "stable",
+      "since": "4.0.0"
     },
     "opts.decks.read": {
       "ts": "read(deckId: string): ContentDeck | null;",

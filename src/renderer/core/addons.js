@@ -124,9 +124,10 @@
           online = false;
         }
         chip.dot.classList.toggle('online', online);
-        chip.railDot?.classList.toggle('online', online);
         const label = typeof chip.label === 'function' ? chip.label(online) : chip.label;
         chip.text.textContent = cleanText(label, 40);
+        // The dot alone carries the state on screen, so say it for screen readers.
+        chip.dot.parentNode?.setAttribute('aria-label', `${chip.text.textContent}: ${online ? 'connected' : 'not connected'}`);
       }
       const api = appCtx?.api;
       if (typeof api?.updatePortalStatusUI === 'function') {
@@ -750,7 +751,10 @@
           card.appendChild(fromHtml(html));
           const host = section === 'addons' ? el('addon-settings-slot') : builtInSection(section);
           if (host) {
-            if (position === 'start') host.prepend(card);
+            // "start" is the top of the section, under its heading.
+            const heading = position === 'start' ? host.querySelector(':scope > .pk-set-heading') : null;
+            if (heading) heading.after(card);
+            else if (position === 'start') host.prepend(card);
             else host.appendChild(card);
           }
           return card;
@@ -1024,22 +1028,12 @@
           btn.addEventListener('click', () => (typeof onClick === 'function' ? onClick() : appApi.switchView('settings')));
           const chips = el('account-portal-chips');
           chips?.insertBefore(btn, chips.firstChild);
-          let railDot = null;
-          const rail = el('portal-dots-rail');
-          if (rail) {
-            railDot = doc().createElement('span');
-            railDot.className = 'status-dot';
-            railDot.dataset.addon = id;
-            railDot.title = btn.title;
-            rail.insertBefore(railDot, rail.firstChild);
-          }
-          const chip = { addon: id, dot, railDot, text, label, isOnline: typeof isOnline === 'function' ? isOnline : () => false };
+          const chip = { addon: id, dot, text, label, isOnline: typeof isOnline === 'function' ? isOnline : () => false };
           statusChips.push(chip);
           refreshStatus();
           return () => {
             drop(statusChips, chip);
             btn.remove();
-            railDot?.remove();
           };
         },
         refresh: refreshStatus,

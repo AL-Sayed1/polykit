@@ -7,6 +7,8 @@
   // The PolyNotebooks sidebar as plain data: what is shown, in which order, where a dragged row may land
   // and what the arrow keys do. No DOM.
 
+  /** How many notebooks can sit one inside another; the store enforces it. */
+  const MAX_DEPTH = 8;
   const byOrder = (a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0);
   const COURSE_RE = /(?:^|[^A-Za-z0-9])([A-Za-z]{2,4}[ -]?\d{3,4})(?![A-Za-z0-9])/;
 
@@ -136,5 +138,5 @@
     });
   }
 
-  return { build, rows, dropPosition, dropMove, dropMoves, topmost, range, keyMove, courseCodeOf };
+  return { MAX_DEPTH, build, rows, dropPosition, dropMove, dropMoves, topmost, range, keyMove, courseCodeOf };
 });

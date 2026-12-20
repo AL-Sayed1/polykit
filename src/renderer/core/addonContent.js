@@ -7,7 +7,7 @@
   // Kept in step with RENDERER_METHODS in src/main/addonContent.js (tests/node/m115_addon_content.test.js).
   const METHODS = {
     notes: ['tree', 'read', 'readJournal', 'create', 'write', 'writeJournal', 'update', 'remove'],
-    decks: ['read', 'create', 'update', 'remove'],
+    decks: ['read', 'create', 'importCards', 'update', 'remove'],
     cards: ['read', 'create', 'update', 'remove'],
     tasks: ['read', 'create', 'update', 'remove'],
     reviews: ['list', 'append'],

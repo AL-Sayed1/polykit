@@ -293,6 +293,11 @@
 .pk-tt-spacer { flex: 1; }
 .pk-tt-delete { color: var(--red-fg, var(--red)); }
 
+/* Accounts: one card per provider, the signed-in person beside its buttons. */
+#set-accounts-providers { display: flex; flex-direction: column; gap: 10px; }
+#set-accounts-providers .pk-summary-row { flex-wrap: wrap; }
+#set-accounts-providers .pk-summary-text { flex: 1 1 14rem; overflow-wrap: anywhere; }
+
 /* Addons list */
 .pk-addon-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-hairline); }
 .pk-addon-row:first-child { border-top: 0; }

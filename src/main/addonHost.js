@@ -595,6 +595,8 @@ function createAddonHost({
           entry.cleanups.push(off);
           return off;
         },
+        /** The parser an addon registered for this format and question type, or null. */
+        getQuestionParser: (format, qtype) => questionParsers.get(`${String(format || '').trim().toLowerCase()}:${String(qtype || '').trim().toLowerCase()}`)?.parser || null,
       },
       /** Generic remote course-file sources backing OfflineVault, DownloadManager and note materials. */
       fileSources: {

@@ -175,7 +175,7 @@
       { id: 'organise', title: 'Find and organise', blocks: [
         ['p', 'The sidebar lists every deck, Exam decks first. Exam decks show a pill with the days left, like **Exam · 9d**.'],
         ['list', [
-          'Search by title, course code or `#tag`, or use the course and tag filters. While a filter is on, a {ui:Study} button studies every deck it shows.',
+          'Search by title, course code or `#tag`, or press the filter button beside the search box to pick a course or a tag. While a filter is on, a {ui:Study} button studies every deck it shows.',
           'Rename with {key:F2}, {ui:Edit} in the ribbon, or **Rename** in a deck\'s menu.',
           'Right-click a deck, or use its ⋯ button, for **Copy ID**, **Copy AI Prompt**, **Link Exam…**, **Rename**, **Select**, **Export** and **Move to Trash**.',
           '{ui:+ Reminder} under {ui:More ▾} makes a task, **Practice:** and the deck name, due tomorrow.',

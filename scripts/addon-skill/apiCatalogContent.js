@@ -75,6 +75,7 @@ const MEMBERS = [
   ['notes', 'remove', 'id: string', '{ trashed: unknown }', 'Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.', {}, true],
   ['decks', 'read', 'deckId: string', 'ContentDeck | null', 'One deck with its cards. List decks with study.decks().', {}, false],
   ['decks', 'create', 'spec: DeckInput & { title: string; cards?: CardInput[] }', 'ContentDeck', 'Creates a deck, with cards.', { details: EXT }, true],
+  ['decks', 'importCards', 'spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }', '{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }', 'Adds cards to a deck and leaves out questions it already has. Never removes a card.', { since: '4.0.0', details: 'With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card\'s drop zones may be given in picture pixels, as coords starting with "px:".' }, true],
   ['decks', 'update', 'deckId: string, patch: DeckInput, options: { expectedRevision: number }', 'ContentDeck', "Changes a deck's title, course, description, tags, priority or your ext.", { details: REVISION }, true],
   ['decks', 'remove', 'deckId: string', '{ trashed: number }', 'Moves a deck to the Study Hub trash, where the person can restore it for 30 days.', {}, true],
   ['cards', 'read', 'deckId: string, cardId: string', 'ContentCard', 'One card.', {}, false],
@@ -119,7 +120,7 @@ function contentEntries(context, M) {
   for (const [group, method, params, result, summary, more, writes] of MEMBERS) {
     const promised = context === 'app' || writes;
     const details = [more.details, context === 'mcp' && writes ? `The running tool must not be read-only${method === 'remove' ? ' and must be marked destructive' : ''}.` : ''].filter(Boolean).join(' ');
-    out.push(M(`${root}.${group}.${method}`, `${method}(${params}): ${promised ? `Promise<${result}>` : result};`, summary, { since: SINCE, guide, ...(details ? { details } : {}) }));
+    out.push(M(`${root}.${group}.${method}`, `${method}(${params}): ${promised ? `Promise<${result}>` : result};`, summary, { since: more.since || SINCE, guide, ...(details ? { details } : {}) }));
   }
   if (context !== 'mcp') {
     for (const [group, what] of Object.entries(ON_CHANGE)) {

@@ -51,7 +51,7 @@
         role="treeitem" data-id="${esc(node.id)}" data-depth="${row.depth}" aria-level="${row.depth + 1}"
         ${folder ? `aria-expanded="${row.expanded}"` : ''} aria-selected="${features().notebookMarks.size() ? marked : selected === node.id}" tabindex="-1" draggable="true">
         <span class="pk-nb-twist" aria-hidden="true">${folder ? (row.expanded ? '▾' : '▸') : ''}</span>
-        <span class="pk-nb-name" dir="auto">${esc(node.title)}</span>
+        <span class="pk-nb-name" dir="auto" title="${esc(node.title)}">${esc(node.title)}</span>
         ${folder ? `<button type="button" class="pk-nb-row-btn" data-add tabindex="-1" aria-label="New page in ${esc(node.title)}">+</button>` : ''}
         <button type="button" class="pk-nb-row-btn" data-more tabindex="-1" aria-label="Actions for ${esc(node.title)}">⋯</button>
       </li>`;
@@ -444,9 +444,17 @@
       if (res) toast(code ? `Linked notebook to ${code.toUpperCase()}` : 'Cleared course code');
     }
 
+    /** 1 for a top-level notebook. */
+    function levelOf(node) {
+      let level = 1;
+      for (let up = nodeById(node.parentId); up && level < Model.MAX_DEPTH; up = nodeById(up.parentId)) level += 1;
+      return level;
+    }
+
     function menuItems(node) {
       const { id } = node;
       const folder = node.kind === 'notebook';
+      const nestable = folder && levelOf(node) < Model.MAX_DEPTH;
       const copyId = { label: 'Copy ID', run: () => appCtx.api.copyText(id, `${folder ? 'Notebook' : 'Page'} ID copied. Paste it into your AI prompt.`) };
       const rename = { label: 'Rename', run: () => startRename(id) };
       const several = { label: 'Select', run: () => features().notebookMarks.toggle(id) };
@@ -459,7 +467,7 @@
         ],
       };
       const own = folder
-        ? [{ label: '+ New Page', run: () => createPage(id) }, { label: '+ New Sub-notebook', run: () => createNotebook(id) }, { label: 'Set Course…', run: () => setCourseCode(id) }, copyId, rename]
+        ? [{ label: '+ New Page', run: () => createPage(id) }, ...(nestable ? [{ label: '+ New Sub-notebook', run: () => createNotebook(id) }] : []), { label: 'Set Course…', run: () => setCourseCode(id) }, copyId, rename]
         : [copyId, { label: 'Copy AI Prompt', run: () => features().notebookRibbon.copyPagePrompt(id) }, rename, { label: 'Move to Notebook…', run: () => moveToNotebook(id) }];
       const added = pkRoot.PolyKitAddonSurfaces?.actionItems(folder ? 'notebook' : 'page', [id]) || [];
       out.items.push(...(pkRoot.PolyKitAddonSurfaces?.exportItems('note', [id]) || []));

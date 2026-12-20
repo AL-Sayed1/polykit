@@ -364,6 +364,14 @@
           "guide": "guide/addon-extend.md"
         },
         {
+          "path": "api.study.getQuestionParser",
+          "ts": "getQuestionParser(format: string, qtype: string): ((ctx: any) => any) | null;",
+          "summary": "Returns the parser an addon registered with registerQuestionParser for this format and question type, or null. An LMS importer asks before parsing a question itself.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
           "path": "api.fileSources.register",
           "ts": "register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;",
           "summary": "Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.",
@@ -558,6 +566,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.decks.importCards",
+          "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
+          "summary": "Adds cards to a deck and leaves out questions it already has. Never removes a card.",
+          "stability": "stable",
+          "since": "4.0.0",
+          "guide": "guide/addon-content.md",
+          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\"."
         },
         {
           "path": "api.decks.update",
@@ -1571,7 +1588,7 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md",
-          "details": "May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl? } | null to populate the sidebar Account card and Today greeting."
+          "details": "May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again."
         },
         {
           "path": "api.accounts.list",
@@ -1712,6 +1729,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.decks.importCards",
+          "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
+          "summary": "Adds cards to a deck and leaves out questions it already has. Never removes a card.",
+          "stability": "stable",
+          "since": "4.0.0",
+          "guide": "guide/addon-content.md",
+          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\"."
         },
         {
           "path": "api.decks.update",
@@ -2198,6 +2224,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.decks.importCards",
+          "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
+          "summary": "Adds cards to a deck and leaves out questions it already has. Never removes a card.",
+          "stability": "stable",
+          "since": "4.0.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\". The running tool must not be read-only."
         },
         {
           "path": "opts.decks.update",

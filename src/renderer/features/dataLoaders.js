@@ -266,10 +266,9 @@
         : (connectedCount === 1 ? connectedLabels[0] : (connectedCount > 1 ? `${connectedCount} Accounts` : 'Your Account'));
     }
     if (metaEl) {
-      if (connectedCount >= 2) {
-        metaEl.textContent = activeUser?.username ? `${activeUser.username} · ${connectedCount} connected` : `${connectedCount} accounts connected`;
-      } else if (connectedCount === 1) {
-        metaEl.textContent = activeUser?.username ? `${activeUser.username} · ${connectedLabels[0]}` : `${connectedLabels[0]} · Connected`;
+      // The row of status dots under the name already says which accounts are connected.
+      if (connectedCount >= 1) {
+        metaEl.textContent = activeUser?.username || (connectedCount === 1 ? `${connectedLabels[0]} · Connected` : `${connectedCount} accounts connected`);
       } else if (!providers.length) {
         metaEl.textContent = 'No LMS connected — click to browse';
       } else {

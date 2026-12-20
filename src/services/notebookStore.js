@@ -16,6 +16,7 @@ const { renameWithRetry } = require('./storage/atomicJson');
 const { runMigrations } = require('./storage/migrations');
 const frontmatter = require('../shared/frontmatter');
 const noteRefs = require('../shared/noteRefs');
+const { MAX_DEPTH } = require('../shared/notebookTreeModel');
 const noteMaterials = require('../shared/noteMaterials');
 const { keyBetween } = require('../shared/fractionalIndex');
 const { ContentAddressedMedia, IMAGE_EXTS, DOCUMENT_EXTS, AUDIO_EXTS } = require('./contentAddressedMedia');
@@ -26,7 +27,6 @@ const { setExt, cleanExt } = require('./content/ext');
 
 const INDEX_VERSION = 1;
 const MAX_NODES = 5000;
-const MAX_DEPTH = 8;
 const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const MAX_LINKS = 50;
 const LINK_KINDS = new Set(['material', 'vault', 'url']);
@@ -191,6 +191,13 @@ class NotebookStore {
     for (const node of this._children(index, parentId)) if (node.id !== exceptId) taken.add(node.name.toLowerCase());
     if (!parentId) for (const name of files.RESERVED_ROOT_NAMES) taken.add(name);
     return taken;
+  }
+
+  /** Throws unless `levels` notebooks, one inside another, fit under `parentId` (null: the top level). */
+  assertRoom(parentId, levels) {
+    const { index } = this._loadIndex();
+    const used = parentId ? this._ancestors(index, this._node(index, parentId)).length + 1 : 0;
+    if (used + levels > MAX_DEPTH) throw new Error(`Notebooks can be nested ${MAX_DEPTH} deep`);
   }
 
   _assertParent(index, parentId, kind, movingId = null) {

@@ -530,6 +530,18 @@ Since PolyKit 3.1.0.
 
 Example: guide/addon-extend.md
 
+### `api.study.getQuestionParser`
+
+```ts
+getQuestionParser(format: string, qtype: string): ((ctx: any) => any) | null;
+```
+
+Returns the parser an addon registered with registerQuestionParser for this format and question type, or null. An LMS importer asks before parsing a question itself.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
 ## api.fileSources
 
 ### `api.fileSources.register`
@@ -839,6 +851,20 @@ Creates a deck, with cards.
 Since PolyKit 3.1.0.
 
 ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+
+Example: guide/addon-content.md
+
+### `api.decks.importCards`
+
+```ts
+importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
+```
+
+Adds cards to a deck and leaves out questions it already has. Never removes a card.
+
+Since PolyKit 4.0.0.
+
+With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
 
 Example: guide/addon-content.md
 

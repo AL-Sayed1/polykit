@@ -28,6 +28,7 @@
   "topbar:pomodoro",
   "topbar:refresh",
   "updates:status",
+  "vault:progress",
   "vault:updated",
   "window:fullscreenChanged",
   "window:zoomChanged"

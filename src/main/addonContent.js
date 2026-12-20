@@ -22,7 +22,7 @@ const BEFORE_SAVE = Object.freeze({ notes: 'page', decks: 'deck', cards: 'card',
 // What app scripts may call over IPC: <group>.<method>.
 const RENDERER_METHODS = Object.freeze({
   notes: ['tree', 'read', 'readJournal', 'create', 'write', 'writeJournal', 'update', 'remove'],
-  decks: ['read', 'create', 'update', 'remove'],
+  decks: ['read', 'create', 'importCards', 'update', 'remove'],
   cards: ['read', 'create', 'update', 'remove'],
   tasks: ['read', 'create', 'update', 'remove'],
   reviews: ['list', 'append'],

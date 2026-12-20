@@ -163,6 +163,33 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       for (const c of cards) record('card', 'created', c.id, { deckId: deck.id, type: c.type, revision: 1 });
       return publicDeck(deck);
     },
+    async importCards(spec = {}) {
+      guard('write');
+      need(Array.isArray(spec.cards) && spec.cards.length, 'cards are required');
+      need(spec.deckId || String(spec.title || '').trim(), 'title is required');
+      const code = String(spec.courseCode || 'GENERAL').trim().toUpperCase();
+      let deck = spec.deckId ? deckOf(spec.deckId) : null;
+      if (spec.deckId) need(deck, `Study deck not found: ${spec.deckId}`);
+      else if (!spec.createNew) deck = h.deckList.find((d) => d.courseCode === code && d.title.toLowerCase() === spec.title.trim().toLowerCase()) || null;
+      if (!deck) {
+        deck = { id: id('deck'), title: String(spec.title).trim(), courseCode: code, tags: spec.tags || ['imported'], priority: 'studying', description: spec.description || `Imported question bank for ${code}`, cards: [], rev: 1, ext: {} };
+        h.deckList.push(deck);
+        record('deck', 'created', deck.id, { revision: 1 });
+      }
+      const key = (c) => `${c.type}|${String(c.prompt || '').trim().toLowerCase()}`;
+      const seen = new Set(deck.cards.map(key));
+      let added = 0;
+      let skippedDuplicates = 0;
+      for (const input of spec.cards) {
+        const card = await newCard(input);
+        if (spec.dedupe !== false && seen.has(key(card))) { skippedDuplicates += 1; continue; }
+        seen.add(key(card));
+        deck.cards.push(card);
+        record('card', 'created', card.id, { deckId: deck.id, type: card.type, revision: 1 });
+        added += 1;
+      }
+      return { deck: publicDeck(deck), added, updated: 0, skippedDuplicates, total: deck.cards.length };
+    },
     async update(deckId, patch = {}, { expectedRevision } = {}) {
       guard('write');
       const deck = deckOf(deckId);

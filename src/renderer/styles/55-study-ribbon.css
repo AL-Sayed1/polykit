@@ -453,13 +453,65 @@ body.study-fullscreen .pk-ribbon {
 #view-study .study-header-controls {
   justify-content: flex-start;
 }
-/* The deck filters take a row each when the sidebar cannot show both labels. */
-#view-study .study-sidebar-card :has(> #study-course-filter) {
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+/* Search with the course and tag filters behind the button beside it. */
+.study-deck-search-row {
+  position: relative;
+  display: flex;
+  gap: 6px;
 }
-#study-course-filter,
-#study-tag-filter {
+.study-deck-search-row > #study-deck-search {
+  flex: 1;
   min-width: 0;
-  padding-inline: 8px 4px;
+}
+.study-filter-btn {
+  flex: none;
+  position: relative;
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+}
+.study-filter-btn.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.study-filter-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 15px;
+  padding: 0 3px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--bg-card);
+  font-size: 10px;
+  line-height: 15px;
+}
+.study-deck-filters {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: var(--z-dropdown);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  box-shadow: var(--shadow-lg);
+}
+.study-deck-filters.hidden {
+  display: none;
+}
+.study-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.study-filter-field > .select {
+  min-width: 0;
   font-size: 12px;
 }

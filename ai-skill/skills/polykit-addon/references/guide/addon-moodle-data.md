@@ -17,7 +17,9 @@ Core PolyKit 4.0+ does not bundle an LMS client or `api.moodle` — Moodle ships
 | `api.html.parse(html)` / `.parseFragment(html)` | Parses HTML with PolyKit's bundled cheerio (`parseFragment` avoids wrapping snippets in `<html>`/`<body>`). |
 | `api.notifier.addSource({ id, check })` | Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier. |
 | `api.study.addImportSource(def)` | Registers a quiz/assessment importer (`id`, `importSelection`, optional `listCourses`, `listAssessments`). |
-| `api.study.registerQuestionParser(format, qtype, fn)` | Parses an LMS-specific question type into a Study Hub card. |
+| `api.decks.importCards(spec)` | Saves imported questions: adds cards to a deck (by `deckId`, or by `title` and `courseCode`), leaving out questions it already has and never removing a card. Returns `{ deck, added, updated, skippedDuplicates, total }`. Picture data URLs are stored for you. |
+| `data-offline-sync="<course id>"` on a button | While `window.polykit.vault.syncCourse` downloads that course, PolyKit fills the button with green and shows the percentage, even if the page is drawn again after navigating away. Use the same course id you pass to `syncCourse`. |
+| `api.study.registerQuestionParser(format, qtype, fn)` | Parses an LMS-specific question type into a Study Hub card. The addon that imports that format looks it up with `.getQuestionParser(format, qtype)` and uses your card. |
 | `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Shares an implementation with other addons (for example `lms.moodle`). |
 | `api.log.redact(secret)` | Scrubs a token or password from PolyKit logs. |
 

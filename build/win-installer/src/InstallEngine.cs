@@ -104,6 +104,7 @@ namespace PolyKitInstaller
                 KillRunningPolyKit();
 
                 report(8, "Preparing upgrade & extraction engine...");
+                LockedFiles.MoveAside(installDir);
                 CleanExistingPolyKitInstall(installDir);
 
                 string sevenZaPath = System.IO.Path.Combine(tempRoot, "7za.exe");
@@ -319,6 +320,7 @@ namespace PolyKitInstaller
             catch { }
 
             report(72, "Removing installed application files...");
+            LockedFiles.MoveAside(installDir);
             string selfPath = Assembly.GetExecutingAssembly().Location;
             if (!string.IsNullOrEmpty(installDir) && Directory.Exists(installDir))
             {

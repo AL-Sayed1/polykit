@@ -72,3 +72,34 @@ test('every release file name says which system it is for', () => {
     assert.ok(WINDOWS_LEFTOVERS.some((pattern) => pattern.test(old)), old);
   }
 });
+
+// The install over a thumbnail DLL that Explorer still has loaded ("Cannot delete output file : Access is denied").
+test('the installer moves a loaded thumbnail DLL out of the way', { skip: process.platform !== 'win32' }, () => {
+  const { execFileSync } = require('node:child_process');
+  const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pk-locked-'));
+  const csc = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
+  const installDir = path.join(tmp, 'PolyKit');
+  const dir = path.join(installDir, 'resources', 'filetypes');
+  fs.mkdirSync(dir, { recursive: true });
+  const dll = path.join(dir, 'PkaddonThumbnail-9.9.9.dll');
+  fs.writeFileSync(path.join(tmp, 'thumb.cs'), 'public class Thumb { }');
+  fs.writeFileSync(path.join(tmp, 'main.cs'), `
+using System;
+using System.IO;
+class Probe {
+  static int Main(string[] args) {
+    System.Reflection.Assembly.LoadFrom(args[1]); // locks it, as Explorer's thumbnail host does
+    try { File.Delete(args[1]); return 2; } catch (UnauthorizedAccessException) { }
+    PolyKitInstaller.LockedFiles.MoveAside(args[0]);
+    if (File.Exists(args[1])) return 3;
+    File.WriteAllText(args[1], "new copy");
+    return 0;
+  }
+}`);
+  execFileSync(csc, ['/nologo', '/target:library', `/out:${dll}`, path.join(tmp, 'thumb.cs')]);
+  const probe = path.join(tmp, 'probe.exe');
+  execFileSync(csc, ['/nologo', `/out:${probe}`, path.join(BUILD, 'src', 'LockedFiles.cs'), path.join(tmp, 'main.cs')]);
+  execFileSync(probe, [installDir, dll], { env: { ...process.env, TEMP: tmp, TMP: tmp } });
+  assert.equal(fs.readFileSync(dll, 'utf8'), 'new copy');
+  fs.rmSync(tmp, { recursive: true, force: true });
+});

@@ -489,8 +489,11 @@ function mainApi(h, opts) {
       },
       registerQuestionParser(format, qtype, parser) {
         if (!format || !qtype || typeof parser !== 'function') throw new AddonApiError('study.registerQuestionParser needs (format, qtype, fn)');
-        return () => {};
+        const key = `${format}:${qtype}`.toLowerCase();
+        (h.questionParsers || (h.questionParsers = new Map())).set(key, parser);
+        return () => h.questionParsers.delete(key);
       },
+      getQuestionParser: (format, qtype) => h.questionParsers?.get(`${format}:${qtype}`.toLowerCase()) || null,
     },
     fileSources: {
       register(def = {}) {

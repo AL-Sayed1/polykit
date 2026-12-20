@@ -1023,6 +1023,12 @@
   // =========================================================================
   // BOOTSTRAP
   // =========================================================================
+  /** Shows the pages once addons and Today's layout are in, after that layout has been painted. */
+  function revealShell() {
+    const frame = window.requestAnimationFrame?.bind(window) || ((fn) => fn());
+    frame(() => frame(() => document.getElementById('app-shell')?.classList?.remove('is-booting')));
+  }
+
   async function bootstrap() {
     await window.PolyKitCompanionStorage.hydrate(polykit?.companion).catch(() => false);
     if (window.PolyKitCompanion) {
@@ -1050,6 +1056,7 @@
     await FEAT.todayBento.init();
     updateGreeting();
     await window.PolyKitSettingsMaintenance?.openStartPage();
+    revealShell();
     // Files opened from the file manager wait until Today and every import are ready.
     window.PolyKitOpenFiles?.start().catch(() => {});
     if (polykit?.vault?.status) {

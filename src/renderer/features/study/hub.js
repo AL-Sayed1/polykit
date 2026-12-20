@@ -197,26 +197,7 @@
     const validIds = new Set(state.studyDecks.map((d) => d.id));
     state.selectedMultiDeckIds = new Set([...state.selectedMultiDeckIds].filter((id) => validIds.has(id)));
 
-    const filterSel = $('study-course-filter');
-    if (filterSel) {
-      const prev = filterSel.value;
-      const codes = [...new Set(state.studyDecks.map((d) => String(d.courseCode || 'GENERAL').toUpperCase()))].sort();
-      filterSel.innerHTML = `<option value="">All Courses (${state.studyDecks.length})</option>` +
-        codes.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-      if (prev && codes.includes(prev)) filterSel.value = prev;
-    }
-
-    const tagSel = $('study-tag-filter');
-    if (tagSel) {
-      const prevTag = tagSel.value;
-      const tags = (stats?.tags && stats.tags.length
-        ? stats.tags
-        : [...new Set(state.studyDecks.flatMap((d) => Array.isArray(d.tags) ? d.tags : []))]
-      ).sort();
-      tagSel.innerHTML = `<option value="">All Tags</option>` +
-        tags.map((t) => `<option value="${esc(t)}">#${esc(t)}</option>`).join('');
-      if (prevTag && tags.includes(prevTag)) tagSel.value = prevTag;
-    }
+    pkRoot.PolyKitDeckFilters?.populate(state.studyDecks, stats);
 
     renderStudyDeckSidebar();
 
@@ -311,6 +292,7 @@
   function renderStudyDeckSidebar() {
     const listEl = $('study-deck-list');
     if (!listEl) return;
+    pkRoot.PolyKitDeckFilters?.sync(); // the default course and "Clear filters" set the selects without an event
     const courseFilter = ($('study-course-filter')?.value || '').trim().toUpperCase();
     const tagFilter = ($('study-tag-filter')?.value || '').trim().toLowerCase();
     const visible = getVisibleStudyDecks();
@@ -839,8 +821,7 @@
     });
   });
 
-  $('study-course-filter')?.addEventListener('change', renderStudyDeckSidebar);
-  $('study-tag-filter')?.addEventListener('change', renderStudyDeckSidebar);
+  pkRoot.PolyKitDeckFilters?.bind(renderStudyDeckSidebar);
   $('study-deck-search')?.addEventListener('input', renderStudyDeckSidebar);
   $('btn-study-scope-filtered')?.addEventListener('click', () => {
     const courseFilter = ($('study-course-filter')?.value || '').trim().toUpperCase();
