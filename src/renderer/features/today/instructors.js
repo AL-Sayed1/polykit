@@ -46,14 +46,34 @@
     return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
   }
 
-  /** The Moodle course a timetable class (by code or title) belongs to, or null. */
+  function allCourses() {
+    const cw = (pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({
+      ...c,
+      shortname: c.code || '',
+      fullname: c.title || '',
+    }));
+    const seen = new Set(cw.map((c) => String(c.id)));
+    const legacy = (state.courses || []).filter((c) => !seen.has(String(c.id)));
+    return [...cw, ...legacy];
+  }
+
+  function providerTeachersForCourse(course) {
+    if (!course) return [];
+    const cid = String(course.id ?? '').trim();
+    const pid = course.providerId ? String(course.providerId) : '';
+    return (pkRoot.PolyKitAddonSlots?.courseworkData?.('teachers') || [])
+      .filter((t) => String(t.courseId) === cid && (!pid || t.providerId === pid))
+      .map((t) => ({ name: t.name || 'Teacher', email: String(t.email || '').trim(), role: t.role || 'Instructor' }));
+  }
+
+  /** The LMS course a timetable class (by code or title) belongs to, or null. */
   function moodleCourseFor(code = '', title = '') {
     const key = normalizeCourseCodeKey(code);
     const titleKey = normalizeCourseCodeKey(title);
     if (!key && !titleKey) return null;
-    for (const c of state.courses || []) {
-      const short = normalizeCourseCodeKey(c.shortname);
-      const full = normalizeCourseCodeKey(c.fullname);
+    for (const c of allCourses()) {
+      const short = normalizeCourseCodeKey(c.shortname || c.code);
+      const full = normalizeCourseCodeKey(c.fullname || c.title);
       if (key && ((short && (short.includes(key) || key.includes(short))) || (full && full.includes(key)))) return c;
       if (!key && titleKey && full && full.includes(titleKey)) return c;
     }
@@ -79,13 +99,15 @@
     return teachers;
   }
 
-  /** The teachers of a Moodle course from the cache, with the course's code and title. */
+  /** The teachers of a course from addon coursework data or cache, with the course's code and title. */
   function resolveCourseInstructors(courseObj = null) {
     if (!courseObj?.id) return [];
-    return (cachedTeachers(courseObj.id) || []).map((t) => ({
+    const fromProvider = providerTeachersForCourse(courseObj);
+    const list = fromProvider.length ? fromProvider : (cachedTeachers(courseObj.id) || []);
+    return list.map((t) => ({
       ...t,
-      courseCode: courseObj.shortname || '',
-      courseTitle: courseObj.fullname || '',
+      courseCode: courseObj.shortname || courseObj.code || '',
+      courseTitle: courseObj.fullname || courseObj.title || '',
     }));
   }
 
@@ -98,7 +120,7 @@
             <span class="instructor-avatar">${esc(instructorInitials(t.name))}</span>
             <div style="min-width: 0; flex: 1;">
               <div style="font-weight: 700; font-size: 13px; color: var(--text-primary);">${esc(t.name)}</div>
-              ${t.email ? `<div class="instructor-popover-email mono">${esc(t.email)}</div>` : '<div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">Email not shared by your Moodle site</div>'}
+              ${t.email ? `<div class="instructor-popover-email mono">${esc(t.email)}</div>` : '<div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">Email not shared</div>'}
             </div>
           </div>
           ${
@@ -134,22 +156,24 @@
     if (pop) pop.classList.add('hidden');
   }
 
-  /** Shows a course's teachers from Moodle. info: { courseId?, courseCode, courseTitle }. */
+  /** Shows a course's teachers from connected LMS addons. info: { courseId?, courseCode, courseTitle }. */
   async function openInstructorPopover(anchorEl, info = {}) {
     const pop = $('instructor-card-popover');
     const body = $('instructor-popover-body');
     if (!pop || !body) return;
     const courseCode = String(info.courseCode || '').trim();
     const courseTitle = String(info.courseTitle || '').trim();
+    const courses = allCourses();
     const course = info.courseId
-      ? (state.courses || []).find((c) => Number(c.id) === Number(info.courseId)) || { id: Number(info.courseId) }
+      ? courses.find((c) => String(c.id) === String(info.courseId)) || { id: Number(info.courseId) }
       : moodleCourseFor(courseCode, courseTitle);
+    const hasLmsData = courses.length > 0 || Boolean(state.moodleAuth);
 
     const render = (inner) => {
       body.innerHTML = `
         <div class="instructor-popover-head">
           <div style="min-width: 0; flex: 1;">
-            <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc(courseCode || course?.shortname || 'Course')} · Teachers on Moodle</div>
+            <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc(courseCode || course?.shortname || 'Course')} · Teachers</div>
             ${courseTitle ? `<div style="font-size: 11.5px; color: var(--text-secondary);">${esc(courseTitle)}</div>` : ''}
           </div>
           <button type="button" class="btn btn-ghost btn-xs" id="btn-inst-pop-close" aria-label="Close">✕</button>
@@ -160,9 +184,12 @@
     };
     const note = (text) => `<div style="font-size: 12px; color: var(--text-tertiary);">${esc(text)}</div>`;
 
-    if (!state.moodleAuth) render(note('Sign in to Moodle to see this course’s teachers.'));
-    else if (!course) render(note(`No Moodle course matches ${courseCode || courseTitle || 'this class'}.`));
-    else render(cachedTeachers(course.id) ? '' : note('Loading teachers from Moodle…'));
+    const cwTeachers = course ? providerTeachersForCourse(course) : [];
+    if (!hasLmsData) render(note('Connect an LMS addon to see this course’s teachers.'));
+    else if (!course) render(note(`No course matches ${courseCode || courseTitle || 'this class'}.`));
+    else if (cwTeachers.length) render(teacherRowsHtml(cwTeachers, courseCode || course.shortname || ''));
+    else if (state.moodleAuth && polykit?.moodle?.courseParticipants) render(cachedTeachers(course.id) ? '' : note('Loading teachers…'));
+    else render(note('No teachers listed for this course yet.'));
 
     pop.classList.remove('hidden');
     if (anchorEl && typeof anchorEl.getBoundingClientRect === 'function') {
@@ -174,10 +201,10 @@
       pop.style.left = `${Math.round(left)}px`;
       pop.style.top = `${Math.round(top)}px`;
     }
-    if (!state.moodleAuth || !course) return;
+    if (cwTeachers.length || !state.moodleAuth || !course || !polykit?.moodle?.courseParticipants) return;
     const teachers = await loadCourseTeachers(course.id);
     if (pop.classList.contains('hidden')) return;
-    render(teachers.length ? teacherRowsHtml(teachers, courseCode || course.shortname || '') : note('Moodle lists no teachers for this course.'));
+    render(teachers.length ? teacherRowsHtml(teachers, courseCode || course.shortname || '') : note('No teachers listed for this course.'));
   }
 
   function closeBbbRecordingsSheet() {
@@ -277,30 +304,46 @@
 
   let dashTeachersLoading = false;
 
-  /** Today's "Teachers" list: the teachers of your Moodle courses, fetched from Moodle when first opened. */
+  /** Today's "Teachers" list: the teachers of your courses from connected LMS addons. */
   function renderDashboardInstructors() {
     const toggleBtn = $('btn-dash-instructors-toggle');
     const strip = $('dash-instructors-strip');
     if (!toggleBtn || !strip) return;
-    const courses = state.moodleAuth ? state.courses || [] : [];
-    toggleBtn.classList.toggle('hidden', courses.length === 0);
-    if (!courses.length) {
-      strip.classList.add('hidden');
-      strip.innerHTML = '';
-      return;
+    const cwCourses = pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || [];
+    const cwTeachers = pkRoot.PolyKitAddonSlots?.courseworkData?.('teachers') || [];
+    const courseByKey = new Map();
+    for (const c of cwCourses) {
+      courseByKey.set(`${c.providerId}:${c.id}`, c);
+      if (!courseByKey.has(String(c.id))) courseByKey.set(String(c.id), c);
     }
+    const legacyCourses = state.moodleAuth ? state.courses || [] : [];
     const rows = [];
     const seen = new Set();
+    for (const t of cwTeachers) {
+      const c = courseByKey.get(`${t.providerId}:${t.courseId}`) || courseByKey.get(String(t.courseId));
+      const code = c?.code || '';
+      const k = `${t.providerId}|${t.courseId}|${String(t.email || '').toLowerCase()}|${String(t.name || '').toLowerCase()}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      rows.push({ name: t.name, email: t.email || '', code, title: c?.title || '' });
+    }
     let pending = 0;
-    for (const c of courses) {
+    for (const c of legacyCourses) {
       const list = cachedTeachers(c.id);
       if (!list) { pending++; continue; }
       for (const t of list) {
-        const k = `${c.id}|${t.email.toLowerCase()}|${t.name.toLowerCase()}`;
+        const k = `legacy|${c.id}|${t.email.toLowerCase()}|${t.name.toLowerCase()}`;
         if (seen.has(k)) continue;
         seen.add(k);
         rows.push({ ...t, code: c.shortname || '', title: c.fullname || '' });
       }
+    }
+    const hasTeachers = rows.length > 0 || legacyCourses.length > 0;
+    toggleBtn.classList.toggle('hidden', !hasTeachers);
+    if (!hasTeachers) {
+      strip.classList.add('hidden');
+      strip.innerHTML = '';
+      return;
     }
     toggleBtn.textContent = rows.length ? `Teachers (${rows.length})` : 'Teachers';
 
@@ -328,16 +371,16 @@
       )
       .join('');
     const status = pending
-      ? '<div style="font-size: 12px; color: var(--text-tertiary);">Loading teachers from Moodle…</div>'
-      : rows.length ? '' : '<div style="font-size: 12px; color: var(--text-tertiary);">Moodle lists no teachers for your courses.</div>';
+      ? '<div style="font-size: 12px; color: var(--text-tertiary);">Loading teachers…</div>'
+      : rows.length ? '' : '<div style="font-size: 12px; color: var(--text-tertiary);">No teachers listed for your courses.</div>';
     strip.innerHTML = cards + status;
     wireTeacherButtons(strip);
 
-    // Fetch the rest once the list is open (each course once; Moodle calls are spaced by the client).
+    // Fetch legacy courses once the list is open.
     if (pending && !strip.classList.contains('hidden') && !dashTeachersLoading) {
       dashTeachersLoading = true;
       (async () => {
-        for (const c of courses) if (!cachedTeachers(c.id)) await loadCourseTeachers(c.id);
+        for (const c of legacyCourses) if (!cachedTeachers(c.id)) await loadCourseTeachers(c.id);
         dashTeachersLoading = false;
         renderDashboardInstructors();
       })();

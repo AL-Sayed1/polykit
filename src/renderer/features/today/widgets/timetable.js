@@ -23,10 +23,10 @@
   function renderDashboardInstructors() { return appApi.renderDashboardInstructors.apply(this, arguments); }
   function moodleCourseFor() { return appApi.moodleCourseFor.apply(this, arguments); }
 
-  /** ✉ on a class: shows the matching Moodle course's teachers (and their emails), when you are signed in to Moodle. */
+  /** ✉ on a class: shows the matching course's teachers (and their emails) when an LMS addon provides them. */
   function teachersBtn(code, title) {
-    if (!state.moodleAuth || !moodleCourseFor(code, title)) return '';
-    return `<button type="button" class="uni-tt-email-btn" data-inst-card data-inst-course="${esc(code)}" data-inst-title="${esc(title || '')}" title="Teachers on Moodle">✉</button>`;
+    if (!moodleCourseFor(code, title)) return '';
+    return `<button type="button" class="uni-tt-email-btn" data-inst-card data-inst-course="${esc(code)}" data-inst-title="${esc(title || '')}" title="Course teachers">✉</button>`;
   }
 
   // =========================================================================

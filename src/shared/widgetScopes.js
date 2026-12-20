@@ -13,26 +13,31 @@
     return /^\d{4}$/.test(s) ? `${s.slice(0, 2)}:${s.slice(2)}` : '';
   };
 
-  const courseOf = (a) => text(a.course_shortname || a.coursename || a.course_name, 80);
+  const courseOf = (a) => text(a.courseCode || a.course_shortname || a.coursename || a.course_name, 80);
   const assignmentsOf = (src) => list(src.assignments?.length ? src.assignments : src.dashboard?.upcoming_assignments);
+  const dueOf = (a) => num(a.dueAt ?? a.duedate);
+  const statusOf = (a) => text(a.status || a.submission_status?.status || 'unknown', 20);
 
   const BUILDERS = {
     assignments: (src) => assignmentsOf(src).map((a) => ({
       id: num(a.id),
-      title: text(a.name),
+      title: text(a.title ?? a.name),
       course: courseOf(a),
-      courseId: num(a.course_id ?? a.courseid ?? a.course),
-      dueAt: iso(a.duedate),
-      status: text(a.submission_status?.status || 'unknown', 20),
+      courseId: num(a.courseId ?? a.course_id ?? a.courseid ?? a.course),
+      dueAt: iso(dueOf(a)),
+      status: statusOf(a),
     })),
     deadlines: (src) => {
       const now = Math.floor(num(src.now || Date.now()) / 1000);
       const fromAssignments = assignmentsOf(src)
-        .filter((a) => num(a.duedate) >= now && (a.submission_status?.status || '') !== 'submitted')
-        .map((a) => ({ id: num(a.id), title: text(a.name), course: courseOf(a), dueAt: iso(a.duedate), type: 'assignment' }));
+        .filter((a) => {
+          const st = statusOf(a).toLowerCase();
+          return dueOf(a) >= now && st !== 'submitted' && st !== 'graded';
+        })
+        .map((a) => ({ id: num(a.id), title: text(a.title ?? a.name), course: courseOf(a), dueAt: iso(dueOf(a)), type: 'assignment' }));
       const fromQuizzes = list(src.quizzes)
-        .filter((q) => num(q.timeclose) >= now)
-        .map((q) => ({ id: num(q.id), title: text(q.name), course: courseOf(q), dueAt: iso(q.timeclose), type: 'quiz' }));
+        .filter((q) => num(q.closeAt ?? q.timeclose) >= now)
+        .map((q) => ({ id: num(q.id), title: text(q.title ?? q.name), course: courseOf(q), dueAt: iso(q.closeAt ?? q.timeclose), type: 'quiz' }));
       return [...fromAssignments, ...fromQuizzes].sort((a, b) => String(a.dueAt).localeCompare(String(b.dueAt))).slice(0, LIMIT);
     },
     timetable: (src) => {
@@ -96,18 +101,18 @@
     kip: (src) => ({ level: num(src.kip?.level) || 1, xp: num(src.kip?.totalXp ?? src.kip?.xp), title: text(src.kip?.rankTitle, 40) }),
     courses: (src) => list(src.courses).map((c) => ({
       id: num(c.id),
-      code: text(c.shortname, 80),
-      name: text(c.fullname),
+      code: text(c.code ?? c.shortname, 80),
+      name: text(c.title ?? c.fullname),
       progress: c.progress === null || c.progress === undefined ? null : num(c.progress),
-      starred: Boolean(c.isfavourite),
+      starred: Boolean(c.starred ?? c.isfavourite),
     })),
     grades: (src) => list(src.grades).map((g) => ({
-      courseId: num(g.course_id),
-      course: text(g.course_shortname || g.course_name, 80),
-      total: text(g.course_total?.percentage || g.course_total?.grade_formatted, 20),
+      courseId: num(g.courseId ?? g.course_id),
+      course: text(g.courseCode || g.course_shortname || g.course_name, 80),
+      total: text(g.percentage || g.totalFormatted || g.course_total?.percentage || g.course_total?.grade_formatted, 20),
       items: list(g.items || g.grade_items).map((it) => ({
         name: text(it.name || it.itemname),
-        grade: text(it.grade_formatted, 20),
+        grade: text(it.gradeFormatted ?? it.grade_formatted, 20),
         percentage: text(it.percentage, 20),
       })),
     })),

@@ -405,7 +405,20 @@
   function statusPill(assign) {
     const st = assign.submission_status;
     if (assign.nosubmissions) return `<span class="pill pill-neutral">Info Only</span>`;
-    if (!st) return `<span class="pill pill-neutral">Checking...</span>`;
+    const dueSec = Number(assign.dueAt || assign.duedate || 0);
+    const h = assign.hours_left !== null && assign.hours_left !== undefined
+      ? assign.hours_left
+      : (dueSec > 0 ? (dueSec - Date.now() / 1000) / 3600 : null);
+    if (!st) {
+      const s = String(assign.status || '').toLowerCase();
+      if (s === 'graded') return `<span class="pill pill-submitted">Graded</span>`;
+      if (s === 'submitted') return `<span class="pill pill-submitted">Submitted</span>`;
+      if (s === 'draft') return `<span class="pill pill-draft">Draft Saved</span>`;
+      if (s === 'overdue' || (h !== null && h < 0)) return `<span class="pill pill-urgent">Overdue</span>`;
+      if (h !== null && h <= 48) return `<span class="pill pill-urgent">${formatHours(h)}</span>`;
+      if (h !== null) return `<span class="pill pill-neutral">${formatQuietDays(h)}</span>`;
+      return `<span class="pill pill-neutral">Pending</span>`;
+    }
     if (st.grading_status === 'graded' && st.grade) {
       return `<span class="pill pill-submitted">Graded · ${esc(st.grade)}</span>`;
     }
@@ -415,7 +428,6 @@
     if (st.status === 'draft') {
       return `<span class="pill pill-draft">Draft Saved</span>`;
     }
-    const h = assign.hours_left;
     if (h !== null && h !== undefined) {
       if (h < 0) return `<span class="pill pill-urgent">Not Submitted · Overdue</span>`;
       if (h <= 48) return `<span class="pill pill-urgent">Not Submitted · ${formatHours(h)}</span>`;

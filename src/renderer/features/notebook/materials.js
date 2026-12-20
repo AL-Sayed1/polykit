@@ -52,16 +52,60 @@
       return true;
     }
 
+    async function openCoreDocPreview(material, request) {
+      if (material.kind === 'remote') toast(`Loading ${material.name}…`);
+      const res = await polykit.notebook.openMaterial({ ...request, mode: 'preview' });
+      if (!res?.success) {
+        toast(res?.message || 'Could not preview this file.');
+        return;
+      }
+      const ext = String(res.ext || '').toLowerCase();
+      const mime = String(res.mimetype || '').toLowerCase();
+      const imgExts = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp'];
+      const body = document.createElement('div');
+      body.className = 'doc-preview-body';
+      if (ext === '.pdf' || mime.includes('pdf')) {
+        body.innerHTML = `<iframe class="doc-preview-iframe" src="${esc(res.previewUrl)}" title="${esc(res.filename || material.name)}"></iframe>`;
+      } else if (imgExts.includes(ext) || mime.startsWith('image/')) {
+        body.innerHTML = `<img class="doc-preview-img" src="${esc(res.previewUrl)}" alt="${esc(res.filename || material.name)}" />`;
+      } else if (pkRoot.PolyKitAddonSurfaces?.view?.(body, { url: res.previewUrl, name: res.filename || material.name, ext })) {
+        // Rendered by a registered addon viewer.
+      } else if (typeof res.textContent === 'string') {
+        body.innerHTML = `<pre class="doc-preview-pre">${esc(res.textContent)}</pre>`;
+      } else {
+        const extRes = await polykit.notebook.openMaterial({ ...request, mode: 'external' });
+        if (!extRes?.success) toast(extRes?.message || 'Could not open file.');
+        return;
+      }
+      const action = await pkRoot.PolyKitSheet.open({
+        title: material.name,
+        body,
+        wide: true,
+        buttons: [
+          { label: 'Open in Default App ↗', value: 'external' },
+          { label: 'Close', primary: true, value: null },
+        ],
+      });
+      if (action === 'external') {
+        const extRes = await polykit.notebook.openMaterial({ ...request, mode: 'external' });
+        if (!extRes?.success) toast(extRes?.message || 'Could not open file.');
+      }
+    }
+
     async function openMaterial(material, external) {
       const request = { target: target(), key: material.key };
       const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      if (!external && material.previewable && typeof hub?.openDocPreview === 'function') {
-        hub.openDocPreview({
-          title: material.name,
-          meta: material.kind === 'remote' ? 'Course material' : 'Attached file',
-          filename: material.name,
-          resolve: () => polykit.notebook.openMaterial({ ...request, mode: 'preview' }),
-        });
+      if (!external && material.previewable) {
+        if (typeof hub?.openDocPreview === 'function') {
+          hub.openDocPreview({
+            title: material.name,
+            meta: material.kind === 'remote' ? 'Course material' : 'Attached file',
+            filename: material.name,
+            resolve: () => polykit.notebook.openMaterial({ ...request, mode: 'preview' }),
+          });
+          return;
+        }
+        await openCoreDocPreview(material, request);
         return;
       }
       if (material.kind === 'remote') toast(`Opening ${material.name}…`);

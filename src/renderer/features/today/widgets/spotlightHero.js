@@ -97,7 +97,7 @@
             <span class="pill pill-urgent">Up Next</span>
             <span class="mono spotlight-code">${esc(nextClass.course)} · ${esc(nextClass.day)} ${esc(nextClass.time)}</span>
             <span class="pill spotlight-chip">${esc(nextClass.location)}</span>
-            ${state.moodleAuth && appApi.moodleCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Teachers on Moodle">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
+            ${appApi.moodleCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Course teachers">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
           </div>
           <div class="spotlight-title">${esc(nextClass.title)}</div>
           <div class="spotlight-sub spotlight-due">
@@ -114,7 +114,7 @@
             <span class="pill pill-upcoming">Next Class</span>
             <span class="mono spotlight-code">${esc(nextClass.course)} · ${esc(nextClass.day)}</span>
             <span class="pill spotlight-chip">${esc(nextClass.location)}</span>
-            ${state.moodleAuth && appApi.moodleCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Teachers on Moodle">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
+            ${appApi.moodleCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Course teachers">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
           </div>
           <div class="spotlight-title">${esc(nextClass.title)}</div>
           <div class="spotlight-sub">${esc(nextClass.time)} – ${esc(nextClass.endTime)}</div>

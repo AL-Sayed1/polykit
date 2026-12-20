@@ -42,11 +42,20 @@
 
   function findAssignmentById(assignId) {
     const id = Number(assignId);
-    return (
-      state.assignments.find((x) => x.id === id) ||
-      (state.dashboard?.upcoming_assignments || []).find((x) => x.id === id) ||
-      null
-    );
+    const idStr = String(assignId);
+    const legacy = state.assignments.find((x) => x.id === id) ||
+      (state.dashboard?.upcoming_assignments || []).find((x) => x.id === id);
+    if (legacy) return legacy;
+    const cw = (pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [])
+      .find((a) => String(a.id) === idStr || a.key === idStr);
+    if (!cw) return null;
+    return {
+      ...cw,
+      name: cw.title,
+      course_shortname: cw.courseCode,
+      duedate: cw.dueAt,
+      duedate_formatted: cw.dueAt ? new Date(Number(cw.dueAt) * 1000).toLocaleDateString() : 'No due date',
+    };
   }
 
   /** Data every Today widget update() receives (built once per renderDashboard()). */

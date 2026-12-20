@@ -317,19 +317,42 @@
     const examDeckCards = examDecks.reduce((sum, d) => sum + Number(d.dueCount || 0), 0);
     const prog = computeCompanionProgress();
 
+    const nowSec = nowMs / 1000;
+    const slots = pkRoot.PolyKitAddonSlots;
     const assigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
-    const urgentAssigns = assigns.filter(
+    const urgentLegacyAssigns = assigns.filter(
       (a) => (a.submission_status?.status || '') !== 'submitted' && a.hours_left !== null && a.hours_left !== undefined && a.hours_left >= -6 && a.hours_left <= 24
     );
+    const seenUrgent = new Set(urgentLegacyAssigns.map((a) => String(a.id || a.name)));
+    const providerUrgentAssigns = (slots?.courseworkData?.('assignments') || [])
+      .filter((a) => {
+        if (a.status === 'submitted' || a.status === 'graded' || !a.dueAt) return false;
+        if (seenUrgent.has(String(a.id))) return false;
+        const h = (a.dueAt - nowSec) / 3600;
+        return h >= -6 && h <= 24;
+      });
+    const providerUrgentQuizzes = (slots?.courseworkData?.('assessments') || [])
+      .filter((q) => {
+        if (!q.closeAt) return false;
+        const h = (q.closeAt - nowSec) / 3600;
+        return h >= -6 && h <= 24;
+      });
     const urgentTodos = (state.todos || []).filter((t) => {
       if (t.completed || !t.dueDate) return false;
       const tStr = /^\d{2}:\d{2}$/.test(String(t.dueTime || '').trim()) ? String(t.dueTime).trim() : '23:59';
       const ts = new Date(`${t.dueDate}T${tStr}:00`).getTime();
       return Number.isFinite(ts) && ts >= nowMs - 6 * 3600 * 1000 && ts - nowMs <= 24 * 3600 * 1000;
     });
-    const urgentList = [...urgentAssigns.map((a) => a.name), ...urgentTodos.map((t) => t.title)].filter(Boolean);
+    const urgentList = [
+      ...urgentLegacyAssigns.map((a) => a.name),
+      ...providerUrgentAssigns.map((a) => a.title),
+      ...providerUrgentQuizzes.map((q) => q.title),
+      ...urgentTodos.map((t) => t.title),
+    ].filter(Boolean);
     const deadlineKeys = [
-      ...urgentAssigns.map((a) => `moodle:${a.id || a.name}:${a.duedate || ''}`),
+      ...urgentLegacyAssigns.map((a) => `moodle:${a.id || a.name}:${a.duedate || ''}`),
+      ...providerUrgentAssigns.map((a) => `${a.providerId || 'lms'}:${a.id || a.title}:${a.dueAt || ''}`),
+      ...providerUrgentQuizzes.map((q) => `${q.providerId || 'lms'}:quiz:${q.id || q.title}:${q.closeAt || ''}`),
       ...urgentTodos.map((t) => `task:${t.id}:${t.dueDate}:${t.dueTime || ''}`),
     ];
     state.companionMoodStart = state.companionMoodStart || nowMs;
@@ -348,13 +371,15 @@
     const isExamWeek = examHoursLeft !== null && examHoursLeft <= 7 * 24;
     const examTag = examHoursLeft === null ? '' : examHoursLeft >= 48 ? `${Math.round(examHoursLeft / 24)}d` : `${Math.max(1, examHoursLeft)}h`;
     const classMinutesLeft = todayClass ? Math.round((todayClass.targetTs - nowMs) / 60000) : null;
+    const providerUnread = (slots?.courseworkData?.('messages') || [])
+      .reduce((sum, m) => sum + Number(m.unreadCount || 0), 0);
     const unreadMessages = Number(
       state.notifications?.unread_messages_count ??
         state.notifications?.unread_count ??
         (Array.isArray(state.notifications?.conversations)
           ? state.notifications.conversations.filter((c) => !c.isread).length
           : 0)
-    );
+    ) + providerUnread;
     const completedTasks = (state.todos || []).filter((t) => t.completed).length;
     const activeTasksCount = (state.todos || []).filter((t) => !t.completed).length;
     const pomoState = state.pomodoro || {};

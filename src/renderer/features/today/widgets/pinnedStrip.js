@@ -37,6 +37,8 @@
         providerId: hit.providerId,
         course_shortname: hit.courseCode || '',
         name: hit.title || '',
+        dueAt: hit.dueAt || 0,
+        duedate: hit.dueAt || 0,
         duedate_formatted: hit.dueAt ? new Date(Number(hit.dueAt) * 1000).toLocaleDateString() : 'No due date',
         status: hit.status,
       };
@@ -47,7 +49,7 @@
       pinnedBox.innerHTML = pinnedAssigns
         .map(
           (a) => `
-          <div class="pinned-card" data-jump-assign="${a.id}" style="border-left-color: ${courseColor(a.course_shortname)};">
+          <div class="pinned-card" data-jump-assign="${esc(a.id)}" ${a.providerId ? `data-jump-provider="${esc(a.providerId)}"` : ''} style="border-left-color: ${courseColor(a.course_shortname)};">
             <div style="min-width: 0;">
               <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc(a.course_shortname)}</div>
               <div style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(a.name)}</div>

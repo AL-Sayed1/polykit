@@ -14,12 +14,17 @@
         .filter((c) => c.isfavourite || state.favouriteCourseIds.has(Number(c.id))),
       ...providerCourses,
     ];
-    const assigns = (state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [])
+    const legacyAssigns = (state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [])
       .filter((a) => state.pinnedIds.includes(Number(a.id)));
+    const seenAssignIds = new Set(legacyAssigns.map((a) => String(a.id)));
+    const providerAssigns = (root.PolyKitAddonSlots?.courseworkData?.('assignments') || [])
+      .filter((a) => !seenAssignIds.has(String(a.id)) && (state.pinnedIds.includes(Number(a.id)) || state.pinnedIds.includes(a.key)))
+      .map((a) => ({ ...a, name: a.title, course_shortname: a.courseCode, duedate: a.dueAt }));
+    const assigns = [...legacyAssigns, ...providerAssigns];
     const courseRows = courses.slice(0, 12).map((c) =>
       `<button type="button" class="pk-row" ${c.providerId ? `data-cw-provider="${esc(c.providerId)}" data-cw-kind="courses" data-cw-id="${esc(c.id)}"` : `data-starred-course="${Number(c.id)}"`}><span class="pk-row-main">★ ${esc(c.shortname)}</span><span class="pk-row-sub">${esc(c.fullname || '')}</span></button>`);
     const assignRows = assigns.slice(0, 12).map((a) =>
-      `<button type="button" class="pk-row" data-starred-assign="${Number(a.id)}"><span class="pk-row-main">📌 ${esc(a.name)}</span><span class="pk-row-sub">${esc(a.course_shortname || '')}${a.duedate ? ` · due ${esc(new Date(a.duedate * 1000).toLocaleDateString())}` : ''}</span></button>`);
+      `<button type="button" class="pk-row" ${a.providerId ? `data-cw-provider="${esc(a.providerId)}" data-cw-kind="assignments" data-cw-id="${esc(a.id)}"` : `data-starred-assign="${Number(a.id)}"`}><span class="pk-row-main">📌 ${esc(a.name)}</span><span class="pk-row-sub">${esc(a.course_shortname || '')}${a.duedate ? ` · due ${esc(new Date(a.duedate * 1000).toLocaleDateString())}` : ''}</span></button>`);
     const body = w.root.querySelector('.pk-list');
     body.innerHTML = courseRows.length || assignRows.length
       ? [...assignRows, ...courseRows].join('')

@@ -25,9 +25,14 @@
   function updateDeadlinesWidget({ dashboard: d }) {
     // Upcoming Deadlines & Quizzes (merged across all coursework providers + legacy state)
     const slots = pkRoot.PolyKitAddonSlots;
-    const providerAssigns = (slots?.courseworkData?.('assignments') || []).filter((a) => a.status !== 'submitted' && a.status !== 'graded');
-    const providerQuizzes = slots?.courseworkData?.('assessments') || [];
-    const legacyUp = d?.upcoming_assignments || [];
+    const nowSec = Date.now() / 1000;
+    const providerAssigns = (slots?.courseworkData?.('assignments') || []).filter(
+      (a) => a.status !== 'submitted' && a.status !== 'graded' && a.dueAt > nowSec
+    );
+    const providerQuizzes = (slots?.courseworkData?.('assessments') || []).filter(
+      (q) => q.closeAt > nowSec
+    );
+    const legacyUp = (d?.upcoming_assignments || []).filter((a) => !a.duedate || Number(a.duedate) > nowSec);
     const seenAssign = new Set(legacyUp.map((a) => String(a.id)));
     const up = [
       ...legacyUp,
@@ -40,7 +45,7 @@
       })),
     ].sort((a, b) => (Number(a.duedate || a.dueAt || 1e15)) - (Number(b.duedate || b.dueAt || 1e15)));
 
-    const legacyQuizzes = state.quizzes || [];
+    const legacyQuizzes = (state.quizzes || []).filter((q) => !q.timeclose || Number(q.timeclose) > nowSec);
     const seenQuiz = new Set(legacyQuizzes.map((q) => String(q.id)));
     const quizRows = [
       ...legacyQuizzes,
@@ -50,7 +55,7 @@
         course_shortname: q.courseCode,
         timeclose: q.closeAt,
       })),
-    ].slice(0, 4);
+    ].sort((a, b) => (Number(a.timeclose || a.closeAt || 1e15)) - (Number(b.timeclose || b.closeAt || 1e15))).slice(0, 4);
 
     const upHtml = [
       ...up.slice(0, 6).map(
@@ -65,7 +70,8 @@
             </div>
           </div>
           <div class="row-flex" style="flex-shrink: 0;">
-            ${a.providerId ? `<span class="pill pill-neutral">${esc(a.status || 'pending')}</span>` : `${statusPill(a)}<button type="button" class="btn btn-pin btn-xs ${isPinned(a.id) ? 'pinned' : ''}" data-toggle-pin="${a.id}" title="${isPinned(a.id) ? 'Unpin' : 'Pin assignment'}">★</button>`}
+            ${statusPill(a)}
+            ${Number.isFinite(Number(a.id)) && Number(a.id) > 0 ? `<button type="button" class="btn btn-pin btn-xs ${isPinned(a.id) ? 'pinned' : ''}" data-toggle-pin="${Number(a.id)}" title="${isPinned(a.id) ? 'Unpin' : 'Pin assignment'}">★</button>` : ''}
           </div>
         </div>
       `
@@ -91,7 +97,8 @@
     box.innerHTML =
       upHtml || `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">No upcoming deadlines or quizzes.</div>`;
     box.querySelectorAll('[data-cw-provider]').forEach((row) => {
-      row.addEventListener('click', () => {
+      row.addEventListener('click', (e) => {
+        if (e.target.closest('[data-toggle-pin]')) return;
         slots?.courseworkOpenItem?.({
           providerId: row.dataset.cwProvider,
           kind: row.dataset.cwKind,
