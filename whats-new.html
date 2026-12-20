@@ -69,16 +69,16 @@
           <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v4.0.0">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </aside>
         <div class="release-body">
-          <p class="release-lead">PolyKit is now fully LMS-agnostic, with official Moodle and Canvas LMS addons side by side.</p>
+          <p class="release-lead">PolyKit is now LMS-agnostic. Pick Moodle, Canvas LMS, or run both side by side—your workspace adapts to you.</p>
           <div class="release-parts">
             <section class="release-part">
               <h3>Breaking Changes in 4.0.0</h3>
               <p>&gt; [!WARNING]</p>
-<p>&gt; <strong>Upgrading from PolyKit 3.x?</strong> Please read these two changes before updating.</p>
-<ul><li><strong>LMS support moved out of core into official addons:</strong> Built-in Moodle has been removed from PolyKit core. After updating, open <strong>Settings → Addons</strong>, filter by <strong>LMS</strong>, install <strong>Moodle</strong> or <strong>Canvas LMS</strong>, restart PolyKit, and reconnect your account. Your local notes, Study Hub decks, tasks, and calendar stay intact.</li><li><strong>Pre-4.0 addons need an update:</strong> <code>api.moodle.*</code>, <code>api.completeMoodleLogin</code>, and Moodle-specific core IPC channels have been removed in favor of PolyKit 4.0&#39;s LMS-agnostic hooks (<code>api.fileSources</code>, <code>api.coursework</code>, <code>api.accounts</code>, <code>api.surfaces</code>, <code>api.ui</code>, <code>api.hub</code>, <code>api.spotlight</code>, and <code>api.help.open</code>). Addon authors should migrate and set <code>&quot;polykit&quot;: &quot;&gt;=4.0.0&quot;</code> in <code>addon.json</code>.</li></ul>
+<p>&gt; <strong>Upgrading from PolyKit 3.x?</strong> Read these two changes first.</p>
+<ul><li><strong>LMS support moved into official addons:</strong> Built-in Moodle is no longer bundled in core. After updating, open <strong>Settings → Addons</strong>, filter by <strong>LMS</strong>, install <strong>Moodle</strong> and/or <strong>Canvas LMS</strong>, restart PolyKit, and reconnect your account. Your notes, Study Hub decks, tasks, and calendar stay intact.</li><li><strong>Pre-4.0 addons need an update:</strong> <code>api.moodle.*</code>, <code>api.completeMoodleLogin</code>, and Moodle-specific IPC channels have been replaced by LMS-agnostic hooks (<code>api.fileSources</code>, <code>api.coursework</code>, <code>api.accounts</code>, <code>api.surfaces</code>, <code>api.ui</code>, <code>api.hub</code>, <code>api.spotlight</code>, and <code>api.help.open</code>). Addon authors should migrate and set <code>&quot;polykit&quot;: &quot;&gt;=4.0.0&quot;</code> in <code>addon.json</code>.</li></ul>
             </section>
             <section class="release-part">
-              <h3>Highlights</h3>
+              <h3>What&#39;s New</h3>
               
             </section>
           </div>
