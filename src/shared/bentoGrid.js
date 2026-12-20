@@ -23,7 +23,7 @@
     ['pinned-strip', 0, 3, 12, 2],
     ['timetable', 0, 5, 8, 13],
     ['quick-tasks', 8, 5, 4, 13],
-    ['moodle-updates', 0, 18, 6, 10],
+    ['coursework-updates', 0, 18, 6, 10],
     ['kip-companion', 6, 18, 6, 10],
     ['deadlines', 0, 28, 6, 9],
     ['announcements', 6, 28, 6, 9],
@@ -31,7 +31,7 @@
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
   const LEGACY_HEIGHTS = Object.freeze({
-    'spotlight-hero': 3, timetable: 13, 'moodle-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
+    'spotlight-hero': 3, timetable: 13, 'coursework-updates': 6, 'kip-companion': 10, 'quick-tasks': 4,
     deadlines: 9, announcements: 6, 'calendar-full': 10, starred: 4, 'course-links': 4,
   });
 

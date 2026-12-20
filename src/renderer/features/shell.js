@@ -255,14 +255,6 @@
   });
   VIEW_REGISTRY.registerView({ id: 'study', onShow: () => loadStudyHub() });
   VIEW_REGISTRY.registerView({ id: 'settings', onShow: () => loadSettingsView() });
-  VIEW_REGISTRY.registerView({
-    id: 'moodle',
-    onShow: () => {
-      moodleViewShown();
-      if (state.moodleAuth) switchMoodleTab(state.moodleTab);
-    },
-    onHide: () => moodleViewHidden(),
-  });
 
   function switchView(view) {
     if (view !== 'study' && state.studyFullscreen && typeof setStudyFullscreen === 'function') {
@@ -277,10 +269,7 @@
       b.classList.toggle('active', b.dataset.nav === view);
     });
 
-    const isMoodle = view === 'moodle';
-    $('workspace-scroll').classList.toggle('hidden', isMoodle);
-    $('view-moodle').classList.toggle('hidden', !isMoodle);
-    $('moodle-subbar')?.classList.toggle('hidden', !state.moodleAuth);
+    $('workspace-scroll').classList.remove('hidden');
 
     VIEW_REGISTRY.workspaceViewIds().forEach((v) => {
       $(`view-${v}`)?.classList.toggle('hidden', v !== view);
@@ -295,8 +284,6 @@
     if (!sheetEl.hasAttribute('aria-modal')) sheetEl.setAttribute('aria-modal', 'true');
   });
   for (const [id, closeBtnId] of [
-    ['login-sheet', 'btn-close-login'],
-    ['submit-confirm-sheet', 'btn-cancel-submit'],
     ['friend-overlap-sheet', 'btn-close-friend-overlap'],
     ['study-exam-link-sheet', 'btn-cancel-sexam'],
   ]) {

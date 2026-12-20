@@ -6,7 +6,6 @@
 (function attachPolyKitAddonSlots(global) {
   'use strict';
 
-  const moodleTabs = []; // { id, addonId, label, after, panel, onShow, onHide }
   const calendarLayers = []; // { key, addonId, label, color, items(start, end) }
   const taskActions = []; // { key, addonId, label, title, when(task), run(task) }
   const statCards = []; // { key, addonId, label, value(ctx) }
@@ -19,6 +18,23 @@
   const pomodoroActions = []; // { key, addonId, label, title, icon, when(state), run() }
   const kipUnlocks = []; // { key, addonId, id, level, category, name, desc }
   const kipChoices = []; // { key, addonId, tab, title, options: [{ id, label, level }], value(), choose(id) }
+  const surfaceActions = []; // { key, addonId, surface, label, title, icon, tone, order, when?, run }
+  const hubTabs = []; // { id, addonId, label, after, panel, onShow, onHide }
+  const courseworkProviders = new Map(); // providerId -> { id, addonId, label, capabilities, getData, openItem }
+  const accountProviders = []; // { key, addonId, id, label, description, isConnected, statusLabel, openConnect, signOut }
+  const spotlightScopes = []; // { key, addonId, id, aliases, label, description, search }
+  const courseProviders = []; // { addonId, fn }
+  const studyImportSources = []; // { key, addonId, id, label, description, open }
+  const capabilities = new Map(); // name -> { addonId, impl }
+  const SURFACES = Object.freeze([
+    'study.sidebar.create',
+    'study.overview.empty',
+    'study.decks.empty',
+    'study.ribbon.study',
+    'course.header.actions',
+    'dashboard.toolbar',
+    'tasks.toolbar',
+  ]);
   const listeners = new Set();
   const changed = (what) => listeners.forEach((fn) => {
     try {
@@ -28,21 +44,10 @@
     }
   });
 
-  const Meta = global.PolyKitProjectMeta || (typeof module !== 'undefined' && module.exports ? require('../../shared/projectMeta') : null);
-  const BUILT_IN_MOODLE_TABS = Meta?.BUILT_IN_MOODLE_TABS || Object.freeze([]);
   /** Kip's faces (kip/data.js): a signal may use any of them. */
   const kipExpressions = () => (global.PolyKitKipData || (typeof require === 'function' ? require('../kip/data.js') : null))?.EXPRESSION_CATALOG || [];
   const KIP_TONES = Object.freeze(['pill-urgent', 'pill-warning', 'pill-ok', 'pill-accent', 'pill-neutral']);
   const BADGE_TONES = Object.freeze(['ok', 'warning', 'critical', 'submitted', 'neutral', 'upcoming']);
-
-  function addMoodleTab(def) {
-    if (BUILT_IN_MOODLE_TABS.includes(def.id) || moodleTabs.some((t) => t.id === def.id)) {
-      throw new Error(`Moodle Hub already has a tab called "${def.id}"`);
-    }
-    moodleTabs.push(def);
-    changed('moodleTabs');
-    return def;
-  }
 
   function addCalendarLayer(def) {
     if (['tasks', 'schedule', 'moodle', 'ics'].includes(def.key) || calendarLayers.some((l) => l.key === def.key)) {
@@ -140,7 +145,7 @@
 
   /** Takes back what one of the add* calls returned. */
   function remove(entry) {
-    const lists = { calendarLayers, taskActions, statCards, upNextActions, courseDecorators, kipChoices, kipUnlocks };
+    const lists = { calendarLayers, taskActions, statCards, upNextActions, courseDecorators, kipChoices, kipUnlocks, surfaceActions, hubTabs, accountProviders, spotlightScopes, courseProviders, studyImportSources };
     for (const [name, list] of Object.entries(lists)) {
       const at = list.indexOf(entry);
       if (at < 0) continue;
@@ -252,6 +257,127 @@
     return def;
   }
 
+  function addSurfaceAction(def) {
+    if (!SURFACES.includes(def.surface)) throw new Error(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
+    if (surfaceActions.some((a) => a.key === def.key)) throw new Error(`Surface "${def.surface}" already has an action called "${def.key}"`);
+    surfaceActions.push(def);
+    changed('surfaceActions');
+    return def;
+  }
+
+  function removeSurfaceAction(key) {
+    const at = surfaceActions.findIndex((a) => a.key === key);
+    if (at >= 0) {
+      surfaceActions.splice(at, 1);
+      changed('surfaceActions');
+    }
+  }
+
+  function getSurfaceActions(surface, ctx) {
+    return surfaceActions
+      .filter((a) => a.surface === surface)
+      .filter((a) => {
+        if (!a.when) return true;
+        try { return Boolean(a.when(ctx)); } catch { return false; }
+      })
+      .sort((a, b) => (Number(a.order) || 100) - (Number(b.order) || 100));
+  }
+
+  function addHubTab(def) {
+    if (hubTabs.some((t) => t.id === def.id)) throw new Error(`Coursework Hub already has a tab called "${def.id}"`);
+    hubTabs.push(def);
+    changed('hubTabs');
+    return def;
+  }
+
+  function addCourseworkProvider(def) {
+    if (courseworkProviders.has(def.id)) {
+      throw new Error(`Coursework provider "${def.id}" is already registered by "${courseworkProviders.get(def.id).addonId}"`);
+    }
+    courseworkProviders.set(def.id, def);
+    changed('courseworkProviders');
+    return () => {
+      if (courseworkProviders.get(def.id) === def) {
+        courseworkProviders.delete(def.id);
+        changed('courseworkProviders');
+      }
+    };
+  }
+
+  function courseworkData(kind, ctx) {
+    const schema = global.PolyKitCourseworkSchema || (typeof require === 'function' ? require('../../shared/courseworkSchema') : null);
+    const out = [];
+    for (const p of courseworkProviders.values()) {
+      if (Array.isArray(p.capabilities) && p.capabilities.length && !p.capabilities.includes(kind)) continue;
+      try {
+        const raw = p.getData?.(kind, ctx);
+        const list = schema?.normalizeList ? schema.normalizeList(kind, p.id, raw) : (Array.isArray(raw) ? raw : []);
+        out.push(...list);
+      } catch (err) {
+        console.error(`[addons] ${p.addonId} coursework provider ${kind}:`, err);
+      }
+    }
+    return out;
+  }
+
+  function addAccountProvider(def) {
+    if (accountProviders.some((a) => a.key === def.key)) throw new Error(`Accounts already has a provider called "${def.key}"`);
+    accountProviders.push(def);
+    changed('accountProviders');
+    return def;
+  }
+
+  function addSpotlightScope(def) {
+    if (spotlightScopes.some((s) => s.key === def.key || s.id === def.id)) {
+      throw new Error(`Spotlight already has a scope called "${def.id}"`);
+    }
+    spotlightScopes.push(def);
+    changed('spotlightScopes');
+    return def;
+  }
+
+  function addCourseProvider(addonId, fn) {
+    const entry = { addonId, fn };
+    courseProviders.push(entry);
+    changed('courseProviders');
+    return entry;
+  }
+
+  function spotlightCourses() {
+    const out = [];
+    for (const p of courseProviders) {
+      try {
+        const raw = p.fn();
+        if (Array.isArray(raw)) out.push(...raw);
+      } catch (err) {
+        console.error(`[addons] ${p.addonId} course provider:`, err);
+      }
+    }
+    return out;
+  }
+
+  function addStudyImportSource(def) {
+    if (studyImportSources.some((s) => s.key === def.key)) throw new Error(`Study Hub already has an import source called "${def.key}"`);
+    studyImportSources.push(def);
+    changed('studyImportSources');
+    return def;
+  }
+
+  function provideCapability(addonId, name, impl) {
+    if (capabilities.has(name) && capabilities.get(name).addonId !== addonId) {
+      throw new Error(`Capability "${name}" is already provided by "${capabilities.get(name).addonId}"`);
+    }
+    const entry = { addonId, impl };
+    capabilities.set(name, entry);
+    changed('capabilities');
+    return () => {
+      if (capabilities.get(name) === entry) {
+        capabilities.delete(name);
+        changed('capabilities');
+      }
+    };
+  }
+
   /** Calendar items from one addon layer for a date range, in the shape calendar.js draws. Bad items are skipped. */
   function calendarItems(layer, start, end, toDateKey) {
     let raw = [];
@@ -285,9 +411,7 @@
   }
 
   global.PolyKitAddonSlots = {
-    BUILT_IN_MOODLE_TABS,
     kipExpressions: () => [...kipExpressions()],
-    addMoodleTab,
     addCalendarLayer,
     addTaskAction,
     removeTaskAction,
@@ -307,7 +431,6 @@
     widgetScopes: () => [...widgetScopes.values()],
     statCards: () => statCards.slice(),
     upNextActions: () => upNextActions.slice(),
-    moodleTabs: () => moodleTabs.slice(),
     calendarLayers: () => calendarLayers.slice(),
     taskActions: () => taskActions.slice(),
     kipSignals: () => kipSignals.slice(),
@@ -319,6 +442,25 @@
     kipUnlocks: () => kipUnlocks.slice(),
     addKipChoice,
     kipChoices: () => kipChoices.slice(),
+    SURFACES,
+    addSurfaceAction,
+    removeSurfaceAction,
+    surfaceActions: getSurfaceActions,
+    addHubTab,
+    hubTabs: () => hubTabs.slice(),
+    addCourseworkProvider,
+    courseworkProviders: () => [...courseworkProviders.values()],
+    courseworkData,
+    addAccountProvider,
+    accountProviders: () => accountProviders.slice(),
+    addSpotlightScope,
+    spotlightScopes: () => spotlightScopes.slice(),
+    addCourseProvider,
+    spotlightCourses,
+    addStudyImportSource,
+    studyImportSources: () => studyImportSources.slice(),
+    provideCapability,
+    getCapability: (name) => capabilities.get(String(name || ''))?.impl ?? null,
     calendarItems,
     onChange(fn) {
       listeners.add(fn);
@@ -330,7 +472,6 @@
           if (arr[i]?.addonId === addonId) arr.splice(i, 1);
         }
       };
-      strip(moodleTabs);
       strip(calendarLayers);
       strip(taskActions);
       strip(statCards);
@@ -342,6 +483,18 @@
       strip(pomodoroActions);
       strip(kipUnlocks);
       strip(kipChoices);
+      strip(surfaceActions);
+      strip(hubTabs);
+      strip(accountProviders);
+      strip(spotlightScopes);
+      strip(courseProviders);
+      strip(studyImportSources);
+      for (const [k, v] of courseworkProviders.entries()) {
+        if (v?.addonId === addonId) courseworkProviders.delete(k);
+      }
+      for (const [k, v] of capabilities.entries()) {
+        if (v?.addonId === addonId) capabilities.delete(k);
+      }
       for (const [k, v] of widgetScopes.entries()) {
         if (v?.addonId === addonId) widgetScopes.delete(k);
       }

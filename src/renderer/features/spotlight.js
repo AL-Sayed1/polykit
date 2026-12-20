@@ -836,15 +836,15 @@
       spotlightMaterialTimer = setTimeout(async () => {
         try {
           const [matRes, fileRes] = await Promise.all([
-            polykit.moodle.searchMaterials({
+            polykit?.moodle?.searchMaterials ? polykit.moodle.searchMaterials({
               query: queryText,
               courseCode: courseFilter || null,
-            }).catch(() => null),
-            polykit.moodle.searchFiles({
+            }).catch(() => null) : Promise.resolve(null),
+            polykit?.moodle?.searchFiles ? polykit.moodle.searchFiles({
               query: queryText,
               courseCode: courseFilter || null,
               cachedOnly: false,
-            }).catch(() => null),
+            }).catch(() => null) : Promise.resolve(null),
           ]);
           if (seq !== spotlightMaterialSeq || !spotlightLive()) return;
           const fileRows = (fileRes?.files || []).slice(0, 15).map((f) => ({

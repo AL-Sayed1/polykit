@@ -612,7 +612,7 @@ function siteFooter(rel) {
         <a href="https://github.com/${REPO}">Source code</a><a href="https://github.com/${REPO}/issues">Report a problem</a><a href="${rel}docs/privacy.html">Privacy and safety</a><a href="${rel}docs/licenses.html">Licenses</a></div>
     </div>
     <div class="wrap footer-base">
-      <p>PolyKit is not made by or connected to Moodle. Moodle is a registered trademark of Moodle Pty Ltd.</p>
+      <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
       <p>Version ${esc(VERSION)}</p>
     </div>
   </footer>`;
@@ -852,7 +852,7 @@ async function addonCatalog() {
 
   const PAGES = [
     { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: what each official addon adds, and where to get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
-    { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro and a tiny CRT companion called Kip. It connects to Moodle too. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
+    { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro, LMS addons and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },
   ];

@@ -3,7 +3,6 @@
     "dashboard",
     "tasks",
     "calendar",
-    "moodle",
     "study",
     "ide",
     "settings",
@@ -14,11 +13,11 @@
     "calendar-full",
     "connect-banners",
     "course-links",
+    "coursework-updates",
     "deadlines",
     "greeting",
     "kip-companion",
     "milestones",
-    "moodle-updates",
     "pinned-strip",
     "pomodoro-timer",
     "quick-chat",
@@ -120,7 +119,6 @@
     "view.dashboard",
     "view.tasks",
     "view.calendar",
-    "view.moodle",
     "view.study",
     "view.ide",
     "view.settings",
@@ -154,22 +152,8 @@
     "data",
     "about"
   ],
-  "moodleTabs": [
-    "courses",
-    "assignments",
-    "quizzes",
-    "grades",
-    "announcements",
-    "inbox"
-  ],
-  "notForAddons": [
-    "clearCache",
-    "loginWithCredentials",
-    "loginWithToken",
-    "logout",
-    "reloadConfig",
-    "saveConfig"
-  ],
+  "moodleTabs": [],
+  "notForAddons": [],
   "kipMessageBanks": [
     "afternoonSlump",
     "allTasksDone",
@@ -219,10 +203,6 @@
   ],
   "mcpTools": [
     "polykit_dashboard_widgets",
-    "polykit_moodle_assessments",
-    "polykit_moodle_assignments",
-    "polykit_moodle_courses",
-    "polykit_moodle_materials",
     "polykit_notes_read",
     "polykit_notes_write",
     "polykit_schema_guide",
@@ -231,10 +211,6 @@
   ],
   "mcpToolAccess": {
     "polykit_dashboard_widgets": "write",
-    "polykit_moodle_assessments": "read",
-    "polykit_moodle_assignments": "write",
-    "polykit_moodle_courses": "read",
-    "polykit_moodle_materials": "write",
     "polykit_notes_read": "read",
     "polykit_notes_write": "write",
     "polykit_schema_guide": "read",
@@ -248,8 +224,6 @@
     "close_to_tray",
     "dashboard",
     "mcp",
-    "moodle",
-    "moodle_url",
     "notifier",
     "offline_vault",
     "pdf_credit",
@@ -258,10 +232,8 @@
     "start_view",
     "study",
     "theme",
-    "token",
     "topbar",
-    "userShortcuts",
-    "user_info"
+    "userShortcuts"
   ],
   "cssVars": [
     "--accent",

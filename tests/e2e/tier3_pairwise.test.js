@@ -392,7 +392,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     }
   });
 
-  it('T3-PW-16: F11 IPC moodle:mcpConfig x F15 package.json asarUnpack — unpacked mcp_script aligns with build.asarUnpack', async (t) => {
+  it('T3-PW-16: F11 IPC mcp:config x F15 package.json asarUnpack — unpacked mcp_script aligns with build.asarUnpack', async (t) => {
     if (isProgressive && !hasM4PkgConfig()) {
       t.skip('awaiting M4: package.json build.asarUnpack configuration');
       return;
@@ -402,7 +402,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     const harness = createElectronMockHarness({ dataDir: ctx.env.dataDir });
     try {
       harness.loadMain();
-      const cfg = await harness.invokeIpc('moodle:mcpConfig');
+      const cfg = await harness.invokeIpc('mcp:config');
       assertValidMcpConfig(cfg);
       assert.match(cfg.mcp_script.replace(/\\/g, '/'), /src\/mcp\/mcpServer\.js$/);
 

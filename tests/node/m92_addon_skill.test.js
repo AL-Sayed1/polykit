@@ -271,21 +271,12 @@ test('the public repo ships the skill as a Claude Code plugin and in the app bui
   assert.match(skillMd, /^---\nname: polykit-addon\n/);
 });
 
-test('harness: clock, dialogs, typing, tasks everywhere, zod bounds, Moodle upload and errors behave like PolyKit', async () => {
+test('harness: clock, dialogs, typing, tasks everywhere, zod bounds and errors behave like PolyKit', async () => {
   const dir = tmp('feat');
   fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'feat', name: 'Feat', version: '1.0.0', main: 'main.js', mcp: 'mcp.js', renderer: { scripts: ['app.js'] } }));
   fs.writeFileSync(path.join(dir, 'main.js'), `
 exports.activate = (api) => {
   api.ipc.handle('now', () => ({ success: true, now: Date.now(), year: new Date().getFullYear() }));
-  api.ipc.handle('pick', async () => {
-    const r = await api.electron.dialog.showOpenDialog({ properties: ['openFile'] });
-    if (r.canceled) return { success: false };
-    const draft = await api.moodle.upload(r.filePaths[0]);
-    await api.moodle.call('core_user_add_user_private_files', { draftid: draft.itemid });
-    const list = await api.moodle.call('core_files_get_files', { contextid: -1, component: 'user', filearea: 'private', itemid: 0, filepath: '/', filename: '' });
-    return { success: true, names: list.files.map((f) => f.filename) };
-  });
-  api.ipc.handle('bad', async () => { try { await api.moodle.call('core_user_add_user_private_files', { draftid: 1 }); return { success: true }; } catch (e) { return { success: false, message: e.message }; } });
   api.ipc.handle('tasks', () => ({ success: true, n: api.tasks.list().length }));
 };`);
   fs.writeFileSync(path.join(dir, 'mcp.js'), `
@@ -298,17 +289,12 @@ PolyKitAddons.register('feat', (api) => {
   page.querySelector('input').addEventListener('change', (e) => { page.querySelector('[data-role="out"]').textContent = e.target.value; });
 });`);
   const { loadAddon } = lib('harness.js');
-  const file = path.join(dir, 'upload me.txt');
-  fs.writeFileSync(file, 'hello');
-  const h = await loadAddon(dir, { quiet: true, now: '2026-10-01T08:00:00Z', dialogs: { open: [file] } });
+  const h = await loadAddon(dir, { quiet: true, now: '2026-10-01T08:00:00Z' });
   try {
     const now = await h.invoke('now');
     assert.ok(Math.abs(now.now - Date.parse('2026-10-01T08:00:00Z')) < 5000, 'the addon reads the set clock');
     h.clock.advance(86400000 * 365);
     assert.equal((await h.invoke('now')).year, 2027);
-    const picked = await h.invoke('pick');
-    assert.ok(picked.names.includes('upload me.txt'), JSON.stringify(picked));
-    assert.match((await h.invoke('bad')).message, /draft/, 'a Moodle exception is thrown like PolyKit does');
     assert.equal((await h.invoke('tasks')).n, h.app.state.todos.length);
     assert.equal(typeof h.app.state.todos[0].dueDate, 'string', 'tasks have PolyKit\'s shape');
     assert.equal((await h.mcp.call('feat_due', { days: 0 })).isError, true, 'min(1) is enforced');
@@ -342,7 +328,7 @@ PolyKitAddons.register('legacy', (api) => {
   try {
     assert.deepEqual(await h.invoke('read', 'oldtool'), { username: 'u' });
     assert.equal(await h.invoke('read', 'nothing'), null);
-    assert.match((await h.invoke('read', 'moodle')).message, /not a legacy config key/);
+    assert.match((await h.invoke('read', 'theme')).message, /not a legacy config key/);
     assert.deepEqual(await h.invoke('clear', ['oldtool']), ['oldtool']);
     assert.equal(await h.invoke('read', 'oldtool'), null);
   } finally {

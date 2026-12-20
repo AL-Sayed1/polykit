@@ -25,8 +25,10 @@ function parseHhMmToMinutes(raw) {
 }
 
 class DeadlineNotifier {
-  constructor(moodleClient, { statePath = null, notifyFn = null, todoStore = null, getSharedSnapshot = null, desktopMode = false } = {}) {
-    this.client = moodleClient;
+  constructor(clientOrConfig, { statePath = null, notifyFn = null, todoStore = null, getSharedSnapshot = null, desktopMode = false, config = null, saveConfig = null } = {}) {
+    this.client = clientOrConfig || null;
+    this._fallbackConfig = config && typeof config === 'object' ? config : {};
+    this._saveConfig = typeof saveConfig === 'function' ? saveConfig : null;
     this.statePath =
       statePath ||
       (this.client?.store?.getNotifiedPath && this.client.store.getNotifiedPath()) ||
@@ -36,10 +38,56 @@ class DeadlineNotifier {
     this.getSharedSnapshot = typeof getSharedSnapshot === 'function' ? getSharedSnapshot : null;
     this.desktopMode = Boolean(desktopMode);
     this._explicitCategories = null;
+    this._sources = [];
     this.timer = null;
     this._initTimer = null;
     this._localTimer = null;
     this.state = this._loadState();
+  }
+
+  _getConfig() {
+    if (this.client) {
+      if (!this.client.config || typeof this.client.config !== 'object') {
+        this.client.config = {};
+      }
+      return this.client.config;
+    }
+    return this._fallbackConfig;
+  }
+
+  _persistConfig() {
+    if (this.client && typeof this.client.saveConfig === 'function') {
+      this.client.saveConfig();
+    } else if (this._saveConfig) {
+      this._saveConfig(this._fallbackConfig);
+    }
+  }
+
+  /** Registers an addon-supplied alert source polled on checkOnce() using shared thresholds & dedup state. */
+  registerSource({ addonId, id, defaultOn = true, check } = {}) {
+    if (!addonId || !id || typeof check !== 'function') {
+      throw new Error('notifier.registerSource needs addonId, id and check()');
+    }
+    const key = `${addonId}:${id}`;
+    if (this._sources.some((s) => s.key === key)) {
+      throw new Error(`Alert source "${key}" is already registered`);
+    }
+    const entry = { key, addonId: String(addonId), id: String(id), defaultOn: defaultOn !== false, check };
+    this._sources.push(entry);
+    return () => {
+      const at = this._sources.indexOf(entry);
+      if (at >= 0) this._sources.splice(at, 1);
+    };
+  }
+
+  removeSourcesByAddon(addonId) {
+    for (let i = this._sources.length - 1; i >= 0; i -= 1) {
+      if (this._sources[i].addonId === addonId) this._sources.splice(i, 1);
+    }
+  }
+
+  listSources() {
+    return this._sources.map(({ key, addonId, id, defaultOn }) => ({ key, addonId, id, defaultOn }));
   }
 
   _loadState() {
@@ -82,12 +130,10 @@ class DeadlineNotifier {
   }
 
   updateSettings({ enabled, interval_minutes, thresholds_hours, class_lead_minutes, task_lead_hours, categories, addon_categories } = {}) {
-    if (!this.client.config || typeof this.client.config !== 'object') {
-      this.client.config = {};
-    }
+    const config = this._getConfig();
     const prev =
-      this.client.config.notifier && typeof this.client.config.notifier === 'object'
-        ? this.client.config.notifier
+      config.notifier && typeof config.notifier === 'object'
+        ? config.notifier
         : {};
     const prevCats = prev.categories && typeof prev.categories === 'object' ? prev.categories : this._defaultCategories();
     const inCats = categories && typeof categories === 'object' ? categories : {};
@@ -123,10 +169,8 @@ class DeadlineNotifier {
       },
     };
 
-    this.client.config.notifier = nextNotifier;
-    if (typeof this.client.saveConfig === 'function') {
-      this.client.saveConfig();
-    }
+    config.notifier = nextNotifier;
+    this._persistConfig();
 
     if (!nextNotifier.enabled) {
       this.stop();
@@ -143,7 +187,7 @@ class DeadlineNotifier {
    * Returns true when the alert went out.
    */
   sendFromAddon({ addonId, category = '', defaultOn = true, once = '', title, body } = {}) {
-    const cfg = (this.client.config && this.client.config.notifier) || {};
+    const cfg = (this._getConfig().notifier) || {};
     if (cfg.enabled === false) return false;
     if (category) {
       const chosen = normalizeAddonCategories(cfg.addon_categories)[`${addonId}:${category}`];
@@ -170,7 +214,7 @@ class DeadlineNotifier {
   }
 
   checkLocalAlerts(sendNotification = true, nowInput = new Date()) {
-    const cfg = (this.client.config && this.client.config.notifier) || {};
+    const cfg = (this._getConfig().notifier) || {};
     if (!cfg.enabled) return [];
     const cats = { ...this._defaultCategories(), ...(cfg.categories || {}) };
     const now = nowInput instanceof Date ? nowInput : new Date(nowInput);
@@ -254,17 +298,43 @@ class DeadlineNotifier {
   }
 
   async checkOnce(sendNotification = true) {
-    const cfg = (this.client.config && this.client.config.notifier) || {};
+    const cfg = (this._getConfig().notifier) || {};
     if (!cfg.enabled) return [];
     const cats = { ...this._defaultCategories(), ...(cfg.categories || {}) };
     const nowSec = Date.now() / 1000;
     const triggered = this.checkLocalAlerts(sendNotification, new Date(nowSec * 1000));
+    const thresholds = normalizeThresholds(cfg.thresholds_hours);
+    const addonCats = normalizeAddonCategories(cfg.addon_categories);
 
-    if (!this.client.isAuthenticated) {
-      return triggered;
+    // Addon-supplied alert sources run independently of LMS auth, honoring master + category switches.
+    for (const source of this._sources) {
+      const allowed = typeof addonCats[source.key] === 'boolean' ? addonCats[source.key] : source.defaultOn;
+      if (!allowed) continue;
+      let alerts = [];
+      try {
+        alerts = await source.check({ now: new Date(nowSec * 1000), nowSec, thresholdsHours: thresholds });
+      } catch {
+        alerts = [];
+      }
+      for (const alert of Array.isArray(alerts) ? alerts.slice(0, 50) : []) {
+        if (!alert || !alert.key || !alert.title) continue;
+        const dedupKey = `addon:${source.addonId}:${String(alert.key).slice(0, 120)}`;
+        this._emitNotification(
+          dedupKey,
+          String(alert.title).slice(0, 120),
+          String(alert.body || '').slice(0, 300),
+          nowSec,
+          sendNotification,
+          triggered,
+          { category: source.key, addonId: source.addonId }
+        );
+      }
     }
 
-    const thresholds = normalizeThresholds(cfg.thresholds_hours);
+    if (!this.client?.isAuthenticated) {
+      if (triggered.length) this._saveState();
+      return triggered;
+    }
     const shouldCheckAssignments = this.desktopMode
       ? cats.assignments === true
       : (this._explicitCategories && this._explicitCategories.assignments !== undefined
@@ -336,7 +406,7 @@ class DeadlineNotifier {
     this.stop();
     const intervalMin = Math.max(
       15,
-      Number((this.client.config && this.client.config.notifier?.interval_minutes) || 45)
+      Number((this._getConfig().notifier?.interval_minutes) || 45)
     );
     // Gentle initial check after 20 seconds
     this._initTimer = setTimeout(() => {

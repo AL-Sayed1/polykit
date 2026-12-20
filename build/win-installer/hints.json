@@ -12,7 +12,7 @@
       "accent": "amber"
     },
     {
-      "title": "Moodle Hub, timetable & calendar",
+      "title": "Coursework, timetable & calendar",
       "body": "Courses, assignments, grades and your weekly class grid",
       "accent": "green"
     }
@@ -52,7 +52,7 @@
     },
     {
       "title": "LOCAL-FIRST & PRIVATE",
-      "body": "Your sign-in details stay encrypted on your computer, and nothing is submitted to Moodle unless you confirm it."
+      "body": "Your sign-in details stay encrypted on your computer, and nothing is submitted to any LMS unless you confirm it."
     }
   ],
   "readyTip": "Tip: press Ctrl+K for Spotlight. Set your own system-wide shortcuts under Settings → General → Manage Shortcuts…"

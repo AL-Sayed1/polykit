@@ -38,8 +38,8 @@ const PARTS = {
 `,
     main: `  // Handlers your app scripts call with api.invoke(name, ...args). Return plain JSON.
   api.ipc.handle('{{ID}}:hello', async (args) => {
-    const name = (await api.moodle.signedIn()) ? 'student' : 'there';
-    return { success: true, text: \`Hello, \${name}! (asked from \${(args && args.from) || 'somewhere'})\` };
+    const who = (args && args.from) || 'somewhere';
+    return { success: true, text: \`Hello from {{NAME}}! (asked from \${who})\` };
   });
 `,
   },
@@ -93,7 +93,7 @@ const PARTS = {
 `,
   },
   main: {
-    summary: 'The main module (Node.js): handlers, Moodle data, files, notifications.',
+    summary: 'The main module (Node.js): handlers, remote data, files, notifications.',
     main: `  // Runs once at start-up, before any window opens. Start slow work without awaiting it.
   api.log.info('{{NAME}} started', api.appVersion);
 `,
@@ -131,14 +131,14 @@ const PARTS = {
   void themeId; // api.themes.use(themeId) switches to it; api.themes.use(null) goes back.
 `,
   },
-  'moodle-tab': {
-    summary: 'A tab in the Moodle Hub (api.moodleHub.addTab) filled from the Moodle client in the main module.',
+  'hub-tab': {
+    summary: 'A tab in a generic addon hub (api.hub.addTab) filled from the main module.',
     needs: ['main'],
-    app: `  // A Moodle Hub tab. Its real id becomes "{{ID}}-files".
-  api.moodleHub.addTab({
+    app: `  // A hub tab. Its real id becomes "{{ID}}-files".
+  api.hub.addTab({
+    hub: '{{ID}}',
     id: 'files',
     label: 'My files',
-    after: 'courses',
     html: '<div class="{{ID}}-files"><ul data-role="list"></ul></div>',
     async onShow(panel) {
       const list = panel.querySelector('[data-role="list"]');
@@ -152,11 +152,9 @@ const PARTS = {
     },
   });
 `,
-    main: `  // Moodle data comes from PolyKit's signed-in Moodle client: references/moodle-client.md
+    main: `  // Return items from your addon's own backend or file source.
   api.ipc.handle('{{ID}}:files', async () => {
-    if (!api.moodle.signedIn()) return { success: false, message: 'Sign in to Moodle first.' };
-    const res = await api.moodle.call('core_files_get_files', { contextid: -1, component: 'user', filearea: 'private', itemid: 0, filepath: '/', filename: '', contextlevel: 'user', instanceid: await api.moodle.userId() });
-    return { success: true, files: (res && res.files) || [] };
+    return { success: true, files: [] };
   });
 `,
   },
@@ -207,29 +205,20 @@ const PARTS = {
   }]);
 `,
   },
-  login: {
-    summary: 'A sign-in method on the PolyKit sign-in screen (api.login.registerProvider).',
+  account: {
+    summary: 'An account provider registered with api.accounts.register.',
     needs: ['main'],
-    app: `  // An extra sign-in method. signIn runs your own flow in the main module.
-  api.login.registerProvider({
+    app: `  // Register an account status/connect entry in Settings & the account dock.
+  api.accounts.register({
     id: 'school',
     label: 'My school',
-    description: 'Sign in with your school account.',
-    moodleUrl: 'https://moodle.example.edu',
-    lockUrl: true,
-    fields: ['username', 'password'],
-    signIn: (form) => api.invoke('{{ID}}:signIn', { username: form.username, password: form.password }),
+    getStatus: () => ({ connected: false, detail: 'Not connected' }),
+    connect: () => api.invoke('{{ID}}:connect'),
+    signOut: () => api.invoke('{{ID}}:signOut'),
   });
 `,
-    main: `  // Get a Moodle token your own way, then hand it to PolyKit.
-  api.ipc.handle('{{ID}}:signIn', async ({ username, password }) => {
-    const res = await fetch('https://moodle.example.edu/login/token.php', {
-      method: 'POST',
-      body: new URLSearchParams({ username, password, service: 'moodle_mobile_app' }),
-    }).then((r) => r.json());
-    if (!res.token) return { success: false, message: res.error || 'Sign-in failed.' };
-    return api.completeMoodleLogin({ baseUrl: 'https://moodle.example.edu', token: res.token });
-  });
+    main: `  api.ipc.handle('{{ID}}:connect', async () => ({ success: false, message: 'Implement your sign-in flow here.' }));
+  api.ipc.handle('{{ID}}:signOut', async () => ({ success: true }));
 `,
   },
   question: {

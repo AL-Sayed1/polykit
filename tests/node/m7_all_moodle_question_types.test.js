@@ -7,7 +7,6 @@ const path = require('node:path');
 
 const configStore = require('../../src/services/configStore');
 const { StudyDeckStore, evaluateCalculatedFormula, Rating } = require('../../src/services/studyDeckStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { createPolykitMcpServer } = require('../../src/mcp/mcpServer');
 
 // Valid 1x1 transparent PNG (68 bytes)
@@ -225,127 +224,6 @@ test('StudyDeckStore supports all 14 Moodle question types, aliases, media store
   } finally {
     fs.rmSync(tmp1, { recursive: true, force: true });
     fs.rmSync(tmp2, { recursive: true, force: true });
-  }
-});
-
-test('MoodleClient.getQuizAttemptReview parses all 15 Moodle question types accurately', async () => {
-  const tmp = makeTempDir('polykit-q15-');
-  const prevDataDir = process.env.POLYKIT_DATA_DIR;
-  process.env.POLYKIT_DATA_DIR = tmp;
-
-  try {
-    const store = configStore.createConfigStore({ configPath: path.join(tmp, 'config.json') });
-    store.saveConfig({ moodle: { base_url: 'http://localhost:8080', token: 'tok123' } });
-    const client = new MoodleClient({ configStore: store });
-
-    const ddImgInit = JSON.stringify({
-      1: { no: 1, group: 1, xy: [100, 50], fieldname: 'q20:1_p1' },
-    });
-
-    const ddMarkerInit = JSON.stringify([
-      { shape: 'circle', coords: '50,40;15', markertext: 'PinX' },
-    ]);
-
-    client.call = async (wsfunction) => {
-      assert.equal(wsfunction, 'mod_quiz_get_attempt_review');
-      return {
-        grade: 14,
-        questions: [
-          {
-            slot: 1,
-            type: 'multichoice',
-            html: '<div class="qtext">Pick primes<img src="http://localhost:8080/pluginfile.php/5/q1.png" alt="Q1"/></div><div class="answer"><div class="r0"><input type="checkbox"/><div class="ml-1">2</div></div><div class="r1"><input type="checkbox"/><div class="ml-1">3</div></div><div class="r2"><input type="checkbox"/><div class="ml-1">4</div></div></div><div class="rightanswer">The correct answers are: 2, 3</div>',
-          },
-          {
-            slot: 2,
-            type: 'numerical',
-            html: '<div class="qtext">What is 3 * 4?</div><div class="rightanswer">The correct answer is: 12</div>',
-          },
-          {
-            slot: 3,
-            type: 'calculatedsimple',
-            html: '<div class="qtext">Sum 3 + 4?</div><div class="rightanswer">The correct answer is: 7</div>',
-          },
-          {
-            slot: 4,
-            type: 'multianswer',
-            html: '<div class="formulation"><span class="subquestion">Convert <input type="text" value=""/><a class="feedbacktrigger" data-bs-content="The correct answer is: parseInt<br/>Mark 1 out of 1"></a></span>, show <span class="subquestion"><select><option value="">Choose...</option><option value="1">alert()</option><option value="2">log()</option></select><a class="feedbacktrigger" data-bs-content="The correct answer is: alert()<br/>Mark 1 out of 1"></a></span>, 1+1=<span class="subquestion"><input type="text" size="3"/><a class="feedbacktrigger" data-bs-content="The correct answer is: 2<br/>Mark 1 out of 1"></a></span></div>',
-          },
-          {
-            slot: 5,
-            type: 'gapselect',
-            html: '<div class="qtext">Use <span class="controlgroup"><select name="p1"><option value="">Choose...</option><option value="1">&lt;select&gt;</option><option value="2">&lt;div&gt;</option></select></span> with <span class="controlgroup"><select name="p2"><option value="">Choose...</option><option value="1">&lt;option&gt;</option></select></span></div><div class="rightanswer">The correct answer is: [&lt;select&gt;] [&lt;option&gt;]</div>',
-          },
-          {
-            slot: 6,
-            type: 'ddwtos',
-            html: '<div class="qtext">Bind <span class="place1"></span> and <span class="place2"></span></div><div class="answercontainer"><span class="draghome group1">this</span><span class="draghome group1">innerHTML</span><span class="draghome group1 infinite">localStorage</span></div><div class="rightanswer">The correct answer is: [this] [innerHTML]</div>',
-          },
-          {
-            slot: 7,
-            type: 'ordering',
-            html: '<div class="qtext">Order steps</div><div class="rightanswer"><ol class="correctorder"><li>SYN</li><li>SYN-ACK</li><li>ACK</li></ol></div>',
-          },
-          {
-            slot: 8,
-            type: 'ddimageortext',
-            html: `<div class="qtext">Place label</div><div class="droparea"><img class="dropbackground" src="http://localhost:8080/webservice/pluginfile.php/9/bg.png?token=tok123"/></div><div class="draghomes"><span class="draghome group1 choice1"><img src="http://localhost:8080/webservice/pluginfile.php/9/item1.png" alt="TopLabel"/></span></div><div class="rightanswer">TopLabel -> Top Zone</div><script>require(['qtype_ddimageortext/question'], function(amd) { amd.init(20, true, ${ddImgInit}); M.util.js_complete(); });</script>`,
-          },
-          {
-            slot: 9,
-            type: 'ddmarker',
-            html: `<div class="qtext">Place pin</div><div class="droparea"><img class="dropbackground" src="http://localhost:8080/webservice/pluginfile.php/9/mbg.png"/></div><div class="draghomes"><span class="marker choice1 infinite"><span class="markertext">PinX</span></span></div><script>require(['qtype_ddmarker/question'], function(amd) { amd.init(21, true, ${ddMarkerInit}); M.util.js_complete(); });</script>`,
-          },
-          {
-            slot: 10,
-            type: 'description',
-            html: '<div class="qtext">Read instructions before Section B.</div>',
-          },
-        ],
-      };
-    };
-
-    const rev = await client.getQuizAttemptReview(99, true);
-    assert.equal(rev.questions.length, 9);
-    assert.deepEqual(
-      rev.questions.map((q) => q.type),
-      ['mcq', 'numerical', 'calculated', 'cloze', 'gapselect', 'ddwtos', 'ordering', 'ddimageortext', 'ddmarker']
-    );
-    assert.equal(rev.questions.every((q) => q.type !== 'description'), true);
-
-    assert.equal(rev.questions[0].multiSelect, true);
-    assert.deepEqual(rev.questions[0].correctIndices, [0, 1]);
-    assert.ok(rev.questions[0].promptImageUrl.includes('/q1.png'));
-
-    assert.equal(rev.questions[1].numericAnswer, 12);
-    assert.equal(rev.questions[2].numericAnswer, 7);
-
-    assert.equal(rev.questions[3].blanks.length, 3);
-    assert.equal(rev.questions[3].blanks[0].answer, 'parseInt');
-    assert.equal(rev.questions[3].blanks[1].kind, 'mcq');
-    assert.deepEqual(rev.questions[3].blanks[1].options, ['alert()', 'log()']);
-
-    assert.equal(rev.questions[4].gaps[0].answer, '<select>');
-    assert.equal(rev.questions[4].gaps[1].answer, '<option>');
-
-    assert.equal(rev.questions[5].gaps[0].answer, 'this');
-    assert.equal(rev.questions[5].gaps[1].answer, 'innerHTML');
-    assert.ok(rev.questions[5].choices.some((c) => c.text === 'localStorage' && c.infinite));
-
-    assert.deepEqual(rev.questions[6].items, ['SYN', 'SYN-ACK', 'ACK']);
-    assert.equal(rev.questions[6].answerKnown, true);
-
-    assert.ok(rev.questions[7].backgroundImageUrl.includes('bg.png'));
-    assert.equal(rev.questions[7].dropzones[0].coords, 'px:100,50');
-    assert.ok(rev.questions[7].dragItems[0].imageUrl.includes('item1.png'));
-
-    assert.ok(rev.questions[8].backgroundImageUrl.includes('mbg.png'));
-    assert.equal(rev.questions[8].markers[0].label, 'PinX');
-    assert.equal(rev.questions[8].dropzones[0].coords, 'px:50,40;15');
-  } finally {
-    if (prevDataDir === undefined) delete process.env.POLYKIT_DATA_DIR;
-    else process.env.POLYKIT_DATA_DIR = prevDataDir;
-    fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
 

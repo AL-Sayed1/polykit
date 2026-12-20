@@ -5,7 +5,6 @@ const os = require('node:os');
 const path = require('node:path');
 const { writeJsonAtomic, readJsonStrict, StoreReadError } = require('../../src/services/storage/atomicJson');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 
 function tmpDir() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-m16-'));
@@ -53,18 +52,6 @@ test('StudyDeckStore refuses to overwrite a corrupt study_decks.json', () => {
   assert.throws(() => store.createDeck({ title: 'New', cards: [] }), StoreReadError);
   assert.equal(fs.readFileSync(file, 'utf8'), '{"decks": [ truncated');
   assert.equal(fs.readFileSync(`${file}.bak`, 'utf8'), '{"decks": [ truncated');
-});
-
-test('moodle_cache.json never contains the raw token', async () => {
-  const dir = tmpDir();
-  const token = 'SECRETTOKEN1234567890';
-  const client = new MoodleClient({ configPath: path.join(dir, 'config.json') });
-  client.config.moodle = { base_url: 'https://moodle.test', token };
-  client.cache.set('k', { ts: Date.now(), data: { fileurl: `https://x/pluginfile.php/1/f.pdf?token=${token}` } });
-  client._persistDiskCache();
-  const raw = fs.readFileSync(path.join(dir, 'moodle_cache.json'), 'utf8');
-  assert.ok(!raw.includes(token));
-  assert.match(raw, /"tokenHash":"[0-9a-f]{16}"/);
 });
 
 test('todoStore refuses to overwrite a corrupt todos.json and keeps a .bak', () => {

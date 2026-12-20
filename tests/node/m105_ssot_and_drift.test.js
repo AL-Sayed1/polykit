@@ -32,7 +32,7 @@ test('version parity across package.json, package-lock.json, and AI skill versio
 });
 
 test('no hardcoded app version fallbacks or version-stamped README badges/headings remain', () => {
-  assert.equal(read('src/main/ipc/moodle/mcp.js').includes("version: '3.0.0'"), false);
+  assert.equal(read('src/main/ipc/mcp.js').includes("version: '3.0.0'"), false);
   assert.equal(read('build/build-win-installer.js').includes("'2.0.0'"), false);
   assert.equal(read('build/win-installer/src/InstallerWindow.xaml').includes('v2.0.0'), false);
   assert.ok(read('build/win-installer/src/InstallerWindow.xaml').includes('v__POLYKIT_VERSION__'));

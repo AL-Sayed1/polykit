@@ -40,14 +40,14 @@
     {
       id: 'briefing',
       title: 'Daily Briefing',
-      note: 'Classes, deadlines and announcements',
-      text: 'Give me my briefing for today using PolyKit: today\'s classes (`polykit_timetable`), assignments and quizzes due in the next 7 days (`polykit_moodle_assignments`, `polykit_moodle_assessments`), and new announcements (`polykit_moodle_courses`). Keep it short and put the most urgent first.',
+      note: 'Classes and study notes',
+      text: 'Give me my briefing for today using PolyKit: check today\'s classes (`polykit_timetable`) and summarize my latest notes (`polykit_notes_read`). Keep it short and put the most urgent first.',
     },
     {
       id: 'study-guide',
-      title: 'Exam Study Guide from Slides',
-      note: 'Add your course code before you send it',
-      text: 'Make me an exam study guide for course [COURSE CODE] from its slides. Find them with `polykit_moodle_materials` (list, then read), summarise them topic by topic and say which file each point comes from. Then offer to turn it into a deck with `polykit_study_decks`, reading `polykit_schema_guide` (topic "study_cards") first.',
+      title: 'Build a Study Deck from Notes',
+      note: 'Turn a notebook page into flashcards',
+      text: 'Read my notebook page using `polykit_notes_read`, summarise the key points topic by topic, and offer to turn it into a deck with `polykit_study_decks`, reading `polykit_schema_guide` (topic "study_cards") first.',
     },
   ];
 
@@ -92,7 +92,6 @@
         badges.className = 'wrap-flex';
         badges.style.cssText = 'gap:6px; margin-top:4px;';
         badges.innerHTML = `
-          <span class="pill pill-submitted">Moodle: Read-Only</span>
           <span class="pill pill-submitted">Timetable: Read-Only</span>
           <span class="pill pill-neutral">Writes: Scoped &amp; Approved</span>`;
         turboRow.before(badges);
@@ -203,7 +202,7 @@
     }
 
     async function loadActivity() {
-      const res = await polykit.moodle.mcpActivity();
+      const res = await polykit.mcp.activity();
       events = res?.success ? res.events : [];
       lastRequestAt = res?.success && res.lastRequestAt ? res.lastRequestAt : null;
       renderActivity();
@@ -253,7 +252,7 @@
       $('btn-mcp-inspect').setAttribute('aria-expanded', String(on));
       $('btn-mcp-inspect').textContent = on ? 'Hide Tools ▴' : 'Inspect Tools ▾';
     });
-    polykit.moodle.onMcpActivity?.(() => {
+    polykit.mcp.onActivity?.(() => {
       if (state.view === 'ide') loadActivity();
     });
 

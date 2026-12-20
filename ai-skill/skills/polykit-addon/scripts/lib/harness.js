@@ -373,6 +373,7 @@ function mainApi(h, opts) {
       info: (...a) => h.log('info', ...a),
       warn: (...a) => h.log('warn', ...a),
       error: (...a) => h.log('error', ...a),
+      redact: () => {},
     },
     ipc: {
       handle(name, fn) {
@@ -462,14 +463,6 @@ function mainApi(h, opts) {
       set: (k, v) => { if (v === null || v === undefined || v === '') delete secrets[String(k)]; else secrets[String(k)] = String(v); },
       clear: () => { for (const k of Object.keys(secrets)) delete secrets[k]; },
     },
-    moodle: moodleStub(h, opts),
-    async completeMoodleLogin({ baseUrl, token, userInfo } = {}) {
-      const u = String(baseUrl || '');
-      if (!/^https:\/\//.test(u) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(u)) throw new AddonApiError('The Moodle address must start with https://');
-      if (!token || typeof token !== 'string') throw new AddonApiError('A Moodle web service token is required.');
-      h.logins.push({ baseUrl: u, token, userInfo: clone(userInfo) });
-      return { success: true, user_info: userInfo || { fullname: 'Sam Student' } };
-    },
     study: {
       typeId(name) {
         if (!OWN_ID.test(String(name))) throw new AddonApiError('A question type name must be lower-case letters, digits and dashes');
@@ -477,18 +470,39 @@ function mainApi(h, opts) {
       },
       decks: () => deckSummaries(h.deckList),
       deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null),
-      registerMoodleParser(qtype, parser) {
-        if (typeof parser !== 'function') throw new AddonApiError('study.registerMoodleParser needs a function');
-        const key = String(qtype || '').trim().toLowerCase();
-        if (h.main.parsers.has(key)) {
-          h.warn('api.study.registerMoodleParser', `Moodle question parser for "${key}" is already provided.`);
-          return null;
-        }
-        h.main.parsers.set(key, parser);
-        return () => {
-          if (h.main.parsers.get(key) === parser) h.main.parsers.delete(key);
-        };
+      addImportSource(def = {}) {
+        if (typeof def.importSelection !== 'function') throw new AddonApiError('study.addImportSource needs importSelection(payload)');
+        return () => {};
       },
+      registerQuestionParser(format, qtype, parser) {
+        if (!format || !qtype || typeof parser !== 'function') throw new AddonApiError('study.registerQuestionParser needs (format, qtype, fn)');
+        return () => {};
+      },
+    },
+    fileSources: {
+      register(def = {}) {
+        if (typeof def.buildDownloadRequest !== 'function') throw new AddonApiError('fileSources.register needs buildDownloadRequest(fileRef)');
+        return () => {};
+      },
+      list: () => [],
+    },
+    net: {
+      addHeaderRule() { return () => {}; },
+    },
+    notifier: {
+      addSource(def = {}) {
+        if (typeof def.check !== 'function') throw new AddonApiError('notifier.addSource needs check(ctx)');
+        return () => {};
+      },
+    },
+    capabilities: {
+      provide(name, impl) {
+        h.main.capabilities = h.main.capabilities || new Map();
+        h.main.capabilities.set(String(name), impl);
+        return () => h.main.capabilities.delete(String(name));
+      },
+      get: (name) => h.main.capabilities?.get(String(name)) ?? null,
+      list: () => [...(h.main.capabilities?.keys() || [])].map((name) => ({ name, addonId: m.id })),
     },
     sharedData: {
       read: () => clone(shared),
@@ -863,6 +877,9 @@ function appWindow(h, opts) {
         const c = (h.opts.dialogs || {}).confirm;
         return Boolean(typeof c === 'function' ? await c(opts) : c !== undefined ? c : true);
       },
+      async sheet() { return null; },
+      async confirmSubmission() { return true; },
+      async openDocumentViewer() { return null; },
     },
     invoke: (name, ...args) => h.invoke(name, ...args),
     on(name, fn) {
@@ -899,25 +916,6 @@ function appWindow(h, opts) {
       keys: (name) => h.bindings[`addon.${m.id}.${name}`] || '',
       label: (name) => { const k = h.bindings[`addon.${m.id}.${name}`]; return k ? shortcutsMod.format(k, h.platform) : 'Not set'; },
       onChange: (fn) => (typeof fn === 'function' ? () => {} : () => {}),
-    },
-    moodleHub: {
-      addTab(def = {}) {
-        optionKeys(h, 'api.moodleHub.addTab', 'MoodleTabDef', def);
-        const tabId = `${m.id}-${ownIds(def.id, 'Tab')}`;
-        if (app.tabs.has(tabId)) throw new AddonApiError(`A Moodle Hub tab called "${def.id}" already exists`);
-        if (def.after && !builtinTabs.includes(def.after) && !app.tabs.has(def.after)) h.warn('api.moodleHub.addTab', `addTab("${def.id}"): after "${def.after}" is not a tab, so the tab goes at the end. Built-in tabs: ${builtinTabs.join(', ')}.`);
-        const panel = doc.createElement('div');
-        panel.appendChild(fromHtml(def.html || ''));
-        app.tabs.set(tabId, { def, panel });
-        return panel;
-      },
-      show(tab) {
-        const tabId = builtinTabs.includes(tab) ? tab : `${m.id}-${tab}`;
-        switchView('moodle');
-        const t = app.tabs.get(tabId);
-        if (!t && !builtinTabs.includes(tab)) h.error('api.moodleHub.show', `There is no Moodle Hub tab "${tab}".`);
-        if (t && t.def.onShow) h.call(`tab ${tab} onShow`, () => t.def.onShow(t.panel));
-      },
     },
     calendar: {
       addLayer(def = {}) {
@@ -1209,18 +1207,9 @@ function appWindow(h, opts) {
         app.questionTypes.set(type, def);
         return type;
       },
-    },
-    login: {
-      registerProvider(provider) {
-        optionKeys(h, 'api.login.registerProvider', 'LoginProvider', provider);
-        const pid = ownIds(provider && provider.id, 'Login method');
-        if (app.loginProviders.some((p) => p.id === pid)) throw new AddonApiError(`Login method "${pid}" already exists`);
-        if (provider.lockUrl && !/^https:\/\//.test(String(provider.moodleUrl || ''))) h.warn('api.login.registerProvider', `Login method "${pid}": lockUrl needs an https:// moodleUrl, so it is ignored.`);
-        if (Array.isArray(provider.fields)) {
-          const bad = provider.fields.filter((f) => !['username', 'password', 'token'].includes(f));
-          if (bad.length) h.warn('api.login.registerProvider', `Login method "${pid}": fields ${bad.join(', ')} are dropped; use 'username', 'password', 'token'.`);
-        }
-        return keep(app.loginProviders, { ...provider, id: pid });
+      addImportSource(def = {}) {
+        if (typeof def.open !== 'function') throw new AddonApiError('study.addImportSource needs open(ctx)');
+        return () => {};
       },
     },
     spotlight: {
@@ -1228,6 +1217,49 @@ function appWindow(h, opts) {
         if (typeof fn !== 'function') { h.warn('api.spotlight.addProvider', 'spotlight.addProvider needs a function; this one is ignored.'); return () => {}; }
         return keep(app.spotlight, fn);
       },
+      addScope(def = {}) {
+        if (typeof def.search !== 'function') throw new AddonApiError('spotlight.addScope needs search(query, ctx)');
+        return () => {};
+      },
+      addCourseProvider(fn) {
+        if (typeof fn !== 'function') throw new AddonApiError('spotlight.addCourseProvider needs a function');
+        return () => {};
+      },
+    },
+    surfaces: {
+      list: () => ['study.sidebar.create', 'study.overview.empty', 'study.decks.empty', 'study.ribbon.study', 'course.header.actions', 'dashboard.toolbar', 'tasks.toolbar'],
+      addAction(def = {}) {
+        if (typeof def.run !== 'function') throw new AddonApiError('surfaces.addAction needs run(ctx)');
+        return () => {};
+      },
+    },
+    hub: {
+      addTab(def = {}) {
+        const panel = doc.createElement('div');
+        panel.innerHTML = String(def.html || '');
+        return panel;
+      },
+      show() {},
+    },
+    coursework: {
+      registerProvider(def = {}) {
+        if (typeof def.getData !== 'function') throw new AddonApiError('coursework.registerProvider needs getData(kind, ctx)');
+        return () => {};
+      },
+      providers: () => [],
+      list: () => [],
+    },
+    accounts: {
+      register() { return () => {}; },
+      list: () => [],
+    },
+    capabilities: {
+      provide(name, impl) {
+        app.capabilities = app.capabilities || new Map();
+        app.capabilities.set(String(name), impl);
+        return () => app.capabilities.delete(String(name));
+      },
+      get: (name) => app.capabilities?.get(String(name)) ?? null,
     },
     brand: {
       set(next = {}) {
@@ -1561,7 +1593,7 @@ function mcpRun(h) {
       }
     },
   };
-  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations };
+  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations, downloadManager: null, offlineVault: null };
   addContent(given, contentMembers(h, m.id, 'mcp', { ...contentOptions(h), guard }));
   const opts = strict(given, 'mcp', 'opts');
   try {

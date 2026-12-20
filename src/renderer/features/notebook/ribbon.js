@@ -28,7 +28,7 @@
       `- Page title: ${title}`,
       `- Notebook: ${notebook || 'Unfiled'}`,
       `- Linked materials: ${materials.length ? '' : 'none'}`,
-      ...materials.map((m) => `  - ${m.name}${m.kind === 'moodle' ? ` (Moodle course file${m.courseId ? `, course_id ${m.courseId}` : ''})` : ' (attached file)'}`),
+      ...materials.map((m) => `  - ${m.name}${m.kind === 'remote' ? ` (course file${m.courseId ? `, course_id ${m.courseId}` : ''})` : ' (attached file)'}`),
       '',
       'Read it with `polykit_notes_read` using that page_id. If I ask for changes, save them with `polykit_notes_write`',
       '(action "update_page" or "append"), passing the `expected_revision` you just read. Work on this page only.',

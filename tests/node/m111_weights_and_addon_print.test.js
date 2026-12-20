@@ -13,8 +13,6 @@ process.on('exit', () => fs.rmSync(TMP, { recursive: true, force: true }));
 
 const { cardWeight, examMarks } = require('../../src/shared/questionTypes');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
-const configStore = require('../../src/services/configStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const Print = require('../../src/shared/deckPrintModel');
 const { printsInOrder } = require('../../src/main/ipc/studyExport');
 const Official = require('../../src/shared/officialAddons');
@@ -37,17 +35,6 @@ test('weight survives saving, export and import, and saved exams are scored by i
   assert.equal(res.attempt.totalMarks, 4);
   const again = s.updateExamAttemptSelfGrade(deck.id, res.attempt.id, deck.cards[1].id, true);
   assert.equal(again.attempt.scorePct, 100);
-});
-
-test('Moodle marks become weights', async () => {
-  const dir = fs.mkdtempSync(path.join(TMP, 'c-'));
-  const config = configStore.createConfigStore({ configPath: path.join(dir, 'config.json'), dataDir: dir });
-  config.saveConfig({ moodle: { base_url: 'http://localhost:8080', token: 'tok' } });
-  const client = new MoodleClient({ configStore: config });
-  const q = (slot, maxmark) => ({ slot, type: 'essay', maxmark, html: '<div class="qtext">Question ' + slot + '</div>' });
-  client.call = async () => ({ grade: 1, questions: [q(1, 3), q(2, '1.00'), q(3, '2,5'), q(4, undefined)] });
-  const { questions } = await client.getQuizAttemptReview(5, true);
-  assert.deepEqual(questions.map((x) => x.weight), [3, undefined, 2.5, undefined]);
 });
 
 test('an addon card pulled again gains what the new review shows, without a duplicate', () => {

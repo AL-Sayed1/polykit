@@ -44,8 +44,8 @@ function seed(p) {
   fs.writeFileSync(slides, PDF);
   p.notebookStore.addMaterials({ pageId: page.id }, [
     { kind: 'attachment', ref: p.notebookStore.attach({ filePath: slides }).ref, name: 'slides.pdf' },
-    { kind: 'moodle', name: 'week1.xlsx', fileurl: `${MOODLE}/week1.xlsx?token=SECRETTOKEN` },
-    { kind: 'moodle', name: 'setup.exe', fileurl: `${MOODLE}/setup.exe` },
+    { kind: 'remote', provider: 'moodle', name: 'week1.xlsx', fileurl: `${MOODLE}/week1.xlsx?token=SECRETTOKEN` },
+    { kind: 'remote', provider: 'moodle', name: 'setup.exe', fileurl: `${MOODLE}/setup.exe` },
   ]);
   const course = path.join(p.dataDir, 'week1.xlsx');
   fs.writeFileSync(course, 'sheet bytes');
@@ -77,7 +77,7 @@ test('a notebook bundle recreates pages, pictures, materials and cards on an emp
   assert.equal(text, from.notebookStore.readPage({ id: page.id }).markdown);
 
   const materials = to.notebookStore.materials({ pageId: imported.id });
-  assert.deepEqual(materials.map((m) => [m.kind, m.name]), [['attachment', 'slides.pdf'], ['attachment', 'week1.xlsx'], ['moodle', 'setup.exe']]);
+  assert.deepEqual(materials.map((m) => [m.kind, m.name]), [['attachment', 'slides.pdf'], ['attachment', 'week1.xlsx'], ['remote', 'setup.exe']]);
   for (const m of materials.filter((x) => x.kind === 'attachment')) {
     assert.ok(to.notebookStore.attachmentPath(m.ref.slice(7)), `${m.name} opens without the network`);
   }
@@ -169,6 +169,9 @@ test('the export and import channels use only the paths the user picked', async 
   const handlers = new Map();
   const target = path.join(p.dataDir, 'out.polynote');
   let picked = { canceled: true };
+  const { createFileSources } = require('../../src/main/fileSources');
+  const fileSources = createFileSources();
+  fileSources.register('moodle-addon', { id: 'moodle', label: 'Moodle', allowedOrigin: () => 'https://moodle.example.test', matchesUrl: () => true, buildDownloadRequest: (r) => ({ url: r.fileurl }) });
   require('../../src/main/ipc/notebook/export').register({
     ...p,
     app: { getPath: () => p.dataDir },
@@ -176,7 +179,7 @@ test('the export and import channels use only the paths the user picked', async 
     dialog: { showSaveDialog: async () => picked, showOpenDialog: async () => ({ canceled: false, filePaths: [target] }) },
     offlineVault: { findLocalFile: () => ({ localPath: path.join(p.dataDir, 'week1.xlsx') }) },
     downloadManager: {},
-    moodleClient: { baseUrl: 'https://moodle.example.test' },
+    addonHost: { fileSources },
     getMainWindow: () => null,
   });
   const call = (channel, payload) => handlers.get(channel)({}, payload);

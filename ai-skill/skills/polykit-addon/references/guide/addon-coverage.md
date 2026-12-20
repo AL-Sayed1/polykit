@@ -17,10 +17,10 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Tasks | `api.tasks.onChange` | `api.tasks.create` | `api.tasks.update` | `api.tasks.addAction` |
 | Reviews and exam attempts | Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read | `api.reviews.append` | No: history is append-only | Not yet |
 | Attachments (pictures, files, audio) | Partly: `api.attachments.read`, reads one you know of; there are no change events | `api.attachments.add` | No: files are stored by their content, so a changed file is a new attachment | Not yet |
-| Calendar events | Partly: `api.calendar.events`, imported files and fetched feeds, not Moodle events; no change events | No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task | No: imported calendars are read-only copies of their source | Not yet |
+| Calendar events | Partly: `api.calendar.events`, imported files and fetched feeds; no change events | No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task | No: imported calendars are read-only copies of their source | Not yet |
 | Class schedule | `api.schedule.get` | `api.schedule.set` | `api.schedule.set` | `api.schedule.decorateCourse` |
-| Moodle courses and files | Partly: `api.sync.onHydrate`, told of each sync; course content is read with api.moodle | `api.moodle.upload` | No: course content belongs to Moodle | `api.moodle.download` |
-| Assignments, submissions, quizzes and grades | `api.moodle` | No: no hook into PolyKit's confirm sheet. A main module's Moodle client (api.moodle) can itself save or hand in work: do that only when the person pressed a button that says so | No: grades and results belong to Moodle | No: no hook presses PolyKit's Submit button for the person |
+| Coursework courses and remote files | `api.coursework.list` | `api.coursework.registerProvider` | No: course content belongs to the external LMS provider | `api.fileSources.register` |
+| Assignments, submissions, quizzes and grades | `api.coursework.list` | `api.ui.confirmSubmission` | No: grades and results belong to the external LMS provider | `api.ui.confirmSubmission` |
 | Saves of notes, decks, cards and tasks (beforeSave) | Partly: `api.notes.beforeSave`, imports, cards made from note text and bulk edits are checked after saving, and only report | `api.tasks.beforeSave` | `api.decks.beforeSave` | No: the person's own save is never refused |
 
 <a id="screens"></a>
@@ -31,10 +31,10 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Today | Partly: `api.widgets.register`, your own card; nothing about PolyKit’s cards | `api.widgets.register` | No: PolyKit's own cards are not replaced | `api.widgets.addUpNextAction` |
 | Tasks page | `api.tasks.onChange` | Partly: `api.tasks.create`, adds tasks; the page takes no sections, filters or badges | No: the task list itself is PolyKit's | `api.tasks.addAction` |
 | Calendar page | Partly: `api.calendar.events`, imported files and fetched feeds; not what the page is showing | `api.calendar.addLayer` | No: PolyKit's own layers are not replaced | `api.calendar.refresh` |
-| Moodle Hub | Partly: `api.moodleHub.addTab`, your own tab hears when it is shown; built-in tabs cannot be watched | `api.moodleHub.addTab` | No: built-in tabs are not replaced | Not yet |
+| Addon Hub tabs | `api.hub.addTab` | `api.hub.addTab` | No: tabs belong to the addon that registered them | `api.hub.show` |
 | Study Hub | Partly: `api.study.onSession`, practice and exam sessions, not what is open | `api.study.registerQuestionType` | `api.study.extendType` | `api.content.addAction` |
 | Note editor | `api.notes.onChange` | `api.content.addBlock` | `api.editor.addExtension` | `api.editor.addSuggestion` |
-| AI Integration page and MCP tools | Not yet | `opts.registerTool` | No: PolyKit's own tools keep their rules (by explicit id, read-only Moodle) | `opts.polykit.call` |
+| AI Integration page and MCP tools | Not yet | `opts.registerTool` | No: PolyKit's own tools keep their rules (by explicit id, read-only timetable) | `opts.polykit.call` |
 | Settings | `api.settings.onShow` | `api.settings.addSection` | No: core settings belong to the person; an addon has its own | `api.settings.reveal` |
 | Help | Not yet | `api.help.addPages` | `api.help.addSections` | `api.help.registerShowcase` |
 
@@ -53,7 +53,7 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | polykit:// links | `api.links.handle` | `api.links.handle` | No: polykit://open links are PolyKit's | `api.navigate.open` |
 | Backups | No: backups can hold passwords and tokens | `api.backup.create` | `api.backup.stage` | No: only the person applies a restore |
 | Notifications | Not yet | `api.notify` | No: the person's notification settings win | Not yet |
-| Start, quit and sign-out | Partly: `api.app.on`, window scripts only, ready and quit; no sleep, online or sign-in events | Partly: `api.onSignOut`, runs on Clear All Credentials, not on signing out of Moodle | No: an addon cannot stop PolyKit closing | No: PolyKit decides when it starts and stops |
+| Start, quit and sign-out | Partly: `api.app.on`, window scripts only, ready and quit; no sleep, online or sign-in events | Partly: `api.onSignOut`, runs on Clear All Credentials or provider sign-out | No: an addon cannot stop PolyKit closing | No: PolyKit decides when it starts and stops |
 | Kip | `api.kip.progress` | `api.kip.addLines` | `api.kip.addChoice` | Partly: `api.kip.say`, on his Today card only |
 | Other addons | Partly: `api.sharedData.read`, what another addon shared; there are no change events | Not yet | No: there is no hook for it, though addons share one process and one window, so install only addons you trust | Not yet |
 
@@ -66,7 +66,7 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 - Sleep, online, theme, window and sign-in events in the background process
 - Replacing the selected text from a selection action
 - Badges on task, note, deck and course rows
-- Addon tabs outside Moodle Hub, and actions on exams, question banks, files and multiple selection
+- Additional tabs and actions on exams, question banks, files and multiple selection
 - Reading and setting when a card is due
 - Alerts scheduled for later, and alerts that do something when clicked
 - Updates for addons installed from a file or another repository, and dependencies between addons

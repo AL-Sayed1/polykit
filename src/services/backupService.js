@@ -76,10 +76,6 @@ function exportConfig(config, { logins, safeStorage }) {
   delete out.offline_vault;
   delete out.dashboard;
   if (!logins) {
-    if (out.moodle) {
-      delete out.moodle.token;
-      delete out.moodle.user_info;
-    }
     for (const addon of Object.values(out.addons || {})) delete addon?.secrets;
     return mapStrings(out, (s) => (s.startsWith('enc:') ? '' : s));
   }
@@ -358,7 +354,6 @@ function mergeStaged(dataDir, staging, { logins, safeStorage }) {
     next.mcp = { ...next.mcp, token: current.mcp?.token || '' };
     for (const key of ['offline_vault', 'dashboard']) if (current[key]) next[key] = current[key];
     if (!logins) {
-      if (current.moodle) next.moodle = current.moodle;
       for (const [id, addon] of Object.entries(current.addons || {})) {
         if (addon?.secrets) next.addons = { ...next.addons, [id]: { ...next.addons?.[id], secrets: addon.secrets } };
       }

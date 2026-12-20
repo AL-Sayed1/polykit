@@ -20,7 +20,6 @@
   const syncHooks = [];
   const hydrateHooks = [];
   const statusChips = [];
-  const loginProviders = [];
   const spotlightProviders = [];
   const notices = new Map(); // addon id -> [text]: conflicts PolyKit settled, shown in Settings → Addons
   function addNotice(addonId, text) {
@@ -179,6 +178,65 @@
             danger: Boolean(danger),
           }));
         },
+        /** Opens a Warm Studio modal sheet ({ title, text?, html?, buttons?, wide? }) -> Promise<unknown>. */
+        async sheet({ title = '', text = '', html = '', buttons = null, wide = false } = {}) {
+          const sheet = pkRoot.PolyKitSheet;
+          if (!sheet?.open) return null;
+          const body = html ? fromHtml(html) : undefined;
+          return sheet.open({
+            title: cleanText(title, 120),
+            text: text ? cleanText(text, 500) : '',
+            body,
+            wide: Boolean(wide),
+            buttons: Array.isArray(buttons) && buttons.length ? buttons : [{ label: 'Close', value: null, primary: true }],
+          });
+        },
+        /** Guarded confirmation for irreversible actions (e.g. assignment submission). Requires explicit user click. */
+        async confirmSubmission({ title = 'Confirm submission', summary = '', warning = 'This cannot be undone.', confirmLabel = 'Submit' } = {}) {
+          const sheet = pkRoot.PolyKitSheet;
+          if (!sheet?.open) return false;
+          const wrap = doc().createElement('div');
+          const p = doc().createElement('p');
+          p.textContent = cleanText(warning, 300);
+          const checkLabel = doc().createElement('label');
+          checkLabel.className = 'row-flex';
+          const box = doc().createElement('input');
+          box.type = 'checkbox';
+          checkLabel.append(box, doc().createTextNode(' I reviewed this and want to proceed'));
+          wrap.append(p, checkLabel);
+          const res = await sheet.open({
+            title: cleanText(title, 120),
+            text: cleanText(summary, 500),
+            body: wrap,
+            buttons: [
+              { label: 'Cancel', value: false },
+              { label: cleanText(confirmLabel, 40) || 'Submit', primary: true, danger: true, value: () => (box.checked ? true : undefined) },
+            ],
+          });
+          return res === true;
+        },
+        /** Sanitized in-app reader sheet for HTML pages / chapters. */
+        async openDocumentViewer({ title = 'Document', subtitle = '', html = '' } = {}) {
+          const sheet = pkRoot.PolyKitSheet;
+          if (!sheet?.open) return null;
+          const wrap = doc().createElement('div');
+          if (subtitle) {
+            const sub = doc().createElement('div');
+            sub.className = 'pk-muted-text';
+            sub.textContent = cleanText(subtitle, 160);
+            wrap.appendChild(sub);
+          }
+          const article = doc().createElement('div');
+          article.className = 'pk-addon-doc-body';
+          article.appendChild(fromHtml(html));
+          wrap.appendChild(article);
+          return sheet.open({
+            title: cleanText(title, 120),
+            body: wrap,
+            wide: true,
+            buttons: [{ label: 'Close', value: null, primary: true }],
+          });
+        },
       },
 
       /** Your own small JSON storage in PolyKit's windows (shared/addonStorage.js). Removing the addon wipes it. */
@@ -238,7 +296,9 @@
           VIEWS.registerView({
             id: viewId,
             title,
-            workspaceTab: false,
+            workspaceTab: Boolean(def.workspaceTab),
+            standalone: def.layout === 'full' || def.standalone === true,
+            role: typeof def.role === 'string' ? cleanText(def.role, 40) : '',
             spotlight: Array.isArray(def.spotlight) ? def.spotlight.map((s) => ({ label: cleanText(s.label, 60) })) : [{ label: title }],
             onShow: def.onShow,
             onHide: def.onHide,
@@ -273,43 +333,6 @@
         /** The keys as the person reads them ('Ctrl+Shift+K' or '⇧⌘K'), or 'Not set'. */
         label: (name) => pkRoot.PolyKitShortcutState?.label(`addon.${id}.${name}`) || 'Not set',
         onChange: (fn) => pkRoot.PolyKitShortcutState?.onChange?.(() => fn()) || (() => {}),
-      },
-
-      /** Moodle Hub: tabs next to Courses, Assignments and the others. */
-      moodleHub: {
-        /**
-         * def: { id, label, after?: 'courses'|'assignments'|…|another tab id, html, spotlight?: true|false,
-         * onShow?(panel), onHide?(panel) }. The tab takes the next Alt+number, shows only while signed in to Moodle,
-         * and is found by Spotlight as "Moodle <label>". Returns the panel element.
-         */
-        addTab(def = {}) {
-          const tabId = `${id}-${ownIds(def.id, 'Tab')}`;
-          const slots = pkRoot.PolyKitAddonSlots;
-          const panel = doc().createElement('div');
-          panel.appendChild(fromHtml(def.html || ''));
-          const label = cleanText(def.label, 30) || def.id;
-          slots.addMoodleTab({
-            id: tabId,
-            addonId: id,
-            label,
-            after: typeof def.after === 'string' ? def.after : '',
-            panel,
-            onShow: def.onShow,
-            onHide: def.onHide,
-          });
-          if (def.spotlight !== false) {
-            const prev = VIEWS.get?.('moodle');
-            VIEWS.registerView({ id: 'moodle', spotlight: [...(prev?.spotlight || []), { label: `Moodle ${label}`, moodleTab: tabId, addon: id }] });
-            cleanups.push(() => VIEWS.removeSpotlightByAddon?.(id));
-          }
-          return panel;
-        },
-        /** Opens one of your tabs (or a built-in one) in Moodle Hub. */
-        show(tab) {
-          const tabId = pkRoot.PolyKitAddonSlots.BUILT_IN_MOODLE_TABS.includes(tab) ? tab : `${id}-${tab}`;
-          appApi.switchView('moodle');
-          appApi.switchMoodleTab(tabId);
-        },
       },
 
       /** Calendar: layers with their own on/off pill next to Tasks, Class Timetable and the others. */
@@ -752,30 +775,19 @@
           widgets.registerFullQuestionType({ ...def, type, label: cleanText(def.label, 60) || def.name });
           return type;
         },
-      },
-
-      login: {
-        /**
-         * Adds a way to sign in to Moodle (see Help → Addons). provider: { id, label, description?,
-         * moodleUrl?, lockUrl?, fields?: ['username','password','token'], default?, signIn? }
-         */
-        registerProvider(provider) {
-          const pid = ownIds(provider?.id, 'Login method');
-          if (loginProviders.some((p) => p.id === pid)) throw new Error(`Login method "${pid}" already exists`);
-          const fields = Array.isArray(provider.fields) ? provider.fields.filter((f) => ['username', 'password', 'token'].includes(f)) : ['username', 'password', 'token'];
-          const entry = {
-            id: pid,
-            addon: id,
-            label: cleanText(provider.label, 60) || pid,
-            description: cleanText(provider.description, 240),
-            moodleUrl: safeUrl(provider.moodleUrl),
-            lockUrl: Boolean(provider.lockUrl && safeUrl(provider.moodleUrl)),
-            fields,
-            isDefault: Boolean(provider.default),
-            signIn: typeof provider.signIn === 'function' ? provider.signIn : null,
-          };
-          loginProviders.push(entry);
-          return () => drop(loginProviders, entry);
+        /** Registers an assessment/question-bank importer entry in Study Hub. */
+        addImportSource(def = {}) {
+          if (typeof def.open !== 'function') throw new Error('study.addImportSource needs open(ctx)');
+          const sid = ownIds(def.id, 'Import source');
+          const entry = pkRoot.PolyKitAddonSlots.addStudyImportSource({
+            key: `${id}:${sid}`,
+            addonId: id,
+            id: sid,
+            label: cleanText(def.label || sid, 40) || sid,
+            description: cleanText(def.description || '', 160),
+            open: def.open,
+          });
+          return remover(entry);
         },
       },
 
@@ -786,6 +798,129 @@
           if (typeof fn === 'function') spotlightProviders.push(entry);
           return () => drop(spotlightProviders, entry);
         },
+        /** Registers a named filter scope prefix (e.g. 'assign', 'quiz') for Spotlight search & filter menu. */
+        addScope(def = {}) {
+          const sid = ownIds(def.id, 'Spotlight scope');
+          if (typeof def.search !== 'function') throw new Error('spotlight.addScope needs search(query, ctx)');
+          const aliases = Array.isArray(def.aliases) ? def.aliases.map((a) => cleanText(a, 24).toLowerCase()).filter(Boolean).slice(0, 8) : [];
+          return remover(pkRoot.PolyKitAddonSlots.addSpotlightScope({
+            key: `${id}:${sid}`,
+            addonId: id,
+            id: sid,
+            aliases,
+            label: cleanText(def.label || sid, 40) || sid,
+            description: cleanText(def.description || '', 140),
+            search: def.search,
+          }));
+        },
+        /** Supplies course codes/titles ({ code, title, id }) for natural-language Spotlight parsing. */
+        addCourseProvider(fn) {
+          if (typeof fn !== 'function') throw new Error('spotlight.addCourseProvider needs a function');
+          return remover(pkRoot.PolyKitAddonSlots.addCourseProvider(id, fn));
+        },
+      },
+      /** Unified surface action slots (sidebar create bar, ribbon, empty states, toolbars). */
+      surfaces: {
+        list: () => [...(pkRoot.PolyKitAddonSlots?.SURFACES || [])],
+        addAction(def = {}) {
+          const surface = String(def.surface || '');
+          const aid = ownIds(def.id, 'Surface action');
+          if (typeof def.run !== 'function') throw new Error('surfaces.addAction needs run(ctx)');
+          if (def.icon !== undefined && !pkRoot.PolyKitTopbarButtons?.iconNode?.(def.icon)) {
+            throw new Error('surfaces.addAction: icon must be svg markup (up to 4000 characters)');
+          }
+          const label = cleanText(def.label || aid, 40) || aid;
+          const entry = pkRoot.PolyKitAddonSlots.addSurfaceAction({
+            key: `${id}:${aid}`,
+            addonId: id,
+            surface,
+            label,
+            title: cleanText(def.title || label, 120),
+            icon: def.icon || '',
+            tone: ['neutral', 'primary', 'accent'].includes(def.tone) ? def.tone : 'neutral',
+            order: Number.isFinite(Number(def.order)) ? Number(def.order) : 100,
+            when: typeof def.when === 'function' ? def.when : null,
+            run: def.run,
+          });
+          return remover(entry);
+        },
+      },
+      /** Generic Coursework Hub tabs (shared across LMS and campus addons). */
+      hub: {
+        addTab(def = {}) {
+          const tabId = `${id}-${ownIds(def.id, 'Hub tab')}`;
+          const panel = doc().createElement('div');
+          panel.appendChild(fromHtml(def.html || ''));
+          const entry = pkRoot.PolyKitAddonSlots.addHubTab({
+            id: tabId,
+            addonId: id,
+            label: cleanText(def.label || def.id, 30) || def.id,
+            after: typeof def.after === 'string' ? def.after : '',
+            panel,
+            onShow: def.onShow,
+            onHide: def.onHide,
+          });
+          cleanups.push(() => pkRoot.PolyKitAddonSlots.remove(entry));
+          return panel;
+        },
+        show(tab) {
+          const hub = pkRoot.PolyKitAddonSlots.getCapability?.('coursework-hub');
+          return hub?.showTab ? hub.showTab(tab) : undefined;
+        },
+      },
+      /** Generic LMS/coursework data provider registry (multi-LMS, namespaced by providerId). */
+      coursework: {
+        registerProvider(def = {}) {
+          const pid = ownIds(def.id || id, 'Coursework provider');
+          if (typeof def.getData !== 'function') throw new Error('coursework.registerProvider needs getData(kind, ctx)');
+          const schema = pkRoot.PolyKitCourseworkSchema;
+          const allowed = schema?.CAPABILITIES || [];
+          const capabilities = Array.isArray(def.capabilities)
+            ? def.capabilities.filter((c) => !allowed.length || allowed.includes(c))
+            : [];
+          const off = pkRoot.PolyKitAddonSlots.addCourseworkProvider({
+            id: pid,
+            addonId: id,
+            label: cleanText(def.label || pid, 60) || pid,
+            capabilities,
+            getData: def.getData,
+            openItem: typeof def.openItem === 'function' ? def.openItem : null,
+          });
+          cleanups.push(off);
+          return off;
+        },
+        providers: () => pkRoot.PolyKitAddonSlots.courseworkProviders().map(({ id: pid, addonId, label, capabilities }) => ({ id: pid, addonId, label, capabilities })),
+        list: (kind, ctx) => pkRoot.PolyKitAddonSlots.courseworkData(String(kind || ''), ctx),
+      },
+      /** Unified Settings -> Accounts provider registry. */
+      accounts: {
+        register(def = {}) {
+          const aid = ownIds(def.id || id, 'Account');
+          const entry = pkRoot.PolyKitAddonSlots.addAccountProvider({
+            key: `${id}:${aid}`,
+            addonId: id,
+            id: aid,
+            label: cleanText(def.label || addon.name, 60) || addon.name,
+            description: cleanText(def.description || '', 200),
+            isConnected: typeof def.isConnected === 'function' ? def.isConnected : () => false,
+            statusLabel: typeof def.statusLabel === 'function' ? def.statusLabel : null,
+            openConnect: typeof def.openConnect === 'function' ? def.openConnect : null,
+            signOut: typeof def.signOut === 'function' ? def.signOut : null,
+          });
+          return remover(entry);
+        },
+        list: () => pkRoot.PolyKitAddonSlots.accountProviders().map(({ key, addonId, id: aid, label, description }) => ({ key, addonId, id: aid, label, description })),
+      },
+      /** Generic renderer capability bus for clean addon-to-addon composition. */
+      capabilities: {
+        provide(name, impl) {
+          const key = String(name || '').trim();
+          if (!/^[a-z][a-zA-Z0-9._-]{1,63}$/.test(key)) throw new Error('capabilities.provide: invalid capability name');
+          const off = pkRoot.PolyKitAddonSlots.provideCapability(id, key, impl);
+          cleanups.push(off);
+          return off;
+        },
+        get: (name) => pkRoot.PolyKitAddonSlots.getCapability(name),
       },
 
       brand: {
@@ -1192,7 +1327,6 @@
     stripArr(syncHooks);
     stripArr(hydrateHooks);
     stripArr(statusChips);
-    stripArr(loginProviders);
     stripArr(spotlightProviders);
     doc()?.querySelectorAll?.(`[data-addon="${id}"]`).forEach((node) => node.remove());
     doc()?.querySelectorAll?.(`link[data-addon-style="${id}"]`).forEach((node) => node.remove());
@@ -1363,7 +1497,6 @@
     runSync: (opts) => runHooks(syncHooks, opts),
     runHydrate: () => runHooks(hydrateHooks),
     hasSyncHooks: () => syncHooks.length > 0,
-    loginProviders: () => loginProviders.slice(),
     refreshStatus,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

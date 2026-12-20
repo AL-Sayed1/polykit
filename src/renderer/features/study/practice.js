@@ -182,7 +182,7 @@
         ? `Today's daily goal reached (${meta.todayCounts?.newToday || 0}/${meta.limits.daily_new_limit} new · ${meta.todayCounts?.reviewedToday || 0}/${meta.limits.daily_review_limit} reviews).`
         : totalMatching > 0
           ? 'Every due & new card in this scope has been scheduled. Switch to All Cards to keep practicing anytime.'
-          : 'Pull questions from Moodle quizzes, add a card, or pick a different deck.';
+          : 'Add a card, pick a different deck, or import questions with an addon.';
 
       stage.innerHTML = `
         <div style="text-align:center; padding:26px 14px; display:flex; flex-direction:column; gap:12px; align-items:center;">

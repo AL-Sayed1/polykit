@@ -33,15 +33,6 @@
     'about',
   ]);
 
-  const BUILT_IN_MOODLE_TABS = Object.freeze([
-    'courses',
-    'assignments',
-    'quizzes',
-    'grades',
-    'announcements',
-    'inbox',
-  ]);
-
   const AI_SKILL_TOOLS = Object.freeze([
     Object.freeze({ id: 'claude', name: 'Claude Code', home: Object.freeze(['.claude']), skills: Object.freeze(['.claude', 'skills']) }),
     Object.freeze({ id: 'codex', name: 'Codex', home: Object.freeze(['.codex']), skills: Object.freeze(['.codex', 'skills']) }),
@@ -77,7 +68,6 @@
     DEFAULT_MCP_PORT,
     ADDON_LIMITS,
     SETTINGS_SECTIONS,
-    BUILT_IN_MOODLE_TABS,
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
     formatAiToolList,

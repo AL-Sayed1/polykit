@@ -10,7 +10,6 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 
 const configStore = require('../../src/services/configStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier, normalizeThresholds } = require('../../src/services/notifier');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -100,50 +99,37 @@ test('configStore handles defaults, safeStorage encryption, non-clobbering merge
     // Default config contains zero personal credentials
     const def = electronStore.loadConfig();
     assert.equal(def.theme, 'system');
-    assert.equal(def.moodle.token, '');
     assert.deepEqual(def.addons, {});
     assert.deepEqual(def.notifier.thresholds_hours, [48, 24, 6, 2]);
 
-    // An addon secret is enc:-prefixed on disk; moodle.token stays plaintext
+    // An addon secret is enc:-prefixed on disk
     const encrypted = configStore.encryptSecret('mock-secret-pass', mockSafe);
     assert.ok(encrypted.startsWith('enc:'));
     const saved = electronStore.saveConfig({
       theme: 'light',
       addons: { 'campus-portal': { username: '999000111', secrets: { password: encrypted } } },
-      moodle: { token: 'mock-ws-token', user_info: { userid: 42, username: '999000111' } },
     });
     assert.equal(saved.theme, 'light');
     assert.equal(configStore.decryptSecret(saved.addons['campus-portal'].secrets.password, mockSafe), 'mock-secret-pass');
-    assert.equal(saved.moodle.token, 'mock-ws-token');
 
     const rawOnDisk = JSON.parse(fs.readFileSync(electronStore.getConfigPath(), 'utf8'));
     assert.ok(rawOnDisk.addons['campus-portal'].secrets.password.startsWith('enc:'));
     assert.equal(rawOnDisk.addons['campus-portal'].secrets.password.includes('mock-secret-pass'), false);
-    assert.equal(rawOnDisk.moodle.token, 'mock-ws-token');
 
     if (process.platform !== 'win32') {
       const mode = fs.statSync(electronStore.getConfigPath()).mode & 0o777;
       assert.equal(mode, 0o600);
     }
 
-    // Standalone Node reads moodle.token cleanly and cannot decrypt the addon secret
+    // Standalone Node cannot decrypt the addon secret
     const loadedByNode = nodeStore.loadConfig();
-    assert.equal(loadedByNode.moodle.token, 'mock-ws-token');
     assert.equal(configStore.decryptSecret(loadedByNode.addons['campus-portal'].secrets.password, null), '');
 
     // Standalone Node partial save or full-object save must NOT wipe the encrypted addon secret
-    nodeStore.saveConfig({ moodle: { token: 'mock-ws-token-2' } });
+    nodeStore.saveConfig({ theme: 'dark' });
     nodeStore.saveConfig(loadedByNode);
     const secretOf = (cfg) => configStore.decryptSecret(cfg.addons['campus-portal']?.secrets?.password || '', mockSafe);
     assert.equal(secretOf(electronStore.loadConfig()), 'mock-secret-pass');
-
-    // Clear moodle keeps addon settings and secrets intact
-    electronStore.clearCredentials('moodle');
-    const afterMoodleClear = electronStore.loadConfig();
-    assert.equal(afterMoodleClear.moodle.token, '');
-    assert.equal(afterMoodleClear.moodle.user_info, null);
-    assert.equal(afterMoodleClear.addons['campus-portal'].username, '999000111');
-    assert.equal(secretOf(afterMoodleClear), 'mock-secret-pass');
 
     // Clearing one addon wipes its secrets and keeps its settings; unknown targets throw
     electronStore.clearCredentials('addon:campus-portal');
@@ -156,36 +142,12 @@ test('configStore handles defaults, safeStorage encryption, non-clobbering merge
     fs.writeFileSync(electronStore.getConfigPath(), '{not-valid-json', 'utf8');
     const fallback = electronStore.loadConfig();
     assert.equal(fallback.theme, 'system');
-    assert.equal(fallback.moodle.token, '');
 
     // 'system' theme persists across saveConfig / loadConfig
     electronStore.saveConfig({ theme: 'light' });
     assert.equal(electronStore.loadConfig().theme, 'light');
     electronStore.saveConfig({ theme: 'system' });
     assert.equal(electronStore.loadConfig().theme, 'system');
-
-    // Null or non-string moodle.token normalizes to '' instead of 'null'
-    fs.writeFileSync(
-      electronStore.getConfigPath(),
-      JSON.stringify({ token: 'legacy-tok', moodle: { token: null } }),
-      'utf8'
-    );
-    assert.equal(electronStore.loadConfig().moodle.token, '');
-
-    fs.writeFileSync(
-      electronStore.getConfigPath(),
-      JSON.stringify({ moodle: { token: 12345 } }),
-      'utf8'
-    );
-    assert.equal(electronStore.loadConfig().moodle.token, '');
-
-    // Legacy top-level token only used when moodle.token is undefined
-    fs.writeFileSync(
-      electronStore.getConfigPath(),
-      JSON.stringify({ token: 'legacy-tok' }),
-      'utf8'
-    );
-    assert.equal(electronStore.loadConfig().moodle.token, 'legacy-tok');
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -193,214 +155,6 @@ test('configStore handles defaults, safeStorage encryption, non-clobbering merge
 
 // ============================================================================
 // ============================================================================
-test('MoodleClient new probed methods + configStore isolation + DeadlineNotifier thresholds', async () => {
-  const tmp = makeTempDir('polykit-moodle-');
-  const prevDataDir = process.env.POLYKIT_DATA_DIR;
-  process.env.POLYKIT_DATA_DIR = tmp;
-
-  const calledFunctions = [];
-  let failAllInbox = false;
-  const mockMoodle = await startMockServer((req, res, body) => {
-    const u = new URL(req.url, 'http://127.0.0.1');
-    if (u.pathname === '/login/token.php') {
-      res.statusCode = 200;
-      res.setHeader('Content-Type', 'application/json');
-      res.end(JSON.stringify({ token: 'mock-ws-token' }));
-      return;
-    }
-
-    if (u.pathname === '/webservice/rest/server.php') {
-      const params = new URLSearchParams(body);
-      const fn = params.get('wsfunction');
-      calledFunctions.push(fn);
-      if (
-        failAllInbox &&
-        (fn === 'core_message_get_unread_notification_count' ||
-          fn === 'message_popup_get_popup_notifications' ||
-          fn === 'core_message_get_conversations')
-      ) {
-        res.statusCode = 500;
-        res.end('Moodle inbox down');
-        return;
-      }
-      res.statusCode = 200;
-      res.setHeader('Content-Type', 'application/json');
-
-      if (fn === 'core_webservice_get_site_info') {
-        res.end(JSON.stringify({ userid: 77, username: '999000111', fullname: 'Test Student', sitename: 'Moodle' }));
-        return;
-      }
-      if (fn === 'core_enrol_get_users_courses') {
-        res.end(JSON.stringify([{ id: 101, shortname: 'IT7010', fullname: 'Cloud Engineering', startdate: 1700000000, enddate: 0 }]));
-        return;
-      }
-      if (fn === 'mod_quiz_get_quizzes_by_courses') {
-        res.end(JSON.stringify({
-          quizzes: [{
-            id: 501,
-            coursemodule: 9001,
-            course: 101,
-            name: 'Midterm Quiz',
-            intro: '<p>Covers Weeks 1-5</p>',
-            timeopen: 1700000000,
-            timeclose: Math.floor(Date.now() / 1000) + 7200,
-            timelimit: 1800,
-            attempts: 1,
-            grade: 20,
-          }],
-        }));
-        return;
-      }
-      if (fn === 'core_calendar_get_calendar_export_token') {
-        res.end(JSON.stringify({ token: 'cal-export-tok' }));
-        return;
-      }
-      if (fn === 'core_message_get_unread_notification_count') {
-        res.end(JSON.stringify(3));
-        return;
-      }
-      if (fn === 'message_popup_get_popup_notifications') {
-        res.end(JSON.stringify({
-          notifications: [{ id: 1, subject: 'Grade posted', smallmessage: 'Lab 1 graded', timecreated: 1700000000, read: false }],
-        }));
-        return;
-      }
-      if (fn === 'core_message_get_conversations') {
-        res.end(JSON.stringify({
-          conversations: [
-            { id: 10, name: 'Dr. Test', isread: false, unreadcount: 2, members: [], messages: [{ id: 1, useridfrom: 9, text: '<p>Hello</p>', timecreated: 1700000000 }] },
-            { id: 11, name: 'Lab Group', isread: true, unreadcount: 0, members: [], messages: [] },
-          ],
-        }));
-        return;
-      }
-      if (fn === 'core_course_get_enrolled_courses_by_timeline_classification') {
-        res.end(JSON.stringify({
-          courses: [{ id: 101, shortname: 'IT7010', fullname: 'Cloud Engineering', progress: 65, hasprogress: true, isfavourite: true }],
-        }));
-        return;
-      }
-      if (fn === 'gradereport_overview_get_course_grades') {
-        res.end(JSON.stringify({
-          grades: [{ courseid: 101, grade: '88.50 %', rawgrade: 88.5, rank: 2 }],
-        }));
-        return;
-      }
-      res.end(JSON.stringify({}));
-      return;
-    }
-
-    res.statusCode = 404;
-    res.end('not found');
-  });
-
-  try {
-    const store = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
-    store.saveConfig({ addons: { 'campus-portal': { username: '999000111' } } });
-
-    const client = new MoodleClient({ configStore: store });
-    await client.loginWithCredentials('999000111', 'mock-pass', mockMoodle.url);
-    assert.equal(client.isAuthenticated, true);
-    assert.equal(store.loadConfig().addons['campus-portal'].username, '999000111');
-
-    const quizzes = await client.getQuizzes();
-    assert.equal(quizzes.length, 1);
-    assert.equal(quizzes[0].course_shortname, 'IT7010');
-    assert.equal(quizzes[0].intro_text, 'Covers Weeks 1-5');
-
-    const cal = await client.getCalendarExportUrl();
-    assert.equal(cal.authtoken, 'cal-export-tok');
-    assert.ok(cal.url.includes('/calendar/export_execute.php?userid=77&authtoken=cal-export-tok'));
-
-    const inbox = await client.getNotificationsAndMessages();
-    assert.equal(inbox.unread_notifications_count, 3);
-    assert.equal(inbox.unread_conversations_count, 1);
-    assert.equal(inbox.notifications[0].subject, 'Grade posted');
-    assert.equal(inbox.conversations[0].messages[0].text, 'Hello');
-    assert.equal(calledFunctions.includes('core_message_get_unread_conversations_count'), false);
-
-    // All-3-failing getNotificationsAndMessages throws and does NOT cache empty result
-    client.clearCache();
-    failAllInbox = true;
-    await assert.rejects(() => client.getNotificationsAndMessages());
-    failAllInbox = false;
-    const inboxRecovered = await client.getNotificationsAndMessages();
-    assert.equal(inboxRecovered.unread_notifications_count, 3);
-
-    const overview = await client.getEnrolledCoursesOverview('inprogress');
-    assert.equal(overview.length, 1);
-    assert.equal(overview[0].progress, 65);
-    assert.equal(calledFunctions.includes('core_completion_get_course_completion_status'), false);
-
-    const gradeOv = await client.getGradeOverview();
-    assert.equal(gradeOv.length, 1);
-    assert.equal(gradeOv[0].course_shortname, 'IT7010');
-    assert.equal(gradeOv[0].grade, '88.50 %');
-
-    // Logout clears moodle credentials only, preserving addon settings
-    client.logout();
-    assert.equal(client.isAuthenticated, false);
-    assert.equal(store.loadConfig().addons['campus-portal'].username, '999000111');
-
-    // DeadlineNotifier defaults to POLYKIT_DATA_DIR/notified.json and supports custom thresholds
-    assert.deepEqual(normalizeThresholds([72, -1, 12, 72]), [12, 72]);
-    const notifierClient = new MoodleClient(path.join(tmp, 'n_cfg.json'));
-    notifierClient.config.token = 'tok';
-    const nowSec = Date.now() / 1000;
-    notifierClient.getAssignments = async () => [
-      {
-        id: 777,
-        course_shortname: 'IT7010',
-        name: 'Project',
-        duedate: Math.floor(nowSec + 60 * 3600),
-        duedate_formatted: '2026-12-01 12:00',
-        nosubmissions: false,
-        submission_status: { status: 'new' },
-      },
-    ];
-    const notifier = new DeadlineNotifier(notifierClient);
-    assert.equal(notifier.statePath, path.join(tmp, 'notified.json'));
-
-    const updated = notifier.updateSettings({ interval_minutes: 5, thresholds_hours: [72, 12] });
-    assert.equal(updated.interval_minutes, 15);
-    assert.deepEqual(updated.thresholds_hours, [12, 72]);
-
-    const fired = await notifier.checkOnce(false);
-    assert.equal(fired.length, 1);
-    assert.equal(fired[0].key, '777:72');
-    assert.equal(fs.existsSync(path.join(tmp, 'notified.json')), true);
-
-    // DeadlineNotifier inherits client.store.getNotifiedPath() even without POLYKIT_DATA_DIR
-    // and updateSettings({ enabled: false }) stops active timers
-    delete process.env.POLYKIT_DATA_DIR;
-    const isolatedDir = makeTempDir('polykit-notifier-iso-');
-    try {
-      const isolatedStore = configStore.createConfigStore({ dataDir: isolatedDir, safeStorage: null });
-      const isolatedClient = new MoodleClient({ configStore: isolatedStore });
-      const isolatedNotifier = new DeadlineNotifier(isolatedClient);
-      assert.equal(isolatedNotifier.statePath, isolatedStore.getNotifiedPath());
-
-      try {
-        isolatedNotifier.start();
-        assert.ok(isolatedNotifier.timer);
-        assert.ok(isolatedNotifier._initTimer);
-        isolatedNotifier.updateSettings({ enabled: false });
-        assert.equal(isolatedNotifier.timer, null);
-        assert.equal(isolatedNotifier._initTimer, null);
-      } finally {
-        isolatedNotifier.stop();
-      }
-    } finally {
-      fs.rmSync(isolatedDir, { recursive: true, force: true });
-    }
-  } finally {
-    if (prevDataDir === undefined) delete process.env.POLYKIT_DATA_DIR;
-    else process.env.POLYKIT_DATA_DIR = prevDataDir;
-    await mockMoodle.close();
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
-
 // ============================================================================
 // 5. MCP Server stdio NDJSON JSON-RPC spawn test
 // ============================================================================
@@ -466,16 +220,7 @@ test('mcpServer.js communicates over NDJSON stdio, lists 21 tools, and enforces 
     const toolNames = toolsRes.result.tools.map((t) => t.name).sort();
     assert.deepEqual(toolNames, [...require('../shared/contracts').EXPECTED_MCP_TOOL_NAMES]);
 
-    // Unauthenticated call returns clear sign-in prompt
-    const unauthRes = await sendRpc(3, 'tools/call', {
-      name: 'polykit_moodle_courses',
-      arguments: { action: 'dashboard' },
-    });
-    const unauthPayload = JSON.parse(unauthRes.result.content[0].text);
-    assert.match(unauthPayload.error, /Not logged in/i);
-
-    // Even signed in, there is no tool that writes to Moodle
-    configStore.saveConfig({ moodle: { token: 'mock-mcp-token' } }, { configPath: path.join(tmp, 'config.json') });
+    // There is no tool that writes to an external LMS
     const submitGone = await sendRpc(4, 'tools/call', {
       name: 'polykit_submit_assignment',
       arguments: { assignment_id: 123, confirm: true },
@@ -662,70 +407,15 @@ test('mcpServer.js serves Streamable HTTP on localhost with optional Bearer auth
   }
 });
 
-test('Phase 1 services: getRecentUpdates and getUserBadges', async () => {
-  const { MoodleClient } = require('../../src/services/moodleClient');
-  const tmp = makeTempDir('polykit-phase1-');
-
-  try {
-    const client = new MoodleClient({
-      configPath: path.join(tmp, 'config.json'),
-      cachePath: path.join(tmp, 'moodle_cache.json'),
-    });
-    client.config = { moodle: { base_url: 'https://mock.local', token: 'tok', user_info: { userid: 42 } } };
-    const origCall = client.call.bind(client);
-    client.call = async (fn, params) => {
-      if (fn === 'core_enrol_get_users_courses') {
-        return [{ id: 701, shortname: 'IT6011', fullname: 'Software Studio', visible: 1, startdate: 0, enddate: 0 }];
-      }
-      if (fn === 'core_course_get_contents') {
-        return [{ id: 1, name: 'Week 1', modules: [{ id: 55, name: 'Week 1 Slides', modname: 'resource', url: 'https://mock.local/mod/resource/view.php?id=55' }] }];
-      }
-      if (fn === 'core_course_get_updates_since') {
-        return {
-          instances: [
-            {
-              contextlevel: 'module',
-              id: 55,
-              updates: [{ name: 'content', timeupdated: 1796000000 }],
-            },
-          ],
-        };
-      }
-      if (fn === 'core_badges_get_user_badges') {
-        return {
-          badges: [{ id: 11, name: 'Early Submitter', description: 'Great work', dateissued: 1796000000, badgeurl: 'https://mock.local/badge', courseid: 701 }],
-        };
-      }
-      return origCall(fn, params);
-    };
-
-    await client.getCourseContents(701);
-    const upd = await client.getRecentUpdates({ sinceTs: 1795900000 });
-    assert.equal(upd.updates.length, 1);
-    assert.equal(upd.updates[0].module_name, 'Week 1 Slides');
-    assert.equal(upd.updates[0].course_shortname, 'IT6011');
-    assert.deepEqual(upd.updates[0].kinds, ['content']);
-
-    const badges = await client.getUserBadges();
-    assert.equal(badges.length, 1);
-    assert.equal(badges[0].name, 'Early Submitter');
-
-  } finally {
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
-
-// ============================================================================
-// 6. Repo Privacy & Cleanliness verification
 // ============================================================================
 test('Repository contains zero local config/state artifacts or personal student data', () => {
   assert.equal(fs.existsSync(path.join(REPO_ROOT, '.polykit_config.json')), false);
   assert.equal(fs.existsSync(path.join(REPO_ROOT, '.polykit_notified.json')), false);
   assert.equal(fs.existsSync(path.join(REPO_ROOT, 'moodle_downloads')), false);
 
-  // Structural scrub checks on login inputs
+  // Structural scrub checks
   const rendererHtml = readSourceGroup('html');
-  assert.ok(rendererHtml.includes('placeholder="Moodle username"'));
+  assert.equal(rendererHtml.includes('placeholder="Moodle username"'), false, 'core UI is LMS-free');
 
   // Irreversible SHA-256 digests of personal identifiers/credentials (zero plaintext fragments)
   const restrictedDigests = new Set([
@@ -884,213 +574,6 @@ test('Phase B: OfflineVault indexes material buffers and returns snippet hits fo
   const afterRemove = vault.removeCourse(701);
   assert.equal(afterRemove.totalFiles, 0);
   fs.rmSync(tmp, { recursive: true, force: true });
-});
-
-test('Phase B: MoodleClient.getQuizAttemptReview parses multichoice, truefalse, match, shortanswer, and essay questions', async () => {
-  const tmp = makeTempDir('polykit-qrev-');
-  const prevDataDir = process.env.POLYKIT_DATA_DIR;
-  process.env.POLYKIT_DATA_DIR = tmp;
-  const { createConfigStore } = require('../../src/services/configStore');
-  const { MoodleClient } = require('../../src/services/moodleClient');
-  const store = createConfigStore({ configPath: path.join(tmp, 'config.json') });
-  store.saveConfig({ moodle: { base_url: 'https://moodle.example.edu/moodle', token: 'tok' } });
-
-  const client = new MoodleClient({ configStore: store });
-  client.call = async (wsfunction) => {
-    assert.equal(wsfunction, 'mod_quiz_get_attempt_review');
-    return {
-      grade: 9,
-      questions: [
-        {
-          slot: 1,
-          type: 'multichoice',
-          html: '<div class="qtext">Pick 2^3</div><div class="answer"><div class="r0"><input type="radio"/><div class="ml-1">6</div></div><div class="r1"><input type="radio"/><div class="ml-1">8</div></div></div><div class="rightanswer">The correct answer is: 8</div>',
-        },
-        {
-          slot: 2,
-          type: 'truefalse',
-          html: '<div class="qtext">TCP uses 3-way handshake</div><div class="rightanswer">The correct answer is \'True\'.</div>',
-        },
-        {
-          slot: 3,
-          type: 'match',
-          html: '<div class="qtext">Match protocols</div><table class="answer"><tr><td class="text">HTTP</td><td class="control"><select><option selected>80</option></select></td></tr></table><div class="rightanswer">HTTP -> 80</div>',
-        },
-        {
-          slot: 4,
-          type: 'shortanswer',
-          html: '<div class="qtext">Loopback IPv4?</div><div class="rightanswer">The correct answer is: 127.0.0.1</div>',
-        },
-        {
-          slot: 5,
-          type: 'essay',
-          html: '<div class="qtext">Define ACID.</div><div class="qtype_essay_response">Atomicity, Consistency, Isolation, Durability.</div>',
-        },
-      ],
-    };
-  };
-
-  try {
-    const rev = await client.getQuizAttemptReview(42, true);
-    assert.equal(rev.attempt_id, 42);
-    assert.deepEqual(
-      rev.questions.map((q) => q.type),
-      ['mcq', 'truefalse', 'match', 'shortanswer', 'essay']
-    );
-    assert.deepEqual(rev.questions[0].correctIndices, [1]);
-    assert.deepEqual(rev.questions[2].pairs, [{ prompt: 'HTTP', match: '80' }]);
-    assert.deepEqual(rev.questions[3].acceptedAnswers, ['127.0.0.1']);
-  } finally {
-    if (prevDataDir === undefined) delete process.env.POLYKIT_DATA_DIR;
-    else process.env.POLYKIT_DATA_DIR = prevDataDir;
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
-
-test('Phase B: scalar courseId in getQuizzes/getCourseQuizAttemptsSummary, ungraded inprogress attempts, and all question types work cleanly', async () => {
-  const tmp = makeTempDir('polykit-qtypes-');
-  const prevDataDir = process.env.POLYKIT_DATA_DIR;
-  process.env.POLYKIT_DATA_DIR = tmp;
-  const { createConfigStore } = require('../../src/services/configStore');
-  const { MoodleClient } = require('../../src/services/moodleClient');
-  const { StudyDeckStore } = require('../../src/services/studyDeckStore');
-
-  const store = createConfigStore({ configPath: path.join(tmp, 'config.json') });
-  store.saveConfig({ moodle: { base_url: 'https://moodle.example.edu/moodle', token: 'tok', user_info: { userid: 99 } } });
-
-  const client = new MoodleClient({ configStore: store });
-  client.call = async (wsfunction, params = {}) => {
-    if (wsfunction === 'core_enrol_get_users_courses') {
-      return [{ id: 1663, shortname: 'CM6025', fullname: 'CM6025 - AI Literacy', startdate: 1700000000, enddate: 0 }];
-    }
-    if (wsfunction === 'mod_quiz_get_quizzes_by_courses') {
-      assert.equal(params['courseids[0]'], 1663);
-      return {
-        quizzes: [{ id: 18541, course: 1663, coursemodule: 297998, name: 'Demo Quiz 2026', timeopen: 0, timeclose: 0 }],
-      };
-    }
-    if (wsfunction === 'mod_quiz_get_user_attempts') {
-      assert.equal(params.status, 'all');
-      return {
-        attempts: [
-          { id: 101, attempt: 1, state: 'inprogress', sumgrades: null, timestart: 1730000000, timefinish: 0 },
-        ],
-      };
-    }
-    if (wsfunction === 'mod_quiz_get_user_best_grade') {
-      return { hasgrade: false };
-    }
-    if (wsfunction === 'mod_quiz_get_attempt_data') {
-      if (params.page === 0) {
-        return {
-          nextpage: 1,
-          questions: [
-            {
-              slot: 1,
-              type: 'multichoice',
-              html: '<div class="qtext">Pick reliable transport</div><script>window.x=1;</script><div class="answer"><div class="r0"><input type="radio" value="0" checked="checked"/><div class="ml-1">TCP</div></div><div class="r1"><input type="radio" value="1"/><div class="ml-1">UDP</div></div><div class="qtype_multichoice_clearchoice"><input type="radio" value="-1"/>Clear my choice</div></div>',
-            },
-            {
-              slot: 2,
-              type: 'truefalse',
-              html: '<div class="qtext">IPv4 is 128-bit.</div><div class="answer"><input type="radio" value="1"/><input type="radio" value="0" checked="checked"/></div>',
-            },
-          ],
-        };
-      }
-      return {
-        nextpage: -1,
-        questions: [
-          {
-            slot: 3,
-            type: 'gapselect',
-            html: '<div class="qtext">The protocol <select><option value="0">Choose...</option><option value="1">TLS</option><option value="2">ARP</option></select> secures <select><option value="0">Choose...</option><option value="1">HTTPS</option></select>.</div>',
-          },
-          {
-            slot: 4,
-            type: 'ordering',
-            html: '<div class="qtext">Order TLS steps</div><div class="answer"><ul class="sortablelist"><li>ClientHello</li><li>ServerHello</li></ul></div>',
-          },
-          {
-            slot: 5,
-            type: 'coderunner',
-            html: '<div class="qtext">Write Python sum()</div><div class="answer"><textarea>def s(a,b): return a+b</textarea></div>',
-          },
-        ],
-      };
-    }
-    if (wsfunction === 'mod_quiz_get_attempt_review') {
-      return {
-        grade: 10,
-        questions: [
-          {
-            slot: 1,
-            type: 'multichoice',
-            status: 'Complete',
-            mark: '1.00',
-            maxmark: '1',
-            html: '<div class="qtext">Pick reliable transport</div><div class="answer"><div class="r0"><input type="radio" value="0" checked="checked"/><div class="ml-1">TCP</div></div><div class="r1"><input type="radio" value="1"/><div class="ml-1">UDP</div></div></div><div class="rightanswer">The correct answer is: TCP</div>',
-          },
-          {
-            slot: 2,
-            type: 'truefalse',
-            status: 'Correct',
-            html: '<div class="qtext">IPv4 is 128-bit.</div><div class="rightanswer">The correct answer is \'False\'.</div>',
-          },
-        ],
-      };
-    }
-    throw new Error(`Unexpected call: ${wsfunction}`);
-  };
-
-  try {
-    const summary = await client.getCourseQuizAttemptsSummary(1663, true);
-    assert.equal(summary.length, 1);
-    assert.equal(summary[0].name, 'Demo Quiz 2026');
-    assert.equal(summary[0].attempts[0].graded, false);
-    assert.equal(summary[0].attempts[0].state, 'inprogress');
-
-    // Extract ungraded inprogress attempt across pages
-    const ungradedRev = await client.getQuizAttemptReview(101, true, { attemptState: 'inprogress' });
-    assert.equal(ungradedRev.questions.length, 5);
-    assert.deepEqual(ungradedRev.questions[0].options, ['TCP', 'UDP']);
-    assert.deepEqual(ungradedRev.questions[0].correctIndices, []); // must not guess wrong key while ungraded
-    assert.equal(ungradedRev.questions[1].type, 'truefalse');
-    assert.equal(ungradedRev.questions[1].answerText, ''); // must not blindly assume True
-    assert.equal(ungradedRev.questions[2].type, 'gapselect');
-    assert.deepEqual(
-      ungradedRev.questions[2].choices.map((c) => c.text),
-      ['TLS', 'ARP', 'HTTPS']
-    );
-    assert.equal(ungradedRev.questions[3].type, 'ordering');
-    assert.deepEqual(ungradedRev.questions[3].items, ['ClientHello', 'ServerHello']);
-    assert.equal(ungradedRev.questions[3].answerKnown, false);
-    assert.equal(ungradedRev.questions[4].type, 'essay');
-
-    // Save ungraded cards to StudyDeckStore, then re-import after grading -> enriches existing cards!
-    const deckStore = new StudyDeckStore({ dataDir: tmp });
-    const firstMerge = deckStore.mergeQuizQuestions({
-      courseCode: 'CM6025',
-      title: 'CM6025 Quiz Question Bank',
-      cards: ungradedRev.questions.slice(0, 2),
-    });
-    assert.equal(firstMerge.added, 2);
-
-    const gradedRev = await client.getQuizAttemptReview(101, true, { attemptState: 'finished' });
-    const secondMerge = deckStore.mergeQuizQuestions({
-      courseCode: 'CM6025',
-      title: 'CM6025 Quiz Question Bank',
-      cards: gradedRev.questions,
-    });
-    assert.equal(secondMerge.added, 0);
-    assert.equal(secondMerge.updated, 2);
-    assert.deepEqual(secondMerge.deck.cards[0].correctIndices, [0]);
-    assert.equal(secondMerge.deck.cards[1].answerText, 'False');
-  } finally {
-    if (prevDataDir === undefined) delete process.env.POLYKIT_DATA_DIR;
-    else process.env.POLYKIT_DATA_DIR = prevDataDir;
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
 });
 
 test('Phase B: StudyDeckStore supports update_card, rename+courseCode, cross-attempt deduplication', async () => {

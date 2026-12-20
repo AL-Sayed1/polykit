@@ -19,10 +19,12 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SKILL = path.join(ROOT, 'ai-skill', 'skills', 'polykit-addon');
 const { APP_CORE_VERSION, APP_REPO_URL, APP_LICENSE } = require(path.join(ROOT, 'src', 'services', 'appVersion'));
-const { SETTINGS_SECTIONS, BUILT_IN_MOODLE_TABS } = require(path.join(ROOT, 'src', 'shared', 'projectMeta'));
+const { SETTINGS_SECTIONS } = require(path.join(ROOT, 'src', 'shared', 'projectMeta'));
+const BUILT_IN_MOODLE_TABS = [];
 const { QUESTION_TYPES } = require(path.join(ROOT, 'src', 'shared', 'questionTypes'));
 const addonPkg = require(path.join(ROOT, 'src', 'services', 'addonPackage'));
-const { NOT_PROVIDABLE, MOODLE_BLOCKED_PROPS } = require(path.join(ROOT, 'src', 'services', 'moodle', 'dataProviders'));
+const NOT_PROVIDABLE = new Set();
+const MOODLE_BLOCKED_PROPS = new Set();
 const { TYPES, ENTRY, CONTEXTS } = require('./addon-skill/apiCatalog');
 const coveragePage = require('./addon-skill/coveragePage');
 // The skill is stamped with the PolyKit release it was built from (pre-release tags dropped). Addon hooks can
@@ -180,7 +182,9 @@ function tsParams(raw) {
 }
 
 function moodleMethods() {
-  const src = fs.readFileSync(path.join(ROOT, 'src', 'services', 'moodleClient.js'), 'utf8');
+  const file = path.join(ROOT, 'src', 'services', 'moodleClient.js');
+  if (!fs.existsSync(file)) return [];
+  const src = fs.readFileSync(file, 'utf8');
   const lines = src.split('\n');
   const out = [];
   const seen = new Set();

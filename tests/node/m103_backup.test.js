@@ -26,18 +26,17 @@ const keychain = (mark) => ({
 });
 const locked = (mark, s) => `enc:${Buffer.from(mark + s).toString('base64')}`;
 
-const SECRETS = ['synthetic-moodle-token', 'synthetic-mcp-token', 'synthetic-addon-password', 'synthetic-feed-key', 'synthetic-cookie'];
+const SECRETS = ['synthetic-mcp-token', 'synthetic-addon-password', 'synthetic-feed-key', 'synthetic-cookie'];
 
 function source() {
   const dir = tmp();
   put(dir, 'config.json', {
     theme: 'light',
-    moodle: { base_url: 'https://moodle.example.test', token: SECRETS[0], user_info: { fullname: 'Synthetic Student' } },
-    mcp: { port: 7799, token: SECRETS[1] },
-    addons: { demo: { settings: { colour: 'teal' }, secrets: { pw: locked('A:', SECRETS[2]) } } },
+    mcp: { port: 7799, token: SECRETS[0] },
+    addons: { demo: { settings: { colour: 'teal' }, secrets: { pw: locked('A:', SECRETS[1]) } } },
     offline_vault: { custom_dir: '/synthetic/folder' },
   });
-  put(dir, 'todos.json', { todos: [{ id: 't1', title: 'Synthetic task' }], icsSubscriptions: [{ id: 's', url: `https://cal.example.test/${SECRETS[3]}.ics` }] });
+  put(dir, 'todos.json', { todos: [{ id: 't1', title: 'Synthetic task' }], icsSubscriptions: [{ id: 's', url: `https://cal.example.test/${SECRETS[2]}.ics` }] });
   put(dir, 'study_decks.json', { decks: [{ id: 'd1' }] });
   put(dir, 'study_media/abc.png', Buffer.alloc(3 * 1024 * 1024, 7));
   put(dir, 'notes/index.json', { pages: [] });
@@ -45,14 +44,14 @@ function source() {
   put(dir, 'dashboard/widgets/w.json', { id: 'w', approvedScopes: ['tasks'], approvedDomains: ['api.example.test'], approvedActions: [], approvedAt: 1 });
   put(dir, 'addons/demo/addon.json', { id: 'demo', name: 'Demo Addon' });
   put(dir, 'addons/.dev.json', ['/synthetic/dev']);
-  put(dir, 'addon-data/demo/session.json', { cookie: SECRETS[4] });
+  put(dir, 'addon-data/demo/session.json', { cookie: SECRETS[3] });
   put(dir, 'preview_cache/x.bin', 'cache');
   return dir;
 }
 
 const exportTo = async (dir, password) => {
   const file = path.join(tmp(), 'out.pkbackup');
-  await backups.exportBackup({ dataDir: dir, file, password, appVersion: '3.0.2', safeStorage: keychain('A:') });
+  await backups.exportBackup({ dataDir: dir, file, password, appVersion: '4.0.0', safeStorage: keychain('A:') });
   return file;
 };
 
@@ -71,14 +70,13 @@ test('a password backup carries everything to another computer and locks secrets
   assert.equal(applied.applied, true);
   const config = get(target, 'config.json');
   assert.equal(config.theme, 'light');
-  assert.equal(config.moodle.token, SECRETS[0]);
   assert.equal(config.mcp.token, 'this-computer');
   assert.equal(config.offline_vault.custom_dir, '/here');
-  assert.equal(config.addons.demo.secrets.pw, locked('B:', SECRETS[2]));
+  assert.equal(config.addons.demo.secrets.pw, locked('B:', SECRETS[1]));
   assert.equal(fs.statSync(path.join(target, 'study_media/abc.png')).size, 3 * 1024 * 1024);
   assert.deepEqual(get(target, 'dashboard/widgets/w.json').approvedScopes, []);
   assert.deepEqual(get(target, 'dashboard/widgets/w.json').approvedDomains, []);
-  assert.equal(get(target, 'addon-data/demo/session.json').cookie, SECRETS[4]);
+  assert.equal(get(target, 'addon-data/demo/session.json').cookie, SECRETS[3]);
   assert.equal(has(target, 'addons/.dev.json'), false);
   assert.equal(has(target, 'preview_cache'), false);
   assert.equal(get(target, `${applied.backup}/config.json`).theme, 'dark', 'the old data is kept');
@@ -90,16 +88,15 @@ test('a backup without a password holds no secret and keeps the sign-ins already
   const file = await exportTo(source(), '');
   const text = fs.readFileSync(file);
   const plain = zlib.gunzipSync(text.subarray(text.indexOf('\n', 6) + 1)).toString('latin1');
-  for (const secret of [...SECRETS, 'Synthetic Student', '/synthetic/']) assert.equal(plain.includes(secret), false, secret);
-  assert.equal(plain.includes(Buffer.from(`A:${SECRETS[2]}`).toString('base64')), false, 'not even locked');
+  for (const secret of [...SECRETS, '/synthetic/']) assert.equal(plain.includes(secret), false, secret);
+  assert.equal(plain.includes(Buffer.from(`A:${SECRETS[1]}`).toString('base64')), false, 'not even locked');
   const target = tmp();
-  put(target, 'config.json', { moodle: { token: 'mine' }, addons: { demo: { secrets: { pw: 'kept' } } } });
+  put(target, 'config.json', { addons: { demo: { secrets: { pw: 'kept' } } } });
   put(target, 'todos.json', { todos: [], icsSubscriptions: [{ id: 'here', url: 'https://cal.example.test/mine.ics' }] });
   put(target, 'addon-data/demo/session.json', { cookie: 'mine' });
   assert.equal((await backups.stageImport({ dataDir: target, file })).logins, false);
   backups.confirmImport({ dataDir: target });
   backups.applyPendingImport({ dataDir: target });
-  assert.equal(get(target, 'config.json').moodle.token, 'mine');
   assert.equal(get(target, 'config.json').addons.demo.secrets.pw, 'kept');
   assert.deepEqual(get(target, 'todos.json').icsSubscriptions.map((s) => s.id), ['here']);
   assert.equal(get(target, 'todos.json').todos.length, 1);

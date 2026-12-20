@@ -8,8 +8,6 @@ const { writeJsonAtomic } = require('./storage/atomicJson');
 const { withLock } = require('./storage/revisionedFile');
 const { normalizeAddonCategories } = require('./addonNotifyCategories');
 
-// No campus is assumed: the user enters their Moodle site's address when they sign in.
-const DEFAULT_MOODLE_URL = '';
 const ADDON_ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
 const DEFAULT_THRESHOLDS = [48, 24, 6, 2];
@@ -92,11 +90,6 @@ function getDefaultConfig() {
     // Which page opens first ('' is Today, 'last' the one left open), and whether a login start stays out of sight.
     start_view: '',
     start_hidden: false,
-    moodle: {
-      base_url: DEFAULT_MOODLE_URL,
-      token: '',
-      user_info: null,
-    },
     // Each installed addon keeps its own settings here, under its id (see src/main/addonHost.js).
     addons: {},
     notifier: {
@@ -408,30 +401,6 @@ function normalizeRawConfig(raw = {}) {
   const def = getDefaultConfig();
   const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
 
-  const legacyUrl = typeof src.moodle_url === 'string' && src.moodle_url.trim() ? src.moodle_url.trim() : '';
-  const legacyToken = typeof src.token === 'string' ? src.token : '';
-  const legacyUserInfo =
-    src.user_info && typeof src.user_info === 'object' && Object.keys(src.user_info).length > 0
-      ? src.user_info
-      : null;
-
-  const rawMoodle = src.moodle && typeof src.moodle === 'object' ? src.moodle : {};
-  const moodleBaseUrl = String(rawMoodle.base_url || legacyUrl || def.moodle.base_url).replace(/\/+$/, '');
-  const moodleToken =
-    rawMoodle.token === undefined
-      ? legacyToken.trim()
-      : typeof rawMoodle.token === 'string'
-        ? rawMoodle.token.trim()
-        : '';
-  const moodleUserInfo =
-    rawMoodle.user_info !== undefined
-      ? (rawMoodle.user_info && typeof rawMoodle.user_info === 'object' && Object.keys(rawMoodle.user_info).length > 0
-          ? { ...rawMoodle.user_info }
-          : null)
-      : legacyUserInfo
-        ? { ...legacyUserInfo }
-        : null;
-
   const addons = normalizeAddonsConfig(src.addons);
 
   const rawNotifier = src.notifier && typeof src.notifier === 'object' ? src.notifier : {};
@@ -475,11 +444,6 @@ function normalizeRawConfig(raw = {}) {
     pdf_credit: pdfCredit,
     start_view: startView,
     start_hidden: startHidden,
-    moodle: {
-      base_url: moodleBaseUrl || def.moodle.base_url,
-      token: moodleToken,
-      user_info: moodleUserInfo,
-    },
     addons,
     notifier,
     topbar,
@@ -509,8 +473,8 @@ function normalizeAddonsConfig(raw) {
   return out;
 }
 
-// Every top-level key PolyKit reads or writes, including the flat 1.x Moodle fields it still upgrades.
-const CORE_CONFIG_KEYS = new Set([...Object.keys(normalizeRawConfig({})), 'moodle_url', 'token', 'user_info']);
+// Every top-level key PolyKit reads or writes.
+const CORE_CONFIG_KEYS = new Set(Object.keys(normalizeRawConfig({})));
 
 function writeConfigFile(configPath, payload) {
   const resolved = path.resolve(configPath);
@@ -588,7 +552,6 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
         pdf_credit: existingDisk.pdf_credit !== false,
         start_view: existingDisk.start_view,
         start_hidden: existingDisk.start_hidden,
-        moodle: { ...existingDisk.moodle },
         addons: normalizeAddonsConfig(existingDisk.addons),
         notifier: {
           ...existingDisk.notifier,
@@ -610,38 +573,6 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
 
       if (incoming.theme === 'dark' || incoming.theme === 'light' || incoming.theme === 'system') {
         next.theme = incoming.theme;
-      }
-
-      // Support optional legacy flat fields if passed directly
-      if (typeof incoming.moodle_url === 'string' && incoming.moodle_url.trim()) {
-        next.moodle.base_url = incoming.moodle_url.trim().replace(/\/+$/, '');
-      }
-      if (incoming.token !== undefined) {
-        next.moodle.token = String(incoming.token || '').trim();
-      }
-      if (incoming.user_info !== undefined) {
-        next.moodle.user_info =
-          incoming.user_info && typeof incoming.user_info === 'object' && Object.keys(incoming.user_info).length > 0
-            ? { ...incoming.user_info }
-            : null;
-      }
-
-      if (incoming.moodle && typeof incoming.moodle === 'object') {
-        if (incoming.moodle.base_url !== undefined) {
-          const url = String(incoming.moodle.base_url || '').trim().replace(/\/+$/, '');
-          next.moodle.base_url = /^https?:\/\//i.test(url) ? url : DEFAULT_MOODLE_URL;
-        }
-        if (incoming.moodle.token !== undefined) {
-          next.moodle.token = String(incoming.moodle.token || '').trim();
-        }
-        if (incoming.moodle.user_info !== undefined) {
-          next.moodle.user_info =
-            incoming.moodle.user_info &&
-            typeof incoming.moodle.user_info === 'object' &&
-            Object.keys(incoming.moodle.user_info).length > 0
-              ? { ...incoming.moodle.user_info }
-              : null;
-        }
       }
 
       // An addon's settings are replaced as a whole, one addon at a time; `null` removes them.
@@ -789,18 +720,11 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
     clearCredentials(target = 'all', opts = {}) {
       const mode = String(target || 'all').toLowerCase();
       const addonId = mode.startsWith('addon:') ? mode.slice(6) : '';
-      if (!['all', 'moodle'].includes(mode) && !ADDON_ID_RE.test(addonId)) {
+      if (mode !== 'all' && !ADDON_ID_RE.test(addonId)) {
         throw new Error(`Invalid clearCredentials target: ${target}`);
       }
       const current = store.loadConfig(opts);
       const patch = {};
-      if (mode === 'all' || mode === 'moodle') {
-        patch.moodle = {
-          base_url: current.moodle.base_url || DEFAULT_MOODLE_URL,
-          token: '',
-          user_info: null,
-        };
-      }
       // Addons keep their sign-in details under `secrets`; signing out of everything clears them too.
       for (const [id, value] of Object.entries(current.addons || {})) {
         if (mode !== 'all' && id !== addonId) continue;
@@ -824,7 +748,6 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
 const defaultStore = createConfigStore();
 
 module.exports = {
-  DEFAULT_MOODLE_URL,
   getUserDataDir,
   getConfigPath,
   getNotifiedPath,

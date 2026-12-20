@@ -147,7 +147,7 @@ test('main.js IPC handlers & preload.js window.polykit bridge work with packaged
 
   try {
     const api = harness.loadPreload();
-    for (const key of ['platform', 'window', 'settings', 'theme', 'moodle', 'schedule', 'addons', 'notifier', 'topbar']) {
+    for (const key of ['platform', 'window', 'settings', 'theme', 'mcp', 'schedule', 'addons', 'notifier', 'topbar']) {
       assert.ok(api[key] !== undefined, `Missing window.polykit.${key}`);
     }
 
@@ -155,16 +155,16 @@ test('main.js IPC handlers & preload.js window.polykit bridge work with packaged
     assert.equal(typeof mainMod.resolveMcpScriptPath, 'function');
 
     // Dev path + IDE/AI app config paths + embedded Streamable HTTP MCP toggle/test
-    const devMcp = await harness.invokeIpc('moodle:mcpConfig');
+    const devMcp = await harness.invokeIpc('mcp:config');
     assert.equal(devMcp.success, true);
     assert.equal(devMcp.enabled, true);
     assert.equal(devMcp.running, true);
     assert.equal(devMcp.turbo_mode, false);
 
-    const turboOn = await harness.invokeIpc('moodle:setMcpSettings', { turbo_mode: true });
+    const turboOn = await harness.invokeIpc('mcp:setSettings', { turbo_mode: true });
     assert.equal(turboOn.turbo_mode, true);
     assert.equal(turboOn.running, true);
-    const turboOff = await harness.invokeIpc('moodle:setMcpSettings', { turbo_mode: false });
+    const turboOff = await harness.invokeIpc('mcp:setSettings', { turbo_mode: false });
     assert.equal(turboOff.turbo_mode, false);
     assert.match(devMcp.token, /^pk_mcp_/);
     assert.match(devMcp.http_endpoint, /^http:\/\/127\.0\.0\.1:\d+\/mcp$/);
@@ -188,26 +188,26 @@ test('main.js IPC handlers & preload.js window.polykit bridge work with packaged
     assert.match(devMcp.http_start_cmd, /--http --port \d+$/);
     assert.equal(devMcp.universal_mcp_json?.mcpServers?.polykit?.command, 'node');
 
-    const mcpTest = await harness.invokeIpc('moodle:testMcp');
+    const mcpTest = await harness.invokeIpc('mcp:test');
     assert.equal(mcpTest.success, true);
     assert.equal(mcpTest.toolCount, EXPECTED_MCP_TOOL_COUNT);
 
-    const disabledMcp = await harness.invokeIpc('moodle:setMcpSettings', { enabled: false });
+    const disabledMcp = await harness.invokeIpc('mcp:setSettings', { enabled: false });
     assert.equal(disabledMcp.enabled, false);
     assert.equal(disabledMcp.running, false);
     assert.equal(disabledMcp.agent_prompt, '');
 
-    const disabledTest = await harness.invokeIpc('moodle:testMcp');
+    const disabledTest = await harness.invokeIpc('mcp:test');
     assert.equal(disabledTest.success, false);
     assert.equal(disabledTest.disabled, true);
 
-    const reenabledMcp = await harness.invokeIpc('moodle:setMcpSettings', { enabled: true, regenerateToken: true });
+    const reenabledMcp = await harness.invokeIpc('mcp:setSettings', { enabled: true, regenerateToken: true });
     assert.equal(reenabledMcp.enabled, true);
     assert.equal(reenabledMcp.running, true);
     assert.notEqual(reenabledMcp.token, devMcp.token);
 
     // Cleanly stop embedded server before tearing down test harness
-    await harness.invokeIpc('moodle:setMcpSettings', { enabled: false });
+    await harness.invokeIpc('mcp:setSettings', { enabled: false });
 
     // Packaged app.asar.unpacked path
     harness.electronMock.app.isPackaged = true;

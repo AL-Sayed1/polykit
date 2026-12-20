@@ -277,7 +277,6 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
             ['dashboard', item('Today', 'nav.page1', () => navigate('dashboard'))],
             ['tasks', view('Tasks', 'tasks')],
             ['calendar', view('Calendar', 'calendar')],
-            ['moodle', view('Moodle Hub', 'moodle')],
             ['study', view('Study Hub', 'study')],
             ['ide', view('AI Integration & MCP', 'ide')],
           ],

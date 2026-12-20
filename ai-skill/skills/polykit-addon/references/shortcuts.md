@@ -25,7 +25,6 @@ If your default keys are already used, PolyKit leaves your shortcut unbound and 
 | `view.dashboard` | navigation | Open Today | app |  |  |
 | `view.tasks` | navigation | Open Tasks | app |  |  |
 | `view.calendar` | navigation | Open Calendar | app |  |  |
-| `view.moodle` | navigation | Open Moodle Hub | app |  |  |
 | `view.study` | navigation | Open Study Hub | app |  |  |
 | `view.ide` | navigation | Open AI Integration & MCP | app |  |  |
 | `view.settings` | navigation | Open Settings | app | `Mod+,` | `Mod+,` |

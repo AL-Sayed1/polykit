@@ -85,19 +85,19 @@
   }
 
   async function loadMcpConfig() {
-    const res = await polykit.moodle.mcpConfig();
+    const res = await polykit.mcp.config();
     renderMcpConfigState(res);
   }
 
   $('mcp-enabled')?.addEventListener('change', async () => {
     const enabled = Boolean($('mcp-enabled').checked);
-    const res = await polykit.moodle.setMcpSettings({ enabled });
+    const res = await polykit.mcp.setSettings({ enabled });
     renderMcpConfigState(res);
     toast(enabled ? `Local MCP server enabled (${res.http_endpoint})` : 'Local MCP server disabled');
   });
   $('mcp-turbo-mode')?.addEventListener('change', async () => {
     const turbo_mode = Boolean($('mcp-turbo-mode').checked);
-    const res = await polykit.moodle.setMcpSettings({ turbo_mode });
+    const res = await polykit.mcp.setSettings({ turbo_mode });
     renderMcpConfigState(res);
     toast(
       turbo_mode
@@ -107,7 +107,7 @@
   });
   $('btn-save-mcp-port')?.addEventListener('click', async () => {
     const port = Number($('mcp-port')?.value);
-    const res = await polykit.moodle.setMcpSettings({ port });
+    const res = await polykit.mcp.setSettings({ port });
     if (!res?.success) {
       toast(res?.message || 'Port must be between 1024 and 65535');
       return;
@@ -116,7 +116,7 @@
     toast(res.error ? res.error : `MCP server listening on port ${res.port}`);
   });
   $('btn-mcp-free-port')?.addEventListener('click', async () => {
-    const res = await polykit.moodle.setMcpSettings({ useFreePort: true });
+    const res = await polykit.mcp.setSettings({ useFreePort: true });
     renderMcpConfigState(res);
     toast(res?.running ? `Now on port ${res.port}. Copy the config again if your assistant used the old address.` : res?.error || res?.message || 'Could not start the server');
   });
@@ -128,7 +128,7 @@
       danger: true,
     });
     if (!sure) return;
-    const res = await polykit.moodle.setMcpSettings({ regenerateToken: true });
+    const res = await polykit.mcp.setSettings({ regenerateToken: true });
     renderMcpConfigState(res);
     toast('New MCP bearer token generated');
   });
@@ -170,7 +170,7 @@
     btn.textContent = 'Testing...';
     badge.className = 'pill pill-neutral';
     badge.textContent = 'Running handshake...';
-    const res = await polykit.moodle.testMcp();
+    const res = await polykit.mcp.test();
     btn.disabled = false;
     btn.textContent = 'Test MCP Server';
     if (res?.success) {

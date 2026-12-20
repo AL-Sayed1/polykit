@@ -1057,29 +1057,16 @@ class StudyDeckStore {
     return deck;
   }
 
-  mergeQuizQuestions({
-    targetDeckId = null,
-    createNew = false,
-    courseCode = 'GENERAL',
-    title = null,
-    cards = [],
-    dedupe = true,
-  } = {}) {
+  mergeImportedQuestions({ targetDeckId = null, createNew = false, courseCode = 'GENERAL', title = null, cards = [], dedupe = true, tags = ['imported'], description = null } = {}) {
     const code = String(courseCode || 'GENERAL').trim().toUpperCase();
     const store = this._loadRaw();
     let deck = null;
-
     if (targetDeckId) {
       deck = store.decks.find((d) => d.id === String(targetDeckId)) || null;
       if (!deck) throw new Error(`Target study deck not found: ${targetDeckId}`);
     } else if (!createNew) {
-      const deckTitle = title || `${code} Quiz Question Bank`;
-      deck =
-        store.decks.find(
-          (d) =>
-            String(d.courseCode || '').toUpperCase() === code &&
-            String(d.title || '').toLowerCase() === deckTitle.toLowerCase()
-        ) || null;
+      const deckTitle = title || `${code} Question Bank`;
+      deck = store.decks.find((d) => String(d.courseCode || '').toUpperCase() === code && String(d.title || '').toLowerCase() === deckTitle.toLowerCase()) || null;
     }
 
     const now = new Date().toISOString();
@@ -1089,14 +1076,14 @@ class StudyDeckStore {
       .filter((c) => c.prompt);
 
     if (!deck) {
-      const deckTitle = String(title || `${code} Quiz Question Bank`).trim();
+      const deckTitle = String(title || `${code} Question Bank`).trim();
       deck = {
         id: makeId('deck'),
         title: deckTitle,
         courseCode: code,
-        tags: ['quiz-bank'],
+        tags: Array.isArray(tags) && tags.length ? [...new Set(tags.map((t) => String(t).trim()).filter(Boolean))] : ['imported'],
         priority: 'studying',
-        description: `Aggregated Moodle quiz bank for ${code}`,
+        description: description || `Imported question bank for ${code}`,
         cards: [],
         createdAt: now,
         updatedAt: now,
@@ -1145,6 +1132,16 @@ class StudyDeckStore {
     deck.updatedAt = now;
     this._saveRaw(store);
     return { deck, added, updated, skippedDuplicates, total: deck.cards.length };
+  }
+
+  mergeQuizQuestions(opts = {}) {
+    const code = String(opts.courseCode || 'GENERAL').trim().toUpperCase();
+    return this.mergeImportedQuestions({
+      ...opts,
+      title: opts.title || `${code} Quiz Question Bank`,
+      tags: opts.tags || ['quiz-bank'],
+      description: opts.description || `Aggregated Moodle quiz bank for ${code}`,
+    });
   }
 
   deleteDecks(deckIds = []) {

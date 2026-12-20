@@ -45,7 +45,7 @@ function buildUnifiedAgentPrompt(endpointUrl, token) {
   return [
     `Connect my running PolyKit Desktop App as a persistent user-level MCP server named "polykit" using Streamable HTTP at ${endpointUrl}.`,
     `Include the HTTP header "Authorization: Bearer ${token}" on every request.`,
-    'This local server is available only while the PolyKit Desktop App is running and has access to my connected Moodle coursework, study decks, notes and class timetable.',
+    'This local server is available only while the PolyKit Desktop App is running and has access to my study decks, notes, class timetable, and any connected LMS addons.',
     '',
     'Install it using the first option this app or harness supports:',
     '',

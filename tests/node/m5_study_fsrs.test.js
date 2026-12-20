@@ -286,14 +286,6 @@ test('All redesigned Study Hub, Quiz Picker, and Friendly Settings DOM IDs exist
     'study-exam-sync-schedule',
     'scard-target-deck-wrap',
     'scard-target-deck',
-    'quiz-bank-picker-sheet',
-    'qbank-dest-mode',
-    'qbank-target-deck-wrap',
-    'qbank-target-deck',
-    'qbank-new-title-wrap',
-    'qbank-deck-title',
-    'btn-qbank-select-all',
-    'btn-qbank-clear-all',
     'settings-study-card',
     'set-fsrs-retention',
     'set-fsrs-max-interval',
@@ -321,14 +313,12 @@ test('All redesigned Study Hub, Quiz Picker, and Friendly Settings DOM IDs exist
   assert.equal(/study-deck-multi-chk/.test(appJs), false, 'Old external deck checkboxes must be removed');
   assert.ok((html.match(/class="info-tip"/g) || []).length >= 10, 'Settings Study controls should expose (?) .info-tip tooltips');
 
-  // Guard against unclosed container tags hiding sibling views (#view-moodle inside #workspace-scroll)
+  // Guard against unclosed container tags hiding sibling views
   const cheerio = require('cheerio');
   assert.equal((html.match(/<main\b/gi) || []).length, 1);
   assert.equal((html.match(/<\/main>/gi) || []).length, 1);
   assert.equal((html.match(/<section\b/gi) || []).length, (html.match(/<\/section>/gi) || []).length);
   assert.equal((html.match(/<div\b/gi) || []).length, (html.match(/<\/div>/gi) || []).length);
   const $doc = cheerio.load(html);
-  assert.equal($doc('#workspace-scroll #view-moodle').length, 0, '#view-moodle must NOT nest inside #workspace-scroll');
   assert.equal($doc('.main-column > #workspace-scroll').length, 1, '#workspace-scroll must be a direct child of .main-column');
-  assert.equal($doc('.main-column > #view-moodle').length, 1, '#view-moodle must be a direct child of .main-column');
 });

@@ -100,7 +100,7 @@
               ],
               [
                 "Calendar events",
-                "Partly: `api.calendar.events`, imported files and fetched feeds, not Moodle events; no change events",
+                "Partly: `api.calendar.events`, imported files and fetched feeds; no change events",
                 "No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task",
                 "No: imported calendars are read-only copies of their source",
                 "Not yet"
@@ -113,18 +113,18 @@
                 "`api.schedule.decorateCourse`"
               ],
               [
-                "Moodle courses and files",
-                "Partly: `api.sync.onHydrate`, told of each sync; course content is read with api.moodle",
-                "`api.moodle.upload`",
-                "No: course content belongs to Moodle",
-                "`api.moodle.download`"
+                "Coursework courses and remote files",
+                "`api.coursework.list`",
+                "`api.coursework.registerProvider`",
+                "No: course content belongs to the external LMS provider",
+                "`api.fileSources.register`"
               ],
               [
                 "Assignments, submissions, quizzes and grades",
-                "`api.moodle`",
-                "No: no hook into PolyKit's confirm sheet. A main module's Moodle client (api.moodle) can itself save or hand in work: do that only when the person pressed a button that says so",
-                "No: grades and results belong to Moodle",
-                "No: no hook presses PolyKit's Submit button for the person"
+                "`api.coursework.list`",
+                "`api.ui.confirmSubmission`",
+                "No: grades and results belong to the external LMS provider",
+                "`api.ui.confirmSubmission`"
               ],
               [
                 "Saves of notes, decks, cards and tasks (beforeSave)",
@@ -173,11 +173,11 @@
                 "`api.calendar.refresh`"
               ],
               [
-                "Moodle Hub",
-                "Partly: `api.moodleHub.addTab`, your own tab hears when it is shown; built-in tabs cannot be watched",
-                "`api.moodleHub.addTab`",
-                "No: built-in tabs are not replaced",
-                "Not yet"
+                "Addon Hub tabs",
+                "`api.hub.addTab`",
+                "`api.hub.addTab`",
+                "No: tabs belong to the addon that registered them",
+                "`api.hub.show`"
               ],
               [
                 "Study Hub",
@@ -197,7 +197,7 @@
                 "AI Integration page and MCP tools",
                 "Not yet",
                 "`opts.registerTool`",
-                "No: PolyKit's own tools keep their rules (by explicit id, read-only Moodle)",
+                "No: PolyKit's own tools keep their rules (by explicit id, read-only timetable)",
                 "`opts.polykit.call`"
               ],
               [
@@ -305,7 +305,7 @@
               [
                 "Start, quit and sign-out",
                 "Partly: `api.app.on`, window scripts only, ready and quit; no sleep, online or sign-in events",
-                "Partly: `api.onSignOut`, runs on Clear All Credentials, not on signing out of Moodle",
+                "Partly: `api.onSignOut`, runs on Clear All Credentials or provider sign-out",
                 "No: an addon cannot stop PolyKit closing",
                 "No: PolyKit decides when it starts and stops"
               ],
@@ -340,7 +340,7 @@
               "Sleep, online, theme, window and sign-in events in the background process",
               "Replacing the selected text from a selection action",
               "Badges on task, note, deck and course rows",
-              "Addon tabs outside Moodle Hub, and actions on exams, question banks, files and multiple selection",
+              "Additional tabs and actions on exams, question banks, files and multiple selection",
               "Reading and setting when a card is due",
               "Alerts scheduled for later, and alerts that do something when clicked",
               "Updates for addons installed from a file or another repository, and dependencies between addons",

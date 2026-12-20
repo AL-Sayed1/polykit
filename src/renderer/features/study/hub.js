@@ -667,7 +667,7 @@
         const tagLine = Array.isArray(deckObj.tags) && deckObj.tags.length ? `Tags: ${deckObj.tags.map((t) => `#${t}`).join(' ')} · ` : '';
         $('study-deck-meta').textContent = summaryParts.length
           ? `${tagLine}${summaryParts.join(' · ')}`
-          : deckObj.description || 'Empty deck — add cards manually or pull from Moodle quizzes';
+          : deckObj.description || 'Empty deck — add cards manually or import via an addon';
       } else {
         const dueMeta = queue ? `${queue.dueCount || 0} due · ${queue.newCount || 0} new across ${decksUsedCount} decks` : `${decksUsedCount} decks`;
         $('study-deck-meta').textContent = summaryParts.length

@@ -6,8 +6,8 @@
   const MCP_TIERS = Object.freeze([
     Object.freeze({
       id: 'readOnly',
-      title: 'Read-Only Moodle & Timetable',
-      description: 'Courses, deadlines, grades, files and your class timetable. Nothing is ever submitted or changed there; downloads are saved to this computer.',
+      title: 'Read-Only Timetable',
+      description: 'Your class timetable, from Settings or an addon.',
     }),
     Object.freeze({
       id: 'notes',
@@ -22,38 +22,6 @@
   ]);
 
   const MCP_TOOLS = Object.freeze([
-    Object.freeze({
-      name: 'polykit_moodle_courses',
-      tier: 'readOnly',
-      safety: 'readOnly',
-      tileDesc: 'Courses, dashboard, announcements & messages',
-      helpDesc: 'Your courses, upcoming deadlines, announcements and unread notifications.',
-      changes: 'Nothing',
-    }),
-    Object.freeze({
-      name: 'polykit_moodle_assignments',
-      tier: 'readOnly',
-      safety: 'write',
-      tileDesc: 'Deadlines, briefs & starter files',
-      helpDesc: 'Assignments with due dates and submission status. Opening one also downloads its starter files.',
-      changes: 'Files on your computer',
-    }),
-    Object.freeze({
-      name: 'polykit_moodle_materials',
-      tier: 'readOnly',
-      safety: 'write',
-      tileDesc: 'Search, read & download course files',
-      helpDesc: 'Lists, searches, reads and downloads course files.',
-      changes: 'Files on your computer',
-    }),
-    Object.freeze({
-      name: 'polykit_moodle_assessments',
-      tier: 'readOnly',
-      safety: 'readOnly',
-      tileDesc: 'Quiz windows & grades',
-      helpDesc: 'Quiz dates and attempts, and your Moodle grades.',
-      changes: 'Nothing',
-    }),
     Object.freeze({
       name: 'polykit_timetable',
       tier: 'readOnly',

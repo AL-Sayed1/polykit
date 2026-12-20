@@ -701,33 +701,9 @@ const MAIN = [
   M('api.secrets.get', 'get(key: string): string;', "A secret you saved, decrypted, or '' when there is none."),
   M('api.secrets.set', "set(key: string, value: string | null): void;", 'Saves a secret, encrypted with the OS keychain when available. An empty value deletes it.'),
   M('api.secrets.clear', 'clear(): void;', 'Deletes all your secrets.'),
-  M('api.moodle', 'readonly moodle: MoodleApi;', "PolyKit's own Moodle client for the signed-in person (shared token, cache and request queue), plus the helpers below.", {
-    details: "Every PolyKit client method is available: see references/moodle-client.md. Calls throw an Error with a readable message when the person is not signed in; check api.moodle.signedIn() first. It is null only outside the app (unit tests).",
-    guide: 'guide/addon-moodle-data.md#connection',
-  }),
-  M('api.moodle.siteUrl', 'siteUrl(): string;', "The Moodle address the person signed in to ('' when not signed in)."),
-  M('api.moodle.signedIn', 'signedIn(): boolean;', 'true while there is a Moodle token.'),
-  M('api.moodle.userId', 'userId(): Promise<number | null>;', "The person's Moodle user id."),
-  M('api.moodle.fileUrl', 'fileUrl(url: string): string;', 'A pluginfile URL with the token added, so it opens for this sign-in.', { details: 'Never log it or write it to a file: it contains the token.' }),
-  M('api.moodle.upload', 'upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;', "Uploads a local file into a Moodle draft area. Returns one object (not an array): { itemid, filename, filepath, … }.", { details: 'The file then waits in draft area itemid: pass it on, for example core_user_add_user_private_files({ draftid: itemid }) for Private files (top folder; a file with the same name is replaced). Pass { itemid } to add more files to the same draft area. Only when the person pressed a button that clearly asks for an upload.' }),
-  M('api.moodle.download', 'download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;', "Downloads a Moodle file to destPath through PolyKit's download queue. Give the file's own url as Moodle lists it (fileurl or url); PolyKit adds the sign-in.", { throws: 'Downloads are not available right now.' }),
-  M('api.moodle.provide', 'provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;', 'Takes over how PolyKit gets one kind of Moodle data, for every part of PolyKit.', {
-    details: "name is either a web service function ('core_course_get_contents') with handler(params, next), or a client method ('getCourses', 'call', ...) with handler(next, ...args). Call next() to fall back to PolyKit's own way. Returns a function that gives it back, or null when another addon already provides that name (a notice then shows in Settings > Addons). Not allowed: constructor, loginWithCredentials, loginWithToken, logout, saveConfig, reloadConfig, clearCache. Providers do not affect PolyKit's MCP server.",
-    guide: 'guide/addon-moodle-data.md#providers',
-  }),
-  M('api.moodle.providers', 'providers(): ProviderInfo[];', 'What every addon provides.'),
-  M('api.completeMoodleLogin', 'completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;', 'Saves a Moodle sign-in that your own login method made, so every Moodle feature works.', {
-    details: 'baseUrl must start with https:// (http://localhost and http://127.0.0.1 are allowed for testing). token is a Moodle web service token.',
-    throws: "'The Moodle address must start with https://' or 'A Moodle web service token is required.'",
-    guide: 'guide/addon-login.md#custom',
-  }),
   M('api.study.typeId', 'typeId(name: string): string;', 'The full id of one of your question types: "<addon id>:<name>".', { throws: 'A question type name must be lower-case letters, digits and dashes' }),
   M('api.study.decks', 'decks(): DeckSummary[];', "Summaries of the person's Study Hub decks, read fresh from PolyKit's decks file. Read-only.", { details: 'Change decks and cards from the Study Hub, not from addons. App scripts can ask for these through your own main handler (api.invoke).' }),
   M('api.study.deck', 'deck(deckId: string): Deck | null;', 'One deck with its cards (without scheduling data), or null.'),
-  M('api.study.registerMoodleParser', 'registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;', 'Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.', {
-    details: "qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.",
-    guide: 'guide/addon-fit.md#questions',
-  }),
   M('api.sharedData.read', 'read(): { schedule?: Schedule; [section: string]: unknown } | null;', 'A copy of the shared data snapshot (shared_data.json).', { details: 'Changing the copy changes nothing in PolyKit: save with api.sharedData.update.' }),
   M('api.sharedData.update', 'update(section: string, data: Json): boolean;', 'Saves one namespaced section (or "schedule"). Returns true on success.', {
     details: "'schedule' is the shared timetable: it is saved in the Schedule shape (other fields are dropped, so keep extra data in your own section), takes the place of a timetable the person typed (PolyKit keeps that one aside and brings it back when you clear yours or the addon is removed), and returns false when another addon owns it. Every other section must be prefixed with '<addon id>:' (for example '<addon id>:attendance'). Passing null or undefined delegates to clear(). The whole file is limited to 8 MB. PolyKit records <section>Source = your id.",
@@ -794,8 +770,6 @@ const APP = [
   M('api.shortcuts.keys', 'keys(name: string): string;', "The keys as stored ('Mod+Shift+K'), or '' when unbound."),
   M('api.shortcuts.label', 'label(name: string): string;', "The keys as this person reads them ('Ctrl+Shift+K' or '⇧⌘K'), or 'Not set'."),
   M('api.shortcuts.onChange', 'onChange(fn: () => void): () => void;', 'Runs fn when any shortcut keys change.'),
-  M('api.moodleHub.addTab', 'addTab(def: MoodleTabDef): HTMLElement;', 'Adds a tab to Moodle Hub, shown while signed in to Moodle. Returns the panel element.', { guide: 'guide/addon-places.md#moodle-tabs' }),
-  M('api.moodleHub.show', 'show(tab: string): void;', 'Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.'),
   M('api.calendar.addLayer', 'addLayer(def: CalendarLayerDef): () => void;', 'Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.', { throws: 'calendar.addLayer needs items(start, end)', guide: 'guide/addon-places.md#calendar' }),
   M('api.calendar.refresh', 'refresh(): void;', 'Draws the Calendar again (after your data changed).'),
   M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
@@ -869,7 +843,6 @@ const APP = [
     throws: 'registerQuestionType needs render(q, deps) | Question type "<id>" already exists | The Study Hub is not available',
     guide: 'guide/addon-fit.md#questions',
   }),
-  M('api.login.registerProvider', 'registerProvider(provider: LoginProvider): () => void;', 'Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.', { throws: 'Login method "<id>" already exists', guide: 'guide/addon-login.md' }),
   M('api.spotlight.addProvider', 'addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;', 'Adds Spotlight results. Returns a function that removes it.', { details: 'Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.' }),
   M('api.brand.set', 'set(opts: BrandOptions): void;', 'Changes the sidebar title and subtitle, the Today footer, and the window title.'),
   M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url' }),
@@ -959,6 +932,16 @@ MAIN.push(
   NEW('api.content.addImporter', "addImporter(def: { id: string; label: string; for: 'deck' | 'note'; extensions: string[]; folder?: boolean; run: (request: { files: Array<{ name: string; path: string; bytes: Uint8Array }>; target: { notebookId: string | null } }) => Promise<{ success?: boolean; message?: string } | void> | { success?: boolean; message?: string } | void }): () => void;", "Adds an entry to the Study Hub's or Notes' Import menu. PolyKit opens the dialog; you get the chosen files and create things with api.decks or api.notes.", { details: "The person may choose several files. With folder: true they choose a folder, and you get every file in it (and its folders) with one of your extensions; path is relative to that folder, with /. At most 2,000 files and 100 MB together. target.notebookId is the notebook the person was in, or null.", throws: 'content.addImporter needs extensions, like ["csv"] | content.addImporter: for is \'deck\' or \'note\'' }),
   NEW('api.links.handle', 'handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;', 'Runs fn for links polykit://addon/<your id>/<path>?<query>, once the person agrees (or said to always allow your links).', { details: 'Treat path and query as untrusted text from anywhere. polykit://open/<kind>/<id> links go to a note, deck, card or task by themselves.', throws: 'links.handle needs a function' }),
   NEW('api.content.addExporter', "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;", "Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it."),
+  NEW('api.log.redact', 'redact(secret: string): void;', 'Registers a literal secret value (6+ chars) with PolyKit\'s rotating log redactor so it never appears in main.log.'),
+  NEW('api.study.addImportSource', 'addImportSource(def: { id: string; label?: string; description?: string; listCourses?: () => Promise<any[]>; listAssessments?: (courseId: string) => Promise<any[]>; importSelection: (payload: any) => Promise<any> }): () => void;', 'Registers a generic assessment/question-bank importer for Study Hub.'),
+  NEW('api.study.registerQuestionParser', 'registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;', 'Registers a question parser for any import format (such as moodle, qti or canvas).'),
+  NEW('api.fileSources.register', 'register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;', 'Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.'),
+  NEW('api.fileSources.list', 'list(): Array<{ id: string; addonId: string; label: string }>;', 'Lists active remote course-file sources.'),
+  NEW('api.net.addHeaderRule', 'addHeaderRule(def: { urls: string[]; setHeaders: { Referer?: string } | ((ctx: { url: string; headers: any }) => { Referer?: string }) }): () => void;', 'Adds a scoped https Referer header rule for embedded media frames.'),
+  NEW('api.notifier.addSource', 'addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;', 'Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.'),
+  NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the main process for clean addon-to-addon composition.'),
+  NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named capability registered by another addon in the main process, or null.'),
+  NEW('api.capabilities.list', 'list(): Array<{ name: string; addonId: string }>;', 'Lists active main-process capabilities.'),
 );
 
 APP.push(
@@ -970,11 +953,32 @@ APP.push(
   NEW('api.navigate.open', "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;", 'Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.', { details: 'journal: id is the date. card: id is the deck id and anchor the card id. page: anchor is a block id.' }),
   NEW('api.study.onSession', "onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;", 'Runs fn when a study session starts, and when it ends (another starts, the person leaves the Study Hub, or PolyKit closes).'),
   NEW('api.study.extendType', 'extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: \'practice\' | \'exam\' | \'review\' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;', "Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.", { throws: 'study.extendType: "<type>" is not one of PolyKit\'s question types' }),
+  NEW('api.study.addImportSource', 'addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;', 'Registers an assessment/question-bank importer entry in Study Hub.'),
   NEW('api.app.on', "on(event: 'ready' | 'quit', fn: () => void): () => void;", 'ready: every addon has started (runs at once if they already have). quit: the window is closing.'),
+  NEW('api.ui.sheet', 'sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;', 'Opens a themed modal sheet using PolyKitSheet.'),
+  NEW('api.ui.confirmSubmission', 'confirmSubmission(opts: { title?: string; summary?: string; warning?: string; confirmLabel?: string }): Promise<boolean>;', 'Opens a guarded confirmation sheet requiring an explicit checkbox and click.'),
+  NEW('api.ui.openDocumentViewer', 'openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;', 'Opens a sanitized in-app HTML reader sheet.'),
+  NEW('api.surfaces.list', 'list(): string[];', 'Lists the named host surface slots where addons can inject actions.'),
+  NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.'),
+  NEW('api.hub.addTab', 'addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;', 'Adds a tab to the generic Coursework Hub shared across LMS and campus addons.'),
+  NEW('api.hub.show', 'show(tab: string): void;', 'Opens the active Coursework Hub at the given tab.'),
+  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.'),
+  NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
+  NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),
+  NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.'),
+  NEW('api.accounts.list', 'list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;', 'Lists registered account providers.'),
+  NEW('api.spotlight.addScope', 'addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;', 'Registers a named Spotlight filter scope prefix.'),
+  NEW('api.spotlight.addCourseProvider', 'addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;', 'Supplies course codes/titles for natural-language Spotlight parsing.'),
+  NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the renderer for clean addon-to-addon composition.'),
+  NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named renderer capability registered by another addon, or null.'),
 );
 
 MAIN.push(...contentEntries('main', M));
 APP.push(...contentEntries('app', M));
+MCP.push(
+  NEW('opts.downloadManager', 'readonly downloadManager: any;', 'Core DownloadManager instance for polite rate-limited downloads and caching.', { stability: 'unstable' }),
+  NEW('opts.offlineVault', 'readonly offlineVault: any;', 'Core OfflineVault instance for cached course-file lookup.', { stability: 'unstable' }),
+);
 MCP.push(...contentEntries('mcp', M));
 
 for (const member of [MAIN, APP, WINDOW, MCP].flat()) member.since = EARLIER_SINCE.get(member.path) || member.since;

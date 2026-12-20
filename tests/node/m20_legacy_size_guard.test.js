@@ -10,7 +10,6 @@ const lines = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8').split(
 
 // Ceilings recorded at the end of Stage R4. Lower them as seams are extracted; never raise them.
 const LEGACY_MAX_LINES = {
-  'src/services/moodleClient.js': 3745,
   'src/renderer/studyQuestionWidgets.js': 3030,
   'src/renderer/spotlightParser.js': 1300,
   'src/services/studyDeckStore.js': 1950,
@@ -30,7 +29,7 @@ const IMPORTANT_ALLOWLIST = {
   'styles/01-app-shell.css': 4,
   'styles/12-responsive.css': 3,
   'styles/17-question-types.css': 10,
-  'styles/18-v202-study-moodle.css': 13,
+  'styles/18-v202-study.css': 13,
   'styles/19-topbar-pomodoro.css': 1,
 };
 

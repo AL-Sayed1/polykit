@@ -37,12 +37,12 @@
     const box = $('dash-updates-list');
     if (!box) return;
     if (!state.moodleAuth) {
-      box.innerHTML = `<div style="color: var(--text-tertiary);">Connect Moodle to see newly uploaded slides, posted grades, and recent course activity.</div>`;
+      box.innerHTML = `<div style="color: var(--text-tertiary);">Connect a coursework addon to see newly uploaded slides, posted grades, and recent course activity.</div>`;
       return;
     }
     const list = state.moodleUpdates || [];
     if (!list.length) {
-      box.innerHTML = `<div style="color: var(--text-tertiary); padding: 8px 0;">You're all caught up — no new Moodle changes since your last check.</div>`;
+      box.innerHTML = `<div style="color: var(--text-tertiary); padding: 8px 0;">You're all caught up — no new coursework changes since your last check.</div>`;
       return;
     }
     box.innerHTML = list
@@ -78,13 +78,13 @@
       state.moodleUpdates = [];
       localStorage.setItem('polykit_updates_seen_at', String(nowSec));
       renderUpdatesList();
-      toast('Moodle feed marked seen');
+      toast('Updates feed marked seen');
     }, { signal: w.signal });
   }
 
   TODAY_WIDGETS.registerWidget({
-    id: 'moodle-updates',
-    title: 'Moodle Updates',
+    id: 'coursework-updates',
+    title: 'Coursework Updates',
     order: 90,
     defaultSize: { w: 6, h: 10 },
     minSize: { w: 4, h: 3 },
@@ -92,7 +92,7 @@
     mount: mountMoodleUpdatesWidget,
     update: () => renderUpdatesList(),
   });
-  TODAY_WIDGETS.mount('moodle-updates');
+  TODAY_WIDGETS.mount('coursework-updates');
 
 
   return {

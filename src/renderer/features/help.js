@@ -18,9 +18,9 @@
     'tasks-add': { view: 'tasks', selector: '#btn-tasks-open-add', label: 'New task' },
     'calendar-layers': { view: 'calendar', selector: '#cal-filter-bar .row-flex', label: 'Layers' },
     'deck-new': { view: 'study', section: 'practice', selector: '#btn-study-new-deck', label: 'New Deck' },
-    'deck-pull-quiz': { view: 'study', section: 'practice', selector: '#btn-study-from-quizzes', label: 'Pull Quiz' },
+    'deck-pull-quiz': { view: 'study', section: 'practice', selector: '#btn-study-new-deck', label: 'New Deck' },
     'notebook-new-page': { view: 'study', section: 'notes', selector: '#nb-new-page', label: 'New page' },
-    'course-keep-offline': { view: 'moodle', selector: '#btn-ws-offline', label: 'Keep Offline' },
+    'course-keep-offline': { view: 'settings', selector: '#set-sec-data', label: 'Offline Storage' },
     'settings-shortcuts': { view: 'settings', selector: '#settings-shortcuts-card', label: 'Shortcuts' },
     'settings-theme': { view: 'settings', selector: '#settings-theme-cards', label: 'Theme' },
     'mcp-switch': { view: 'ide', selector: '#mcp-enabled', label: 'Local Bridge switch' },
@@ -536,7 +536,7 @@
     const decide = () => {
       const verdict = Docs.inviteDecision(prefs?.get(PREF_INVITE), {
         storedKeys: keysAtLaunch,
-        signedIn: st.moodleAuth || st.scheduleLinked,
+        signedIn: st.scheduleLinked || (window.PolyKitAddonSlots?.accountProviders?.().length > 0),
         tasks: st.todos?.length,
         decks: st.studyDecks?.length,
         pinned: st.pinnedIds?.length,

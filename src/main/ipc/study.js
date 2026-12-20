@@ -10,7 +10,7 @@ const { checkCards, withBeforeSave, checkedPatch } = require('../addonContent');
 const contentContext = require('../../services/content/context');
 
 function register(ctx) {
-  const { ipcMain, dialog, store, studyDeckStore, moodleClient, getMainWindow } = ctx;
+  const { ipcMain, dialog, store, studyDeckStore, getMainWindow } = ctx;
 
   // Study Hub (Question Banks & Multi-Type Study Decks)
   ipcMain.handle('study:listDecks', (_, courseCode = null) => {
@@ -232,15 +232,6 @@ function register(ctx) {
     }
   });
 
-  ipcMain.handle('study:quizSources', async (_, courseId, force = false) => {
-    try {
-      const quizzes = await moodleClient.getCourseQuizAttemptsSummary(courseId, Boolean(force));
-      return { success: true, quizzes };
-    } catch (err) {
-      return { success: false, message: err?.message || 'Failed to load Moodle quizzes.', quizzes: [] };
-    }
-  });
-
   ipcMain.handle('study:pickImage', async () => {
     try {
       const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
@@ -359,118 +350,6 @@ function register(ctx) {
     });
   }
 
-  async function ingestMoodleQuestionImages(q) {
-    const out = { ...q };
-    const fetchSave = async (url) => {
-      if (!url) return null;
-      try {
-        if (/^data:image\//i.test(url)) {
-          return studyDeckStore.saveMedia({ dataUrl: url });
-        }
-        const img = await moodleClient.fetchImageAsDataUrl(url);
-        if (img?.dataUrl) return studyDeckStore.saveMedia({ dataUrl: img.dataUrl, mime: img.mimetype });
-      } catch {
-        // non-fatal if optional image cannot be fetched
-      }
-      return null;
-    };
-
-    if (out.promptImageUrl) {
-      const saved = await fetchSave(out.promptImageUrl);
-      if (saved) out.promptImage = saved.mediaId;
-      delete out.promptImageUrl;
-    }
-    if (out.backgroundImageUrl) {
-      const saved = await fetchSave(out.backgroundImageUrl);
-      if (saved) {
-        out.backgroundImage = saved.mediaId;
-        if (saved.width) out.backgroundWidth = saved.width;
-        if (saved.height) out.backgroundHeight = saved.height;
-        if (out.dropzones && saved.width && saved.height) {
-          out.dropzones = normalizeImportedZones(out.dropzones, saved.width, saved.height);
-        }
-      }
-      delete out.backgroundImageUrl;
-    }
-    if (Array.isArray(out.dragItems)) {
-      const nextDrag = [];
-      for (const item of out.dragItems) {
-        const copy = { ...item };
-        if (copy.imageUrl) {
-          const saved = await fetchSave(copy.imageUrl);
-          if (saved) copy.image = saved.mediaId;
-          delete copy.imageUrl;
-        }
-        nextDrag.push(copy);
-      }
-      out.dragItems = nextDrag;
-    }
-    return out;
-  }
-
-  ipcMain.handle('study:importQuizAttempts', async (_, payload = {}) => {
-    try {
-      const selections = Array.isArray(payload.selections) ? payload.selections : [];
-      if (!selections.length) {
-        return { success: false, message: 'Select at least one quiz attempt to import.' };
-      }
-      const collected = [];
-      const errors = [];
-      for (const sel of selections) {
-        const attemptId = Number(sel?.attemptId || sel);
-        if (!Number.isFinite(attemptId) || attemptId <= 0) continue;
-        try {
-          const review = await moodleClient.getQuizAttemptReview(attemptId, Boolean(payload.force), {
-            attemptState: sel?.state || '',
-          });
-          for (const q of review.questions || []) {
-            const hydratedQ = await ingestMoodleQuestionImages(q);
-            collected.push({
-              ...hydratedQ,
-              source: {
-                ...(hydratedQ.source || { kind: 'moodle_quiz' }),
-                quizId: sel?.quizId || null,
-                quizName: sel?.quizName || 'Moodle Quiz',
-                attemptId,
-                attemptNumber: sel?.attemptNumber || null,
-              },
-            });
-          }
-        } catch (err) {
-          errors.push(`Attempt #${attemptId}: ${err?.message || 'review restricted by quiz settings'}`);
-        }
-      }
-      if (!collected.length) {
-        return {
-          success: false,
-          message: errors[0] || 'No questions could be extracted from the selected quiz attempts.',
-          errors,
-        };
-      }
-      const cfg = store.loadConfig();
-      const defaultDedupe = cfg.study?.quiz_import_dedupe !== false;
-      const merged = contentContext.run({ origin: 'import' }, () => studyDeckStore.mergeQuizQuestions({
-        targetDeckId: payload.targetDeckId || null,
-        createNew: Boolean(payload.createNew),
-        courseCode: payload.courseCode || 'GENERAL',
-        title: payload.title || `${payload.courseCode || 'Course'} Quiz Question Bank`,
-        cards: collected,
-        dedupe: payload.dedupe !== undefined ? Boolean(payload.dedupe) : defaultDedupe,
-      }));
-      return {
-        success: true,
-        deck: merged.deck,
-        added: merged.added,
-        updated: merged.updated || 0,
-        skippedDuplicates: merged.skippedDuplicates || 0,
-        total: merged.total,
-        extracted: collected.length,
-        errors,
-      };
-    } catch (err) {
-      return { success: false, message: err?.message || 'Quiz import failed.' };
-    }
-  });
 }
 
 module.exports = { register };

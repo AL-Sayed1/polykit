@@ -1,5 +1,5 @@
 {
-  "polykit": "3.1.0",
+  "polykit": "4.0.0",
   "contexts": {
     "main": {
       "title": "Main module (Node.js, main process)",
@@ -187,86 +187,6 @@
           "since": "3.0.0"
         },
         {
-          "path": "api.moodle",
-          "ts": "readonly moodle: MoodleApi;",
-          "summary": "PolyKit's own Moodle client for the signed-in person (shared token, cache and request queue), plus the helpers below.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "details": "Every PolyKit client method is available: see references/moodle-client.md. Calls throw an Error with a readable message when the person is not signed in; check api.moodle.signedIn() first. It is null only outside the app (unit tests).",
-          "guide": "guide/addon-moodle-data.md#connection"
-        },
-        {
-          "path": "api.moodle.siteUrl",
-          "ts": "siteUrl(): string;",
-          "summary": "The Moodle address the person signed in to ('' when not signed in).",
-          "stability": "stable",
-          "since": "3.0.0"
-        },
-        {
-          "path": "api.moodle.signedIn",
-          "ts": "signedIn(): boolean;",
-          "summary": "true while there is a Moodle token.",
-          "stability": "stable",
-          "since": "3.0.0"
-        },
-        {
-          "path": "api.moodle.userId",
-          "ts": "userId(): Promise<number | null>;",
-          "summary": "The person's Moodle user id.",
-          "stability": "stable",
-          "since": "3.0.0"
-        },
-        {
-          "path": "api.moodle.fileUrl",
-          "ts": "fileUrl(url: string): string;",
-          "summary": "A pluginfile URL with the token added, so it opens for this sign-in.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "details": "Never log it or write it to a file: it contains the token."
-        },
-        {
-          "path": "api.moodle.upload",
-          "ts": "upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;",
-          "summary": "Uploads a local file into a Moodle draft area. Returns one object (not an array): { itemid, filename, filepath, … }.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "details": "The file then waits in draft area itemid: pass it on, for example core_user_add_user_private_files({ draftid: itemid }) for Private files (top folder; a file with the same name is replaced). Pass { itemid } to add more files to the same draft area. Only when the person pressed a button that clearly asks for an upload."
-        },
-        {
-          "path": "api.moodle.download",
-          "ts": "download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;",
-          "summary": "Downloads a Moodle file to destPath through PolyKit's download queue. Give the file's own url as Moodle lists it (fileurl or url); PolyKit adds the sign-in.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "throws": "Downloads are not available right now."
-        },
-        {
-          "path": "api.moodle.provide",
-          "ts": "provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;",
-          "summary": "Takes over how PolyKit gets one kind of Moodle data, for every part of PolyKit.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "details": "name is either a web service function ('core_course_get_contents') with handler(params, next), or a client method ('getCourses', 'call', ...) with handler(next, ...args). Call next() to fall back to PolyKit's own way. Returns a function that gives it back, or null when another addon already provides that name (a notice then shows in Settings > Addons). Not allowed: constructor, loginWithCredentials, loginWithToken, logout, saveConfig, reloadConfig, clearCache. Providers do not affect PolyKit's MCP server.",
-          "guide": "guide/addon-moodle-data.md#providers"
-        },
-        {
-          "path": "api.moodle.providers",
-          "ts": "providers(): ProviderInfo[];",
-          "summary": "What every addon provides.",
-          "stability": "stable",
-          "since": "3.0.0"
-        },
-        {
-          "path": "api.completeMoodleLogin",
-          "ts": "completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;",
-          "summary": "Saves a Moodle sign-in that your own login method made, so every Moodle feature works.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "details": "baseUrl must start with https:// (http://localhost and http://127.0.0.1 are allowed for testing). token is a Moodle web service token.",
-          "throws": "'The Moodle address must start with https://' or 'A Moodle web service token is required.'",
-          "guide": "guide/addon-login.md#custom"
-        },
-        {
           "path": "api.study.typeId",
           "ts": "typeId(name: string): string;",
           "summary": "The full id of one of your question types: \"<addon id>:<name>\".",
@@ -288,15 +208,6 @@
           "summary": "One deck with its cards (without scheduling data), or null.",
           "stability": "stable",
           "since": "3.0.0"
-        },
-        {
-          "path": "api.study.registerMoodleParser",
-          "ts": "registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;",
-          "summary": "Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "details": "qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.",
-          "guide": "guide/addon-fit.md#questions"
         },
         {
           "path": "api.sharedData.read",
@@ -424,6 +335,86 @@
           "path": "api.content.addExporter",
           "ts": "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;",
           "summary": "Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.log.redact",
+          "ts": "redact(secret: string): void;",
+          "summary": "Registers a literal secret value (6+ chars) with PolyKit's rotating log redactor so it never appears in main.log.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.study.addImportSource",
+          "ts": "addImportSource(def: { id: string; label?: string; description?: string; listCourses?: () => Promise<any[]>; listAssessments?: (courseId: string) => Promise<any[]>; importSelection: (payload: any) => Promise<any> }): () => void;",
+          "summary": "Registers a generic assessment/question-bank importer for Study Hub.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.study.registerQuestionParser",
+          "ts": "registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;",
+          "summary": "Registers a question parser for any import format (such as moodle, qti or canvas).",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.fileSources.register",
+          "ts": "register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;",
+          "summary": "Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.fileSources.list",
+          "ts": "list(): Array<{ id: string; addonId: string; label: string }>;",
+          "summary": "Lists active remote course-file sources.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.net.addHeaderRule",
+          "ts": "addHeaderRule(def: { urls: string[]; setHeaders: { Referer?: string } | ((ctx: { url: string; headers: any }) => { Referer?: string }) }): () => void;",
+          "summary": "Adds a scoped https Referer header rule for embedded media frames.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.notifier.addSource",
+          "ts": "addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;",
+          "summary": "Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.capabilities.provide",
+          "ts": "provide(name: string, impl: any): () => void;",
+          "summary": "Exposes a named capability object in the main process for clean addon-to-addon composition.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.capabilities.get",
+          "ts": "get(name: string): any;",
+          "summary": "Reads a named capability registered by another addon in the main process, or null.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.capabilities.list",
+          "ts": "list(): Array<{ name: string; addonId: string }>;",
+          "summary": "Lists active main-process capabilities.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"
@@ -885,21 +876,6 @@
           "since": "3.0.0"
         },
         {
-          "path": "api.moodleHub.addTab",
-          "ts": "addTab(def: MoodleTabDef): HTMLElement;",
-          "summary": "Adds a tab to Moodle Hub, shown while signed in to Moodle. Returns the panel element.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "guide": "guide/addon-places.md#moodle-tabs"
-        },
-        {
-          "path": "api.moodleHub.show",
-          "ts": "show(tab: string): void;",
-          "summary": "Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.",
-          "stability": "stable",
-          "since": "3.0.0"
-        },
-        {
           "path": "api.calendar.addLayer",
           "ts": "addLayer(def: CalendarLayerDef): () => void;",
           "summary": "Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.",
@@ -1161,15 +1137,6 @@
           "details": "render draws all three modes: practice (check the answer yourself and call q.helpers.revealPracticeCard), exam (save the answer with q.examAnswers.set(q.card.id, value) and call q.updateExamProgress()) and review (show q.userAns read-only). isAnswered and grade are Exam Mode only and get that saved value; without them the type is graded like a flashcard. grade must return synchronously; if it throws the card is left ungraded. Test every mode with h.app.question(type, { mode }).",
           "throws": "registerQuestionType needs render(q, deps) | Question type \"<id>\" already exists | The Study Hub is not available",
           "guide": "guide/addon-fit.md#questions"
-        },
-        {
-          "path": "api.login.registerProvider",
-          "ts": "registerProvider(provider: LoginProvider): () => void;",
-          "summary": "Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.",
-          "stability": "stable",
-          "since": "3.0.0",
-          "throws": "Login method \"<id>\" already exists",
-          "guide": "guide/addon-login.md"
         },
         {
           "path": "api.spotlight.addProvider",
@@ -1437,9 +1404,145 @@
           "throws": "study.extendType: \"<type>\" is not one of PolyKit's question types"
         },
         {
+          "path": "api.study.addImportSource",
+          "ts": "addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;",
+          "summary": "Registers an assessment/question-bank importer entry in Study Hub.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
           "path": "api.app.on",
           "ts": "on(event: 'ready' | 'quit', fn: () => void): () => void;",
           "summary": "ready: every addon has started (runs at once if they already have). quit: the window is closing.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.ui.sheet",
+          "ts": "sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;",
+          "summary": "Opens a themed modal sheet using PolyKitSheet.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.ui.confirmSubmission",
+          "ts": "confirmSubmission(opts: { title?: string; summary?: string; warning?: string; confirmLabel?: string }): Promise<boolean>;",
+          "summary": "Opens a guarded confirmation sheet requiring an explicit checkbox and click.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.ui.openDocumentViewer",
+          "ts": "openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;",
+          "summary": "Opens a sanitized in-app HTML reader sheet.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.surfaces.list",
+          "ts": "list(): string[];",
+          "summary": "Lists the named host surface slots where addons can inject actions.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.surfaces.addAction",
+          "ts": "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;",
+          "summary": "Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.hub.addTab",
+          "ts": "addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;",
+          "summary": "Adds a tab to the generic Coursework Hub shared across LMS and campus addons.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.hub.show",
+          "ts": "show(tab: string): void;",
+          "summary": "Opens the active Coursework Hub at the given tab.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.coursework.registerProvider",
+          "ts": "registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;",
+          "summary": "Registers a normalized LMS/coursework data provider namespaced by providerId.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.coursework.providers",
+          "ts": "providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;",
+          "summary": "Lists active coursework data providers.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.coursework.list",
+          "ts": "list(kind: string, ctx?: any): any[];",
+          "summary": "Aggregates normalized coursework items across all active providers for a given kind.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.accounts.register",
+          "ts": "register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;",
+          "summary": "Registers an account provider shown in Settings -> Accounts.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.accounts.list",
+          "ts": "list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;",
+          "summary": "Lists registered account providers.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.spotlight.addScope",
+          "ts": "addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;",
+          "summary": "Registers a named Spotlight filter scope prefix.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.spotlight.addCourseProvider",
+          "ts": "addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;",
+          "summary": "Supplies course codes/titles for natural-language Spotlight parsing.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.capabilities.provide",
+          "ts": "provide(name: string, impl: any): () => void;",
+          "summary": "Exposes a named capability object in the renderer for clean addon-to-addon composition.",
+          "stability": "stable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.capabilities.get",
+          "ts": "get(name: string): any;",
+          "summary": "Reads a named renderer capability registered by another addon, or null.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"
@@ -1913,6 +2016,22 @@
           "since": "3.0.0"
         },
         {
+          "path": "opts.downloadManager",
+          "ts": "readonly downloadManager: any;",
+          "summary": "Core DownloadManager instance for polite rate-limited downloads and caching.",
+          "stability": "unstable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "opts.offlineVault",
+          "ts": "readonly offlineVault: any;",
+          "summary": "Core OfflineVault instance for cached course-file lookup.",
+          "stability": "unstable",
+          "since": "3.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
           "path": "opts.notes.tree",
           "ts": "tree(): NoteNode[];",
           "summary": "Every notebook and page.",
@@ -2149,410 +2268,7 @@
     }
   },
   "moodleClient": {
-    "methods": [
-      {
-        "name": "buildAuthedFileUrl",
-        "params": "fileUrl",
-        "async": false,
-        "changesMoodle": false
-      },
-      {
-        "name": "call",
-        "params": "wsfunction, params = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "clearCache",
-        "params": "",
-        "async": false,
-        "changesMoodle": false
-      },
-      {
-        "name": "createForumDiscussion",
-        "params": "forumId, subject, message",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "deleteChoiceResponses",
-        "params": "choiceId, responses = []",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "downloadFile",
-        "params": "fileUrl, destPath, { timeoutMs = 45000, stallTimeoutMs = null, onProgress = null, signal = null } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "fetchImageAsDataUrl",
-        "params": "fileUrl",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getAnnouncements",
-        "params": "limitPerCourse = 4, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getAssignments",
-        "params": "{ courseIds = null, includeStatus = true, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getBigBlueButtonJoinUrl",
-        "params": "cmid, bigbluebuttonbnId = null",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getBigBlueButtonMeetingInfo",
-        "params": "bigbluebuttonbnId, { cmid = 0, updateCache = false, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getBigBlueButtonRecordings",
-        "params": "bigbluebuttonbnId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getBigBlueButtons",
-        "params": "courseIds = null, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getBookContent",
-        "params": "courseId, moduleId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCalendarExportUrl",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getChoiceDetail",
-        "params": "choiceId, { courseId = null, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getConversationMessages",
-        "params": "conversationId, limitNum = 50, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseChoices",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseCompletion",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseContents",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseFeedbacks",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseForums",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseH5pActivities",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCoursePages",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseParticipants",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseQuizAttemptsSummary",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourses",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getCourseUrls",
-        "params": "courseId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getDashboardSummary",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getEnrolledCoursesOverview",
-        "params": "classificationOrOpts = 'inprogress', forceRefreshArg = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getFeedbackDetail",
-        "params": "feedbackId, { courseId = null, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getForumDiscussionPosts",
-        "params": "discussionId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getForumDiscussions",
-        "params": "forumId, page = 0, perpage = 25, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getGradeOverview",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getGrades",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getH5pActivityDetail",
-        "params": "h5pId, { courseId = null, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getNotificationsAndMessages",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getQuestionnaireDetail",
-        "params": "cmid, courseId, { includeQuestions = true, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getQuizAttemptReview",
-        "params": "attemptId, forceRefresh = false, { attemptState = '' } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getQuizAttempts",
-        "params": "quizId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getQuizzes",
-        "params": "courseIds = null, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getRecentUpdates",
-        "params": "{ sinceTs = null, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getSiteInfo",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getSubmissionStatus",
-        "params": "assignId, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getUpcomingEvents",
-        "params": "days = 30, forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "getUserBadges",
-        "params": "forceRefresh = false",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "loginWithCredentials",
-        "params": "username, password, moodleUrl = null",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "loginWithToken",
-        "params": "token, moodleUrl = null",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "logout",
-        "params": "",
-        "async": false,
-        "changesMoodle": false
-      },
-      {
-        "name": "markAllNotificationsRead",
-        "params": "",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "markConversationRead",
-        "params": "conversationId",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "markUrlViewed",
-        "params": "urlId",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "reloadConfig",
-        "params": "",
-        "async": false,
-        "changesMoodle": false
-      },
-      {
-        "name": "replyToForumPost",
-        "params": "postId, subject, message",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "saveAssignmentDraft",
-        "params": "assignId, { onlineText = null, filePaths = null } = {}",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "saveConfig",
-        "params": "",
-        "async": false,
-        "changesMoodle": true
-      },
-      {
-        "name": "searchFiles",
-        "params": "query = '', { courseId = null, courseCode = null, cachedOnly = false, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "searchMaterials",
-        "params": "query = '', { courseId = null, courseCode = null, forceRefresh = false } = {}",
-        "async": true,
-        "changesMoodle": false
-      },
-      {
-        "name": "sendConversationMessage",
-        "params": "conversationId, text",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "sendInstantMessage",
-        "params": "touserid, text",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "setActivityCompletion",
-        "params": "cmid, completed = true",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "submitAssignment",
-        "params": "assignId, acceptSubmissionStatement = true",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "submitChoiceResponse",
-        "params": "choiceId, responses = []",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "submitFeedbackResponses",
-        "params": "feedbackId, responsesMap = {}",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "submitQuestionnaireResponse",
-        "params": "questionnaireId, responses = []",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "toggleCourseFavourite",
-        "params": "courseId, favourite = true",
-        "async": true,
-        "changesMoodle": true
-      },
-      {
-        "name": "uploadDraftFile",
-        "params": "filePath, itemid = 0",
-        "async": true,
-        "changesMoodle": true
-      }
-    ],
+    "methods": [],
     "properties": [
       "token",
       "baseUrl"

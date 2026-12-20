@@ -211,7 +211,7 @@
             </button>`).join('')}
           ${more > 0 ? `<button type="button" class="btn btn-xs btn-ghost" data-more-decks="${esc(course.code)}" aria-expanded="${open}">${open ? 'Show fewer' : `${more} more`}</button>` : ''}
         </div>`;
-      }).join('') || `<div class="pk-ov-empty"><p class="pk-nb-hint">No decks yet. Make one, or pull the questions of a Moodle quiz.</p>${press('btn-study-new-deck', 'New Deck')}${press('btn-study-from-quizzes', 'Pull Quiz')}</div>`);
+      }).join('') || `<div class="pk-ov-empty" data-surface-host="study.overview.empty" data-surface-style="button"><p class="pk-nb-hint">No decks yet. Create one, or import questions with an LMS addon.</p>${press('btn-study-new-deck', 'New Deck')}</div>`);
     }
 
     /** Nothing queued: what belongs here, and the two ways to fill it. */
@@ -222,10 +222,9 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2.5"></rect><path d="M3 10h18M8 3v4M16 3v4"></path><circle cx="12" cy="15.5" r="2.5"></circle></svg>
           </span>
           <strong>No upcoming exams or quizzes</strong>
-          <p class="pk-nb-hint">Exam tasks and saved Moodle deadlines appear here.</p>
+          <p class="pk-nb-hint">Exam tasks and connected LMS deadlines appear here.</p>
           <div class="pk-ov-none-actions">
             <button type="button" class="btn btn-sm btn-primary" data-add-exam>+ Add Exam Task</button>
-            <button type="button" class="btn btn-sm" data-moodle>${appCtx.state?.moodleAuth ? 'Sync Moodle' : 'Open Moodle'}</button>
           </div>
         </div>`;
     }
@@ -355,7 +354,7 @@
       else features().notebook.show('practice');
     });
     // A deck or exam made from here shows up as soon as its sheet closes.
-    for (const id of ['study-deck-sheet', 'quiz-bank-picker-sheet', 'task-create-sheet']) {
+    for (const id of ['study-deck-sheet', 'task-create-sheet']) {
       const sheet = $(id);
       if (!sheet || !pkRoot.MutationObserver) continue;
       new pkRoot.MutationObserver(() => {

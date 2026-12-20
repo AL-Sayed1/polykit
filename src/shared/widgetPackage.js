@@ -70,14 +70,14 @@
 
   // Executed by PolyKit, never by the widget. Value = what the argument must be.
   const ACTIONS = Object.freeze({
-    navigate: 'view id (dashboard, tasks, calendar, study, moodle)',
+    navigate: 'view id (dashboard, tasks, calendar, study)',
     'open-deck': 'deck id from decks.stats',
     'open-task': 'task id from tasks',
     'open-course': 'course id from courses',
     'start-pomodoro': 'no argument (asks the user the first time)',
     'open-url': 'https URL (the user confirms)',
   });
-  const NAVIGABLE_VIEWS = Object.freeze(['dashboard', 'tasks', 'calendar', 'study', 'moodle']);
+  const NAVIGABLE_VIEWS = Object.freeze(['dashboard', 'tasks', 'calendar', 'study']);
   const ACTIONS_NEEDING_CONFIRMATION = Object.freeze(['start-pomodoro', 'open-url']);
 
   const FIELDS = Object.freeze(['version', 'title', 'description', 'html', 'scopes', 'actions', 'allowedDomains', 'shareDataWithDomains', 'defaultSize', 'minSize', 'refreshSeconds']);

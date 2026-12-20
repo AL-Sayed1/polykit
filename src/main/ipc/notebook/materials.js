@@ -18,7 +18,7 @@ const targetOf = (value) => {
 const idOf = (target) => target.pageId || target.date;
 
 /** Where each linked material is on this computer. */
-function createMaterialFiles({ notebookStore, offlineVault, downloadManager, moodleClient }) {
+function createMaterialFiles({ notebookStore, offlineVault, downloadManager, addonHost }) {
   /** The local file of an entry, downloading a course file that is not on this computer yet. */
   async function localFile(entry) {
     if (entry.kind === 'attachment') {
@@ -26,13 +26,16 @@ function createMaterialFiles({ notebookStore, offlineVault, downloadManager, moo
       if (!file) throw new Error('This file is no longer in your notes folder.');
       return file;
     }
-    // The download adds the Moodle token, so it may only go to the connected Moodle site.
-    if (new URL(entry.fileurl).origin !== new URL(moodleClient.baseUrl).origin) {
-      throw new Error('This link is not on your Moodle site.');
+    const registry = addonHost?.fileSources;
+    const source = registry?.get?.(entry.provider) || null;
+    if (!source) throw new Error(`No file provider registered for "${entry.provider}".`);
+    // Credentials are attached only when the link matches the provider's allowed origin (I-5).
+    if (!registry.sameAllowedOrigin(source, entry.fileurl)) {
+      throw new Error(`This link is not on your connected ${source.label} site.`);
     }
     const request = { fileurl: entry.fileurl, filename: entry.name, courseId: entry.courseId || null, timemodified: entry.timemodified || 0 };
     const hit = offlineVault.findLocalFile(request);
-    return hit?.localPath || (await downloadManager.fetchToCache(moodleClient, request)).localPath;
+    return hit?.localPath || (await downloadManager.fetchToCache(source, request)).localPath;
   }
 
   return { localFile };
@@ -56,7 +59,7 @@ function register(ctx) {
     const where = targetOf(target);
     if (remove !== undefined) return changed(where, notebookStore.removeMaterial(where, check.text(remove, 'remove', 2100)));
     if (!Array.isArray(add) || !add.length || add.length > noteMaterials.MAX_MATERIALS) throw new Error('Invalid add');
-    if (add.some((m) => m?.kind !== 'moodle')) throw new Error('Only Moodle files are linked this way');
+    if (add.some((m) => m?.kind !== 'remote')) throw new Error('Only remote course files are linked this way');
     return changed(where, notebookStore.addMaterials(where, add));
   }));
 

@@ -250,112 +250,6 @@ clear(): void;
 
 Deletes all your secrets.
 
-## api
-
-### `api.moodle`
-
-```ts
-readonly moodle: MoodleApi;
-```
-
-PolyKit's own Moodle client for the signed-in person (shared token, cache and request queue), plus the helpers below.
-
-Every PolyKit client method is available: see references/moodle-client.md. Calls throw an Error with a readable message when the person is not signed in; check api.moodle.signedIn() first. It is null only outside the app (unit tests).
-
-Example: guide/addon-moodle-data.md#connection
-
-## api.moodle
-
-### `api.moodle.siteUrl`
-
-```ts
-siteUrl(): string;
-```
-
-The Moodle address the person signed in to ('' when not signed in).
-
-### `api.moodle.signedIn`
-
-```ts
-signedIn(): boolean;
-```
-
-true while there is a Moodle token.
-
-### `api.moodle.userId`
-
-```ts
-userId(): Promise<number | null>;
-```
-
-The person's Moodle user id.
-
-### `api.moodle.fileUrl`
-
-```ts
-fileUrl(url: string): string;
-```
-
-A pluginfile URL with the token added, so it opens for this sign-in.
-
-Never log it or write it to a file: it contains the token.
-
-### `api.moodle.upload`
-
-```ts
-upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;
-```
-
-Uploads a local file into a Moodle draft area. Returns one object (not an array): { itemid, filename, filepath, … }.
-
-The file then waits in draft area itemid: pass it on, for example core_user_add_user_private_files({ draftid: itemid }) for Private files (top folder; a file with the same name is replaced). Pass { itemid } to add more files to the same draft area. Only when the person pressed a button that clearly asks for an upload.
-
-### `api.moodle.download`
-
-```ts
-download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;
-```
-
-Downloads a Moodle file to destPath through PolyKit's download queue. Give the file's own url as Moodle lists it (fileurl or url); PolyKit adds the sign-in.
-
-Throws: Downloads are not available right now.
-
-### `api.moodle.provide`
-
-```ts
-provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;
-```
-
-Takes over how PolyKit gets one kind of Moodle data, for every part of PolyKit.
-
-name is either a web service function ('core_course_get_contents') with handler(params, next), or a client method ('getCourses', 'call', ...) with handler(next, ...args). Call next() to fall back to PolyKit's own way. Returns a function that gives it back, or null when another addon already provides that name (a notice then shows in Settings > Addons). Not allowed: constructor, loginWithCredentials, loginWithToken, logout, saveConfig, reloadConfig, clearCache. Providers do not affect PolyKit's MCP server.
-
-Example: guide/addon-moodle-data.md#providers
-
-### `api.moodle.providers`
-
-```ts
-providers(): ProviderInfo[];
-```
-
-What every addon provides.
-
-## api
-
-### `api.completeMoodleLogin`
-
-```ts
-completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;
-```
-
-Saves a Moodle sign-in that your own login method made, so every Moodle feature works.
-
-baseUrl must start with https:// (http://localhost and http://127.0.0.1 are allowed for testing). token is a Moodle web service token.
-
-Throws: 'The Moodle address must start with https://' or 'A Moodle web service token is required.'
-
-Example: guide/addon-login.md#custom
-
 ## api.study
 
 ### `api.study.typeId`
@@ -385,18 +279,6 @@ deck(deckId: string): Deck | null;
 ```
 
 One deck with its cards (without scheduling data), or null.
-
-### `api.study.registerMoodleParser`
-
-```ts
-registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;
-```
-
-Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.
-
-qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.
-
-Example: guide/addon-fit.md#questions
 
 ## api.sharedData
 
@@ -603,6 +485,138 @@ addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: s
 ```
 
 Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.log
+
+### `api.log.redact`
+
+```ts
+redact(secret: string): void;
+```
+
+Registers a literal secret value (6+ chars) with PolyKit's rotating log redactor so it never appears in main.log.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.study
+
+### `api.study.addImportSource`
+
+```ts
+addImportSource(def: { id: string; label?: string; description?: string; listCourses?: () => Promise<any[]>; listAssessments?: (courseId: string) => Promise<any[]>; importSelection: (payload: any) => Promise<any> }): () => void;
+```
+
+Registers a generic assessment/question-bank importer for Study Hub.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.study.registerQuestionParser`
+
+```ts
+registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;
+```
+
+Registers a question parser for any import format (such as moodle, qti or canvas).
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.fileSources
+
+### `api.fileSources.register`
+
+```ts
+register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;
+```
+
+Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.fileSources.list`
+
+```ts
+list(): Array<{ id: string; addonId: string; label: string }>;
+```
+
+Lists active remote course-file sources.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.net
+
+### `api.net.addHeaderRule`
+
+```ts
+addHeaderRule(def: { urls: string[]; setHeaders: { Referer?: string } | ((ctx: { url: string; headers: any }) => { Referer?: string }) }): () => void;
+```
+
+Adds a scoped https Referer header rule for embedded media frames.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.notifier
+
+### `api.notifier.addSource`
+
+```ts
+addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;
+```
+
+Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.capabilities
+
+### `api.capabilities.provide`
+
+```ts
+provide(name: string, impl: any): () => void;
+```
+
+Exposes a named capability object in the main process for clean addon-to-addon composition.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.capabilities.get`
+
+```ts
+get(name: string): any;
+```
+
+Reads a named capability registered by another addon in the main process, or null.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.capabilities.list`
+
+```ts
+list(): Array<{ name: string; addonId: string }>;
+```
+
+Lists active main-process capabilities.
 
 Since PolyKit 3.1.0.
 

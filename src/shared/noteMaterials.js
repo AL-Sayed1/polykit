@@ -6,16 +6,17 @@
 
   // The documents linked to a note (its frontmatter `materials` list). Two kinds:
   //   attachment  a local file copied into the notes' assets:  { kind, ref: 'assets/<sha1>.<ext>', name }
-  //   moodle      a course file, fetched on demand:           { kind, name, fileurl, courseId?, mimetype?, size?, timemodified? }
-  // A Moodle URL is stored without credentials.
+  //   remote      a remote course file, fetched on demand:     { kind, provider, name, fileurl, courseId?, mimetype?, size?, timemodified? }
+  // A remote URL is stored without credentials.
   const MAX_MATERIALS = 50;
   const ASSET_REF_RE = /^assets\/[a-f0-9]{16,40}\.[a-z0-9]{1,8}$/;
+  const PROVIDER_ID_RE = /^[a-z][a-z0-9-]{0,39}$/;
   // Opening these would run them: they are only shown in their folder, and never bundled or imported.
   const RUNNABLE_RE = /\.(exe|bat|cmd|com|msi|msp|ps1|psm1|vbs|vbe|js|jse|wsf|wsh|hta|scr|cpl|lnk|reg|jar|sh|command|app|pkg|dmg|scpt|workflow|desktop|py|pyw)$/i;
-  // The only file types a .polynote bundle carries; anything else stays a Moodle link.
+  // The only file types a .polynote bundle carries; anything else stays a remote link.
   const BUNDLE_EXTS = Object.freeze(('pdf ppt pptx doc docx xls xlsx odt odp ods rtf txt md csv json ipynb c h cpp hpp java cs sql '
     + 'png jpg jpeg gif webp svg bmp zip rar 7z mp3 m4a ogg wav mp4 webm mov').split(' '));
-  const SECRET_PARAMS = ['token', 'wstoken', 'sesskey', 'privatetoken'];
+  const SECRET_PARAMS = ['token', 'wstoken', 'sesskey', 'privatetoken', 'access_token'];
   const PREVIEWABLE = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 
   const fail = (what) => {
@@ -28,7 +29,7 @@
     return name || fail('a name is needed');
   };
 
-  /** The URL without any token, or a throw for anything that is not a web pluginfile link. */
+  /** The URL without any credentials, or a throw for anything that is not an http(s) link. */
   function cleanFileUrl(value) {
     let url;
     try {
@@ -36,7 +37,7 @@
     } catch {
       return fail('fileurl is not a URL');
     }
-    if (!/^https?:$/.test(url.protocol) || !url.pathname.includes('/pluginfile.php/')) fail('fileurl must be a Moodle file link');
+    if (!/^https?:$/.test(url.protocol)) fail('fileurl must be an http or https link');
     url.username = '';
     url.password = '';
     url.hash = '';
@@ -53,8 +54,10 @@
       const ref = String(entry.ref || '');
       return ASSET_REF_RE.test(ref) ? { kind: 'attachment', ref, name: cleanName(entry.name || ref.slice(7)) } : fail('ref must be assets/<id>');
     }
-    if (entry.kind !== 'moodle') return fail('kind must be attachment or moodle');
-    const out = { kind: 'moodle', name: cleanName(entry.name), fileurl: cleanFileUrl(entry.fileurl) };
+    if (entry.kind !== 'remote') return fail('kind must be attachment or remote');
+    const provider = String(entry.provider || '');
+    if (!PROVIDER_ID_RE.test(provider)) return fail('provider must be a lower-case id');
+    const out = { kind: 'remote', provider, name: cleanName(entry.name), fileurl: cleanFileUrl(entry.fileurl) };
     if (count(entry.courseId)) out.courseId = count(entry.courseId);
     if (typeof entry.mimetype === 'string' && entry.mimetype) out.mimetype = entry.mimetype.slice(0, 120);
     if (count(entry.size)) out.size = count(entry.size);
@@ -63,7 +66,7 @@
   }
 
   /** Identifies one linked document, so linking it twice does nothing. */
-  const keyOf = (entry) => (entry.kind === 'moodle' ? `moodle:${entry.fileurl}` : `attachment:${entry.ref}`);
+  const keyOf = (entry) => (entry.kind === 'remote' ? `remote:${entry.provider}:${entry.fileurl}` : `attachment:${entry.ref}`);
 
   /** The stored list, skipping entries a hand edit broke. */
   function parseList(value) {

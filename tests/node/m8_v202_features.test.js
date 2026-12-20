@@ -7,7 +7,6 @@ const path = require('path');
 
 const configStore = require('../../src/services/configStore');
 const { createTodoStore } = require('../../src/services/todoStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { DeadlineNotifier } = require('../../src/services/notifier');
 const { createSharedData } = require('../../src/main/sharedData');
 const { normalizeClassSchedule } = require('../../src/shared/classSchedule');
@@ -254,26 +253,29 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
     });
 
     const realNowSec = Math.floor(Date.now() / 1000);
-    const client = new MoodleClient({ configStore: cfgStore });
-    client.config.token = 'tok';
-    client.getAssignments = async () => [
-      {
-        id: 101,
-        course_shortname: 'IT7001',
-        name: 'Lab Report',
-        duedate: realNowSec + 3600 * 3,
-        duedate_formatted: 'Today',
-        submission_status: { status: 'new' },
-      },
-    ];
-    client.getQuizzes = async () => [
-      {
-        id: 202,
-        course_shortname: 'IT7001',
-        name: 'Unit 4 Quiz',
-        timeclose: realNowSec + 3600 * 4,
-      },
-    ];
+    const client = {
+      isAuthenticated: true,
+      config: cfgStore.loadConfig(),
+      saveConfig: () => cfgStore.saveConfig(client.config),
+      getAssignments: async () => [
+        {
+          id: 101,
+          course_shortname: 'IT7001',
+          name: 'Lab Report',
+          duedate: realNowSec + 3600 * 3,
+          duedate_formatted: 'Today',
+          submission_status: { status: 'new' },
+        },
+      ],
+      getQuizzes: async () => [
+        {
+          id: 202,
+          course_shortname: 'IT7001',
+          name: 'Unit 4 Quiz',
+          timeclose: realNowSec + 3600 * 4,
+        },
+      ],
+    };
 
     // The class comes from a timetable in the shape every timetable is saved in (src/shared/classSchedule.js).
     const campus = createSharedData({ store: { getUserDataDir: () => tmp } });
@@ -318,14 +320,9 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
 test('Renderer index.html v2.0.2 DOM contracts (Moodle cleanup, Study controls, Tasks & Settings)', () => {
   const html = readSourceGroup('html');
 
-  // Removed Moodle redundant buttons
+  // Removed redundant buttons
   assert.equal(html.includes('id="btn-copy-ics"'), false);
   assert.equal(html.includes('id="btn-open-moodle-web"'), false);
-
-  // Added Moodle collapsible/resizable sidebar + centered bar
-  assert.equal(html.includes('id="moodle-courses-resizer"'), true);
-  assert.equal(html.includes('id="btn-moodle-courses-collapse"'), true);
-  assert.equal(html.includes('id="btn-moodle-courses-expand"'), true);
 
   // Added Study Hub v2.0.2 controls
   assert.equal(html.includes('id="btn-study-type-dropdown"'), true);

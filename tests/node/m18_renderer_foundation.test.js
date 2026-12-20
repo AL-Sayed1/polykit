@@ -35,7 +35,7 @@ function featureFiles() {
 /** Plain UMD modules under features/ that are not PolyKitFeatures factories. */
 // Not feature factories: the Today widget registry and per-type Study Hub question plugins (Stage R4 seam).
 const NON_FEATURE_MODULES = new Set([
-  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'settings/officialAddonCard.js', 'settings/addonReview.js', 'moodle/offlineButton.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
+  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'settings/officialAddonCard.js', 'settings/addonReview.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
   'today/bento/sheet.js', 'today/bento/persistence.js', 'today/bento/editMode.js', 'today/bento/drag.js', 'today/bento/dock.js',
   'today/widgets/stickyNote.js', 'today/widgets/calendarFull.js', 'today/widgets/starred.js',
   'today/widgets/courseLinks.js', 'today/widgets/iframe.js',
@@ -64,8 +64,8 @@ test('shared/escape.js matches the legacy app.js esc() byte-for-byte', () => {
 });
 
 test('shared/views.js is the single ordered view list and topbar.js View menu cannot drift', () => {
-  assert.deepEqual(views.VIEW_IDS, ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide', 'settings', 'help']);
-  assert.deepEqual(views.WORKSPACE_TAB_ORDER, ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide']);
+  assert.deepEqual(views.VIEW_IDS, ['dashboard', 'tasks', 'calendar', 'study', 'ide', 'settings', 'help']);
+  assert.deepEqual(views.WORKSPACE_TAB_ORDER, ['dashboard', 'tasks', 'calendar', 'study', 'ide']);
 
   const topbar = require('../../src/main/topbar.js');
   const navigated = [];
@@ -97,15 +97,11 @@ test('shared/views.js is the single ordered view list and topbar.js View menu ca
 
 test('core/viewRegistry derives titles/order/spotlight and runs lifecycle hooks', () => {
   const reg = createViewRegistry(views.VIEWS);
-  assert.equal(reg.titles().moodle, 'Moodle Hub');
+  assert.equal(reg.titles().study, 'Study Hub');
   assert.deepEqual(reg.workspaceTabOrder(), views.WORKSPACE_TAB_ORDER);
   assert.equal(reg.workspaceViewIds().includes('moodle'), false);
   const cmds = reg.spotlightCommands();
   assert.equal(cmds[0].label, 'Today (Dashboard)');
-  assert.deepEqual(
-    cmds.filter((c) => c.view === 'moodle').map((c) => c.moodleTab),
-    ['assignments', 'courses', 'quizzes', 'grades']
-  );
   assert.equal(cmds.length, views.VIEWS.reduce((n, v) => n + (v.spotlight?.length || 0), 0), 'every view command is offered');
 
   const calls = [];
@@ -226,7 +222,7 @@ test('extracted features: app.js shrank and keeps a generated api-bindings block
   assert.ok(app.split('\n').length < 1500, 'app.js should be < 1,500 lines after Stages 9–15 (bootstrap + stubs)');
   assert.ok(app.includes('// <polykit:api-bindings>') && app.includes('// </polykit:api-bindings>'));
   const manifest = require('../../scripts/refactor/feature-manifest.json');
-  for (const name of ['help', 'ide', 'tasks', 'calendar', 'pomodoro', 'spotlight', 'settings', 'shell', 'dataLoaders', 'moodleLayout', 'moodleContent', 'moodleInbox', 'moodleAssignments', 'moodleCourses', 'moodleActivities', 'moodleAnnouncements', 'moodleQuizzes', 'moodleGrades', 'studyHub', 'studyPractice', 'studyExam', 'studyExamHistory', 'studyDecks', 'studyQuizImport', 'studyCardEditor', 'studyGuards',
+  for (const name of ['help', 'ide', 'tasks', 'calendar', 'pomodoro', 'spotlight', 'settings', 'shell', 'dataLoaders', 'studyHub', 'studyPractice', 'studyExam', 'studyExamHistory', 'studyDecks', 'studyCardEditor', 'studyGuards',
     'todayCore', 'todayGreeting', 'todayConnectBanners', 'todayStatCards', 'todaySpotlightHero', 'todayPinnedStrip', 'todayInstructors',
     'todayTimetable', 'todayQuickTasks', 'todayDeadlines', 'todayAnnouncements', 'todayMoodleUpdates',
     'todayKipCompanion', 'todayKipCustomize', 'todayMilestones']) {
@@ -235,24 +231,9 @@ test('extracted features: app.js shrank and keeps a generated api-bindings block
   }
 });
 
-test('Stage 13: Moodle Hub lives in features/moodle/* (each ≤ 900 lines); submit guard intact', () => {
-  const dir = path.join(RENDERER, 'features', 'moodle');
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.js'));
-  assert.ok(files.length >= 7, 'Moodle Hub split into modules');
-  for (const f of files) {
-    const n = fs.readFileSync(path.join(dir, f), 'utf8').split('\n').length;
-    assert.ok(n <= 900, `features/moodle/${f} has ${n} lines (> 900)`);
-  }
-  const assign = fs.readFileSync(path.join(dir, 'assignments.js'), 'utf8');
-  assert.ok(assign.includes("$('btn-confirm-submit-final')"), 'submit confirmation sheet wiring lives in assignments.js');
-  assert.ok(/submitAssignment\([^)]*confirm: true/.test(assign) || assign.includes('confirm: true'), 'I-6: confirm: true submission guard');
-  const layout = fs.readFileSync(path.join(dir, 'layout.js'), 'utf8');
-  assert.ok(layout.includes('function switchMoodleTab('), 'switchMoodleTab router lives in moodle/layout.js');
-});
-
 test('Stage 14: Study Hub lives in features/study/*; exam timer + delete/exam-link guards moved intact', () => {
   const dir = path.join(RENDERER, 'features', 'study');
-  for (const f of ['hub', 'decks', 'cardEditor', 'quizImport', 'practice', 'exam', 'examHistory', 'guards']) {
+  for (const f of ['hub', 'decks', 'cardEditor', 'practice', 'exam', 'examHistory', 'guards']) {
     assert.ok(fs.existsSync(path.join(dir, `${f}.js`)), `features/study/${f}.js`);
   }
   const app = fs.readFileSync(path.join(RENDERER, 'app.js'), 'utf8');

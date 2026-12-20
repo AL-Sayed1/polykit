@@ -6,8 +6,8 @@
 
 ### Your whole semester, in one warm workspace.
 
-Classes, Moodle, deadlines, notes, revision and a tiny CRT companion called Kip.<br />
-A free, open-source desktop app for students at any school, college or university that uses Moodle.
+Classes, deadlines, notes, revision, LMS addons and a tiny CRT companion called Kip.<br />
+A free, open-source desktop app for students at any school, college or university.
 
 [![Latest Release](https://img.shields.io/github/v/release/AL-Sayed1/polykit?style=for-the-badge&color=D9872F&label=version)](https://github.com/AL-Sayed1/polykit/releases/latest)
 ![Windows, macOS and Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-315E51?style=for-the-badge)
@@ -49,13 +49,13 @@ Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/relea
 3. Go to **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway**.
 4. Confirm with your password or Touch ID, then click **Open Anyway** again. You only do this once.
 
-When PolyKit opens, enter your school's Moodle address and sign in, or look around first: notes, decks and tasks work without signing in.
+When PolyKit opens, look around right away — notes, decks and tasks work offline. Install an LMS addon (such as Moodle) in Settings → Addons to connect your courses.
 
 ## ✨ Highlights
 
 See every release note in [**What's new**](https://al-sayed1.github.io/polykit/whats-new.html) or on [**GitHub Releases**](https://github.com/AL-Sayed1/polykit/releases).
 
-- 🌍 **Works with any Moodle site.** Enter your school's Moodle address when you sign in.
+- 🌍 **LMS-agnostic via addons.** Connect Moodle and other LMS platforms through official addons.
 - 🗓️ **Your own class timetable:** set it up once in **Settings**, and it shows on Today, the calendar and Kip.
 - 🧩 **Addons:** install a single `.pkaddon` file in **Settings → Addons** and restart to add campus features, new pages, sign-in methods and AI tools.
 - 📖 **A developer guide** for building addons, at the end of **Help**.
@@ -104,7 +104,7 @@ Every shortcut can be changed under **Settings → Keyboard Shortcuts**, includi
 </tr>
 </table>
 
-Bring in finished Moodle quizzes, sit a timed **Exam Mode** with flags and attempt history, or **Export PDF** to revise on paper, with the answer key at the end.
+Bring in quizzes via LMS addons, sit a timed **Exam Mode** with flags and attempt history, or **Export PDF** to revise on paper, with the answer key at the end.
 
 ## 🎓 All your coursework, close by
 
@@ -116,14 +116,14 @@ Bring in finished Moodle quizzes, sit a timed **Exam Mode** with flags and attem
 </td>
 <td width="50%" valign="top">
 <img src="images/calendar.png" alt="A month calendar with classes, deadlines and tasks" />
-<p><b>One calendar for everything.</b> Classes, Moodle deadlines, your tasks, and your Google or Outlook calendar.</p>
+<p><b>One calendar for everything.</b> Classes, coursework deadlines, your tasks, and your Google or Outlook calendar.</p>
 </td>
 </tr>
 </table>
 
 ## 🧩 Addons
 
-PolyKit stays small and works with any Moodle site. Addons add what only your campus needs: a timetable synced from your student portal, attendance and grades, a different sign-in such as single sign-on, new pages, Today widgets, Spotlight results, links and AI tools.
+PolyKit stays small and LMS-agnostic. Addons bring your LMS (such as Moodle or Canvas) and campus needs: a timetable synced from your student portal, attendance and grades, single sign-on, new pages, Today widgets, Spotlight results, links and AI tools.
 
 1. Open **Settings → Addons** and choose a `.pkaddon` file.
 2. Restart PolyKit to install it. Removing an addon works the same way.
@@ -170,7 +170,7 @@ Closing the window keeps PolyKit running, so timers and reminders still reach yo
 
 Connect Claude, Gemini, Antigravity, VS Code or any other MCP client and ask for a daily briefing, or a study deck made from this week's slides.
 
-- Moodle is **read-only** for assistants unless you confirm a submission yourself.
+- LMS integrations are **read-only** for assistants unless you confirm a submission yourself.
 - An assistant can create new notes and decks, but opens one of yours only when you give it that ID.
 
 <div align="center">
@@ -186,7 +186,7 @@ Connect Claude, Gemini, Antigravity, VS Code or any other MCP client and ask for
 ## 🔒 Your data stays yours
 
 - Your settings, notes and decks are stored on your computer. PolyKit has no ads and no analytics.
-- Nothing is submitted on Moodle unless you review and confirm it.
+- Nothing is submitted to any LMS unless you review and confirm it.
 
 ## 🛠️ Under the hood
 

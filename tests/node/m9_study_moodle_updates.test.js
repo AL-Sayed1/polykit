@@ -7,162 +7,12 @@ const path = require('node:path');
 
 const configStore = require('../../src/services/configStore');
 const { StudyDeckStore, VALID_TYPES } = require('../../src/services/studyDeckStore');
-const { MoodleClient } = require('../../src/services/moodleClient');
 
 const REPO_ROOT = path.resolve(__dirname, '../..');
 
 function makeTempDir(prefix = 'polykit-m9-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
-
-test('MoodleClient.getQuizAttemptReview preserves promptHtml/templateHtml, strips scripts/icons, and skips description', async () => {
-  const tmp = makeTempDir('polykit-m9-html-');
-  const prevDataDir = process.env.POLYKIT_DATA_DIR;
-  process.env.POLYKIT_DATA_DIR = tmp;
-
-  try {
-    const store = configStore.createConfigStore({ configPath: path.join(tmp, 'config.json') });
-    store.saveConfig({ moodle: { base_url: 'http://localhost:8080', token: 'tok123' } });
-    const client = new MoodleClient({ configStore: store });
-
-    client.call = async (wsfunction) => {
-      assert.equal(wsfunction, 'mod_quiz_get_attempt_review');
-      return {
-        grade: 10,
-        questions: [
-          {
-            slot: 1,
-            type: 'ddwtos',
-            html: `
-              <div class="qtext">
-                <p>Sequence diagram table:</p>
-                <div style="border: 1px solid #333; padding: 6px;">
-                  <table>
-                    <thead><tr><th>#</th><th>From -> To</th><th>Message</th></tr></thead>
-                    <tbody>
-                      <tr style="background-color: #3f1d28; color: #f87171;">
-                        <td>7</td>
-                        <td>[5] -> [3]</td>
-                        <td><span class="place1 drop active group1 readonly">&nbsp;<span class="accesshide">Blank 1</span></span> <i class="icon fa-check"></i></td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <script>alert('xss')</script>
-              </div>
-              <div class="answercontainer"><span class="draghome group1">EmployeeInfo</span></div>
-              <div class="rightanswer">The correct answer is: [EmployeeInfo]</div>
-            `,
-          },
-          {
-            slot: 2,
-            type: 'multichoice',
-            html: `
-              <div class="qtext"><p onclick="evil()">Line 1</p><p>Line 2</p></div>
-              <div class="answer"><div class="r0"><input type="radio"/><div class="ml-1">Opt A</div></div></div>
-              <div class="rightanswer">The correct answer is: Opt A</div>
-            `,
-          },
-          {
-            slot: 3,
-            type: 'description',
-            html: '<div class="qtext">Context block to ignore</div>',
-          },
-        ],
-      };
-    };
-
-    const rev = await client.getQuizAttemptReview(101, true);
-    assert.equal(rev.questions.length, 2);
-    assert.equal(rev.questions[0].type, 'ddwtos');
-    assert.match(rev.questions[0].templateHtml, /<table/i);
-    assert.match(rev.questions[0].templateHtml, /background-color:\s*#3f1d28/i);
-    assert.match(rev.questions[0].templateHtml, /\{\{1\}\}/);
-    assert.equal(rev.questions[0].templateHtml.includes('<script'), false);
-    assert.equal(rev.questions[0].templateHtml.includes('fa-check'), false);
-
-    assert.equal(rev.questions[1].type, 'mcq');
-    assert.match(rev.questions[1].promptHtml, /<p>Line 1<\/p><p>Line 2<\/p>/i);
-    assert.equal(rev.questions[1].promptHtml.includes('onclick'), false);
-  } finally {
-    if (prevDataDir === undefined) delete process.env.POLYKIT_DATA_DIR;
-    else process.env.POLYKIT_DATA_DIR = prevDataDir;
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
-
-test('MoodleClient.getNotificationsAndMessages resolves person names from conversation members', async () => {
-  const tmp = makeTempDir('polykit-m9-inbox-');
-  const prevDataDir = process.env.POLYKIT_DATA_DIR;
-  process.env.POLYKIT_DATA_DIR = tmp;
-
-  try {
-    const store = configStore.createConfigStore({ configPath: path.join(tmp, 'config.json') });
-    store.saveConfig({ moodle: { base_url: 'http://localhost:8080', token: 'tok123' } });
-    const client = new MoodleClient({ configStore: store });
-
-    client.call = async (wsfunction) => {
-      if (wsfunction === 'core_webservice_get_site_info') {
-        return { userid: 100, username: 'mockstudent', fullname: 'Student User' };
-      }
-      if (wsfunction === 'core_message_get_unread_notification_count') return 0;
-      if (wsfunction === 'message_popup_get_popup_notifications') return { notifications: [] };
-      if (wsfunction === 'core_message_get_conversations') {
-        return {
-          conversations: [
-            {
-              id: 11,
-              name: '',
-              subname: 'IT6011',
-              type: 1,
-              isread: false,
-              unreadcount: 2,
-              members: [
-                { id: 100, fullname: 'Student User' },
-                { id: 201, fullname: 'Dr. Fatima Al-Mansoor' },
-              ],
-              messages: [{ id: 1, useridfrom: 201, text: 'Dear Students, note...', timecreated: 1700000000 }],
-            },
-            {
-              id: 12,
-              name: null,
-              type: 2,
-              isread: true,
-              unreadcount: 0,
-              members: [
-                { id: 100, fullname: 'Student User' },
-                { id: 202, fullname: 'Ali Hasan' },
-                { id: 203, fullname: 'Sara Ahmed' },
-              ],
-              messages: [],
-            },
-            {
-              id: 13,
-              name: '',
-              type: 3,
-              isread: true,
-              unreadcount: 0,
-              members: [{ id: 100, fullname: 'Student User' }],
-              messages: [],
-            },
-          ],
-        };
-      }
-      return {};
-    };
-
-    const res = await client.getNotificationsAndMessages(true);
-    assert.equal(res.conversations.length, 3);
-    assert.equal(res.conversations[0].name, 'Dr. Fatima Al-Mansoor');
-    assert.equal(res.conversations[0].subname, 'IT6011');
-    assert.equal(res.conversations[1].name, 'Ali Hasan, Sara Ahmed');
-    assert.equal(res.conversations[2].name, 'Student User (Personal)');
-  } finally {
-    if (prevDataDir === undefined) delete process.env.POLYKIT_DATA_DIR;
-    else process.env.POLYKIT_DATA_DIR = prevDataDir;
-    fs.rmSync(tmp, { recursive: true, force: true });
-  }
-});
 
 test('StudyDeckStore removes description type and preserves promptHtml/templateHtml across normalize, merge, export & import', () => {
   assert.equal(VALID_TYPES.has('description'), false);
@@ -245,26 +95,7 @@ test('Renderer contracts: Study Hub, Moodle Hub, Inbox, and Tasks UI updates are
   assert.equal(widgetsJs.includes('is-target-ready'), true);
   assert.equal(widgetsJs.includes('study-zone-key-grid'), true);
 
-  // 5. Consistent collapsible/resizable sidebars across Moodle Hub & Inbox + person name resolution
-  for (const id of [
-    'moodle-courses-sidebar',
-    'moodle-assignments-sidebar',
-    'moodle-quizzes-sidebar',
-    'moodle-grades-sidebar',
-    'btn-moodle-assignments-collapse',
-    'btn-moodle-assignments-expand',
-    'btn-moodle-quizzes-collapse',
-    'btn-moodle-quizzes-expand',
-    'btn-moodle-grades-collapse',
-    'btn-moodle-grades-expand',
-  ]) {
-    assert.equal(html.includes(`id="${id}"`), true, `Missing ${id} in index.html`);
-  }
-  assert.equal(appJs.includes('moodle-inbox-sidebar'), true);
-  assert.equal(appJs.includes('getConversationDisplayName'), true);
-  assert.equal(appJs.includes('wireMoodleSplitSidebar'), true);
-
-  // 6. Tasks exam deck multi-select dropdown (replacing flat checkboxes)
+  // 5. Tasks exam deck multi-select dropdown (replacing flat checkboxes)
   assert.equal(html.includes('id="task-linked-decks-dropdown-host"'), true);
   assert.equal(html.includes('id="task-linked-decks-list"'), false);
   assert.equal(appJs.includes('renderTaskDeckDropdown'), true);
@@ -480,7 +311,6 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
     'data-nav-title="Today"',
     'data-nav-title="Tasks"',
     'data-nav-title="Calendar"',
-    'data-nav-title="Moodle Hub"',
     'data-nav-title="Study Hub &amp; Question Banks"',
     'data-nav-title="AI Integration &amp; MCP"',
     'data-title-tpl="Settings ({KBD:Mod+,})"',
@@ -543,13 +373,10 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
   // Stage 8: the workspace cycle order is derived from src/shared/views.js via the view registry.
   assert.deepEqual(
     [...require('../../src/shared/views.js').WORKSPACE_TAB_ORDER],
-    ['dashboard', 'tasks', 'calendar', 'moodle', 'study', 'ide']
+    ['dashboard', 'tasks', 'calendar', 'study', 'ide']
   );
   // Previous/next page and Mod+1–9 follow the sidebar as arranged, falling back to the registry order.
   assert.equal(appJs.includes('const pageOrder = () => pkRoot.PolyKitSidebarPages?.get()?.visible() || VIEW_REGISTRY.workspaceTabOrder();'), true);
-  // Moodle Hub tabs: the built-in six, then any an addon adds (Alt+number follows the tabs on screen).
-  assert.equal(appJs.includes("const moodleTabOrder = () => appCtx.features.moodleLayout?.moodleTabIds?.() || ['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox'];"), true);
-  assert.equal(appJs.includes('const MOODLE_TAB_ORDER = moodleTabOrder();'), true);
   for (const snippet of [
     'const IS_MAC =',
     'const OS_LABEL =',

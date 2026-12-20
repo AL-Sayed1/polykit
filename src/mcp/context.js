@@ -3,7 +3,6 @@
 const fs = require('fs');
 const path = require('path');
 const configStore = require('../services/configStore');
-const { MoodleClient } = require('../services/moodleClient');
 const { OfflineVault } = require('../services/offlineVault');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { NotebookStore } = require('../services/notebookStore');
@@ -66,19 +65,15 @@ const mcpStore = {
   clearCredentials: (target, opts) => clearCredentials(target, { ...opts, configPath: getConfigPath() }),
 };
 
-let _defaultClient = null;
-
 function getDefaultClient() {
-  if (!_defaultClient) _defaultClient = new MoodleClient({ configStore: mcpStore });
-  return _defaultClient;
+  return null;
 }
 
 function checkAuthFor(activeClient) {
-  activeClient.reloadConfig();
-  if (!activeClient.isAuthenticated) {
+  if (!activeClient || !activeClient.isAuthenticated) {
     return jsonResult({
-      error: 'Not logged in to Moodle yet.',
-      action_required: 'Open the PolyKit desktop app and sign in to your Moodle site once.',
+      error: 'No LMS account is connected.',
+      action_required: 'Install and sign in with an LMS addon (such as Moodle) in PolyKit.',
     });
   }
   return null;
@@ -113,7 +108,7 @@ function buildStores(deps, dataDir) {
 
 /** Builds the per-server dependency bag handed to every tool module's register(server, ctx). */
 function buildToolContext(deps = {}) {
-  const client = deps.client || getDefaultClient();
+  const client = deps.client || null;
   const resolveDownloadsDir = deps.getDefaultDownloadsDir || getDefaultDownloadsDir;
   const { offlineVault, downloadManager, dataDir } = getSharedDownloadContext(client, resolveDownloadsDir, deps);
   const snapshotReader = deps.readSharedSnapshot || (() => readSharedSnapshot(dataDir));

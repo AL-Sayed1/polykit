@@ -21,7 +21,7 @@ function resetPartial(scope, defaults) {
 }
 
 function register(ctx) {
-  const { app, ipcMain, Tray, ROOT_DIR, store, offlineVault, moodleClient, addonHost, getMainWindow, syncEmbeddedMcpServer, shortcutService, shell, restartApp, applyNativeTheme, applyAutostartSetting, notifier, destroyWindowsTray, ensureWindowsTray, ensureTopbarManager, getSafeSettings, updates } = ctx;
+  const { app, ipcMain, Tray, ROOT_DIR, store, offlineVault, addonHost, getMainWindow, syncEmbeddedMcpServer, shortcutService, shell, restartApp, applyNativeTheme, applyAutostartSetting, notifier, destroyWindowsTray, ensureWindowsTray, ensureTopbarManager, getSafeSettings, updates } = ctx;
 
   // Settings & Paths
   ipcMain.handle('settings:get', () => getSafeSettings());
@@ -51,11 +51,6 @@ function register(ctx) {
       }
     }
 
-    if (partial && partial.moodle) {
-      moodleClient.reloadConfig();
-      moodleClient.clearCache();
-    }
-
     if (partial && partial.autostart !== undefined) {
       applyAutostartSetting(Boolean(saved.autostart));
     }
@@ -68,7 +63,6 @@ function register(ctx) {
     }
 
     if (partial && partial.notifier) {
-      moodleClient.reloadConfig();
       notifier.updateSettings(saved.notifier);
     }
 
@@ -149,10 +143,6 @@ function register(ctx) {
     const mode = String(target || 'all').toLowerCase();
     store.clearCredentials(mode);
     if (mode === 'all' || mode.startsWith('addon:')) await addonHost?.signedOut?.(mode);
-    if (mode === 'all' || mode === 'moodle') {
-      moodleClient.reloadConfig();
-      moodleClient.clearCache();
-    }
     if (mode === 'all') {
       await syncEmbeddedMcpServer({ regenerateToken: false });
     }

@@ -11,7 +11,7 @@
     kicker: 'Your courses',
     icon: 'cap',
     summary: 'Moodle Hub opens every course with its sections, files, pages, forums, classmates and grades, right inside PolyKit. No browser tabs, no hunting through menus.',
-    open: { view: 'moodle', label: 'Open Moodle' },
+    open: { view: 'settings', label: 'Install an LMS addon' },
     keywords: ['moodle', 'courses', 'sections', 'files', 'forum', 'participants', 'lecturer', 'star', 'completion', 'preview', 'hub'],
     sections: [
       { id: 'hub', title: 'Your whole Moodle in one place', blocks: [
@@ -71,7 +71,7 @@
     guide: 'Keep your courses offline before exam week, and your slides stay searchable anywhere.',
     icon: 'vault',
     summary: 'Keep a course offline and PolyKit downloads its files, keeps them in sync, and reads the words inside your slides, PDFs and sheets so Spotlight can find any line, even with no internet.',
-    open: { view: 'moodle', label: 'Open Moodle' },
+    open: { view: 'settings', label: 'Install an LMS addon' },
     hero: { showcase: 'vault-search', caption: 'Keep Offline downloads a course two files at a time into a folder per section. Then a files: search finds the words inside your slides, sheets and PDFs, with no internet needed.' },
     keywords: ['vault', 'offline', 'download', 'search', 'pdf', 'pptx', 'slides', 'sync', 'full text', 'storage', 'folder'],
     sections: [
@@ -91,7 +91,7 @@
         ]],
         ['showme', 'course-keep-offline', 'Show me Keep Offline'],
         ['p', 'Click {ui:✓ Kept Offline ▾} again for the **Offline files** menu: {ui:Sync Now}, {ui:Search Course Files…}, {os:**Open in File Explorer**|**Open in Finder**} and {ui:Remove Offline Files}. Point at the button to see how many files you have and how much space they use.'],
-        ['open', 'moodle', 'Open Moodle Hub'],
+        ['open', 'settings', 'Install an LMS addon'],
       ] },
       { id: 'search', title: 'Search inside your files', blocks: [
         ['p', 'Open Spotlight with {kbd:nav.spotlight} and start with `files:`, then type what you are looking for. Every word has to appear in the file, and files whose names match come first.'],
@@ -126,7 +126,7 @@
     kicker: 'Submit from PolyKit',
     icon: 'upload',
     summary: 'Every Moodle assignment in one list, sorted by how soon it is due. Read the brief, stage your files, save a draft to Moodle and submit for grading, all without opening the website.',
-    open: { view: 'moodle', label: 'Open Moodle' },
+    open: { view: 'settings', label: 'Install an LMS addon' },
     keywords: ['assignment', 'submit', 'upload', 'draft', 'due', 'deadline', 'pin', 'grading', 'feedback', 'overdue'],
     sections: [
       { id: 'list', title: 'Everything due, in order', blocks: [
@@ -180,8 +180,8 @@
     title: 'Quizzes, grades and messages',
     kicker: 'The rest of Moodle',
     icon: 'chart',
-    summary: 'See every quiz with its open and close times and your attempts, turn past attempts into study cards, check your grades, read announcements and keep up with Moodle messages.',
-    open: { view: 'moodle', label: 'Open Moodle' },
+    summary: 'See every quiz with its open and close times and your attempts, turn past attempts into study cards, check your grades, read announcements and keep up with LMS messages.',
+    open: { view: 'settings', label: 'Install an LMS addon' },
     keywords: ['quiz', 'grades', 'forum', 'messages', 'inbox', 'attempts', 'announcements', 'notifications', 'question bank', 'import'],
     sections: [
       { id: 'quizzes', title: 'Quizzes', blocks: [

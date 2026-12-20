@@ -20,7 +20,6 @@ test('a full reset puts options back and leaves sign-ins, addons, MCP and folder
   const store = createConfigStore({ dataDir: dir, safeStorage: null });
   store.saveConfig({
     theme: 'light', autostart: true, start_view: 'tasks', start_hidden: true, pdf_credit: false,
-    moodle: { token: 'synthetic-token' },
     mcp: { port: 9001 },
     addons: { demo: { settings: { a: 1 } } },
     notifier: { interval_minutes: 90, addon_categories: { 'demo:x': false } },
@@ -36,7 +35,6 @@ test('a full reset puts options back and leaves sign-ins, addons, MCP and folder
     assert.deepEqual(saved[key], defaults[key], key);
   }
   assert.deepEqual(saved.userShortcuts, {});
-  assert.equal(saved.moodle.token, 'synthetic-token');
   assert.equal(saved.mcp.port, 9001);
   assert.deepEqual(saved.addons, before.addons);
   fs.rmSync(dir, { recursive: true, force: true });

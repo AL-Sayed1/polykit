@@ -1,5 +1,5 @@
-// Today widget: quick chat over Moodle messages. Recent conversations, a thread view and a reply box,
-// using the same Moodle calls as the Inbox in Moodle Hub.
+// Today widget: quick chat over LMS messages. Recent conversations, a thread view and a reply box,
+// powered by an installed messaging / LMS addon.
 (function attachPolyKitQuickChatWidget(root) {
   'use strict';
   const TODAY_WIDGETS = root.PolyKitTodayWidgets?.getRegistry('today');
@@ -32,13 +32,13 @@
     w.root.querySelector('.pk-chat-title').textContent = 'Quick chat';
     w.root.querySelector('[data-chat="back"]').classList.add('hidden');
     if (!w.state.user && !w.state.notifications) {
-      body.innerHTML = '<div class="pk-muted-text">Connect Moodle in Settings to chat here.</div>';
+      body.innerHTML = '<div class="pk-muted-text">Install and connect an LMS addon to chat here.</div>';
       return;
     }
     const list = await conversations(w, force);
     if (w.thread) return; // a conversation was opened meanwhile
     if (!list) {
-      body.innerHTML = '<div class="pk-muted-text">Moodle messages could not be loaded.</div>';
+      body.innerHTML = '<div class="pk-muted-text">Messages could not be loaded.</div>';
       return;
     }
     const myId = w.state.user?.userid;
@@ -48,7 +48,7 @@
             <span class="pk-row-main">${esc(nameOf(c, myId))}${c.unreadcount ? ` <span class="pill pill-accent mono">${Number(c.unreadcount)}</span>` : ''}</span>
             <span class="pk-row-sub">${esc(lastText(c) || 'No messages yet')}</span>
           </button>`).join('')}</div>`
-      : '<div class="pk-muted-text">No Moodle conversations yet.</div>';
+      : '<div class="pk-muted-text">No conversations yet.</div>';
   }
 
   async function openThread(w, convId, force = false) {
@@ -59,7 +59,7 @@
     w.root.querySelector('.pk-chat-title').textContent = nameOf(conv, w.state.user?.userid);
     w.root.querySelector('[data-chat="back"]').classList.remove('hidden');
     if (!force) body.innerHTML = '<div class="pk-muted-text">Loading…</div>';
-    const res = await w.polykit.moodle.conversationMessages(convId, force).catch(() => null);
+    const res = await w.polykit?.moodle?.conversationMessages?.(convId, force).catch(() => null);
     if (w.thread !== convId) return;
     if (!res?.success) {
       body.innerHTML = `<div class="pk-muted-text">${esc(res?.message || 'Could not load this conversation.')}</div>`;
@@ -71,12 +71,12 @@
         ? messages.map((m) => `<div class="chat-bubble ${m.is_self ? 'is-self' : ''}">${!m.is_self && m.sender_name ? `<div class="pk-chat-sender">${esc(m.sender_name)}</div>` : ''}<div class="pk-chat-text">${esc(m.text)}</div><div class="pk-chat-time mono">${esc(m.date_formatted || '')}</div></div>`).join('')
         : '<div class="pk-muted-text">No messages yet. Say hello.</div>'}</div>
       <form class="pk-chat-compose">
-        <input type="text" class="input" maxlength="2000" placeholder="Send a Moodle message…" aria-label="Message" />
+        <input type="text" class="input" maxlength="2000" placeholder="Send a message…" aria-label="Message" />
         <button type="submit" class="btn btn-primary btn-sm">Send</button>
       </form>`;
     const thread = body.querySelector('.pk-chat-thread');
     thread.scrollTop = thread.scrollHeight;
-    if (conv?.unreadcount) {
+    if (conv?.unreadcount && w.polykit?.moodle?.markConversationRead) {
       w.polykit.moodle.markConversationRead(convId).then(() => { conv.unreadcount = 0; }).catch(() => {});
     }
     if (!force) body.querySelector('input').focus({ preventScroll: true });
@@ -88,7 +88,7 @@
     const text = input.value.trim();
     if (!text || !w.thread) return;
     button.disabled = true;
-    const res = await w.polykit.moodle.sendConversationMessage(w.thread, text).catch((err) => ({ success: false, message: err.message }));
+    const res = await w.polykit?.moodle?.sendConversationMessage?.(w.thread, text).catch((err) => ({ success: false, message: err.message })) || { success: false, message: 'No messaging addon is installed.' };
     button.disabled = false;
     if (!res?.success) {
       w.toast(res?.message || 'Could not send the message');
@@ -101,7 +101,7 @@
   TODAY_WIDGETS.registerWidget({
     id: 'quick-chat',
     title: 'Quick chat',
-    description: 'Read and reply to your Moodle messages from Today.',
+    description: 'Read and reply to your course messages from Today.',
     order: 160,
     multiple: true,
     single: true,

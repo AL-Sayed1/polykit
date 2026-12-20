@@ -63,7 +63,7 @@ async function exportBundle({ notebookStore, studyDeckStore, id, materialFile })
   async function packMaterial(entry) {
     if (!noteMaterials.isBundleable(entry.kind === 'attachment' ? entry.ref : entry.name)) {
       linkedOnly.push(entry.name);
-      return entry.kind === 'moodle' ? { name: entry.name, link: entry } : null;
+      return entry.kind === 'remote' ? { name: entry.name, link: entry } : null;
     }
     try {
       const source = entry.kind === 'attachment'
@@ -160,7 +160,7 @@ function readBundle(buffer) {
     out.tags = (Array.isArray(node.tags) ? node.tags : []).filter((t) => typeof t === 'string' && t.length <= 200).slice(0, 50);
     out.ext = cleanExt(node.ext);
     out.materials = (Array.isArray(node.materials) ? node.materials : []).slice(0, noteMaterials.MAX_MATERIALS).map((m) => {
-      if (m?.link) return { link: noteMaterials.normalize({ ...m.link, kind: 'moodle' }) };
+      if (m?.link) return { link: noteMaterials.normalize({ ...m.link, kind: 'remote' }) };
       if (!/^materials\//.test(String(m?.file)) || !files.has(m.file)) throw invalid('a linked file is missing');
       return { file: m.file, name: String(m.name || 'file') };
     });

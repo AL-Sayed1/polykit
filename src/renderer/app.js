@@ -220,7 +220,7 @@
     const spotBtn = $('btn-spotlight');
     if (spotBtn) spotBtn.title = hinted('Quick jump & file search', 'nav.spotlight');
     const syncBtn = $('btn-sync-all');
-    if (syncBtn) syncBtn.title = hinted('Sync All: Moodle, your timetable, feeds and addons', 'general.sync');
+    if (syncBtn) syncBtn.title = hinted('Sync All: timetable, feeds and addons', 'general.sync');
     const pomoBtn = $('btn-pomodoro');
     if (pomoBtn) pomoBtn.title = hinted('Pomodoro Timer', 'study.pomodoro');
 
@@ -850,107 +850,20 @@
     return FEAT.calendar.armOutlookFeedAutoSync.apply(this, arguments);
   }
 
-  // =========================================================================
-  // MOODLE HUB (PINNING + DIRECT IN-APP SUBMISSION + 6 TABS)
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/layout.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleLayout', appCtx);
-  function wireMoodleSplitSidebar() {
-    return FEAT.moodleLayout.wireMoodleSplitSidebar.apply(this, arguments);
-  }
-  function switchMoodleTab() {
-    return FEAT.moodleLayout.switchMoodleTab.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // MOODLE HUB: RICH CONTENT (SANITIZER, VIDEO EMBEDS, LINKS, IMAGES) & DOCUMENT PREVIEW
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/content.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleContent', appCtx);
-  function formatPlainTextAsHtml() {
-    return FEAT.moodleContent.formatPlainTextAsHtml.apply(this, arguments);
-  }
-  function sanitizeMoodleHtml() {
-    return FEAT.moodleContent.sanitizeMoodleHtml.apply(this, arguments);
-  }
-  function bindMoodleLinks() {
-    return FEAT.moodleContent.bindMoodleLinks.apply(this, arguments);
-  }
-  function hydrateMoodleImages() {
-    return FEAT.moodleContent.hydrateMoodleImages.apply(this, arguments);
-  }
-  function openDocPreview() {
-    return FEAT.moodleContent.openDocPreview.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // MOODLE HUB: DIRECT MESSAGES, INBOX & COURSE PARTICIPANTS
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/inbox.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleInbox', appCtx);
-  function renderCourseParticipantsTab() {
-    return FEAT.moodleInbox.renderCourseParticipantsTab.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // MOODLE HUB: ASSIGNMENTS & GUARDED DIRECT SUBMISSION
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/assignments.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleAssignments', appCtx);
-  function copyAssignmentAiPrompt() {
-    return FEAT.moodleAssignments.copyAssignmentAiPrompt.apply(this, arguments);
-  }
-  function loadAssignments() {
-    return FEAT.moodleAssignments.loadAssignments.apply(this, arguments);
-  }
-  function renderAssignMasterList() {
-    return FEAT.moodleAssignments.renderAssignMasterList.apply(this, arguments);
-  }
-  function selectAssignment() {
-    return FEAT.moodleAssignments.selectAssignment.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // MOODLE HUB: COURSES, STARRING & COURSE WORKSPACE
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/courses.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleCourses', appCtx);
-  function loadCourseMaterials() {
-    return FEAT.moodleCourses.loadCourseMaterials.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // MOODLE HUB: INLINE ACTIVITY PANELS (CHOICE, FEEDBACK, QUESTIONNAIRE, CHECKLIST, OU BLOG)
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/activities.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleActivities', appCtx);
-
-  // =========================================================================
-  // MOODLE HUB: COURSE FORUMS & ANNOUNCEMENTS
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/announcements.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleAnnouncements', appCtx);
-
-  // =========================================================================
-  // MOODLE HUB: QUIZZES
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/quizzes.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleQuizzes', appCtx);
-
-  // =========================================================================
-  // MOODLE HUB: GRADES
-  // =========================================================================
-  // Extracted to src/renderer/features/moodle/grades.js (Stage 13). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('moodleGrades', appCtx);
+  // Moodle Hub views live in the official Moodle LMS addon (polykit-moodle-addon).
+  function wireMoodleSplitSidebar() {}
+  function switchMoodleTab() {}
+  function formatPlainTextAsHtml(s) { return esc(s); }
+  function sanitizeMoodleHtml(s) { return String(s || ''); }
+  function bindMoodleLinks() {}
+  function hydrateMoodleImages() {}
+  function openDocPreview() {}
+  function renderCourseParticipantsTab() {}
+  function copyAssignmentAiPrompt() {}
+  function loadAssignments() { return Promise.resolve(); }
+  function renderAssignMasterList() {}
+  function selectAssignment() {}
+  function loadCourseMaterials() { return Promise.resolve(); }
 
   // =========================================================================
   // IDE (MCP) & NOTIFICATIONS
@@ -1100,12 +1013,7 @@
   // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
   window.PolyKitFeatures.create('studyDecks', appCtx);
 
-  // =========================================================================
-  // STUDY HUB: QUIZ BANK PICKER (MOODLE QUIZ IMPORT)
-  // =========================================================================
-  // Extracted to src/renderer/features/study/quizImport.js (Stage 14). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('studyQuizImport', appCtx);
+  // Quiz bank importing is supplied by LMS addons via api.study.addImportSource + api.surfaces.addAction.
 
   // =========================================================================
   // STUDY HUB: CARD EDITOR (MULTI-TYPE CARD CREATOR)
@@ -1138,8 +1046,16 @@
     window.PolyKitSettingsBackup?.attach(appCtx);
     window.PolyKitOpenFiles?.attach(appCtx);
     window.PolyKitPomodoroActions?.attach(appCtx);
-    // Addons load before the Today grid so their widgets, views and login methods are in place.
+    // Addons load before the Today grid so their widgets, views and surface actions are in place.
     if (window.PolyKitAddons) await window.PolyKitAddons.load(appCtx).catch(() => null);
+    if (window.PolyKitSurfaceActions) {
+      document.querySelectorAll('[data-surface-host]').forEach((host) => {
+        window.PolyKitSurfaceActions.bindHost(host, host.dataset.surfaceHost, () => ({
+          style: host.dataset.surfaceStyle || 'create',
+          data: { state },
+        }));
+      });
+    }
     await FEAT.todayBento.init();
     updateGreeting();
     await window.PolyKitSettingsMaintenance?.openStartPage();

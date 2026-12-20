@@ -208,26 +208,6 @@ onChange(fn: () => void): () => void;
 
 Runs fn when any shortcut keys change.
 
-## api.moodleHub
-
-### `api.moodleHub.addTab`
-
-```ts
-addTab(def: MoodleTabDef): HTMLElement;
-```
-
-Adds a tab to Moodle Hub, shown while signed in to Moodle. Returns the panel element.
-
-Example: guide/addon-places.md#moodle-tabs
-
-### `api.moodleHub.show`
-
-```ts
-show(tab: string): void;
-```
-
-Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.
-
 ## api.calendar
 
 ### `api.calendar.addLayer`
@@ -611,20 +591,6 @@ render draws all three modes: practice (check the answer yourself and call q.hel
 Throws: registerQuestionType needs render(q, deps) | Question type "<id>" already exists | The Study Hub is not available
 
 Example: guide/addon-fit.md#questions
-
-## api.login
-
-### `api.login.registerProvider`
-
-```ts
-registerProvider(provider: LoginProvider): () => void;
-```
-
-Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.
-
-Throws: Login method "<id>" already exists
-
-Example: guide/addon-login.md
 
 ## api.spotlight
 
@@ -1032,6 +998,18 @@ Throws: study.extendType: "<type>" is not one of PolyKit's question types
 
 Example: guide/addon-extend.md
 
+### `api.study.addImportSource`
+
+```ts
+addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;
+```
+
+Registers an assessment/question-bank importer entry in Study Hub.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
 ## api.app
 
 ### `api.app.on`
@@ -1041,6 +1019,212 @@ on(event: 'ready' | 'quit', fn: () => void): () => void;
 ```
 
 ready: every addon has started (runs at once if they already have). quit: the window is closing.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.ui
+
+### `api.ui.sheet`
+
+```ts
+sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;
+```
+
+Opens a themed modal sheet using PolyKitSheet.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.ui.confirmSubmission`
+
+```ts
+confirmSubmission(opts: { title?: string; summary?: string; warning?: string; confirmLabel?: string }): Promise<boolean>;
+```
+
+Opens a guarded confirmation sheet requiring an explicit checkbox and click.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.ui.openDocumentViewer`
+
+```ts
+openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;
+```
+
+Opens a sanitized in-app HTML reader sheet.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.surfaces
+
+### `api.surfaces.list`
+
+```ts
+list(): string[];
+```
+
+Lists the named host surface slots where addons can inject actions.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.surfaces.addAction`
+
+```ts
+addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;
+```
+
+Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.hub
+
+### `api.hub.addTab`
+
+```ts
+addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;
+```
+
+Adds a tab to the generic Coursework Hub shared across LMS and campus addons.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.hub.show`
+
+```ts
+show(tab: string): void;
+```
+
+Opens the active Coursework Hub at the given tab.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.coursework
+
+### `api.coursework.registerProvider`
+
+```ts
+registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;
+```
+
+Registers a normalized LMS/coursework data provider namespaced by providerId.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.coursework.providers`
+
+```ts
+providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;
+```
+
+Lists active coursework data providers.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.coursework.list`
+
+```ts
+list(kind: string, ctx?: any): any[];
+```
+
+Aggregates normalized coursework items across all active providers for a given kind.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.accounts
+
+### `api.accounts.register`
+
+```ts
+register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;
+```
+
+Registers an account provider shown in Settings -> Accounts.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.accounts.list`
+
+```ts
+list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;
+```
+
+Lists registered account providers.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.spotlight
+
+### `api.spotlight.addScope`
+
+```ts
+addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;
+```
+
+Registers a named Spotlight filter scope prefix.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.spotlight.addCourseProvider`
+
+```ts
+addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;
+```
+
+Supplies course codes/titles for natural-language Spotlight parsing.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+## api.capabilities
+
+### `api.capabilities.provide`
+
+```ts
+provide(name: string, impl: any): () => void;
+```
+
+Exposes a named capability object in the renderer for clean addon-to-addon composition.
+
+Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.capabilities.get`
+
+```ts
+get(name: string): any;
+```
+
+Reads a named renderer capability registered by another addon, or null.
 
 Since PolyKit 3.1.0.
 

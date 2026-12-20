@@ -70,7 +70,9 @@
     $('login-site-label').textContent = siteLabel(urlInput.value);
   }
   function openLoginSheet() {
-    $('login-error').classList.add('hidden');
+    const sheet = $('login-sheet');
+    if (!sheet) return;
+    $('login-error')?.classList.add('hidden');
     const list = loginProviders();
     const select = $('login-provider');
     // Keep the person's earlier pick; the first time, the list order decides (an addon's default comes first).
@@ -83,33 +85,31 @@
       select.appendChild(opt);
     }
     if (list.some((p) => p.id === keep)) select.value = keep;
-    $('login-provider-wrap').classList.toggle('hidden', list.length < 2);
+    $('login-provider-wrap')?.classList.toggle('hidden', list.length < 2);
     applyLoginProvider();
-    $('login-sheet').classList.remove('hidden');
+    sheet.classList.remove('hidden');
     const first = ['login-url', 'login-user', 'login-token'].find((id) => !$(`${id}-wrap`)?.classList.contains('hidden') && !$(id).value);
-    $(first || 'login-user').focus();
+    $(first || 'login-user')?.focus();
   }
   function closeLoginSheet() {
-    $('login-sheet').classList.add('hidden');
+    $('login-sheet')?.classList.add('hidden');
   }
 
-  $('btn-dash-moodle-connect').addEventListener('click', openLoginSheet);
-  $('btn-moodle-pane-login').addEventListener('click', openLoginSheet);
-  $('btn-close-login').addEventListener('click', closeLoginSheet);
-  $('btn-cancel-login').addEventListener('click', closeLoginSheet);
+  $('btn-dash-moodle-connect')?.addEventListener('click', openLoginSheet);
+  $('btn-moodle-pane-login')?.addEventListener('click', openLoginSheet);
+  $('btn-close-login')?.addEventListener('click', closeLoginSheet);
+  $('btn-cancel-login')?.addEventListener('click', closeLoginSheet);
   $('login-provider')?.addEventListener('change', applyLoginProvider);
   $('login-url')?.addEventListener('input', () => {
     $('login-url').dataset.preset = '';
     $('login-site-label').textContent = siteLabel($('login-url').value);
   });
 
-  $('btn-sidebar-moodle-action').addEventListener('click', async () => {
-    if (!state.moodleAuth) return openLoginSheet();
+  $('btn-sidebar-moodle-action')?.addEventListener('click', async () => {
     switchView('settings');
-    pkRoot.PolyKitSettingsLayout?.reveal('set-moodle-card');
   });
 
-  $('login-form').addEventListener('submit', async (e) => {
+  $('login-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const btn = $('btn-submit-login');
     btn.disabled = true;
@@ -130,7 +130,7 @@
       } else if (!form.moodle_url) {
         res = { success: false, message: 'Enter your Moodle site address, like https://moodle.youruniversity.edu' };
       } else {
-        res = await polykit.moodle.login(form);
+        res = await polykit?.moodle?.login?.(form) || { success: false, message: 'No LMS addon is installed.' };
       }
     } catch (err) {
       res = { success: false, message: err?.message || 'Sign in failed.' };
@@ -224,24 +224,16 @@
     if (avatarEl) avatarEl.textContent = getAvatarInitials(hasName ? displayName : '', state.user?.username);
     if (nameEl) nameEl.textContent = hasName ? displayName : 'Your Account';
     if (metaEl) {
-      const metaParts = [state.user?.username, state.moodleAuth ? 'Moodle Ready' : 'Click to connect Moodle'];
-      metaEl.textContent = metaParts.filter(Boolean).join(' · ');
-    }
-    const webLink = $('nav-moodle-web');
-    const base = state.settings?.moodle?.base_url || '';
-    if (webLink) {
-      webLink.dataset.openUrl = base;
-      webLink.classList.toggle('hidden', !/^https?:\/\//i.test(base));
+      metaEl.textContent = state.user?.username || 'Manage accounts & addons';
     }
     pkRoot.PolyKitAddons?.refreshStatus?.();
 
-    $('dot-moodle').classList.toggle('online', state.moodleAuth);
+    $('dot-moodle')?.classList.toggle('online', state.moodleAuth);
     $('dot-moodle-rail')?.classList.toggle('online', state.moodleAuth);
-    $('sidebar-moodle-label').textContent = state.moodleAuth ? 'Moodle Live' : 'Moodle Offline';
+    if ($('sidebar-moodle-label')) $('sidebar-moodle-label').textContent = state.moodleAuth ? 'Online' : 'Offline';
 
-    $('dash-moodle-cta').classList.toggle('hidden', state.moodleAuth);
-
-    $('moodle-disconnected-pane').classList.toggle('hidden', state.moodleAuth);
+    $('dash-moodle-cta')?.classList.toggle('hidden', state.moodleAuth);
+    $('moodle-disconnected-pane')?.classList.toggle('hidden', state.moodleAuth);
     $('moodle-subbar')?.classList.toggle('hidden', !state.moodleAuth);
   }
 
@@ -345,7 +337,7 @@
     syncBtn?.classList.add('is-syncing');
     const run = (async () => {
       const [mStatus, schedRes, settings] = await Promise.all([
-        polykit.moodle.status(),
+        polykit?.moodle?.status ? polykit.moodle.status().catch(() => null) : Promise.resolve(null),
         polykit.schedule.get().catch(() => null),
         polykit.settings.get(),
       ]);
@@ -470,8 +462,9 @@
   }
 
   async function loadMoodleDashboard(force = false) {
+    if (!polykit?.moodle?.dashboard) return;
     const res = await polykit.moodle.dashboard(force);
-    if (res.success) applyDashboard(res.data);
+    if (res?.success) applyDashboard(res.data);
   }
 
   function applyDashboard(d) {
@@ -479,12 +472,15 @@
     state.courses = d.active_courses || [];
     state.announcements = d.recent_announcements || [];
     const badge = $('nav-due-badge');
-    const dueWeek = d.stats?.due_this_week || 0;
-    badge.textContent = String(dueWeek);
-    badge.classList.toggle('hidden', dueWeek <= 0);
+    if (badge) {
+      const dueWeek = d.stats?.due_this_week || 0;
+      badge.textContent = String(dueWeek);
+      badge.classList.toggle('hidden', dueWeek <= 0);
+    }
   }
 
   async function loadMoodleQuizzes(force = false) {
+    if (!polykit?.moodle?.quizzes) return;
     const res = await polykit.moodle.quizzes(force);
     if (res?.success) {
       state.quizzes = res.quizzes || [];

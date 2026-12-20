@@ -1,7 +1,7 @@
 'use strict';
 
-// Offline vault background sync + polite auto-sync timers. Moved verbatim from main.js (R3).
-function createVaultSync({ moodleClient, offlineVault, downloadManager, getMainWindow }) {
+// Offline vault background sync + polite auto-sync timers. LMS-agnostic: routes through addonHost.fileSources.
+function createVaultSync({ getFileSources = () => null, offlineVault, downloadManager, getMainWindow }) {
   let vaultAutoSyncInitTimer = null;
   let vaultAutoSyncInterval = null;
 
@@ -9,11 +9,12 @@ function createVaultSync({ moodleClient, offlineVault, downloadManager, getMainW
   async function runVaultSyncAll({ minIntervalMs = 20 * 60 * 1000, forceRefresh = true } = {}) {
     if (vaultSyncInFlight) return vaultSyncInFlight;
     vaultSyncInFlight = (async () => {
-      moodleClient.reloadConfig();
-      if (!moodleClient.isAuthenticated) {
-        return { success: false, message: 'Not authenticated with Moodle.', status: offlineVault.getStatus() };
+      const registry = getFileSources();
+      const active = registry?.list?.().map((s) => registry.get(s.id)).find((s) => s?.isAuthenticated?.()) || null;
+      if (!active) {
+        return { success: false, message: 'No authenticated course-file source connected.', status: offlineVault.getStatus() };
       }
-      const res = await offlineVault.syncAllTrackedCourses(moodleClient, {
+      const res = await offlineVault.syncAllTrackedCourses(active, {
         forceRefresh,
         downloadManager,
         politeDelayMs: 600,
@@ -32,7 +33,7 @@ function createVaultSync({ moodleClient, offlineVault, downloadManager, getMainW
 
   function startAutoSync() {
     stopAutoSync();
-    // Polite incremental offline vault background auto-sync (only if tracked courses exist & Moodle connected)
+    // Polite incremental offline vault background auto-sync (only if tracked courses exist & a file source is connected)
     vaultAutoSyncInitTimer = setTimeout(() => {
       const st = offlineVault.getStatus();
       if (Object.keys(st.courses || {}).length > 0) {

@@ -11,10 +11,8 @@ const { REPO_ROOT } = require('../shared/sourceTree');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 const { ContentAddressedMedia } = require('../../src/services/contentAddressedMedia');
 const { OfflineVault } = require('../../src/services/offlineVault');
-const { MoodleClient } = require('../../src/services/moodleClient');
 const { sendDesktopNotification } = require('../../src/services/osIntegration');
 const studyIpc = require('../../src/main/ipc/study');
-const moodleActIpc = require('../../src/main/ipc/moodle/activities');
 const themeIpc = require('../../src/main/ipc/theme');
 
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-m75-'));
@@ -63,41 +61,6 @@ test('OfflineVault rejects home and filesystem roots as custom_dir', () => {
   assert.throws(() => vault.setCustomDir(path.parse(dir).root, { migrate: false }), /subfolder/i);
 });
 
-test('MoodleClient.buildAuthedFileUrl never attaches live token to third-party origins', () => {
-  const { createConfigStore } = require('../../src/services/configStore');
-  const dir = fs.mkdtempSync(path.join(TMP, 'moodle-'));
-  const cfgStore = createConfigStore({ dataDir: dir, safeStorage: null });
-  cfgStore.saveConfig({ moodle: { base_url: 'https://moodle.example.edu/moodle', token: 'live-secret-token-123' } });
-  const client = new MoodleClient({ configStore: cfgStore, dataDir: dir });
-  const same = client.buildAuthedFileUrl('https://moodle.example.edu/moodle/pluginfile.php/1/mod_resource/content/1/slides.pdf');
-  assert.ok(same.includes('token=live-secret-token-123'));
-  assert.ok(same.includes('/webservice/pluginfile.php/'));
-
-  const foreign = client.buildAuthedFileUrl('https://evil.example.com/tracker.png');
-  assert.equal(foreign.includes('live-secret-token-123'), false, 'must never leak token to external host');
-  assert.equal(foreign, 'https://evil.example.com/tracker.png');
-});
-
-test('moodle:openActivityWindow blocks non-Moodle initial URLs and validates positive integer cmids', async () => {
-  const handlers = {};
-  moodleActIpc.register({
-    ipcMain: { handle: (ch, fn) => { handlers[ch] = fn; } },
-    BrowserWindow: class { constructor() { this.webContents = { on() {}, setWindowOpenHandler() {}, setWebRTCIPHandlingPolicy() {} }; } loadURL() { return Promise.resolve(); } on() {} },
-    moodleClient: { baseUrl: 'https://moodle.example.edu/moodle', markUrlViewed: async () => { throw new Error('boom'); } },
-    getMainWindow: () => null,
-    shell: { openExternal: async () => {} },
-    session: null,
-  });
-  const badOrigin = await handlers['moodle:openActivityWindow']({}, { url: 'https://attacker.example/phish' });
-  assert.equal(badOrigin.success, false);
-  const badCmid = await handlers['moodle:checklistDetail']({}, { cmid: 'abc' });
-  assert.equal(badCmid.success, false);
-  const badBlog = await handlers['moodle:oublogDetail']({}, { cmid: -1 });
-  assert.equal(badBlog.success, false);
-  const markFail = await handlers['moodle:markUrlViewed']({}, 12);
-  assert.equal(markFail.success, false);
-});
-
 test('System theme does not clobber data-theme in preload and resolves OS Light in theme:set', () => {
   const preload = fs.readFileSync(path.join(REPO_ROOT, 'src', 'main', 'preload.js'), 'utf8');
   assert.doesNotMatch(preload, /setAttribute\(['"]data-theme['"]/, 'preload must not overwrite data-theme with "system"');
@@ -137,16 +100,8 @@ test('sendDesktopNotification keeps notification in activeSet until close or cli
   assert.equal(active.has(last), false, 'removed cleanly on close');
 });
 
-test('Phase 1 renderer fixes: moodle/activities courseId, quizzes sendToOutlook, dispatcher toast, exam flag, spotlight bank ID, delegated data-jump', () => {
+test('Phase 1 renderer fixes: dispatcher toast, exam flag, spotlight bank ID, delegated data-jump', () => {
   const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
-  const acts = read('src/renderer/features/moodle/activities.js');
-  assert.match(acts, /activeCourseId/);
-  assert.doesNotMatch(acts, /loadQuestionnairePanel\(/);
-
-  const quizzes = read('src/renderer/features/moodle/quizzes.js');
-  assert.match(quizzes, /sendToOutlook\(\{\s*item:\s*\{/);
-  assert.doesNotMatch(quizzes, /priority\s*=\s*[^;]*'medium'/);
-
   const disp = read('src/renderer/features/shortcuts/dispatcher.js');
   assert.match(disp, /function toast\(\)/);
 

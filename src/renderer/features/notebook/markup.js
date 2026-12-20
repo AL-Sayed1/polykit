@@ -25,7 +25,7 @@
       </div>
       <div class="pk-ribbon-strip" data-ribbon="overview">
         ${group({ id: 'create', label: 'Create', icon: '＋', body: big('ribbon-new-note', '＋', 'New Page') + big('ribbon-journal', '✎', "Today's Journal") + big('ribbon-new-deck', '▤', 'New Deck') })}
-        ${group({ id: 'study', label: 'Study', icon: '▶', body: big('ribbon-daily-review', '▶', 'Start Daily Review') + big('ribbon-exam', '⏱', 'Exam Mode') + big('ribbon-pull-quizzes', '⤓', 'Pull Quizzes') })}
+        ${group({ id: 'study', label: 'Study', icon: '▶', body: big('ribbon-daily-review', '▶', 'Start Daily Review') + big('ribbon-exam', '⏱', 'Exam Mode') })}
       </div>
       <div class="pk-ribbon-strip hidden" data-ribbon="notes" id="nb-toolbar" role="toolbar" aria-label="Formatting">
         ${group({ id: 'view', label: 'View', icon: '☰', body: big('nb-sidebar-toggle', '☰', 'Sidebar', ' aria-label="Show or hide the notes sidebar" aria-pressed="true"') })}

@@ -6,7 +6,7 @@ const path = require('path');
 const { createFileConfinement } = require('../fileConfinement');
 
 function register(ctx) {
-  const { ipcMain, dialog, shell, store, offlineVault, downloadManager, moodleClient, getMainWindow, runVaultSyncAll } = ctx;
+  const { ipcMain, dialog, shell, store, offlineVault, downloadManager, addonHost, getMainWindow, runVaultSyncAll } = ctx;
   const { isPathInsidePreviewCache } = createFileConfinement(ctx);
   // Only folders chosen via the native OS picker (or '' to reset) may become the custom vault root (I-3b).
   const approvedCustomDirs = new Set();
@@ -16,9 +16,14 @@ function register(ctx) {
     return { success: true, ...offlineVault.getStatus() };
   });
 
-  ipcMain.handle('vault:syncCourse', async (_, courseId, courseShortname = '', forceRefresh = true, courseFullname = '') => {
+  ipcMain.handle('vault:syncCourse', async (_, courseId, courseShortname = '', forceRefresh = true, courseFullname = '', providerId = '') => {
     try {
-      const res = await offlineVault.syncCourse(moodleClient, courseId, courseShortname, {
+      const registry = addonHost?.fileSources;
+      const source = providerId
+        ? registry?.get?.(providerId)
+        : registry?.list?.().map((s) => registry.get(s.id)).find((s) => s?.isAuthenticated?.()) || null;
+      if (!source) return { success: false, message: 'No authenticated course-file source connected.' };
+      const res = await offlineVault.syncCourse(source, courseId, courseShortname, {
         forceRefresh: Boolean(forceRefresh),
         downloadManager,
         politeDelayMs: 450,

@@ -18,7 +18,7 @@ const { readSourceGroup } = require('../shared/sourceTree');
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF');
 const URL_BASE = 'https://moodle.example.test';
 const FILE = `${URL_BASE}/webservice/pluginfile.php/12/mod_resource/content/1/week1.pdf`;
-const moodleEntry = { kind: 'moodle', name: 'week1.pdf', fileurl: `${FILE}?forcedownload=1&token=SECRET`, courseId: 7, size: 12 };
+const moodleEntry = { kind: 'remote', provider: 'moodle', name: 'week1.pdf', fileurl: `${FILE}?forcedownload=1&token=SECRET`, courseId: 7, size: 12 };
 
 const freshDir = () => fs.mkdtempSync(path.join(TMP, 'd-'));
 
@@ -27,8 +27,9 @@ test('entries are validated and Moodle links are stored without credentials', ()
   assert.equal(clean.fileurl, `${FILE}?forcedownload=1`);
   assert.doesNotMatch(JSON.stringify(clean), /SECRET/);
   for (const bad of [
-    { kind: 'moodle', name: 'x', fileurl: 'file:///etc/passwd' },
-    { kind: 'moodle', name: 'x', fileurl: `${URL_BASE}/other.php` },
+    { kind: 'remote', provider: 'moodle', name: 'x', fileurl: 'file:///etc/passwd' },
+    { kind: 'moodle', name: 'x', fileurl: `${FILE}` },
+    { kind: 'remote', provider: 'INVALID', name: 'x', fileurl: `${URL_BASE}/a.pdf` },
     { kind: 'attachment', ref: 'assets/../config.json', name: 'x' },
     { kind: 'attachment', ref: 'C:/secret.pdf', name: 'x' },
     { kind: 'url', ref: 'https://x' },
@@ -83,6 +84,15 @@ function ipc({ opened = [] } = {}) {
     },
   };
   const picked = [];
+  const { createFileSources } = require('../../src/main/fileSources');
+  const fileSources = createFileSources();
+  fileSources.register('moodle-addon', {
+    id: 'moodle',
+    label: 'Moodle',
+    allowedOrigin: () => URL_BASE,
+    matchesUrl: (u) => u.includes('/pluginfile.php/'),
+    buildDownloadRequest: (ref) => ({ url: ref.fileurl }),
+  });
   require('../../src/main/ipc/notebook/materials').register({
     ipcMain: { handle: (channel, fn) => handlers.set(channel, fn) },
     app: { getPath: () => dataDir },
@@ -90,7 +100,7 @@ function ipc({ opened = [] } = {}) {
     shell: { openPath: async (p) => (opened.push(['open', p]), ''), showItemInFolder: (p) => opened.push(['reveal', p]) },
     offlineVault: { rootDir: path.join(dataDir, 'offline_vault'), getFilesDir: () => path.join(dataDir, 'offline_vault', 'files'), findLocalFile: () => null },
     downloadManager,
-    moodleClient: { baseUrl: URL_BASE },
+    addonHost: { fileSources },
     notebookStore,
     getMainWindow: () => null,
   });
@@ -122,7 +132,7 @@ test('attached and course files open from the note; foreign hosts and unknown ke
 
   const foreign = await invoke('notebook:linkMaterial', { target, add: [{ ...moodleEntry, fileurl: 'https://evil.example/pluginfile.php/1/a.pdf', name: 'a.pdf' }] });
   const refused = await invoke('notebook:openMaterial', { target, key: foreign.materials[2].key, mode: 'preview' });
-  assert.match(refused.message, /not on your Moodle site/);
+  assert.match(refused.message, /not on your connected Moodle site/);
   assert.equal(fetched.length, 1, 'the token never goes to another site');
 
   for (const payload of [

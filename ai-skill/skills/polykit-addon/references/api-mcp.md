@@ -196,6 +196,30 @@ annotations: { READ_ONLY_ANNOTATIONS: any; WRITE_ANNOTATIONS: any; DESTRUCTIVE_W
 
 The MCP annotation presets PolyKit uses. Prefer READ_ONLY_ANNOTATIONS.
 
+### `opts.downloadManager`
+
+```ts
+readonly downloadManager: any;
+```
+
+Core DownloadManager instance for polite rate-limited downloads and caching.
+
+Unstable: may change in any release. Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
+### `opts.offlineVault`
+
+```ts
+readonly offlineVault: any;
+```
+
+Core OfflineVault instance for cached course-file lookup.
+
+Unstable: may change in any release. Since PolyKit 3.1.0.
+
+Example: guide/addon-extend.md
+
 ## opts.notes
 
 ### `opts.notes.tree`

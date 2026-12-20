@@ -93,31 +93,12 @@ test('every action tool documents its actions and rejects unknown parameters by 
         assert.ok(tool.description.includes(`\`${action}\``), `${tool.name} documents ${action}`);
       }
     }
-    const typo = await client.callTool({ name: 'polykit_moodle_assessments', arguments: { action: 'quizzes', courseCode: 'IT6011' } });
+    const typo = await client.callTool({ name: 'polykit_study_decks', arguments: { action: 'get', deckId: 'x' } });
     assert.equal(typo.isError, true);
-    assert.match(textOf(typo), /courseCode/);
-    assert.match(textOf(typo), /course_code/);
-    const missing = await client.callTool({ name: 'polykit_moodle_assignments', arguments: { action: 'get' } });
-    assert.match(textOf(missing), /missing required: `assignment_id`/);
-  });
-});
-
-test('assignment and quiz listing accept course_code and resolve it to a course id', async () => {
-  await withServer(async (client, fake) => {
-    const { tools } = await client.listTools();
-    for (const name of ['polykit_moodle_assignments', 'polykit_moodle_assessments']) {
-      const tool = tools.find((t) => t.name === name);
-      assert.ok(tool.inputSchema.properties.course_code, `${name} schema has course_code`);
-      assert.ok(tool.description.includes('course_id') && tool.description.includes('course_code'), `${name} description`);
-    }
-    const quizzes = (args) => client.callTool({ name: 'polykit_moodle_assessments', arguments: { action: 'quizzes', ...args } });
-    await client.callTool({ name: 'polykit_moodle_assignments', arguments: { action: 'list', course_code: 'IT6012' } });
-    await quizzes({ course_code: 'it6011' });
-    assert.deepEqual(fake.calls.assignments.at(-1), [22]);
-    assert.deepEqual(fake.calls.quizzes.at(-1), [11]);
-    assert.match(textOf(await quizzes({ course_code: 'NOPE9999' })), /No Moodle course matched/);
-    await quizzes({});
-    assert.equal(fake.calls.quizzes.at(-1), null, 'no filter keeps the all-courses behavior');
+    assert.match(textOf(typo), /deckId/);
+    assert.match(textOf(typo), /deck_id/);
+    const missing = await client.callTool({ name: 'polykit_study_decks', arguments: { action: 'get' } });
+    assert.match(textOf(missing), /missing required: `deck_id`/);
   });
 });
 

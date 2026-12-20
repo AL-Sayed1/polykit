@@ -57,13 +57,13 @@
       if (!external && material.previewable) {
         appCtx.features.moodleContent.openDocPreview({
           title: material.name,
-          meta: material.kind === 'moodle' ? 'Course material' : 'Attached file',
+          meta: material.kind === 'remote' ? 'Course material' : 'Attached file',
           filename: material.name,
           resolve: () => polykit.notebook.openMaterial({ ...request, mode: 'preview' }),
         });
         return;
       }
-      if (material.kind === 'moodle') toast(`Opening ${material.name}…`);
+      if (material.kind === 'remote') toast(`Opening ${material.name}…`);
       const res = await polykit.notebook.openMaterial({ ...request, mode: 'external' });
       if (!res.success) toast(res.message);
     }
@@ -72,6 +72,10 @@
 
     /** A course, then any of its files. Resolves with the chosen entries or null. */
     async function pickFromMoodle() {
+      if (!polykit?.moodle?.courses) {
+        toast('Install an LMS addon to link remote course files.');
+        return null;
+      }
       const res = await polykit.moodle.courses().catch((err) => ({ success: false, message: err.message }));
       if (!res?.success || !res.courses?.length) {
         toast(res?.message || 'Connect Moodle in Settings to link course files.');
@@ -105,7 +109,7 @@
         const mine = ++loading;
         const courseId = Number(course.value);
         host.innerHTML = '<li class="pk-material-section">Loading…</li>';
-        const contents = await polykit.moodle.courseContents(courseId).catch((err) => ({ success: false, message: err.message }));
+        const contents = await polykit?.moodle?.courseContents?.(courseId).catch((err) => ({ success: false, message: err.message })) || { success: false, message: 'No LMS addon is installed.' };
         if (mine !== loading) return;
         if (!contents.success) {
           host.innerHTML = `<li class="pk-material-section">${esc(contents.message || 'Could not load this course.')}</li>`;
@@ -113,7 +117,7 @@
         }
         files = (contents.sections || []).flatMap((s) => (s.modules || []).flatMap((m) => (m.files || [])
           .filter((f) => f.type === 'file' && f.fileurl)
-          .map((f) => ({ kind: 'moodle', courseId, section: s.name || '', name: f.filename, fileurl: f.fileurl, mimetype: f.mimetype, size: f.filesize, timemodified: f.timemodified }))));
+          .map((f) => ({ kind: 'remote', provider: 'moodle', courseId, section: s.name || '', name: f.filename, fileurl: f.fileurl, mimetype: f.mimetype, size: f.filesize, timemodified: f.timemodified }))));
         draw();
       };
 

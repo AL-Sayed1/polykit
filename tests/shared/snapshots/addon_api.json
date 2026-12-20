@@ -30,6 +30,21 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.capabilities.get": {
+      "ts": "get(name: string): any;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.capabilities.list": {
+      "ts": "list(): Array<{ name: string; addonId: string }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.capabilities.provide": {
+      "ts": "provide(name: string, impl: any): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.cards.beforeSave": {
       "ts": "beforeSave(filter: { types?: string[] }, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
       "stability": "stable",
@@ -69,11 +84,6 @@
       "ts": "since(cursor: string | null, options?: { entities?: string[]; limit?: number }): { changes: ChangeRecord[]; cursor: string; more: boolean };",
       "stability": "stable",
       "since": "3.1.0"
-    },
-    "api.completeMoodleLogin": {
-      "ts": "completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;",
-      "stability": "stable",
-      "since": "3.0.0"
     },
     "api.content.addExporter": {
       "ts": "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;",
@@ -150,6 +160,16 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.fileSources.list": {
+      "ts": "list(): Array<{ id: string; addonId: string; label: string }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.fileSources.register": {
+      "ts": "register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.html.parse": {
       "ts": "parse(html: string): any;",
       "stability": "stable",
@@ -180,6 +200,11 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.log.redact": {
+      "ts": "redact(secret: string): void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.log.warn": {
       "ts": "warn(...args: unknown[]): void;",
       "stability": "stable",
@@ -195,50 +220,10 @@
       "stability": "stable",
       "since": "3.0.0"
     },
-    "api.moodle": {
-      "ts": "readonly moodle: MoodleApi;",
+    "api.net.addHeaderRule": {
+      "ts": "addHeaderRule(def: { urls: string[]; setHeaders: { Referer?: string } | ((ctx: { url: string; headers: any }) => { Referer?: string }) }): () => void;",
       "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.download": {
-      "ts": "download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.fileUrl": {
-      "ts": "fileUrl(url: string): string;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.provide": {
-      "ts": "provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.providers": {
-      "ts": "providers(): ProviderInfo[];",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.signedIn": {
-      "ts": "signedIn(): boolean;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.siteUrl": {
-      "ts": "siteUrl(): string;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.upload": {
-      "ts": "upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodle.userId": {
-      "ts": "userId(): Promise<number | null>;",
-      "stability": "stable",
-      "since": "3.0.0"
+      "since": "3.1.0"
     },
     "api.notes.beforeSave": {
       "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
@@ -287,6 +272,11 @@
     },
     "api.notes.writeJournal": {
       "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.notifier.addSource": {
+      "ts": "addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;",
       "stability": "stable",
       "since": "3.1.0"
     },
@@ -370,6 +360,11 @@
       "stability": "stable",
       "since": "3.0.3"
     },
+    "api.study.addImportSource": {
+      "ts": "addImportSource(def: { id: string; label?: string; description?: string; listCourses?: () => Promise<any[]>; listAssessments?: (courseId: string) => Promise<any[]>; importSelection: (payload: any) => Promise<any> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.study.deck": {
       "ts": "deck(deckId: string): Deck | null;",
       "stability": "stable",
@@ -380,10 +375,10 @@
       "stability": "stable",
       "since": "3.0.0"
     },
-    "api.study.registerMoodleParser": {
-      "ts": "registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;",
+    "api.study.registerQuestionParser": {
+      "ts": "registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;",
       "stability": "stable",
-      "since": "3.0.0"
+      "since": "3.1.0"
     },
     "api.study.typeId": {
       "ts": "typeId(name: string): string;",
@@ -442,6 +437,16 @@
     }
   },
   "app": {
+    "api.accounts.list": {
+      "ts": "list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.accounts.register": {
+      "ts": "register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.app.on": {
       "ts": "on(event: 'ready' | 'quit', fn: () => void): () => void;",
       "stability": "stable",
@@ -476,6 +481,16 @@
       "ts": "refresh(): void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.capabilities.get": {
+      "ts": "get(name: string): any;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.capabilities.provide": {
+      "ts": "provide(name: string, impl: any): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
     },
     "api.cards.create": {
       "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
@@ -519,6 +534,21 @@
     },
     "api.content.addBlock": {
       "ts": "addBlock(def: { lang: string; label?: string; template?: string; render: (el: HTMLElement, source: string) => void | (() => void); print?: (source: string) => PrintBlock[] | null }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.coursework.list": {
+      "ts": "list(kind: string, ctx?: any): any[];",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.coursework.providers": {
+      "ts": "providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.coursework.registerProvider": {
+      "ts": "registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;",
       "stability": "stable",
       "since": "3.1.0"
     },
@@ -576,6 +606,16 @@
       "ts": "registerShowcase(name: string, factory: (host: HTMLElement, ctx: any) => any): string;",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.hub.addTab": {
+      "ts": "addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.hub.show": {
+      "ts": "show(tab: string): void;",
+      "stability": "stable",
+      "since": "3.1.0"
     },
     "api.id": {
       "ts": "readonly id: string;",
@@ -647,25 +687,10 @@
       "stability": "stable",
       "since": "3.0.0"
     },
-    "api.login.registerProvider": {
-      "ts": "registerProvider(provider: LoginProvider): () => void;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
     "api.mcp.addToolCard": {
       "ts": "addToolCard(def: { name: string; description?: string }): unknown;",
       "stability": "stable",
       "since": "3.0.3"
-    },
-    "api.moodleHub.addTab": {
-      "ts": "addTab(def: MoodleTabDef): HTMLElement;",
-      "stability": "stable",
-      "since": "3.0.0"
-    },
-    "api.moodleHub.show": {
-      "ts": "show(tab: string): void;",
-      "stability": "stable",
-      "since": "3.0.0"
     },
     "api.name": {
       "ts": "readonly name: string;",
@@ -827,10 +852,20 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.spotlight.addCourseProvider": {
+      "ts": "addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.spotlight.addProvider": {
       "ts": "addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.spotlight.addScope": {
+      "ts": "addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
     },
     "api.stage.isOpen": {
       "ts": "isOpen(): boolean;",
@@ -877,6 +912,11 @@
       "stability": "stable",
       "since": "3.0.3"
     },
+    "api.study.addImportSource": {
+      "ts": "addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
     "api.study.extendType": {
       "ts": "extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: 'practice' | 'exam' | 'review' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;",
       "stability": "stable",
@@ -896,6 +936,16 @@
       "ts": "typeId(name: string): string;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.surfaces.addAction": {
+      "ts": "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.surfaces.list": {
+      "ts": "list(): string[];",
+      "stability": "stable",
+      "since": "3.1.0"
     },
     "api.sync.onHydrate": {
       "ts": "onHydrate(fn: () => void | Promise<void>): () => void;",
@@ -976,6 +1026,21 @@
       "ts": "confirm(opts: ConfirmOptions): Promise<boolean>;",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.ui.confirmSubmission": {
+      "ts": "confirmSubmission(opts: { title?: string; summary?: string; warning?: string; confirmLabel?: string }): Promise<boolean>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.ui.openDocumentViewer": {
+      "ts": "openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;",
+      "stability": "stable",
+      "since": "3.1.0"
+    },
+    "api.ui.sheet": {
+      "ts": "sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;",
+      "stability": "stable",
+      "since": "3.1.0"
     },
     "api.updates.check": {
       "ts": "check(): Promise<UpdateStatus | null>;",
@@ -1171,6 +1236,11 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "opts.downloadManager": {
+      "ts": "readonly downloadManager: any;",
+      "stability": "unstable",
+      "since": "3.1.0"
+    },
     "opts.html.parse": {
       "ts": "parse(html: string): any;",
       "stability": "stable",
@@ -1214,6 +1284,11 @@
     "opts.notes.writeJournal": {
       "ts": "writeJournal(date: string, change: { markdown: string; expectedRevision: string | null }): Promise<NoteWriteResult>;",
       "stability": "stable",
+      "since": "3.1.0"
+    },
+    "opts.offlineVault": {
+      "ts": "readonly offlineVault: any;",
+      "stability": "unstable",
       "since": "3.1.0"
     },
     "opts.polykit.call": {

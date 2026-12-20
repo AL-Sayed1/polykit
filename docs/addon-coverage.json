@@ -93,7 +93,7 @@
           "namespaces": [
             "calendars"
           ],
-          "observe": "partial:api.calendar.events|imported files and fetched feeds, not Moodle events; no change events",
+          "observe": "partial:api.calendar.events|imported files and fetched feeds; no change events",
           "add": "refused:PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task",
           "change": "refused:imported calendars are read-only copies of their source",
           "act": "missing"
@@ -110,24 +110,23 @@
           "act": "supported:api.schedule.decorateCourse"
         },
         {
-          "id": "moodle-course",
-          "title": "Moodle courses and files",
+          "id": "coursework",
+          "title": "Coursework courses and remote files",
           "namespaces": [
-            "moodle",
             "vault"
           ],
-          "observe": "partial:api.sync.onHydrate|told of each sync; course content is read with api.moodle",
-          "add": "supported:api.moodle.upload",
-          "change": "refused:course content belongs to Moodle",
-          "act": "supported:api.moodle.download"
+          "observe": "supported:api.coursework.list",
+          "add": "supported:api.coursework.registerProvider",
+          "change": "refused:course content belongs to the external LMS provider",
+          "act": "supported:api.fileSources.register"
         },
         {
-          "id": "moodle-submission",
+          "id": "coursework-submission",
           "title": "Assignments, submissions, quizzes and grades",
-          "observe": "supported:api.moodle",
-          "add": "refused:no hook into PolyKit's confirm sheet. A main module's Moodle client (api.moodle) can itself save or hand in work: do that only when the person pressed a button that says so",
-          "change": "refused:grades and results belong to Moodle",
-          "act": "refused:no hook presses PolyKit's Submit button for the person"
+          "observe": "supported:api.coursework.list",
+          "add": "supported:api.ui.confirmSubmission",
+          "change": "refused:grades and results belong to the external LMS provider",
+          "act": "supported:api.ui.confirmSubmission"
         },
         {
           "id": "save-checks",
@@ -171,12 +170,12 @@
           "act": "supported:api.calendar.refresh"
         },
         {
-          "id": "moodle",
-          "title": "Moodle Hub",
-          "observe": "partial:api.moodleHub.addTab|your own tab hears when it is shown; built-in tabs cannot be watched",
-          "add": "supported:api.moodleHub.addTab",
-          "change": "refused:built-in tabs are not replaced",
-          "act": "missing"
+          "id": "hub",
+          "title": "Addon Hub tabs",
+          "observe": "supported:api.hub.addTab",
+          "add": "supported:api.hub.addTab",
+          "change": "refused:tabs belong to the addon that registered them",
+          "act": "supported:api.hub.show"
         },
         {
           "id": "study",
@@ -197,9 +196,12 @@
         {
           "id": "ide",
           "title": "AI Integration page and MCP tools",
+          "namespaces": [
+            "mcp"
+          ],
           "observe": "missing",
           "add": "supported:opts.registerTool",
-          "change": "refused:PolyKit's own tools keep their rules (by explicit id, read-only Moodle)",
+          "change": "refused:PolyKit's own tools keep their rules (by explicit id, read-only timetable)",
           "act": "supported:opts.polykit.call"
         },
         {
@@ -338,7 +340,7 @@
             "updates"
           ],
           "observe": "partial:api.app.on|window scripts only, ready and quit; no sleep, online or sign-in events",
-          "add": "partial:api.onSignOut|runs on Clear All Credentials, not on signing out of Moodle",
+          "add": "partial:api.onSignOut|runs on Clear All Credentials or provider sign-out",
           "change": "refused:an addon cannot stop PolyKit closing",
           "act": "refused:PolyKit decides when it starts and stops"
         },
@@ -396,7 +398,7 @@
     },
     {
       "id": "tabs",
-      "title": "Addon tabs outside Moodle Hub, and actions on exams, question banks, files and multiple selection"
+      "title": "Additional tabs and actions on exams, question banks, files and multiple selection"
     },
     {
       "id": "scheduling",

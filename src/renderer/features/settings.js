@@ -218,21 +218,10 @@
     const [settings, paths] = await Promise.all([polykit.settings.get(), polykit.settings.getPaths()]);
     state.settings = settings;
 
-    $('set-moodle-url').value = settings?.moodle?.base_url || '';
     pkRoot.PolyKitSettingsTimetable?.render(settings);
     pkRoot.PolyKitSettingsAddons?.render();
     pkRoot.PolyKitSettingsUpdates?.render(settings);
     pkRoot.PolyKitAddonSlots?.runSettingsOnShow?.();
-    $('set-moodle-user').value = settings?.moodle?.user_info?.username || '';
-    $('set-moodle-pass').value = '';
-    $('set-moodle-token').value = '';
-    $('set-moodle-badge').textContent = settings?.moodle?.connected ? 'Connected' : 'Disconnected';
-    $('set-moodle-badge').className = `pill ${settings?.moodle?.connected ? 'pill-submitted' : 'pill-neutral'}`;
-    $('set-moodle-meta').textContent = settings?.moodle?.user_info?.fullname
-      ? `Signed in as ${settings.moodle.user_info.fullname}`
-      : 'Not connected.';
-    $('btn-set-moodle-clear').classList.toggle('hidden', !settings?.moodle?.connected);
-    $('set-moodle-signin').open = !settings?.moodle?.connected;
 
     if (settings?.topbar) {
       $('set-topbar-enabled').checked = settings.topbar.enabled !== false;
@@ -544,7 +533,7 @@
     });
   });
 
-  $('btn-set-moodle-save').addEventListener('click', async () => {
+  $('btn-set-moodle-save')?.addEventListener('click', async () => {
     const moodle_url = $('set-moodle-url').value.trim();
     const username = $('set-moodle-user').value.trim();
     const password = $('set-moodle-pass').value;
@@ -552,7 +541,7 @@
     const btn = $('btn-set-moodle-save');
     btn.disabled = true;
     btn.textContent = 'Connecting...';
-    const res = await polykit.moodle.login({ username, password, token, moodle_url });
+    const res = await polykit?.moodle?.login?.({ username, password, token, moodle_url }) || { success: false, message: 'No LMS addon is installed.' };
     btn.disabled = false;
     btn.textContent = 'Connect & Save Moodle';
     $('set-moodle-pass').value = '';
@@ -565,7 +554,7 @@
     await syncAllPortals(true);
   });
 
-  $('btn-set-moodle-clear').addEventListener('click', async () => {
+  $('btn-set-moodle-clear')?.addEventListener('click', async () => {
     const sure = await pkRoot.PolyKitSheet.confirm({
       title: 'Sign out of Moodle?',
       text: 'You will be signed out of Moodle until you reconnect.',

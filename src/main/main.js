@@ -118,7 +118,6 @@ const {
   studyDeckStore,
   offlineVault,
   downloadManager,
-  moodleClient,
   log,
   getMainWindow,
   setMainWindow,
@@ -168,7 +167,6 @@ const addonHost = createAddonHost({
   store,
   appVersion: app?.getVersion?.() || APP_VERSION,
   electron: { app, BrowserWindow, session, shell, Notification, dialog },
-  moodleClient,
   downloadManager,
   todoStore,
   studyDeckStore,
@@ -176,6 +174,7 @@ const addonHost = createAddonHost({
   content: addonContent,
   // Every addon alert goes through the notifier so the master Desktop Alerts switch and per-category toggles always apply.
   notify: (title, body, opts = {}) => Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body })),
+  getNotifier: () => alertNotifier,
   getMainWindow,
   onMenuChanged: () => topbarManager?.refreshMenu?.(),
   relaunch: () => restartApp(),
@@ -215,7 +214,6 @@ const mcp = createEmbeddedMcp({
   app,
   rootDir: ROOT_DIR,
   store,
-  moodleClient,
   offlineVault,
   downloadManager,
   studyDeckStore,
@@ -251,13 +249,13 @@ const { applyNativeTheme, applyAutostartSetting, getSafeSettings } = createAppSe
 });
 
 const { runVaultSyncAll, startAutoSync: startVaultAutoSync, stopAutoSync: stopVaultAutoSync } = createVaultSync({
-  moodleClient,
+  getFileSources: () => addonHost.fileSources,
   offlineVault,
   downloadManager,
   getMainWindow,
 });
 
-const notifier = new DeadlineNotifier(moodleClient, {
+const notifier = new DeadlineNotifier(null, {
   statePath: store.getNotifiedPath(),
   notifyFn: showNativeNotification,
   todoStore,
@@ -596,7 +594,6 @@ function registerIpc() {
     getIdeConfigPaths,
     getSafeSettings,
     mcpRuntime,
-    moodleClient,
     normalizeTheme,
     notifier,
     offlineVault,
@@ -651,11 +648,8 @@ if (app && typeof app.whenReady === 'function') {
           },
           (details, callback) => {
             const headers = { ...(details.requestHeaders || {}) };
-            if (!headers.Referer && !headers.referer) {
-              const base = String(moodleClient.baseUrl || '').replace(/\/+$/, '');
-              if (/^https?:\/\//i.test(base)) headers.Referer = `${base}/`;
-            }
-            callback({ requestHeaders: headers });
+            const nextHeaders = addonHost.netHeaderRules?.apply?.(details.url, headers) || headers;
+            callback({ requestHeaders: nextHeaders });
           }
         );
       } catch {
@@ -786,7 +780,6 @@ if (app && typeof app.on === 'function') {
       return;
     }
     isQuitting = true;
-    moodleClient.flushDiskCache?.();
     kipPet.destroy();
     colorPicker.destroy();
   });

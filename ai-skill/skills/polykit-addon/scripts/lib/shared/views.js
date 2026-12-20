@@ -19,20 +19,6 @@
     { id: 'tasks', title: 'Tasks', workspaceTab: true, docPage: 'tasks', spotlight: [{ label: 'Tasks' }] },
     { id: 'calendar', title: 'Calendar', workspaceTab: true, docPage: 'calendar', spotlight: [{ label: 'Calendar' }] },
     {
-      id: 'moodle',
-      title: 'Moodle Hub',
-      workspaceTab: true,
-      docPage: 'moodle-courses',
-      // Moodle lives outside #workspace-scroll (its own full-height container).
-      standalone: true,
-      spotlight: [
-        { label: 'Moodle Assignments', moodleTab: 'assignments' },
-        { label: 'Moodle Course Materials', moodleTab: 'courses' },
-        { label: 'Moodle Quizzes', moodleTab: 'quizzes' },
-        { label: 'Moodle Grades', moodleTab: 'grades' },
-      ],
-    },
-    {
       id: 'study',
       title: 'Study Hub',
       workspaceTab: true,

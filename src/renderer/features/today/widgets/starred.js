@@ -17,7 +17,7 @@
     const body = w.root.querySelector('.pk-list');
     body.innerHTML = courseRows.length || assignRows.length
       ? [...assignRows, ...courseRows].join('')
-      : '<div class="pk-muted-text">Star a course in Moodle Hub or pin an assignment to see it here.</div>';
+      : '<div class="pk-muted-text">Star a course or pin an assignment from an LMS addon to see it here.</div>';
   }
 
   TODAY_WIDGETS.registerWidget({
@@ -37,20 +37,17 @@
     },
     mount(el, w) {
       el.addEventListener('click', async (e) => {
+        const hub = root.PolyKitAddonSlots?.getCapability?.('coursework-hub');
         const course = e.target.closest('[data-starred-course]');
         if (course) {
-          const id = Number(course.dataset.starredCourse);
-          w.features.shell.switchView('moodle');
-          w.features.moodleLayout.switchMoodleTab('courses');
-          await w.features.moodleCourses.loadCourseMaterials(id);
+          if (hub?.showTab) hub.showTab('courses');
+          else w.toast?.('Install an LMS addon to open courses.');
           return;
         }
         const assign = e.target.closest('[data-starred-assign]');
         if (!assign) return;
-        w.features.shell.switchView('moodle');
-        w.features.moodleLayout.switchMoodleTab('assignments');
-        if (!w.state.assignments.length) await w.features.moodleAssignments.loadAssignments(false);
-        w.features.moodleAssignments.selectAssignment(Number(assign.dataset.starredAssign));
+        if (hub?.showTab) hub.showTab('assignments');
+        else w.toast?.('Install an LMS addon to open assignments.');
       }, { signal: w.signal });
       render(w);
     },

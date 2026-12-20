@@ -1,9 +1,9 @@
 'use strict';
 
 const net = require('net');
-const { DEFAULT_MCP_PORT } = require('../../../shared/projectMeta');
-const { APP_VERSION } = require('../../../services/appVersion');
-const { readActivity, readHeartbeat } = require('../../../services/mcpActivity');
+const { DEFAULT_MCP_PORT } = require('../../shared/projectMeta');
+const { APP_VERSION } = require('../../services/appVersion');
+const { readActivity, readHeartbeat } = require('../../services/mcpActivity');
 
 /** A port nothing is listening on right now, chosen by the operating system. */
 function findFreePort() {
@@ -83,9 +83,9 @@ function register(ctx) {
     };
   }
 
-  ipcMain.handle('moodle:mcpConfig', async () => buildMcpConfigPayload());
+  ipcMain.handle('mcp:config', async () => buildMcpConfigPayload());
 
-  ipcMain.handle('moodle:setMcpSettings', async (_, opts = {}) => {
+  ipcMain.handle('mcp:setSettings', async (_, opts = {}) => {
     const patch = {};
     let needsRestart = Boolean(opts?.regenerateToken);
     if (opts && opts.enabled !== undefined) {
@@ -118,7 +118,7 @@ function register(ctx) {
     return buildMcpConfigPayload();
   });
 
-  ipcMain.handle('moodle:mcpActivity', async () => {
+  ipcMain.handle('mcp:activity', async () => {
     const dir = store.getUserDataDir();
     return {
       success: true,
@@ -131,7 +131,7 @@ function register(ctx) {
     };
   });
 
-  ipcMain.handle('moodle:testMcp', async () => {
+  ipcMain.handle('mcp:test', async () => {
     const cfg = store.loadConfig();
     if (cfg.mcp?.enabled === false) {
       return {

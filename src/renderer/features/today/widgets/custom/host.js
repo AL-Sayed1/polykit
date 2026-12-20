@@ -48,7 +48,7 @@
   }
 
   async function getData(w, scope) {
-    if (scope === 'grades' && !w.state.grades && w.state.moodleAuth) {
+    if (scope === 'grades' && !w.state.grades && w.state.moodleAuth && w.polykit?.moodle?.grades) {
       const res = await w.polykit.moodle.grades(false).catch(() => null);
       if (res?.grades) w.state.grades = res.grades;
     }

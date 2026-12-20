@@ -662,116 +662,10 @@ interface SaveCheck { item?: any; problems?: string[]; refuse?: boolean }
 
 /** api.moodle in the main module: the extras below plus every PolyKit Moodle client method. */
 interface MoodleApi {
-  /**
-   * The Moodle address the person signed in to ('' when not signed in).
-   */
-  siteUrl(): string;
-  /**
-   * true while there is a Moodle token.
-   */
-  signedIn(): boolean;
-  /**
-   * The person's Moodle user id.
-   */
-  userId(): Promise<number | null>;
-  /**
-   * A pluginfile URL with the token added, so it opens for this sign-in.
-   * Never log it or write it to a file: it contains the token.
-   */
-  fileUrl(url: string): string;
-  /**
-   * Uploads a local file into a Moodle draft area. Returns one object (not an array): { itemid, filename, filepath, … }.
-   * The file then waits in draft area itemid: pass it on, for example core_user_add_user_private_files({ draftid: itemid }) for Private files (top folder; a file with the same name is replaced). Pass { itemid } to add more files to the same draft area. Only when the person pressed a button that clearly asks for an upload.
-   */
-  upload(filePath: string, opts?: { itemid?: number }): Promise<{ itemid: number; filename: string; filepath: string; [key: string]: unknown }>;
-  /**
-   * Downloads a Moodle file to destPath through PolyKit's download queue. Give the file's own url as Moodle lists it (fileurl or url); PolyKit adds the sign-in.
-   */
-  download(url: string, destPath: string, opts?: { timeoutMs?: number; onProgress?: (received: number, total: number) => void; signal?: AbortSignal }): Promise<any>;
-  /**
-   * Takes over how PolyKit gets one kind of Moodle data, for every part of PolyKit.
-   * name is either a web service function ('core_course_get_contents') with handler(params, next), or a client method ('getCourses', 'call', ...) with handler(next, ...args). Call next() to fall back to PolyKit's own way. Returns a function that gives it back, or null when another addon already provides that name (a notice then shows in Settings > Addons). Not allowed: constructor, loginWithCredentials, loginWithToken, logout, saveConfig, reloadConfig, clearCache. Providers do not affect PolyKit's MCP server.
-   */
-  provide(name: string, handler: (...args: any[]) => unknown): (() => boolean) | null;
-  /**
-   * What every addon provides.
-   */
-  providers(): ProviderInfo[];
   /** The Moodle web service token. Never log it or write it anywhere. */
   readonly token: string;
   /** The Moodle site address. */
   readonly baseUrl: string;
-  buildAuthedFileUrl(fileUrl: any): any;
-  call(wsfunction: any, params?: any): Promise<any>;
-  clearCache(): any;
-  createForumDiscussion(forumId: any, subject: any, message: any): Promise<any>;
-  deleteChoiceResponses(choiceId: any, responses?: any): Promise<any>;
-  downloadFile(fileUrl: any, destPath: any, opts?: { timeoutMs?: any; stallTimeoutMs?: any; onProgress?: any; signal?: any }): Promise<any>;
-  fetchImageAsDataUrl(fileUrl: any): Promise<any>;
-  getAnnouncements(limitPerCourse?: any, forceRefresh?: any): Promise<any>;
-  getAssignments(opts?: { courseIds?: any; includeStatus?: any; forceRefresh?: any }): Promise<any>;
-  getBigBlueButtonJoinUrl(cmid: any, bigbluebuttonbnId?: any): Promise<any>;
-  getBigBlueButtonMeetingInfo(bigbluebuttonbnId: any, opts?: { cmid?: any; updateCache?: any; forceRefresh?: any }): Promise<any>;
-  getBigBlueButtonRecordings(bigbluebuttonbnId: any, forceRefresh?: any): Promise<any>;
-  getBigBlueButtons(courseIds?: any, forceRefresh?: any): Promise<any>;
-  getBookContent(courseId: any, moduleId: any, forceRefresh?: any): Promise<any>;
-  getCalendarExportUrl(forceRefresh?: any): Promise<any>;
-  getChoiceDetail(choiceId: any, opts?: { courseId?: any; forceRefresh?: any }): Promise<any>;
-  getConversationMessages(conversationId: any, limitNum?: any, forceRefresh?: any): Promise<any>;
-  getCourseChoices(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseCompletion(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseContents(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseFeedbacks(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseForums(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseH5pActivities(courseId: any, forceRefresh?: any): Promise<any>;
-  getCoursePages(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseParticipants(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourseQuizAttemptsSummary(courseId: any, forceRefresh?: any): Promise<any>;
-  getCourses(forceRefresh?: any): Promise<any>;
-  getCourseUrls(courseId: any, forceRefresh?: any): Promise<any>;
-  getDashboardSummary(forceRefresh?: any): Promise<any>;
-  getEnrolledCoursesOverview(classificationOrOpts?: any, forceRefreshArg?: any): Promise<any>;
-  getFeedbackDetail(feedbackId: any, opts?: { courseId?: any; forceRefresh?: any }): Promise<any>;
-  getForumDiscussionPosts(discussionId: any, forceRefresh?: any): Promise<any>;
-  getForumDiscussions(forumId: any, page?: any, perpage?: any, forceRefresh?: any): Promise<any>;
-  getGradeOverview(forceRefresh?: any): Promise<any>;
-  getGrades(forceRefresh?: any): Promise<any>;
-  getH5pActivityDetail(h5pId: any, opts?: { courseId?: any; forceRefresh?: any }): Promise<any>;
-  getNotificationsAndMessages(forceRefresh?: any): Promise<any>;
-  getQuestionnaireDetail(cmid: any, courseId: any, opts?: { includeQuestions?: any; forceRefresh?: any }): Promise<any>;
-  getQuizAttemptReview(attemptId: any, forceRefresh?: any, opts?: { attemptState?: any }): Promise<any>;
-  getQuizAttempts(quizId: any, forceRefresh?: any): Promise<any>;
-  getQuizzes(courseIds?: any, forceRefresh?: any): Promise<any>;
-  getRecentUpdates(opts?: { sinceTs?: any; forceRefresh?: any }): Promise<any>;
-  getSiteInfo(forceRefresh?: any): Promise<any>;
-  getSubmissionStatus(assignId: any, forceRefresh?: any): Promise<any>;
-  getUpcomingEvents(days?: any, forceRefresh?: any): Promise<any>;
-  getUserBadges(forceRefresh?: any): Promise<any>;
-  loginWithCredentials(username: any, password: any, moodleUrl?: any): Promise<any>;
-  loginWithToken(token: any, moodleUrl?: any): Promise<any>;
-  logout(): any;
-  markAllNotificationsRead(): Promise<any>;
-  markConversationRead(conversationId: any): Promise<any>;
-  markUrlViewed(urlId: any): Promise<any>;
-  reloadConfig(): any;
-  replyToForumPost(postId: any, subject: any, message: any): Promise<any>;
-  saveAssignmentDraft(assignId: any, opts?: { onlineText?: any; filePaths?: any }): Promise<any>;
-  saveConfig(): any;
-  /**
-   * Search individual Moodle files across course materials (`resource`, `folder`) and assignment attachments.
-   * When `cachedOnly` is true, inspects only already-cached course contents & assignments (0 network calls).
-   */
-  searchFiles(query?: any, opts?: { courseId?: any; courseCode?: any; cachedOnly?: any; forceRefresh?: any }): Promise<any>;
-  searchMaterials(query?: any, opts?: { courseId?: any; courseCode?: any; forceRefresh?: any }): Promise<any>;
-  sendConversationMessage(conversationId: any, text: any): Promise<any>;
-  sendInstantMessage(touserid: any, text: any): Promise<any>;
-  setActivityCompletion(cmid: any, completed?: any): Promise<any>;
-  submitAssignment(assignId: any, acceptSubmissionStatement?: any): Promise<any>;
-  submitChoiceResponse(choiceId: any, responses?: any): Promise<any>;
-  submitFeedbackResponses(feedbackId: any, responsesMap?: any): Promise<any>;
-  submitQuestionnaireResponse(questionnaireId: any, responses?: any): Promise<any>;
-  toggleCourseFavourite(courseId: any, favourite?: any): Promise<any>;
-  uploadDraftFile(filePath: any, itemid?: any): Promise<any>;
 }
 
 interface MainApi {
@@ -809,19 +703,6 @@ interface MainApi {
    */
   onSignOut(fn: () => void | Promise<void>): void;
   /**
-   * PolyKit's own Moodle client for the signed-in person (shared token, cache and request queue), plus the helpers below.
-   * Every PolyKit client method is available: see references/moodle-client.md. Calls throw an Error with a readable message when the person is not signed in; check api.moodle.signedIn() first. It is null only outside the app (unit tests).
-   * See references/guide/addon-moodle-data.md#connection
-   */
-  readonly moodle: MoodleApi;
-  /**
-   * Saves a Moodle sign-in that your own login method made, so every Moodle feature works.
-   * baseUrl must start with https:// (http://localhost and http://127.0.0.1 are allowed for testing). token is a Moodle web service token.
-   * Throws: 'The Moodle address must start with https://' or 'A Moodle web service token is required.'
-   * See references/guide/addon-login.md#custom
-   */
-  completeMoodleLogin(opts: { baseUrl: string; token: string; userInfo?: Json }): Promise<{ success: true; user_info: unknown }>;
-  /**
    * Shows a desktop notification. Returns false when it was not shown.
    * category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.
    * Throws: "<category>" is not in this addon's manifest notifications
@@ -846,6 +727,12 @@ interface MainApi {
      * Writes an error to PolyKit's log file.
      */
     error(...args: unknown[]): void;
+    /**
+     * Registers a literal secret value (6+ chars) with PolyKit's rotating log redactor so it never appears in main.log.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    redact(secret: string): void;
   };
   readonly ipc: {
     /**
@@ -938,11 +825,17 @@ interface MainApi {
      */
     deck(deckId: string): Deck | null;
     /**
-     * Turns Moodle quiz questions of qtype into Study Hub cards when PolyKit imports a quiz review.
-     * qtype is Moodle's own name ('ddwtos', 'pmatchjme'). Runs before PolyKit's own parsing; return null to let PolyKit handle it. Returns a disposer function, or null when another addon already provides that qtype (a notice is shown in Settings → Addons). Errors are logged and treated as null.
-     * See references/guide/addon-fit.md#questions
+     * Registers a generic assessment/question-bank importer for Study Hub.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
      */
-    registerMoodleParser(qtype: string, parser: (ctx: MoodleParserContext) => StudyCard | null): (() => void) | null;
+    addImportSource(def: { id: string; label?: string; description?: string; listCourses?: () => Promise<any[]>; listAssessments?: (courseId: string) => Promise<any[]>; importSelection: (payload: any) => Promise<any> }): () => void;
+    /**
+     * Registers a question parser for any import format (such as moodle, qti or canvas).
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;
   };
   readonly sharedData: {
     /**
@@ -1079,6 +972,56 @@ interface MainApi {
      * See references/guide/addon-extend.md
      */
     handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;
+  };
+  readonly fileSources: {
+    /**
+     * Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;
+    /**
+     * Lists active remote course-file sources.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    list(): Array<{ id: string; addonId: string; label: string }>;
+  };
+  readonly net: {
+    /**
+     * Adds a scoped https Referer header rule for embedded media frames.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    addHeaderRule(def: { urls: string[]; setHeaders: { Referer?: string } | ((ctx: { url: string; headers: any }) => { Referer?: string }) }): () => void;
+  };
+  readonly notifier: {
+    /**
+     * Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;
+  };
+  readonly capabilities: {
+    /**
+     * Exposes a named capability object in the main process for clean addon-to-addon composition.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    provide(name: string, impl: any): () => void;
+    /**
+     * Reads a named capability registered by another addon in the main process, or null.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    get(name: string): any;
+    /**
+     * Lists active main-process capabilities.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    list(): Array<{ name: string; addonId: string }>;
   };
   readonly notes: {
     /**
@@ -1328,6 +1271,24 @@ interface AppApi {
      * Since PolyKit 3.0.3.
      */
     confirm(opts: ConfirmOptions): Promise<boolean>;
+    /**
+     * Opens a themed modal sheet using PolyKitSheet.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;
+    /**
+     * Opens a guarded confirmation sheet requiring an explicit checkbox and click.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    confirmSubmission(opts: { title?: string; summary?: string; warning?: string; confirmLabel?: string }): Promise<boolean>;
+    /**
+     * Opens a sanitized in-app HTML reader sheet.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;
   };
   readonly storage: {
     /**
@@ -1400,17 +1361,6 @@ interface AppApi {
      * Runs fn when any shortcut keys change.
      */
     onChange(fn: () => void): () => void;
-  };
-  readonly moodleHub: {
-    /**
-     * Adds a tab to Moodle Hub, shown while signed in to Moodle. Returns the panel element.
-     * See references/guide/addon-places.md#moodle-tabs
-     */
-    addTab(def: MoodleTabDef): HTMLElement;
-    /**
-     * Opens Moodle Hub on one of your tabs (your short id) or a built-in tab.
-     */
-    show(tab: string): void;
   };
   readonly calendar: {
     /**
@@ -1661,14 +1611,12 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: 'practice' | 'exam' | 'review' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;
-  };
-  readonly login: {
     /**
-     * Adds a way to sign in to Moodle to the Connect Moodle window. Returns a function that removes it.
-     * Throws: Login method "<id>" already exists
-     * See references/guide/addon-login.md
+     * Registers an assessment/question-bank importer entry in Study Hub.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
      */
-    registerProvider(provider: LoginProvider): () => void;
+    addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;
   };
   readonly spotlight: {
     /**
@@ -1676,6 +1624,18 @@ interface AppApi {
      * Called on every keystroke: return [] fast when the query is not for you. Must be synchronous.
      */
     addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;
+    /**
+     * Registers a named Spotlight filter scope prefix.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;
+    /**
+     * Supplies course codes/titles for natural-language Spotlight parsing.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;
   };
   readonly brand: {
     /**
@@ -1864,6 +1824,82 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     on(event: 'ready' | 'quit', fn: () => void): () => void;
+  };
+  readonly surfaces: {
+    /**
+     * Lists the named host surface slots where addons can inject actions.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    list(): string[];
+    /**
+     * Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;
+  };
+  readonly hub: {
+    /**
+     * Adds a tab to the generic Coursework Hub shared across LMS and campus addons.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;
+    /**
+     * Opens the active Coursework Hub at the given tab.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    show(tab: string): void;
+  };
+  readonly coursework: {
+    /**
+     * Registers a normalized LMS/coursework data provider namespaced by providerId.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;
+    /**
+     * Lists active coursework data providers.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;
+    /**
+     * Aggregates normalized coursework items across all active providers for a given kind.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    list(kind: string, ctx?: any): any[];
+  };
+  readonly accounts: {
+    /**
+     * Registers an account provider shown in Settings -> Accounts.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;
+    /**
+     * Lists registered account providers.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;
+  };
+  readonly capabilities: {
+    /**
+     * Exposes a named capability object in the renderer for clean addon-to-addon composition.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    provide(name: string, impl: any): () => void;
+    /**
+     * Reads a named renderer capability registered by another addon, or null.
+     * Since PolyKit 3.1.0.
+     * See references/guide/addon-extend.md
+     */
+    get(name: string): any;
   };
   readonly notes: {
     /**
@@ -2104,6 +2140,18 @@ interface McpRegisterOptions {
    * The MCP annotation presets PolyKit uses. Prefer READ_ONLY_ANNOTATIONS.
    */
   annotations: { READ_ONLY_ANNOTATIONS: any; WRITE_ANNOTATIONS: any; DESTRUCTIVE_WRITE_ANNOTATIONS: any };
+  /**
+   * Core DownloadManager instance for polite rate-limited downloads and caching.
+   * Unstable: may change in any release. Since PolyKit 3.1.0.
+   * See references/guide/addon-extend.md
+   */
+  readonly downloadManager: any;
+  /**
+   * Core OfflineVault instance for cached course-file lookup.
+   * Unstable: may change in any release. Since PolyKit 3.1.0.
+   * See references/guide/addon-extend.md
+   */
+  readonly offlineVault: any;
   readonly data: {
     /**
      * Your addon's own data directory (<userData>/addon-data/<id>).

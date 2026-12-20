@@ -16,7 +16,9 @@ const fs = require('fs');
 const path = require('path');
 const { parsePackage, extractPackage, normalizeManifest, safeRelPath, ADDON_ID_RE, ADDON_WINDOWS, unmetRequirement } = require('../services/addonPackage');
 const { linksAllowed, forgetLinks } = require('./deepLinks');
-const { describeError } = require('./log');
+const { describeError, registerSecret } = require('./log');
+const { createFileSources } = require('./fileSources');
+const { createNetHeaderRules } = require('./netHeaderRules');
 const { parseRange } = require('./assetProtocol');
 const { createAddonSources } = require('../services/addonSources');
 const { createAddonOrigins } = require('./addonOrigins');
@@ -25,10 +27,8 @@ const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../service
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
 
 const { ADDON_PRIVILEGE } = require('./assetProtocol');
-const { registerFirstQuestionParser } = require('../services/moodle/questionParsers');
-const shortcutRegistry = require('../shared/shortcuts');
-const { createDataProviders, NOT_PROVIDABLE, MOODLE_BLOCKED_PROPS } = require('../services/moodle/dataProviders');
 const { createTodoStore } = require('../services/todoStore');
+const shortcutRegistry = require('../shared/shortcuts');
 const { normalizeClassSchedule } = require('../shared/classSchedule');
 const { createAddonContent } = require('./addonContent');
 const { createAddonTransfers } = require('./addonTransfers');
@@ -180,7 +180,6 @@ function createAddonHost({
   store,
   appVersion = '0.0.0',
   electron = {},
-  moodleClient = null,
   downloadManager = null,
   todoStore = null,
   studyDeckStore = null,
@@ -192,6 +191,9 @@ function createAddonHost({
   env = process.env,
   onMenuChanged = null,
   content = null,
+  getNotifier = () => null,
+  netHeaderRules = createNetHeaderRules(),
+  fileSources = createFileSources(),
 } = {}) {
   const addonsDir = path.join(store.getUserDataDir(), 'addons');
   /** Every open PolyKit window (none outside Electron, e.g. in unit tests). */
@@ -205,6 +207,9 @@ function createAddonHost({
   const entries = new Map();
   const menu = []; // { addonId, label, view?, url?, where }
   const signOutHandlers = new Map(); // addon id → [fn] run by Clear All Credentials
+  const capabilities = new Map(); // capability name → { addonId, impl }
+  const importSources = new Map(); // "<addonId>:<id>" → import source def
+  const questionParsers = new Map(); // "<format>:<qtype>" → { addonId, parser }
   let updates = null; // src/main/updates.js, set by main.js
   const updateListeners = []; // { addonId, fn } until updates is set
   const logLine = (level, ...args) => {
@@ -370,6 +375,7 @@ function createAddonHost({
         info: (...a) => logLine('info', prefix, ...a),
         warn: (...a) => logLine('warn', prefix, ...a),
         error: (...a) => logLine('error', prefix, ...a),
+        redact: (secret) => registerSecret(secret),
       },
       /** Renderer code calls these with `addon.invoke(name, ...args)`. */
       ipc: {
@@ -483,67 +489,99 @@ function createAddonHost({
           saveAddonConfig(id, { ...cur, secrets: {} });
         },
       },
-      /**
-       * The signed-in Moodle client PolyKit uses (same cache, token and request queue), plus helpers: siteUrl(),
-       * signedIn(), userId(), call(), upload(), download(), fileUrl(), and provide() to take over how a kind of data is
-       * fetched. Everything goes through whichever login method and data providers are active.
-       */
-      moodle: moodleFor(entry),
-      /** Saves a Moodle sign-in made by a custom login method (see "login providers" in the guide). */
-      async completeMoodleLogin({ baseUrl, token, userInfo = null } = {}) {
-        const url = String(baseUrl || '').trim().replace(/\/+$/, '');
-        if (!/^https:\/\//i.test(url) && !/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(url)) {
-          throw new Error('The Moodle address must start with https://');
-        }
-        if (!token || typeof token !== 'string') throw new Error('A Moodle web service token is required.');
-        store.saveConfig({ moodle: { base_url: url, token, user_info: userInfo } });
-        moodleClient?.reloadConfig?.();
-        moodleClient?.clearCache?.();
-        let info = userInfo;
-        try {
-          info = (await moodleClient?.getSiteInfo?.()) || userInfo;
-          if (info) store.saveConfig({ moodle: { user_info: info } });
-        } catch {
-          // keep the token; the renderer re-checks on reload
-        }
-        return { success: true, user_info: info };
-      },
       /** Study Hub: question types made by this addon are named "<addon id>:<name>". */
       study: {
         typeId: (name) => questionTypeId(id, name),
         /** The person's decks (summaries) and one deck with its cards, read-only. */
         decks: () => readDecks(() => store.getUserDataDir(), studyDeckStore),
         deck: (deckId) => readDeck(() => store.getUserDataDir(), deckId, studyDeckStore),
-        /**
-         * Turns a Moodle question of `qtype` (as Moodle names it, e.g. "ddwtos" or "myplugin") into a study card when
-         * PolyKit imports a quiz review. parser(ctx) returns a card ({ type, prompt, answerText, data, ... }) or null
-         * to let PolyKit handle it as usual. Runs before PolyKit's own parsing of that type. ctx has the question's HTML
-         * (rawHtml), its prompt (basePrompt, promptHtml), Moodle's feedback and right answer, and a cheerio `$`.
-         */
-        registerMoodleParser(qtype, parser) {
-          if (typeof parser !== 'function') throw new Error('study.registerMoodleParser needs a function');
-          try {
-            const off = registerFirstQuestionParser(
-              String(qtype || '').trim().toLowerCase(),
-              (ctx) => {
-                try {
-                  return parser(ctx) || null;
-                } catch (err) {
-                  logLine('warn', prefix, `Moodle parser for "${qtype}" failed: ${err?.message || err}`);
-                  return null;
-                }
-              },
-              { addonId: id }
-            );
-            if (typeof off === 'function') entry.cleanups.push(off);
-            return off;
-          } catch (err) {
-            const msg = err?.message || String(err);
-            entry.notices = [...(entry.notices || []), msg];
-            logLine('warn', id, msg);
+        /** Registers a generic assessment/question-bank importer for Study Hub. */
+        addImportSource(def = {}) {
+          const sid = String(def.id || '').trim();
+          if (!/^[a-z][a-z0-9-]{0,39}$/.test(sid)) throw new Error('study.addImportSource: id must be lower-case letters, digits and dashes');
+          if (typeof def.importSelection !== 'function') throw new Error('study.addImportSource needs importSelection(payload)');
+          const key = `${id}:${sid}`;
+          if (importSources.has(key)) throw new Error(`Study import source "${key}" already exists`);
+          const rec = {
+            key,
+            id: sid,
+            addonId: id,
+            label: String(def.label || sid).slice(0, 60),
+            description: String(def.description || '').slice(0, 200),
+            listCourses: typeof def.listCourses === 'function' ? def.listCourses : async () => [],
+            listAssessments: typeof def.listAssessments === 'function' ? def.listAssessments : async () => [],
+            importSelection: def.importSelection,
+          };
+          importSources.set(key, rec);
+          const off = () => { if (importSources.get(key) === rec) importSources.delete(key); };
+          entry.cleanups.push(off);
+          return off;
+        },
+        /** Registers a question parser for any import format (e.g. 'moodle', 'qti', 'canvas'). */
+        registerQuestionParser(format, qtype, parser) {
+          const fmt = String(format || '').trim().toLowerCase();
+          const qt = String(qtype || '').trim().toLowerCase();
+          if (!fmt || !qt || typeof parser !== 'function') throw new Error('study.registerQuestionParser needs (format, qtype, fn)');
+          const key = `${fmt}:${qt}`;
+          const prev = questionParsers.get(key);
+          if (prev && prev.addonId !== id) {
+            entry.notices = [...(entry.notices || []), `Question parser "${key}" is already provided by "${prev.addonId}".`];
             return null;
           }
+          const rec = { addonId: id, format: fmt, qtype: qt, parser };
+          questionParsers.set(key, rec);
+          const off = () => { if (questionParsers.get(key) === rec) questionParsers.delete(key); };
+          entry.cleanups.push(off);
+          return off;
         },
+      },
+      /** Generic remote course-file sources backing OfflineVault, DownloadManager and note materials. */
+      fileSources: {
+        register(def = {}) {
+          const off = fileSources.register(id, def);
+          entry.cleanups.push(off);
+          return off;
+        },
+        list: () => fileSources.list(),
+      },
+      /** Scoped https Referer header rules for embedded media frames. */
+      net: {
+        addHeaderRule(def = {}) {
+          const off = netHeaderRules.addRule(id, def);
+          entry.cleanups.push(off);
+          return off;
+        },
+      },
+      /** Scheduled deadline/alert sources polled by DeadlineNotifier on its shared interval & thresholds. */
+      notifier: {
+        addSource(def = {}) {
+          const notifier = getNotifier();
+          const sid = String(def.id || '').trim();
+          const type = (manifest.notifications || []).find((n) => n.id === sid);
+          if (!sid || !type) throw new Error(`"${sid}" is not in this addon's manifest notifications`);
+          if (typeof def.check !== 'function') throw new Error('notifier.addSource needs check(ctx)');
+          if (!notifier?.registerSource) return () => {};
+          const off = notifier.registerSource({ addonId: id, id: sid, defaultOn: type.default !== false, check: def.check });
+          entry.cleanups.push(off);
+          return off;
+        },
+      },
+      /** Generic main-process capability bus for clean addon-to-addon composition. */
+      capabilities: {
+        provide(name, impl) {
+          const key = String(name || '').trim();
+          if (!/^[a-z][a-zA-Z0-9._-]{1,63}$/.test(key)) throw new Error('capabilities.provide: invalid capability name');
+          if (capabilities.has(key) && capabilities.get(key).addonId !== id) {
+            throw new Error(`Capability "${key}" is already provided by "${capabilities.get(key).addonId}"`);
+          }
+          const rec = { addonId: id, impl };
+          capabilities.set(key, rec);
+          const off = () => { if (capabilities.get(key) === rec) capabilities.delete(key); };
+          entry.cleanups.push(off);
+          return off;
+        },
+        get: (name) => capabilities.get(String(name || ''))?.impl ?? null,
+        list: () => [...capabilities.entries()].map(([name, rec]) => ({ name, addonId: rec.addonId })),
       },
       /** Timetable and other data shared with Today, Calendar and the notifier. */
       sharedData: {
@@ -666,62 +704,6 @@ function createAddonHost({
     Object.assign(api, rest);
     Object.assign(api.tasks, taskContent);
     return api;
-  }
-
-  // One registry for every addon, so two addons cannot both take over the same data (src/services/moodle/dataProviders.js).
-  const dataProviders = moodleClient ? createDataProviders(moodleClient) : null;
-
-  function moodleFor(entry) {
-    if (!moodleClient) return null;
-    const id = entry.manifest.id;
-    const client = moodleClient;
-    const extras = {
-      siteUrl: () => String(client.baseUrl || ''),
-      signedIn: () => Boolean(client.token),
-      async userId() {
-        const info = await client.getSiteInfo();
-        return info?.userid ?? null;
-      },
-      /** A web service URL for a Moodle file the person can open (adds the token for this site's files). */
-      fileUrl: (url) => client.buildAuthedFileUrl(String(url || '')),
-      /** Uploads a file into a draft area. Returns Moodle's answer, with `itemid` (the draft id). */
-      upload: (filePath, { itemid = 0 } = {}) => client.uploadDraftFile(String(filePath || ''), Number(itemid) || 0),
-      /** Downloads a Moodle file to `destPath`. opts: { timeoutMs, onProgress(received, total), signal }. */
-      download: async (url, destPath, opts = {}) => {
-        // Through the download manager, so addon downloads share PolyKit's pace and back off with it.
-        if (!downloadManager) throw new Error('Downloads are not available right now.');
-        return downloadManager.downloadToPath(client, String(url || ''), String(destPath || ''), opts);
-      },
-      /**
-       * Takes over a web service function ('core_course_get_contents') or a client method ('getCourses', 'call').
-       * handler for a function: (params, next) => result. For a method: (next, ...args) => result.
-       * Returns a function that gives it back, or null when another addon already has it (a note then shows in
-       * Settings → Addons).
-       */
-      provide(name, handler) {
-        try {
-          const off = dataProviders.provide(id, String(name || ''), handler);
-          if (typeof off === 'function') entry.cleanups.push(off);
-          return off;
-        } catch (err) {
-          const msg = err?.message || String(err);
-          entry.notices = [...(entry.notices || []), msg];
-          logLine('warn', id, msg);
-          return null;
-        }
-      },
-      /** What every addon provides: [{ name, kind: 'function'|'method', addonId }]. */
-      providers: () => dataProviders.list(),
-    };
-    return new Proxy(client, {
-      get(target, prop) {
-        if (Object.prototype.hasOwnProperty.call(extras, prop)) return extras[prop];
-        if (typeof prop === 'string' && (prop.startsWith('_') || MOODLE_BLOCKED_PROPS.has(prop))) return undefined;
-        const value = target[prop];
-        return typeof value === 'function' ? value.bind(target) : value;
-      },
-      set: () => false,
-    });
   }
 
   function loadAll() {
@@ -873,7 +855,7 @@ function createAddonHost({
         pendingToggle: !disabled && entry.status !== 'error' && enabled !== (entry.status === 'active'),
         error: entry.error,
         notices: (entry.notices || []).slice(),
-        provides: dataProviders ? dataProviders.list().filter((x) => x.addonId === m.id).map((x) => x.name) : [],
+        provides: fileSources.list().filter((x) => x.addonId === m.id).map((x) => x.id),
         pendingRemoval: pending.remove.includes(m.id),
         pendingUpdate: staged.includes(`${m.id}.pkaddon`),
         dev: Boolean(entry.dev),
@@ -1253,9 +1235,10 @@ function createAddonHost({
     for (const [addonId, fns] of signOutHandlers) {
       if (entries.get(addonId)?.status !== 'active') continue;
       if (mode !== 'all' && mode !== `addon:${addonId}`) continue;
+      const scope = mode === 'all' ? 'all' : 'account';
       for (const fn of fns) {
         try {
-          await fn();
+          await fn({ scope, addonId });
         } catch (err) {
           logLine('warn', `[addon:${addonId}]`, `onSignOut failed: ${err?.message || err}`);
         }
@@ -1293,6 +1276,10 @@ function createAddonHost({
     addNotice,
     linkHandler,
     menuItems: () => menu.filter((it) => entries.get(it.addonId)?.status === 'active').map((it) => ({ ...it })),
+    fileSources,
+    netHeaderRules,
+    importSources: () => [...importSources.values()].map(({ key, id, addonId, label, description }) => ({ key, id, addonId, label, description })),
+    getQuestionParser: (format, qtype) => questionParsers.get(`${String(format || '').toLowerCase()}:${String(qtype || '').toLowerCase()}`)?.parser || null,
     _entries: entries,
   };
 }
@@ -1357,4 +1344,4 @@ function listAddonQuestionTypes(userDataDir, opts = {}) {
   return out;
 }
 
-module.exports = { createAddonHost, listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE, MOODLE_BLOCKED_PROPS };
+module.exports = { createAddonHost, listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE };

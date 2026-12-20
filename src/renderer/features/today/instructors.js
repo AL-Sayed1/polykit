@@ -258,6 +258,7 @@
 
     host.querySelectorAll('[data-bbb-join-cmid]').forEach((btn) => {
       btn.onclick = async () => {
+        if (!polykit?.moodle?.bbbJoinUrl) return;
         const res = await polykit.moodle.bbbJoinUrl({
           cmid: Number(btn.dataset.bbbJoinCmid),
           bigbluebuttonbnId: Number(btn.dataset.bbbJoinId),

@@ -32,8 +32,8 @@ test('addon shortcuts join the registry, keep their own keys and never take keys
     assert.equal(b['addon.myuni.grades'], 'Mod+Shift+G');
     assert.equal(b['addon.other.grades2'], '', 'a later addon never gets keys an earlier one has');
     assert.equal(b['addon.myuni.clash'], '', 'an addon never gets keys a built-in action has');
-    assert.equal(b['view.moodle'], S.builtInDefaultFor(S.getAction('view.moodle'), 'win32'), 'built-in defaults are never moved by addons');
-    assert.equal(S.defaultMovedBy('view.moodle'), '');
+    assert.equal(b['view.study'], S.builtInDefaultFor(S.getAction('view.study'), 'win32'), 'built-in defaults are never moved by addons');
+    assert.equal(S.defaultMovedBy('view.study'), '');
     const values = Object.values(b).filter(Boolean);
     assert.equal(new Set(values).size, values.length, 'no two actions share keys');
 
@@ -46,7 +46,7 @@ test('addon shortcuts join the registry, keep their own keys and never take keys
     assert.equal(mine['addon.myuni.clash'], 'Mod+Shift+J');
     S.setAddonActions([]);
     assert.equal(S.getAction('addon.myuni.grades'), null);
-    assert.equal(S.resolveBindings({}, 'win32')['view.moodle'], S.builtInDefaultFor(S.getAction('view.moodle'), 'win32'));
+    assert.equal(S.resolveBindings({}, 'win32')['view.study'], S.builtInDefaultFor(S.getAction('view.study'), 'win32'));
     assert.ok('addon.myuni.clash' in S.sanitizeOverrides({ 'addon.myuni.clash': 'Mod+Shift+J' }, 'win32'));
   } finally {
     S.setAddonActions([]);
@@ -99,44 +99,9 @@ test('the addon host lists each window\'s files only for that window', () => {
   assert.deepEqual(host.rendererAddons('kipPanel'), []);
 });
 
-test('Moodle data providers: one addon per name, with the built-in way as next()', async () => {
-  const { createDataProviders } = require('../../src/services/moodle/dataProviders');
-  const calls = [];
-  const client = {
-    async call(fn, params) {
-      calls.push([fn, params]);
-      return { from: 'moodle', fn, params };
-    },
-    async getCourses(limit) {
-      return [{ id: 1 }, { id: 2, hidden: true }].slice(0, limit ?? 2);
-    },
-    async logout() {},
-  };
-  const p = createDataProviders(client);
-  const giveBack = p.provide('myuni', 'core_files_get_files', async (params, next) => (params.old ? { from: 'portal' } : next({ ...params, extra: 1 })));
-  assert.deepEqual(await client.call('core_files_get_files', { old: true }), { from: 'portal' });
-  assert.deepEqual(await client.call('core_files_get_files', { a: 1 }), { from: 'moodle', fn: 'core_files_get_files', params: { a: 1, extra: 1 } });
-  assert.deepEqual((await client.call('core_webservice_get_site_info', {})).from, 'moodle', 'other functions are untouched');
-
-  p.provide('myuni', 'getCourses', async (next) => (await next()).filter((c) => !c.hidden));
-  assert.deepEqual(await client.getCourses(), [{ id: 1 }]);
-  assert.deepEqual(await client.getCourses(1), [{ id: 1 }], 'next() with no arguments keeps the caller\'s');
-
-  assert.throws(() => p.provide('other', 'core_files_get_files', () => null), /Could not take over/);
-  assert.throws(() => p.provide('other', 'logout', () => null));
-  assert.throws(() => p.provide('other', 'noSuchMethod', () => null));
-  assert.deepEqual(p.list().map((x) => [x.name, x.kind, x.addonId]).sort(), [['core_files_get_files', 'function', 'myuni'], ['getCourses', 'method', 'myuni']]);
-
-  giveBack();
-  assert.equal((await client.call('core_files_get_files', { old: true })).from, 'moodle');
-  p.provide('other', 'core_files_get_files', async () => ({ from: 'other' }));
-  assert.equal((await client.call('core_files_get_files', {})).from, 'other', 'a name given back can be taken by another addon');
-});
-
 test('addon question types keep their own data, from import to the deck store', () => {
   const { normalizeQuestionType, isAddonQuestionType } = require('../../src/services/study/questionTypes');
   const { cardFingerprint } = require('../../src/services/study/questionTypes/dedup');
-  const { registerFirstQuestionParser, parseWithFirstParser } = require('../../src/services/moodle/questionParsers');
   const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 
   assert.equal(isAddonQuestionType('myuni:map-pin'), true);
@@ -144,11 +109,6 @@ test('addon question types keep their own data, from import to the deck store', 
   assert.notEqual(normalizeQuestionType('nope:'), 'nope:');
   const a = { type: 'myuni:map-pin', prompt: 'Where?', data: { place: 'A' } };
   assert.notEqual(cardFingerprint(a), cardFingerprint({ ...a, data: { place: 'B' } }));
-
-  registerFirstQuestionParser('pmatchjme', (ctx) => (ctx.rightAnswerRaw ? { type: 'myuni:map-pin', prompt: ctx.basePrompt, data: { place: ctx.rightAnswerRaw } } : null));
-  const card = parseWithFirstParser('PMATCHJME', { aid: 7, rawType: 'pmatchjme', basePrompt: 'Where?', rightAnswerRaw: 'North Hall' });
-  assert.deepEqual(card.source, { kind: 'moodle_quiz', attemptId: 7, moodleType: 'pmatchjme' });
-  assert.equal(parseWithFirstParser('pmatchjme', { aid: 7, rawType: 'pmatchjme' }), null, 'null hands the question back');
 
   const store = new StudyDeckStore({ dataDir: fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-deck-')) });
   const deck = store.createDeck({ title: 'Maps', cards: [{ type: 'myuni:map-pin', prompt: 'Where?', answerText: 'North Hall', data: { place: 'North Hall' } }] });
@@ -219,13 +179,12 @@ test('the developer guide documents every new hook', () => {
   ]) assert.ok(guide.includes(needle), `the guide does not mention ${needle}`);
 });
 
-test('addon slots: Moodle Hub tabs and Calendar layers keep their own ids, and bad calendar items are skipped', () => {
+test('addon slots: Hub tabs and Calendar layers keep their own ids, and bad calendar items are skipped', () => {
   global.window = global;
   require('../../src/renderer/core/addonSlots.js');
   const S = global.PolyKitAddonSlots;
-  assert.throws(() => S.addMoodleTab({ id: 'courses' }), /already has a tab/);
-  S.addMoodleTab({ id: 'myuni-files', addonId: 'myuni', label: 'Private files' });
-  assert.throws(() => S.addMoodleTab({ id: 'myuni-files' }), /already has a tab/);
+  S.addHubTab({ id: 'myuni-files', addonId: 'myuni', label: 'Private files' });
+  assert.throws(() => S.addHubTab({ id: 'myuni-files' }), /already has a tab/);
   assert.throws(() => S.addCalendarLayer({ key: 'tasks' }), /already has a layer/);
   const layer = S.addCalendarLayer({
     key: 'addon:myuni:exams', addonId: 'myuni', label: 'Exams', color: 'var(--accent)',
@@ -271,10 +230,10 @@ test('addon pages join the View menu after the page they name, with the keys of 
     ];
     const menu = topbar.buildApplicationMenuTemplate({ addonMenuItems: () => items }, bindings);
     const viewMenu = menu.find((m) => m.label === 'View').submenu.filter((i) => i.label);
-    assert.deepEqual(viewMenu.slice(0, 8).map((i) => i.label), ['Today', 'Tasks', 'Calendar', 'Grades', 'Moodle Hub', 'Study Hub', 'AI Integration & MCP', 'Planner']);
+    assert.deepEqual(viewMenu.slice(0, 7).map((i) => i.label), ['Today', 'Tasks', 'Calendar', 'Grades', 'Study Hub', 'AI Integration & MCP', 'Planner']);
     const keyOf = (label) => viewMenu.find((i) => i.label === label).accelerator;
     assert.equal(keyOf('Grades'), 'CmdOrCtrl+Alt+4');
-    assert.equal(keyOf('Moodle Hub'), undefined, 'Mod+1–9 follow the sidebar, so workspace pages have no fixed keys');
+    assert.equal(keyOf('Study Hub'), undefined, 'Mod+1–9 follow the sidebar, so workspace pages have no fixed keys');
     assert.equal(keyOf('Today'), 'CmdOrCtrl+1', 'Today is pinned first in the sidebar');
     assert.equal(keyOf('Planner'), undefined);
   } finally {
@@ -312,7 +271,7 @@ test('an addon Today card can ask for a spot and take the top of another card\'s
   const shared = G.shareItem(lg, { i: 'att', widget: 'att', w: 4, h: 6 }, { x: 8, y: 7 }, 'quick-tasks', 12, 3);
   assert.deepEqual(row(shared, 'att'), [8, qt[1], 4, 6], 'takes the top of the host, wherever the host sits now');
   assert.deepEqual(row(shared, 'quick-tasks'), [8, qt[1] + 6, 4, qt[3] - 6]);
-  assert.deepEqual(row(shared, 'moodle-updates'), row(lg, 'moodle-updates'), 'nothing else moves');
+  assert.deepEqual(row(shared, 'coursework-updates'), row(lg, 'coursework-updates'), 'nothing else moves');
   // Too big to share: the others move down instead, and nothing overlaps.
   const pushed = G.shareItem(lg, { i: 'big', widget: 'big', w: 4, h: 12 }, { x: 8, y: 7 }, 'quick-tasks', 12, 3);
   assert.deepEqual(row(pushed, 'big'), [8, qt[1], 4, 12]);
@@ -394,9 +353,6 @@ test('addon host hardening: api.data, api.html, moodle proxy guardrails, protoco
       api.ipc.handle('probe', () => ({
         stored: api.data.readJson('cache/state.json'),
         parsed: $('.hi').text(),
-        logoutHidden: api.moodle.logout === undefined,
-        downloadFileHidden: api.moodle.downloadFile === undefined,
-        privateHidden: api.moodle._internal === undefined,
       }));
     };
   `);
@@ -404,19 +360,11 @@ test('addon host hardening: api.data, api.html, moodle proxy guardrails, protoco
   fs.writeFileSync(path.join(badDir, 'addon.json'), JSON.stringify({ id: 'bad-addon', name: 'Bad', version: '1.0.0', main: 'main.js' }));
   fs.writeFileSync(path.join(badDir, 'main.js'), `
     exports.activate = (api) => {
-      api.moodle.provide('core_user_get_users', async () => ({ from: 'bad' }));
+      api.fileSources.register({ id: 'bad-fs', buildDownloadRequest: (r) => ({ url: r.url }) });
       throw new Error('boom');
     };
   `);
 
-  const moodleClient = {
-    baseUrl: 'https://moodle.example',
-    token: 'tok',
-    _internal: 'secret',
-    async call() { return { from: 'core' }; },
-    logout() {},
-    downloadFile() {},
-  };
   let savedConfig = { addons: {} };
   const store = {
     getUserDataDir: () => dataDir,
@@ -424,24 +372,21 @@ test('addon host hardening: api.data, api.html, moodle proxy guardrails, protoco
     saveConfig: (patch) => { savedConfig = { ...savedConfig, ...patch }; },
   };
 
-  const host = createAddonHost({ store, appVersion: '3.0.2', env: {}, moodleClient });
+  const host = createAddonHost({ store, appVersion: '4.0.0', env: {} });
   host.loadAll();
   await host.activateAll();
 
   const res = await host.invoke('good-addon', 'probe', []);
   assert.deepEqual(res.stored, { ok: 42 });
   assert.equal(res.parsed, 'Hello');
-  assert.equal(res.logoutHidden, true);
-  assert.equal(res.downloadFileHidden, true);
-  assert.equal(res.privateHidden, true);
 
   // Protocol serves renderer files, never addon.json or main/* helpers.
   assert.ok(host.resolveAddonUrl('polykit-addon://good-addon/renderer/app.js'));
   assert.equal(host.resolveAddonUrl('polykit-addon://good-addon/addon.json'), null);
   assert.equal(host.resolveAddonUrl('polykit-addon://good-addon/main/secret-helper.js'), null);
 
-  // Failed activate rolls back moodle.provide().
-  assert.deepEqual(await moodleClient.call('core_user_get_users', {}), { from: 'core' });
+  // Failed activate rolls back fileSources.register().
+  assert.equal(host.fileSources.get('bad-fs'), null);
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
@@ -534,7 +479,7 @@ test('api.store legacy config: addons read keys PolyKit does not own and clear t
   fs.writeFileSync(cfgPath, JSON.stringify({ theme: 'dark', oldtool: { username: 'u1', password: 'plain' }, other: 1 }));
   const store = createConfigStore({ configPath: cfgPath, dataDir });
   assert.deepEqual(store.foreignConfigKeys().sort(), ['oldtool', 'other']);
-  assert.throws(() => store.readForeignConfig('moodle'), /not a legacy config key/);
+  assert.throws(() => store.readForeignConfig('theme'), /not a legacy config key/);
   // A settings save (before any addon is installed) keeps them for the addon that takes them over later.
   const saved = store.saveConfig({ theme: 'dark', brandnew: true });
   assert.equal('oldtool' in saved, false, 'a save never returns keys PolyKit does not use');
@@ -559,7 +504,7 @@ test('api.store legacy config: addons read keys PolyKit does not own and clear t
   try {
     assert.deepEqual(await host.invoke('myuni', 'read', ['oldtool']), { username: 'u1', password: 'plain' });
     assert.equal(await host.invoke('myuni', 'read', ['missing']), null);
-    await assert.rejects(() => host.invoke('myuni', 'read', ['moodle']), /not a legacy config key/);
+    await assert.rejects(() => host.invoke('myuni', 'read', ['theme']), /not a legacy config key/);
     await assert.rejects(() => host.invoke('myuni', 'clear', [['theme']]), /not a legacy config key/);
     assert.deepEqual(await host.invoke('myuni', 'clear', [['oldtool']]), ['oldtool']);
     const after = JSON.parse(fs.readFileSync(cfgPath, 'utf8'));
@@ -693,7 +638,7 @@ test('api.storage keeps JSON per addon and removal wipes it at the next start', 
   }
 });
 
-test('Moodle question-parser clash detection: first addon wins and second gets a notice', async () => {
+test('Question-parser clash detection: first addon wins and second gets a notice', async () => {
   const { createAddonHost } = require('../../src/main/addonHost');
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-qparser-clash-'));
   const a1 = path.join(dataDir, 'addons', 'addon-a');
@@ -703,19 +648,19 @@ test('Moodle question-parser clash detection: first addon wins and second gets a
   fs.writeFileSync(path.join(a1, 'addon.json'), JSON.stringify({ id: 'addon-a', name: 'A', version: '1.0.0', main: 'main.js' }));
   fs.writeFileSync(path.join(a1, 'main.js'), `
     exports.activate = (api) => {
-      const reg = api.study.registerMoodleParser('testclashqtype', () => ({ type: 'addon-a:custom', prompt: 'Q' }));
+      const reg = api.study.registerQuestionParser('qti', 'testclashqtype', () => ({ type: 'addon-a:custom', prompt: 'Q' }));
       api.ipc.handle('ok', () => typeof reg === 'function');
     };
   `);
   fs.writeFileSync(path.join(a2, 'addon.json'), JSON.stringify({ id: 'addon-b', name: 'B', version: '1.0.0', main: 'main.js' }));
   fs.writeFileSync(path.join(a2, 'main.js'), `
     exports.activate = (api) => {
-      const reg = api.study.registerMoodleParser('testclashqtype', () => ({ type: 'addon-b:custom', prompt: 'Q2' }));
+      const reg = api.study.registerQuestionParser('qti', 'testclashqtype', () => ({ type: 'addon-b:custom', prompt: 'Q2' }));
       api.ipc.handle('res', () => reg);
     };
   `);
   const store = { getUserDataDir: () => dataDir, loadConfig: () => ({}), saveConfig() {} };
-  const host = createAddonHost({ store, appVersion: '3.0.3', env: {} });
+  const host = createAddonHost({ store, appVersion: '4.0.0', env: {} });
   host.loadAll();
   await host.activateAll();
   try {

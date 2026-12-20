@@ -771,12 +771,12 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
       }
     });
 
-    it('T1-F11-05: moodle:mcpConfig returns valid non-asar mcp_script and shell:openExternal permits https://', async () => {
+    it('T1-F11-05: mcp:config returns valid non-asar mcp_script and shell:openExternal permits https://', async () => {
       const env = createHermeticEnv();
       const harness = createElectronMockHarness({ dataDir: env.dataDir });
       try {
         harness.loadMain();
-        const cfg = await harness.invokeIpc('moodle:mcpConfig');
+        const cfg = await harness.invokeIpc('mcp:config');
         validators.assertValidMcpConfig(cfg);
         assert.ok(cfg.mcp_script.endsWith(path.join('src', 'mcp', 'mcpServer.js')));
 

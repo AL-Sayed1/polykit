@@ -19,7 +19,7 @@ for (const f of fs.readdirSync(path.join(__dirname, '../../src/renderer/features
 const Shortcuts = require('../../src/shared/shortcuts.js');
 const Platform = require('../../src/shared/platform.js');
 const { supports, CLIENTS, PROMPTS } = require('../../src/renderer/features/mcp/workspace.js');
-const mcpIpc = require('../../src/main/ipc/moodle/mcp.js');
+const mcpIpc = require('../../src/main/ipc/mcp.js');
 const { getIdeConfigPaths } = require('../../src/main/mcpEmbedded.js');
 const { LICENSE } = require('../../src/shared/projectMeta.js');
 const { EXPECTED_MCP_TOOL_NAMES } = require('../shared/contracts');
@@ -106,7 +106,7 @@ test('MCP hub: Use Free Port saves a port that can be listened on and restarts t
     resolveMcpScriptPath: () => 'mcpServer.js',
     getIdeConfigPaths,
   });
-  const res = await handlers['moodle:setMcpSettings'](null, { useFreePort: true });
+  const res = await handlers['mcp:setSettings'](null, { useFreePort: true });
   assert.equal(res.success, true);
   assert.equal(restarts, 1);
   assert.notEqual(res.port, 7799);
@@ -136,6 +136,6 @@ test('MCP hub: the activity feed is newest first and carries what Open needs', a
   Activity.recordActivity(dataDir, { text: 'note', open: 'study', ref: 'pg_1' });
   const handlers = {};
   mcpIpc.register({ ipcMain: { handle: (c, fn) => { handlers[c] = fn; } }, store: { getUserDataDir: () => dataDir } });
-  const { events } = await handlers['moodle:mcpActivity']();
+  const { events } = await handlers['mcp:activity']();
   assert.deepEqual(events.map((e) => [e.pageId, e.deckId]), [['pg_1', null], [null, 'deck_1']]);
 });

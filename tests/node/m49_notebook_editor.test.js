@@ -180,7 +180,8 @@ test('the Study ribbon moves the existing Practice buttons, which keep their ids
   }
   assert.deepEqual(ribbon.DECK_MENU_IDS, ['btn-study-remind-task', 'btn-study-delete-deck']);
   // Creating a deck is at the top of the Decks sidebar, not in a ribbon menu.
-  assert.match(html, /<div class="pk-side-create">\s*<button[^>]+id="btn-study-new-deck"[\s\S]*?<button[^>]+id="btn-study-from-quizzes"/);
+  assert.match(html, /<div class="pk-side-create"[^>]*>\s*<button[^>]+id="btn-study-new-deck"/);
+  assert.ok(html.includes('data-surface-host="study.sidebar.create"'), 'Study sidebar create slot exists for LMS addons');
   // Import and Export sit side by side in Transfer, where PolyNotebooks has them too.
   assert.deepEqual(ribbon.MOVED.transfer, ['btn-study-import', 'btn-study-export']);
 });

@@ -83,7 +83,23 @@ function registerAddonTools(server, ctx, deps, coreTools = new Map()) {
         const polykit = coreToolsFor(coreTools, deps);
         // Notes, decks, cards, tasks and the rest: what a tool may do follows its annotations.
         const content = contentForAddon(mod.id, ctx, deps, dataDir);
-        const opts = { server, z, addon: { id: mod.id, name: mod.name }, data, html, study, sharedData, polykit, registerTool, describeActions, annotations, ...content, tasks: { ...content.tasks, ...tasks } };
+        const opts = {
+          server,
+          z,
+          addon: { id: mod.id, name: mod.name },
+          data,
+          html,
+          study,
+          sharedData,
+          polykit,
+          registerTool,
+          describeActions,
+          annotations,
+          downloadManager: ctx.downloadManager || null,
+          offlineVault: ctx.offlineVault || null,
+          ...content,
+          tasks: { ...content.tasks, ...tasks },
+        };
         withScopedTools(server, mod.id, () => addonModule.register(opts));
       }
     } catch (err) {

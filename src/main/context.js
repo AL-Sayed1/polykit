@@ -4,7 +4,6 @@
 // `electron` objects are injected; this module never requires 'electron'.
 const path = require('path');
 const { createConfigStore } = require('../services/configStore');
-const { MoodleClient } = require('../services/moodleClient');
 const { createTodoStore } = require('../services/todoStore');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { OfflineVault } = require('../services/offlineVault');
@@ -36,7 +35,6 @@ function createMainContext({ app } = {}) {
     getCustomDir: () => store.loadConfig()?.offline_vault?.custom_dir || '',
   });
   const downloadManager = new DownloadManager({ dataDir: store.getUserDataDir(), offlineVault });
-  const moodleClient = new MoodleClient({ configStore: store });
   const companionStore = new CompanionStore({ dataDir: store.getUserDataDir() });
   const dashboardLayoutStore = new DashboardLayoutStore({ dataDir: store.getUserDataDir() });
   const dashboardWidgetStore = new DashboardWidgetStore({ dataDir: store.getUserDataDir() });
@@ -48,7 +46,6 @@ function createMainContext({ app } = {}) {
   const log = createLogger({ dir: path.join(store.getUserDataDir(), 'logs') });
   try {
     const bootCfg = store.loadConfig();
-    registerSecret(bootCfg.moodle?.token);
     registerSecret(bootCfg.mcp?.token);
   } catch {
     // logging redaction is best-effort
@@ -70,7 +67,6 @@ function createMainContext({ app } = {}) {
     studyDeckStore,
     offlineVault,
     downloadManager,
-    moodleClient,
     companionStore,
     dashboardLayoutStore,
     dashboardWidgetStore,

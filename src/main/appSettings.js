@@ -49,12 +49,6 @@ function createAppSettings({ app, nativeTheme, store, rootDir, readSharedSnapsho
     return {
       success: true,
       theme: normalizeTheme(cfg.theme),
-      moodle: {
-        base_url: cfg.moodle.base_url,
-        connected: Boolean(cfg.moodle.token),
-        hasToken: Boolean(cfg.moodle.token),
-        user_info: cfg.moodle.user_info || null,
-      },
       schedule: {
         source: snap?.scheduleSource || (snap?.schedule ? 'manual' : ''),
         synced_at: snap?.scheduleSyncedAt || snap?.schedule?.cachedAt || null,
