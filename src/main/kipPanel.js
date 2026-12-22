@@ -43,7 +43,7 @@ function cleanCapture(raw) {
 
 /** The payload a panel request may carry to the main window, or null when it is not acceptable. */
 function requestPayload(kind, p = {}) {
-  if (kind === 'context') return {};
+  if (kind === 'context' || kind === 'filters') return {};
   if (kind === 'query') return { text: text(p.text, MAX_QUERY_CHARS) };
   if (kind === 'more') return int(p.seq) === null ? null : { seq: p.seq };
   if (kind === 'run' || kind === 'edit') {

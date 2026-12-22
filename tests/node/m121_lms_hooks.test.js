@@ -190,6 +190,23 @@ test('addonHost exposes generic Phase 1 main-process hooks with rollback', async
   delete globalThis.__lmsParser;
 });
 
+test('search filters that only an addon can answer are offered while one is there to answer', () => {
+  const parser = require('../../src/renderer/spotlightFilters');
+  const tokens = (has) => parser.filterDefsFor(has)[0].items.map((it) => it.token);
+  const bare = parser.addonFilters({ spotlightScopes: () => [], courseworkProviders: () => [] });
+  assert.deepEqual(tokens(bare), ['files:', 'course:', 'task:', 'tag:', 'is:pending', 'is:overdue']);
+  assert.equal(parser.filterDefsFor(bare)[0].items.find((it) => it.token === 'is:pending').desc, 'Tasks still to do');
+  assert.equal(parser.offersQuery('\`assign:\`', bare), false);
+  assert.equal(parser.offersQuery('is:pending ', bare), true);
+
+  const full = parser.addonFilters({
+    spotlightScopes: () => [{ id: 'materials', aliases: ['material'] }, { id: 'quiz', aliases: ['quizzes'] }],
+    courseworkProviders: () => [{ id: 'x', capabilities: ['assignments'] }],
+  });
+  assert.deepEqual(full, { materials: true, assignments: true, quizzes: true });
+  assert.equal(tokens(full).length, 9);
+});
+
 test('courseworkHubs lists every signed-in hub that can open a tab, so callers can ask which', () => {
   require('../../src/renderer/core/addonSlots');
   const slots = globalThis.PolyKitAddonSlots;

@@ -156,7 +156,8 @@
   function renderSpotlightFilterMenu() {
     const menu = $('spotlight-filter-menu');
     if (!menu) return;
-    const defs = window.PolyKitSpotlight?.SPOTLIGHT_FILTER_DEFS || [];
+    const filters = window.PolyKitSpotlightFilters;
+    const defs = filters.filterDefsFor(filters.addonFilters(pkRoot.PolyKitAddonSlots));
     menu.innerHTML = window.PolyKitSpotlightView.filterMenuHtml(defs, esc);
   }
 
@@ -165,7 +166,7 @@
     const menu = $('spotlight-filter-menu');
     const btn = $('btn-spotlight-filter');
     if (menu) {
-      if (spotlightFilterMenuOpen && !menu.innerHTML.trim()) renderSpotlightFilterMenu();
+      if (spotlightFilterMenuOpen) renderSpotlightFilterMenu();
       menu.classList.toggle('hidden', !spotlightFilterMenuOpen);
     }
     if (btn) btn.setAttribute('aria-expanded', spotlightFilterMenuOpen ? 'true' : 'false');

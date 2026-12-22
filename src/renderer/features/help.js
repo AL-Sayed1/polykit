@@ -176,6 +176,12 @@
       </div>`).join('')}</div>`;
   }
 
+  // Help rows and buttons for a search filter are left out while nothing here can answer it.
+  function searchable(query) {
+    const filters = window.PolyKitSpotlightFilters;
+    return filters.offersQuery(query, filters.addonFilters(window.PolyKitAddonSlots));
+  }
+
   function block(b) {
     const [kind, a, c, d] = b;
     switch (kind) {
@@ -189,7 +195,7 @@
         return `<aside class="pk-doc-callout is-${kind}"><span class="pk-doc-callout-icon">${icon(kind, 16)}</span><div><strong>${inline(label)}</strong><p>${inline(a)}</p></div></aside>`;
       }
       case 'keys': return `<div class="pk-doc-keys">${a.map(keyRow).join('')}</div>`;
-      case 'table': return `<div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr>${a.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${c.map((r) => `<tr>${r.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      case 'table': return `<div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr>${a.map((h) => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${c.filter((r) => searchable(r[0])).map((r) => `<tr>${r.map((cell) => `<td>${inline(cell)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       case 'code': {
         const src = Docs.resolveTokens ? Docs.resolveTokens(c, fmt) : c;
         return `<figure class="pk-doc-code"><div class="pk-doc-code-head"><span>${esc(a || 'code')}</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>${esc(src)}</code></pre></figure>`;
@@ -201,7 +207,7 @@
       case 'figure': return `<figure class="pk-doc-figure"><img src="${esc(a)}" alt="${esc(c || '')}" loading="lazy" />${d ? `<figcaption>${inline(d)}</figcaption>` : ''}</figure>`;
       case 'showme': return showMeTarget(a) ? `<button type="button" class="pk-doc-showme" data-showme="${esc(a)}" title="Opens the feature and points at ${esc(showMeTarget(a).label)}"><span class="pk-doc-showme-dot" aria-hidden="true"></span>${inline(c)}</button>` : '';
       case 'open': return `<button type="button" class="btn btn-sm pk-doc-open-inline" data-doc-open="${esc(a)}"${d ? ` data-doc-section="${esc(d)}"` : ''}>${inline(c)} ${icon('arrowRight', 14)}</button>`;
-      case 'launch': return `<div class="pk-doc-launch">${a.map(([q, label]) => `<button type="button" class="pk-doc-launch-btn" data-launch-sp="${esc(q)}" title="Try it in Spotlight"><code>${esc(q.trim())}</code><span>${inline(label)}</span>${icon('arrowRight', 14)}</button>`).join('')}</div>`;
+      case 'launch': return `<div class="pk-doc-launch">${a.filter(([q]) => searchable(q)).map(([q, label]) => `<button type="button" class="pk-doc-launch-btn" data-launch-sp="${esc(q)}" title="Try it in Spotlight"><code>${esc(q.trim())}</code><span>${inline(label)}</span>${icon('arrowRight', 14)}</button>`).join('')}</div>`;
       case 'shortcuts': return shortcutsBlock(a);
       case 'map': return mapBlock();
       case 'official': return pkRoot.PolyKitOfficialAddonCard ? `<div class="pk-doc-official">${pkRoot.PolyKitOfficialAddonCard.html()}</div>` : '';

@@ -36,10 +36,10 @@
           ['`course:`', 'Results for one course, like `course:IT6012`.'],
           ['`task:`', 'Your own tasks and exams.'],
           ['`tag:`', 'Notes and decks that share a tag.'],
-          ['`is:pending`', 'Assignments you have not submitted.'],
+          ['`is:pending`', 'Tasks still to do, and assignments you have not submitted.'],
           ['`is:overdue`', 'Tasks and assignments past their due date.'],
         ]],
-        ['launch', [['files: ', 'Search inside your course files'], ['assign: ', 'Find an assignment'], ['is:pending ', 'What you have not handed in'], ['is:overdue ', 'What is past due']]],
+        ['launch', [['files: ', 'Search inside your course files'], ['assign: ', 'Find an assignment'], ['is:pending ', 'What is still to do'], ['is:overdue ', 'What is past due']]],
         ['tip', 'Open a `files:` result to preview the page right in PolyKit, then add it to a note or open it in its own app.'],
       ] },
       { id: 'create', title: 'Make things in one line', blocks: [

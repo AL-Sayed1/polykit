@@ -78,7 +78,6 @@
   }
 
   function setFilterMenu(open) {
-    if (open && !filterMenu.innerHTML.trim()) filterMenu.innerHTML = View.filterMenuHtml(Spotlight.SPOTLIGHT_FILTER_DEFS, esc);
     filterMenu.classList.toggle('hidden', !open);
     filterButton.setAttribute('aria-expanded', String(open));
     syncFilterButton();
@@ -223,6 +222,9 @@
       setFilterMenu(false);
       results.replaceChildren();
       type(PREFIX[init.mode]);
+      // Which filters an addon can answer is known to the app, not to this window.
+      const filters = await api.request('filters', {});
+      filterMenu.innerHTML = View.filterMenuHtml(window.PolyKitSpotlightFilters.filterDefsFor(filters.has), esc);
       return;
     }
     card.dataset.mode = init.mode;

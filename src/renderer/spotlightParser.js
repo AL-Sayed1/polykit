@@ -1,32 +1,6 @@
 (function attachPolyKitSpotlight(global) {
   'use strict';
 
-  const SPOTLIGHT_FILTER_DEFS = [
-    {
-      section: 'Search Filters',
-      items: [
-        { token: 'files:', label: 'files:', title: 'Inside File Contents', desc: 'Search text inside synced slides, PDFs & sheets' },
-        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search course materials & filenames' },
-        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Assignments & submission status' },
-        { token: 'course:', label: 'course:', title: 'Course Code', desc: 'Filter results by course (e.g. course:IT7001)' },
-        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Quizzes & close dates' },
-        { token: 'task:', label: 'task:', title: 'Tasks & Exams', desc: 'Search your personal tasks & exams' },
-        { token: 'tag:', label: 'tag:', title: 'Tags', desc: 'Notes and decks that share a tag' },
-        { token: 'is:pending', label: 'is:pending', title: 'Pending Work', desc: 'Unsubmitted assignments' },
-        { token: 'is:overdue', label: 'is:overdue', title: 'Overdue', desc: 'Past-due tasks & assignments' },
-      ],
-    },
-    {
-      section: 'Quick Create & Focus',
-      items: [
-        { token: '+task ', label: '+task', title: 'Create Task', desc: 'Natural language (+ auto-detects exams)' },
-        { token: '+exam ', label: '+exam', title: 'Create Exam', desc: 'Forces task type to Exam' },
-        { token: '+note ', label: '+note', title: 'Quick Note', desc: "A line in today's journal" },
-        { token: '+pomo ', label: '+pomo', title: 'Start Pomodoro', desc: 'Presets (classic/deep/sprint), timings & goal' },
-      ],
-    },
-  ];
-
   const SPOTLIGHT_SCOPES = {
     material: 'materials',
     materials: 'materials',
@@ -1276,7 +1250,6 @@
   }
 
   const api = {
-    SPOTLIGHT_FILTER_DEFS,
     SPOTLIGHT_SCOPES,
     parseSpotlightQuery,
     applyFilterTokenToQuery,

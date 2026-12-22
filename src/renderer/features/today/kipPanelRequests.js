@@ -77,6 +77,7 @@
 
     async function handle(kind, payload) {
       if (kind === 'context') return { success: true, pomodoro: pomodoroState() };
+      if (kind === 'filters') return { success: true, has: root.PolyKitSpotlightFilters.addonFilters(root.PolyKitAddonSlots) };
       if (kind === 'query') return feature('spotlight').queryHeadless(payload.text);
       if (kind === 'more') return feature('spotlight').moreHeadless(payload.seq);
       if (kind === 'run') return feature('spotlight').runHeadless(payload.seq, payload.index);
