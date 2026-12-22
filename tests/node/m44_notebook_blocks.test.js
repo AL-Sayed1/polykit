@@ -12,7 +12,7 @@ function counter() {
   return () => ((n += 1) * 0.0137) % 1;
 }
 
-test('flashcard, reveal, cloze and embedded question lines are recognised', () => {
+test('flashcard (:: or >>), cloze and embedded question lines are recognised', () => {
   const md = [
     'Layer 4 :: Transport',
     '- Why TCP? >> It retransmits lost segments',
@@ -21,7 +21,7 @@ test('flashcard, reveal, cloze and embedded question lines are recognised', () =
     'Just a paragraph.',
   ].join('\n');
   const found = blocks.parse(md).blocks;
-  assert.deepEqual(found.map((b) => [b.kind, b.line]), [['flashcard', 1], ['reveal', 2], ['cloze', 3], ['question', 4]]);
+  assert.deepEqual(found.map((b) => [b.kind, b.line]), [['flashcard', 1], ['flashcard', 2], ['cloze', 3], ['question', 4]]);
   assert.deepEqual([found[0].front, found[0].back], ['Layer 4', 'Transport']);
   assert.equal(found[1].front, 'Why TCP?');
   assert.deepEqual(found[2].clozes, ['80', '443']);
@@ -114,7 +114,7 @@ test('cards map to deck fields and back, refusing what a line cannot hold', () =
   assert.throws(() => blocks.contentFromCard({ type: 'mcq', prompt: 'x' }, 'flashcard'), /lives in a note/);
   assert.throws(() => blocks.contentFromCard({ type: 'flashcard', prompt: 'a :: b', answerText: 'c' }, 'flashcard'), /front cannot contain/);
   assert.equal(
-    blocks.contentFromCard({ type: 'flashcard', prompt: 'line one\nline two', answerText: 'b' }, 'reveal'),
-    'line one line two >> b'
+    blocks.contentFromCard({ type: 'flashcard', prompt: 'line one\nline two', answerText: 'b' }, 'flashcard'),
+    'line one line two :: b'
   );
 });

@@ -292,4 +292,48 @@ describe('Tier 3: PolyNotebooks writing and finding', () => {
       env.cleanup();
     }
   });
+
+  it('T3-NB-05: one kind of flashcard: >> becomes :: as it is typed, Backspace brings it back, and old lines look the same', async () => {
+    const env = createHermeticEnv();
+    try {
+      const script = `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const q = (s) => document.querySelector(s);
+        const until = async (fn, ms = 8000) => { const end = Date.now() + ms; let v; while (!(v = await fn()) && Date.now() < end) await sleep(60); return v; };
+        const notes = window.polykit.notebook;
+        const out = {};
+        q('[data-nav="study"]').click();
+        await sleep(400);
+        q('#study-tab-notes').click();
+        await until(() => q('[role="treeitem"][data-id="journal"]'));
+        await sleep(600);
+        const page = (await notes.createNode({ kind: 'page', title: 'Cards', markdown: ['Old >> card', '', 'New :: card', '', 'Here'].join('\\n') })).node;
+        (await until(() => q('[role="treeitem"][data-id="' + page.id + '"]'))).click();
+        const prose = await until(() => { const el = q('.pk-prose'); return el?.textContent.includes('Here') && el; });
+        await sleep(300);
+        out.arrows = [...prose.querySelectorAll('.pk-sep')].map((el) => [el.className, getComputedStyle(el, '::before').content]);
+        const last = () => prose.lastElementChild;
+        const type = async (text) => { for (const c of text) { document.execCommand('insertText', false, c); await sleep(15); } };
+        prose.focus();
+        window.getSelection().collapse(last().firstChild, 4);
+        await type(' it is >> ');
+        out.typed = last().textContent;
+        prose.dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', code: 'Backspace', bubbles: true, cancelable: true }));
+        out.undone = last().textContent;
+        await type('B');
+        out.kept = last().textContent;
+        out.menu = [...document.querySelectorAll('#study-ribbon [data-tool], #study-ribbon button')].some((b) => /Reveal/.test(b.textContent));
+        return out;
+      })()`;
+      const smoke = await runElectronSmoke({ dataDir: env.dataDir, configPath: env.configPath, electronUserData: env.electronUserData, script, timeoutMs: 60000 });
+      const out = smoke.report?.customResult;
+      assert.ok(out, `${JSON.stringify(smoke.report)?.slice(0, 1500)}\n${smoke.stderr}`);
+      assert.deepEqual(out, {
+        arrows: [['pk-sep', '"→"'], ['pk-sep', '"→"']], typed: 'Here it is :: ', undone: 'Here it is >> ', kept: 'Here it is >> B', menu: false,
+      });
+      assert.deepEqual([...(smoke.report.pageErrors || [])], []);
+    } finally {
+      env.cleanup();
+    }
+  });
 });

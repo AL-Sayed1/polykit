@@ -330,9 +330,6 @@
     font-size: 15px;
     font-weight: 700;
   }
-  .pk-sep-reveal::before {
-    content: '»';
-  }
   .pk-embed {
     position: relative;
     display: grid;

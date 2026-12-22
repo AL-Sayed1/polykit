@@ -55,8 +55,7 @@
       run: (e) => e.chain().focus().insertContent({ type: 'blockquote', content: [{ type: 'paragraph', content: [{ type: 'text', text: '[!note] ' }] }] }).run(),
     },
     { id: 'image', icon: 'image', group: 'Blocks', label: 'Picture', keywords: 'image attach photo diagram', run: (e, ctx) => ctx.attach(e) },
-    { id: 'flashcard', icon: 'card', group: 'Study', hint: 'front :: back', label: 'Flashcard', keywords: 'card front back recall ::', run: (e) => { onOwnLine(e); insertSelected(e, '', 'Front', ' :: Back'); } },
-    { id: 'reveal', icon: 'reveal', group: 'Study', hint: 'Q >> A', label: 'Reveal card', keywords: 'question answer recall >>', run: (e) => { onOwnLine(e); insertSelected(e, '', 'Question', ' >> Answer'); } },
+    { id: 'flashcard', icon: 'card', group: 'Study', hint: 'front :: back', label: 'Flashcard', keywords: 'card front back question answer recall reveal :: >>', run: (e) => { onOwnLine(e); insertSelected(e, '', 'Front', ' :: Back'); } },
     { id: 'cloze', icon: 'cloze', group: 'Study', hint: '{{blank}}', label: 'Cloze', keywords: 'blank hide recall {{}}', shortcut: 'Mod+Shift+C', run: (e) => cloze(e) },
   ]);
 

@@ -5,8 +5,7 @@
   'use strict';
 
   // Active-recall blocks in a note, one per line:
-  //   front :: back          flashcard
-  //   question >> answer     reveal card
+  //   front :: back          flashcard (front >> back means the same, and :: is what PolyKit writes)
   //   text {{answer}} text   cloze ({{c1::answer}} is accepted too)
   //   <!-- pk:q id=b-x -->   embedded question (the card lives in the deck)
   // A block's identity is the trailing `^b-<base36>` anchor, so it survives edits, reordering and
@@ -19,7 +18,6 @@
   const SEPARATOR_RE = /[ \t](::|>>)[ \t]/;
   // A card made in the document reader ends with a link to its page. It stays on the line, never in the card.
   const CITATION_RE = /(?:[ \t]+\[p\. ?\d+\]\(polykit:\/\/open\/source\/[^)\s]*\))+$/;
-  const SEPARATORS = { flashcard: '::', reveal: '>>' };
 
   const fill = (text) => text.replace(/[^\n]/g, 'x');
 
@@ -53,7 +51,7 @@
     if (split) {
       const front = content.slice(0, split.index).trim();
       const back = content.slice(split.index + split[0].length).trim();
-      return front && back ? { kind: split[1] === '::' ? 'flashcard' : 'reveal', front, back } : null;
+      return front && back ? { kind: 'flashcard', front, back } : null;
     }
     const clozes = [];
     const re = new RegExp(CLOZE_RE.source, 'g');
@@ -138,7 +136,7 @@
 
   /** Card fields for a card block (not for embedded questions). */
   function toCard(block) {
-    if (block.kind === 'flashcard' || block.kind === 'reveal') {
+    if (block.kind === 'flashcard') {
       return { type: 'flashcard', prompt: block.front, answerText: block.back };
     }
     if (block.kind !== 'cloze') return null;
@@ -167,11 +165,10 @@
       if (classify(content)?.kind !== 'cloze') fail('Keep at least one blank and no :: or >> separator.');
       return content;
     }
-    const separator = SEPARATORS[kind];
-    if (!separator || card.type !== 'flashcard') fail('Its type is set by the note.');
+    if (kind !== 'flashcard' || card.type !== 'flashcard') fail('Its type is set by the note.');
     const front = oneLine(card.prompt ?? card.front);
     const back = oneLine(card.answerText ?? card.back);
-    const content = `${front} ${separator} ${back}`;
+    const content = `${front} :: ${back}`;
     const check = classify(content);
     if (!front || !back || check?.kind !== kind || check.front !== front) {
       fail(`Both sides are needed, and the front cannot contain " :: " or " >> ".`);

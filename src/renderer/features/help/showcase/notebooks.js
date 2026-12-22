@@ -18,7 +18,7 @@
   const COMMANDS = [
     'Text', 'Heading 1', 'Heading 2', 'Heading 3', 'Heading 4', 'Heading 5', 'Heading 6', 'Bulleted list',
     'Numbered list', 'Task list', 'Quote', 'Code block', 'Divider', 'Table', 'Math block', 'Inline math', 'Callout',
-    'Picture', 'Flashcard (front :: back)', 'Reveal card (Q >> A)', 'Cloze ({{blank}})',
+    'Picture', 'Flashcard (front :: back)', 'Cloze ({{blank}})',
   ];
   // What `filterCommands` returns for each query typed in the demo.
   const FILTERED = {

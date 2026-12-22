@@ -17,7 +17,7 @@ const { NotebookStore } = require('../../src/services/notebookStore');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 const { createNotebookCardSync } = require('../../src/services/notes/cardSync');
 const blocks = require('../../src/shared/notebookBlocks');
-const { recallBlocks } = require('../../src/renderer/features/notebook/editor/recall/badges.js');
+const { recallBlocks, endsInOldSeparator } = require('../../src/renderer/features/notebook/editor/recall/badges.js');
 const { textblockLines } = require('../../src/renderer/features/notebook/editor/createEditor.js');
 
 const context = { console, URL };
@@ -61,12 +61,40 @@ test('card lines and question lines are found; code, headings and tables are not
   const found = recallBlocks(doc, blocks.parse, textblockLines);
   assert.deepEqual(found.map((b) => [b.type, b.kind || null, b.id]), [
     ['card', 'flashcard', 'b-abc123'],
-    ['card', 'reveal', null],
+    ['card', 'flashcard', null],
     ['card', 'cloze', null],
     ['embed', null, 'b-zzz999'],
   ]);
   // The anchor range covers exactly the anchor, so only it is dimmed.
   assert.equal(doc.textBetween(found[0].anchor.from, found[0].anchor.to), ' ^b-abc123');
+});
+
+test('>> typed between the two sides of a card turns into ::, and stays in answers, code and plain text', () => {
+  const typed = (text) => endsInOldSeparator(text, blocks.parse);
+  assert.ok(typed('What does DNS do? >> '));
+  assert.ok(typed('a line above\n- [ ] Why TCP? >> '));
+  for (const text of ['>> ', 'x>> ', 'A :: B >> ', 'use `a >> ', 'use `a >> b` >', '# Title >> ', 'cin >>x ', 'A >> B >> ']) {
+    const expected = text === 'use `a >> '; // the closing ` is not there yet; the editor's own code text is skipped by its mark
+    assert.equal(typed(text), expected, text);
+  }
+});
+
+test('cards made from >> lines before 4.1 keep their id and review history, and an edit writes ::', async () => {
+  const { invoke, studyDeckStore, notebookStore, notebookCardSync } = setup();
+  const { node } = await invoke('notebook:createNode', { title: 'P', markdown: 'Why TCP? >> It is reliable' });
+  const find = () => studyDeckStore.listDecks().map((d) => studyDeckStore.getDeck(d.id)).find((d) => d.cards.some((c) => c.source?.pageId === node.id));
+  const deck = find();
+  studyDeckStore.editDeck(deck.id, { action: 'update_card', cardId: deck.cards[0].id, card: { ...deck.cards[0], source: { ...deck.cards[0].source, blockKind: 'reveal' } } });
+  studyDeckStore.reviewCard(deck.id, deck.cards[0].id, 3);
+  const before = find().cards[0];
+  assert.equal(before.source.blockKind, 'reveal');
+  assert.equal(before.fsrs.reps, 1);
+  notebookCardSync.sync(node.id);
+  assert.deepEqual(find().cards, [before], 'opening the note changes nothing');
+  notebookCardSync.writeBack({ deckId: deck.id, cardId: before.id, card: { answerText: 'It resends' } });
+  assert.match(notebookStore.readPage({ id: node.id }).markdown, /^Why TCP\? :: It resends \^b-/);
+  const after = find().cards[0];
+  assert.deepEqual([after.id, after.answerText, after.fsrs, after.stats], [before.id, 'It resends', before.fsrs, before.stats]);
 });
 
 test('a question comment is one atomic node and is written back unchanged', () => {

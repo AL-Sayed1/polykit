@@ -2251,7 +2251,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         const ed = pm().editor;
         const para = (i) => pm().children[i];
         const size = (sel) => [...pm().querySelectorAll(sel)].map((n) => getComputedStyle(n).fontSize);
-        const hidden = { anchors: size('.pk-anchor'), braces: size('.pk-cloze-mark'), chips: [...pm().querySelectorAll('.pk-cloze')].map((n) => n.textContent), seps: pm().querySelectorAll('.pk-sep-flashcard').length };
+        const hidden = { anchors: size('.pk-anchor'), braces: size('.pk-cloze-mark'), chips: [...pm().querySelectorAll('.pk-cloze')].map((n) => n.textContent), seps: pm().querySelectorAll('.pk-sep').length };
 
         // The end of a card line is before its anchor, however the caret gets there.
         const first = () => ed.state.doc.child(0);

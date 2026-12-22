@@ -6,7 +6,7 @@
 
   // One space only: a space typed before the anchor belongs to the text, not to what is hidden.
   const ANCHOR_RE = /[ \t]\^b-[0-9a-z]{6,12}[ \t]*$/;
-  const KINDS = new Set(['flashcard', 'reveal', 'cloze']);
+  const KINDS = new Set(['flashcard', 'cloze']);
 
   const CLOZE_RE = /\{\{(?:c\d+::)?([^{}]+?)\}\}/g;
   const SEPARATOR_RE = /[ \t](::|>>)[ \t]/;
@@ -55,6 +55,15 @@
       return false;
     });
     return out;
+  }
+
+  /**
+   * Whether the text just typed on a line (up to the caret) ends in the `>> ` that separates a card's two sides. It is
+   * turned into `:: `, so there is one way to write a card. A `>>` in the answer or in code stays as typed.
+   */
+  function endsInOldSeparator(text, parse) {
+    const line = text.slice(text.lastIndexOf('\n') + 1);
+    return /[ \t]>>[ \t]$/.test(line) && parse(`${line}x`).blocks[0]?.back === 'x';
   }
 
   /**
@@ -130,7 +139,7 @@
             if (!raw) mark(cloze.openTo, cloze.closeFrom, 'pk-cloze');
             mark(cloze.closeFrom, cloze.to, raw ? 'pk-cloze-raw' : 'pk-cloze-mark');
           }
-          if (block.sep) mark(block.sep.from, block.sep.to, touched(block.sep) ? 'pk-cloze-raw' : `pk-sep pk-sep-${block.kind}`);
+          if (block.sep) mark(block.sep.from, block.sep.to, touched(block.sep) ? 'pk-cloze-raw' : 'pk-sep');
           continue;
         }
         // The card's node view draws whatever the deck holds now.
@@ -199,6 +208,18 @@
             },
           };
         },
+        addInputRules() {
+          return [new Kit.InputRule({
+            find: (text) => (endsInOldSeparator(text, pkRoot.PolyKitNotebookBlocks.parse) ? { index: text.length - 3, text: text.slice(-3) } : null),
+            handler: ({ state, range }) => {
+              const { $from } = state.selection;
+              // Headings and tables never hold cards.
+              if ($from.parent.type.name !== 'paragraph' || Array.from({ length: $from.depth }, (_, d) => $from.node(d).type.name).includes('table')) return null;
+              state.tr.insertText(':: ', range.from, range.to);
+              return undefined;
+            },
+          })];
+        },
         addProseMirrorPlugins() {
           const { editor } = this;
           return [new Kit.Plugin({
@@ -255,6 +276,6 @@
   });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { name: 'notebookRecall', factory, recallBlocks, guardSelection };
+    module.exports = { name: 'notebookRecall', factory, recallBlocks, guardSelection, endsInOldSeparator };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

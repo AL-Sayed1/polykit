@@ -56,7 +56,6 @@
       id: 'recall', label: 'Recall', icon: 'card', collapse: 4,
       big: [
         insert('flashcard', 'Flashcard', 'card', 'flashcard', { hint: 'Insert front :: back flashcard' }),
-        insert('reveal', 'Reveal', 'reveal', 'reveal', { hint: 'Insert Question >> Answer reveal card' }),
         insert('cloze', 'Cloze', 'cloze', 'cloze', { shortcut: 'Mod+Shift+C', hint: 'Wrap {{blank}} cloze card' }),
         insert('question', 'Question', 'question', 'question', { hint: 'Insert multi-type question (or type ??? + Enter)' }),
       ],

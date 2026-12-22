@@ -98,7 +98,7 @@
           ['Math block, Inline math', 'A KaTeX formula on its own line, or inside a sentence.'],
           ['Callout', 'A coloured box for notes, tips and warnings.'],
           ['Picture', 'Picks an image file from your computer.'],
-          ['Flashcard, Reveal card, Cloze, Question', 'Study cards. See [[notebook-cards]].'],
+          ['Flashcard, Cloze, Question', 'Study cards. See [[notebook-cards]].'],
           ['Embed a page, Send to Page…', 'Show another page inside this one, or move a block. See [[journal-links]].'],
         ]],
         ['p', 'A few other characters open their own menus: `[[` links a page, `@` tags a notebook, and `#` followed by a letter suggests tags. If no page has the name you typed after `[[`, the menu offers to make it. Links read as plain words: the brackets only show while your caret is inside.'],
@@ -151,16 +151,15 @@
     summary: 'Write a line as front :: back, or hide a word with {{ }}, and it becomes a flashcard in the notebook\'s deck. Edit the line or the card and the other follows.',
     open: { view: 'study', section: 'notes', label: 'Open Notebooks' },
     hero: { showcase: 'note-to-card', caption: 'A line written as front :: back becomes a flashcard. When the page saves, the card goes into the notebook\'s deck and Practice counts it.' },
-    keywords: ['cloze', 'flashcard', 'active recall', 'deck', 'reveal', 'question', 'sync', 'practice', 'card'],
+    keywords: ['cloze', 'flashcard', 'active recall', 'deck', 'question', 'sync', 'practice', 'card'],
     sections: [
       { id: 'why', title: 'Write notes, get flashcards', blocks: [
         ['p', 'The best time to make a flashcard is while you take the note. In PolyKit you do not switch apps for it: write the line a certain way and it becomes a card in Study Hub, ready for [[daily-review|Daily Review]].'],
         ['p', 'The note keeps the words and the deck keeps the review history. Fix a typo in either place and the other one follows, without losing your progress.'],
       ] },
-      { id: 'syntax', title: 'Three ways to write a card', blocks: [
+      { id: 'syntax', title: 'Two ways to write a card', blocks: [
         ['table', ['Write', 'You get'], [
-          ['`Port 443 :: HTTPS`', 'A flashcard. Put a space on both sides of `::`.'],
-          ['`What does DNS do? >> Turns names into addresses`', 'A reveal card. It studies like a flashcard.'],
+          ['`Port 443 :: HTTPS`', 'A flashcard. Put a space on both sides of `::`. You can type `>>` instead: it means the same and turns into `::`.'],
           ['`TCP uses a {{three-way}} handshake`', 'A cloze. Several blanks on one line make one card with several blanks.'],
         ]],
         ['p', 'One card per line. Card lines work inside bullets, numbered lists, quotes and task items. Headings, table rows, code and the first line of a callout never become cards.'],
