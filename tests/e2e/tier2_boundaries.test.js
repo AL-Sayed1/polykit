@@ -268,7 +268,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
         const config = store.saveConfig({ notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [100] } });
         const { createTodoStore } = require('../../src/services/todoStore');
         const todoStore = createTodoStore({ dataDir: env.dataDir });
-        const day = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 10);
+        const day = (n) => new Date(Date.now() + n * 86400000).toLocaleDateString('en-CA'); // this computer's date, as in the app
         const add = (title, offset) => todoStore.createTodo({ title, dueDate: day(offset), dueTime: '23:59' });
         add('Upcoming brief', 0);
         add('Overdue lab', -3);
