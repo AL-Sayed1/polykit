@@ -71,6 +71,45 @@
     .map((entry) => entry.impl)
     .find((hub) => typeof hub?.openDocPreview === 'function');
 
+  /** Opens a file of the Offline Vault: in the document reader when it is one, else as before. */
+  function openVaultHit(h) {
+    const { reader } = appCtx.features;
+    if (h.providerId && h.fileurl && reader.canOpen(h.filename, h.mimetype)) {
+      reader.open({ material: {
+        kind: 'remote', provider: h.providerId, name: h.filename, fileurl: h.fileurl, mimetype: h.mimetype, courseId: h.courseId, timemodified: h.timemodified,
+      } }, { name: h.filename });
+      return;
+    }
+    const hub = previewHub();
+    if (h.localPath && polykit?.files?.openLocal) polykit.files.openLocal(h.localPath);
+    else if (h.fileurl && hub) {
+      hub.openDocPreview({
+        title: h.filename,
+        meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
+        fileUrl: h.fileurl,
+        filename: h.filename,
+        mimetype: h.mimetype || '',
+      });
+    }
+  }
+
+  const vaultRow = (h, terms) => ({
+    kind: 'vault-hit',
+    badge: h.ext || 'FILE',
+    ext: h.ext || 'FILE',
+    filename: h.filename,
+    courseShortname: h.courseShortname || '',
+    locationLabel: h.locationLabel || h.section || '',
+    moduleName: h.moduleName || 'Offline Vault',
+    matchCount: Number(h.matchCount || 1),
+    matchedTerms: Array.isArray(h.matchedTerms) ? h.matchedTerms : terms,
+    quiet: !h.fileurl,
+    snippet: h.snippet || '',
+    label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
+    sub: h.locationLabel || h.moduleName || 'Offline Vault',
+    action: () => openVaultHit(h),
+  });
+
   const noResultsRow = (query) => ({
     badge: '',
     label: 'No results',
@@ -756,35 +795,7 @@
             ? await polykit.vault.search(queryText || courseFilter, { courseCode: courseFilter || null, limit: 20 }).catch(() => null)
             : null;
           if (seq !== spotlightMaterialSeq || !spotlightLive()) return;
-          const vaultRows = (vaultRes?.hits || []).map((h) => ({
-            kind: 'vault-hit',
-            badge: h.ext || 'FILE',
-            ext: h.ext || 'FILE',
-            filename: h.filename,
-            courseShortname: h.courseShortname || '',
-            locationLabel: h.locationLabel || h.section || '',
-            moduleName: h.moduleName || 'Offline Vault',
-            matchCount: Number(h.matchCount || 1),
-            matchedTerms: Array.isArray(h.matchedTerms) ? h.matchedTerms : terms,
-            quiet: !h.fileurl,
-            snippet: h.snippet || '',
-            label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
-            sub: h.locationLabel || h.moduleName || 'Offline Vault',
-            action: () => {
-              const hub = previewHub();
-              if (h.localPath && polykit?.files?.openLocal) {
-                polykit.files.openLocal(h.localPath);
-              } else if (h.fileurl && hub) {
-                hub.openDocPreview({
-                  title: h.filename,
-                  meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
-                  fileUrl: h.fileurl,
-                  filename: h.filename,
-                  mimetype: h.mimetype || '',
-                });
-              }
-            },
-          }));
+          const vaultRows = (vaultRes?.hits || []).map((h) => vaultRow(h, terms));
           if (!vaultRows.length && materialScopes().length) {
             const matQuery = ['materials:', courseFilter ? `course:${courseFilter}` : '', ...terms].filter(Boolean).join(' ');
             keepRows(searchScope, []);
@@ -949,6 +960,13 @@
           sub: 'Appearance · Toggle Light / Dark Theme',
           searchText: 'toggle light dark theme appearance color mode switch',
           action: () => toggleQuickTheme(),
+        },
+        {
+          badge: 'Action',
+          label: 'Open a PDF or Document…',
+          sub: 'Read, highlight and cite any file on this computer',
+          searchText: 'open pdf document file word powerpoint slides reader read annotate',
+          action: () => appApi.FEAT.reader.openFile(),
         },
         {
           badge: 'Action',
@@ -1140,35 +1158,7 @@
             : null);
           if (seq !== spotlightMaterialSeq || !spotlightLive()) return;
 
-          const vaultRows = (vaultRes?.hits || []).map((h) => ({
-            kind: 'vault-hit',
-            badge: h.ext || 'FILE',
-            ext: h.ext || 'FILE',
-            filename: h.filename,
-            courseShortname: h.courseShortname || '',
-            locationLabel: h.locationLabel || h.section || '',
-            moduleName: h.moduleName || 'Offline Vault',
-            matchCount: Number(h.matchCount || 1),
-            matchedTerms: Array.isArray(h.matchedTerms) ? h.matchedTerms : terms,
-            quiet: !h.fileurl,
-            snippet: h.snippet || '',
-            label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
-            sub: h.locationLabel || h.moduleName || 'Offline Vault',
-            action: () => {
-              const hub = previewHub();
-              if (h.localPath && polykit?.files?.openLocal) {
-                polykit.files.openLocal(h.localPath);
-              } else if (h.fileurl && hub) {
-                hub.openDocPreview({
-                  title: h.filename,
-                  meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
-                  fileUrl: h.fileurl,
-                  filename: h.filename,
-                  mimetype: h.mimetype || '',
-                });
-              }
-            },
-          }));
+          const vaultRows = (vaultRes?.hits || []).map((h) => vaultRow(h, terms));
 
           settle(vaultRows);
         } catch {

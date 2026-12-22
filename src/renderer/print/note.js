@@ -64,8 +64,15 @@
     return out;
   }
 
+  /** `[[Page|shown]]` reads as on screen: its words, without the brackets. */
+  const linkText = (text) => text.replace(/(?<!\\)([#!@]?)\[\[([^[\]\n]+)\]\]/g, (_, sign, target) => {
+    const [page, shown] = target.split('|');
+    return `${sign === '#' ? '#' : ''}${(shown || page).trim()}`;
+  });
+
   /** `{{answer}}` is underlined, and a `\$` is a dollar. */
-  function plain(text) {
+  function plain(source) {
+    const text = linkText(source);
     const parts = [];
     let last = 0;
     for (const match of text.matchAll(CLOZE_RE)) {
@@ -135,10 +142,13 @@
       quote.className = `pk-callout pk-callout-${callout.kind}`;
       const lead = first.firstChild;
       if (lead?.nodeType === Node.TEXT_NODE) {
-        const label = quote.ownerDocument.createElement('strong');
-        const name = lead.textContent.slice(2, callout.length).replace(/[\]+-]+$/, '');
-        label.textContent = `${name.charAt(0).toUpperCase()}${name.slice(1)} `;
-        lead.textContent = lead.textContent.slice(callout.length).trimStart();
+        const [line, ...more] = lead.textContent.slice(callout.length).split('\n');
+        const titled = Boolean(line.trim()) || (!more.length && lead.nextSibling && lead.nextSibling.nodeName !== 'BR');
+        const label = make('strong', 'pk-callout-title', titled ? line.trimStart() : `${callout.name.charAt(0).toUpperCase()}${callout.name.slice(1)}`);
+        lead.textContent = more.join('\n');
+        // The rest of the title line can be bold, a link or math.
+        while (titled && !more.length && lead.nextSibling && lead.nextSibling.nodeName !== 'BR') label.append(lead.nextSibling);
+        if (lead.nextSibling?.nodeName === 'BR' && !more.length) lead.nextSibling.remove();
         first.prepend(label);
       }
     }

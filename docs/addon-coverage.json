@@ -88,6 +88,17 @@
           "act": "missing"
         },
         {
+          "id": "document",
+          "title": "Documents in the reader",
+          "namespaces": [
+            "reader"
+          ],
+          "observe": "missing",
+          "add": "supported:api.documents.open",
+          "change": "refused:highlights belong to the person; a page can cite them with its text",
+          "act": "supported:api.documents.open"
+        },
+        {
           "id": "calendar-event",
           "title": "Calendar events",
           "namespaces": [

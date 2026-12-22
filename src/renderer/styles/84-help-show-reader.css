@@ -1,0 +1,491 @@
+/* PolyKit Docs: the PDF reader demos (features/help/showcase/reader.js), after 78-reader.css and 82-reader-tools.css.
+   Motion is set per frame from the script, so nothing here transitions. The paper is white in both themes, as it is
+   in the reader. */
+
+@scope (.pk-sdr) {
+  .pk-sdr-app {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+  }
+  .pk-sdr-app.is-split {
+    grid-template-columns: 292px minmax(0, 1fr);
+  }
+  svg {
+    display: block;
+    flex: none;
+  }
+
+  /* ---------- the note ---------- */
+  .pk-sdr-note {
+    padding: 18px 22px;
+    border-right: 1px solid var(--border-hairline);
+  }
+  .pk-sdr-note :is(h2, h3, p) {
+    margin: 0 0 8px;
+  }
+  .pk-sdr-note h2 {
+    margin: 6px 0 14px;
+    font-family: var(--font-display);
+    font-size: 23px;
+    font-weight: 600;
+  }
+  .pk-sdr-note h3 {
+    margin-top: 14px;
+    font-family: var(--font-display);
+    font-size: 15px;
+  }
+  .pk-sdr-note p {
+    font-size: 12.5px;
+    line-height: 1.6;
+  }
+  .pk-sdr-crumb {
+    display: flex;
+    justify-content: space-between;
+    color: var(--text-secondary);
+    font-size: 10.5px;
+  }
+  .pk-sdr-note .pk-sdr-quote {
+    overflow: hidden;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--accent-soft) var(--lit, 0%), transparent);
+  }
+  .pk-sdr-quote a {
+    padding: 0 4px;
+    border-radius: 5px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pk-sdr-quote a.is-over {
+    background: var(--accent);
+    color: var(--accent-on);
+  }
+
+  /* ---------- the reader ---------- */
+  .pk-sdr-reader {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+  .pk-sdr-bar,
+  .pk-sdr-notice > div,
+  .pk-sdr-find > div {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 3px;
+    height: 34px;
+    padding: 0 10px;
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--bg-card);
+  }
+  .pk-sdr-bar > b,
+  .pk-sdr-popup > b {
+    width: 1px;
+    height: 16px;
+    margin: 0 4px;
+    background: var(--border-strong);
+  }
+  .pk-sdr-bar small {
+    color: var(--text-secondary);
+    font-size: 11px;
+  }
+  .pk-sdr-gap {
+    flex: 1;
+  }
+  .pk-sdr-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-right: auto;
+    font-weight: 600;
+  }
+  .pk-sdr-layout {
+    display: flex;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--bg-segment);
+  }
+  .pk-sdr-btn {
+    display: grid;
+    place-items: center;
+    width: 25px;
+    height: 24px;
+    border-radius: 6px;
+    color: var(--text-secondary);
+  }
+  .is-tools .pk-sdr-btn.is-on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-sdr-layout .pk-sdr-btn {
+    height: 20px;
+  }
+  .pk-sdr-layout .is-on {
+    background: var(--bg-segment-active);
+    color: var(--text-primary);
+  }
+  .pk-sdr-dot {
+    width: 13px;
+    height: 13px;
+    margin: 0 5px;
+    border-radius: 50%;
+    background: var(--mark);
+  }
+  .pk-sdr-dot.is-on {
+    box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 3.5px var(--accent);
+  }
+  [data-color='yellow'] { --mark: var(--reader-yellow); }
+  [data-color='green'] { --mark: var(--reader-green); }
+  [data-color='blue'] { --mark: var(--reader-blue); }
+  [data-color='pink'] { --mark: var(--reader-pink); }
+  [data-color='purple'] { --mark: var(--reader-purple); }
+
+  .pk-sdr-notice,
+  .pk-sdr-find {
+    flex: none;
+    height: 0;
+    overflow: hidden;
+  }
+  .pk-sdr-notice > div {
+    justify-content: space-between;
+    background: var(--accent-soft);
+  }
+  .pk-sdr-notice b {
+    padding: 4px 10px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: var(--accent-on);
+    font-size: 11.5px;
+  }
+  .pk-sdr-field {
+    flex: 1;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--accent);
+    border-radius: 7px;
+    background: var(--bg-canvas);
+    line-height: 22px;
+  }
+  .pk-sdr-find small {
+    min-width: 52px;
+    color: var(--text-secondary);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  /* ---------- pages ---------- */
+  .pk-sdr-stage {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    background: var(--bg-card-subtle);
+  }
+  .pk-sdr-scroll {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .pk-sdr-pages {
+    position: relative;
+  }
+  .pk-sdr-page {
+    position: relative;
+    box-sizing: border-box;
+    width: 372px;
+    height: 392px;
+    margin: 16px auto;
+    padding: 30px 34px;
+    background: white;
+    color: black;
+    box-shadow: var(--shadow-card);
+    font-family: Georgia, serif;
+  }
+  .pk-sdr-page.is-wide {
+    width: 480px;
+    margin-block: 14px;
+  }
+  .pk-sdr-page h4 {
+    margin: 0 0 12px;
+    font-size: 19px;
+  }
+  .pk-sdr-page :is(h4, p) {
+    color: black;
+  }
+  .pk-sdr-page p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.75;
+  }
+  .is-split .pk-sdr-page p {
+    white-space: nowrap;
+  }
+  .is-wide > p {
+    margin-bottom: 7px;
+  }
+  .pk-sdr-page mark {
+    padding: 2px 0;
+    background: linear-gradient(var(--tint, var(--reader-blue)), var(--tint, var(--reader-blue))) no-repeat 0 0 / 0 100%;
+    color: inherit;
+  }
+  .pk-sdr-page mark.is-marked {
+    --tint: color-mix(in srgb, var(--reader-yellow) 62%, transparent);
+  }
+  .pk-sdr-page mark:not(.is-marked) {
+    --tint: color-mix(in srgb, var(--reader-blue) 50%, transparent);
+  }
+  .pk-sdr-figure {
+    position: relative;
+    width: 180px;
+    height: 90px;
+    margin: 12px auto;
+    color: color-mix(in srgb, black 45%, white);
+  }
+  .pk-sdr-figure svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  .pk-sdr-figure i {
+    position: absolute;
+    left: 17px;
+    top: 13px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--reader-blue) 55%, white);
+    box-shadow: 0 0 0 1.5px currentColor;
+  }
+  .pk-sdr-figure i:nth-child(2) { left: 81px; top: 5px; }
+  .pk-sdr-figure i:nth-child(3) { left: 145px; top: 21px; }
+  .pk-sdr-figure i:nth-child(4) { left: 31px; top: 61px; }
+  .pk-sdr-figure i:nth-child(5) { left: 119px; top: 65px; }
+  .pk-sdr-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 34px;
+  }
+  .pk-sdr-row .pk-sdr-figure {
+    flex: none;
+    margin-inline: 6px 0;
+  }
+  .pk-sdr-row p {
+    font-size: 11.5px;
+  }
+  .pk-sdr-jot {
+    position: absolute;
+    min-width: 6px;
+    min-height: 20px;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--reader-yellow) 34%, white);
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pk-sdr-jot.is-writing {
+    border-color: var(--reader-yellow);
+  }
+  .pk-sdr-area {
+    position: absolute;
+    border: 1.5px dashed var(--accent);
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--reader-yellow) 14%, transparent);
+  }
+  .pk-sdr-area.is-marked {
+    border: 2px solid var(--reader-yellow);
+  }
+  .pk-sdr-badge {
+    position: absolute;
+    right: 14px;
+    bottom: 12px;
+    padding: 3px 9px;
+    border: 1px solid var(--border-medium);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 11px;
+  }
+  .pk-sdr-badge em {
+    color: var(--text-primary);
+    font-style: normal;
+    font-weight: 600;
+  }
+
+  /* ---------- a scan ---------- */
+  .pk-sdr-page.is-scan {
+    width: 420px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--reader-yellow) 7%, color-mix(in srgb, black 7%, white));
+  }
+  .pk-sdr-ink {
+    transform: rotate(-0.9deg);
+    opacity: 0.82;
+    filter: blur(0.25px);
+  }
+  .pk-sdr-ink :is(h4, span) {
+    border-radius: 3px;
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--reader-blue) var(--seen, 0%), transparent);
+    background: color-mix(in srgb, color-mix(in srgb, var(--reader-blue) 22%, transparent) var(--seen, 0%), transparent);
+  }
+  .pk-sdr-ink h4 {
+    width: max-content;
+  }
+  .pk-sdr-ink p {
+    font-family: 'Courier New', monospace;
+    line-height: 2.05;
+  }
+  .pk-sdr-ink mark.is-hit {
+    background: color-mix(in srgb, var(--reader-yellow) 60%, transparent);
+  }
+  .pk-sdr-ink mark.is-now {
+    background: var(--reader-yellow);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  .pk-sdr-beam {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -40px;
+    height: 40px;
+    border-bottom: 2px solid var(--reader-blue);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--reader-blue) 28%, transparent));
+  }
+
+  /* ---------- over the pages ---------- */
+  .pk-sdr-popup {
+    position: absolute;
+    left: 26px;
+    top: 104px;
+    display: flex;
+    align-items: center;
+    gap: 1px;
+    height: 34px;
+    padding: 0 5px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-lg);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    transform-origin: 30% 0;
+  }
+  .pk-sdr-popup > span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 6px;
+  }
+  .pk-sdr-popup .pk-sdr-dot {
+    margin: 0 4px;
+  }
+  .pk-sdr-side {
+    flex: none;
+    width: 0;
+    overflow: hidden;
+    border-right: 1px solid var(--border-hairline);
+    background: var(--bg-card);
+  }
+  .pk-sdr-side > div {
+    width: 196px;
+  }
+  .pk-sdr-tabs {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 12px 0;
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pk-sdr-tabs span {
+    padding-bottom: 7px;
+    border-bottom: 2px solid transparent;
+  }
+  .pk-sdr-tabs .is-on {
+    border-color: var(--accent);
+    color: var(--text-primary);
+  }
+  .pk-sdr-side ul {
+    margin: 0;
+    padding: 8px;
+    list-style: none;
+  }
+  .pk-sdr-side li {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    padding: 7px 5px;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .pk-sdr-side li > b {
+    flex: none;
+    align-self: stretch;
+    width: 9px;
+    height: 9px;
+    margin-top: 3px;
+    border-radius: 50%;
+    background: var(--mark);
+  }
+  .pk-sdr-side li span {
+    flex: 1;
+  }
+  .pk-sdr-side li svg {
+    display: inline;
+    vertical-align: -1px;
+  }
+  .pk-sdr-side small {
+    color: var(--text-secondary);
+  }
+  .pk-sdr-fly {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: var(--z-raised);
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: var(--reader-yellow);
+    color: black;
+    box-shadow: var(--shadow-lg);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .pk-sdr-cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: calc(var(--z-raised) + 5);
+    transform-origin: 3px 3px;
+  }
+  .pk-sdr-cursor svg {
+    fill: black;
+    stroke: white;
+    stroke-width: 1.4;
+  }
+  .pk-sdr-ring {
+    position: absolute;
+    left: -13px;
+    top: -13px;
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    opacity: 0;
+  }
+}

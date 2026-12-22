@@ -64,6 +64,7 @@
             onBlur: () => save({ final: true }),
           });
           features().notebookToolbar.bind(editor.editor);
+          features().notebookOutline.bind(editor.editor);
           return editor;
         }).catch((err) => {
           building = null;
@@ -138,7 +139,8 @@
       target.baseline = current === sent ? markdown() : res.markdown;
       const waiting = activeLine && Blocks.parse(res.markdown).blocks.some((b) => b.line === activeLine && !b.id);
       target.pendingLine = waiting ? activeLine : null;
-      status(res.sync?.error ? 'Saved · flashcards not updated' : 'Saved', Boolean(res.sync?.error));
+      const problem = res.sync?.error ? 'flashcards not updated' : res.historyError ? 'earlier version not kept' : '';
+      status(problem ? `Saved · ${problem}` : 'Saved', Boolean(problem));
       announce(res.sync);
       features().notebookRecall.refresh();
       if (res.saved) features().notebookPanels.document(target);
@@ -173,6 +175,18 @@
       if (trimmed(markdown()) === trimmed(doc.saved)) return true;
       doc.baseline = doc.saved;
       return Boolean(await save({ final: true })) && !doc?.conflict;
+    }
+
+    /** Puts `text` in the place of the whole note as one edit, and saves it. */
+    async function rewrite(text) {
+      editor.replace(text, { undoable: true });
+      return save({ final: true });
+    }
+
+    async function undo() {
+      if (!doc) return false;
+      editor.editor.commands.undo();
+      return save({ final: true });
     }
 
     /** False when the user chose to stay with unsaved changes. */
@@ -235,7 +249,21 @@
       features().notebookPanels.document(target);
     }
 
-    async function open({ kind, id, blockId = null }) {
+    // What was asked for last wins: a note still loading must not cover the one, or the notebook, chosen after it.
+    let asked = 0;
+    let loading = 0; // notes asked for that are not on screen yet
+
+    async function open(target) {
+      asked += 1;
+      loading += 1;
+      try {
+        return await load(target, asked);
+      } finally {
+        loading -= 1;
+      }
+    }
+
+    async function load({ kind, id, blockId = null }, mine) {
       if (doc && doc.kind === kind && (doc.id === id || (kind === 'journal' && !id && doc.id === doc.today))) {
         show(true);
         if (blockId) editor.reveal(blockId);
@@ -247,9 +275,10 @@
         await ensureEditor();
         loaded = await read(kind, id);
       } catch (err) {
-        toast(err.message);
+        if (mine === asked) toast(err.message);
         return false;
       }
+      if (mine !== asked) return false;
       features().notebookEmbed.reset();
       editor.load(loaded.markdown);
       doc = { ...loaded, saved: loaded.markdown, baseline: markdown(), title: kind === 'journal' ? loaded.id : loaded.title, pendingLine: null, conflict: null };
@@ -270,6 +299,10 @@
     function noteShown(note = doc) {
       features().notebookMaterials.show(note);
       features().notebookRibbon.document(note);
+      features().notebookOutline.render();
+      if (note) features().notebookFind.refresh(0);
+      else features().notebookFind.close({ focus: false });
+      features().notebookShelf.opened(note);
     }
 
     /** Shows the editor, or nothing (a notebook is selected instead). */
@@ -280,6 +313,7 @@
     }
 
     async function close() {
+      asked += 1;
       if (!(await leave())) return false;
       doc = null;
       show(false);
@@ -288,15 +322,14 @@
       return true;
     }
 
-    /** Opens today's journal when nothing else is on screen. */
+    /** Opens today's journal when nothing else is on screen or on its way there. */
     async function ensureOpen() {
       if (doc) {
         renderHeader();
         return;
       }
-      if ($('nb-folder') && !$('nb-folder').classList.contains('hidden')) return;
-      await open({ kind: 'journal', id: null });
-      features().notebookTree.select('journal');
+      if (loading || ($('nb-folder') && !$('nb-folder').classList.contains('hidden'))) return;
+      if (await open({ kind: 'journal', id: null })) features().notebookTree.select('journal');
     }
 
     function onChanged(change) {
@@ -358,6 +391,8 @@
       leave,
       save,
       flush,
+      rewrite,
+      undo,
       ensureOpen,
       onChanged,
       refreshHeader,
@@ -370,7 +405,7 @@
       ready: ensureEditor,
       editor: () => editor,
       /** The editor additions this app brings: typing menus and rendering. */
-      extensions: () => [features().notebookSuggest.extension(), features().notebookMath.extension(), features().notebookRecall.extension(), features().notebookFold.extension(), features().notebookBubble.extension(), features().notebookEmbed.extension(), features().notebookBlockMenu.extension()],
+      extensions: () => [features().notebookSuggest.extension(), features().notebookMath.extension(), features().notebookRecall.extension(), features().notebookFold.extension(), features().notebookFind.extension(), features().notebookBubble.extension(), features().notebookTable.extension(), features().notebookEmbed.extension(), features().notebookBlockMenu.extension(), features().notebookCitation.extension(), features().notebookHover.extension()],
     };
   });
   if (typeof module !== 'undefined' && module.exports) {

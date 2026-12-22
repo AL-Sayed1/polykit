@@ -3,7 +3,7 @@
    the page picker and journal sections in Linked references
    ================================================================ */
 
-@scope (.pk-notebook) {
+@scope (.pk-notebook, .pk-hist-page) {
   .pk-nb-editor {
     position: relative;
   }
@@ -34,24 +34,46 @@
 
   /* Inline [[Page Links]] and clickable #tags */
   .pk-wiki-link {
-    border-radius: 6px;
-    background: var(--blue-soft);
-    border: 1px solid color-mix(in srgb, var(--blue) 28%, transparent);
+    border-radius: 4px;
     color: var(--blue);
     font-weight: 600;
-    font-size: 0.92em;
-    line-height: 1.45;
-    padding: 1px 7px;
-    margin-inline: 1px;
-    vertical-align: baseline;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--blue) 40%, transparent);
+    text-underline-offset: 3px;
     cursor: pointer;
-    transition: background 140ms ease, border-color 140ms ease;
+    transition: background 140ms ease;
   }
   .pk-wiki-link:hover {
-    background: color-mix(in srgb, var(--blue) 22%, transparent);
-    border-color: var(--blue);
+    background: var(--blue-soft);
+    text-decoration-color: var(--blue);
+  }
+  /* No page has this name yet. */
+  .pk-wiki-link.is-missing {
+    color: var(--text-secondary);
+    text-decoration-style: dashed;
+  }
+  /* A cited place in a document: `p. 4` after a quote, or on the corner of a captured figure */
+  a[href^="polykit://open/source/"] {
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.82em;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 140ms ease;
+  }
+  a[href^="polykit://open/source/"]:hover {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+  }
+  a[href^="polykit://open/source/"]:has(img) {
+    position: relative;
+    padding: 0;
+    background: none;
+    font-size: inherit;
+    white-space: normal;
   }
   .pk-tag-pill {
     border-radius: 99px;

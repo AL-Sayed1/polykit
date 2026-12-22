@@ -307,25 +307,6 @@
     color: var(--text-secondary);
     white-space: pre;
   }
-  .pk-sdn-pill {
-    display: inline-block;
-    margin-left: 8px;
-    padding: 0 7px;
-    border: 1px solid var(--border-hairline);
-    border-radius: 999px;
-    color: var(--text-secondary);
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 16px;
-    vertical-align: 1px;
-    white-space: nowrap;
-    transform-origin: 0 50%;
-  }
-  .pk-sdn-pill.is-synced {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--text-primary);
-  }
   .pk-sdn-newline {
     width: fit-content;
     margin-left: -6px;
@@ -442,18 +423,6 @@
   }
 
   /* The pill's tooltip and the page's message */
-  .pk-sdn-tip {
-    position: absolute;
-    padding: 4px 9px;
-    border: 1px solid var(--border-strong);
-    border-radius: 6px;
-    background: var(--bg-elevated);
-    box-shadow: var(--shadow-sm);
-    font-size: 10.5px;
-    white-space: nowrap;
-    opacity: 0;
-    translate: -50% 0;
-  }
   .pk-sdn-toast {
     position: absolute;
     right: 18px;
@@ -495,5 +464,142 @@
     border: 2px solid var(--accent);
     border-radius: 50%;
     opacity: 0;
+  }
+
+  /* ---------------------------------------------------------- page history */
+  .pk-sdn-headbtn {
+    display: inline-grid;
+    padding: 2px;
+    border-radius: 5px;
+    vertical-align: -5px;
+  }
+  .pk-sdn-headbtn.is-on {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-sdn-dim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, black 45%, transparent);
+  }
+  .pk-sdn-sheet {
+    position: absolute;
+    inset: 38px 56px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px 18px 14px;
+    border: 1px solid var(--border-medium);
+    border-radius: 14px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-lg);
+    font-size: 14px;
+  }
+  .pk-sdn-hist {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 168px;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+  }
+  .pk-sdn-thenhead {
+    display: flex;
+    justify-content: space-between;
+    padding: 9px 16px;
+    border-bottom: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    font-size: 11px;
+  }
+  .pk-sdn-thenhead em {
+    font-style: normal;
+  }
+  .pk-sdn-thenhead em::before {
+    content: '';
+    display: inline-block;
+    width: 22px;
+    height: 12px;
+    margin-right: 6px;
+    border-radius: 6px;
+    background: radial-gradient(circle at 16px 6px, var(--accent-on) 4px, var(--accent) 4.5px);
+    vertical-align: -2px;
+  }
+  .pk-sdn-text {
+    padding: 14px 16px;
+  }
+  .pk-sdn-text p {
+    margin: 0 0 10px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .pk-sdn-text ins,
+  .pk-sdn-word,
+  .pk-sdn-returned {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--green-soft) var(--shown, 0%), transparent);
+    text-decoration: none;
+  }
+  .pk-sdn-text del {
+    padding: 1px 2px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--red-soft) var(--shown, 0%), transparent);
+    color: var(--red-fg);
+  }
+  .pk-sdn-hist ul {
+    margin: 0;
+    padding: 8px 6px;
+    border-left: 1px solid var(--border-hairline);
+    background: var(--bg-card-subtle);
+    list-style: none;
+  }
+  .pk-sdn-hist li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 6px 8px;
+    border-radius: 7px;
+    color: var(--text-secondary);
+    font-size: 10.5px;
+  }
+  .pk-sdn-hist li b {
+    color: var(--text-primary);
+    font-size: 12px;
+  }
+  .pk-sdn-hist li small {
+    flex-basis: 100%;
+    font-size: 10.5px;
+  }
+  .pk-sdn-hist .is-day {
+    font-weight: 600;
+  }
+  .pk-sdn-hist .is-on {
+    background: var(--bg-active-row);
+  }
+  .pk-sdn-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .pk-sdn-actions span {
+    padding: 6px 11px;
+    border: 1px solid var(--border-medium);
+    border-radius: 8px;
+  }
+  .pk-sdn-actions .is-primary {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--accent-on);
+  }
+  .pk-sdn-actions .is-pressed {
+    transform: scale(0.96);
+  }
+  .pk-sdn-toast strong {
+    margin-left: 10px;
+    color: var(--accent);
   }
 }

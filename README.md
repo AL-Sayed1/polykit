@@ -82,6 +82,16 @@ Write `front :: back` or `{{answer}}` and the line becomes a flashcard that stay
 <img src="images/notebooks.png" alt="A notebook page with a callout, flashcard lines, math, a table and a checklist" width="920" />
 </div>
 
+Look something up with **find and replace**, and go back to how a page was with **page history**: PolyKit keeps earlier versions as you write, and always right before an AI assistant changes anything.
+
+### Your slides, beside your notes
+
+<div align="center">
+<img src="images/pdf-reader.png" alt="A PDF open beside a notebook page, with a highlighted passage quoted in the note" width="920" />
+</div>
+
+Open any PDF, Word or PowerPoint file next to the page you are writing. Highlight it, write on it, capture figures, and put a passage in your note with a link that leads back to the exact spot. Scanned handouts become selectable and searchable, right on your computer.
+
 Had a thought in the middle of something else? Send it to today's journal:
 
 - **Windows:** `Ctrl+Shift+J`

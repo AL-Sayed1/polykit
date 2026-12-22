@@ -57,4 +57,4 @@ const createDeckPdf = ({ BrowserWindow }) =>
     },
   });
 
-module.exports = { createNotePdf, createDeckPdf, isBundledUrl, PAGE, DECK_PAGE };
+module.exports = { createPrintPdf, createNotePdf, createDeckPdf, isBundledUrl, PAGE, DECK_PAGE };

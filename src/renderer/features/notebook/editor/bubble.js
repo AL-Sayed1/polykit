@@ -19,13 +19,14 @@
         mark('italic', 'Italic', 'I', 'Mod+I', 'italic', 'toggleItalic'),
         mark('underline', 'Underline', 'U', 'Mod+U', 'underline', 'toggleUnderline'),
         mark('strike', 'Strikethrough', 'S', 'Mod+Shift+S', 'strike', 'toggleStrike'),
-        mark('code', 'Inline code', '<>', 'Mod+E', 'code', 'toggleCode'),
+        mark('code', 'Inline code', 'code', 'Mod+E', 'code', 'toggleCode'),
+        { id: 'highlight', label: 'Highlight', text: 'marker', shortcut: 'Mod+Shift+H', active: ['highlight'], run: (e) => e.chain().focus().toggleMark('highlight').run() },
       ],
     },
     {
       label: 'Study and links',
       items: [
-        { id: 'cloze', label: 'Cloze', text: '{{Cloze}}', shortcut: 'Mod+Shift+C' },
+        { id: 'cloze', label: 'Cloze', text: 'Cloze', shortcut: 'Mod+Shift+C' },
         { id: 'link', label: 'Link', text: 'Link', active: ['link'] },
         { id: 'send', label: 'Send selected lines to another page', text: 'Send to page' },
       ],
@@ -70,7 +71,7 @@
       bar.setAttribute('role', 'toolbar');
       bar.setAttribute('aria-label', 'Format selection');
       const title = (i) => (i.shortcut ? `${i.label} (${pkRoot.PolyKitPlatform.formatShortcut(i.shortcut)})` : i.label);
-      bar.innerHTML = `${GROUPS.map((g) => `<div class="pk-bubble-group" role="group" aria-label="${esc(g.label)}">${g.items.map((i) => `<button type="button" data-bubble="${i.id}" title="${esc(title(i))}" aria-label="${esc(i.label)}"${i.active ? ' aria-pressed="false"' : ''}>${esc(i.text)}</button>`).join('')}</div>`).join('')}<div class="pk-bubble-group hidden" role="group" aria-label="Addons"><button type="button" data-bubble="addon-more" title="More actions" aria-label="More actions" aria-haspopup="true">⋯</button></div>`;
+      bar.innerHTML = `${GROUPS.map((g) => `<div class="pk-bubble-group" role="group" aria-label="${esc(g.label)}">${g.items.map((i) => `<button type="button" data-bubble="${i.id}" title="${esc(title(i))}" aria-label="${esc(i.label)}"${i.active ? ' aria-pressed="false"' : ''}>${pkRoot.PolyKitIcons.has(i.text) ? pkRoot.PolyKitIcons.svg(i.text, 15) : esc(i.text)}</button>`).join('')}</div>`).join('')}<div class="pk-bubble-group hidden" role="group" aria-label="Addons"><button type="button" data-bubble="addon-more" title="More actions" aria-label="More actions" aria-haspopup="true">⋯</button></div>`;
       return bar;
     }
 

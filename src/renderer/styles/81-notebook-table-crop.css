@@ -1,0 +1,155 @@
+/* ================================================================
+   PolyNotebooks: table handles and the picture crop frame
+   ================================================================ */
+
+/* The handles sit beside the text, not in it, so they are never part of the note. */
+.pk-nb-editor:has(> .pk-tbl) {
+  position: relative;
+}
+
+.pk-tbl {
+  position: absolute;
+  z-index: var(--z-raised);
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+}
+.pk-tbl.hidden {
+  display: none;
+}
+
+@scope (.pk-tbl) {
+  .pk-tbl-line,
+  .pk-tbl-add,
+  .pk-tbl-grip {
+    position: absolute;
+  }
+  .pk-tbl-line {
+    width: 2px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    transform: translate(-1px, -1px);
+    pointer-events: none;
+  }
+  .pk-tbl-add {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: 2px solid var(--bg-card);
+    border-radius: 50%;
+    background: var(--accent);
+    color: var(--bg-card);
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+    animation: pk-tbl-pop 130ms ease 90ms backwards;
+  }
+  .pk-tbl-grip {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 14px;
+    padding: 0;
+    border: 1px solid var(--border-medium);
+    border-radius: 5px;
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    transform: translate(-50%, -50%);
+    cursor: pointer;
+  }
+  .pk-tbl-grip[data-axis='row'] {
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  .pk-tbl-grip:hover,
+  .pk-tbl-grip[aria-expanded='true'] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--text-primary);
+  }
+  :scope.is-insert .pk-tbl-grip,
+  :scope:not(.is-insert) > :is(.pk-tbl-line, .pk-tbl-add) {
+    display: none;
+  }
+}
+
+@scope (.pk-crop) {
+  :scope {
+    position: absolute;
+    z-index: var(--z-raised);
+    inset: 0;
+    line-height: 1;
+    user-select: none;
+  }
+  .pk-crop-shade {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .pk-crop-frame {
+    position: absolute;
+    border: 1px solid var(--bg-card);
+    outline: 1px solid var(--accent);
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
+    cursor: move;
+    touch-action: none;
+  }
+  .pk-crop-frame i {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--bg-card);
+    border-radius: 3px;
+    background: var(--accent);
+    transform: translate(-50%, -50%);
+  }
+  i[data-handle='nw'] { top: 6px; left: 6px; cursor: nwse-resize; }
+  i[data-handle='n'] { top: 6px; left: 50%; cursor: ns-resize; }
+  i[data-handle='ne'] { top: 6px; left: calc(100% - 6px); cursor: nesw-resize; }
+  i[data-handle='e'] { top: 50%; left: calc(100% - 6px); cursor: ew-resize; }
+  i[data-handle='se'] { top: calc(100% - 6px); left: calc(100% - 6px); cursor: nwse-resize; }
+  i[data-handle='s'] { top: calc(100% - 6px); left: 50%; cursor: ns-resize; }
+  i[data-handle='sw'] { top: calc(100% - 6px); left: 6px; cursor: nesw-resize; }
+  i[data-handle='w'] { top: 50%; left: 6px; cursor: ew-resize; }
+  .pk-crop-bar {
+    position: absolute;
+    top: calc(100% + 6px);
+    inset-inline-start: 0;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 9px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-crop-bar button {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pk-crop-bar button:hover {
+    background: var(--bg-hover);
+  }
+  .pk-crop-bar .is-primary,
+  .pk-crop-bar .is-primary:hover {
+    background: var(--accent);
+    color: var(--bg-card);
+  }
+}
+
+@keyframes pk-tbl-pop {
+  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pk-tbl .pk-tbl-add {
+    animation: none;
+  }
+}

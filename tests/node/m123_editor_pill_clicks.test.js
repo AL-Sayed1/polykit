@@ -54,9 +54,9 @@ test('the in-app tooltip still takes over titles elsewhere, including the editor
   }
 });
 
-test('inline note pills describe themselves with data-tip', () => {
+test('inline note pills describe themselves with data-tip; page links have a preview card instead', () => {
   const source = fs.readFileSync(path.join(RENDERER, 'features/notebook/editor/embed.js'), 'utf8');
-  const pills = source.match(/class: 'pk-(nb-pill|wiki-link|tag-pill)',[\s\S]{0,200}?Click to/g);
-  assert.equal(pills.length, 3);
+  const pills = source.match(/class: 'pk-(nb-pill|tag-pill)',[\s\S]{0,200}?Click to/g);
+  assert.equal(pills.length, 2);
   for (const pill of pills) assert.match(pill, /'data-tip':/);
 });

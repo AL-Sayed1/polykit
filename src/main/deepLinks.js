@@ -1,7 +1,8 @@
 'use strict';
 
 // polykit:// links.
-//   polykit://open/<kind>/<id>[#anchor]       goes to a note, day, notebook, deck, card, task or page; no question asked
+//   polykit://open/<kind>/<id>[#anchor]       goes to a note, day, notebook, deck, card, task, page or cited document;
+//                                             no question asked
 //   polykit://addon/<addon id>/<path>?<query> goes to that addon's api.links.handle — after the person agrees, unless
 //                                             they said to always allow that addon's links
 // A link only ever carries strings. It can't run a command, open a file or change anything by itself.
@@ -11,7 +12,7 @@ const crypto = require('crypto');
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
 
 const SCHEME = 'polykit';
-const OPEN_KINDS = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view'];
+const OPEN_KINDS = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view', 'source'];
 const ADDON_ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 const MAX_URL = 2048;
 const MAX_WAITING = 20;

@@ -642,6 +642,16 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.documents.canOpen": {
+      "ts": "canOpen(file: { name: string; mimetype?: string }): boolean;",
+      "stability": "stable",
+      "since": "4.1.0"
+    },
+    "api.documents.open": {
+      "ts": "open(file: DocumentFile): Promise<boolean>;",
+      "stability": "stable",
+      "since": "4.1.0"
+    },
     "api.editor.addExtension": {
       "ts": "addExtension(factory: (Kit: any) => any): () => void;",
       "stability": "unstable",

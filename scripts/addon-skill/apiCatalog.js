@@ -147,6 +147,21 @@ interface WidgetSpec {
   [key: string]: unknown;
 }
 
+/** A course file for api.documents.open, as your file source lists it. */
+interface DocumentFile {
+  /** With its extension: "Week 3.pptx". */
+  name: string;
+  fileurl: string;
+  /** The file source it belongs to. Default: your addon id. */
+  sourceId?: string;
+  courseId?: string | number;
+  mimetype?: string;
+  size?: number;
+  /** Unix seconds. A newer file offers itself when the person opens one they highlighted. */
+  timemodified?: number;
+  beside?: boolean;
+}
+
 /** A read-only data scope an addon exposes to AI widgets, named "<addon id>:<name>". */
 interface WidgetScopeDef {
   name: string;
@@ -921,6 +936,8 @@ APP.push(
   NEW('api.editor.addSuggestion', 'addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;', "A typing menu in notes, opened by char. Picking an item inserts its text.", { details: "char is 1 to 3 characters and cannot be one of PolyKit's own (/, [[, @, #). At most 12 items are shown.", throws: 'editor.addSuggestion: char is 1 to 3 characters without spaces | editor.addSuggestion needs items(query)' }),
   NEW('api.editor.addExtension', 'addExtension(factory: (Kit: any) => any): () => void;', 'Adds a raw TipTap extension to note editors: return Kit.Extension.create(...). Kit is PolyKit\'s editor bundle.', { stability: 'unstable', details: 'Nodes, marks and addExtensions are refused: the note is saved as Markdown, which would drop them. Kit follows the TipTap version PolyKit ships and can change in any release.' }),
   NEW('api.views.addViewer', 'addViewer(def: { extensions: string[]; label?: string; open: (el: HTMLElement, file: { url: string; name: string; ext: string }) => void }): () => void;', 'Shows file types PolyKit has no preview for (not PDF, pictures or text) in the file preview.', { details: 'url is a polykit-asset: address of the cached file. With several viewers for one type, the addon loaded first wins.' }),
+  NEW('api.documents.canOpen', 'canOpen(file: { name: string; mimetype?: string }): boolean;', "Whether PolyKit's document reader shows this file: PDF, Word, PowerPoint, OpenDocument or text.", { since: '4.1.0' }),
+  NEW('api.documents.open', 'open(file: DocumentFile): Promise<boolean>;', "Opens a course file in PolyKit's document reader, where the person can highlight it and cite it in their notes. False when it is not a document or could not be opened.", { since: '4.1.0', details: 'The file comes through your file source (api.fileSources.register in main): from the offline vault or the download cache when it is there, else downloaded. sourceId defaults to your addon id. beside: true shows it next to the open note, false over the whole window; left out, PolyKit chooses. Check that api.documents exists if your addon supports older versions.', throws: "documents.open needs name, the file's name | documents.open needs fileurl, the file's http or https address" }),
   NEW('api.navigate.open', "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;", 'Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.', { details: 'journal: id is the date. card: id is the deck id and anchor the card id. page: anchor is a block id.' }),
   NEW('api.study.onSession', "onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;", 'Runs fn when a study session starts, and when it ends (another starts, the person leaves the Study Hub, or PolyKit closes).'),
   NEW('api.study.extendType', 'extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: \'practice\' | \'exam\' | \'review\' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;', "Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.", { throws: 'study.extendType: "<type>" is not one of PolyKit\'s question types' }),

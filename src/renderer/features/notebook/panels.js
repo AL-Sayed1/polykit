@@ -7,6 +7,7 @@
     const Refs = pkRoot.PolyKitNoteRefs;
     const Tree = pkRoot.PolyKitNotebookTree;
     const features = () => appCtx.features;
+    const MAX_SNIPPETS = 30;
     let ticket = 0;
     let popoverTicket = 0;
     let popoverEl = null;
@@ -316,18 +317,52 @@
       if (!host) return;
       const code = node.courseCode || Tree.courseCodeOf(node.title);
       const kids = model.childrenOf(node.id);
+      const books = kids.filter((k) => k.kind === 'notebook');
+      const pages = kids.filter((k) => k.kind === 'page').sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)));
+      const inside = (id) => model.childrenOf(id).reduce((n, k) => n + (k.kind === 'page' ? 1 : inside(k.id)), 0);
+      const count = (n) => `${n} ${n === 1 ? 'page' : 'pages'}`;
+      const icon = pkRoot.PolyKitIcons.svg;
       host.classList.remove('hidden');
       host.innerHTML = `
         <div class="pk-nb-folder-head">
+          <span class="pk-nb-folder-icon" aria-hidden="true">${icon('book', 22)}</span>
           <h2 dir="auto">${esc(node.title)}</h2>${code ? `<span class="pill pill-neutral mono">${esc(code)}</span>` : ''}
           <button type="button" class="btn btn-primary btn-sm" data-new-page="${esc(node.id)}">New page</button>
         </div>
+        <p class="pk-nb-folder-count">${count(inside(node.id))}${books.length ? ` · ${books.length} ${books.length === 1 ? 'notebook' : 'notebooks'} inside` : ''}</p>
+        ${books.length ? `<ul class="pk-nb-books">${books.map((k) => `<li><button type="button" class="pk-nb-book" data-open="${esc(k.id)}">${icon('book', 18)}<strong dir="auto">${esc(k.title)}</strong><span>${count(inside(k.id))}</span></button></li>`).join('')}</ul>` : ''}
+        ${pages.length ? `<ul class="pk-nb-cards">${pages.map((k) => `<li><button type="button" class="pk-nb-card" data-open="${esc(k.id)}"><strong dir="auto">${esc(k.title)}</strong><span class="pk-nb-card-text" dir="auto"></span><span class="pk-nb-card-date">${esc(edited(k.updatedAt))}</span></button></li>`).join('')}</ul>` : ''}
         ${kids.length
-          ? `<ul class="pk-nb-folder-list">${kids.map((k) => `<li><button type="button" class="pk-nb-ref" data-open="${esc(k.id)}"><strong dir="auto">${esc(k.title)}</strong><span>${k.kind === 'notebook' ? 'Notebook' : 'Page'}</span></button></li>`).join('')}</ul>`
+          ? ''
           : '<p class="pk-nb-hint">No pages yet. Lines written as <code>front :: back</code> become flashcards in a deck named after this notebook.</p>'}`;
       if (code) references($('nb-refs'), { tag: code }, `Mentions of #${code}`);
       features().notebookRibbon.folder(node.id);
       captures(host, node.title);
+      snippets(host, pages);
+    }
+
+    const edited = (iso) => {
+      const date = new Date(iso);
+      return Number.isNaN(date.getTime()) ? '' : `Edited ${date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })}`;
+    };
+
+    /** The first words of a page, without its Markdown. */
+    const firstWords = (markdown) => String(markdown)
+      .replace(/^```[\s\S]*?^```/gm, ' ')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, (all, text) => (all.startsWith('!') ? ' ' : text))
+      .replace(/ \^b-[0-9a-z]{6,12}$/gm, '')
+      .replace(/^\s*(?:#{1,6}|>|[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?|\[![\w-]+\][+-]?|[*_`=]{2,}|!?\[\[|\]\]|\{\{|\}\}|^\|?[\s|:-]+$/gm, ' ')
+      .replace(/ (?:::|>>) /g, ': ')
+      .replace(/\s+/g, ' ').trim().slice(0, 160);
+
+    /** Fills the cards in, the newest pages first; the list is already usable. */
+    async function snippets(host, pages) {
+      for (const page of pages.slice(0, MAX_SNIPPETS)) {
+        const card = host.querySelector(`[data-open="${CSS.escape(page.id)}"] .pk-nb-card-text`);
+        if (!card) return;
+        const res = await polykit.notebook.readPage({ id: page.id }).catch(() => null);
+        if (res?.success) card.textContent = firstWords(res.page.markdown) || 'Empty page';
+      }
     }
 
     /** Journal lines tagged `@` with this notebook's name. */

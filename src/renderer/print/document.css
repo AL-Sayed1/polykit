@@ -1,0 +1,17 @@
+/* Slides and Word files laid out by PolyKit itself (services/officeDocument.js), when no Office app is installed. */
+.doc-text { font-size: 11pt; line-height: 1.5; }
+.doc-text p { white-space: pre-wrap; min-height: 1em; tab-size: 4; }
+.doc-text img { display: block; margin: 0 0 0.65em; }
+.doc-text td > p:last-child { margin-bottom: 0; }
+.doc-break { break-after: page; }
+.doc-item { display: flex; gap: 0.6em; }
+.doc-item > p { flex: 1; min-width: 0; margin-bottom: 0.3em; }
+
+.doc-slide { position: relative; overflow: hidden; break-after: page; break-inside: avoid; background-size: cover; background-position: center; line-height: 1.15; }
+.doc-slide:last-child { break-after: auto; }
+.doc-shape { position: absolute; display: flex; flex-direction: column; box-sizing: border-box; padding: 3.6pt 7.2pt; }
+.doc-shape.is-picture { padding: 0; }
+.doc-shape > img { width: 100%; height: 100%; max-width: none; object-fit: fill; }
+.doc-shape p { margin: 0 0 0.25em; white-space: pre-wrap; overflow-wrap: break-word; }
+.doc-shape .doc-item > p { margin: 0 0 0.25em; }
+.doc-shape td { font-size: 12pt; }

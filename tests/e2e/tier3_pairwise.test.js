@@ -2066,16 +2066,16 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         el('nb-tree').querySelector('[data-id="' + node.id + '"]').click();
         await wait(1500);
         const ed = pm().editor;
-        const badges = () => [...pm().querySelectorAll('.pk-recall')].map((b) => b.textContent);
+        const practice = () => el('nb-practice').textContent.trim();
         ed.commands.focus('end');
         ed.commands.insertContent('A :: B');
         await wait(200);
-        const typing = badges();
+        const typing = practice();
         el('study-tab-overview').click();
         await wait(900);
         el('study-tab-notes').click();
         await wait(900);
-        const synced = badges();
+        const synced = practice();
         const deck = (await window.polykit.study.listDecks()).decks.find((d) => d.title === 'Recall book');
         const card = (await window.polykit.study.getDeck(deck.id)).deck.cards[0];
         await window.polykit.study.reviewCard(deck.id, card.id, 3);
@@ -2117,8 +2117,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           sheet, type, embedText, graded, mcqReps: mcq && mcq.fsrs && mcq.fsrs.reps, count: cards.length, file,
           closed: !document.querySelector('.pk-solver') };
       `);
-      assert.deepEqual(r.typing, ['New']);
-      assert.deepEqual(r.synced, ['In deck']);
+      assert.equal(r.typing, 'Practice Deck');
+      assert.equal(r.synced, 'Practice (1)', 'the ribbon counts the page\'s cards once they are saved');
       assert.equal(r.same, true);
       assert.equal(r.back, 'Better');
       assert.equal(r.reps, 1, 'an edit keeps the FSRS history');
@@ -2297,7 +2297,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.match(r.split[0], /^A :: 10 z \^b-[0-9a-z]{6}$/, 'a space typed at the end stays before the next word');
       assert.equal(r.split[2], 'next');
       assert.match(r.joined, /^A :: 10 znext \^b-[0-9a-z]{6}$/);
-      assert.deepEqual(r.presets, ['35%', '50%', '75%', '100%']);
+      assert.deepEqual(r.presets.map((t) => t.trim()), ['35%', '50%', '75%', '100%', 'Crop']);
       assert.equal(r.shownWidth, '50%');
       assert.ok(r.file.includes(`![dot|50%](${r.ref})`), r.file);
     } finally {
@@ -2456,12 +2456,12 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         return { under, notebookMenu, sheets, escaped, toggled, at, pageMenu, outside, prompt, deckActions, copiedDeck, renamed, trashedCount, afterTrash, kept };
       `);
       assert.ok(r.under >= 0 && r.under <= 8, `the menu opens just under its button (${r.under}px)`);
-      assert.deepEqual(r.notebookMenu, ['+ New Page', '+ New Sub-notebook', 'Set Course…', 'Copy ID', 'Rename', 'Select', 'Export', '.polynote bundle…', 'Move to Trash']);
+      assert.deepEqual(r.notebookMenu, ['+ New Page', '+ New Sub-notebook', 'Set Course…', 'Copy ID', 'Rename', 'Add to Favourites', 'Select', 'Export', '.polynote bundle…', 'Move to Trash']);
       assert.equal(r.sheets, 0, 'no centred dialog');
       assert.deepEqual(r.escaped, [true, true]);
       assert.equal(r.toggled, true);
       assert.deepEqual(r.at, [420, 304]);
-      assert.deepEqual(r.pageMenu, ['Copy ID', 'Copy AI Prompt', 'Rename', 'Move to Notebook…', 'Select', 'Export', 'PDF document…', '.polynote bundle…', 'Move to Trash']);
+      assert.deepEqual(r.pageMenu, ['Copy ID', 'Copy AI Prompt', 'Page History…', 'Rename', 'Move to Notebook…', 'Add to Favourites', 'Select', 'Export', 'PDF document…', '.polynote bundle…', 'Move to Trash']);
       assert.equal(r.outside, true);
       assert.equal(r.prompt, true);
       assert.deepEqual(r.deckActions, ['Copy ID', 'Copy AI Prompt', 'Link Exam…', 'Rename', 'Select', 'Export', 'Deck file…', 'PDF document…', 'Move to Trash']);
@@ -2524,7 +2524,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     }
   });
 
-  it('T3-PW-49: linked material x preview x page actions x one ribbon layout across sections', async () => {
+  it('T3-PW-49: linked material x reader x page actions x one ribbon layout across sections', async () => {
     const ctx = await setupContext({ seedMoodle: false, seedSchedule: false });
     try {
       const { NotebookStore } = require('../../src/services/notebookStore');
@@ -2545,11 +2545,12 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         await wait(1500);
         positions.push(tabs());
         const chips = [...el('nb-materials').querySelectorAll('.pk-nb-material-name')].map((n) => n.textContent);
-        let preview = null;
-        window.PolyKitAddonSlots.provideCapability('campus-demo', 'coursework-hub', { openDocPreview: (spec) => { preview = spec; } });
+        // The seeded file is not a whole PDF: the reader still opens beside the note and says so.
         el('nb-materials').querySelector('[data-act="open"]').click();
-        await wait(300);
-        const served = JSON.stringify(await preview.resolve());
+        await wait(1500);
+        const reader = document.querySelector('.pk-reader');
+        const read = { name: reader.querySelector('.pk-rd-name-text').textContent, says: reader.querySelector('.pk-rd-state').innerText, note: Boolean(document.querySelector('.pk-prose').offsetParent) };
+        reader.querySelector('[data-act="close"]').click();
         el('nb-copy-id').click();
         await wait(200);
         const id = copied;
@@ -2576,13 +2577,16 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         el('nb-materials').querySelector('[data-act="remove"]').click();
         await wait(500);
         const left = (await window.polykit.notebook.materials({ target: { pageId: '${page.id}' } })).materials.length;
-        return { prompt, positions, chips, served, copied, focused, notesGroups, decksGroups: groups('practice'), label, collapsed,
+        return { prompt, positions, chips, read, copied, focused, notesGroups, decksGroups: groups('practice'), label, collapsed,
           bottomGap: Math.round(workspace.bottom - side.bottom), sideLeft: Math.round(side.left - workspace.left), left };
       `);
       assert.deepEqual(r.positions[1], r.positions[0], 'the tab strip does not move');
       assert.deepEqual(r.positions[2], r.positions[0], 'the tab strip does not move');
       assert.deepEqual(r.chips, ['Week 1.pdf']);
-      assert.match(r.served, /polykit-asset:\/\/preview\//);
+      assert.equal(r.read.name, 'Week 1.pdf');
+      assert.equal(r.read.note, true);
+      assert.match(r.read.says, /damaged|could not|not a|valid/i);
+      assert.match(r.read.says, /Open in default app/);
       assert.equal(r.copied, page.id);
       assert.equal(r.focused, 'true');
       assert.deepEqual(r.notesGroups, ['view', 'page', 'text', 'lists', 'insert', 'recall', 'transfer', 'study']);

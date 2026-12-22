@@ -16,6 +16,7 @@ const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 const { createNotebookCardSync } = require('../../src/services/notes/cardSync');
 const polynote = require('../../src/services/notes/polynote');
 const { writeZip, readZip } = require('../../src/services/storage/zip');
+const sourceDocs = require('../../src/shared/sourceDocs');
 const { isBundledUrl, PAGE } = require('../../src/main/notePdf');
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -84,6 +85,39 @@ test('a notebook bundle recreates pages, pictures, materials and cards on an emp
   assert.ok(to.notebookStore.attachmentPath(/assets\/([\w.]+)/.exec(text)[1]), 'the picture came along');
   const cards = to.studyDeckStore.notebookCardsForPage(imported.id).map((c) => c.card.prompt).sort();
   assert.deepEqual(cards, ['Inner join', 'What is a key?']);
+});
+
+test('highlights, the PDF they were made on and the citations travel, even when the course is gone', async () => {
+  const from = profile();
+  const store = from.notebookStore;
+  const book = store.createNode({ kind: 'notebook', title: 'Biology' });
+  const course = { kind: 'remote', provider: 'demo-lms', name: 'Cells.pptx', fileurl: 'https://lms.example.edu/files/7' };
+  const source = store.ensureSource(course, { file: store.keepSourceFile(PDF) });
+  const picture = store.attach({ buffer: PNG, mime: 'image/png' });
+  store.saveHighlight(source.id, { id: 'h-aaaa1111', type: 'area', color: 'blue', rects: [{ p: 3, x: 0.1, y: 0.1, w: 0.4, h: 0.2 }], image: picture.ref, note: 'Exam!' });
+  const page = store.createNode({ parentId: book.id, title: 'Cells', markdown: `Membranes [p. 3](polykit://open/source/${source.id}#h-aaaa1111)\n` });
+  store.addMaterials({ pageId: page.id }, [course]);
+  const { buffer } = await exportOf(from, book.id, async () => { throw new Error('offline'); });
+
+  const to = profile();
+  polynote.importBundle({ ...to, buffer });
+  const imported = to.notebookStore.getTree().nodes.find((n) => n.kind === 'page');
+  const cited = sourceDocs.citationsIn(to.notebookStore.readPage({ id: imported.id }).markdown)[0];
+  const copy = to.notebookStore.readSource(cited.sourceId);
+  assert.deepEqual(copy.highlights.map((h) => [h.id, h.note]), [['h-aaaa1111', 'Exam!']]);
+  assert.equal(cited.highlightId, 'h-aaaa1111');
+  assert.equal(copy.material.kind, 'attachment', 'it opens without the course');
+  assert.ok(to.notebookStore.attachmentPath(copy.material.ref.slice(7)));
+  assert.ok(to.notebookStore.attachmentPath(copy.highlights[0].image.slice(7)), 'the cropped picture came along');
+  assert.equal(to.notebookStore.sourceCitations(copy.id).length, 1);
+
+  const files = readZip(buffer, polynote.LIMITS);
+  const manifest = JSON.parse(files.get('manifest.json').toString('utf8'));
+  for (const bad of [{ id: '../x' }, { pdf: 'pages/n1.md' }, { file: 'materials/99.pdf' }]) {
+    const next = new Map(files);
+    next.set('manifest.json', Buffer.from(JSON.stringify({ ...manifest, sources: [{ ...manifest.sources[0], ...bad }] })));
+    assert.throws(() => polynote.readBundle(writeZip(next)), /Not a usable \.polynote/, JSON.stringify(bad));
+  }
 });
 
 test('importing next to the original keeps both sets of cards', async () => {
@@ -177,8 +211,8 @@ test('the export and import channels use only the paths the user picked', async 
     app: { getPath: () => p.dataDir },
     ipcMain: { handle: (channel, fn) => handlers.set(channel, fn) },
     dialog: { showSaveDialog: async () => picked, showOpenDialog: async () => ({ canceled: false, filePaths: [target] }) },
-    offlineVault: { findLocalFile: () => ({ localPath: path.join(p.dataDir, 'week1.xlsx') }) },
-    downloadManager: {},
+    offlineVault: { rootDir: p.dataDir, getFilesDir: () => p.dataDir, findLocalFile: () => ({ localPath: path.join(p.dataDir, 'week1.xlsx') }) },
+    downloadManager: { readCacheDir: path.join(p.dataDir, 'read_cache') },
     addonHost: { fileSources },
     getMainWindow: () => null,
   });

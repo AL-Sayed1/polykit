@@ -26,6 +26,8 @@ const notebook_transfer = require('./notebook/transfer');
 const notebook_recall = require('./notebook/recall');
 const notebook_materials = require('./notebook/materials');
 const notebook_export = require('./notebook/export');
+const notebook_history = require('./notebook/history');
+const reader = require('./reader');
 const updates = require('./updates');
 const openFiles = require('./openFiles');
 const backup = require('./backup');
@@ -102,6 +104,8 @@ function registerAllIpc(ctx) {
   notebook_recall.register(scoped);
   notebook_materials.register(scoped);
   notebook_export.register(scoped);
+  notebook_history.register(scoped);
+  reader.register(scoped);
   updates.register(scoped);
   return registry.channels;
 }

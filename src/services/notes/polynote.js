@@ -1,10 +1,10 @@
 'use strict';
 
 // `.polynote`: one page or notebook as a ZIP that works on another computer with no network.
-//   manifest.json            the tree, titles, tags and linked materials
+//   manifest.json            the tree, titles, tags, linked materials, and the highlights made in them (`sources`)
 //   pages/<ref>.md           page text
 //   attachments/<sha1>.<ext> pictures and files the text links to
-//   materials/<n>.<ext>      every linked course material and file
+//   materials/<n>.<ext>      every linked course material and file, and the PDFs highlights were made on
 //   cards.json               the questions and flashcards behind the pages (no review history)
 // No tokens, settings or local paths are written. Import checks the whole archive before writing.
 const crypto = require('crypto');
@@ -12,13 +12,15 @@ const fs = require('fs');
 const path = require('path');
 const { writeZip, readZip } = require('../storage/zip');
 const noteMaterials = require('../../shared/noteMaterials');
+const sourceDocs = require('../../shared/sourceDocs');
+const { sourceIdOf } = require('./sources');
 const blocks = require('../../shared/notebookBlocks');
 const { cleanExt } = require('../content/ext');
 const { renameMediaIds } = require('../study/portableMedia');
 
 const FORMAT = 'polynote';
 const VERSION = 1;
-const LIMITS = Object.freeze({ entries: 3000, entry: 50 * 1024 * 1024, total: 200 * 1024 * 1024, nodes: 500 });
+const LIMITS = Object.freeze({ entries: 3000, entry: 50 * 1024 * 1024, total: 200 * 1024 * 1024, nodes: 500, sources: 1000 });
 const ENTRY_RE = /^(?:manifest\.json|cards\.json|pages\/[a-z0-9]{1,12}\.md|attachments\/[a-f0-9]{40}\.[a-z0-9]{1,8}|materials\/\d{1,5}\.[a-z0-9]{1,8})$/;
 const INLINE_ASSET_RE = /\]\(assets\/([a-f0-9]{40}\.[a-z0-9]{1,8})/g;
 
@@ -60,6 +62,24 @@ async function exportBundle({ notebookStore, studyDeckStore, id, materialFile })
     files.set(name, data);
   };
 
+  const packedFiles = new Map();
+  /** Adds a file under materials/, once however many notes link it. Returns its name in the bundle. */
+  function packFile(data, ext, label) {
+    const key = `${sha1(data)}.${ext}`;
+    if (!packedFiles.has(key)) {
+      const file = `materials/${(materialCount += 1)}.${ext}`;
+      add(file, data, label);
+      packedFiles.set(key, file);
+    }
+    return packedFiles.get(key);
+  }
+
+  /** The PDF a document's highlights were made on, when the notes keep one. */
+  const keptPdf = (source) => {
+    const file = source?.file && notebookStore.sourceFilePath(source.file);
+    return file ? fs.readFileSync(file) : null;
+  };
+
   async function packMaterial(entry) {
     if (!noteMaterials.isBundleable(entry.kind === 'attachment' ? entry.ref : entry.name)) {
       linkedOnly.push(entry.name);
@@ -71,14 +91,37 @@ async function exportBundle({ notebookStore, studyDeckStore, id, materialFile })
         : await materialFile(entry);
       if (!source) throw new Error('missing');
       const ext = extOf(entry.kind === 'attachment' ? entry.ref : entry.name);
-      const data = fs.readFileSync(source);
-      const file = `materials/${(materialCount += 1)}.${ext}`;
-      add(file, data, entry.name);
-      return { name: entry.name, file };
+      return { name: entry.name, file: packFile(fs.readFileSync(source), ext, entry.name) };
     } catch (err) {
       if (/larger than/.test(err.message)) throw err;
+      // The course may be gone; the copy that was read is still here.
+      const kept = keptPdf(notebookStore.readSource(sourceIdOf(entry)));
+      if (kept) return { name: `${entry.name.replace(/\.[a-z0-9]{1,8}$/i, '')}.pdf`, file: packFile(kept, 'pdf', entry.name) };
       missing.push(entry.name);
       return null;
+    }
+  }
+
+  // source id -> the document's entry in the bundle, for every document these notes link or cite.
+  const sources = new Map();
+  async function packSource(id, packed = null) {
+    const source = sources.has(id) ? null : notebookStore.readSource(id);
+    if (!source) return;
+    const material = packed || (await packMaterial(source.material));
+    if (!material) return;
+    const kept = keptPdf(source);
+    const pdf = kept && packFile(kept, 'pdf', source.name);
+    sources.set(id, {
+      id,
+      ...material,
+      ...(pdf && pdf !== material.file ? { pdf } : {}),
+      page: source.page,
+      pages: source.pages,
+      highlights: source.highlights,
+    });
+    for (const { image } of source.highlights) {
+      const file = image && notebookStore.attachmentPath(image.slice('assets/'.length));
+      if (file) add(`attachments/${image.slice('assets/'.length)}`, fs.readFileSync(file), source.name);
     }
   }
 
@@ -100,8 +143,11 @@ async function exportBundle({ notebookStore, studyDeckStore, id, materialFile })
       out.materials = [];
       for (const entry of notebookStore.materials({ pageId: node.id })) {
         const packed = await packMaterial(entry);
-        if (packed) out.materials.push(packed);
+        if (!packed) continue;
+        out.materials.push(packed);
+        await packSource(sourceIdOf(entry), packed);
       }
+      for (const { sourceId } of sourceDocs.citationsIn(page.markdown)) await packSource(sourceId);
       for (const { blockId, card } of studyDeckStore.notebookCardsForPage(node.id)) cards.push({ page: out.ref, blockId, card });
     }
     nodes.push(out);
@@ -112,7 +158,7 @@ async function exportBundle({ notebookStore, studyDeckStore, id, materialFile })
 
   const portable = studyDeckStore.portableCards(cards.map((c) => c.card));
   add('cards.json', json({ cards: cards.map((c, i) => ({ page: c.page, blockId: c.blockId, card: portable.cards[i] })), media: portable.media }), 'cards');
-  add('manifest.json', json({ format: FORMAT, version: VERSION, kind: members[0].kind, nodes }), 'manifest');
+  add('manifest.json', json({ format: FORMAT, version: VERSION, kind: members[0].kind, nodes, sources: [...sources.values()] }), 'manifest');
   return {
     buffer: writeZip(files),
     title: members[0].title,
@@ -145,6 +191,11 @@ function readBundle(buffer) {
   const nodes = manifest.nodes;
   if (!Array.isArray(nodes) || !nodes.length || nodes.length > LIMITS.nodes) throw invalid('its note list is invalid');
 
+  const materialOf = (m) => {
+    if (m?.link) return { link: noteMaterials.normalize({ ...m.link, kind: 'remote' }) };
+    if (!/^materials\//.test(String(m?.file)) || !files.has(m.file)) throw invalid('a linked file is missing');
+    return { file: m.file, name: String(m.name || 'file') };
+  };
   const kinds = new Map();
   const clean = nodes.map((node, i) => {
     const ref = String(node?.ref || '');
@@ -159,16 +210,25 @@ function readBundle(buffer) {
     out.markdown = files.get(node.file).toString('utf8');
     out.tags = (Array.isArray(node.tags) ? node.tags : []).filter((t) => typeof t === 'string' && t.length <= 200).slice(0, 50);
     out.ext = cleanExt(node.ext);
-    out.materials = (Array.isArray(node.materials) ? node.materials : []).slice(0, noteMaterials.MAX_MATERIALS).map((m) => {
-      if (m?.link) return { link: noteMaterials.normalize({ ...m.link, kind: 'remote' }) };
-      if (!/^materials\//.test(String(m?.file)) || !files.has(m.file)) throw invalid('a linked file is missing');
-      return { file: m.file, name: String(m.name || 'file') };
-    });
+    out.materials = (Array.isArray(node.materials) ? node.materials : []).slice(0, noteMaterials.MAX_MATERIALS).map(materialOf);
     return out;
+  });
+  const sources = (Array.isArray(manifest.sources) ? manifest.sources : []).slice(0, LIMITS.sources).map((source) => {
+    if (!sourceDocs.SOURCE_ID_RE.test(String(source?.id))) throw invalid('a highlighted document is invalid');
+    if (source.pdf !== undefined && !(/^materials\/\d+\.pdf$/.test(String(source.pdf)) && files.get(source.pdf)?.subarray(0, 1024).includes('%PDF-'))) {
+      throw invalid('a highlighted document is missing');
+    }
+    return {
+      id: source.id,
+      material: materialOf(source),
+      pdf: source.pdf || null,
+      position: { page: source.page, pages: source.pages },
+      highlights: sourceDocs.parseHighlights(source.highlights),
+    };
   });
 
   const deck = files.has('cards.json') ? parse('cards.json') : { cards: [] };
-  return { files, kind: clean[0].kind, nodes: clean, cards: Array.isArray(deck.cards) ? deck.cards : [], media: deck.media || {} };
+  return { files, kind: clean[0].kind, nodes: clean, sources, cards: Array.isArray(deck.cards) ? deck.cards : [], media: deck.media || {} };
 }
 
 /** A bundled card, whose pictures may only be ones the bundle itself carries. */
@@ -206,6 +266,25 @@ function notebookLevels(nodes) {
   return Math.max(0, ...level.values());
 }
 
+/**
+ * Adds the bundle's documents and highlights. A bundled course file becomes an attachment here, which gives the
+ * document a new id: returns the notes' text with its citations pointing at it.
+ */
+function importSources(notebookStore, bundle, entryOf) {
+  const renamed = new Map();
+  for (const source of bundle.sources) {
+    const material = entryOf(source.material);
+    const id = sourceIdOf(material);
+    renamed.set(source.id, id);
+    if (!notebookStore.readSource(id)) {
+      notebookStore.ensureSource(material, source.pdf ? { file: notebookStore.keepSourceFile(bundle.files.get(source.pdf)) } : {});
+      notebookStore.setSourcePosition(id, source.position);
+    }
+    notebookStore.mergeHighlights(id, source.highlights);
+  }
+  return (markdown) => markdown.replace(/(polykit:\/\/open\/source\/)(src_[a-f0-9]{16})/g, (all, start, id) => (renamed.has(id) ? start + renamed.get(id) : all));
+}
+
 /** Adds the bundle under `parentId` (null: the top level). Nothing existing is changed. */
 function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer, parentId = null }) {
   const bundle = readBundle(buffer);
@@ -214,13 +293,16 @@ function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer,
   const store = (name, file) => notebookStore.media.saveFile({ buffer: bundle.files.get(file), ext: extOf(file), filename: name });
   for (const file of bundle.files.keys()) if (file.startsWith('attachments/')) store(file, file);
 
+  const entryOf = (m) => m.link || { kind: 'attachment', ref: `assets/${store(m.name, m.file).mediaId}`, name: m.name };
+  const cited = importSources(notebookStore, bundle, entryOf);
+
   const known = studyDeckStore.notebookCardSources();
   const adopted = studyDeckStore.adoptMedia(bundle.media);
   const ids = new Map();
   let cards = 0;
   for (const node of bundle.nodes) {
     const parent = node.parent ? ids.get(node.parent) : parentId;
-    const { text, renamed } = node.kind === 'page' ? freshIds(node.markdown, known) : { text: '', renamed: new Map() };
+    const { text, renamed } = node.kind === 'page' ? freshIds(cited(node.markdown), known) : { text: '', renamed: new Map() };
     const created = notebookStore.createNode({
       kind: node.kind,
       parentId: parent,
@@ -232,10 +314,7 @@ function importBundle({ notebookStore, studyDeckStore, notebookCardSync, buffer,
     if (node.kind !== 'page') continue;
 
     if (node.tags.length || node.ext) notebookStore.updateNode({ id: created.id, tags: node.tags.length ? node.tags : undefined, ext: node.ext });
-    const materials = node.materials.map((m) => {
-      if (m.link) return m.link;
-      return { kind: 'attachment', ref: `assets/${store(m.name, m.file).mediaId}`, name: m.name };
-    });
+    const materials = node.materials.map(entryOf);
     if (materials.length) notebookStore.addMaterials({ pageId: created.id }, materials);
 
     const own = bundle.cards

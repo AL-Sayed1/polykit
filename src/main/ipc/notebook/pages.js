@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const { createFileConfinement } = require('../../fileConfinement');
 const { check, reply, createNotify } = require('./common');
 const { withBeforeSave } = require('../../addonContent');
@@ -8,6 +10,7 @@ const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
 const ATTACH_EXTS = [...IMAGE_EXTS, 'pdf', 'pptx', 'docx'];
 // Pasted or dropped pictures arrive as bytes; SVG is left to the file picker.
 const PASTE_MIMES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+const READ_MIMES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
 const MAX_PASTE_BYTES = 10 * 1024 * 1024;
 
 function register(ctx) {
@@ -46,11 +49,26 @@ function register(ctx) {
     return { url };
   }));
 
-  ipcMain.handle('notebook:attachData', reply(({ name, mime, bytes }) => {
+  // The bytes of a picture in the notes, for cropping: the page may show it but not read it.
+  ipcMain.handle('notebook:readAsset', reply(({ attachmentId }) => {
+    const file = notebookStore.attachmentPath(check.text(attachmentId, 'attachmentId', 80));
+    const mime = file && READ_MIMES[path.extname(file).toLowerCase()];
+    if (!mime) throw new Error('This picture is not in your notes.');
+    return { mime, bytes: new Uint8Array(fs.readFileSync(file)) };
+  }));
+
+  // The whole picture a cropped one was cut from, and the part that was kept, so the crop can be changed.
+  ipcMain.handle('notebook:cropSource', reply(({ attachmentId }) => {
+    const crop = notebookStore.cropOf(check.text(attachmentId, 'attachmentId', 80));
+    return { source: crop && { attachmentId: crop.from, rect: crop.rect, url: urlFor(crop.from) } };
+  }));
+
+  ipcMain.handle('notebook:attachData', reply(({ name, mime, bytes, crop }) => {
     if (!PASTE_MIMES.includes(mime)) throw new Error('Only PNG, JPEG, GIF and WebP images can be pasted');
     if (!(bytes instanceof Uint8Array) || !bytes.length) throw new Error('Invalid bytes');
     if (bytes.length > MAX_PASTE_BYTES) throw new Error('Image exceeds 10 MB limit.');
     const saved = notebookStore.attach({ buffer: Buffer.from(bytes), mime, filename: check.optionalText(name, 'name', 200) || '' });
+    if (crop) notebookStore.saveCrop(saved.attachmentId, { from: check.text(crop.from, 'crop.from', 80), rect: crop.rect });
     return { attachmentId: saved.attachmentId, ref: saved.ref, url: urlFor(saved.attachmentId) };
   }));
 

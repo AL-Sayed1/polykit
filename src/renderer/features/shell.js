@@ -257,6 +257,7 @@
 
   function switchView(view) {
     pkRoot.PolyKitTooltips?.hide?.();
+    appCtx.features.reader?.viewChanged();
     if (view !== 'study' && state.studyFullscreen && typeof setStudyFullscreen === 'function') {
       setStudyFullscreen(false);
     }

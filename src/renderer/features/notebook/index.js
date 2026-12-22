@@ -16,9 +16,9 @@
 
     const parts = {};
     for (const name of [
-      'notebookMarkup', 'notebookVendor', 'notebookImage', 'notebookBubble', 'notebookFold', 'notebookEditor', 'notebookCommands', 'notebookSuggest', 'notebookMath', 'notebookRecall',
+      'notebookMarkup', 'notebookVendor', 'notebookCrop', 'notebookImage', 'notebookTable', 'notebookBubble', 'notebookFold', 'notebookFind', 'notebookEditor', 'notebookCommands', 'notebookSuggest', 'notebookMath', 'notebookRecall',
       'notebookQuestion', 'notebookToolbar',
-      'notebookRibbon', 'notebookFocus', 'notebookMaterials', 'notebookPreview', 'notebookPagePicker', 'notebookEmbed', 'notebookBlockMenu', 'notebookPage', 'notebookMarks', 'notebookTree', 'notebookPanels', 'notebookOverview', 'notebookCapture', 'studyDeckMenu',
+      'notebookRibbon', 'notebookFocus', 'notebookMaterials', 'notebookPreview', 'notebookPagePicker', 'notebookEmbed', 'notebookBlockMenu', 'notebookCitation', 'notebookHover', 'notebookPage', 'notebookOutline', 'notebookHistory', 'notebookMarks', 'notebookShelf', 'notebookTree', 'notebookPanels', 'notebookOverview', 'notebookCapture', 'studyDeckMenu',
     ]) {
       parts[name] = pkRoot.PolyKitFeatures.create(name, appCtx);
     }
@@ -103,6 +103,19 @@
       syncToggle(section);
     }
 
+    /** While a document is beside the note, a sidebar that leaves too little room (`px`) steps aside; then comes back. */
+    function makeRoom(on, px = 0) {
+      const spec = SIDEBARS.notes;
+      if (on && $('study-section-notes').clientWidth - $('nb-side').offsetWidth < px && !spec.sidebar?.isCollapsed()) {
+        spec.aside = true;
+        spec.sidebar?.setCollapsed(true, false);
+      } else if (!on && spec.aside) {
+        spec.aside = false;
+        spec.sidebar?.setCollapsed(spec.narrow || spec.sidebar.savedCollapsed(), false);
+      }
+      syncToggle('notes');
+    }
+
     /** Picking something in a narrow window closes the drawer. */
     function closeDrawer(section) {
       const spec = SIDEBARS[section];
@@ -130,6 +143,7 @@
     $('nb-tree')?.addEventListener('click', (e) => {
       if (e.target.closest('.pk-nb-row:not(.is-notebook)') && !e.target.closest('button')) closeDrawer('notes');
     });
+    $('nb-shelf')?.addEventListener('click', (e) => { if (e.target.closest('[data-shelf-id]')) closeDrawer('notes'); });
     $('study-section-tabs')?.addEventListener('keydown', (e) => {
       const at = SECTIONS.indexOf(current);
       const next = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: SECTIONS.length - 1 }[e.key];
@@ -149,15 +163,19 @@
     });
 
     let treeTimer = null;
+    let treeStale = false;
     polykit?.notebook?.onChanged?.((change) => {
       const ev = change || {};
       parts.notebookPage.onChanged(ev);
       parts.notebookRecall.refresh();
       if (ev.kind && ev.kind !== 'tree') parts.notebookTree.noteChanged();
       if (state.view !== 'study') return;
+      // Kept until it runs: a page change right after must not call off the tree's.
+      treeStale ||= !ev.kind || ev.kind === 'tree';
       clearTimeout(treeTimer);
       treeTimer = setTimeout(() => {
-        if (current === 'notes' && (!ev.kind || ev.kind === 'tree')) parts.notebookTree.refresh();
+        if (current === 'notes' && treeStale) parts.notebookTree.refresh();
+        treeStale = false;
         if (current === 'overview') parts.notebookOverview.render();
       }, 250);
     });
@@ -172,7 +190,7 @@
     // The ribbon shows the section even before the Study view is first opened.
     parts.notebookRibbon.show(current);
 
-    return { show, openDoc, section: () => current };
+    return { show, openDoc, makeRoom, section: () => current };
   });
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { name: 'notebook', factory };

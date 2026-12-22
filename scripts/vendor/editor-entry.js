@@ -6,7 +6,7 @@
 // Known limits of the Markdown format: table column widths and alignment, merged cells
 // and multiple blocks inside one table cell are not stored. Bold+italic text that stops mid-word
 // inside a longer italic or bold run can reload with literal asterisks (no text is lost).
-import { Editor, Extension, Node, Mark, mergeAttributes, getSchema, InputRule } from '@tiptap/core';
+import { Editor, Extension, Node, Mark, mergeAttributes, markInputRule, getSchema, InputRule } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Code from '@tiptap/extension-code';
 import Link from '@tiptap/extension-link';
@@ -28,7 +28,8 @@ const version = process.env.PK_TIPTAP_VERSION;
 function isSafeLink(url) {
   const value = String(url || '').trim();
   if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) return true;
-  return /^(https?|mailto|polykit-asset):/i.test(value) || /^data:image\/(png|jpe?g|gif|webp);/i.test(value);
+  // polykit://open/… only goes to something in PolyKit; an addon link asks first, so a note may not carry one.
+  return /^(?:(?:https?|mailto|polykit-asset):|polykit:\/\/open\/)/i.test(value) || /^data:image\/(png|jpe?g|gif|webp);/i.test(value);
 }
 
 /** Only these image sources are ever loaded; anything else keeps its URL but fetches nothing. */
@@ -103,6 +104,17 @@ const Question = Node.create({
 // Inline code may carry a link ([`x`](url)); the stock mark excludes it and would drop the URL.
 const LinkableCode = Code.extend({ excludes: 'bold italic strike underline' });
 
+// Marked text, written ==like this==. `a==b` and `x == y` stay plain text.
+const Marked = Mark.create({
+  name: 'highlight',
+  priority: 200, // outside bold and italic, so ==**both**== is saved the way it was typed
+  parseHTML: () => [{ tag: 'mark' }],
+  renderHTML: ({ HTMLAttributes }) => ['mark', HTMLAttributes, 0],
+  addInputRules() {
+    return [markInputRule({ find: /(?<![\w=])(==(?!\s|=)((?:(?!==)[^\n])+)(?<!\s)==)$/, type: this.type })];
+  },
+});
+
 function buildExtensions({ placeholder = '' } = {}) {
   return [
     StarterKit.configure({
@@ -111,6 +123,7 @@ function buildExtensions({ placeholder = '' } = {}) {
       trailingNode: false,
     }),
     LinkableCode,
+    Marked,
     Image,
     Question,
     Table.configure({ resizable: false }),
@@ -283,6 +296,25 @@ function underlineRule(state, silent) {
   return true;
 }
 
+function highlightRule(state, silent) {
+  const { src, pos } = state;
+  if (!src.startsWith('==', pos) || /[\w=]/.test(src[pos - 1] || '') || /[\s=]/.test(src[pos + 2] || ' ')) return false;
+  let end = src.indexOf('==', pos + 3);
+  while (end > 0 && (/\s/.test(src[end - 1]) || src[end - 1] === '\\')) end = src.indexOf('==', end + 1);
+  if (end < 0 || end + 2 > state.posMax || /[\w=]/.test(src[end + 2] || '') || src.slice(pos, end).includes('\n')) return false;
+  if (!silent) {
+    const max = state.posMax;
+    state.push('mark_open', 'mark', 1);
+    state.pos += 2;
+    state.posMax = end;
+    state.md.inline.tokenize(state);
+    state.posMax = max;
+    state.push('mark_close', 'mark', -1);
+  }
+  state.pos = end + 2;
+  return true;
+}
+
 function createTokenizer() {
   const md = new MarkdownIt('commonmark', { html: false }).enable(['table', 'strikethrough']);
   md.validateLink = isSafeLink;
@@ -292,6 +324,7 @@ function createTokenizer() {
   md.core.ruler.after('block', 'pk_task_list', taskListRule);
   md.core.ruler.after('block', 'pk_table_cells', tableParagraphRule);
   md.inline.ruler.before('autolink', 'pk_underline', underlineRule);
+  md.inline.ruler.before('autolink', 'pk_highlight', highlightRule);
   md.inline.ruler.before('escape', 'pk_math', mathInlineRule);
   md.block.ruler.before('fence', 'pk_math_block', mathBlockRule, { alt: ['paragraph', 'reference', 'blockquote', 'list'] });
   return md;
@@ -324,6 +357,7 @@ const TOKEN_SPEC = {
   em: { mark: 'italic' },
   strong: { mark: 'bold' },
   s: { mark: 'strike' },
+  mark: { mark: 'highlight' },
   u: { mark: 'underline' },
   link: { mark: 'link', getAttrs: (t) => ({ href: t.attrGet('href'), title: t.attrGet('title') || null }) },
   code_inline: { mark: 'code', noCloseToken: true },
@@ -475,6 +509,7 @@ function createSerializer() {
         .split(RAW_RE)
         .map((part, i) => (i % 2 ? part : state.esc(part, i === 0 && (afterBreak || atBlockStart))
           .replace(/<(\/?u>)/g, '\\<$1')
+          .replace(/(?<![\w=])==(?=[^\s=])/g, '\\==')
           .replace(/&(?=#?\w+;)/g, '\\&')))
         .join('');
       // A bare "+" or "1." would start an empty list.
@@ -507,6 +542,7 @@ function createSerializer() {
     italic: base.marks.em,
     strike: { open: '~~', close: '~~', mixable: true, expelEnclosingWhitespace: true },
     underline: { open: '<u>', close: '</u>', mixable: true, expelEnclosingWhitespace: true },
+    highlight: { open: '==', close: '==', mixable: true, expelEnclosingWhitespace: true },
     code: base.marks.code,
     link: base.marks.link,
   };

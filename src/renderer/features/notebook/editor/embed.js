@@ -5,6 +5,7 @@
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../../core/features.js');
   const SAVE_DELAY = 1000;
   const NOTEBOOK_RE = /(?<=^|[\s([{,;>"'])@(?:\[\[([^[\]\n]+)\]\]|([\p{L}\p{M}\p{N}_-]+))/gu;
+  const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const WIKI_LINK_RE = /(?<![\\!#@])\[\[([^[\]\n]+)\]\]/g;
   const TAG_PILL_RE = /(?<=^|[\s([{,;>"'])#(?:\[\[([^[\]\n]+)\]\]|([\p{L}\p{M}\p{N}_/-]+))/gu;
 
@@ -252,17 +253,22 @@
       return el;
     }
 
-    function decorate(state, chain, focused) {
+    /** Links, tags and embedded pages as drawn in a note; `embeds: false` leaves embedded pages as their line of text. */
+    function decorate(state, chain, focused, { embeds = true } = {}) {
       const { Decoration, DecorationSet } = pkRoot.PolyKitEditorKit;
       const { textblockLines } = pkRoot.PolyKitNotebookLines;
       const { fold, notebookTag } = pkRoot.PolyKitNoteRefs;
       const { embedTarget } = pkRoot.PolyKitNoteSections;
+      const pages = new Set(features().notebookTree.pages().map((p) => fold(p.title)));
       const known = new Map(features().notebookTree.notebooks().map((n) => [fold(n.title), n.title]));
       const alt = pkRoot.PolyKitPlatform.isMac() ? 'Option' : 'Alt';
       const { from: selFrom, to: selTo } = state.selection;
       const seen = new Map();
       const out = [];
-      let hasEmbed = false;
+      let redraws = false;
+      // The brackets show only while the caret is in the link.
+      const editingSpan = (from, to) => focused && selFrom <= to && selTo >= from;
+      const hide = (from, to) => { if (to > from) out.push(Decoration.inline(from, to, { class: 'pk-link-mark' })); };
       state.doc.descendants((node, pos) => {
         if (!node.isTextblock) return true;
         if (node.type.name === 'codeBlock') return false;
@@ -276,7 +282,13 @@
             const s = line.from + hit.index;
             const e = s + hit[0].length;
             matchedSpans.push([s, e]);
-            out.push(Decoration.inline(s, e, {
+            redraws = true;
+            const boxed = hit[0].startsWith('@[[') && !editingSpan(s, e);
+            if (boxed) {
+              hide(s, s + 3);
+              hide(e - 2, e);
+            }
+            out.push(Decoration.inline(boxed ? s + 3 : s, boxed ? e - 2 : e, {
               class: 'pk-nb-pill', 'data-notebook': name, 'data-tip': `Click to open the notebook (${alt}+click to edit)`,
             }));
           }
@@ -287,10 +299,17 @@
             const e = s + hit[0].length;
             if (overlaps(s, e)) continue;
             matchedSpans.push([s, e]);
-            out.push(Decoration.inline(s, e, {
-              class: 'pk-wiki-link',
+            redraws = true;
+            const open = editingSpan(s, e);
+            // [[Page|shown words]] shows only the words.
+            const shown = open ? s : s + 2 + (hit[1].includes('|') && hit[1].split('|')[1].trim() ? hit[1].indexOf('|') + 1 : 0);
+            if (!open) {
+              hide(s, shown);
+              hide(e - 2, e);
+            }
+            out.push(Decoration.inline(shown, open ? e : e - 2, {
+              class: `pk-wiki-link${pages.has(fold(target)) || DATE_RE.test(target) ? '' : ' is-missing'}`,
               'data-wiki-link': target,
-              'data-tip': `Click to open “${target}” (${alt}+click to edit)`,
             }));
           }
           for (const hit of line.text.matchAll(TAG_PILL_RE)) {
@@ -304,9 +323,9 @@
               class: 'pk-tag-pill', 'data-tag-pill': rawTag, 'data-tip': `Click to browse mentions of #${rawTag} (${alt}+click to edit)`,
             }));
           }
-          const title = embedTarget(line.text);
+          const title = embeds && embedTarget(line.text);
           if (!title) continue;
-          hasEmbed = true;
+          redraws = true;
           const n = (seen.get(title) || 0) + 1;
           seen.set(title, n);
           if (lines.length === 1) {
@@ -323,7 +342,7 @@
         }
         return false;
       });
-      return { set: DecorationSet.create(state.doc, out), hasEmbed };
+      return { set: DecorationSet.create(state.doc, out), redraws };
     }
 
     function pillFromTarget(rawTarget) {
@@ -367,6 +386,9 @@
       const key = new Kit.PluginKey('pkEmbed');
       features().notebookCommands.add({
         id: 'embed',
+        icon: 'embed',
+        group: 'Pages',
+        hint: '![[',
         label: 'Embed a page',
         keywords: 'transclude include ![[ link',
         run: (e) => {
@@ -379,7 +401,7 @@
         name: 'pkEmbed',
         addProseMirrorPlugins() {
           let editorView = null;
-          let hasEmbed = false;
+          let redraws = false;
           return [new Kit.Plugin({
             key,
             view: (v) => {
@@ -389,16 +411,16 @@
             props: {
               decorations: (state) => {
                 const built = decorate(state, chain, Boolean(editorView?.hasFocus()));
-                hasEmbed = built.hasEmbed;
+                redraws = built.redraws;
                 return built.set;
               },
               handleDOMEvents: {
                 focus(v) {
-                  if (hasEmbed) v.dispatch(v.state.tr.setMeta(key, true));
+                  if (redraws) v.dispatch(v.state.tr.setMeta(key, true));
                   return false;
                 },
                 blur(v) {
-                  if (hasEmbed) v.dispatch(v.state.tr.setMeta(key, true));
+                  if (redraws) v.dispatch(v.state.tr.setMeta(key, true));
                   return false;
                 },
                 // A plain click on a pill opens it, like a link, so the press must not move the caret into the pill
@@ -430,7 +452,7 @@
       }
     }
 
-    return { extension, flush, onChanged, reset: () => { epoch += 1; } };
+    return { extension, flush, onChanged, draw: (state) => decorate(state, [], false, { embeds: false }).set, reset: () => { epoch += 1; } };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

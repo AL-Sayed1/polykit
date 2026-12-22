@@ -76,7 +76,7 @@
         button.type = 'button';
         button.className = 'pk-fold';
         button.contentEditable = 'false';
-        button.textContent = closed ? '▸' : '▾';
+        button.innerHTML = pkRoot.PolyKitIcons.svg(closed ? 'right' : 'down', 15);
         button.setAttribute('aria-expanded', String(!closed));
         button.setAttribute('aria-label', closed ? 'Expand section' : 'Collapse section');
         button.title = `${closed ? 'Expand' : 'Collapse'} section (${pkRoot.PolyKitPlatform.formatShortcut('Mod+.')})`;
@@ -168,7 +168,7 @@
       });
     }
 
-    return { extension, restore, reveal, toggle };
+    return { extension, restore, reveal, toggle, sections };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

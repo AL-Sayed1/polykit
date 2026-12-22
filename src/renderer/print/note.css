@@ -9,6 +9,7 @@
   --important: #7c3aed;
   --warning: #b45309;
   --danger: #b91c1c;
+  --mark: #fdf0a6;
   --font-arabic: 'Alexandria', 'Segoe UI', Tahoma, sans-serif;
 }
 @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 400; src: url('../../../assets/fonts/plus-jakarta-sans-400.woff2') format('woff2'); }
@@ -33,6 +34,8 @@ h3 { font-size: 1.3em; }
 p, ul, ol, pre, blockquote, table { margin: 0 0 0.65em; }
 li > p { margin: 0; }
 a { color: var(--accent); }
+a[href^="polykit://"] { font-size: 0.85em; text-decoration: none; white-space: nowrap; }
+mark { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 2px; }
 img { max-width: 100%; height: auto; break-inside: avoid; }
 code { font-family: 'JetBrains Mono', Consolas, monospace; font-size: 0.9em; background: var(--soft); border-radius: 3px; padding: 0 3px; }
 pre { background: var(--soft); border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; break-inside: avoid; }
@@ -48,6 +51,7 @@ ul[data-type='taskList'] li > div { flex: 1; min-width: 0; }
 blockquote { margin-inline: 0; padding: 2px 12px; border-inline-start: 3px solid var(--line); color: var(--muted); }
 blockquote > :last-child { margin-bottom: 0; }
 .pk-callout { color: var(--ink); background: var(--soft); border-inline-start-color: var(--accent); border-radius: 6px; padding: 8px 12px; break-inside: avoid; }
+.pk-callout-title { display: block; }
 .pk-callout-tip { border-inline-start-color: var(--tip); }
 .pk-callout-important { border-inline-start-color: var(--important); }
 .pk-callout-warning { border-inline-start-color: var(--warning); }

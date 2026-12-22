@@ -52,7 +52,7 @@ function extractZipEntries(buf, maxEntryBytes = 5 * 1024 * 1024) {
       if (compression === 0) {
         entries.set(entryName, rawSlice);
       } else if (compression === 8) {
-        entries.set(entryName, zlib.inflateRawSync(rawSlice));
+        entries.set(entryName, zlib.inflateRawSync(rawSlice, { maxOutputLength: maxEntryBytes }));
       }
     } catch {
       // Skip corrupt or unsupported compressed entries
@@ -330,4 +330,5 @@ function extractMaterialText(buf, { filename = '', mimetype = '' } = {}) {
 
 module.exports = {
   extractMaterialText,
+  extractZipEntries,
 };

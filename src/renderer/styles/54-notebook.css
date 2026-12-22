@@ -59,10 +59,8 @@ body.platform-darwin.pk-writing-focus .toolbar {
   }
   .pk-nb-panel-title {
     margin: 0;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 12.5px;
+    font-weight: 650;
     color: var(--text-secondary);
   }
 
@@ -152,11 +150,29 @@ body.platform-darwin.pk-writing-focus .toolbar {
     margin-bottom: 4px;
   }
   .pk-nb-twist {
+    display: inline-flex;
+    justify-content: center;
     width: 12px;
     flex: 0 0 12px;
-    font-size: 10px;
     color: var(--text-secondary);
-    text-align: center;
+  }
+  .pk-nb-icon {
+    display: inline-flex;
+    flex: none;
+    margin-inline-end: 2px;
+    color: var(--text-secondary);
+  }
+  .is-notebook > .pk-nb-icon,
+  .pk-nb-today > .pk-nb-icon,
+  .pk-nb-row.is-selected > .pk-nb-icon {
+    color: var(--accent);
+  }
+  /* A line down from each notebook the row sits in. */
+  .pk-nb-row[data-depth]:not([data-depth='0']) {
+    background-image: repeating-linear-gradient(to right, var(--border-medium) 0 1px, transparent 1px 14px);
+    background-position: 12px 0;
+    background-size: calc(min(var(--nb-depth, 0), 3) * 14px) 100%;
+    background-repeat: no-repeat;
   }
   .pk-nb-name {
     flex: 1;
@@ -175,8 +191,10 @@ body.platform-darwin.pk-writing-focus .toolbar {
     background: transparent;
     color: var(--text-secondary);
     cursor: pointer;
+    display: inline-flex;
     border-radius: 5px;
-    padding: 0 5px;
+    padding: 2px;
+    margin-block: -2px;
     opacity: 0;
   }
   .pk-nb-row:hover .pk-nb-row-btn,
@@ -204,16 +222,17 @@ body.platform-darwin.pk-writing-focus .toolbar {
     padding: 2px 6px;
     border: 1px solid transparent;
     border-radius: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 11.5px;
+    font-weight: 600;
     color: var(--text-secondary);
   }
   .pk-nb-tree .pk-nb-hint {
     padding: 4px 6px;
   }
   .pk-nb-trash-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     border: 0;
     background: transparent;
     padding: 0;
@@ -784,9 +803,8 @@ body.platform-darwin.pk-writing-focus .toolbar {
 .pk-bubble [data-bubble='strike'] {
   text-decoration: line-through;
 }
-.pk-bubble [data-bubble='code'],
-.pk-bubble [data-bubble='cloze'] {
-  font-family: var(--font-mono);
+.pk-bubble button svg {
+  display: block;
 }
 
 @media (prefers-reduced-motion: reduce) {

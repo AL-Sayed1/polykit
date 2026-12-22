@@ -169,7 +169,8 @@ class DownloadManager {
     const manifest = this._loadManifest();
     const entry = manifest.entries?.[key];
     const candidatePaths = [];
-    if (entry?.localPath) candidatePaths.push(entry.localPath);
+    // Always this data folder's own copy: the saved path is out of date once the folder is copied or moved.
+    if (entry?.localPath) candidatePaths.push(path.join(this.readCacheDir, path.basename(entry.localPath)));
     if (ext) candidatePaths.push(path.join(this.readCacheDir, `${key}${ext}`));
     try {
       if (fs.existsSync(this.readCacheDir)) {

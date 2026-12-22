@@ -1340,6 +1340,10 @@
       addSuggestion: (def) => undoable(editor.addSuggestion(id, def)),
       addExtension: (factory) => undoable(editor.addExtension(id, factory)),
     };
+    api.documents = {
+      canOpen: (file) => surfaces.canReadDocument(file),
+      open: (file) => surfaces.openDocument(id, file),
+    };
     api.navigate = { open: (target) => surfaces.open(target) };
     api.app = { on: (event, fn) => undoable(surfaces.onApp(id, event, fn)) };
     api.views.addViewer = (def) => undoable(surfaces.addViewer(id, def));

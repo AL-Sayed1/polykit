@@ -5,7 +5,7 @@
   'use strict';
 
   const ACTION_KINDS = ['page', 'notebook', 'deck', 'card', 'task', 'selection'];
-  const GO_KINDS = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view'];
+  const GO_KINDS = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view', 'source'];
 
   const actions = [];
   const viewers = [];
@@ -93,6 +93,33 @@
     return true;
   }
 
+  /* ------------------------------------------------------------ documents */
+
+  /** Whether PolyKit's document reader shows this file: { name, mimetype? }. */
+  const canReadDocument = (file) => Boolean(ctx && ctx.features.reader.canOpen(String(file?.name || ''), String(file?.mimetype || '')));
+
+  /**
+   * Opens a file of one of this addon's file sources in the document reader. True once it is on screen; false when it
+   * is not a document or could not be opened (the reader then says why).
+   */
+  async function openDocument(addonId, def = {}) {
+    const text = (value) => String(value ?? '').trim();
+    if (!text(def.name)) throw new Error('documents.open needs name, the file\'s name');
+    if (!/^https?:\/\//i.test(text(def.fileurl))) throw new Error('documents.open needs fileurl, the file\'s http or https address');
+    if (!canReadDocument(def)) return false;
+    const material = {
+      kind: 'remote',
+      provider: text(def.sourceId) || addonId,
+      name: text(def.name),
+      fileurl: text(def.fileurl),
+      courseId: def.courseId,
+      mimetype: text(def.mimetype),
+      size: def.size,
+      timemodified: def.timemodified,
+    };
+    return ctx.features.reader.open({ material }, { beside: def.beside === undefined ? undefined : Boolean(def.beside), name: material.name });
+  }
+
   /* ------------------------------------------------------------ going places */
 
   /** { kind, id, anchor? } → true when it was opened, false when there is no such thing. */
@@ -106,6 +133,7 @@
       await ctx.api.switchView(id);
       return true;
     }
+    if (kind === 'source') return features.reader.openLink(root.PolyKitSourceDocs.linkFor(id, anchor));
     if (kind === 'page' || kind === 'journal') {
       if (kind === 'journal' && !/^\d{4}-\d{2}-\d{2}$/.test(id)) return false;
       if (kind === 'page') {
@@ -286,7 +314,7 @@
     .map((t) => ({ label: `${t.label}…`, run: () => runTransfer('export', t, [...ids].map(String)) }));
 
   root.PolyKitAddonSurfaces = {
-    ACTION_KINDS, GO_KINDS, addAction, actionItems, addViewer, view, open, onSession, sessionStart, sessionEnd,
+    ACTION_KINDS, GO_KINDS, addAction, actionItems, addViewer, view, canReadDocument, openDocument, open, onSession, sessionStart, sessionEnd,
     onApp, start: (appCtx) => { start(appCtx); refreshExporters(); watchLinks(); watchProblems(); }, importButton, exportItems, refreshExporters, followLink,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

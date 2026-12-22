@@ -75,8 +75,14 @@ body.study-fullscreen .pk-ribbon {
   }
   .pk-ribbon-quick {
     display: flex;
+    flex: none;
     align-items: center;
     gap: 2px;
+  }
+  .pk-ribbon-quick .pk-tool {
+    width: 28px;
+    height: 28px;
+    padding: 0;
   }
 
   /* Very narrow: all three tabs stay in view; undo and redo keep their shortcuts. */
@@ -242,8 +248,15 @@ body.study-fullscreen .pk-ribbon {
     cursor: default;
   }
   .pk-ico {
+    display: grid;
+    place-items: center;
+    height: 20px;
     font-size: 17px;
     line-height: 20px;
+  }
+  .pk-tool svg {
+    display: block;
+    margin: auto;
   }
 
   /* Small stacked buttons */

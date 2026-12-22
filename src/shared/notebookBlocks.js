@@ -17,6 +17,8 @@
   const PREFIX_RE = /^(?:[ \t]*(?:>[ \t]?|(?:[-*+]|\d{1,9}[.)])[ \t]+(?:\[[ xX]\][ \t]+)?(?:\d{2}:\d{2}[ \t]+)?))*[ \t]*/;
   const CLOZE_RE = /\{\{(?:c\d+::)?([^{}]+?)\}\}/g;
   const SEPARATOR_RE = /[ \t](::|>>)[ \t]/;
+  // A card made in the document reader ends with a link to its page. It stays on the line, never in the card.
+  const CITATION_RE = /(?:[ \t]+\[p\. ?\d+\]\(polykit:\/\/open\/source\/[^)\s]*\))+$/;
   const SEPARATORS = { flashcard: '::', reveal: '>>' };
 
   const fill = (text) => text.replace(/[^\n]/g, 'x');
@@ -38,7 +40,9 @@
     const id = anchor ? anchor[2] : null;
     if (anchor) rest = rest.slice(0, anchor.index);
     const prefix = PREFIX_RE.exec(rest)[0];
-    return { prefix, content: rest.slice(prefix.length).trimEnd(), id, tail };
+    const whole = rest.slice(prefix.length).trimEnd();
+    const citation = CITATION_RE.exec(whole)?.[0] || '';
+    return { prefix, content: whole.slice(0, whole.length - citation.length), citation, id, tail };
   }
 
   function classify(content) {
@@ -102,7 +106,7 @@
     return `b-${id}`;
   }
 
-  const join = ({ prefix, content, id, tail }) => `${prefix}${content}${id ? ` ^${id}` : ''}${tail}`;
+  const join = ({ prefix, content, citation = '', id, tail }) => `${prefix}${content}${citation}${id ? ` ^${id}` : ''}${tail}`;
 
   /**
    * Gives every card line an anchor. A line copied with its anchor gets a new one, as do ids in

@@ -1,4 +1,4 @@
-// PolyKit renderer feature: shows which note lines are cards, and draws embedded questions.
+// PolyKit renderer feature: draws card lines (cloze blanks and the arrow between front and back) and embedded questions.
 // Decorations only: the Markdown stays the source. Cloze braces, separators and question lines show
 // as written only under the caret. Block anchors stay hidden, so the caret is kept out of them.
 (function attachPolyKitFeatureNotebookRecall(pkRoot) {
@@ -6,7 +6,7 @@
 
   // One space only: a space typed before the anchor belongs to the text, not to what is hidden.
   const ANCHOR_RE = /[ \t]\^b-[0-9a-z]{6,12}[ \t]*$/;
-  const KINDS = { flashcard: 'Flashcard', reveal: 'Reveal card', cloze: 'Cloze' };
+  const KINDS = new Set(['flashcard', 'reveal', 'cloze']);
 
   const CLOZE_RE = /\{\{(?:c\d+::)?([^{}]+?)\}\}/g;
   const SEPARATOR_RE = /[ \t](::|>>)[ \t]/;
@@ -46,7 +46,7 @@
         // An anchor alone on a line stays visible, so it can be removed.
         const anchor = found && found.index > 0 ? { from: line.from + found.index, to: line.to, line: line.from } : null;
         const block = parse(line.text).blocks[0];
-        if (!block || !KINDS[block.kind]) {
+        if (!block || !KINDS.has(block.kind)) {
           if (anchor) out.push({ type: 'anchor', anchor });
           continue;
         }
@@ -111,17 +111,6 @@
 
     const entryFor = (id) => (cardsFor === appCtx.features.notebookPage.current()?.id ? cards.get(id) : null);
 
-    function badge(block, entry) {
-      return () => {
-        const el = document.createElement('span');
-        el.className = `pk-recall${entry ? ' is-synced' : ''}`;
-        el.contentEditable = 'false';
-        el.textContent = entry ? 'In deck' : 'New';
-        el.title = entry ? `${KINDS[block.kind]} in deck “${entry.deckTitle}”` : `${KINDS[block.kind]}: added to the deck when saved`;
-        return el;
-      };
-    }
-
     const blocksOf = (doc) => recallBlocks(doc, pkRoot.PolyKitNotebookBlocks.parse, pkRoot.PolyKitNotebookLines.textblockLines);
     const anchorsOf = (doc) => blocksOf(doc).map((b) => b.anchor).filter(Boolean);
 
@@ -134,7 +123,6 @@
       for (const block of blocksOf(state.doc)) {
         if (block.anchor) mark(block.anchor.from, block.anchor.to, 'pk-anchor');
         if (block.type === 'anchor') continue;
-        const entry = block.id ? entryFor(block.id) : null;
         if (block.type === 'card') {
           for (const cloze of block.clozes) {
             const raw = touched(cloze);
@@ -143,11 +131,10 @@
             mark(cloze.closeFrom, cloze.to, raw ? 'pk-cloze-raw' : 'pk-cloze-mark');
           }
           if (block.sep) mark(block.sep.from, block.sep.to, touched(block.sep) ? 'pk-cloze-raw' : `pk-sep pk-sep-${block.kind}`);
-          out.push(Decoration.widget(block.to, badge(block, entry), { side: 1, key: `card:${block.id}:${block.to}:${block.kind}:${entry?.deckTitle || ''}` }));
           continue;
         }
         // The card's node view draws whatever the deck holds now.
-        out.push(Decoration.node(block.pos, block.end, {}, { pkEntry: entry || null }));
+        out.push(Decoration.node(block.pos, block.end, {}, { pkEntry: (block.id && entryFor(block.id)) || null }));
       }
       return DecorationSet.create(state.doc, out);
     }
@@ -264,7 +251,7 @@
       });
     }
 
-    return { extension, refresh };
+    return { extension, refresh, draw: (state) => decorate(state, false) };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

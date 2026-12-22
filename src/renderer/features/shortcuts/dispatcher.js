@@ -157,6 +157,15 @@
     if (runBound(e)) return;
     const mod = e.metaKey || e.ctrlKey;
     const code = e.code || '';
+    // Find in what is open in Notebooks: the document, when it has the keyboard (reader/index.js), else the note.
+    // On Windows, Ctrl+H replaces as well; on a Mac those keys hide the app.
+    const replacing = code === 'KeyF' ? e.altKey : code === 'KeyH' && !pkRoot.PolyKitPlatform.isMac() && !e.altKey;
+    if (mod && !e.shiftKey && (code === 'KeyF' || replacing) && !e.defaultPrevented && state.view === 'study'
+      && appCtx.features.notebook?.section() === 'notes' && appCtx.features.notebookPage.current() && !isAnyModalOpen()) {
+      e.preventDefault();
+      appCtx.features.notebookFind.toggle({ replace: replacing });
+      return;
+    }
     const digitMatch = code.match(/^Digit([1-8])$/);
     const digitKey = /^[1-8]$/.test(e.key) ? e.key : digitMatch ? digitMatch[1] : null;
 

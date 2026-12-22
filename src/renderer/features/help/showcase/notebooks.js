@@ -3,8 +3,9 @@
 // "slash-menu": a line in a notebook page, `/` opens the block menu (Insert a block), typing filters it the way
 // notebook/editor/commands.js `filterCommands` does, Task list is picked and a task list grows and gets ticked.
 // "note-to-card": a `front :: back` line is typed under two cards already in the deck; the caret leaves it, so `::`
-// reads as the arrow and the New pill shows (notebook/editor/recall/badges.js); the page saves, the pill reads
-// In deck, the card flies into the notebook's deck and Practice counts it (notebook/page.js, notebook/ribbon.js).
+// reads as the arrow (notebook/editor/recall/badges.js); the page saves, the card flies into the notebook's deck and
+// Practice counts it (notebook/page.js, notebook/ribbon.js).
+// "page-history": the clock opens the earlier versions, one is compared with now and put back (notebook/history.js).
 (function attachHelpShowcase_notebooks(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -58,7 +59,7 @@
           <ul class="pk-sdn-tree">${tree}</ul>
         </aside>
         <div class="pk-sdn-main">
-          <div class="pk-sdn-dochead"><span>${NOTEBOOK} / ${pageTitle}</span><span class="pk-sdn-save">Saved</span></div>
+          <div class="pk-sdn-dochead"><span>${NOTEBOOK} / ${pageTitle}</span><span><span class="pk-sdn-save">Saved</span>${['search', 'history', 'star'].map((name) => ` <i class="pk-sdn-headbtn" data-sdn="${name}">${pkRoot.PolyKitIcons.svg(name, 13)}</i>`).join('')}</span></div>
           <div class="pk-sdn-title">${pageTitle}</div>
           <div class="pk-sdn-prose">${prose}</div>
         </div>
@@ -281,7 +282,7 @@
 
   Show.define('note-to-card', (host, ctx) => {
     const { motion: M, WIDTH, HEIGHT } = ctx;
-    const cardLine = (front, back) => `${front}<span class="pk-sdn-sep">::</span>${back}<span class="pk-sdn-pill is-synced">In deck</span>`;
+    const cardLine = (front, back) => `${front}<span class="pk-sdn-sep">::</span>${back}`;
     host.classList.add('pk-sdn');
     host.innerHTML = appHtml({
       pageTitle: 'Week 10 · Transport',
@@ -292,7 +293,7 @@
         <ul>
           <li>${cardLine('Port 22', 'SSH')}</li>
           <li>${cardLine('Port 53', 'DNS')}</li>
-          <li class="pk-sdn-newline"><span class="pk-sdn-front"></span><span class="pk-sdn-raw"></span><span class="pk-sdn-sep">::</span><span class="pk-sdn-back"></span><span class="pk-sdn-pill">New</span></li>
+          <li class="pk-sdn-newline"><span class="pk-sdn-front"></span><span class="pk-sdn-raw"></span><span class="pk-sdn-sep">::</span><span class="pk-sdn-back"></span></li>
           <li class="pk-sdn-nextline"></li>
         </ul>
         <i class="pk-sdn-caret"></i>`,
@@ -305,7 +306,6 @@
         <span class="pk-sdn-glow"></span>${sparkHtml(8)}
       </div>
       <div class="pk-sdn-fly"><span>${FRONT}</span><i></i><span>${BACK}</span></div>
-      <div class="pk-sdn-tip">Flashcard in deck “${NOTEBOOK}”</div>
       <div class="pk-sdn-toast">1 card synced to deck ${NOTEBOOK}</div>`);
 
     const $ = (sel) => host.querySelector(sel);
@@ -315,7 +315,6 @@
     const raw = $('.pk-sdn-raw');
     const sep = newLi.querySelector('.pk-sdn-sep');
     const back = $('.pk-sdn-back');
-    const pill = newLi.querySelector('.pk-sdn-pill');
     const caret = $('.pk-sdn-caret');
     const save = $('.pk-sdn-save');
     const practice = $('[data-sdn="practice"]');
@@ -326,7 +325,6 @@
     const glow = $('.pk-sdn-glow');
     const sparks = [...deck.querySelectorAll('.pk-sdn-sparks i')];
     const fly = $('.pk-sdn-fly');
-    const tip = $('.pk-sdn-tip');
     const toast = $('.pk-sdn-toast');
     const cursorEl = $('.pk-sdn-cursor');
 
@@ -339,14 +337,14 @@
       return geo;
     }
 
-    const shown = { front: null, raw: null, back: null, save: null, count: null, practice: null, pill: null };
+    const shown = { front: null, raw: null, back: null, save: null, count: null, practice: null };
 
-    function cursorAt(t, g, pillAt) {
+    function cursorAt(t, g, button) {
       const park = { x: 330, y: HEIGHT - 24 };
       const near = { x: g.li.x + 240, y: g.li.y + 70 };
       if (t < C.hover - 700) return M.mixP(park, near, M.easeInOut(M.span(t, C.toast, C.toast + 900)));
-      if (t < C.end - 900) return M.mixP(near, pillAt, M.easeInOut(M.span(t, C.hover - 700, C.hover - 60)));
-      return M.mixP(pillAt, park, M.easeInOut(M.span(t, C.end - 900, C.end - 200)));
+      if (t < C.end - 900) return M.mixP(near, button, M.easeInOut(M.span(t, C.hover - 700, C.hover - 60)));
+      return M.mixP(button, park, M.easeInOut(M.span(t, C.end - 900, C.end - 200)));
     }
 
     function frame(t) {
@@ -364,21 +362,12 @@
       if (shown.back !== b) { shown.back = b; back.textContent = b; }
       sep.style.display = off ? '' : 'none';
 
-      // Its pill: New as soon as the line is a card, In deck once the save has made it one.
-      const isCard = b.length > 0;
-      const synced = t >= C.saved;
-      pill.style.display = isCard ? '' : 'none';
-      const label = synced ? 'In deck' : 'New';
-      if (shown.pill !== label) { shown.pill = label; pill.textContent = label; pill.classList.toggle('is-synced', synced); }
-      const born = C.type + (FRONT.length + 4) * LPER;
-      const kp = M.spring(t - (synced ? C.saved : born), { stiffness: 260, damping: synced ? 11 : 14 });
-      pill.style.transform = `scale(${(0.6 + 0.4 * kp).toFixed(4)})`;
       newLi.classList.toggle('is-lit', t >= C.saved && t < C.saved + 1100);
 
       // The caret: at the end of what is typed, then on the new empty bullet under it.
       nextLi.style.display = off ? '' : 'none';
       if (off) placeCaret(caret, { inside: nextLi });
-      else placeCaret(caret, { after: isCard ? back : rawTxt ? raw : front });
+      else placeCaret(caret, { after: b ? back : rawTxt ? raw : front });
       const busy = t >= C.type - 40 && t < C.type + LINE.length * LPER + 150;
       caret.style.opacity = t < C.hover - 700 && (busy || Math.floor(t / 530) % 2 === 0) ? '1' : '0';
 
@@ -417,18 +406,12 @@
       if (shown.practice !== pl) { shown.practice = pl; practiceLabel.textContent = pl; }
       practice.classList.toggle('is-bumped', t >= C.land + 120 && t < C.land + 900);
 
-      // The message after the save, then the pill's tooltip under the pointer.
+      // The message after the save, then the pointer goes to Practice.
       const tv = M.easeOut(M.span(t, C.toast, C.toast + 260)) * (1 - M.span(t, C.toastOff, C.toastOff + 220));
       toast.style.opacity = tv.toFixed(3);
       toast.style.transform = `translateY(${(10 * (1 - tv)).toFixed(2)}px)`;
-      const pp = stagePos(pill, app);
-      const pillAt = { x: pp.x + pp.w / 2 - 3, y: pp.y + pp.h / 2 };
-      const tipOn = M.span(t, C.hover + 350, C.hover + 550) * (1 - M.span(t, C.end - 950, C.end - 800));
-      tip.style.opacity = tipOn.toFixed(3);
-      tip.style.left = `${pillAt.x.toFixed(1)}px`;
-      tip.style.top = `${(pp.y + pp.h + 16).toFixed(1)}px`;
-
-      drawCursor(cursorEl, cursorAt(t, g, pillAt), t, [], M.clamp01((t - C.toast) / 300) * (1 - M.span(t, C.end - 450, C.end)));
+      const pp = stagePos(practice, app);
+      drawCursor(cursorEl, cursorAt(t, g, { x: pp.x + pp.w / 2, y: pp.y + pp.h / 2 }), t, [], M.clamp01((t - C.toast) / 300) * (1 - M.span(t, C.end - 450, C.end)));
     }
 
     function reset() {
@@ -436,6 +419,96 @@
       Object.keys(shown).forEach((k) => { shown[k] = null; });
     }
 
-    return { duration: C.end, poster: C.toast + 600, frame, reset }; // the card in its deck, the pill reading In deck
+    return { duration: C.end, poster: C.toast + 600, frame, reset }; // the card in its deck
+  });
+
+  // ================================================================ page-history
+  const H = { open: 1300, shown: 1500, second: 3900, restore: 6300, back: 6500, toast: 6700, end: 10200 };
+  const HISTORY = [
+    { time: '4:32 PM', change: '−2 words', lines: ['Routers forward packets using a routing table.', ['', 'OSPF', 'RIP', ' shares a map of the network.'], 'Cost depends on the speed of a link.'] },
+    { time: '4:10 PM', change: '+14 words', why: 'Before an AI edit', lines: ['Routers forward packets using a routing table.', ['', 'OSPF', 'RIP', ' shares a map of the network.'], 'Cost depends on the speed of a link.', ['Exam tip: draw the areas first, then add the costs.', '', '', '']] },
+    { time: '2:55 PM', change: '+9 words', lines: [] },
+  ];
+
+  Show.define('page-history', (host, { motion: M, HEIGHT }) => {
+    host.classList.add('pk-sdn');
+    const line = (l) => (typeof l === 'string' ? l : `${l[0] ? `<ins>${l[0]}</ins>` : ''}${l[2] ? `<del>${l[2]}</del> ` : ''}${l[1] ? `<ins>${l[1]}</ins>` : ''}${l[3]}`);
+    host.innerHTML = appHtml({
+      pageTitle: 'Week 9 · Routing',
+      pages: ['Week 8 · Subnetting', 'Week 9 · Routing', 'Lab notes'],
+      prose: `<p>${HISTORY[0].lines[0]}</p><p><span class="pk-sdn-word">RIP</span> shares a map of the network.</p><p>Cost depends on the speed of a link.</p><p class="pk-sdn-returned">Exam tip: draw the areas first, then add the costs.</p>`,
+    });
+    const app = host.querySelector('.pk-sdn-app');
+    app.querySelector('.pk-sdn-cursor').insertAdjacentHTML('beforebegin', `
+      <div class="pk-sdn-dim"></div>
+      <div class="pk-sdn-sheet"><b>Page history</b>
+        <div class="pk-sdn-hist"><div class="pk-sdn-then"><div class="pk-sdn-thenhead"><span></span><em>Show changes</em></div>
+          ${HISTORY.slice(0, 2).map((v) => `<div class="pk-sdn-text">${v.lines.map((l) => `<p>${line(l)}</p>`).join('')}</div>`).join('')}</div>
+          <ul><li class="is-day">Today</li>${HISTORY.map((v) => `<li data-v><b>${v.time}</b><span>${v.change}</span>${v.why ? `<small>${v.why}</small>` : ''}</li>`).join('')}</ul></div>
+        <div class="pk-sdn-actions"><span>Close</span><span class="is-primary">Restore this version</span></div></div>
+      <div class="pk-sdn-toast">Restored today, 4:10 PM <strong>Undo</strong></div>`);
+    const $ = (sel) => host.querySelector(sel);
+    const sheet = $('.pk-sdn-sheet');
+    const dim = $('.pk-sdn-dim');
+    const rows = [...host.querySelectorAll('[data-v]')];
+    const texts = [...host.querySelectorAll('.pk-sdn-text')];
+    const head = $('.pk-sdn-thenhead span');
+    const word = $('.pk-sdn-word');
+    const returned = $('.pk-sdn-returned');
+    const toast = $('.pk-sdn-toast');
+    const clock = $('[data-sdn="history"]');
+    const restore = $('.pk-sdn-actions .is-primary');
+    let geo = null;
+    function layout() {
+      if (geo?.ready) return geo;
+      const was = sheet.style.display;
+      sheet.style.display = '';
+      const mid = (el) => { const p = stagePos(el, app); return { x: p.x + p.w / 2, y: p.y + p.h / 2, w: p.w }; };
+      geo = { clock: mid(clock), row: mid(rows[1]), restore: mid(restore) };
+      geo.ready = geo.clock.w > 0;
+      sheet.style.display = was;
+      return geo;
+    }
+    const swap = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+    function frame(t) {
+      const g = layout();
+      const out = M.easeIn(M.span(t, H.restore, H.back + 60));
+      const open = t >= H.open && out < 1;
+      const k = M.spring(t - H.open, { stiffness: 230, damping: 19 });
+      sheet.style.display = open ? '' : 'none';
+      sheet.style.opacity = (M.clamp01((t - H.open) / 120) * (1 - out)).toFixed(3);
+      sheet.style.transform = `translateY(${(14 * (1 - k)).toFixed(2)}px) scale(${(0.96 + 0.04 * k).toFixed(4)})`;
+      dim.style.opacity = (M.span(t, H.open, H.shown + 100) * (1 - out)).toFixed(3);
+      const at = t >= H.second ? 1 : 0;
+      rows.forEach((row, i) => row.classList.toggle('is-on', i === at));
+      texts.forEach((text, i) => { text.style.display = i === at ? '' : 'none'; });
+      swap(head, `Today, ${HISTORY[at].time} · ${at + 1} ${at ? 'differences' : 'difference'} from now`);
+      const marks = M.easeOut(M.span(t, at ? H.second : H.shown, (at ? H.second : H.shown) + 450));
+      texts[at].style.setProperty('--shown', `${(100 * marks).toFixed(0)}%`);
+      restore.classList.toggle('is-pressed', t >= H.restore && t < H.restore + 120);
+      clock.classList.toggle('is-on', t >= H.open - 100 && t < H.open + 250);
+
+      // The version is back in the page.
+      const back = t >= H.back;
+      swap(word, back ? 'OSPF' : 'RIP');
+      const lit = `${(100 * M.span(t, H.back, H.back + 200) * (1 - M.span(t, H.back + 1500, H.back + 2200))).toFixed(0)}%`;
+      word.style.setProperty('--shown', lit);
+      returned.style.setProperty('--shown', lit);
+      returned.style.opacity = M.easeOut(M.span(t, H.back, H.back + 350)).toFixed(3);
+      const tv = M.easeOut(M.span(t, H.toast, H.toast + 260)) * (1 - M.span(t, H.end - 1000, H.end - 780));
+      toast.style.opacity = tv.toFixed(3);
+      toast.style.transform = `translateY(${(10 * (1 - tv)).toFixed(2)}px)`;
+
+      const start = { x: 420, y: HEIGHT - 70 };
+      const leg = (a, b, from, to) => M.mixP(a, b, M.easeInOut(M.span(t, from, to)));
+      const p = t < H.open + 300 ? leg(start, g.clock, 200, H.open - 80)
+        : t < H.second + 400 ? leg(g.clock, g.row, H.second - 1100, H.second - 80)
+          : t < H.restore + 300 ? leg(g.row, g.restore, H.restore - 1100, H.restore - 80)
+            : leg(g.restore, { x: 430, y: HEIGHT - 60 }, H.restore + 500, H.restore + 1500);
+      drawCursor($('.pk-sdn-cursor'), p, t, [H.open, H.second, H.restore], M.clamp01(t / 300) * (1 - M.span(t, H.end - 450, H.end)));
+    }
+
+    return { duration: H.end, poster: H.second + 900, frame };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -176,6 +176,17 @@ function addSurfaces(api, app, addonId) {
       return list('editorExtensions', factory);
     },
   };
+  const DOCUMENTS = /\.(pdf|pptx?|docx?|odt|odp|rtf|txt|md)$/i;
+  api.documents = {
+    canOpen: (file = {}) => DOCUMENTS.test(String(file.name || '')) || /^application\/pdf|(?:presentation|wordprocessing)ml/.test(String(file.mimetype || '')),
+    async open(file = {}) {
+      if (!String(file.name || '').trim()) throw new AddonApiError("documents.open needs name, the file's name");
+      if (!/^https?:\/\//i.test(String(file.fileurl || ''))) throw new AddonApiError("documents.open needs fileurl, the file's http or https address");
+      const ok = api.documents.canOpen(file);
+      if (ok) app.documents.push({ sourceId: addonId, ...file });
+      return ok;
+    },
+  };
   api.navigate = {
     async open(target = {}) {
       const ok = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view'].includes(target.kind) && Boolean(target.id);
@@ -763,6 +774,7 @@ function appWindow(h, opts) {
     editorExtensions: [],
     viewers: [],
     navigations: [],
+    documents: [],
     sessionListeners: [],
     appListeners: [],
     cardExtensions: [],

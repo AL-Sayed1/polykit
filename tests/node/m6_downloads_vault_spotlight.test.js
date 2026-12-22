@@ -295,3 +295,64 @@ test('OfflineVault.syncCourse incrementally adds, skips unchanged, updates modif
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test('a copied data folder reads its own cached files, never the ones its saved paths name', async () => {
+  const tmp = makeTempDir();
+  try {
+    const url = 'https://lms.example/files/9/Handout.txt';
+    let calls = 0;
+    const client = {
+      async downloadFile(_url, destPath) {
+        calls += 1;
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        fs.writeFileSync(destPath, 'Handout', 'utf8');
+      },
+    };
+    const first = path.join(tmp, 'first');
+    const second = path.join(tmp, 'second');
+    await new DownloadManager({ dataDir: first, minSpacingMs: 0 }).fetchToCache(client, { fileurl: url, filename: 'Handout.txt' });
+    fs.cpSync(first, second, { recursive: true });
+
+    const copy = new DownloadManager({ dataDir: second, minSpacingMs: 0 });
+    const hit = await copy.fetchToCache(client, { fileurl: url, filename: 'Handout.txt' });
+    assert.equal(path.dirname(hit.localPath), copy.readCacheDir);
+    assert.equal(calls, 1, 'the copied file is used');
+
+    fs.rmSync(hit.localPath);
+    const again = await copy.fetchToCache(client, { fileurl: url, filename: 'Handout.txt' });
+    assert.equal(path.dirname(again.localPath), copy.readCacheDir);
+    assert.equal(calls, 2, 'a missing copy is downloaded again');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('a vault file left behind in an old folder is downloaded again instead of refused', async () => {
+  const { createMaterialFiles } = require('../../src/main/ipc/notebook/materials');
+  const tmp = makeTempDir();
+  try {
+    const left = path.join(tmp, 'old-vault', 'a.pdf');
+    const vault = path.join(tmp, 'data', 'offline_vault');
+    const inside = path.join(vault, 'a.pdf');
+    for (const file of [left, inside]) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, 'x');
+    }
+    let found = left;
+    const asked = [];
+    const { localFile } = createMaterialFiles({
+      app: { getPath: () => path.join(tmp, 'data') },
+      offlineVault: { rootDir: vault, getFilesDir: () => vault, findLocalFile: () => ({ localPath: found }) },
+      downloadManager: { readCacheDir: path.join(tmp, 'data', 'read_cache'), fetchToCache: async (_source, request) => { asked.push(request.bypassCache); return { localPath: 'fresh' }; } },
+      addonHost: { fileSources: { get: () => ({ label: 'Demo' }), sameAllowedOrigin: () => true } },
+    });
+    const entry = { kind: 'remote', provider: 'demo', fileurl: 'https://lms.example/a.pdf', name: 'a.pdf' };
+    assert.equal(await localFile(entry), 'fresh');
+    assert.deepEqual(asked, [true], 'the vault copy is not offered a second time');
+    found = inside;
+    assert.equal(await localFile(entry), inside);
+    assert.equal(asked.length, 1);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});

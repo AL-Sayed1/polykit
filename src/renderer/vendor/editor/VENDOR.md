@@ -64,6 +64,6 @@ Exposes `window.PolyKitEditorKit`. Create editors with `createEditor()` (it forc
 
 | File | sha256 |
 | --- | --- |
-| polykit-editor.js | 864a9db3570be22edf6e7684bb5b046a642c8ffa0c9143b1780458277bcd0a1d |
+| polykit-editor.js | a618f0497bf1466a3acfc6824e77e2bf87cff80910d8e9637d6bbbdca01eef7c |
 | editor.css | b563752b0bcef62c8f538cdfc9946e651ddf7fdaccc0a25cb3c3a0d122ac95c2 |
 | LICENSES.txt | 686505081c5d724f1f9a256a10a6e7ec00b73264fea8d4030971cbe96e0bdb3c |

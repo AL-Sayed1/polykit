@@ -104,6 +104,8 @@
     context('study', 'Reveal, rate, flag and shuffle cards', ['Space', '1–4', 'F', 'S']),
     context('study', 'Decks: Practice, Exam Mode or Question Bank', ['Alt+1–3']),
     context('study', 'Study full screen', ['Shift+F']),
+    context('notebooks', 'Find in the open note or document', ['Mod+F']),
+    context('notebooks', 'Find and replace in the open note', ['Mod+Alt+F']),
     context('general', 'Edit a Spotlight +task, +note or +pomo before creating it', ['Mod+E']),
     context('general', 'Tasks: select all shown, delete the selected, stop selecting', ['Mod+A', 'Delete', 'Escape']),
     context('general', 'Exit full screen or close the open window', ['Escape']),

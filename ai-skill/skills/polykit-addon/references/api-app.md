@@ -968,6 +968,36 @@ url is a polykit-asset: address of the cached file. With several viewers for one
 
 Example: guide/addon-extend.md
 
+## api.documents
+
+### `api.documents.canOpen`
+
+```ts
+canOpen(file: { name: string; mimetype?: string }): boolean;
+```
+
+Whether PolyKit's document reader shows this file: PDF, Word, PowerPoint, OpenDocument or text.
+
+Since PolyKit 4.1.0.
+
+Example: guide/addon-extend.md
+
+### `api.documents.open`
+
+```ts
+open(file: DocumentFile): Promise<boolean>;
+```
+
+Opens a course file in PolyKit's document reader, where the person can highlight it and cite it in their notes. False when it is not a document or could not be opened.
+
+Since PolyKit 4.1.0.
+
+The file comes through your file source (api.fileSources.register in main): from the offline vault or the download cache when it is there, else downloaded. sourceId defaults to your addon id. beside: true shows it next to the open note, false over the whole window; left out, PolyKit chooses. Check that api.documents exists if your addon supports older versions.
+
+Throws: documents.open needs name, the file's name | documents.open needs fileurl, the file's http or https address
+
+Example: guide/addon-extend.md
+
 ## api.navigate
 
 ### `api.navigate.open`

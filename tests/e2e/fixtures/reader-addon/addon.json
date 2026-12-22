@@ -1,0 +1,13 @@
+{
+  "id": "reader-demo",
+  "name": "Reader Demo",
+  "version": "1.0.0",
+  "description": "A pretend course site whose files open in the document reader.",
+  "polykit": ">=4.1.0",
+  "main": "main.js",
+  "renderer": {
+    "scripts": [
+      "app.js"
+    ]
+  }
+}

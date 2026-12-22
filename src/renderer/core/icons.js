@@ -1,0 +1,88 @@
+// PolyKit's line icons (UMD), drawn on a 24px grid in the text colour. Used by the document reader and the notebooks.
+(function attachPolyKitIcons(global) {
+  'use strict';
+
+  const PATHS = Object.freeze({
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    up: '<path d="M6 15l6-6 6 6"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    right: '<path d="M9 6l6 6-6 6"/>',
+    external: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+    split: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>',
+    full: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
+    panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/>',
+    fit: '<path d="M4 5v14M20 5v14M8 12h8M10.500 9L7.500 12l3 3M13.500 9l3 3-3 3"/>',
+    area: '<path d="M5 8V6a1 1 0 0 1 1-1h2M16 5h2a1 1 0 0 1 1 1v2M19 16v2a1 1 0 0 1-1 1h-2M8 19H6a1 1 0 0 1-1-1v-2M11 5h2M11 19h2M5 11v2M19 11v2"/>',
+    cursor: '<path d="M9 4h6M9 20h6M12 4v16"/>',
+    moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',
+    quote: '<path d="M9.500 7C6.500 8 5 10.300 5 13.500V17h5v-5H7.500M18.500 7c-3 1-4.500 3.300-4.500 6.500V17h5v-5h-2.500"/>',
+    copy: '<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 8.500v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    comment: '<path d="M4.500 6.500a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.500 3.500v-3.500a2 2 0 0 1-2-2z"/>',
+    card: '<rect x="4" y="8" width="13" height="11" rx="2"/><path d="M8 5h10a2 2 0 0 1 2 2v8"/>',
+    trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10 11v5M14 11v5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>',
+    file: '<path d="M14 3.500H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10zM14 3.500v5h5"/>',
+    page: '<path d="M14 3.500H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10zM14 3.500v5h5M9 13h6M9 16.500h4"/>',
+    book: '<path d="M5 5.500a2 2 0 0 1 2-2h12v17H7a2 2 0 0 1-2-2zM5 18.500a2 2 0 0 1 2-2h12M9 7.500h6"/>',
+    journal: '<rect x="4.500" y="5" width="15" height="15" rx="2.500"/><path d="M4.500 10h15M8.500 3v4M15.500 3v4"/>',
+    star: '<path d="M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',
+    history: '<path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500L4.500 8.700M4.500 4.500v4.200h4.200M12 8v4.300l2.800 1.700"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
+    outline: '<path d="M4.500 6.500h15M8.500 12h11M12.500 17.500h7"/>',
+    list: '<path d="M9 6.500h11M9 12h11M9 17.500h11"/><circle cx="4.700" cy="6.500" r=".9"/><circle cx="4.700" cy="12" r=".9"/><circle cx="4.700" cy="17.500" r=".9"/>',
+    ordered: '<path d="M10 6.500h10M10 12h10M10 17.500h10M4 5l1.500-.8V9M4 14.500c.3-1.300 2.600-1.200 2.300.2-.2.900-2.300 1.500-2.300 3h2.600"/>',
+    task: '<rect x="4.500" y="4.500" width="15" height="15" rx="3"/><path d="M8.500 12.300l2.500 2.500 4.700-5.300"/>',
+    text: '<path d="M5 7V5h14v2M12 5v14M9.500 19h5"/>',
+    h1: '<path d="M4 6v12M12 6v12M4 12h8M16 10l3-2v10"/>',
+    h2: '<path d="M4 6v12M11 6v12M4 12h7M15 10.500c0-3 5-3 5 0 0 2.300-5 4-5 7.500h5"/>',
+    h3: '<path d="M4 6v12M11 6v12M4 12h7M15 9c.8-2 5-1.800 5 .8 0 2-2 2.400-3 2.400 1 0 3.200.5 3.200 2.800 0 3-4.500 3.500-5.400 1"/>',
+    code: '<path d="M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 12l-4.500 4.500"/>',
+    codeBlock: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M9.500 9.500L7 12l2.500 2.500M14.500 9.500L17 12l-2.500 2.500"/>',
+    table: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M3.500 10h17M3.500 14.500h17M10 5v14"/>',
+    image: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="8.800" cy="10" r="1.500"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/>',
+    divider: '<path d="M4 12h16M8 7h8M8 17h8"/>',
+    math: '<path d="M17 6V4.500H7l5.500 7.500L7 19.500h10V18"/>',
+    callout: '<path d="M12 4a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 4zM10 20h4"/>',
+    cloze: '<path d="M7 5H4.500v14H7M17 5h2.500v14H17M9 14.500h6"/>',
+    reveal: '<path d="M6 6.500l5.500 5.500L6 17.500M12.500 6.500L18 12l-5.500 5.500"/>',
+    question: '<circle cx="12" cy="12" r="8"/><path d="M9.700 9.800c.2-2.700 4.700-2.500 4.600 0 0 1.700-2.300 1.800-2.300 3.700M12 16.300v.1"/>',
+    embed: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M7.500 9h9M7.500 12.500h9M7.500 16h5"/>',
+    save: '<path d="M5 5.500a1 1 0 0 1 1-1h10l3.500 3.500V18.500a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8.500 4.500v4.500h6V4.500M8 19.500v-6h8v6"/>',
+    attach: '<path d="M18.500 11.500l-6.700 6.700a4.200 4.200 0 0 1-6-6l7.200-7.200a2.800 2.800 0 0 1 4 4l-7.200 7.200a1.400 1.400 0 0 1-2-2l6.200-6.200"/>',
+    transfer: '<path d="M8 4.500v14M4.500 8L8 4.500 11.500 8M16 19.500v-14M12.500 16l3.500 3.500 3.500-3.500"/>',
+    focus: '<circle cx="12" cy="12" r="3"/><path d="M4.500 9V6.500a2 2 0 0 1 2-2H9M15 4.500h2.500a2 2 0 0 1 2 2V9M19.500 15v2.500a2 2 0 0 1-2 2H15M9 19.500H6.500a2 2 0 0 1-2-2V15"/>',
+    play: '<path d="M8 5.500v13l10.500-6.500z"/>',
+    download: '<path d="M12 4.5v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"/>',
+    upload: '<path d="M12 15.500v-11M7.500 9L12 4.500 16.500 9M5 19.500h14"/>',
+    settings: '<path d="M4.500 7.500h8M17 7.500h2.500M4.500 16.500H7M11.500 16.500h8"/><circle cx="14.750" cy="7.500" r="2.250"/><circle cx="9.250" cy="16.500" r="2.250"/>',
+    send: '<path d="M4.500 12H16M11.500 7l5 5-5 5M19.500 5v14"/>',
+    undo: '<path d="M8.500 5L4.500 9l4 4M4.500 9H14a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="M15.500 5l4 4-4 4M19.500 9H10a5 5 0 0 0 0 10h3"/>',
+    alignLeft: '<path d="M4.500 6.500h15M4.500 12h9M4.500 17.500h12"/>',
+    alignCenter: '<path d="M4.500 6.500h15M7.500 12h9M6 17.500h12"/>',
+    alignRight: '<path d="M4.500 6.500h15M10.500 12h9M7.500 17.500h12"/>',
+    direction: '<path d="M13 19V5M17 19V5M19 5h-8.500a3.500 3.500 0 0 0 0 7H13M9 15l-3.500 2.500L9 20"/>',
+    select: '<path d="M6 4l12.500 7.500-5.500 1.500-3 5.500z"/>',
+    note: '<path d="M5 6.500a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V14l-5.500 5.500H7a2 2 0 0 1-2-2zM19 14h-3.500a2 2 0 0 0-2 2v3.500M8.500 9h7M8.500 12.500h4"/>',
+    crop: '<path d="M7 3v14h14M3 7h14v14"/>',
+    marker: '<path d="M14.500 4.500l5 5-8 8H7l-1.500-1.500v-3zM4 20.500h16M11 8l5 5"/>',
+    tag: '<path d="M4.500 5.500v6l8.300 8.300a1 1 0 0 0 1.400 0l5.600-5.600a1 1 0 0 0 0-1.400L11.500 4.500h-6a1 1 0 0 0-1 1z"/><circle cx="8.300" cy="8.300" r="1"/>',
+    tip: '<path d="M12 4a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 4zM10 20h4"/>',
+    info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.1"/>',
+    warning: '<path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.1"/>',
+  });
+
+  /** Icon markup: app-authored paths only, so it is safe to put in innerHTML. An unknown name draws nothing. */
+  function svg(name, size = 16) {
+    return `<svg class="pk-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] || ''}</svg>`;
+  }
+
+  const api = { svg, names: () => Object.keys(PATHS), has: (name) => Boolean(PATHS[name]) };
+  global.PolyKitIcons = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

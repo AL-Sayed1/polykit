@@ -12,6 +12,10 @@
 
 # Vendored, generated browser libraries (scripts/vendor/build-editor.js); sha256 checked by m41
 src/renderer/vendor/** -diff linguist-generated=true
+# The same for the text recognition engine, its language models and the PDF writer (scripts/vendor/build-ocr.js), checked by m131
+src/services/ocr/vendor/** -text -diff linguist-generated=true
+src/services/vendor/** -text -diff linguist-generated=true
+*.gz binary
 *.bcmap binary
 *.pfb binary
 *.ttf binary

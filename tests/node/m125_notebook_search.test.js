@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const Model = require('../../src/shared/notebookTreeModel');
 const features = require('../../src/renderer/core/features');
+const Icons = require('../../src/renderer/core/icons');
 const sidebar = require('../../src/renderer/features/notebook/tree');
 const { NotebookStore } = require('../../src/services/notebookStore');
 
@@ -74,9 +75,9 @@ function mount(t, { tagged = [] } = {}) {
     querySelector: () => null, querySelectorAll: () => [], contains: () => false,
   });
   const elements = { 'nb-tree': element('nb-tree'), 'nb-tree-search': element('nb-tree-search') };
-  const before = { document: globalThis.document, CSS: globalThis.CSS, model: globalThis.PolyKitNotebookTree };
-  Object.assign(globalThis, { document: { activeElement: null }, CSS: { escape: (s) => s }, PolyKitNotebookTree: Model });
-  t.after(() => Object.assign(globalThis, { document: before.document, CSS: before.CSS, PolyKitNotebookTree: before.model }));
+  const before = { document: globalThis.document, CSS: globalThis.CSS, model: globalThis.PolyKitNotebookTree, icons: globalThis.PolyKitIcons };
+  Object.assign(globalThis, { document: { activeElement: null }, CSS: { escape: (s) => s }, PolyKitNotebookTree: Model, PolyKitIcons: Icons });
+  t.after(() => Object.assign(globalThis, { document: before.document, CSS: before.CSS, PolyKitNotebookTree: before.model, PolyKitIcons: before.icons }));
   const saved = [];
   const ctx = features.createAppContext({ state: {} });
   Object.assign(ctx, {
@@ -87,6 +88,7 @@ function mount(t, { tagged = [] } = {}) {
     polykit: { notebook: { getTree: async () => ({ success: true, nodes: library() }), tagged: async () => ({ success: true, ids: tagged }) } },
   });
   ctx.features.notebookMarks = { has: () => false, size: () => 0, sync: () => {} };
+  ctx.features.notebookShelf = { render: () => {} };
   const tree = sidebar.factory(ctx);
   const type = async (text) => {
     handlers['nb-tree-search:input']({ target: { value: text } });

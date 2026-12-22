@@ -162,7 +162,7 @@
     function deckMenu() {
       const anchor = document.createElement('div');
       anchor.className = 'pk-ribbon-menu';
-      anchor.innerHTML = `<button type="button" class="pk-big" id="btn-study-deck-menu" aria-haspopup="true" aria-expanded="false" aria-controls="study-deck-menu"><span class="pk-ico" aria-hidden="true">⋯</span><span>More ▾</span></button>
+      anchor.innerHTML = `<button type="button" class="pk-big" id="btn-study-deck-menu" aria-haspopup="true" aria-expanded="false" aria-controls="study-deck-menu"><span class="pk-ico" aria-hidden="true">${pkRoot.PolyKitRibbon.glyph('more')}</span><span>More ▾</span></button>
         <div class="pk-ribbon-pop" id="study-deck-menu">
           <div class="pk-ribbon-pop-group" id="study-deck-menu-one"></div>
         </div>`;
@@ -183,11 +183,11 @@
       const { group } = pkRoot.PolyKitRibbon;
       const wrappers = [$('btn-study-import')?.closest('.ix-142'), single.parentElement, $('study-mode-segmented')];
       row.innerHTML = [
-        group({ id: 'view', label: 'View', icon: '☰', body: big('study-sidebar-toggle', '☰', 'Sidebar', ' aria-label="Show or hide the decks sidebar" aria-pressed="true"') }),
-        group({ id: 'deck', label: 'Deck', icon: '▤', collapse: 3, body: '' }),
-        group({ id: 'study', label: 'Study', icon: '▶', collapse: 4, body: '' }),
-        group({ id: 'transfer', label: 'Transfer', icon: '⇅', collapse: 1, body: '' }),
-        group({ id: 'session', label: 'Session', icon: '⚙', collapse: 2, body: '' }),
+        group({ id: 'view', label: 'View', icon: 'panel', body: big('study-sidebar-toggle', 'panel', 'Sidebar', ' aria-label="Show or hide the decks sidebar" aria-pressed="true"') }),
+        group({ id: 'deck', label: 'Deck', icon: 'card', collapse: 3, body: '' }),
+        group({ id: 'study', label: 'Study', icon: 'play', collapse: 4, body: '' }),
+        group({ id: 'transfer', label: 'Transfer', icon: 'transfer', collapse: 1, body: '' }),
+        group({ id: 'session', label: 'Session', icon: 'settings', collapse: 2, body: '' }),
       ].join('');
       const body = (id) => row.querySelector(`[data-group="${id}"] > .pk-group-body`);
 
@@ -204,14 +204,14 @@
       for (const wrapper of wrappers) wrapper?.classList.add('hidden');
 
       // The same split button as PolyNotebooks: Copy ID, with the AI prompts under ▾.
-      menu.insertAdjacentHTML('beforebegin', splitButton(big('btn-study-copy-id', '⧉', 'Copy ID', ' data-deck-copy="id" title="Copy this deck ID for an AI assistant"'), 'btn-study-ai-more', 'AI prompts for this deck', [
+      menu.insertAdjacentHTML('beforebegin', splitButton(big('btn-study-copy-id', 'copy', 'Copy ID', ' data-deck-copy="id" title="Copy this deck ID for an AI assistant"'), 'btn-study-ai-more', 'AI prompts for this deck', [
         ['data-deck-copy="notes"', 'Prompt: flashcards from my notes'],
         ['data-deck-copy="mcq"', 'Prompt: exam-style MCQs'],
       ]));
       const split = body('deck').querySelector('.pk-split');
       if ($('btn-study-ai-prompt')) split.querySelector('.pk-ribbon-pop-group').prepend($('btn-study-ai-prompt'));
 
-      body('study').insertAdjacentHTML('beforeend', big('btn-study-bank-toggle', '▤', 'Question Bank', ' aria-pressed="false"'));
+      body('study').insertAdjacentHTML('beforeend', big('btn-study-bank-toggle', 'question', 'Question Bank', ' aria-pressed="false"'));
       body('study').insertAdjacentHTML('beforeend', '<div class="pk-ribbon-surface-host" data-surface-host="study.ribbon.study" data-surface-style="ribbon-big"></div>');
       $('btn-study-bank-toggle').addEventListener('click', () => {
         $($('btn-study-mode-bank')?.classList.contains('active') ? 'btn-study-mode-practice' : 'btn-study-mode-bank')?.click();
@@ -264,23 +264,23 @@
       const { group } = pkRoot.PolyKitRibbon;
       // Page comes first, beside View; the formatting groups sit between it and Transfer.
       row.querySelector(':scope > [data-group="view"]').insertAdjacentHTML('afterend', group({
-        id: 'page', label: 'Page', icon: '▤', collapse: 6,
-        body: big('nb-save-now', '✔', 'Save', ' disabled')
-          + splitButton(big('nb-copy-id', '⧉', 'Copy ID', ' disabled'), 'nb-copy-more', 'More copy options', [['id="nb-copy-prompt"', 'Copy AI Prompt']])
-          + big('nb-attach', '📎', 'Attach', ' disabled'),
+        id: 'page', label: 'Page', icon: 'page', collapse: 6,
+        body: big('nb-save-now', 'save', 'Save', ' disabled')
+          + splitButton(big('nb-copy-id', 'copy', 'Copy ID', ' disabled'), 'nb-copy-more', 'More copy options', [['id="nb-copy-prompt"', 'Copy AI Prompt']])
+          + big('nb-attach', 'attach', 'Attach', ' disabled'),
       }));
       row.insertAdjacentHTML('beforeend', [
         group({
-          id: 'transfer', label: 'Transfer', icon: '⇅', collapse: 1,
-          body: big('nb-import', '⤓', 'Import', ' title="Import a .polynote bundle"')
-            + `<div class="pk-ribbon-menu">${big('nb-export', '⤒', 'Export ▾', ' disabled aria-haspopup="true" aria-expanded="false" aria-controls="nb-export-menu"')}
+          id: 'transfer', label: 'Transfer', icon: 'transfer', collapse: 1,
+          body: big('nb-import', 'download', 'Import', ' title="Import a .polynote bundle"')
+            + `<div class="pk-ribbon-menu">${big('nb-export', 'upload', 'Export ▾', ' disabled aria-haspopup="true" aria-expanded="false" aria-controls="nb-export-menu"')}
               <div class="pk-ribbon-pop" id="nb-export-menu"><div class="pk-ribbon-pop-group">
                 <button type="button" class="btn btn-sm" id="nb-export-pdf">PDF document</button>
                 <button type="button" class="btn btn-sm" id="nb-export-bundle">This page (.polynote)</button>
                 <button type="button" class="btn btn-sm" id="nb-export-notebook">Whole notebook (.polynote)</button>
               </div></div></div>`,
         }),
-        group({ id: 'study', label: 'Study', icon: '▶', collapse: 3, body: big('nb-focus', '◎', 'Focus', ' aria-pressed="false" disabled') + big('nb-practice', '▶', 'Practice Deck', ' disabled') }),
+        group({ id: 'study', label: 'Study', icon: 'play', collapse: 3, body: big('nb-focus', 'focus', 'Focus', ' aria-pressed="false" disabled') + big('nb-practice', 'play', 'Practice Deck', ' disabled') }),
       ].join(''));
 
       const features = () => appCtx.features;

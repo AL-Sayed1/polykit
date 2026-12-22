@@ -1,0 +1,149 @@
+/* ================================================================
+   The document reader's editing tools: toolbar, notes on the page and forms
+   ================================================================ */
+
+@scope (.pk-reader) {
+  /* ---------- toolbar ---------- */
+  .pk-rd-line {
+    flex: none;
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background: var(--border-strong);
+  }
+  .pk-rd-zooms {
+    display: flex;
+    align-items: center;
+  }
+  .pk-rd-color {
+    width: 22px;
+  }
+  .pk-rd-color::before {
+    content: '';
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: var(--mark);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text-primary) 18%, transparent);
+  }
+
+  /* ---------- notes and pictures ---------- */
+  /* Notes written on the page grow with it, and keep dark writing on a light ground on every theme. */
+  .pk-rd-note,
+  .pk-rd-note-edit {
+    position: absolute;
+    z-index: var(--z-raised);
+    box-sizing: border-box;
+    padding: calc(var(--total-scale-factor) * 4px);
+    border: 0;
+    border-radius: calc(var(--total-scale-factor) * 3px);
+    background: color-mix(in srgb, var(--mark) 42%, white);
+    box-shadow: 0 1px 4px color-mix(in srgb, black 24%, transparent);
+    color: color-mix(in srgb, black 88%, white);
+    font-family: inherit;
+    font-size: calc(var(--total-scale-factor) * 9.5px);
+    line-height: 1.35;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .pk-rd-note {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+  }
+  .pk-rd-note:active {
+    cursor: grabbing;
+  }
+  .pk-rd-note.is-flash {
+    animation: pk-rd-flash 1100ms ease-out;
+  }
+  .pk-rd-note-edit {
+    display: block;
+    overflow: hidden;
+    outline: 2px solid var(--accent);
+    resize: none;
+  }
+  .pk-rd-note-edit::placeholder {
+    color: color-mix(in srgb, black 55%, white);
+  }
+  .pk-rd-item-picture {
+    display: block;
+    max-width: 100%;
+    max-height: 120px;
+    margin-top: 6px;
+    border-radius: 5px;
+    object-fit: contain;
+  }
+}
+
+/* ---------- forms in sheets ---------- */
+.pk-rd-card-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pk-rd-card-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.pk-rd-card-form textarea {
+  resize: vertical;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.pk-rd-ocr-form p {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.pk-rd-ocr-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+.pk-rd-ocr-form legend {
+  margin-bottom: 6px;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pk-rd-ocr-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pk-rd-ocr-form input {
+  accent-color: var(--accent);
+}
+.pk-rd-ocr-form label:has(:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.pk-rd-ocr-form label:has(:disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+.pk-rd-ocr-form .pk-rd-ocr-hint {
+  margin-bottom: 0;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-reader .pk-rd-note.is-flash {
+    animation: none;
+  }
+}

@@ -79,7 +79,12 @@
       }
     }
 
-    const imageFiles = (list) => Array.from(list || []).filter((f) => f.type.startsWith('image/'));
+    const PICTURE_RE = /^image\/(?:png|jpeg|gif|webp)$/;
+    /** Pictures go into the text; every other file is attached to the note and listed above it. */
+    function sortFiles(list) {
+      const files = Array.from(list || []);
+      return { images: files.filter((f) => PICTURE_RE.test(f.type)), others: files.filter((f) => !PICTURE_RE.test(f.type)) };
+    }
 
     function assetPlugin() {
       const Kit = pkRoot.PolyKitEditorKit;
@@ -90,17 +95,19 @@
             props: {
               nodeViews: { image: appCtx.features.notebookImage.view },
               handlePaste(view, event) {
-                const files = imageFiles(event.clipboardData?.files);
-                if (!files.length) return false;
-                storeImages(view, files, null);
+                const { images, others } = sortFiles(event.clipboardData?.files);
+                if (!images.length && !others.length) return false;
+                if (images.length) storeImages(view, images, null);
+                if (others.length) appCtx.features.notebookMaterials.attachFiles(others);
                 return true;
               },
               handleDrop(view, event) {
-                const files = imageFiles(event.dataTransfer?.files);
-                if (!files.length) return false;
+                const { images, others } = sortFiles(event.dataTransfer?.files);
+                if (!images.length && !others.length) return false;
                 event.preventDefault();
+                if (others.length) appCtx.features.notebookMaterials.attachFiles(others);
                 const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? null;
-                storeImages(view, files, at);
+                if (images.length) storeImages(view, images, at);
                 return true;
               },
             },
@@ -151,8 +158,11 @@
         editor.view.updateState(state.constructor.create({ doc: codec.parse(text), plugins: state.plugins }));
       }
 
-      /** Takes outside changes, touching only the range that differs so the caret stays put. */
-      function replace(text) {
+      /**
+       * Takes another text, touching only the range that differs so the caret stays put. Changes from outside pass
+       * quietly; an `undoable` one is an edit like any other.
+       */
+      function replace(text, { undoable = false } = {}) {
         const next = codec.parse(text);
         const { doc } = editor.state;
         const start = doc.content.findDiffStart(next.content);
@@ -163,7 +173,9 @@
           a += overlap;
           b += overlap;
         }
-        quietly(() => editor.view.dispatch(editor.state.tr.replace(start, a, next.slice(start, b)).setMeta('addToHistory', false)));
+        const tr = editor.state.tr.replace(start, a, next.slice(start, b));
+        if (undoable) editor.view.dispatch(tr);
+        else quietly(() => editor.view.dispatch(tr.setMeta('addToHistory', false)));
       }
 
       /** Appends ` ^id` to the lines that `target` anchored, without touching anything else. */

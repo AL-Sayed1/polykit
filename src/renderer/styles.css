@@ -123,6 +123,13 @@
   --z-toast: 950;
   --z-lightbox: 1400;
 
+  /* highlights on document pages: the paper is white in both themes, so these do not change with it */
+  --reader-yellow: rgb(255, 208, 40);
+  --reader-green: rgb(112, 214, 122);
+  --reader-blue: rgb(98, 186, 255);
+  --reader-pink: rgb(255, 134, 178);
+  --reader-purple: rgb(186, 148, 255);
+
   /* component tokens (Stage 17): replace out-of-band [data-theme="light"] overrides */
   --btn-ai-fg: #E8A64E;
   --btn-ai-border: rgba(212, 165, 92, 0.42);

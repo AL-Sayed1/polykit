@@ -1469,6 +1469,24 @@
           "details": "url is a polykit-asset: address of the cached file. With several viewers for one type, the addon loaded first wins."
         },
         {
+          "path": "api.documents.canOpen",
+          "ts": "canOpen(file: { name: string; mimetype?: string }): boolean;",
+          "summary": "Whether PolyKit's document reader shows this file: PDF, Word, PowerPoint, OpenDocument or text.",
+          "stability": "stable",
+          "since": "4.1.0",
+          "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.documents.open",
+          "ts": "open(file: DocumentFile): Promise<boolean>;",
+          "summary": "Opens a course file in PolyKit's document reader, where the person can highlight it and cite it in their notes. False when it is not a document or could not be opened.",
+          "stability": "stable",
+          "since": "4.1.0",
+          "guide": "guide/addon-extend.md",
+          "details": "The file comes through your file source (api.fileSources.register in main): from the offline vault or the download cache when it is there, else downloaded. sourceId defaults to your addon id. beside: true shows it next to the open note, false over the whole window; left out, PolyKit chooses. Check that api.documents exists if your addon supports older versions.",
+          "throws": "documents.open needs name, the file's name | documents.open needs fileurl, the file's http or https address"
+        },
+        {
           "path": "api.navigate.open",
           "ts": "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;",
           "summary": "Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.",

@@ -704,6 +704,7 @@ if (app && typeof app.whenReady === 'function') {
     addonContent.start();
     try {
       contentContext.run({ origin: 'system' }, () => {
+        ctx.notebookStore.pruneSources();
         const purgedNotes = ctx.notebookStore.purgeTrash();
         if (purgedNotes?.pageIds?.length) {
           ctx.studyDeckStore?.dropArchivedNotebookCards?.(purgedNotes.pageIds);

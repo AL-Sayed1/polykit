@@ -5,6 +5,8 @@
 //   journals/YYYY-MM-DD.md                daily journal (quick capture appends here)
 //   assets/<sha1>.<ext>                   shared attachments
 //   .trash/<pageId>.md                    trashed pages, purged after 30 days
+//   .sources/<source id>.json, files/     documents read beside notes and their highlights (notes/sources.js)
+//   .history/<page id or date>/           earlier versions of a note (notes/history.js)
 //   index.json                            order, notebook details and trash state
 // The files hold the content; index.json is repaired from them when the two disagree.
 // Every write runs under one lock, so the desktop app and the MCP process cannot interleave.
@@ -18,6 +20,7 @@ const frontmatter = require('../shared/frontmatter');
 const noteRefs = require('../shared/noteRefs');
 const { MAX_DEPTH } = require('../shared/notebookTreeModel');
 const noteMaterials = require('../shared/noteMaterials');
+const sourceDocs = require('../shared/sourceDocs');
 const { keyBetween } = require('../shared/fractionalIndex');
 const { ContentAddressedMedia, IMAGE_EXTS, DOCUMENT_EXTS, AUDIO_EXTS } = require('./contentAddressedMedia');
 const files = require('./notes/files');
@@ -524,7 +527,7 @@ class NotebookStore {
       for (const item of gone) delete index.nodes[item.id];
       return gone;
     });
-    for (const node of removed) if (node.kind === 'page') fs.rmSync(path.join(this.trashDir, `${node.id}.md`), { force: true });
+    for (const node of removed) if (node.kind === 'page') this._removeTrashed(node.id);
     return { purged: removed.length, pageIds: removed.filter((n) => n.kind === 'page').map((n) => n.id) };
   }
 
@@ -547,6 +550,11 @@ class NotebookStore {
     return { updated };
   }
 
+  _removeTrashed(id) {
+    fs.rmSync(path.join(this.trashDir, `${id}.md`), { force: true });
+    this._dropHistory(id);
+  }
+
   /** Removes the trashed nodes `wanted` picks, with their files. */
   _purge(wanted) {
     const removed = this._transaction((index) => {
@@ -559,7 +567,7 @@ class NotebookStore {
       return gone;
     });
     // Index first: an interruption here leaves only unlisted files in .trash.
-    for (const node of removed) if (node.kind === 'page') fs.rmSync(path.join(this.trashDir, `${node.id}.md`), { force: true });
+    for (const node of removed) if (node.kind === 'page') this._removeTrashed(node.id);
     return removed;
   }
 
@@ -618,12 +626,19 @@ class NotebookStore {
     if (expectedRevision !== undefined && expectedRevision !== current) {
       throw new revisioned.ConflictError('This note changed since it was opened', { file, expectedRevision, actualRevision: current });
     }
+    // The new text matters more than the old: a version that cannot be kept is reported, and the note is saved.
+    let historyError = null;
+    try {
+      if (doc) this._beforeEdit(meta.journal || meta.id, doc, body);
+    } catch (err) {
+      historyError = err.message || String(err);
+    }
     const stamp = this._timestamp();
     this._writeFile(file, { ...meta, created: doc?.data.created || stamp, updated: stamp }, body, doc?.entries);
     const revision = bodyRevision(body);
     const entity = meta.journal ? 'journal' : 'page';
     this.changes.append([{ entity, kind: doc ? 'updated' : 'created', id: meta.journal || meta.id, revision }]);
-    return { revision, saved: true };
+    return { revision, saved: true, ...(historyError ? { historyError } : {}) };
   }
 
   /* ---------------------------------------------------------------- search and attachments */
@@ -665,11 +680,19 @@ class NotebookStore {
     return { attachmentId: mediaId, ref: `assets/${mediaId}`, ...saved };
   }
 
+  /** Stores a file a person picked or dropped, also of the types the reader converts (.doc, .odt, .txt, …). */
+  attachFile({ buffer, filename }) {
+    const ext = path.extname(String(filename || '')).slice(1).toLowerCase();
+    if (!sourceDocs.DOCUMENT_EXTS.includes(ext) || DOCUMENT_EXTS.includes(ext)) return this.attach({ buffer, filename });
+    const saved = this.media.saveFile({ buffer, ext, filename });
+    return { attachmentId: saved.mediaId, ref: `assets/${saved.mediaId}`, ...saved };
+  }
+
   attachmentPath(attachmentId) {
     return this.media.pathFor(attachmentId);
   }
 }
 
-Object.assign(NotebookStore.prototype, require('./notes/journal'), require('./notes/materials'), require('./notes/transfer'));
+Object.assign(NotebookStore.prototype, require('./notes/journal'), require('./notes/materials'), require('./notes/sources'), require('./notes/crops'), require('./notes/history'), require('./notes/transfer'));
 
 module.exports = { NotebookStore };

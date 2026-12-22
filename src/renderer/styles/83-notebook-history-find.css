@@ -1,0 +1,338 @@
+/* ================================================================
+   PolyNotebooks: find and replace in a note, and the page history
+   ================================================================ */
+
+@scope (.pk-notebook) {
+  .pk-nb-head-btn {
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .pk-nb-head-btn:hover,
+  .pk-nb-head-btn[aria-pressed='true'] {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .pk-nb-head-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  /* ---------- find and replace ---------- */
+  .pk-nb-main > .pk-find {
+    position: sticky;
+    z-index: var(--z-sticky);
+    top: 0;
+    flex: none;
+    width: min(100%, 400px);
+    height: 0;
+    margin-inline: auto max(0px, calc((100% - 820px) / 2));
+  }
+  /* Over the note, so opening it moves nothing. */
+  .pk-find-box {
+    display: flex;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 5px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 11px;
+    background: var(--bg-card);
+    box-shadow: var(--shadow-card);
+  }
+  .pk-nb-main > .pk-find.hidden,
+  .pk-find-row.hidden {
+    display: none;
+  }
+  .pk-find-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .pk-find-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .pk-find-row .btn {
+    flex: none;
+    margin-inline-start: 3px;
+  }
+  .pk-find-field {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    height: 30px;
+    padding-inline: 9px 3px;
+    border: 1px solid var(--border-medium);
+    border-radius: 8px;
+    background: var(--bg-card-subtle);
+  }
+  .pk-find-field:focus-within {
+    border-color: var(--accent);
+  }
+  .is-empty .pk-find-field:has([data-find='query']) {
+    border-color: var(--red);
+  }
+  .pk-find-field input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+  }
+  .pk-find-count {
+    flex: none;
+    margin-inline-end: 4px;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .is-empty .pk-find-count {
+    color: var(--red);
+  }
+  .pk-find-btn,
+  .pk-find-option {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .pk-find-option {
+    width: 25px;
+    height: 23px;
+    border-radius: 6px;
+    font-family: var(--font-sans);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .pk-find-option.is-word {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .pk-find-btn[data-find='more'] {
+    width: 22px;
+  }
+  .pk-find-btn[data-find='more'] svg {
+    transition: transform 140ms ease;
+  }
+  .pk-find-btn[data-find='more'][aria-expanded='true'] svg {
+    transform: rotate(90deg);
+  }
+  .pk-find-btn:hover:not(:disabled),
+  .pk-find-option:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .pk-find-btn:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  .pk-find-option[aria-pressed='true'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-find-btn:focus-visible,
+  .pk-find-option:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .pk-find-hit {
+    border-radius: 3px;
+    background: var(--amber-soft);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  .pk-find-hit.is-on {
+    background: color-mix(in srgb, var(--accent) 55%, transparent);
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+}
+
+/* ---------- page history ---------- */
+.pk-hist-sheet {
+  width: min(1060px, 94vw);
+  height: min(780px, 88vh);
+  max-height: none;
+  overflow: hidden;
+}
+.pk-hist {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 224px;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+}
+.pk-hist-view,
+.pk-hist-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pk-hist-view {
+  background: var(--bg-card);
+}
+.pk-hist-side {
+  border-inline-start: 1px solid var(--border-hairline);
+  background: var(--bg-card-subtle);
+}
+.pk-hist-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 16px 0 24px;
+  border-bottom: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+}
+.pk-hist-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pk-hist-switch {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.pk-hist-page {
+  flex: 1;
+  min-height: 0;
+  padding: 12px 24px;
+  overflow-y: auto;
+  outline: none;
+}
+.pk-hist-page .pk-prose {
+  padding-bottom: 24px;
+}
+.pk-hist-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  outline: none;
+  list-style: none;
+}
+.pk-hist-day {
+  padding: 10px 10px 4px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.pk-hist-list [data-version] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1px 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pk-hist-list [data-version]:hover {
+  background: var(--bg-hover);
+}
+.pk-hist-list [aria-selected='true'],
+.pk-hist-list [aria-selected='true']:hover {
+  background: var(--bg-active-row);
+}
+.pk-hist-list:focus-visible [aria-selected='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pk-hist-time {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pk-hist-change,
+.pk-hist-why {
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+.pk-hist-change {
+  font-variant-numeric: tabular-nums;
+}
+.pk-hist-why {
+  flex-basis: 100%;
+}
+.pk-hist-foot {
+  flex: none;
+  margin: 0;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border-hairline);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+}
+.pk-hist-clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.pk-hist-clear:hover {
+  color: var(--red);
+}
+.pk-hist-back {
+  border-radius: 3px;
+  background: var(--green-soft);
+  box-shadow: 0 0 0 1px var(--green-soft);
+}
+.pk-hist-gone {
+  border-radius: 3px;
+  background: var(--red-soft);
+  color: var(--red-fg);
+  text-decoration: line-through;
+}
+span.pk-hist-gone {
+  margin-inline-end: 3px;
+}
+.pk-hist-page :is(.pk-wiki-link, .pk-tag-pill, .pk-nb-pill) {
+  pointer-events: none;
+}
+.pk-hist-gone.is-block {
+  margin: 4px 0;
+  padding: 2px 6px;
+  white-space: pre-wrap;
+}
+
+@media (max-width: 760px) {
+  .pk-hist {
+    grid-template-columns: minmax(0, 1fr) 168px;
+  }
+  .pk-hist-head {
+    padding-inline: 14px 10px;
+  }
+}

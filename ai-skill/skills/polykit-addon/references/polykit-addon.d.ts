@@ -131,6 +131,21 @@ interface WidgetSpec {
   [key: string]: unknown;
 }
 
+/** A course file for api.documents.open, as your file source lists it. */
+interface DocumentFile {
+  /** With its extension: "Week 3.pptx". */
+  name: string;
+  fileurl: string;
+  /** The file source it belongs to. Default: your addon id. */
+  sourceId?: string;
+  courseId?: string | number;
+  mimetype?: string;
+  size?: number;
+  /** Unix seconds. A newer file offers itself when the person opens one they highlighted. */
+  timemodified?: number;
+  beside?: boolean;
+}
+
 /** A read-only data scope an addon exposes to AI widgets, named "<addon id>:<name>". */
 interface WidgetScopeDef {
   name: string;
@@ -1834,6 +1849,22 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     addExtension(factory: (Kit: any) => any): () => void;
+  };
+  readonly documents: {
+    /**
+     * Whether PolyKit's document reader shows this file: PDF, Word, PowerPoint, OpenDocument or text.
+     * Since PolyKit 4.1.0.
+     * See references/guide/addon-extend.md
+     */
+    canOpen(file: { name: string; mimetype?: string }): boolean;
+    /**
+     * Opens a course file in PolyKit's document reader, where the person can highlight it and cite it in their notes. False when it is not a document or could not be opened.
+     * Since PolyKit 4.1.0.
+     * The file comes through your file source (api.fileSources.register in main): from the offline vault or the download cache when it is there, else downloaded. sourceId defaults to your addon id. beside: true shows it next to the open note, false over the whole window; left out, PolyKit chooses. Check that api.documents exists if your addon supports older versions.
+     * Throws: documents.open needs name, the file's name | documents.open needs fileurl, the file's http or https address
+     * See references/guide/addon-extend.md
+     */
+    open(file: DocumentFile): Promise<boolean>;
   };
   readonly navigate: {
     /**

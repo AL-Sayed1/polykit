@@ -36,6 +36,11 @@ Prefix your own classes and ids with your addon id (`my-addon-list`), so they ne
 | `--radius-sm` | `6px` | `6px` |
 | `--radius-md` | `10px` | `10px` |
 | `--radius-lg` | `14px` | `14px` |
+| `--reader-yellow` | `rgb(255, 208, 40)` | `rgb(255, 208, 40)` |
+| `--reader-green` | `rgb(112, 214, 122)` | `rgb(112, 214, 122)` |
+| `--reader-blue` | `rgb(98, 186, 255)` | `rgb(98, 186, 255)` |
+| `--reader-pink` | `rgb(255, 134, 178)` | `rgb(255, 134, 178)` |
+| `--reader-purple` | `rgb(186, 148, 255)` | `rgb(186, 148, 255)` |
 | `--break-action-fg` | `#7AE099` | `#215734` |
 | `--break-action-bg` | `rgba(88, 184, 124, 0.16)` | `rgba(88, 184, 124, 0.2)` |
 | `--break-action-border` | `rgba(88, 184, 124, 0.55)` | `rgba(46, 112, 68, 0.45)` |

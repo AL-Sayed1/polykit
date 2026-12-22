@@ -190,3 +190,24 @@ test('unsafe link schemes stay plain text and remote images are never loaded', (
   assert.equal(kit.isLocalImageSrc('//example.com/a.png'), false);
   assert.equal(kit.isLocalImageSrc('polykit-asset://nb/a.png'), true);
 });
+
+test('==highlight== is a mark that round-trips; comparisons and escaped text stay text', () => {
+  const marked = (md) => JSON.stringify(doc(md)).includes('"highlight"');
+  for (const md of ['A ==key idea== here', '==**bold** idea==', '- ==item==', '==one== and ==two==']) {
+    assert.ok(marked(md), md);
+    assert.equal(roundTrip(md), md);
+  }
+  for (const md of ['if a==b and c==d', 'x == y == z', '`==code==`', '\\==not marked==']) {
+    assert.equal(marked(md), false, md);
+    assert.equal(roundTrip(roundTrip(md)), roundTrip(md));
+    assert.equal(marked(roundTrip(md)), false, `${md} became marked after saving`);
+  }
+});
+
+test('a citation link, on text or on a cropped picture, survives saving; other polykit links are not links', () => {
+  const link = 'polykit://open/source/src_0123456789abcdef#h-abc12345';
+  for (const md of [`[Notes, p. 3](${link})`, `[![Figure, p. 3|50%](assets/${'a'.repeat(40)}.png)](${link})`]) assert.equal(roundTrip(md), md);
+  assert.equal(kit.isSafeLink(link), true);
+  assert.equal(kit.isSafeLink('polykit://addon/some-addon/run'), false);
+  assert.equal(kit.isSafeLink('javascript:alert(1)'), false);
+});

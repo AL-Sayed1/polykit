@@ -886,6 +886,7 @@
   // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
   window.PolyKitFeatures.create('studyHub', appCtx);
   window.PolyKitFeatures.create('notebook', appCtx);
+  window.PolyKitFeatures.create('reader', appCtx);
   function getFilteredStudyCards() {
     return FEAT.studyHub.getFilteredStudyCards.apply(this, arguments);
   }

@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const MAX_NAME_BYTES = 150;
-const RESERVED_ROOT_NAMES = new Set(['journals', 'assets', '.trash', 'index.json', '.store.lock']);
+const RESERVED_ROOT_NAMES = new Set(['journals', 'assets', '.trash', '.sources', '.crops.json', '.history', 'index.json', '.store.lock']);
 const ASSET_ON_DISK_RE = /\]\((?:\.\.\/)+(assets\/[a-f0-9]{40}\.[a-z]+)/g;
 const ASSET_CANONICAL_RE = /\]\((assets\/[a-f0-9]{40}\.[a-z]+)/g;
 

@@ -2,6 +2,7 @@
 // toolbar or `/send`). A block is a top-level block of the note, or one item of a top-level list.
 (function attachPolyKitFeatureNotebookBlockMenu(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../../core/features.js');
+  const ITEMS = new Set(['listItem', 'taskItem']);
   const LISTS = new Set(['bulletList', 'orderedList', 'taskList']);
 
   /** The block holding `pos`: { index, item, pos, node }, or null. */
@@ -65,6 +66,32 @@
     return { start: trimmedStart, end, text: lines.slice(trimmedStart - 1, end).join('\n') };
   }
 
+  /**
+   * Swaps the selected block with the one above (`-1`) or below (`1`): the innermost list item, or else the whole
+   * block. Null at the edge. The neighbour is what moves, so the caret and selection stay where they were.
+   */
+  function moveBlocks(state, direction) {
+    const { $from, $to } = state.selection;
+    let depth = 0;
+    for (let d = Math.min($from.depth, $to.depth); d > 1; d -= 1) {
+      if (ITEMS.has($from.node(d).type.name) && $from.node(d - 1) === $to.node(d - 1)) {
+        depth = d - 1;
+        break;
+      }
+    }
+    const parent = $from.node(depth);
+    const first = $from.index(depth);
+    const end = $to.indexAfter(depth);
+    if (direction < 0 ? first === 0 : end >= parent.childCount) return null;
+    const from = $from.posAtIndex(first, depth);
+    const to = $from.posAtIndex(end, depth);
+    const other = parent.child(direction < 0 ? first - 1 : end);
+    const { tr } = state;
+    if (direction < 0) tr.delete(from - other.nodeSize, from).insert(to - other.nodeSize, other);
+    else tr.delete(to, to + other.nodeSize).insert(from, other);
+    return tr;
+  }
+
   const factory = pkRegistry.define('notebookBlockMenu', function createNotebookBlockMenuFeature(appCtx) {
     const { polykit, toast } = appCtx;
     const features = () => appCtx.features;
@@ -126,14 +153,26 @@
 
     function extension() {
       const Kit = pkRoot.PolyKitEditorKit;
-      features().notebookCommands.add({ id: 'send', label: 'Send to Page…', keywords: 'move copy block send', run: () => sendSelection() });
-      return Kit.Extension.create({ name: 'pkBlockMenu' });
+      features().notebookCommands.add({ id: 'send', icon: 'send', group: 'Pages', label: 'Send to Page…', keywords: 'move copy block send', run: () => sendSelection() });
+      const move = (direction) => ({ editor }) => {
+        const tr = moveBlocks(editor.state, direction);
+        if (tr) editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      };
+      return Kit.Extension.create({
+        name: 'pkBlockMenu',
+        addKeyboardShortcuts: () => ({
+          'Alt-ArrowUp': move(-1),
+          'Alt-ArrowDown': move(1),
+          'Mod-Shift-h': ({ editor }) => editor.commands.toggleMark('highlight'),
+        }),
+      });
     }
 
     return { extension, send, sendSelection, sendAtCaret };
   });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { name: 'notebookBlockMenu', factory, blockAt, blockRange, selectionBlockRange };
+    module.exports = { name: 'notebookBlockMenu', factory, blockAt, blockRange, selectionBlockRange, moveBlocks };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

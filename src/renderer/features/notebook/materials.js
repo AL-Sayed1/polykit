@@ -2,37 +2,65 @@
 (function attachPolyKitFeatureNotebookMaterials(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
 
-  const ICONS = { pdf: '📕', pptx: '📊', ppt: '📊', docx: '📝', doc: '📝', xlsx: '📈', png: '🖼', jpg: '🖼', jpeg: '🖼', gif: '🖼', webp: '🖼', svg: '🖼', zip: '🗜' };
   const MAX_PICKER_FILES = 300;
+  const CHIPS = 2; // more files than this share one button that opens a list
 
   const factory = pkRegistry.define('notebookMaterials', function createNotebookMaterialsFeature(appCtx) {
     const { polykit, $, esc, toast } = appCtx;
     let note = null;
     let list = [];
     let ticket = 0;
+    let open = false; // the list of files
 
     const target = () => (note.kind === 'journal' ? { date: note.id } : { pageId: note.id });
     const extension = (m) => (/\.([a-z0-9]{1,5})$/i.exec(m.kind === 'attachment' ? m.ref : m.name)?.[1] || '').toLowerCase();
+    const TYPES = { pdf: 'pdf', ppt: 'slides', pptx: 'slides', odp: 'slides', doc: 'word', docx: 'word', odt: 'word', rtf: 'word', png: 'image', jpg: 'image', jpeg: 'image', gif: 'image', webp: 'image', svg: 'image' };
+    const typeOf = (m) => TYPES[extension(m)] || 'file';
 
     function render() {
       const host = $('nb-materials');
       if (!host) return;
       host.classList.toggle('hidden', !list.length);
-      host.innerHTML = list.map((m, i) => `<span class="pk-nb-material" data-index="${i}">
-          <button type="button" class="pk-nb-material-open" data-act="open" title="${esc(m.previewable ? 'Preview' : 'Open in default app')}: ${esc(m.name)}">
-            <span aria-hidden="true">${ICONS[extension(m)] || '📄'}</span><span class="pk-nb-material-name" dir="auto">${esc(m.name)}</span>
+      const icon = pkRoot.PolyKitIcons.svg;
+      const buttons = () => [...host.querySelectorAll('button')];
+      const focused = buttons().indexOf(document.activeElement);
+      if (list.length <= CHIPS) open = false;
+      const verb = (m) => (m.readable ? 'Read beside this note' : m.previewable ? 'Preview' : 'Open in default app');
+      const items = list.map((m, i) => `<span class="pk-nb-material" role="listitem" data-index="${i}" data-type="${esc(typeOf(m))}">
+          <button type="button" class="pk-nb-material-open" data-act="open" title="${verb(m)}: ${esc(m.name)}">
+            <span class="pk-nb-material-icon">${icon(typeOf(m) === 'image' ? 'image' : 'file', 14)}</span><span class="pk-nb-material-name" dir="auto">${esc(m.name)}</span>
           </button>
-          <button type="button" class="pk-nb-material-side" data-act="external" aria-label="Open ${esc(m.name)} in its default app" title="Open in default app">↗</button>
-          <button type="button" class="pk-nb-material-side" data-act="remove" aria-label="Remove the link to ${esc(m.name)}" title="Remove link">✕</button>
+          <button type="button" class="pk-nb-material-side" data-act="external" aria-label="Open ${esc(m.name)} in its default app" title="Open in default app">${icon('external', 13)}</button>
+          <button type="button" class="pk-nb-material-side" data-act="remove" aria-label="Remove the link to ${esc(m.name)}" title="Remove link">${icon('close', 13)}</button>
         </span>`).join('');
+      host.innerHTML = list.length <= CHIPS ? items : `
+        <button type="button" class="pk-nb-files-btn" data-files="toggle" aria-expanded="${open}" aria-controls="nb-files">${icon('file', 14)}${list.length} files${icon('down', 12)}</button>
+        ${open ? `<div class="pk-nb-files" id="nb-files">
+          <div class="pk-nb-files-list">${items}</div>
+          <div class="pk-nb-files-add">${icon('attach', 14)}Add<button type="button" data-files="local">From this computer…</button><button type="button" data-files="course">From a course…</button></div>
+        </div>` : ''}`;
+      // Drawn again under the keyboard, for example after a file was removed: it stays where it was.
+      if (focused >= 0) buttons()[Math.min(focused, buttons().length - 1)]?.focus();
+    }
+
+    /** Opens or closes the list of files. */
+    function toggleList(on, { focus = true } = {}) {
+      if (open === on) return;
+      open = on;
+      render();
+      if (focus) $('nb-materials').querySelector(on ? '.pk-nb-material-open' : '.pk-nb-files-btn')?.focus();
     }
 
     /** Shows the materials of a note (`{ kind, id }`), or nothing. */
     async function show(next) {
+      const same = note && next && note.kind === next.kind && note.id === next.id;
       note = next ? { kind: next.kind, id: next.id } : null;
       const mine = ++ticket;
-      list = [];
-      render();
+      if (!same) {
+        list = [];
+        open = false;
+        render();
+      }
       if (!note) return;
       const res = await polykit.notebook.materials({ target: target() }).catch(() => null);
       if (mine !== ticket) return;
@@ -52,65 +80,54 @@
       return true;
     }
 
-    async function openCoreDocPreview(material, request) {
+    async function openPicture(material, request) {
       if (material.kind === 'remote') toast(`Loading ${material.name}…`);
       const res = await polykit.notebook.openMaterial({ ...request, mode: 'preview' });
       if (!res?.success) {
         toast(res?.message || 'Could not preview this file.');
         return;
       }
-      const ext = String(res.ext || '').toLowerCase();
-      const mime = String(res.mimetype || '').toLowerCase();
-      const imgExts = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp'];
       const body = document.createElement('div');
       body.className = 'doc-preview-body';
-      if (ext === '.pdf' || mime.includes('pdf')) {
-        body.innerHTML = `<iframe class="doc-preview-iframe" src="${esc(res.previewUrl)}" title="${esc(res.filename || material.name)}"></iframe>`;
-      } else if (imgExts.includes(ext) || mime.startsWith('image/')) {
-        body.innerHTML = `<img class="doc-preview-img" src="${esc(res.previewUrl)}" alt="${esc(res.filename || material.name)}" />`;
-      } else if (pkRoot.PolyKitAddonSurfaces?.view?.(body, { url: res.previewUrl, name: res.filename || material.name, ext })) {
-        // Rendered by a registered addon viewer.
-      } else if (typeof res.textContent === 'string') {
-        body.innerHTML = `<pre class="doc-preview-pre">${esc(res.textContent)}</pre>`;
-      } else {
-        const extRes = await polykit.notebook.openMaterial({ ...request, mode: 'external' });
-        if (!extRes?.success) toast(extRes?.message || 'Could not open file.');
-        return;
-      }
+      body.append(Object.assign(document.createElement('img'), { className: 'doc-preview-img', src: res.previewUrl, alt: res.filename || material.name }));
       const action = await pkRoot.PolyKitSheet.open({
         title: material.name,
         body,
         wide: true,
         buttons: [
-          { label: 'Open in Default App ↗', value: 'external' },
+          { label: 'Open in default app', value: 'external' },
           { label: 'Close', primary: true, value: null },
         ],
       });
-      if (action === 'external') {
-        const extRes = await polykit.notebook.openMaterial({ ...request, mode: 'external' });
-        if (!extRes?.success) toast(extRes?.message || 'Could not open file.');
-      }
+      if (action === 'external') openMaterial(material, true);
     }
 
     async function openMaterial(material, external) {
       const request = { target: target(), key: material.key };
-      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+      if (!external && material.readable) {
+        await appCtx.features.reader.open(request, { beside: true, name: material.name });
+        return;
+      }
       if (!external && material.previewable) {
-        if (typeof hub?.openDocPreview === 'function') {
-          hub.openDocPreview({
-            title: material.name,
-            meta: material.kind === 'remote' ? 'Course material' : 'Attached file',
-            filename: material.name,
-            resolve: () => polykit.notebook.openMaterial({ ...request, mode: 'preview' }),
-          });
-          return;
-        }
-        await openCoreDocPreview(material, request);
+        await openPicture(material, request);
         return;
       }
       if (material.kind === 'remote') toast(`Opening ${material.name}…`);
       const res = await polykit.notebook.openMaterial({ ...request, mode: 'external' });
       if (!res.success) toast(res.message);
+    }
+
+    /** Attaches files dropped on the note, and opens the document when there was only one. */
+    async function attachFiles(files) {
+      if (!note) return;
+      const list = await Promise.all(files.map(async (f) => ({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) })));
+      const res = await polykit.notebook.attachFiles({ target: target(), files: list }).catch((err) => ({ success: false, message: err.message }));
+      if (apply(res)) openAdded(res.added);
+    }
+
+    function openAdded(added = []) {
+      const material = added.length === 1 && list.find((m) => m.key === added[0]);
+      if (material?.readable) openMaterial(material, false);
     }
 
     /* ------------------------------------------------------------ picking */
@@ -186,7 +203,6 @@
         toast('Open a page or journal day first');
         return;
       }
-      const where = target();
       const from = await pkRoot.PolyKitSheet.open({
         title: 'Attach course materials',
         buttons: [
@@ -195,9 +211,14 @@
           { label: 'From a course…', value: 'course', primary: true },
         ],
       });
-      if (!from) return;
+      if (from) await attachFrom(from);
+    }
+
+    async function attachFrom(from) {
+      const where = target();
       if (from === 'local') {
-        apply(await polykit.notebook.attachMaterial({ target: where }));
+        const res = await polykit.notebook.attachMaterial({ target: where });
+        if (apply(res)) openAdded(res.added);
         return;
       }
       const add = await pickCourseFiles();
@@ -205,14 +226,30 @@
     }
 
     $('nb-materials')?.addEventListener('click', async (e) => {
+      const files = e.target.closest('[data-files]')?.dataset.files;
+      if (files === 'toggle') toggleList(!open);
+      else if (files) await attachFrom(files);
       const button = e.target.closest('[data-act]');
       const material = list[Number(button?.closest('[data-index]')?.dataset.index)];
       if (!material) return;
-      if (button.dataset.act === 'remove') apply(await polykit.notebook.linkMaterial({ target: target(), remove: material.key }));
-      else await openMaterial(material, button.dataset.act === 'external');
+      if (button.dataset.act === 'remove') {
+        apply(await polykit.notebook.linkMaterial({ target: target(), remove: material.key }));
+        return;
+      }
+      toggleList(false, { focus: false });
+      await openMaterial(material, button.dataset.act === 'external');
+    });
+    $('nb-materials')?.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !open) return;
+      e.preventDefault();
+      e.stopPropagation();
+      toggleList(false);
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (open && !e.target.closest?.('#nb-materials, .pk-sheet-backdrop')) toggleList(false, { focus: false });
     });
 
-    return { show, refresh, attach };
+    return { show, refresh, attach, attachFiles };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -3,6 +3,7 @@
 (function attachPolyKitFeatureNotebookSuggest(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../../core/features.js');
   const MAX_ITEMS = 12;
+  const GROUP_FROM = 6; // a short list of matches needs no headings
 
   const factory = pkRegistry.define('notebookSuggest', function createNotebookSuggestFeature(appCtx) {
     /** One list for every trigger: arrows move, Enter or Tab picks, Esc closes. */
@@ -16,14 +17,25 @@
       function paint() {
         if (!popup) return;
         popup.textContent = '';
+        const grouped = items.every((item) => item.group) && items.length > GROUP_FROM;
         items.forEach((item, i) => {
+          if (grouped && item.group !== items[i - 1]?.group) {
+            const head = document.createElement('div');
+            head.className = 'pk-suggest-group';
+            head.setAttribute('role', 'presentation');
+            head.textContent = item.group;
+            popup.append(head);
+          }
           const row = document.createElement('div');
           row.id = `nb-suggest-${i}`;
           row.className = `pk-suggest-item${i === active ? ' is-active' : ''}`;
           row.setAttribute('role', 'option');
           row.setAttribute('aria-selected', String(i === active));
           row.dir = 'auto';
-          row.textContent = item.label;
+          // An addon's icon is its own text; ours are drawn by name.
+          if (item.icon && pkRoot.PolyKitIcons.has(item.icon)) row.innerHTML = `<span class="pk-suggest-icon">${pkRoot.PolyKitIcons.svg(item.icon, 16)}</span>`;
+          row.append(Object.assign(document.createElement('span'), { className: 'pk-suggest-label', textContent: item.label }));
+          if (item.hint) row.append(Object.assign(document.createElement('span'), { className: 'pk-suggest-hint', textContent: item.hint }));
           // mousedown, so the editor keeps the selection.
           row.addEventListener('mousedown', (e) => {
             e.preventDefault();
@@ -33,7 +45,8 @@
         });
         popup.classList.toggle('hidden', !items.length);
         editorDom?.setAttribute('aria-activedescendant', items.length ? `nb-suggest-${active}` : '');
-        popup.children[active]?.scrollIntoView({ block: 'nearest' });
+        popup.querySelector('.is-active')?.scrollIntoView({ block: 'nearest' });
+        if (!active) popup.scrollTop = 0;
       }
 
       function place(rect) {
@@ -99,18 +112,46 @@
       return $from.parent.type.name !== 'codeBlock' && !$from.marks().some((m) => m.type.name === 'code');
     };
 
-    /** Page titles and tags already used, for the `[[` and `#` lists. */
+    /** Tags already used, for the `#` list. */
     const matching = (values, query) => {
       const q = query.toLowerCase();
-      return values.filter((v) => v.toLowerCase().includes(q)).slice(0, MAX_ITEMS).map((v) => ({ label: v, value: v }));
+      return values.filter((v) => v.toLowerCase().includes(q)).slice(0, MAX_ITEMS).map((v) => ({ label: v, value: v, icon: 'tag' }));
     };
+
+    /** Pages for `[[`, with the notebook each is in, and an offer to make the one that is missing. */
+    function pages(query) {
+      if (query.includes(']')) return [];
+      const tree = appCtx.features.notebookTree;
+      const { fold } = pkRoot.PolyKitNoteRefs;
+      const name = query.trim();
+      const all = tree.pages();
+      const hits = all.filter((p) => p.title.toLowerCase().includes(name.toLowerCase())).slice(0, MAX_ITEMS)
+        .map((p) => ({ label: p.title, value: p.title, icon: 'page', hint: tree.node(p.parentId)?.title }));
+      if (name && !/[|#[]/.test(name) && name.length <= 120 && !all.some((p) => fold(p.title) === fold(name))) {
+        hits.push({ label: `Create “${name}”`, value: name, icon: 'plus', create: true });
+      }
+      return hits;
+    }
+
+    /** The new page goes beside the open one; writing goes on where it was. */
+    async function createPage(title) {
+      const doc = appCtx.features.notebookPage.current();
+      const res = await appCtx.polykit.notebook.createNode({ kind: 'page', parentId: doc?.kind === 'page' ? doc.parentId : null, title })
+        .catch((err) => ({ success: false, message: err.message }));
+      if (!res.success) {
+        appCtx.toast(res.message);
+        return;
+      }
+      await appCtx.features.notebookTree.refresh();
+      appCtx.toast(`Created “${res.node.title}”`);
+    }
 
     /** Notebooks matching what follows `@`, written the way their name needs. */
     function notebooks(query) {
       if (query.includes(']')) return [];
       const q = query.replace(/^\[\[/, '').toLowerCase();
       return appCtx.features.notebookTree.notebooks()
-        .map((n) => ({ label: n.title, value: pkRoot.PolyKitNoteRefs.notebookTag(n.title) }))
+        .map((n) => ({ label: n.title, icon: 'book', value: pkRoot.PolyKitNoteRefs.notebookTag(n.title) }))
         .filter((i) => i.value && i.label.toLowerCase().includes(q))
         .slice(0, MAX_ITEMS);
     }
@@ -163,8 +204,11 @@
               label: 'Link a page',
               // `@[[` names a notebook, which the `@` menu offers.
               allow: (state, range) => state.doc.textBetween(Math.max(0, range.from - 1), range.from) !== '@',
-              items: ({ query }) => (query.includes(']') ? [] : matching(appCtx.features.notebookTree.pages().map((p) => p.title), query)),
-              command: ({ range, props }) => insert(`[[${props.value}]] `)({ editor, range }),
+              items: ({ query }) => pages(query),
+              command: ({ range, props }) => {
+                insert(`[[${props.value}]] `)({ editor, range });
+                if (props.create) createPage(props.value);
+              },
             }),
             trigger('pkNotebooks', {
               editor,

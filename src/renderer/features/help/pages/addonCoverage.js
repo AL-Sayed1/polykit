@@ -99,6 +99,13 @@
                 "Not yet"
               ],
               [
+                "Documents in the reader",
+                "Not yet",
+                "`api.documents.open`",
+                "No: highlights belong to the person; a page can cite them with its text",
+                "`api.documents.open`"
+              ],
+              [
                 "Calendar events",
                 "Partly: `api.calendar.events`, imported files and fetched feeds; no change events",
                 "No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task",

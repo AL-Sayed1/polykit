@@ -1,0 +1,289 @@
+/* ================================================================
+   Finding your way in PolyNotebooks: favourites and recent pages, the outline of a page, and a notebook's own page
+   ================================================================ */
+
+@scope (.pk-notebook) {
+  /* ---------- favourites and recent ---------- */
+  .pk-nb-shelf {
+    flex: none;
+    max-height: 38%;
+    overflow-y: auto;
+  }
+  .pk-nb-shelf.hidden {
+    display: none;
+  }
+  .pk-nb-shelf ul {
+    margin: 0 0 6px;
+    padding: 0;
+    list-style: none;
+  }
+  .pk-nb-shelf-head,
+  .pk-nb-shelf-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .pk-nb-shelf-head {
+    gap: 5px;
+    padding: 3px 6px;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .pk-nb-shelf-row {
+    gap: 7px;
+    padding: 5px 8px;
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+  .pk-nb-shelf-row svg {
+    flex: none;
+    color: var(--text-secondary);
+  }
+  .pk-nb-shelf-row span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk-nb-shelf-row:hover,
+  .pk-nb-shelf-head:hover {
+    background: var(--bg-hover);
+  }
+  .pk-nb-shelf-row.is-selected {
+    background: var(--bg-active-row);
+    font-weight: 600;
+  }
+  .pk-nb-shelf button:focus-visible,
+  .pk-nb-star:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  [data-shelf='favourites'] + ul svg,
+  .pk-nb-star[aria-pressed='true'] {
+    color: var(--accent);
+    fill: currentColor;
+  }
+  .pk-nb-star {
+    display: inline-flex;
+    padding: 4px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+  .pk-nb-star.hidden {
+    display: none;
+  }
+  .pk-nb-star:hover {
+    background: var(--bg-hover);
+  }
+  .pk-nb-star[aria-pressed='true'] svg {
+    fill: currentColor;
+  }
+
+  /* ---------- on this page ---------- */
+  .pk-nb-outline {
+    position: sticky;
+    z-index: var(--z-raised);
+    top: 10px;
+    flex: none;
+    max-width: none;
+    height: 0;
+    margin-bottom: -12px;
+  }
+  .pk-nb-outline.hidden,
+  :scope.is-focus .pk-nb-outline {
+    display: none;
+  }
+  .pk-nb-outline-list {
+    position: absolute;
+    /* Into the pane's own margin, clear of the text. */
+    inset-inline-end: calc(-1 * min(5cqi, 44px));
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    max-width: 260px;
+    max-height: 60vh;
+    padding: 6px;
+    overflow: hidden;
+    border: 1px solid transparent;
+    border-radius: 11px;
+  }
+  .pk-nb-outline button {
+    position: relative;
+    width: 22px;
+    height: 11px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 12.5px;
+    text-align: start;
+    cursor: pointer;
+  }
+  .pk-nb-outline button::before {
+    content: '';
+    position: absolute;
+    inset-inline-end: 0;
+    top: 5px;
+    width: 16px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+  .pk-nb-outline [data-depth='1']::before { width: 11px; }
+  .pk-nb-outline :is([data-depth='2'], [data-depth='3'])::before { width: 7px; }
+  .pk-nb-outline [aria-current]::before {
+    background: var(--accent);
+  }
+  .pk-nb-outline button span {
+    display: none;
+  }
+  .pk-nb-outline-list:is(:hover, :focus-within) {
+    align-items: stretch;
+    overflow-y: auto;
+    border-color: var(--border-strong);
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-lg);
+  }
+  .pk-nb-outline-list:is(:hover, :focus-within) button {
+    width: 100%;
+    height: auto;
+    padding: 5px 9px;
+  }
+  .pk-nb-outline-list:is(:hover, :focus-within) button::before {
+    content: none;
+  }
+  .pk-nb-outline-list:is(:hover, :focus-within) button span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk-nb-outline [data-depth='1'] span { padding-inline-start: 12px; }
+  .pk-nb-outline [data-depth='2'] span { padding-inline-start: 24px; }
+  .pk-nb-outline [data-depth='3'] span { padding-inline-start: 36px; }
+  .pk-nb-outline button:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+  .pk-nb-outline [aria-current] {
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .pk-nb-outline button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  /* ---------- a notebook's own page ---------- */
+  #nb-folder {
+    padding: 8px 0 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .pk-nb-folder-icon {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pk-nb-folder-count {
+    margin: 6px 0 16px;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+  }
+  .pk-nb-books,
+  .pk-nb-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+  }
+  .pk-nb-book,
+  .pk-nb-card {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    border: 1px solid var(--border-medium);
+    border-radius: 11px;
+    background: var(--bg-card-subtle);
+    color: var(--text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .pk-nb-book {
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .pk-nb-book svg {
+    flex: none;
+    color: var(--accent);
+  }
+  .pk-nb-book strong {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pk-nb-book span,
+  .pk-nb-card-date {
+    color: var(--text-secondary);
+    font-size: 11.5px;
+  }
+  .pk-nb-card {
+    flex-direction: column;
+    gap: 5px;
+    min-height: 116px;
+    padding: 12px 13px;
+  }
+  .pk-nb-card strong {
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .pk-nb-card-text {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+  .pk-nb-card-date {
+    margin-top: auto;
+  }
+  .pk-nb-book:hover,
+  .pk-nb-card:hover {
+    border-color: var(--accent);
+    background: var(--bg-hover);
+  }
+  .pk-nb-book:focus-visible,
+  .pk-nb-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}

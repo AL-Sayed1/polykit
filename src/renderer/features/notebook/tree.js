@@ -21,6 +21,7 @@
     let lookup = 0;
 
     const features = () => appCtx.features;
+    const icon = (name, size) => pkRoot.PolyKitIcons.svg(name, size);
     const nodeById = (id) => model.byId.get(id) || null;
     const saveExpanded = () => prefs?.setJSON(PREF, [...expanded]);
     const searching = () => Boolean(filterQuery.trim());
@@ -85,10 +86,11 @@
       return `<li class="pk-nb-row${folder ? ' is-notebook' : ''}${row.context ? ' is-context' : ''}${selected === node.id ? ' is-selected' : ''}${marked ? ' is-marked' : ''}"
         role="treeitem" data-id="${esc(node.id)}" data-depth="${row.depth}" aria-level="${row.depth + 1}"
         ${folder ? `aria-expanded="${row.expanded}"` : ''} aria-selected="${features().notebookMarks.size() ? marked : selected === node.id}" tabindex="-1" draggable="true">
-        <span class="pk-nb-twist" aria-hidden="true">${folder ? (row.expanded ? '▾' : '▸') : ''}</span>
+        <span class="pk-nb-twist" aria-hidden="true">${folder ? icon(row.expanded ? 'down' : 'right', 12) : ''}</span>
+        <span class="pk-nb-icon" aria-hidden="true">${icon(folder ? 'book' : 'page', 14)}</span>
         <span class="pk-nb-name" dir="auto" title="${esc(node.title)}">${esc(node.title)}</span>
-        ${folder ? `<button type="button" class="pk-nb-row-btn" data-add tabindex="-1" aria-label="New page in ${esc(node.title)}">+</button>` : ''}
-        <button type="button" class="pk-nb-row-btn" data-more tabindex="-1" aria-label="Actions for ${esc(node.title)}">⋯</button>
+        ${folder ? `<button type="button" class="pk-nb-row-btn" data-add tabindex="-1" aria-label="New page in ${esc(node.title)}">${icon('plus', 13)}</button>` : ''}
+        <button type="button" class="pk-nb-row-btn" data-more tabindex="-1" aria-label="Actions for ${esc(node.title)}">${icon('more', 14)}</button>
       </li>`;
     }
 
@@ -99,6 +101,7 @@
       if (!list || list.querySelector('.pk-nb-rename')) return;
       const hadFocus = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
       features().notebookMarks.sync();
+      features().notebookShelf.render();
       const rows = shownRows();
       const notebooks = rows.filter((r) => r.section === 'notebooks');
       const unfiled = rows.filter((r) => r.section === 'unfiled');
@@ -112,7 +115,7 @@
       const trashPicking = trashSelectMode || markedTrash.size > 0;
       const trashHtml = model.trash.length
         ? `<li class="pk-nb-heading pk-nb-trash-head" role="presentation">
-            <button type="button" class="pk-nb-trash-toggle" aria-expanded="${trashOpen}">${trashOpen ? '▾' : '▸'} Trash (${model.trash.length})</button>
+            <button type="button" class="pk-nb-trash-toggle" aria-expanded="${trashOpen}">${icon(trashOpen ? 'down' : 'right', 12)} Trash (${model.trash.length})</button>
             <span class="pk-nb-trash-head-acts">
               ${trashOpen ? `<button type="button" class="btn btn-ghost btn-xs" data-trash-select aria-pressed="${trashPicking}">${trashPicking ? 'Done' : 'Select'}</button>` : ''}
               <button type="button" class="btn btn-ghost btn-xs" data-empty-trash>Empty</button>
@@ -145,7 +148,7 @@
         : '';
       list.innerHTML = [
         `<li class="pk-nb-row pk-nb-today${selected === 'journal' ? ' is-selected' : ''}" role="treeitem" data-id="journal" aria-level="1" aria-selected="${selected === 'journal'}" tabindex="-1">
-          <span class="pk-nb-twist" aria-hidden="true">◆</span><span class="pk-nb-name">Today's Journal</span></li>`,
+          <span class="pk-nb-icon" aria-hidden="true">${icon('journal', 15)}</span><span class="pk-nb-name">Today's Journal</span></li>`,
         onlyUnfiled ? '' : heading('Notebooks'),
         notebooks.length || onlyUnfiled
           ? notebooks.map(rowHtml).join('')
@@ -505,10 +508,10 @@
       };
       const own = folder
         ? [{ label: '+ New Page', run: () => createPage(id) }, ...(nestable ? [{ label: '+ New Sub-notebook', run: () => createNotebook(id) }] : []), { label: 'Set Course…', run: () => setCourseCode(id) }, copyId, rename]
-        : [copyId, { label: 'Copy AI Prompt', run: () => features().notebookRibbon.copyPagePrompt(id) }, rename, { label: 'Move to Notebook…', run: () => moveToNotebook(id) }];
+        : [copyId, { label: 'Copy AI Prompt', run: () => features().notebookRibbon.copyPagePrompt(id) }, { label: 'Page History…', run: () => features().notebookHistory.openFor(id) }, rename, { label: 'Move to Notebook…', run: () => moveToNotebook(id) }];
       const added = pkRoot.PolyKitAddonSurfaces?.actionItems(folder ? 'notebook' : 'page', [id]) || [];
       out.items.push(...(pkRoot.PolyKitAddonSurfaces?.exportItems('note', [id]) || []));
-      return [...own, several, out, ...added, { divider: true }, { label: 'Move to Trash', danger: true, run: () => trash(id) }];
+      return [...own, features().notebookShelf.menuItem(id), several, out, ...added, { divider: true }, { label: 'Move to Trash', danger: true, run: () => trash(id) }];
     }
 
     /** The row's ⋯ menu, under the button or at the pointer. */

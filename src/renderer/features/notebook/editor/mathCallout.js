@@ -26,7 +26,7 @@
 
   const calloutKind = (text) => {
     const match = CALLOUT_RE.exec(String(text));
-    return match ? { kind: CALLOUT_KINDS[match[1].toLowerCase()] || 'note', length: match[0].length } : null;
+    return match ? { kind: CALLOUT_KINDS[match[1].toLowerCase()] || 'note', name: match[1].toLowerCase(), length: match[0].length } : null;
   };
 
   // The print page reads the same syntax.
@@ -54,21 +54,41 @@
       };
     }
 
+    /** The icon, and the kind's name when the callout has no title of its own. */
+    const calloutTitle = ({ kind, name }, titled) => () => {
+      const el = document.createElement('span');
+      el.className = 'pk-callout-title pk-callout-icon';
+      el.contentEditable = 'false';
+      el.innerHTML = pkRoot.PolyKitIcons.svg({ note: 'info', tip: 'tip', important: 'star', warning: 'warning', danger: 'warning' }[kind], 17);
+      if (!titled) el.append(name[0].toUpperCase() + name.slice(1));
+      return el;
+    };
+
     // The source shows only under a caret the user is actually using.
-    function decorate(state, requestKatex, focused) {
+    function decorate(state, requestKatex, focused, onDrawn) {
       const { Decoration, DecorationSet } = pkRoot.PolyKitEditorKit;
       const { textblockLines } = pkRoot.PolyKitNotebookLines;
       const { from: selFrom, to: selTo } = state.selection;
       const touched = (from, to) => focused && selFrom <= to && selTo >= from;
       const out = [];
       let math = false;
+      let source = false; // something here shows its source under the caret
       state.doc.descendants((node, pos) => {
         if (node.type.name === 'blockquote') {
           const first = node.firstChild;
           const callout = first?.isTextblock && calloutKind(first.textContent);
           if (callout) {
             out.push(Decoration.node(pos, pos + node.nodeSize, { class: `pk-callout pk-callout-${callout.kind}` }));
-            out.push(Decoration.inline(pos + 2, pos + 2 + callout.length, { class: 'pk-callout-marker' }));
+            source = true;
+            const [line] = textblockLines(first, pos + 1);
+            const typed = line.from + callout.length;
+            const titled = Boolean(line.text.slice(callout.length).trim());
+            if (touched(line.from, line.to)) out.push(Decoration.inline(line.from, typed, { class: 'pk-callout-marker' }));
+            else {
+              out.push(Decoration.inline(line.from, typed, { class: 'pk-link-mark' }));
+              out.push(Decoration.widget(line.from, calloutTitle(callout, titled), { side: -1, key: `callout:${callout.kind}:${titled ? '' : callout.name}` }));
+            }
+            if (titled) out.push(Decoration.inline(typed, line.to, { class: 'pk-callout-title' }));
           }
           return true;
         }
@@ -97,6 +117,7 @@
         return false;
       });
       if (math && !pkRoot.katex) requestKatex();
+      onDrawn(math || source);
       return DecorationSet.create(state.doc, out);
     }
 
@@ -108,6 +129,11 @@
         addProseMirrorPlugins() {
           let view = null;
           let asked = false;
+          let drawn = false;
+          const redraw = (v) => {
+            if (drawn) v.dispatch(v.state.tr.setMeta(key, true));
+            return false;
+          };
           const requestKatex = () => {
             if (asked) return;
             asked = true;
@@ -121,7 +147,10 @@
               view = editorView;
               return {};
             },
-            props: { decorations: (state) => decorate(state, requestKatex, Boolean(view?.hasFocus())) },
+            props: {
+              decorations: (state) => decorate(state, requestKatex, Boolean(view?.hasFocus()), (any) => { drawn = any; }),
+              handleDOMEvents: { focus: redraw, blur: redraw },
+            },
           })];
         },
       });

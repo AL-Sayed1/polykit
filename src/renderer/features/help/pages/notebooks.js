@@ -31,17 +31,29 @@
         ['p', 'The sidebar holds everything. {ui:Today\'s Journal} is pinned on top, then your notebooks, then **Unfiled** for pages that are not in a notebook yet, then **Trash** when something is in it.'],
         ['cards', [
           ['search', 'Filter', 'Type in {ui:Filter notes or #tags...} to search every notebook and page by title or course code, however deep. Matches show under their notebooks, and the tree goes back as it was when you clear the box. `#exam` finds pages tagged #exam, and `#[[big idea]]` works too.'],
-          ['notebook', 'Notebook hubs', 'Click a notebook to see its pages, a {ui:New page} button, and recent journal lines that mention it.'],
+          ['spark', 'Favourites and Recent', 'The star beside a page\'s name keeps it at the top of the sidebar. The last pages you opened are listed under it. Click a heading to fold it away.'],
+          ['notebook', 'Notebook hubs', 'Click a notebook to see its notebooks and pages with their first words and when you last edited them, a {ui:New page} button, and recent journal lines that mention it.'],
           ['stack', 'Sub-notebooks', 'Notebooks can hold notebooks. Use {ui:+ New Sub-notebook} on a notebook\'s menu.'],
           ['arrowRight', 'Drag to move', 'Drag a row onto a notebook to put it inside, or between rows to reorder.'],
         ]],
-        ['p', 'Hover a row for its **+** (new page, on notebooks) and **⋯** buttons, or right-click it. Pages offer {ui:Copy ID}, {ui:Copy AI Prompt}, {ui:Rename}, {ui:Move to Notebook…}, {ui:Export} and {ui:Move to Trash}. A page that is still unfiled shows {ui:File into notebook…} next to its title.'],
+        ['p', 'Hover a row for its **+** (new page, on notebooks) and **⋯** buttons, or right-click it. Pages offer {ui:Copy ID}, {ui:Copy AI Prompt}, {ui:Page History…}, {ui:Rename}, {ui:Move to Notebook…}, {ui:Export} and {ui:Move to Trash}. A page that is still unfiled shows {ui:File into notebook…} next to its title.'],
         ['note', 'When you rename a page, its old title is kept as an alias, so links written with the old name still find it.'],
       ] },
       { id: 'saving', title: 'Saving, and Focus Mode', blocks: [
         ['p', 'You never need to save. PolyKit saves as you type, and a little **Saved** next to the breadcrumb tells you it is safe.'],
         ['p', 'If the file changes somewhere else while you are editing, for example when an AI assistant writes to it, a banner offers {ui:Load the other version} or {ui:Keep mine}.'],
         ['p', '**Focus Mode** hides both sidebars and fades the chrome around the page so you can write without distractions. Click {ui:Focus} on the ribbon to turn **Auto-Focus** on; it activates the instant you start typing (no waiting for autosave). Press Esc or move the pointer to the left edge of the window to peek back without turning Auto-Focus off, or click {ui:Focus} again to turn it off.'],
+      ] },
+      { id: 'find', title: 'Find and replace in a note', blocks: [
+        ['p', 'Press {key:Mod+F}, or click the magnifier beside the page\'s name. Every match lights up as you type; Enter goes to the next one and Shift+Enter to the one before. **Aa** matches capitals and **ab** finds whole words only.'],
+        ['p', 'Press {key:Mod+Alt+F} ({os:or Ctrl+H|or the small arrow in the bar}) to replace too, one match at a time or with {ui:All}. Undo takes back all of them in one step. {key:Mod+F} again or Esc closes the bar and selects the match you were on.'],
+      ] },
+      { id: 'history', title: 'Page history', blocks: [
+        ['showcase', 'page-history', 'Open the clock, pick a version to see what is different, and put it back. A message offers {ui:Undo}.'],
+        ['p', 'Click the clock beside a page\'s name, or {ui:Page History…} in its **⋯** menu, to see how the page looked before. Journal days have a history too. PolyKit keeps a version about every 10 minutes while you write, and always right before an AI assistant or an addon changes the page, and before a big deletion.'],
+        ['p', 'Pick a version on the right, or move with the arrow keys. With {ui:Show changes} on, green is what that version has and the page does not, and struck-out red is what you have written since.'],
+        ['p', '{ui:Restore this version} puts it back. What you have now becomes a version first, and {ui:Undo} works right away, so nothing is lost by trying.'],
+        ['note', 'Versions stay on this computer and in your backups for 90 days, fewer per day as they get older. Deleting a page for good deletes its history, and {ui:Clear history} does so without touching the page.'],
       ] },
       { id: 'trash', title: 'Trash, and working with several', blocks: [
         ['p', '{ui:Move to Trash} moves a page or a notebook, with everything inside it, to Trash for 30 days. {ui:Restore} brings it all back, flashcards and their progress included.'],
@@ -77,7 +89,7 @@
     keywords: ['slash', 'markdown', 'table', 'math', 'katex', 'latex', 'callout', 'editor', 'formatting', 'ribbon', 'picture', 'image', 'arabic', 'rtl', 'fold', 'collapse', 'heading'],
     sections: [
       { id: 'slash', title: 'Type / for anything', blocks: [
-        ['p', 'The fastest way to add a block is to type `/` at the start of a line. A menu called **Insert a block** opens; keep typing to filter it, then press Enter or Tab. `/tab` finds Table, `/h2` a heading, `/ca` a callout.'],
+        ['p', 'The fastest way to add a block is to type `/` at the start of a line. A menu called **Insert a block** opens, grouped by kind, with what you could type instead beside each entry; keep typing to filter it, then press Enter or Tab. `/tab` finds Table, `/h2` a heading, `/ca` a callout.'],
         ['table', ['Command', 'What you get'], [
           ['Text, Heading 1 to 6', 'A paragraph or a heading.'],
           ['Bulleted list, Numbered list, Task list', 'Lists. Task list items have tick boxes and can nest.'],
@@ -89,37 +101,41 @@
           ['Flashcard, Reveal card, Cloze, Question', 'Study cards. See [[notebook-cards]].'],
           ['Embed a page, Send to Page…', 'Show another page inside this one, or move a block. See [[journal-links]].'],
         ]],
-        ['p', 'A few other characters open their own menus: `[[` links a page, `@` tags a notebook, and `#` followed by a letter suggests tags. Each appears in its own colour right inside your prose — teal for `[[page links]]`, violet for `#tags`, and warm amber for `@notebooks` — matching the clickable chips under the title.'],
+        ['p', 'A few other characters open their own menus: `[[` links a page, `@` tags a notebook, and `#` followed by a letter suggests tags. If no page has the name you typed after `[[`, the menu offers to make it. Links read as plain words: the brackets only show while your caret is inside.'],
       ] },
       { id: 'ribbon', title: 'The ribbon and the floating bar', blocks: [
-        ['p', 'The ribbon above the page works like a word processor: {ui:Text} for styles and B, I, U, S, then {ui:Lists & Align}, {ui:Insert}, {ui:Recall} for cards, {ui:Transfer} and {ui:Study}. A {ui:Table} group appears while you are in a table. When the window is narrow, groups fold into small dropdowns, so nothing is lost.'],
-        ['p', 'Select some text and a small bar floats above it with headings, bold, italic, underline, strike, inline code, **{{Cloze}}**, {ui:Link} and {ui:Send to page}. Selecting across multiple lines or list items lets you send them all together.'],
+        ['p', 'The ribbon above the page works like a word processor: {ui:Text} for styles and B, I, U, S, then {ui:Lists & Align}, {ui:Insert}, {ui:Recall} for cards, {ui:Transfer} and {ui:Study}. When the window is narrow, groups fold into small dropdowns, so nothing is lost.'],
+        ['p', 'Select some text and a small bar floats above it with headings, bold, italic, underline, strike, inline code, highlight, **{{Cloze}}**, {ui:Link} and {ui:Send to page}. Selecting across multiple lines or list items lets you send them all together.'],
         ['keys', [
           ['key:Mod+B', 'Bold'],
           ['key:Mod+I', 'Italic'],
           ['key:Mod+U', 'Underline'],
           ['key:Mod+E', 'Inline code'],
+          ['key:Mod+Shift+H', 'Highlight the selection'],
+          ['key:Alt+ArrowUp', 'Move the block or list item up'],
+          ['key:Alt+ArrowDown', 'Move it down'],
           ['key:Mod+Shift+C', 'Turn the selection into a cloze'],
           ['key:Mod+.', 'Fold or unfold the section you are in'],
           ['key:Mod+Z', 'Undo'],
           ['key:Mod+Shift+Z', 'Redo'],
         ]],
-        ['tip', 'You can also type Markdown as you go: `# ` makes a heading, `- ` a bullet, `1. ` a numbered list, `> ` a quote, three backticks a code block and `---` a divider. Web addresses turn into links by themselves.'],
+        ['tip', 'You can also type Markdown as you go: `# ` makes a heading, `- ` a bullet, `1. ` a numbered list, `> ` a quote, three backticks a code block, `==words==` a highlight and `---` a divider. Web addresses turn into links by themselves.'],
       ] },
       { id: 'blocks', title: 'Tables, callouts, maths and code', blocks: [
         ['cards', [
-          ['grid', 'Tables', 'Add or remove rows and columns from the {ui:Table} group. Markdown cannot store column widths, merged cells or several paragraphs in one cell.'],
-          ['tip', 'Callouts', 'A quote that starts with `[!note]`, `[!tip]`, `[!warning]` or `[!danger]` becomes a coloured box.'],
+          ['grid', 'Tables', 'Point at a border and press the {ui:+} that appears to add a row or column there. The small handles above and beside a cell delete them. Markdown cannot store column widths, merged cells or several paragraphs in one cell.'],
+          ['tip', 'Callouts', 'A quote that starts with `[!note]`, `[!tip]`, `[!warning]` or `[!danger]` becomes a coloured box. Words after it on the same line are its title.'],
           ['shapes', 'Maths', 'Write `$a^2+b^2$` inside a line, or a block between two `$$` lines. The formula shows when the caret leaves it.'],
           ['tools', 'Code', 'Code blocks and inline code are kept exactly as typed. They never make cards, links or tags.'],
         ]],
         ['note', 'Prices like "$5 and $10" stay plain text. Write `\\$` when you want a dollar sign that is never read as maths.'],
       ] },
       { id: 'pictures', title: 'Pictures and Arabic text', blocks: [
-        ['p', 'Paste or drop a picture straight into a page, or use {ui:Image} on the ribbon. Select a picture to size it, or drag its handle.'],
+        ['p', 'Paste or drop a picture straight into a page, or use {ui:Image} on the ribbon. Select a picture to size it, drag its handle, or choose {ui:Crop}. Choose {ui:Crop} again to change the crop: the whole picture comes back with the frame where you left it. A `.polynote` file you share holds only the cropped part. Dropping a PDF, Word or PowerPoint file attaches it to the page.'],
         ['p', 'Each paragraph picks its own direction from its text, so Arabic and English can share a page. {ui:Right to left} in {ui:Lists & Align} forces a block right to left, and PDF export keeps it.'],
       ] },
-      { id: 'fold', title: 'Fold long notes', blocks: [
+      { id: 'fold', title: 'Fold and jump in long notes', blocks: [
+        ['p', 'A page with two or more headings shows a row of small lines at its right edge. Point at them to see the headings, and click one to go there.'],
         ['p', 'Every top-level heading with something under it gets a small ▾ button. Click it, or press {key:Mod+.} in that section, to fold everything down to the next heading of the same level.'],
         ['tip', 'Folding only changes what you see. The file stays the same, and PolyKit remembers your folds.'],
       ] },
@@ -134,7 +150,7 @@
     icon: 'cards',
     summary: 'Write a line as front :: back, or hide a word with {{ }}, and it becomes a flashcard in the notebook\'s deck. Edit the line or the card and the other follows.',
     open: { view: 'study', section: 'notes', label: 'Open Notebooks' },
-    hero: { showcase: 'note-to-card', caption: 'A line written as front :: back becomes a flashcard. When the page saves, the card goes into the notebook\'s deck and its pill changes from New to In deck.' },
+    hero: { showcase: 'note-to-card', caption: 'A line written as front :: back becomes a flashcard. When the page saves, the card goes into the notebook\'s deck and Practice counts it.' },
     keywords: ['cloze', 'flashcard', 'active recall', 'deck', 'reveal', 'question', 'sync', 'practice', 'card'],
     sections: [
       { id: 'why', title: 'Write notes, get flashcards', blocks: [
@@ -151,9 +167,8 @@
         ['tip', 'Select a few words and press {key:Mod+Shift+C}, or choose **{{Cloze}}** in the floating bar, to blank them out in one go. The {ui:Recall} group on the ribbon inserts each kind of card too.', 'Fastest cloze'],
         ['launch', [['+note ', 'Write a journal card from Spotlight']]],
       ] },
-      { id: 'badges', title: 'New, then In deck', blocks: [
-        ['p', 'A card line gets a small pill at its end. {ui:New} means it becomes a card when the page saves. {ui:In deck} means it is already in Study Hub; point at it to see which deck.'],
-        ['p', 'While you type, `::` shows as an arrow and cloze answers are highlighted. The line you are on is left alone until you move off it, so half-typed cards are never made.'],
+      { id: 'saving', title: 'When a line becomes a card', blocks: [
+        ['p', 'A card line becomes a card when the page saves, and {ui:Practice} on the ribbon counts the ones on this page. While you type, `::` shows as an arrow and cloze answers are highlighted. The line you are on is left alone until you move off it, so half-typed cards are never made.'],
         ['note', 'PolyKit adds a short hidden tag to the end of each card line in the file. That is how it knows which card belongs to which line, even after you move it. You never see it in the editor.'],
       ] },
       { id: 'decks', title: 'Where the cards go', blocks: [
@@ -204,13 +219,13 @@
         ['tip', 'Want it while another app is in front? Turn on {ui:Work from any app} for this shortcut, as shown in [[keyboard-shortcuts|Keyboard shortcuts]]. It is off until you do.'],
       ] },
       { id: 'links', title: 'Links, colours and linked references', blocks: [
-        ['p', 'Type `[[` and pick a page to link it. In the editor, `[[Page Links]]` appear highlighted in **teal**, `#tags` in **violet**, and `@Notebooks` in **amber** so they stand out cleanly from regular writing. Click any `#tag` pill directly in the editor body (or under the title) to browse its mentions; {os:Ctrl-click|Command-click} any `[[Page]]` link or `@Notebook` pill to jump there. A link to a page that does not exist yet offers {ui:Create page}.'],
+        ['p', 'Type `[[` and pick a page to link it. In the editor, page links are underlined words, `#tags` are **violet** and `@Notebooks` are **amber**. Click one to go there, or {os:Alt-click|Option-click} it to edit its text. Rest the pointer on a page link to read the start of that page without leaving yours. A link to a page that does not exist yet has a dotted line, and clicking it offers to make the page.'],
         ['p', 'At the bottom of every page, **Linked references** lists the lines in other notes that point to it, newest journal days first. You get backlinks without doing anything.'],
         ['tip', 'Put `[[Algorithms]]` on its own line in the journal and write under it all week. Everything under it shows on the Algorithms page, and {ui:Promote to Page Body} moves it in when you are ready.', 'Collect now, sort later'],
       ] },
       { id: 'tags', title: 'Syntax reference: links, tags and @notebooks', blocks: [
         ['table', ['Syntax', 'Colour', 'What it does'], [
-          ['`[[Page Name]]`', 'Teal link', 'Links directly to another page. Keeps working after a rename because old titles stay as aliases.'],
+          ['`[[Page Name]]`', 'Underlined words', 'Links directly to another page. Keeps working after a rename because old titles stay as aliases.'],
           ['`![[Page Name]]`', 'Embed card', 'On its own line, shows that whole page inside a clean inline card (raw syntax stays hidden until you place the cursor on that line).'],
           ['`#exam` or `#[[two words]]`', 'Violet pill', 'Tags the note. Needs at least one letter, so `#1` stays a normal number.'],
           ['`@Networks` or `@[[Data Structures]]`', 'Amber pill', 'Mentions a notebook. The line shows up on that notebook\'s hub under recent journal captures.'],
@@ -244,21 +259,21 @@
     keywords: ['attach', 'pdf', 'export', 'import', 'print', 'materials', 'slides', 'polynote', 'bundle', 'share', 'moodle', 'copy id', 'ai prompt'],
     sections: [
       { id: 'attach', title: 'Keep the slides beside your notes', blocks: [
-        ['p', 'Choose {ui:Attach} on the ribbon to link files to the open page or journal day. They show as chips under the title, so the lecture slides are one click away while you write.'],
+        ['p', 'Choose {ui:Attach} on the ribbon to link files to the open page or journal day. They sit under the title, so the lecture slides are one click away while you write. With three files or more they share one button, like {ui:5 files}, that opens a list where you can also add more.'],
         ['table', ['Choose', 'What happens'], [
           ['{ui:From this computer…}', 'Pick slides, documents or pictures. A copy goes into your notes folder, so moving the original later breaks nothing.'],
           ['{ui:From a course…}', 'Pick a course, tick files in {ui:Link course files} and choose {ui:Link selected}. Only a link is kept until you open the file.'],
         ]],
-        ['p', 'Click a chip to open it. PDFs and pictures open in PolyKit\'s preview; other files open in their own app. **↗** opens a file in its own app and **✕** removes the link.'],
+        ['p', 'Click a file to open it. PDF, Word, PowerPoint and text files open in the [[document-reader|document reader]] beside your notes, and pictures open in PolyKit\'s preview. Other files open in their own app. You can also drop files onto the page to attach them.'],
         ['note', 'Course files need your LMS connected (see [[setup]]). The first time you open one it downloads, and after that it opens offline.'],
       ] },
       { id: 'pdf', title: 'Print a page to PDF', blocks: [
         ['p', 'Choose {ui:Export ▾} then {ui:PDF document} to save the open page or journal day as an A4 PDF. It is made on your computer, without going online.'],
-        ['p', 'Your maths, tables, pictures and Arabic text all come along, and cloze answers are underlined, so it doubles as a revision sheet.'],
+        ['p', 'Your maths, tables, pictures, highlights and Arabic text all come along, and cloze answers are underlined, so it doubles as a revision sheet.'],
         ['tip', 'The last line of the PDF says it was made with PolyKit, so classmates you share it with can find the app. Turn it off with {ui:Credit PolyKit in PDFs} in {ui:Settings → General}.'],
       ] },
       { id: 'polynote', title: 'Move notebooks with .polynote', blocks: [
-        ['p', 'A `.polynote` file is a whole page or notebook in one file: the pages, their pictures, their materials and the cards made from them. Use it to move notes to a new laptop or to share a notebook with a classmate.'],
+        ['p', 'A `.polynote` file is a whole page or notebook in one file: the pages, their pictures, their materials with your highlights and comments in them, and the cards made from them. Use it to move notes to a new laptop or to share a notebook with a classmate.'],
         ['steps', [
           'Choose {ui:Export ▾}, then {ui:This page (.polynote)} or {ui:Whole notebook (.polynote)}.',
           'Pick where to save it.',
@@ -271,7 +286,7 @@
         ['note', 'The assistant can make new notebooks and pages, but it can only open an existing page by its ID. It cannot list, search, move or delete your notes.'],
       ] },
     ],
-    related: ['notebooks', 'offline-vault', 'ai-mcp'],
+    related: ['document-reader', 'notebooks', 'offline-vault', 'ai-mcp'],
   },
 ]);
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -162,6 +162,9 @@
     appCtx.features.notebookCommands.add({
       id: 'question',
       label: 'Question',
+      icon: 'question',
+      group: 'Study',
+      hint: '???',
       keywords: 'mcq quiz embed exam',
       run: (editor) => create(editor),
     });

@@ -30,6 +30,21 @@ api.content.addBlock({
 
 `api.navigate.open({ kind, id, anchor })` goes to a note, day, notebook, deck, card, task or page, and resolves to `false` when it is not there.
 
+<a id="documents"></a>
+## Opening course files
+
+`api.documents.open(file)` opens a PDF, Word, PowerPoint, OpenDocument or text file in PolyKit's document reader. People can search it, highlight it and cite it in their notes, and it stays readable when the course is gone.
+
+`app.js`:
+
+```js
+const file = { name: 'Week 3.pptx', fileurl: 'https://portal.example.edu/files/42', courseId: '7' };
+if (api.documents?.canOpen(file)) await api.documents.open(file);
+else openMyOwnPreview(file);
+```
+
+The file comes through the source you registered with `api.fileSources.register`, so sign-in, the offline copy and the download limits are taken care of. The `?.` keeps your addon working on versions before 4.1.
+
 <a id="questions"></a>
 ## Adding to PolyKit's question types
 

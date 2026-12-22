@@ -7,9 +7,12 @@ const path = require('path');
 const crypto = require('crypto');
 const { createFileConfinement } = require('../../fileConfinement');
 const noteMaterials = require('../../../shared/noteMaterials');
+const sourceDocs = require('../../../shared/sourceDocs');
 const { check, reply, createNotify } = require('./common');
 
-const ATTACH_EXTS = ['pdf', 'pptx', 'docx', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
+const ATTACH_EXTS = [...sourceDocs.DOCUMENT_EXTS, 'png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'];
+const MAX_ATTACH = 20;
+const MAX_ATTACH_BYTES = 50 * 1024 * 1024;
 
 const targetOf = (value) => {
   if (value && value.date !== undefined) return { date: check.date(value.date) };
@@ -18,7 +21,10 @@ const targetOf = (value) => {
 const idOf = (target) => target.pageId || target.date;
 
 /** Where each linked material is on this computer. */
-function createMaterialFiles({ notebookStore, offlineVault, downloadManager, addonHost }) {
+function createMaterialFiles(ctx) {
+  const { notebookStore, offlineVault, downloadManager, addonHost } = ctx;
+  const confinement = createFileConfinement(ctx);
+
   /** The local file of an entry, downloading a course file that is not on this computer yet. */
   async function localFile(entry) {
     if (entry.kind === 'attachment') {
@@ -35,7 +41,9 @@ function createMaterialFiles({ notebookStore, offlineVault, downloadManager, add
     }
     const request = { fileurl: entry.fileurl, filename: entry.name, courseId: entry.courseId || null, timemodified: entry.timemodified || 0 };
     const hit = offlineVault.findLocalFile(request);
-    return hit?.localPath || (await downloadManager.fetchToCache(source, request)).localPath;
+    if (hit && confinement.isPathInsideAllowedRoots(hit.localPath)) return hit.localPath;
+    // A vault file that could not be moved with its folder is outside PolyKit's folders now: fetch it again.
+    return (await downloadManager.fetchToCache(source, { ...request, bypassCache: Boolean(hit) })).localPath;
   }
 
   return { localFile };
@@ -48,11 +56,13 @@ function register(ctx) {
   const confinement = createFileConfinement(ctx);
   const notify = createNotify(ctx);
 
-  const describe = (list) => list.map((m) => ({ ...m, key: noteMaterials.keyOf(m), previewable: noteMaterials.canPreview(m) }));
+  const describe = (list) => list.map((m) => ({ ...m, key: noteMaterials.keyOf(m), previewable: noteMaterials.canPreview(m), readable: sourceDocs.isDocument(m.kind === 'attachment' ? m.ref : m.name) || /^application\/pdf/.test(m.mimetype || '') }));
   const changed = (target, list) => {
     notify({ kind: 'materials', id: idOf(target) });
     return { materials: describe(list) };
   };
+
+  const attachOne = (name, buffer) => ({ kind: 'attachment', ref: notebookStore.attachFile({ buffer, filename: name }).ref, name });
 
   // The course files of every connected LMS, from the same file sources the Offline Vault reads.
   const connectedSources = () => {
@@ -113,15 +123,28 @@ function register(ctx) {
         filters: [{ name: 'Documents and images', extensions: ATTACH_EXTS }],
       });
       if (canceled || !filePaths?.length) return { success: false, canceled: true };
-      const entries = filePaths.slice(0, 20).map((filePath) => {
-        const saved = notebookStore.attach({ filePath });
-        return { kind: 'attachment', ref: saved.ref, name: path.basename(filePath) };
+      const entries = filePaths.slice(0, MAX_ATTACH).map((filePath) => {
+        if (fs.statSync(filePath).size > MAX_ATTACH_BYTES) throw new Error(`"${path.basename(filePath)}" is larger than 50 MB.`);
+        return attachOne(path.basename(filePath), fs.readFileSync(filePath));
       });
-      return { success: true, ...changed(where, notebookStore.addMaterials(where, entries)) };
+      return { success: true, added: entries.map(noteMaterials.keyOf), ...changed(where, notebookStore.addMaterials(where, entries)) };
     } catch (err) {
       return { success: false, message: err.message };
     }
   });
+
+  // Files dropped on a note. The page sends their bytes, never a path.
+  ipcMain.handle('notebook:attachFiles', reply(({ target, files }) => {
+    const where = targetOf(target);
+    if (!Array.isArray(files) || !files.length || files.length > MAX_ATTACH) throw new Error('Invalid files');
+    const entries = files.map((file) => {
+      const name = path.basename(check.text(file?.name, 'name', 255));
+      if (!(file.bytes instanceof Uint8Array) || !file.bytes.length) throw new Error(`"${name}" is empty.`);
+      if (file.bytes.length > MAX_ATTACH_BYTES) throw new Error(`"${name}" is larger than 50 MB.`);
+      return attachOne(name, Buffer.from(file.bytes));
+    });
+    return { added: entries.map(noteMaterials.keyOf), ...changed(where, notebookStore.addMaterials(where, entries)) };
+  }));
 
   /** A copy under its real name, so another app never edits the content-addressed original. */
   function namedCopy(source, name) {
