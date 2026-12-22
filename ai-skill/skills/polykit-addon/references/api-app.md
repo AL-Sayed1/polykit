@@ -1122,7 +1122,7 @@ Example: guide/addon-extend.md
 show(tab: string): void;
 ```
 
-Opens the active Coursework Hub at the given tab.
+Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.
 
 Since PolyKit 3.1.0.
 

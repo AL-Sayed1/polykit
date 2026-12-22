@@ -444,6 +444,22 @@
     return arr.map((e) => ({ addonId: e.addonId, impl: e.impl }));
   }
 
+  /**
+   * The signed-in coursework hubs that can open `tab`, each with the name to offer it under. With two LMS addons
+   * signed in, "open announcements" has two answers, so callers ask the person instead of taking the first.
+   */
+  function courseworkHubs(tab) {
+    return listCapabilities('coursework-hub')
+      .filter(({ impl }) => {
+        try {
+          return Boolean(impl?.showTab && impl.isConnected?.() && (typeof impl.hasTab !== 'function' || impl.hasTab(tab)));
+        } catch {
+          return false;
+        }
+      })
+      .map(({ addonId, impl }) => ({ label: String(impl.label || addonId).slice(0, 40), showTab: (name) => impl.showTab(name) }));
+  }
+
   /** Calendar items from one addon layer for a date range, in the shape calendar.js draws. Bad items are skipped. */
   function calendarItems(layer, start, end, toDateKey) {
     let raw = [];
@@ -539,6 +555,7 @@
       return (connected || arr[0]).impl ?? null;
     },
     listCapabilities,
+    courseworkHubs,
     whenCapability,
     calendarItems,
     onChange(fn) {

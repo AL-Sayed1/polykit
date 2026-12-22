@@ -50,7 +50,7 @@ api.storage.set('courses', courses);
 <a id="views"></a>
 ## Pages in the sidebar
 
-`api.views.add(def)` adds a page to the sidebar, after PolyKit's own, and returns its `<section>` element. People can move or remove it in Today's Customize mode like any other page. the keys of shortcut `nav.page1` to the keys of shortcut `nav.page9` follow the sidebar's order, so your page gets a number key while it is among the first nine.
+`api.views.add(def)` adds a page to the sidebar, after PolyKit's own, and returns its `<section>` element. People can move or remove it in Today's Customize mode like any other page. the keys of shortcut `nav.page1` to the keys of shortcut `nav.page9` follow the sidebar's order, so your page gets a number key while it is among the first nine. `spotlight: [{ label, run? }]` adds search commands for the page; `run` opens something inside it, such as one of its tabs.
 
 | Field | What it is |
 | --- | --- |

@@ -118,6 +118,28 @@ describe('Tier 3: addon extension points in the real app', () => {
         demo.api.hub.show('files');
         out.tabShown = demo.tabShown;
 
+        // With two hubs signed in, "View All" on Announcements asks which one.
+        const second = (label, seen) => ({ label, isConnected: () => true, showTab: (tab) => { out[seen] = tab; } });
+        window.PolyKitAddonSlots.provideCapability("hooks-demo", "coursework-hub", second("Demo LMS", "firstHubTab"));
+        window.PolyKitAddonSlots.provideCapability("other-demo", "coursework-hub", second("Second LMS", "secondHubTab"));
+        demo.api.views.show("dashboard");
+        await sleep(300);
+        $("btn-dash-open-anns").click();
+        await sleep(150);
+        const choices = [...document.querySelectorAll(".pk-menu [role=menuitem]")];
+        out.hubChoices = choices.map((b) => b.textContent.trim());
+        choices[1]?.click();
+
+        // A page's search command can open something inside the page.
+        $("btn-spotlight").click();
+        await sleep(200);
+        $("spotlight-input").value = "Hooks demo deep";
+        $("spotlight-input").dispatchEvent(new Event("input", { bubbles: true }));
+        await sleep(400);
+        [...document.querySelectorAll("#spotlight-results .spotlight-item")].find((el) => el.textContent.includes("Hooks demo deep"))?.click();
+        await sleep(300);
+        out.searchCommandRan = Boolean(demo.deep);
+
         // Capabilities: when() runs for a provider that is there or arrives later, until it is taken back.
         out.when = [];
         demo.api.capabilities.provide('demo.early', 'early');
@@ -274,7 +296,10 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.answered, false);
 
       assert.deepEqual(out.hubTabs, ['hooks-demo-files:Private files']);
-      assert.equal(out.tabShown, 'files');
+      assert.equal(out.tabShown, 'hooks-demo-files', 'show() takes the id the addon gave its tab');
+      assert.deepEqual(out.hubChoices, ['Demo LMS', 'Second LMS'], 'two signed-in hubs: the person is asked');
+      assert.equal(out.secondHubTab, 'announcements');
+      assert.equal(out.searchCommandRan, true);
 
       assert.equal(out.layerPill, true);
       assert.match(out.calendarText, /Demo exam/);

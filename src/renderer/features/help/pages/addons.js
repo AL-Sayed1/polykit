@@ -1017,7 +1017,7 @@
           "blocks": [
             [
               "p",
-              "`api.views.add(def)` adds a page to the sidebar, after PolyKit's own, and returns its `<section>` element. People can move or remove it in Today's Customize mode like any other page. {kbd:nav.page1} to {kbd:nav.page9} follow the sidebar's order, so your page gets a number key while it is among the first nine."
+              "`api.views.add(def)` adds a page to the sidebar, after PolyKit's own, and returns its `<section>` element. People can move or remove it in Today's Customize mode like any other page. {kbd:nav.page1} to {kbd:nav.page9} follow the sidebar's order, so your page gets a number key while it is among the first nine. `spotlight: [{ label, run? }]` adds search commands for the page; `run` opens something inside it, such as one of its tabs."
             ],
             [
               "table",

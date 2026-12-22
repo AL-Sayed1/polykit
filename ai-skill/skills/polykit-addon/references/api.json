@@ -1561,7 +1561,7 @@
         {
           "path": "api.hub.show",
           "ts": "show(tab: string): void;",
-          "summary": "Opens the active Coursework Hub at the given tab.",
+          "summary": "Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"

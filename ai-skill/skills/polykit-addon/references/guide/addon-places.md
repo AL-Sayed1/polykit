@@ -9,6 +9,8 @@ Add a tab to the active Coursework Hub, inject action buttons into Study Hub sur
 
 In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability. Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:
 
+An LMS addon provides `coursework-hub` as `{ label, isConnected(), showTab(tab), hasTab(tab) }`. With several signed in, PolyKit asks which one to open and lists them by `label`; `hasTab` (optional) says which tabs a hub can show.
+
 `app.js`:
 
 ```js
@@ -19,7 +21,7 @@ const panel = api.hub.addTab({
   html: '<div class="card" id="myuni-files"></div>',
   onShow: (panel) => loadFiles(panel),
 });
-api.hub.show('files');  // opens the active Coursework Hub on your tab
+api.hub.show('files');  // opens the Coursework Hub that shows your tab
 ```
 
 To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:

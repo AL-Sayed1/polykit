@@ -1966,6 +1966,11 @@ async function loadAddon(dir, opts = {}) {
     if (h.app) {
       const app = h.app;
       for (const [id] of app.views) await step(`view ${id}: open`, () => app.switchView(id));
+      for (const [id, v] of app.views) {
+        for (const cmd of v.def.spotlight || []) {
+          if (typeof cmd?.run === 'function') await step(`view ${id}: search command "${cmd.label}"`, () => h.call(`search command "${cmd.label}"`, () => cmd.run()));
+        }
+      }
       for (const [id] of app.views) await step(`view ${id}: click every button`, async () => {
         const section = app.views.get(id).section;
         for (const b of section.querySelectorAll('button, [data-action], a[href^="#"]')) { if (!b.disabled) b.click(); await h.settle(); }

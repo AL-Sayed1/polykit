@@ -189,3 +189,18 @@ test('addonHost exposes generic Phase 1 main-process hooks with rollback', async
   delete globalThis.__lmsCap;
   delete globalThis.__lmsParser;
 });
+
+test('courseworkHubs lists every signed-in hub that can open a tab, so callers can ask which', () => {
+  require('../../src/renderer/core/addonSlots');
+  const slots = globalThis.PolyKitAddonSlots;
+  const opened = [];
+  slots.provideCapability('lms-a', 'coursework-hub', { label: 'First LMS', isConnected: () => true, showTab: (t) => opened.push(`a:${t}`) });
+  slots.provideCapability('lms-b', 'coursework-hub', { isConnected: () => true, hasTab: (t) => t === 'files', showTab: (t) => opened.push(`b:${t}`) });
+  slots.provideCapability('lms-c', 'coursework-hub', { isConnected: () => false, showTab: (t) => opened.push(`c:${t}`) });
+  assert.deepEqual(slots.courseworkHubs('announcements').map((h) => h.label), ['First LMS']);
+  assert.deepEqual(slots.courseworkHubs('files').map((h) => h.label), ['First LMS', 'lms-b']);
+  slots.courseworkHubs('files')[1].showTab('files');
+  assert.deepEqual(opened, ['b:files']);
+  for (const id of ['lms-a', 'lms-b', 'lms-c']) slots.removeByAddon(id);
+  assert.deepEqual(slots.courseworkHubs('files'), []);
+});

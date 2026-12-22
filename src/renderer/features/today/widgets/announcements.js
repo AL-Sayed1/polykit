@@ -69,9 +69,19 @@
       if (what === 'capabilities' || what === 'rollback') syncOpenBtn();
     });
     w.signal?.addEventListener?.('abort', () => off?.(), { once: true });
-    $('btn-dash-open-anns')?.addEventListener('click', () => {
-      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      if (hub?.showTab) return hub.showTab('announcements');
+    $('btn-dash-open-anns')?.addEventListener('click', (event) => {
+      const slots = pkRoot.PolyKitAddonSlots;
+      const hubs = slots?.courseworkHubs?.('announcements') || [];
+      if (hubs.length > 1) {
+        pkRoot.PolyKitMenu.open({
+          anchor: event.currentTarget,
+          label: 'Open announcements in',
+          items: hubs.map((hub) => ({ label: hub.label, run: () => hub.showTab('announcements') })),
+        });
+        return;
+      }
+      // One signed-in hub, or none (the hub then offers to connect).
+      (hubs[0] || slots?.getCapability?.('coursework-hub'))?.showTab?.('announcements');
     }, { signal: w.signal });
   }
 

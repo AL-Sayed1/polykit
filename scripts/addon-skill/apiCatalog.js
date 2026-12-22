@@ -98,7 +98,8 @@ interface ViewDef {
   /** The page markup. Inline <script> and on*="" attributes do not run (content security policy). */
   html: string;
   badgeId?: string;
-  spotlight?: Array<{ label: string }>;
+  /** Commands Spotlight offers for this page. run() opens something inside it, after PolyKit shows the page. */
+  spotlight?: Array<{ label: string; run?: () => void }>;
   onShow?: () => void;
   onHide?: () => void;
   lazyLoad?: () => void;
@@ -931,7 +932,7 @@ APP.push(
   NEW('api.surfaces.list', 'list(): string[];', 'Lists the named host surface slots where addons can inject actions.'),
   NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.'),
   NEW('api.hub.addTab', 'addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;', 'Adds a tab to the generic Coursework Hub shared across LMS and campus addons.'),
-  NEW('api.hub.show', 'show(tab: string): void;', 'Opens the active Coursework Hub at the given tab.'),
+  NEW('api.hub.show', 'show(tab: string): void;', 'Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.'),
   NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.'),
   NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
   NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),

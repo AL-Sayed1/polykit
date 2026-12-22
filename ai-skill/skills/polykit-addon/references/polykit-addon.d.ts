@@ -82,7 +82,8 @@ interface ViewDef {
   /** The page markup. Inline <script> and on*="" attributes do not run (content security policy). */
   html: string;
   badgeId?: string;
-  spotlight?: Array<{ label: string }>;
+  /** Commands Spotlight offers for this page. run() opens something inside it, after PolyKit shows the page. */
+  spotlight?: Array<{ label: string; run?: () => void }>;
   onShow?: () => void;
   onHide?: () => void;
   lazyLoad?: () => void;
@@ -1873,7 +1874,7 @@ interface AppApi {
      */
     addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;
     /**
-     * Opens the active Coursework Hub at the given tab.
+     * Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-extend.md
      */

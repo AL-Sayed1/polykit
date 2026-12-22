@@ -327,9 +327,13 @@
               "In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability. Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:"
             ],
             [
+              "p",
+              "An LMS addon provides `coursework-hub` as `{ label, isConnected(), showTab(tab), hasTab(tab) }`. With several signed in, PolyKit asks which one to open and lists them by `label`; `hasTab` (optional) says which tabs a hub can show."
+            ],
+            [
               "code",
               "app.js",
-              "const panel = api.hub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any hub tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.hub.show('files');  // opens the active Coursework Hub on your tab"
+              "const panel = api.hub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any hub tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.hub.show('files');  // opens the Coursework Hub that shows your tab"
             ],
             [
               "p",

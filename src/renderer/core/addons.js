@@ -317,7 +317,9 @@
             workspaceTab: Boolean(def.workspaceTab),
             standalone: def.layout === 'full' || def.standalone === true,
             role: typeof def.role === 'string' ? cleanText(def.role, 40) : '',
-            spotlight: Array.isArray(def.spotlight) ? def.spotlight.map((s) => ({ label: cleanText(s.label, 60) })) : [{ label: title }],
+            spotlight: Array.isArray(def.spotlight)
+              ? def.spotlight.map((s) => ({ label: cleanText(s.label, 60), run: typeof s.run === 'function' ? s.run : null }))
+              : [{ label: title }],
             onShow: def.onShow,
             onHide: def.onHide,
             lazyLoad: def.lazyLoad,
@@ -898,8 +900,12 @@
           return panel;
         },
         show(tab) {
-          const hub = pkRoot.PolyKitAddonSlots.getCapability?.('coursework-hub');
-          return hub?.showTab ? hub.showTab(tab) : undefined;
+          const slots = pkRoot.PolyKitAddonSlots;
+          // An addon names its tab as it added it ('files'); the hub knows it as '<addon id>-files'.
+          const own = `${id}-${tab}`;
+          const name = slots.hubTabs?.().some((t) => t.id === own) ? own : tab;
+          const hub = slots.courseworkHubs?.(name)[0] || slots.getCapability?.('coursework-hub');
+          return hub?.showTab ? hub.showTab(name) : undefined;
         },
       },
       /** Generic LMS/coursework data provider registry (multi-LMS, namespaced by providerId). */

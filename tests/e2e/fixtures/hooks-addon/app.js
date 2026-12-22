@@ -1,7 +1,12 @@
 // Test addon app script: one of each thing an addon can add to the window.
 PolyKitAddons.register('hooks-demo', (api) => {
   window.__hooksDemo = { pings: 0, taskRuns: [], api };
-  api.views.add({ id: 'hooks-demo', title: 'Hooks Demo', html: '<div class="card"><button id="hooks-demo-btn" class="btn">Go</button></div>' });
+  api.views.add({
+    id: 'hooks-demo',
+    title: 'Hooks Demo',
+    html: '<div class="card"><button id="hooks-demo-btn" class="btn">Go</button></div>',
+    spotlight: [{ label: 'Hooks Demo' }, { label: 'Hooks demo deep', run: () => { window.__hooksDemo.deep = true; } }],
+  });
   api.shortcuts.on('ping', () => { window.__hooksDemo.pings += 1; });
   api.settings.addRow({ section: 'calendar', title: 'Demo setting', description: 'A row in Calendar settings.', html: '<input type="checkbox" class="toggle-switch" id="hooks-demo-toggle" />' });
   window.__hooksDemo.theme = api.themes.register({ id: 'harbour', label: 'Harbour', base: 'dark', vars: { '--accent': '#3fb6a8', 'color': 'red' }, swatch: { background: '#0e1a1f', text: '#3fb6a8' } });
