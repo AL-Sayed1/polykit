@@ -420,6 +420,7 @@ function applyPendingImport({ dataDir }) {
 }
 
 module.exports = {
+  FILES,
   CONTENT_ITEMS,
   MIN_PASSWORD,
   safePath,

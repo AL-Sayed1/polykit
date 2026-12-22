@@ -33,8 +33,10 @@
         return `${cur} Downloading PolyKit ${latest}… ${pct}%`;
       }
       case 'ready':
+        if (s.installing) return `Getting PolyKit ${latest} ready. PolyKit restarts by itself.`;
         return `PolyKit ${latest} is downloaded and checked. Restart to install it.`;
       case 'available':
+        if (s.latest?.needs) return `PolyKit ${latest} needs ${s.latest.needs} or newer, so this computer stays on ${s.current}.`;
         return s.installable
           ? `PolyKit ${latest} is available.`
           : `PolyKit ${latest} is available. Download it from GitHub and install it over this one.`;
@@ -45,10 +47,15 @@
     }
   }
 
+  async function install() {
+    const res = await api()?.install().catch((err) => ({ success: false, message: err?.message }));
+    if (res && !res.success && res.message) toast(res.message);
+  }
+
   function actionFor(s) {
     if (!s) return null;
-    if (s.status === 'ready') return { label: 'Restart to Update', run: () => api()?.install() };
-    if (s.status === 'available' && !s.installable) return { label: 'Download', run: () => api()?.openDownload() };
+    if (s.status === 'ready') return { label: 'Restart to Update', run: install };
+    if (s.status === 'available' && !s.installable && !s.latest?.needs) return { label: 'Download', run: () => api()?.openDownload() };
     if (s.status === 'error' && s.latest?.version) return { label: 'Download', run: () => api()?.openDownload() };
     return null;
   }
@@ -65,17 +72,19 @@
       notes.hidden = !text;
     }
     const checkBtn = $('btn-check-updates');
-    if (checkBtn) checkBtn.disabled = st?.status === 'checking' || st?.status === 'downloading';
+    if (checkBtn) checkBtn.disabled = st?.status === 'checking' || st?.status === 'downloading' || Boolean(st?.installing);
     const action = actionFor(st);
     const actBtn = $('btn-update-action');
     if (actBtn) {
       actBtn.hidden = !action;
+      actBtn.disabled = Boolean(st?.installing);
       if (action) actBtn.textContent = action.label;
     }
     const side = $('sidebar-update-btn');
     if (side) {
-      const show = st?.status === 'ready' || st?.status === 'available';
+      const show = st?.status === 'ready' || (st?.status === 'available' && !st.latest?.needs);
       side.hidden = !show;
+      side.disabled = Boolean(st?.installing);
       if (show) {
         side.textContent = st.status === 'ready' ? `Restart to update to ${st.latest?.version}` : `PolyKit ${st.latest?.version} is out`;
         side.title = st.status === 'ready' ? 'The update is downloaded. Restart PolyKit to install it.' : 'Open Settings to see the new version';
@@ -93,7 +102,7 @@
     });
     $('btn-update-action')?.addEventListener('click', () => actionFor(last)?.run());
     $('sidebar-update-btn')?.addEventListener('click', () => {
-      if (last?.status === 'ready') return api()?.install();
+      if (last?.status === 'ready') return install();
       appCtx?.api?.switchView?.('settings');
       pkRoot.setTimeout(() => $('settings-updates-row')?.scrollIntoView({ block: 'center' }), 60);
     });

@@ -53,8 +53,9 @@ interface ManifestShortcut {
 interface UpdateStatus {
   status: 'idle' | 'checking' | 'up-to-date' | 'available' | 'downloading' | 'ready' | 'error';
   current: string;
-  latest: null | { version: string; name?: string; notes?: string; url?: string; publishedAt?: string };
+  latest: null | { version: string; name?: string; notes?: string; url?: string; publishedAt?: string; needs?: string };
   installable?: boolean;
+  installing?: boolean;
   mode: string;
   progress: number;
   error: string;

@@ -8,6 +8,9 @@ const path = require('path');
 const backups = require('../backupService');
 
 const KEEP = 5;
+const KEEP_UPDATES = 2;
+// Everything an update could change. Card pictures and addons stay as they are, so they are left out.
+const UPDATE_ITEMS = [...backups.FILES, 'notes', 'dashboard'];
 
 function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () => new Date() }) {
   const done = new Set();
@@ -46,4 +49,18 @@ function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () 
   return { beforeWrite, write };
 }
 
-module.exports = { createContentSnapshot, KEEP };
+/**
+ * A copy of settings, notes, decks, tasks and Today before PolyKit replaces itself, in <data>/backups/updates/ (the
+ * newest 2 are kept). Like every backup without a password it holds no sign-ins. Throws when it cannot be written.
+ */
+async function snapshotBeforeUpdate({ dataDir, appVersion, now = () => new Date() }) {
+  const dir = path.join(dataDir, 'backups', 'updates');
+  fs.mkdirSync(dir, { recursive: true });
+  const name = `${now().toISOString().slice(0, 19).replace(/:/g, '-')}-from-${appVersion}.pkbackup`;
+  await backups.exportBackup({ dataDir, file: path.join(dir, name), appVersion, items: UPDATE_ITEMS });
+  const old = fs.readdirSync(dir).filter((n) => /^\d{4}-.*-from-.*\.pkbackup$/.test(n)).sort().reverse().slice(KEEP_UPDATES);
+  for (const file of old) fs.rmSync(path.join(dir, file), { force: true });
+  return name;
+}
+
+module.exports = { createContentSnapshot, snapshotBeforeUpdate, KEEP };

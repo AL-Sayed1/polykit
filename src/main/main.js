@@ -20,6 +20,7 @@ const {
   globalShortcut,
   powerMonitor,
   net,
+  autoUpdater,
 } = require('electron');
 
 if (process.env.POLYKIT_DATA_DIR && app && typeof app.setPath === 'function') {
@@ -204,8 +205,10 @@ const updates = createUpdateManager({
   log,
   notify: (title, body) => showNativeNotification?.(title, body),
   getMainWindow,
-  quitForUpdate: ({ relaunch, execPath } = {}) => {
+  autoUpdater,
+  quitForUpdate: ({ relaunch, execPath, install } = {}) => {
     isQuitting = true;
+    if (install) return install(); // Electron's updater on macOS closes the windows and quits itself
     if (relaunch) app.relaunch({ ...(execPath ? { execPath } : {}), args: relaunchArgs(process.argv) });
     app.quit();
   },

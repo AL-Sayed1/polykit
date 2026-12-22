@@ -41,9 +41,10 @@ function newestRelease(releases) {
 
 const ASSET_PATTERNS = RELEASE_ARTIFACTS.ASSET_PATTERNS;
 
-/** The release file for this computer, or null. kind 'appimage' picks the AppImage on Linux. */
-function pickAsset(release, { platform, arch, appImage = false } = {}) {
-  const key = platform === 'linux' ? `linux-${arch}${appImage ? '-appimage' : ''}` : `${platform}-${arch}`;
+/** The release file for this computer, or null: the AppImage on Linux with `appImage`, a Mac's update .zip with `update`. */
+function pickAsset(release, { platform, arch, appImage = false, update = false } = {}) {
+  const kind = platform === 'linux' && appImage ? '-appimage' : platform === 'darwin' && update ? '-update' : '';
+  const key = `${platform}-${arch}${kind}`;
   const re = ASSET_PATTERNS[key];
   if (!re) return null;
   const asset = (release?.assets || []).find((a) => a && re.test(String(a.name || '')));
@@ -61,14 +62,35 @@ function pickAsset(release, { platform, arch, appImage = false } = {}) {
  * How this copy of PolyKit can update itself:
  *   'installer' — Windows, installed by PolyKit Setup: download Setup and run it.
  *   'appimage'  — Linux AppImage: download the new AppImage and swap it in.
- *   'notice'    — everything else (macOS without a paid signature, the Linux tar.gz, a dev run):
+ *   'mac'       — macOS, where PolyKit may write to its own app: hand the new app to Electron's updater.
+ *   'notice'    — everything else (a Mac app opened from the DMG, the Linux tar.gz, a dev run):
  *                 say a new version is out and link to it.
  */
-function installMode({ platform, isPackaged, execPath = '', env = {} } = {}) {
+function installMode({ platform, isPackaged, execPath = '', env = {}, canReplace = () => false } = {}) {
   if (!isPackaged) return 'notice';
   if (platform === 'win32') return /[\\/]win-unpacked[\\/]/i.test(execPath) ? 'notice' : 'installer';
   if (platform === 'linux' && env.APPIMAGE) return 'appimage';
+  if (platform === 'darwin' && canReplace(execPath)) return 'mac';
   return 'notice';
+}
+
+/** Whether a system version such as '14.5' is at least `needed` ('' needs nothing). */
+function systemAtLeast(current, needed) {
+  const parts = (v) => String(v || '').split('.').map((n) => Number(n) || 0);
+  const [have, want] = [parts(current), parts(needed)];
+  for (let i = 0; i < want.length; i++) if ((have[i] || 0) !== want[i]) return (have[i] || 0) > want[i];
+  return true;
+}
+
+/** What to say when GitHub does not hand over the release list. `headers` is the answer's, `clock` formats a time. */
+function feedError(status, headers, clock = (d) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })) {
+  if (status === 404) return 'No releases are published yet.';
+  // GitHub counts requests per internet address, so a campus or home network shares one allowance.
+  if (status === 429 || (status === 403 && headers?.get?.('x-ratelimit-remaining') === '0')) {
+    const reset = Number(headers?.get?.('x-ratelimit-reset')) * 1000;
+    return `GitHub has had too many requests from your internet connection. Try again ${reset ? `after ${clock(new Date(reset))}` : 'in an hour'}.`;
+  }
+  return `GitHub answered ${status}.`;
 }
 
 /** Windows: whether PolyKit sits in a folder that needs administrator rights (Program Files). */
@@ -97,6 +119,8 @@ module.exports = {
   newestRelease,
   pickAsset,
   installMode,
+  systemAtLeast,
+  feedError,
   needsElevation,
   installerArgs,
   shortNotes,

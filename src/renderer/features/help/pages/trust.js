@@ -89,8 +89,11 @@
             ['table', ['On', 'What happens'], [
               ['Windows', 'PolyKit downloads the new installer, checks it against the checksum GitHub publishes, and shows {ui:Restart to Update}. Setup then reinstalls into the same folder and keeps your data.'],
               ['Linux AppImage', 'The new AppImage is downloaded and checked the same way, and replaces the old one when you restart.'],
-              ['macOS and Linux .tar.gz', 'PolyKit tells you a new version is out and links to it. Install the new DMG over the old app, as you did the first time. With the menu bar item on, quit PolyKit with **Quit** in its menu bar menu first.'],
+              ['macOS', 'The new app is downloaded and checked the same way. When you press {ui:Restart to Update}, macOS checks that it is signed like the PolyKit you have, swaps it in and opens it again. PolyKit has to be in **Applications**, not running from its DMG.'],
+              ['Linux .tar.gz', 'PolyKit tells you a new version is out and links to it.'],
             ]],
+            ['p', 'If your computer cannot install an update itself, {ui:Download} opens the new version. On a Mac, quit PolyKit with **Quit** in its menu bar menu, then drag the new app over the old one.'],
+            ['p', 'Before an update is installed, PolyKit saves your settings, tasks, decks, review history, notebooks and Today in `backups/updates` inside its data folder, without sign-ins. It keeps the newest two. {ui:Import…} under **Storage & Data** opens one.'],
             ['p', 'Turn the checks off, or check now, under **General** in Settings with {ui:Check Automatically} and {ui:Check for Updates}.'],
             ['open', 'settings', 'Open Settings'],
           ],
