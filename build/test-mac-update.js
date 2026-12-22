@@ -73,8 +73,9 @@ async function inWindow(expression) {
   try {
     return await new Promise((resolve, reject) => {
       ws.onmessage = ({ data }) => {
-        const { result } = JSON.parse(data);
-        if (result.exceptionDetails) reject(new Error(JSON.stringify(result.exceptionDetails)));
+        const { result, error } = JSON.parse(data);
+        if (error) reject(new Error(error.message));
+        else if (result.exceptionDetails) reject(new Error(JSON.stringify(result.exceptionDetails)));
         else resolve(result.result.value);
       };
       ws.onclose = () => resolve(undefined); // PolyKit quit to update
@@ -96,7 +97,8 @@ async function scenario(title, { source, zip, digest }, check) {
   const env = { ...process.env, POLYKIT_DATA_DIR: dataDir, POLYKIT_ADDONS: 'off', POLYKIT_UPDATE_FEED: `http://127.0.0.1:${server.address().port}/releases`, POLYKIT_UPDATE_FIRST_MS: '3600000' };
   const child = spawn(PROGRAM, [`--remote-debugging-port=${PORT}`], { env, stdio: 'ignore' });
   try {
-    await inWindow('new Promise((r) => { const t = setInterval(() => { if (window.polykit?.updates) { clearInterval(t); r(true); } }, 100); })');
+    // While the page loads, the window answers with an error or not at all.
+    await until('PolyKit to load', () => inWindow('document.readyState === "complete" && Boolean(window.polykit?.updates)').catch(() => false), 60000);
     const status = await inWindow('window.polykit.updates.check()');
     console.log('  after the check:', JSON.stringify({ mode: status.mode, status: status.status, installable: status.installable, needs: status.latest?.needs, error: status.error }));
     assert.equal(status.mode, 'mac');

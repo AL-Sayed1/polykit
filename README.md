@@ -47,7 +47,7 @@ Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/relea
 1. Open the `.dmg` and drag **PolyKit** into **Applications**.
 2. Open PolyKit once. When the warning appears, click **Done** (not Move to Trash).
 3. Go to **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway**.
-4. Confirm with your password or Touch ID, then click **Open Anyway** again. You only do this once.
+4. Confirm with your password or Touch ID, then click **Open Anyway** again. You only do this once: later versions install themselves when you press **Restart to Update**.
 
 When PolyKit opens, look around right away — notes, decks and tasks work offline. With no LMS addon installed, a gentle prompt on **Today** and in **Settings → Accounts** opens the official addon marketplace pre-filtered to **LMS**, where you can install **Moodle** or **Canvas LMS**.
 
@@ -247,7 +247,7 @@ base64 -i ~/PolyKit-signing/polykit-signing.p12 | gh secret set MAC_SIGNING_P12_
 gh secret set MAC_SIGNING_P12_PASSWORD -R <owner>/polykit --body "$(cat ~/PolyKit-signing/p12-password.txt)"
 ```
 
-The first version signed this way asks one last time; choose **Always Allow**. Later versions signed with the same certificate don't ask. Keep the backup safe: a new certificate means one more prompt for everyone. This does not remove Gatekeeper's "could not verify" warning, which needs a paid Apple certificate.
+The first version signed this way asks one last time; choose **Always Allow**. Later versions signed with the same certificate don't ask. PolyKit also updates itself only to an app signed with the same certificate, so keep the backup safe: with a new one, everybody has to install by hand once more. This does not remove Gatekeeper's "could not verify" warning, which needs a paid Apple certificate.
 
 Screenshots (fictional data, written to `images/`):
 
