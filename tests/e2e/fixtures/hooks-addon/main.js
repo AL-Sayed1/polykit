@@ -3,7 +3,13 @@ exports.activate = (api) => {
   api.capabilities.provide('demo.files', { list: () => ['old.pdf'] });
   // Claiming the name again replaces this addon's own claim instead of adding a second one.
   api.capabilities.provide('demo.files', { list: () => ['notes.pdf'] });
+  // `when` reaches a provider that is already there and one that comes later.
+  const reached = [];
+  api.capabilities.when('demo.files', () => reached.push('there'));
+  api.capabilities.when('demo.later', () => reached.push('later'));
+  api.capabilities.provide('demo.later', {});
   api.ipc.handle('files:list', async () => ({
+    reached,
     files: api.capabilities.get('demo.files').list(),
     providers: api.capabilities.list('demo.files').length,
   }));

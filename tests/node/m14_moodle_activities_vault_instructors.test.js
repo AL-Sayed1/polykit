@@ -196,7 +196,6 @@ test('Renderer index.html & app.js expose Offline Manager, Instructor Cards, laz
     'set-vault-dir-label',
     'btn-set-vault-pick-dir',
     'settings-vault-courses-list',
-    'bbb-recordings-sheet',
     'instructor-card-popover',
   ]) {
     assert.ok(html.includes(`id="${id}"`), `Missing DOM landmark #${id} in index.html`);

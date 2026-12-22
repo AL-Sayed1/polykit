@@ -27,7 +27,6 @@ const notebook_recall = require('./notebook/recall');
 const notebook_materials = require('./notebook/materials');
 const notebook_export = require('./notebook/export');
 const updates = require('./updates');
-const addonSkill = require('./addonSkill');
 const openFiles = require('./openFiles');
 const backup = require('./backup');
 const deepLinks = require('./deepLinks');
@@ -83,7 +82,6 @@ function registerAllIpc(ctx) {
   mcp.register(scoped);
   schedule.register(scoped);
   ctx.addonHost?.registerIpc(registry);
-  addonSkill.register(scoped);
   openFiles.register(scoped);
   backup.register(scoped);
   deepLinks.register(scoped);

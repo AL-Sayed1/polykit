@@ -32,7 +32,14 @@ function find(ctx, chain) {
   return null;
 }
 
-const moodleNames = () => [...API.moodleClient.methods.map((m) => m.name), ...API.moodleClient.properties];
+// Members PolyKit 4.0 removed, and what to use instead.
+const REMOVED = [
+  ['api.moodle', 'PolyKit has no built-in Moodle client. Reach your own site with api.net from your main module, or use what an installed addon provides through api.capabilities.'],
+  ['api.moodleHub', 'Use api.hub.addTab: the tab shows in the LMS addon\'s hub.'],
+  ['api.completeMoodleLogin', 'An LMS addon owns its sign-in now. Register your own account card with api.accounts.register.'],
+  ['api.login', 'An LMS addon owns its sign-in now. Register your own account card with api.accounts.register.'],
+];
+const removed = (chain) => REMOVED.find(([p]) => chain === p || chain.startsWith(`${p}.`))?.[1] || null;
 
 function levenshtein(a, b) {
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
@@ -69,16 +76,11 @@ function lookup(ctx, chain) {
   const known = paths(ctx);
   const root = ctx === 'mcp' ? 'opts' : 'api';
   const parts = chain.split('.');
+  const gone = removed(chain);
+  if (gone) return { message: `${chain} was removed in PolyKit 4.0`, suggestions: [], removed: gone, otherContext: [], root };
   for (let i = 2; i <= parts.length; i += 1) {
     const sub = parts.slice(0, i).join('.');
     if (OPEN[ctx].includes(sub)) return null;
-    if (ctx === 'main' && sub === 'api.moodle' && parts.length > 2) {
-      const name = parts[2];
-      if (known.includes(`api.moodle.${name}`) || moodleNames().includes(name)) return null;
-      // Standard object members of the client (toString, then, ...) are not interesting.
-      const sugg = suggest(name, [...known.filter((p) => p.startsWith('api.moodle.')).map((p) => p.split('.')[2]), ...moodleNames()]).map((s) => `api.moodle.${s}`);
-      return { message: `api.moodle.${name} does not exist on PolyKit's Moodle client`, suggestions: sugg };
-    }
     const exact = known.includes(sub);
     const isParent = known.some((p) => p.startsWith(`${sub}.`));
     if (!exact && !isParent) {
@@ -111,13 +113,7 @@ function search(query, ctx = null) {
       if (!q || q.split(/\s+/).every((w) => hay.includes(w))) out.push({ context: name, ...m });
     }
   }
-  if (!ctx || ctx === 'main') {
-    for (const fn of API.moodleClient.methods) {
-      const hay = `api.moodle.${fn.name} ${fn.params}`.toLowerCase();
-      if (q && q.split(/\s+/).every((w) => hay.includes(w))) out.push({ context: 'main', path: `api.moodle.${fn.name}`, ts: `${fn.name}(${fn.params})`, summary: fn.changesMoodle ? 'Moodle client method (changes Moodle: only from a clear button press).' : 'Moodle client method. See references/moodle-client.md.' });
-    }
-  }
   return out;
 }
 
-module.exports = { API, OPEN, CONTEXT_FILE, lookup, member, members, paths, search, suggest, levenshtein, moodleNames, find };
+module.exports = { API, OPEN, CONTEXT_FILE, lookup, member, members, paths, search, suggest, levenshtein, removed, find };

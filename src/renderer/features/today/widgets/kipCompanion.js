@@ -8,7 +8,6 @@
   const factory = pkRegistry.define('todayKipCompanion', function createTodayKipCompanionFeature(appCtx) {
   const appApi = appCtx.api;
   // app.js constants (initialised before this factory runs)
-  const polykit = appApi.polykit;
   const $ = appApi.$;
   const state = appApi.state;
   const APP_TIMERS = appApi.APP_TIMERS;
@@ -29,15 +28,6 @@
   // =========================================================================
   // TODAY WIDGET: KIP COMPANION (SCENE, SPEECH, XP ROW, CELEBRATIONS, PULSE TILES)
   // =========================================================================
-  async function loadUserBadges(forceRefresh = false) {
-    if (!state.moodleAuth || !polykit?.moodle?.badges) return;
-    const res = await polykit.moodle.badges(forceRefresh);
-    if (res?.success) {
-      state.moodleBadges = res.badges || [];
-      renderDeskCompanionCard();
-    }
-  }
-
   function findTodayNextClass() {
     const courses = state.classSchedule?.courses || [];
     if (!courses.length) return null;
@@ -91,7 +81,7 @@
     return currentClass || nextToday;
   }
 
-  // Only the student's own unfinished exam tasks count: Moodle lists quizzes for other sections too.
+  // Only the student's own unfinished exam tasks count: an LMS may list quizzes for other sections too.
   function findNearestUpcomingExam() {
     const nowMs = Date.now();
     const candidates = [];
@@ -121,10 +111,8 @@
     const reviewedToday = Number(tc.reviewedToday || 0);
     const streakDays = Number(tc.streakDays || 0);
     const completedTodos = (state.todos || []).filter((t) => t.completed).length;
-    const legacyAssigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
-    const providerAssigns = pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [];
-    const submittedAssigns = legacyAssigns.filter((a) => (a.submission_status?.status || '') === 'submitted').length
-      + providerAssigns.filter((a) => a.status === 'submitted' || a.status === 'graded').length;
+    const submittedAssigns = (pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [])
+      .filter((a) => a.status === 'submitted' || a.status === 'graded').length;
     const pomoSessions = Number(state.pomodoro?.completedToday || 0);
     // XP addons gave Kip (api.kip.awardXp), kept per addon and removed with it.
     const addonXp = Object.values(window.PolyKitCompanionStorage?.get?.('addonXp') || {})
@@ -319,15 +307,9 @@
 
     const nowSec = nowMs / 1000;
     const slots = pkRoot.PolyKitAddonSlots;
-    const assigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
-    const urgentLegacyAssigns = assigns.filter(
-      (a) => (a.submission_status?.status || '') !== 'submitted' && a.hours_left !== null && a.hours_left !== undefined && a.hours_left >= -6 && a.hours_left <= 24
-    );
-    const seenUrgent = new Set(urgentLegacyAssigns.map((a) => String(a.id || a.name)));
     const providerUrgentAssigns = (slots?.courseworkData?.('assignments') || [])
       .filter((a) => {
         if (a.status === 'submitted' || a.status === 'graded' || !a.dueAt) return false;
-        if (seenUrgent.has(String(a.id))) return false;
         const h = (a.dueAt - nowSec) / 3600;
         return h >= -6 && h <= 24;
       });
@@ -344,13 +326,11 @@
       return Number.isFinite(ts) && ts >= nowMs - 6 * 3600 * 1000 && ts - nowMs <= 24 * 3600 * 1000;
     });
     const urgentList = [
-      ...urgentLegacyAssigns.map((a) => a.name),
       ...providerUrgentAssigns.map((a) => a.title),
       ...providerUrgentQuizzes.map((q) => q.title),
       ...urgentTodos.map((t) => t.title),
     ].filter(Boolean);
     const deadlineKeys = [
-      ...urgentLegacyAssigns.map((a) => `moodle:${a.id || a.name}:${a.duedate || ''}`),
       ...providerUrgentAssigns.map((a) => `${a.providerId || 'lms'}:${a.id || a.title}:${a.dueAt || ''}`),
       ...providerUrgentQuizzes.map((q) => `${q.providerId || 'lms'}:quiz:${q.id || q.title}:${q.closeAt || ''}`),
       ...urgentTodos.map((t) => `task:${t.id}:${t.dueDate}:${t.dueTime || ''}`),
@@ -373,13 +353,7 @@
     const classMinutesLeft = todayClass ? Math.round((todayClass.targetTs - nowMs) / 60000) : null;
     const providerUnread = (slots?.courseworkData?.('messages') || [])
       .reduce((sum, m) => sum + Number(m.unreadCount || 0), 0);
-    const unreadMessages = Number(
-      state.notifications?.unread_messages_count ??
-        state.notifications?.unread_count ??
-        (Array.isArray(state.notifications?.conversations)
-          ? state.notifications.conversations.filter((c) => !c.isread).length
-          : 0)
-    ) + providerUnread;
+    const unreadMessages = providerUnread;
     const completedTasks = (state.todos || []).filter((t) => t.completed).length;
     const activeTasksCount = (state.todos || []).filter((t) => !t.completed).length;
     const pomoState = state.pomodoro || {};
@@ -427,35 +401,21 @@
     state.companionMoodSlot = moodSlot;
 
     let mood = 'chill_headphones';
-    let moodLabel = 'Chill Mode';
-    let moodTone = 'pill-ok';
     if (Comp && typeof Comp.resolveExpression === 'function') {
       const resolved = Comp.resolveExpression(semesterCtx, state.companionUi);
       mood = resolved.expression || 'chill_headphones';
-      moodLabel = resolved.label || 'Ready';
-      moodTone = resolved.pillTone || 'pill-accent';
     } else if (urgentCount > 0) {
       mood = 'urgent_sweat';
-      moodLabel = 'Deadline Crunch';
-      moodTone = 'pill-urgent';
     } else if (isLateNight) {
       mood = 'late_sleep';
-      moodLabel = 'Late Standby';
-      moodTone = 'pill-accent';
     } else if (isExamWeek || examDecks.length > 0) {
       mood = 'exam_coffee';
-      moodLabel = 'Exam Coffee';
-      moodTone = 'pill-accent';
     } else if (addonSignals.find((s) => s.priority === 'alert')) {
       const alerts = addonSignals.filter((s) => s.priority === 'alert');
       const alert = alerts[Math.max(0, moodSlot) % alerts.length];
       mood = alert.expression || 'addon_warn';
-      moodLabel = alert.label || 'Alert';
-      moodTone = alert.pillTone || 'pill-warning';
     } else if (dueCards > 0) {
       mood = 'due_study';
-      moodLabel = 'Review Ready';
-      moodTone = 'pill-accent';
     }
 
     const keepTempMood = state.companionTempMood && Date.now() < Number(state.companionTempMoodUntil || 0);
@@ -580,15 +540,18 @@
     }
     const bubble = $('dash-companion-speech');
     if (bubble) {
-      bubble.dataset.tone = String(moodTone || '').replace('pill-', '') || 'accent';
       const textEl = $('dash-companion-speech-text') || bubble;
       const line = String(activeSpeech || '').replace(/[\u2014\u2013]/g, ', ');
-      // The card re-renders every second; only a new line replays the entrance.
-      if (textEl.textContent !== line) {
-        textEl.textContent = line;
+      if (textEl.textContent !== line) textEl.textContent = line;
+      // A countdown inside a line ticks every second: only new wording replays the entrance and is read out.
+      const wording = line.replace(/\d+(?::\d+)*/g, '#');
+      if (bubble.dataset.wording !== wording) {
+        bubble.dataset.wording = wording;
         bubble.classList.remove('is-new');
         void bubble.offsetWidth;
         bubble.classList.add('is-new');
+        const live = $('dash-companion-speech-live');
+        if (live) live.textContent = line;
       }
     }
     if ($('dash-companion-level-pill')) {
@@ -666,7 +629,7 @@
         studySub.textContent = `${totalCards} cards across ${Number(state.studyHubStats?.totalDecks || 0)} decks`;
       } else {
         studyMain.textContent = 'No study decks yet';
-        studySub.textContent = 'Import a Moodle quiz or create a deck';
+        studySub.textContent = 'Import a quiz or create a deck';
       }
       if (startBtn) {
         startBtn.textContent = dueCards > 0 ? 'Start Review' : totalCards > 0 ? 'Practice All' : 'Open Study Hub';
@@ -818,7 +781,6 @@
 
 
   return {
-    loadUserBadges,
     computeCompanionProgress,
     checkPendingKipCelebration,
     renderDeskCompanionCard,

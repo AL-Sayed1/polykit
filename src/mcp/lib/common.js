@@ -41,27 +41,6 @@ function ensureWritableDir(dirPath) {
   }
 }
 
-async function resolveCourseTarget(client, { course_id, course_code } = {}) {
-  if (course_id !== undefined && course_id !== null && Number(course_id) > 0) {
-    return { course_id: Number(course_id), course_shortname: '' };
-  }
-  const trimmedCode = String(course_code || '').trim();
-  if (!trimmedCode) {
-    return { error: 'Provide either course_id or course_code. Call polykit_moodle_courses with action "list" to see available courses.' };
-  }
-  const courses = await client.getCourses();
-  const needle = trimmedCode.toLowerCase();
-  const matched = courses.filter((c) => `${c.shortname || ''} ${c.fullname || ''}`.toLowerCase().includes(needle));
-  const preferred = matched.find((c) => c.is_active) || matched[0];
-  if (!preferred) {
-    return {
-      error: `No Moodle course matched course_code "${trimmedCode}".`,
-      suggestion: 'Call polykit_moodle_courses with action "list" (optionally include_past=true) to inspect exact course IDs and shortnames.',
-    };
-  }
-  return { course_id: preferred.id, course_shortname: preferred.shortname || '' };
-}
-
 module.exports = {
   DEFAULT_FOREGROUND_WAIT_MS,
   READ_MAX_BYTES,
@@ -69,5 +48,4 @@ module.exports = {
   expandHomeDir,
   resolveCustomDestDir,
   ensureWritableDir,
-  resolveCourseTarget,
 };

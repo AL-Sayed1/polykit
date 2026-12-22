@@ -272,7 +272,6 @@ const FALLBACK_DOC_PAGES = {
   dashboard: 'today-board',
   tasks: 'tasks',
   calendar: 'calendar',
-  moodle: 'moodle-courses',
   study: 'study-hub',
   ide: 'ai-mcp',
   settings: 'settings',
@@ -357,19 +356,11 @@ const plain = (t) => Docs.plain(String(t ?? '').replace(/\{os:([^|{}]*)\|[^{}]*\
   action: (id) => actionKeys(id)?.win || id,
 });
 
-const AI_SKILL = `<div class="pk-doc-aiskill"><div class="card pk-ai-skill">
-  <div class="pk-ai-skill-head">
-    <span class="pk-ai-skill-icon">${icon('spark', 18)}</span>
-    <div>
-      <h2>Build Addons with AI</h2>
-      <p>Describe the addon you want. Your AI builds, tests and packs it with PolyKit's addon skill. In PolyKit, this card installs the skill for you. In Claude Code, add it as a plugin:</p>
-    </div>
-  </div>
-  <div class="pk-ai-skill-actions">
-    <button type="button" class="btn btn-primary btn-sm" data-copy="/plugin marketplace add ${esc(REPO)}">Copy step 1</button>
-    <button type="button" class="btn btn-sm" data-copy="/plugin install polykit-addon@polykit">Copy step 2</button>
-  </div>
-  <p class="pk-ai-skill-status" role="status" aria-live="polite"></p>
+const SKILL_COMMANDS = require('../src/shared/projectMeta.js').aiSkillCommands(VERSION);
+const AI_SKILL = `<div class="pk-doc-aiskill"><div class="pk-ai-skill">
+  <p>Building an addon with AI? Copy the install command for
+    <button type="button" data-copy="${esc(SKILL_COMMANDS.claude)}">Claude Code</button> or
+    <button type="button" data-copy="${esc(SKILL_COMMANDS.other)}">another agent</button>.</p>
 </div></div>`;
 
 function block(b, page, at) {

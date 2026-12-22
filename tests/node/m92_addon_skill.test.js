@@ -221,52 +221,30 @@ test('polykit-addon.d.ts compiles', { skip: spawnSync('tsc', ['--version']).stat
   assert.equal(res.status, 0, res.stdout + res.stderr);
 });
 
-test('Build Addons with AI: install copies the skill into found AI tools, prompt points at PolyKit\'s copy', () => {
-  const { createAddonSkill } = require('../../src/main/addonSkill');
-  const home = tmp('home');
-  const userData = tmp('ud');
-  fs.mkdirSync(path.join(home, '.claude'), { recursive: true });
-  fs.mkdirSync(path.join(home, '.gemini', 'antigravity'), { recursive: true });
-  const skill = createAddonSkill({ appPath: ROOT, userDataDir: userData, appVersion: '3.0.0', homeDir: home });
-  const res = skill.install();
-  assert.equal(res.success, true, res.message);
-  assert.deepEqual(res.installed, ['Claude Code', 'Antigravity']);
-  assert.ok(fs.existsSync(path.join(home, '.claude', 'skills', 'polykit-addon', 'SKILL.md')));
-  assert.ok(fs.existsSync(path.join(home, '.gemini', 'antigravity', 'skills', 'polykit-addon', 'scripts', 'pkaddon.js')));
-  assert.equal(fs.existsSync(path.join(home, '.codex')), false, 'tools that are not installed are left alone');
-  const p = skill.prompt();
-  assert.equal(p.success, true);
-  assert.ok(p.text.includes(path.join(userData, 'ai-skill', 'polykit-addon')));
-  assert.match(fs.readFileSync(path.join(userData, 'ai-skill', 'polykit-addon', '.polykit-version'), 'utf8'), /^3\.0\.0 [0-9a-f]{16}$/);
-  const none = createAddonSkill({ appPath: ROOT, userDataDir: tmp('ud2'), appVersion: '3.0.0', homeDir: tmp('empty') }).install();
-  assert.match(none.message, /Copy Prompt/);
+test('Build Addons with AI: the commands install the skill from GitHub at this version\'s release tag', () => {
+  const { aiSkillCommands } = require('../../src/shared/projectMeta');
+  const cmds = aiSkillCommands('9.8.7');
+  assert.deepEqual(cmds.claude.split('\n'), [
+    'claude plugin marketplace remove polykit',
+    'claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v9.8.7',
+  ]);
+  assert.deepEqual(cmds.claudeOlder.split('\n').slice(1), [
+    'claude plugin marketplace add AL-Sayed1/polykit#v9.8.7',
+    'claude plugin install polykit-addon@polykit',
+  ]);
+  assert.equal(cmds.other, 'npx skills add AL-Sayed1/polykit#v9.8.7 --skill polykit-addon -g');
 });
 
-test('the public repo ships the skill as a Claude Code plugin and in the app build', () => {
+test('the public repo ships the skill as a Claude Code plugin, and the app build leaves it out', () => {
   const market = JSON.parse(fs.readFileSync(path.join(ROOT, '.claude-plugin', 'marketplace.json'), 'utf8'));
   assert.equal(market.name, 'polykit');
   assert.equal(market.plugins[0].name, 'polykit-addon');
   assert.ok(fs.existsSync(path.join(ROOT, market.plugins[0].source, '.claude-plugin', 'plugin.json')));
   const pkg = require('../../package.json');
-  const aiSkillMatcher = pkg.build.files.find((f) => f && typeof f === 'object' && f.from === 'ai-skill' && f.to === 'ai-skill');
-  assert.ok(aiSkillMatcher && Array.isArray(aiSkillMatcher.filter) && aiSkillMatcher.filter.includes('**/*'), 'package.json build.files keeps ai-skill in a dedicated matcher so .d.ts files are not stripped');
-  try {
-    const { getMainFileMatchers } = require('app-builder-lib/out/fileMatcher');
-    const matchers = getMainFileMatchers(
-      ROOT,
-      path.join(ROOT, 'dist', 'app'),
-      (s) => s,
-      {},
-      { info: { config: pkg.build, projectDir: ROOT, debugLogger: { isEnabled: false }, buildResourcesDir: 'build', isPrepackedAppAsar: false } },
-      path.join(ROOT, 'dist'),
-      false
-    );
-    const dtsPath = path.join(SKILL, 'references', 'polykit-addon.d.ts');
-    const dtsStat = fs.statSync(dtsPath);
-    assert.ok(matchers.some((m) => m.createFilter()(dtsPath, dtsStat)), 'electron-builder includes polykit-addon.d.ts in packaged app');
-  } catch (err) {
-    if (err?.code !== 'MODULE_NOT_FOUND') throw err;
-  }
+  assert.doesNotMatch(JSON.stringify(pkg.build.files), /ai-skill/, 'the skill is downloaded from GitHub, not installed with PolyKit');
+  // The plugin a release tag serves carries that release's version.
+  const plugin = JSON.parse(fs.readFileSync(path.join(ROOT, market.plugins[0].source, '.claude-plugin', 'plugin.json'), 'utf8'));
+  assert.equal(plugin.version, pkg.version);
   const skillMd = fs.readFileSync(path.join(SKILL, 'SKILL.md'), 'utf8');
   assert.match(skillMd, /^---\nname: polykit-addon\n/);
 });

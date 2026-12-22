@@ -634,6 +634,20 @@ Since PolyKit 3.1.0.
 
 Example: guide/addon-extend.md
 
+### `api.capabilities.when`
+
+```ts
+when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;
+```
+
+Runs fn for every addon that provides the name in the main process, those there now and those that come later. Use it for anything optional.
+
+Since PolyKit 4.1.0.
+
+Throws: capabilities.when needs a function
+
+Example: guide/addon-extend.md
+
 ## api.html
 
 ### `api.html.parseFragment`
@@ -1064,7 +1078,7 @@ Example: guide/addon-content.md
 events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;
 ```
 
-Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.
 
 Since PolyKit 3.1.0.
 

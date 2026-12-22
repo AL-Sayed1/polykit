@@ -99,8 +99,6 @@ contextBridge.exposeInMainWorld('polykit', {
     runExport: (id, name, ids) => ipcRenderer.invoke('addons:runExport', String(id), String(name), Array.isArray(ids) ? ids : []),
     onContentProblems: (cb) => subscribe('content:problems', cb),
     onEvent: (cb) => subscribe('addons:event', cb),
-    skillInstall: () => ipcRenderer.invoke('addons:skillInstall'),
-    skillPrompt: () => ipcRenderer.invoke('addons:skillPrompt'),
   },
 
   // Local MCP server configuration, activity and health check
@@ -184,6 +182,8 @@ contextBridge.exposeInMainWorld('polykit', {
     deleteForever: (payload) => ipcRenderer.invoke('notebook:deleteForever', payload),
     emptyTrash: () => ipcRenderer.invoke('notebook:emptyTrash'),
     materials: (payload) => ipcRenderer.invoke('notebook:materials', payload),
+    courses: () => ipcRenderer.invoke('notebook:courses'),
+    courseFiles: (payload) => ipcRenderer.invoke('notebook:courseFiles', payload),
     linkMaterial: (payload) => ipcRenderer.invoke('notebook:linkMaterial', payload),
     attachMaterial: (payload) => ipcRenderer.invoke('notebook:attachMaterial', payload),
     openMaterial: (payload) => ipcRenderer.invoke('notebook:openMaterial', payload),

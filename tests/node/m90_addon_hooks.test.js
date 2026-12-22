@@ -152,12 +152,12 @@ test('Help: addon pages sit next to the page they name, and sections can be adde
   const D = require('../../src/shared/helpDocs.js');
   for (const f of fs.readdirSync(path.join(ROOT, 'src/renderer/features/help/pages'))) require(path.join(ROOT, 'src/renderer/features/help/pages', f));
   const page = (id, extra = {}) => ({ id, group: 'addons', title: id, summary: 's', icon: 'puzzle', sections: [{ id: 'a', title: 'A', blocks: [] }], ...extra });
-  D.addPages([page('myuni-grades', { after: 'quizzes-grades' }), page('myuni-first', { before: 'moodle-courses' }), page('myuni-next', { after: 'myuni-grades' })]);
+  D.addPages([page('myuni-grades', { after: 'offline-vault' }), page('myuni-first', { before: 'offline-vault' }), page('myuni-next', { after: 'myuni-grades' })]);
   const order = D.ordered().map((p) => p.id);
-  assert.equal(order[order.indexOf('quizzes-grades') + 1], 'myuni-grades');
+  assert.equal(order[order.indexOf('offline-vault') + 1], 'myuni-grades');
   assert.equal(order[order.indexOf('myuni-grades') + 1], 'myuni-next');
-  assert.equal(order[order.indexOf('moodle-courses') - 1], 'myuni-first');
-  const course = D.nav().find((g) => g.pages.some((p) => p.id === 'quizzes-grades'));
+  assert.equal(order[order.indexOf('offline-vault') - 1], 'myuni-first');
+  const course = D.nav().find((g) => g.pages.some((p) => p.id === 'offline-vault'));
   assert.ok(course.pages.some((p) => p.id === 'myuni-grades'), 'a placed page shows in its neighbour\'s group');
 
   D.addSections('tasks', [{ id: 'myuni-portal', title: 'Send to the portal', blocks: [['p', 'x']] }]);

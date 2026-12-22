@@ -21,11 +21,11 @@
   function formatHhmm() { return appApi.formatHhmm.apply(this, arguments); }
   function renderDashboard() { return appApi.renderDashboard.apply(this, arguments); }
   function renderDashboardInstructors() { return appApi.renderDashboardInstructors.apply(this, arguments); }
-  function moodleCourseFor() { return appApi.moodleCourseFor.apply(this, arguments); }
+  function lmsCourseFor() { return appApi.lmsCourseFor.apply(this, arguments); }
 
   /** ✉ on a class: shows the matching course's teachers (and their emails) when an LMS addon provides them. */
   function teachersBtn(code, title) {
-    if (!moodleCourseFor(code, title)) return '';
+    if (!lmsCourseFor(code, title)) return '';
     return `<button type="button" class="uni-tt-email-btn" data-inst-card data-inst-course="${esc(code)}" data-inst-title="${esc(title || '')}" title="Course teachers">✉</button>`;
   }
 

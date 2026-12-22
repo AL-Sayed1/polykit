@@ -262,7 +262,6 @@ const notifier = new DeadlineNotifier(null, {
   notifyFn: showNativeNotification,
   todoStore,
   getSharedSnapshot: sharedData.readAlertSnapshot,
-  desktopMode: true,
 });
 alertNotifier = notifier;
 

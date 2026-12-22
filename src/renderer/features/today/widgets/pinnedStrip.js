@@ -25,31 +25,13 @@
     // Pinned Assignments Strip
     const pinnedStrip = $('dash-pinned-strip');
     const pinnedBox = $('dash-pinned-cards');
-    const providerAssigns = pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [];
-    const findPinned = (id) => {
-      const legacy = findAssignmentById(id);
-      if (legacy) return legacy;
-      const s = String(id);
-      const hit = providerAssigns.find((a) => String(a.id) === s || `${a.providerId}:${a.id}` === s);
-      if (!hit) return null;
-      return {
-        id: hit.id,
-        providerId: hit.providerId,
-        course_shortname: hit.courseCode || '',
-        name: hit.title || '',
-        dueAt: hit.dueAt || 0,
-        duedate: hit.dueAt || 0,
-        duedate_formatted: hit.dueAt ? new Date(Number(hit.dueAt) * 1000).toLocaleDateString() : 'No due date',
-        status: hit.status,
-      };
-    };
-    const pinnedAssigns = state.pinnedIds.map(findPinned).filter(Boolean);
+    const pinnedAssigns = state.pinnedIds.map((id) => findAssignmentById(id)).filter(Boolean);
     if (pinnedStrip && pinnedBox) {
       pinnedStrip.classList.toggle('hidden', pinnedAssigns.length === 0);
       pinnedBox.innerHTML = pinnedAssigns
         .map(
           (a) => `
-          <div class="pinned-card" data-jump-assign="${esc(a.id)}" ${a.providerId ? `data-jump-provider="${esc(a.providerId)}"` : ''} style="border-left-color: ${courseColor(a.course_shortname)};">
+          <div class="pinned-card" data-jump-assign="${esc(a.id)}" data-jump-provider="${esc(a.providerId)}" style="border-left-color: ${courseColor(a.course_shortname)};">
             <div style="min-width: 0;">
               <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc(a.course_shortname)}</div>
               <div style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(a.name)}</div>

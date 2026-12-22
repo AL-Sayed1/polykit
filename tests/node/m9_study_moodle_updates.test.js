@@ -362,9 +362,6 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
     'Mod+-',
     'Mod+0',
     'Alt+1–3',
-    'Alt+1–6',
-    'Alt+[',
-    'Alt+]',
   ]) {
     assert.equal(listedKeys.has(token), true, `Missing OS-aware token ${token}`);
   }
@@ -383,8 +380,6 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
     'function formatKbdToken(',
     'function applyPlatformShortcutLabels(',
     "code.match(/^Digit([1-8])$/)",
-    "code === 'BracketLeft'",
-    "code === 'BracketRight'",
     'else if (!mod && !e.altKey && !isEditableTarget(e.target) && !isAnyModalOpen())',
     'if (e.altKey && !mod && !isAnyModalOpen())',
     'function focusCurrentViewSearch()',
@@ -398,6 +393,10 @@ test('Keyboard shortcuts overhaul, Help copy cleanup & macOS View accelerators',
   ]) {
     assert.equal(appJs.includes(snippet), true, `Missing app.js shortcut handler snippet: ${snippet}`);
   }
+
+  // Bracket keys are read from the physical key, so an addon's Alt+[ / ] works on any layout (and on macOS).
+  assert.equal(Sc.eventToAccelerator({ altKey: true, key: '\u201c', code: 'BracketLeft' }, 'darwin'), 'Alt+[');
+  assert.equal(Sc.eventToAccelerator({ altKey: true, key: '\u2018', code: 'BracketRight' }, 'darwin'), 'Alt+]');
 
   // 4. macOS Application Menu View accelerators match workspace order + Help & Sync All
   const menu = require('../../src/main/topbar.js').buildApplicationMenuTemplate().flatMap((m) => m.submenu);

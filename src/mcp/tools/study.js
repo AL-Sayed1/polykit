@@ -29,7 +29,7 @@ const ACTIONS = {
 const HOW_TO_GET_ID = 'Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon.';
 
 const DESCRIPTION = [
-  `Create, read and change the local PolyKit Study Hub flashcard and question decks (never touches Moodle). Supports all ${VALID_TYPES.size} question types (Moodle core types).`,
+  `Create, read and change the local PolyKit Study Hub flashcard and question decks (local data only). Supports all ${VALID_TYPES.size} question types.`,
   `\`create\` needs no id and returns \`deck.id\` for follow-up calls. Every other action needs the \`deck_id\` of that deck (one the user copied, or one \`create\` returned); there is no way to list or search decks. ${HOW_TO_GET_ID}`,
   'Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. "IT6011"; create defaults to "GENERAL"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100).',
   `Actions (anything else is rejected with the expected parameters): ${describeActions(ACTIONS)}.`,

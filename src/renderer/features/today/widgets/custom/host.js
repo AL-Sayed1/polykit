@@ -32,34 +32,12 @@
   async function dataSources(w) {
     const { state, features } = w;
     const slots = root.PolyKitAddonSlots;
-    const legacyAssignments = state.assignments || [];
-    const seenAssign = new Set(legacyAssignments.map((a) => String(a.id)));
-    const assignments = [
-      ...legacyAssignments,
-      ...(slots?.courseworkData?.('assignments') || []).filter((a) => !seenAssign.has(String(a.id))),
-    ];
-    const legacyQuizzes = state.quizzes || [];
-    const seenQuiz = new Set(legacyQuizzes.map((q) => String(q.id)));
-    const quizzes = [
-      ...legacyQuizzes,
-      ...(slots?.courseworkData?.('assessments') || []).filter((q) => !seenQuiz.has(String(q.id))),
-    ];
-    const legacyCourses = (state.allCourses?.length ? state.allCourses : state.courses || [])
-      .map((c) => ({ ...c, isfavourite: c.isfavourite || state.favouriteCourseIds.has(Number(c.id)) }));
-    const seenCourse = new Set(legacyCourses.map((c) => String(c.id)));
-    const courses = [
-      ...legacyCourses,
-      ...(slots?.courseworkData?.('courses') || []).filter((c) => !seenCourse.has(String(c.id))),
-    ];
-    const legacyGrades = Array.isArray(state.grades) ? state.grades : [];
-    const seenGrade = new Set(legacyGrades.map((g) => String(g.course_id ?? g.courseId ?? '')));
-    const grades = [
-      ...legacyGrades,
-      ...(slots?.courseworkData?.('grades') || []).filter((g) => !seenGrade.has(String(g.courseId))),
-    ];
+    const assignments = slots?.courseworkData?.('assignments') || [];
+    const quizzes = slots?.courseworkData?.('assessments') || [];
+    const courses = slots?.courseworkData?.('courses') || [];
+    const grades = slots?.courseworkData?.('grades') || [];
     return {
       assignments,
-      dashboard: state.dashboard,
       quizzes,
       classSchedule: state.classSchedule,
       todos: state.todos,
@@ -73,10 +51,6 @@
   }
 
   async function getData(w, scope) {
-    if (scope === 'grades' && !w.state.grades && w.state.moodleAuth && w.polykit?.moodle?.grades) {
-      const res = await w.polykit.moodle.grades(false).catch(() => null);
-      if (res?.grades) w.state.grades = res.grades;
-    }
     return root.PolyKitWidgetScopes.buildScope(scope, await dataSources(w));
   }
 
@@ -111,13 +85,7 @@
       if (cwCourse && root.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId: cwCourse.providerId, kind: 'courses', id: cwCourse.id })) {
         return true;
       }
-      const id = Number(arg);
-      const courses = state.allCourses?.length ? state.allCourses : state.courses || [];
-      if (!courses.some((c) => Number(c.id) === id)) throw new Error('Unknown course');
-      const hub = root.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      if (hub?.openItem) hub.openItem({ kind: 'courses', id });
-      else if (hub?.showTab) hub.showTab('courses');
-      else throw new Error('No LMS addon available');
+      throw new Error(cwCourse ? 'This course cannot be opened' : 'Unknown course');
     } else if (name === 'start-pomodoro') {
       if (!(record.confirmedActions || []).includes(name)) {
         const ok = await root.PolyKitSheet.confirm({

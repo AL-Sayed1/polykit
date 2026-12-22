@@ -5,38 +5,33 @@
   if (!TODAY_WIDGETS) return;
 
   const MAX_COURSES = 8;
-  const allCourses = (state) => {
-    const legacy = state.allCourses?.length ? state.allCourses : state.courses || [];
-    const extra = (root.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({
-      ...c,
-      id: c.key || c.id,
-      shortname: c.code || c.title,
-      fullname: c.title,
-    }));
-    const seen = new Set(legacy.map((c) => String(c.id)));
-    return [...legacy, ...extra.filter((c) => !seen.has(String(c.id)))];
-  };
+  const allCourses = () => (root.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({
+    ...c,
+    id: c.key,
+    shortname: c.code || c.title,
+    fullname: c.title,
+  }));
 
   function render(w) {
     const { state, esc } = w;
     const ids = Array.isArray(w.config.courseIds) ? w.config.courseIds.map(String) : [];
-    const byId = new Map(allCourses(state).map((c) => [String(c.id), c]));
+    const byId = new Map(allCourses().map((c) => [String(c.id), c]));
     const vault = state.vaultStatus?.courses || {};
     const rows = ids.filter((id) => byId.has(id)).map((id) => {
       const c = byId.get(id);
       return `<div class="pk-link-row"><span class="pk-row-main" title="${esc(c.fullname || '')}">${esc(c.shortname)}</span><span class="pk-link-actions">`
-        + `<button type="button" class="btn btn-ghost btn-xs" data-course-open="${esc(id)}" ${c.providerId ? `data-course-provider="${esc(c.providerId)}"` : ''}>Open</button>`
+        + `<button type="button" class="btn btn-ghost btn-xs" data-course-open="${esc(id)}" data-course-provider="${esc(c.providerId)}">Open</button>`
         + `<button type="button" class="btn btn-ghost btn-xs" data-course-vault="${esc(id)}" ${vault[id]?.courseDir ? '' : 'disabled title="Sync this course for offline use first"'}>Vault folder</button>`
         + '</span></div>';
     });
-    const hasAnySource = state.moodleAuth || (root.PolyKitAddonSlots?.courseworkProviders?.().length || 0) > 0;
+    const hasAnySource = (root.PolyKitAddonSlots?.courseworkProviders?.().length || 0) > 0;
     w.root.querySelector('.pk-list').innerHTML = rows.length
       ? rows.join('')
       : `<div class="pk-muted-text">${hasAnySource ? 'Open Edit layout, then Settings on this card, to choose courses.' : 'Connect an LMS addon to add course links.'}</div>`;
   }
 
   async function configure(config, appCtx) {
-    const courses = allCourses(appCtx.state);
+    const courses = allCourses();
     if (!courses.length) {
       appCtx.toast('Connect an LMS addon first, then add course links');
       return null;
@@ -98,20 +93,11 @@
       el.addEventListener('click', async (e) => {
         const open = e.target.closest('[data-course-open]');
         if (open) {
-          if (open.dataset.courseProvider) {
-            root.PolyKitAddonSlots?.courseworkOpenItem?.({
-              providerId: open.dataset.courseProvider,
-              kind: 'courses',
-              id: open.dataset.courseOpen.replace(/^[^:]+:/, ''),
-            });
-            return;
-          }
-          const hub = root.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-          if (hub?.openItem) {
-            hub.openItem({ kind: 'courses', id: open.dataset.courseOpen });
-          } else if (hub?.showTab) {
-            hub.showTab('courses');
-          }
+          root.PolyKitAddonSlots?.courseworkOpenItem?.({
+            providerId: open.dataset.courseProvider,
+            kind: 'courses',
+            id: open.dataset.courseOpen.replace(/^[^:]+:/, ''),
+          });
           return;
         }
         const folder = e.target.closest('[data-course-vault]');

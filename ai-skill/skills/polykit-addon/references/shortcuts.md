@@ -8,6 +8,8 @@ If your default keys are already used, PolyKit leaves your shortcut unbound and 
 
 `after` on a shortcut with `view` must be a built-in `navigation` shortcut id, like `view.calendar`.
 
+Keys for something on your own page, like switching its tabs, take `"when": "<view id>"` instead of `view`: they work only while that page is open, so another addon can use the same keys on its page. Handle them with `api.shortcuts.on`.
+
 ## Built-in shortcuts and their default keys
 
 | Id | Category | Label | Scope | Windows / Linux | macOS |

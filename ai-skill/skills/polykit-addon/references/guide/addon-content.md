@@ -17,7 +17,7 @@ Main modules have `api.notes`, `api.decks`, `api.cards`, `api.tasks`, `api.revie
 | Tasks | `tasks.list`, `tasks.read` | `tasks.create`, `tasks.update`, `tasks.remove` |
 | Review history | `reviews.list` | `reviews.append` |
 | Files | `attachments.read` | `attachments.add` |
-| Imported and subscribed calendars | `calendar.events` | Read only, without Moodle events. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer. |
+| Imported and subscribed calendars | `calendar.events` | Read only, without events an LMS addon adds. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer. |
 
 <a id="revisions"></a>
 ## Revisions and conflicts

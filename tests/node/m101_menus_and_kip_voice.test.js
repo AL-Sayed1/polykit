@@ -138,7 +138,8 @@ test('the Kip card shows one pill and a speech bubble that can wrap at any size'
   const html = read('src/renderer/index.html');
   assert.match(html, /id="dash-companion-level-pill"/);
   assert.doesNotMatch(html, /dash-companion-(vibe|mood)-pill/);
-  assert.match(html, /id="dash-companion-speech"[^>]*data-tone=/);
+  // A plain chat bubble: no mood colour and no hover hint.
+  assert.doesNotMatch(html, /id="dash-companion-speech"[^>]*(data-tone|title)=/);
   assert.match(html, /id="dash-companion-speech-text"/);
   const css = read('src/renderer/styles/14-today-companion.css');
   const bubble = css.slice(css.indexOf('.companion-speech-bubble {'), css.indexOf('.companion-xp-wrap {'));

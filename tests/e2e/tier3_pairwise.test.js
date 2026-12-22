@@ -1416,7 +1416,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
               small: document.getElementById('dash-companion-svg-wrap').getBoundingClientRect().height < 150,
             });
           }
-          // His bubble wraps a long line at any size and zoom: nothing sticks out and nothing overlaps.
+          // His bubble wraps a long line at any size and zoom: nothing sticks out.
           const bubble = document.getElementById('dash-companion-speech');
           const text = document.getElementById('dash-companion-speech-text');
           const bubbleFaults = [];
@@ -1432,9 +1432,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
             const b = bubble.getBoundingClientRect();
             const t = text.getBoundingClientRect();
             const c = kipCard.getBoundingClientRect();
-            const head = bubble.querySelector('.companion-speech-head').getBoundingClientRect();
-            const overlap = head.width > 0 && head.right > t.left + 1 && head.left < t.right - 1 && head.bottom > t.top + 1 && head.top < t.bottom - 1;
-            if (bubble.scrollWidth > bubble.clientWidth + 1 || t.bottom > b.bottom + 1 || b.left < c.left - 1 || b.right > c.right + 1 || overlap) {
+            if (bubble.scrollWidth > bubble.clientWidth + 1 || t.bottom > b.bottom + 1 || b.left < c.left - 1 || b.right > c.right + 1) {
               bubbleFaults.push(w + 'x' + h + '@' + zoom);
             }
           }

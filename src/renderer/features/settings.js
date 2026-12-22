@@ -342,8 +342,6 @@
       const chosen = addonCats[input.dataset.notifAddonCat];
       input.checked = typeof chosen === 'boolean' ? chosen : input.dataset.default !== 'false';
     });
-    if ($('set-notif-cat-assignments')) $('set-notif-cat-assignments').checked = Boolean(nCats.assignments);
-    if ($('set-notif-cat-quizzes')) $('set-notif-cat-quizzes').checked = Boolean(nCats.quizzes);
     if ($('set-notif-class-lead')) $('set-notif-class-lead').value = String(Number(nCfg.class_lead_minutes || 15));
     if ($('set-notif-task-lead')) $('set-notif-task-lead').value = String(Number(nCfg.task_lead_hours || 24));
     if ($('set-notif-interval')) $('set-notif-interval').value = String(Number(nCfg.interval_minutes || 45));
@@ -432,10 +430,10 @@
       return;
     }
 
-  const allCourses = [...(state.allCourses || []), ...(pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || [])];
+  const allCourses = pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || [];
   const activeCourseIds = new Set();
   for (const c of allCourses) {
-    if (c.is_active === false || c.active === false) continue;
+    if (c.active === false) continue;
     activeCourseIds.add(String(c.id));
     if (c.providerId) activeCourseIds.add(`${c.providerId}:${c.id}`);
   }
@@ -622,40 +620,6 @@
     });
   });
 
-  $('btn-set-moodle-save')?.addEventListener('click', async () => {
-    const moodle_url = $('set-moodle-url').value.trim();
-    const username = $('set-moodle-user').value.trim();
-    const password = $('set-moodle-pass').value;
-    const token = $('set-moodle-token').value.trim();
-    const btn = $('btn-set-moodle-save');
-    btn.disabled = true;
-    btn.textContent = 'Connecting...';
-    const res = await polykit?.moodle?.login?.({ username, password, token, moodle_url }) || { success: false, message: 'No LMS addon is installed.' };
-    btn.disabled = false;
-    btn.textContent = 'Connect & Save Moodle';
-    $('set-moodle-pass').value = '';
-    $('set-moodle-token').value = '';
-    if (!res?.success) {
-      toast(res?.message || 'Moodle connection failed');
-      return;
-    }
-    toast(`Moodle connected (${res.user?.fullname || 'OK'})`);
-    await syncAllPortals(true);
-  });
-
-  $('btn-set-moodle-clear')?.addEventListener('click', async () => {
-    const sure = await pkRoot.PolyKitSheet.confirm({
-      title: 'Sign out of Moodle?',
-      text: 'You will be signed out of Moodle until you reconnect.',
-      confirmLabel: 'Sign out',
-      danger: true,
-    });
-    if (!sure) return;
-    await polykit.settings.clearCredentials('moodle');
-    toast('Signed out of Moodle');
-    await syncAllPortals(false);
-  });
-
   async function saveTopbarSettings(silent = false) {
     const saved = await polykit.settings.save({
       topbar: {
@@ -731,8 +695,6 @@
       categories: {
         tasks: $('set-notif-cat-tasks')?.checked !== false,
         classes: $('set-notif-cat-classes')?.checked !== false,
-        assignments: Boolean($('set-notif-cat-assignments')?.checked),
-        quizzes: Boolean($('set-notif-cat-quizzes')?.checked),
       },
       addon_categories: Object.fromEntries(
         [...document.querySelectorAll('[data-notif-addon-cat]')].map((input) => [input.dataset.notifAddonCat, Boolean(input.checked)])
@@ -749,7 +711,7 @@
     }
   }
 
-  ['set-notif-enabled', 'set-notif-cat-tasks', 'set-notif-cat-classes', 'set-notif-cat-assignments', 'set-notif-cat-quizzes', 'set-notif-class-lead', 'set-notif-task-lead', 'set-notif-interval', 'set-notif-thresholds'].forEach((id) => {
+  ['set-notif-enabled', 'set-notif-cat-tasks', 'set-notif-cat-classes', 'set-notif-class-lead', 'set-notif-task-lead', 'set-notif-interval', 'set-notif-thresholds'].forEach((id) => {
     $(id)?.addEventListener('change', () => saveNotificationSettings('Notification preference saved'));
   });
   // Addon alert types are added after Settings starts, so their switches are listened to here.

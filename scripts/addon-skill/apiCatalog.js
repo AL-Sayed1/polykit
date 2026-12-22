@@ -65,9 +65,6 @@ interface UpdateStatus {
 /** The answer convention every handler should use. */
 interface Result { success: boolean; message?: string; [key: string]: unknown }
 
-/** One Moodle data provider entry, from api.moodle.providers(). */
-interface ProviderInfo { name: string; kind: 'function' | 'method'; addonId: string }
-
 /** The timetable shape read by Today, Calendar, Kip, class alerts, the menu bar and the polykit_timetable AI tool. PolyKit saves every timetable in this shape and drops other fields. */
 interface Schedule {
   term?: string;
@@ -92,7 +89,7 @@ interface Schedule {
 }
 
 interface ViewDef {
-  /** Lower-case letters, digits and dashes, up to 40. Must not be a view that exists (dashboard, tasks, calendar, moodle, study, ide, settings, help or another addon's). */
+  /** Lower-case letters, digits and dashes, up to 40. Must not be a view that exists (dashboard, tasks, calendar, study, ide, settings, help or another addon's). */
   id: string;
   title: string;
   navLabel?: string;
@@ -186,6 +183,7 @@ interface KipSignalDef {
   /** One of api.kip.expressions(). Default 'addon_ok'. */
   expression?: string;
   label: string;
+  /** Accepted for older addons; since 4.1 Kip's bubble has no mood colour, so it shows nowhere. */
   pillTone?: 'pill-urgent' | 'pill-warning' | 'pill-ok' | 'pill-accent' | 'pill-neutral';
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
 }
@@ -365,19 +363,6 @@ interface UpNextActionDef {
   view?: string;
   /** Or a function that gets a copy of the class shown. */
   run?: (nextClass: unknown) => void;
-}
-
-interface MoodleTabDef {
-  /** Lower-case letters, digits and dashes. The real tab id becomes "<addon id>-<id>". */
-  id: string;
-  label: string;
-  /** A built-in tab (courses, assignments, quizzes, grades, announcements, inbox) or another tab id. Default: the end. */
-  after?: string;
-  html?: string;
-  /** Spotlight finds the tab as "Moodle <label>" unless false. */
-  spotlight?: boolean;
-  onShow?: (panel: HTMLElement) => void;
-  onHide?: (panel: HTMLElement) => void;
 }
 
 interface CalendarItem {
@@ -570,23 +555,6 @@ interface Deck {
   cards: Array<{ id: string; type: string; prompt: string; answerText: string; explanation: string; acceptedAnswers?: string[]; options?: string[]; correctIndices?: number[]; data?: any; [key: string]: unknown }>;
 }
 
-interface LoginForm { moodleUrl: string; username: string; password: string; token: string }
-
-interface LoginProvider {
-  id: string;
-  label: string;
-  description?: string;
-  /** https:// address of the Moodle site. */
-  moodleUrl?: string;
-  /** Hide the address field (needs moodleUrl). */
-  lockUrl?: boolean;
-  /** Which of 'username', 'password', 'token' to show. Default: all three. [] shows none. */
-  fields?: Array<'username' | 'password' | 'token'>;
-  default?: boolean;
-  /** Your own sign-in. Usually: () => api.invoke('my-sso:signIn'). */
-  signIn?: (form: LoginForm) => Promise<{ success: true; user?: unknown } | { success: false; message: string }>;
-}
-
 interface SpotlightResult { label: string; sub?: string; badge?: string; searchText?: string; action: () => void }
 
 interface BrandOptions {
@@ -602,17 +570,6 @@ interface StatusChip {
   isOnline: () => boolean;
   title?: string;
   onClick?: () => void;
-}
-
-interface MoodleParserContext {
-  rawHtml: string;
-  basePrompt: string;
-  promptHtml: string;
-  feedback?: string;
-  rightAnswerRaw?: string;
-  /** cheerio, loaded with the question HTML. */
-  $: any;
-  [key: string]: unknown;
 }
 
 interface StudyCard { type: string; prompt: string; answerText?: string; data?: Json; [key: string]: unknown }
@@ -761,7 +718,7 @@ const APP = [
     throws: 'View id must be lower-case letters, digits and dashes | A view called "<id>" already exists',
     guide: 'guide/addon-app-api.md#views',
   }),
-  M('api.views.show', 'show(viewId: string): void;', "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, moodle, study, ide, settings, help)."),
+  M('api.views.show', 'show(viewId: string): void;', "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, study, ide, settings, help)."),
   M('api.shortcuts.on', 'on(name: string, fn: () => void): () => void;', 'Runs fn when the keys of one of YOUR manifest shortcuts are pressed.', {
     details: 'The shortcut must be listed in addon.json "shortcuts" (name). A shortcut with "view" opens that view by itself; on() is for shortcuts without a view.',
     throws: '"<name>" is not in this addon\'s manifest shortcuts',
@@ -947,6 +904,7 @@ MAIN.push(
   NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the main process for clean addon-to-addon composition.'),
   NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named capability registered by another addon in the main process, or null.'),
   NEW('api.capabilities.list', 'list(): Array<{ name: string; addonId: string }>;', 'Lists active main-process capabilities.'),
+  NEW('api.capabilities.when', 'when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;', 'Runs fn for every addon that provides the name in the main process, those there now and those that come later. Use it for anything optional.', { since: '4.1.0', throws: 'capabilities.when needs a function' }),
   NEW('api.html.parseFragment', 'parseFragment(html: string): any;', "Parses an HTML fragment with PolyKit's bundled cheerio (isDocument=false) so fragments are not wrapped in html/body."),
   NEW('api.downloads.available', 'available(): boolean;', 'Whether PolyKit DownloadManager is available for confined course-file downloads.'),
   NEW('api.downloads.toAssetUrl', 'toAssetUrl(localPath: string): string | null;', 'Converts a confined local path into a CSP-safe polykit-asset:// URL, or null if outside allowed roots.'),
@@ -984,7 +942,8 @@ APP.push(
   NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the renderer for clean addon-to-addon composition.'),
   NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named renderer capability registered by another addon, or null.'),
   NEW('api.capabilities.list', 'list(name: string): Array<{ addonId: string; impl: any }>;', 'Lists all renderer providers registered under a capability name.'),
-  NEW('api.ui.wireSplitSidebar', 'wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;', 'Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.'),
+  NEW('api.capabilities.when', 'when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;', 'Runs fn for every addon that provides the name in the app window, those there now and those that come later. Use it for anything optional.', { since: '4.1.0', throws: 'capabilities.when needs a function' }),
+  NEW('api.ui.wireSplitSidebar', 'wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;', 'Wires a shared resizable, collapsible split-view sidebar matching Study Hub and the Coursework Hub.'),
 );
 
 MAIN.push(...contentEntries('main', M));

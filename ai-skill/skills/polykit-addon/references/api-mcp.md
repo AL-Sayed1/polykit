@@ -574,7 +574,7 @@ Example: guide/addon-mcp.md
 events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;
 ```
 
-Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.
 
 Since PolyKit 3.1.0.
 

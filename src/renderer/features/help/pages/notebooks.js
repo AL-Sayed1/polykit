@@ -247,10 +247,10 @@
         ['p', 'Choose {ui:Attach} on the ribbon to link files to the open page or journal day. They show as chips under the title, so the lecture slides are one click away while you write.'],
         ['table', ['Choose', 'What happens'], [
           ['{ui:From this computer…}', 'Pick slides, documents or pictures. A copy goes into your notes folder, so moving the original later breaks nothing.'],
-          ['{ui:From a Moodle course…}', 'Pick a course, tick files in {ui:Link course files} and choose {ui:Link selected}. Only a link is kept until you open the file.'],
+          ['{ui:From a course…}', 'Pick a course, tick files in {ui:Link course files} and choose {ui:Link selected}. Only a link is kept until you open the file.'],
         ]],
         ['p', 'Click a chip to open it. PDFs and pictures open in PolyKit\'s preview; other files open in their own app. **↗** opens a file in its own app and **✕** removes the link.'],
-        ['note', 'Moodle files need Moodle connected (see [[moodle-courses]]). The first time you open one it downloads, and after that it opens offline.'],
+        ['note', 'Course files need your LMS connected (see [[setup]]). The first time you open one it downloads, and after that it opens offline.'],
       ] },
       { id: 'pdf', title: 'Print a page to PDF', blocks: [
         ['p', 'Choose {ui:Export ▾} then {ui:PDF document} to save the open page or journal day as an A4 PDF. It is made on your computer, without going online.'],
@@ -271,7 +271,7 @@
         ['note', 'The assistant can make new notebooks and pages, but it can only open an existing page by its ID. It cannot list, search, move or delete your notes.'],
       ] },
     ],
-    related: ['notebooks', 'offline-vault', 'ai-mcp', 'moodle-courses'],
+    related: ['notebooks', 'offline-vault', 'ai-mcp'],
   },
 ]);
 })(typeof window !== 'undefined' ? window : globalThis);

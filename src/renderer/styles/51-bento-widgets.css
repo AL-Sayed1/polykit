@@ -397,8 +397,15 @@
 .pk-bento-cell .dash-companion-card[data-kip-fit="1"] .companion-pulse-study,
 .pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .companion-pulse-panel,
 .pk-bento-cell .dash-companion-card:is([data-kip-fit="3"], [data-kip-fit="4"]) .companion-xp-wrap,
-.pk-bento-cell .dash-companion-card[data-kip-fit="4"] :is(.companion-top-pills, .companion-speech-bubble) {
+.pk-bento-cell .dash-companion-card[data-kip-fit="4"] :is(.companion-top-pills, .companion-speech-bubble, .companion-speech-live) {
   display: none;
+}
+/* Without the side panel Kip has the whole card, not the left half of it. */
+.pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .dash-companion-layout {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .companion-scene-pane {
+  border-right: 0;
 }
 
 /* Study Hub */
@@ -518,13 +525,4 @@
   padding: 6px 8px;
   word-break: break-all;
   margin-bottom: 10px;
-}
-.bbb-room-card {
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-elevated);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }

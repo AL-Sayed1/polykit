@@ -35,7 +35,9 @@
       // A link is not a sentence: parsing it would change its letters or read dates and #tags out of it.
       const parsed = verbatim
         ? { title, dueDate: '', dueTime: '', courseCode: '', priority: 'normal', isExam: false }
-        : root.PolyKitSpotlight.parseSpotlightTaskInput(title, { courses: state.courses || [] });
+        : root.PolyKitSpotlight.parseSpotlightTaskInput(title, {
+          courses: (root.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({ shortname: c.code, fullname: c.title })),
+        });
       const res = await polykit.tasks.create({
         title: (parsed.title || title).slice(0, 300),
         notes,

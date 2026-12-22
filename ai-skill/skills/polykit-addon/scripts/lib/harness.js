@@ -2,8 +2,7 @@
 
 // Runs an addon outside PolyKit: its main module, app scripts, Kip window scripts and MCP module, against
 // stand-ins of PolyKit's APIs that check every call the way PolyKit does (same errors, same limits) and
-// throw a precise message for any member that does not exist. Moodle answers come from
-// references/moodle-samples.json (made by PolyKit's real Moodle client) unless you pass your own.
+// throw a precise message for any member that does not exist. No other addon is installed here.
 //
 //   const { loadAddon } = require('<skill>/scripts/lib/harness');
 //   const h = await loadAddon(__dirname + '/..');
@@ -23,7 +22,6 @@ const vm = require('vm');
 const { createDocument, Event, CustomEvent } = require('./dom');
 const Catalog = require('./catalog');
 const { normalizeManifest, validateAddonCardData } = require('./addonPackage');
-const mockMoodle = require('./mockMoodle');
 const ClassSchedule = require('./shared/classSchedule');
 const AddonStorage = require('./shared/addonStorage');
 const { contentMembers } = require('./content');
@@ -35,7 +33,6 @@ const REF = (f) => path.join(SKILL_DIR, 'references', f);
 const BUILTINS = require(REF('builtins.json'));
 const NAME_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const OWN_ID = /^[a-z][a-z0-9-]{0,39}$/;
-const NOT_FOR_ADDONS = ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
 const SAMPLE_NOW = Date.UTC(2026, 8, 7, 9, 0, 0);
 
 class AddonApiError extends Error {
@@ -274,84 +271,47 @@ function makeStorage() {
   };
 }
 
-// ------------------------------------------------------------------ Moodle
+// ------------------------------------------------------------------ capabilities
 
-function moodleStub(h, opts) {
-  const samples = (() => { try { return JSON.parse(fs.readFileSync(REF('moodle-samples.json'), 'utf8')); } catch { return {}; } })();
-  const data = mockMoodle.sample(opts.now || SAMPLE_NOW);
-  const overrides = opts.moodle || {};
-  const signedIn = () => opts.signedIn !== false;
-  const siteUrl = 'https://moodle.example.edu';
-  const client = {};
-  for (const m of Catalog.API.moodleClient.methods) {
-    client[m.name] = async (...args) => {
-      h.moodleCalls.push({ method: m.name, args: clone(args) });
-      if (NOT_FOR_ADDONS.includes(m.name)) {
-        throw new AddonApiError(`api.moodle.${m.name} is PolyKit's own sign-in and storage; an addon must not call it. To change how sign-in works, add a login method (references/guide/addon-login.md).`);
-      }
-      if (!signedIn()) throw new Error('Not signed in to Moodle.');
-      if (Object.prototype.hasOwnProperty.call(overrides, m.name)) {
-        const o = overrides[m.name];
-        return typeof o === 'function' ? o(...args) : clone(o);
-      }
-      if (m.changesMoodle) return { success: true };
-      if (m.name === 'call') {
-        const params = args[1] || {};
-        for (const [k, v] of Object.entries(params)) {
-          if (v && typeof v === 'object') h.error('api.moodle.call', `api.moodle.call("${args[0]}"): parameter "${k}" is ${Array.isArray(v) ? 'an array' : 'an object'}, which PolyKit sends as "${String(v)}". Flatten it the way Moodle reads forms: { "${k}[0]": ... }${Array.isArray(v) ? '' : ` or { "${k}[name]": ... }`}.`);
-        }
-        const res = mockMoodle.respond(String(args[0] || ''), params, data);
-        // Like PolyKit's client: a Moodle exception answer is thrown, not returned.
-        if (res && typeof res === 'object' && res.exception) throw new Error(res.message || res.errorcode || 'Moodle API error');
-        return clone(res);
-      }
-      if (m.name === 'buildAuthedFileUrl') return `${String(args[0] || '')}${String(args[0] || '').includes('?') ? '&' : '?'}token=mock-token`;
-      if (m.name === 'fetchImageAsDataUrl') return 'data:image/png;base64,iVBORw0KGgo=';
-      if (m.name === 'downloadFile') return { success: true, path: String(args[1] || '') };
-      if (Object.prototype.hasOwnProperty.call(samples, m.name)) {
-        const v = samples[m.name];
-        if (v && v.$error) throw new Error(v.$error);
-        return clone(v);
-      }
-      return null;
-    };
-  }
-  client.token = 'mock-token';
-  client.baseUrl = siteUrl;
-  const providers = [];
-  Object.assign(client, {
-    siteUrl: () => (signedIn() ? siteUrl : ''),
-    signedIn,
-    userId: async () => (signedIn() ? data.siteInfo.userid : null),
-    fileUrl: (url) => client.buildAuthedFileUrl && `${String(url)}${String(url).includes('?') ? '&' : '?'}token=mock-token`,
-    upload: async (filePath, { itemid = 0 } = {}) => {
-      if (!fs.existsSync(String(filePath))) throw new Error(`No file at ${filePath}`);
-      h.moodleCalls.push({ method: 'upload', args: [String(filePath), { itemid }] });
-      // Same shape as PolyKit's client (the first entry of Moodle's answer): { itemid, filename, ... }. The file
-      // waits in that draft area; core_user_add_user_private_files({ draftid }) moves it into Private files.
-      const id = Number(itemid) > 0 ? Number(itemid) : 777;
-      const filename = path.basename(String(filePath));
-      data.drafts = data.drafts || {};
-      data.drafts[id] = [...(data.drafts[id] || []), { filename, filesize: fs.statSync(String(filePath)).size }];
-      return { component: 'user', contextid: 5, filearea: 'draft', itemid: id, filename, filepath: '/' };
+/**
+ * api.capabilities in one context: what this addon provides (`own`), beside the stand-ins a test gives in
+ * opts.capabilities. No real addon is ever loaded here.
+ */
+function capabilityApi(h, own, addonId) {
+  const watchers = [];
+  const standIns = h.opts.capabilities || {};
+  const all = (name) => [
+    ...(Object.prototype.hasOwnProperty.call(standIns, name) ? [{ addonId: 'stand-in', impl: standIns[name] }] : []),
+    ...(own.has(name) ? [{ addonId, impl: own.get(name) }] : []),
+  ];
+  const tell = (w, e) => h.call(`capabilities.when('${w.name}')`, () => w.fn(e.impl, { addonId: e.addonId }));
+  return {
+    provide(name, impl) {
+      const key = String(name || '').trim();
+      if (!/^[a-z][a-zA-Z0-9._-]{1,63}$/.test(key)) throw new AddonApiError('capabilities.provide: invalid capability name');
+      own.set(key, impl);
+      for (const w of watchers.filter((x) => x.name === key)) tell(w, { addonId, impl });
+      return () => own.delete(key);
     },
-    download: async (url, destPath) => {
-      h.moodleCalls.push({ method: 'download', args: [String(url), String(destPath)] });
-      fs.mkdirSync(path.dirname(String(destPath)), { recursive: true });
-      fs.writeFileSync(String(destPath), 'mock file');
-      return { success: true, path: String(destPath) };
+    get(name) {
+      const found = all(String(name));
+      return (found.find((e) => e.impl?.isConnected?.()) || found[0])?.impl ?? null;
     },
-    provide(name, handler) {
-      if (!Catalog.moodleNames().includes(String(name)) && !String(name).startsWith('core_') && !/^[a-z]+_[a-z0-9_]+$/.test(String(name))) {
-        h.warn('api.moodle.provide', `api.moodle.provide("${name}"): "${name}" is neither a Moodle client method nor a Moodle web service function name, so nothing will ever call it. See references/moodle-client.md.`);
-      }
-      if (typeof handler !== 'function') throw new AddonApiError('api.moodle.provide needs a function');
-      providers.push({ name: String(name), kind: client[name] ? 'method' : 'function', addonId: h.id });
-      return () => true;
+    list(name) {
+      if (name !== undefined && name !== null && String(name).trim() !== '') return all(String(name));
+      return [...new Set([...Object.keys(standIns), ...own.keys()])].flatMap((key) => all(key).map((e) => ({ name: key, addonId: e.addonId })));
     },
-    providers: () => providers.slice(),
-  });
-  return client;
+    when(name, fn) {
+      if (typeof fn !== 'function') throw new AddonApiError('capabilities.when needs a function');
+      const watcher = { name: String(name || '').trim(), fn };
+      watchers.push(watcher);
+      for (const e of all(watcher.name)) tell(watcher, e);
+      return () => {
+        const i = watchers.indexOf(watcher);
+        if (i >= 0) watchers.splice(i, 1);
+      };
+    },
+  };
 }
 
 // ------------------------------------------------------------------ main module
@@ -511,15 +471,7 @@ function mainApi(h, opts) {
         return () => {};
       },
     },
-    capabilities: {
-      provide(name, impl) {
-        h.main.capabilities = h.main.capabilities || new Map();
-        h.main.capabilities.set(String(name), impl);
-        return () => h.main.capabilities.delete(String(name));
-      },
-      get: (name) => h.main.capabilities?.get(String(name)) ?? null,
-      list: () => [...(h.main.capabilities?.keys() || [])].map((name) => ({ name, addonId: m.id })),
-    },
+    capabilities: capabilityApi(h, (h.main.capabilities = new Map()), m.id),
     sharedData: {
       read: () => clone(shared),
       update(section, data, extra) {
@@ -859,7 +811,6 @@ function appWindow(h, opts) {
     if (!OWN_ID.test(v)) throw new AddonApiError(`${kind} id must be lower-case letters, digits and dashes (got ${JSON.stringify(raw)})`);
     return v;
   };
-  const builtinTabs = BUILTINS.moodleTabs;
   const shortcutsMod = Shortcuts();
 
   const switchView = (viewId) => {
@@ -1274,15 +1225,7 @@ function appWindow(h, opts) {
       register() { return () => {}; },
       list: () => [],
     },
-    capabilities: {
-      provide(name, impl) {
-        app.capabilities = app.capabilities || new Map();
-        app.capabilities.set(String(name), impl);
-        return () => app.capabilities.delete(String(name));
-      },
-      get: (name) => app.capabilities?.get(String(name)) ?? null,
-      list: (name) => (app.capabilities?.has(String(name)) ? [{ addonId: m.id, impl: app.capabilities.get(String(name)) }] : []),
-    },
+    capabilities: capabilityApi(h, (app.capabilities = new Map()), m.id),
     brand: {
       set(next = {}) {
         optionKeys(h, 'api.brand.set', 'BrandOptions', next);
@@ -1669,7 +1612,7 @@ function mcpRun(h) {
 
 /**
  * Loads an addon folder and runs it.
- * opts: { moodle: { getCourses: [...] | fn }, signedIn: true, settings, secrets, sharedData, tasks, schedule,
+ * opts: { capabilities: { name: standIn }, settings, secrets, sharedData, tasks, schedule,
  *         platform: 'win'|'mac'|'linux', windows: ['kipPet','kipPanel'], quiet: false }
  */
 async function loadAddon(dir, opts = {}) {
@@ -1697,7 +1640,6 @@ async function loadAddon(dir, opts = {}) {
     listeners: [],
     notifications: [],
     menuItems: [],
-    moodleCalls: [],
     electronCalls: [],
     logins: [],
     pending: new Set(),
@@ -1810,7 +1752,7 @@ async function loadAddon(dir, opts = {}) {
     h.app.view = (viewId) => (h.app.views.get(viewId) || {}).section || null;
     h.app.tab = (tabId) => {
       const t = h.app.tabs.get(`${manifest.id}-${tabId}`) || h.app.tabs.get(String(tabId));
-      if (!t) throw new AddonApiError(`No Moodle Hub tab "${tabId}". Your tabs: ${[...h.app.tabs.keys()].map((k) => k.slice(manifest.id.length + 1)).join(', ') || 'none'} (the id you gave addTab).`);
+      if (!t) throw new AddonApiError(`No Hub tab "${tabId}". Your tabs: ${[...h.app.tabs.keys()].map((k) => k.slice(manifest.id.length + 1)).join(', ') || 'none'} (the id you gave addTab).`);
       return t.panel;
     };
     /** Fires a DOM event on an element, like a person would: h.app.fire(input, 'change'). Bubbles. */
@@ -2013,6 +1955,14 @@ async function loadAddon(dir, opts = {}) {
       }
     };
     if (manifest.main) await step('main module starts', () => {});
+    for (const p of manifest.provides || []) await step(`provides ${p.name} (${p.in})`, () => {
+      const own = p.in === 'main' ? h.main.capabilities : h.app?.capabilities;
+      if (!own?.has(p.name)) throw new AddonApiError(`addon.json "provides" lists "${p.name}" in "${p.in}", but the addon did not call api.capabilities.provide('${p.name}', …) there while starting.`);
+      for (const key of Object.keys(p.members)) {
+        const member = key.split('(')[0];
+        if (own.get(p.name)?.[member] === undefined) throw new AddonApiError(`addon.json "provides" lists "${member}" on "${p.name}", but what the addon provides has no such member.`);
+      }
+    });
     if (h.app) {
       const app = h.app;
       for (const [id] of app.views) await step(`view ${id}: open`, () => app.switchView(id));
@@ -2026,8 +1976,8 @@ async function loadAddon(dir, opts = {}) {
         await step(`themes: ${app.themes.length} registered, ${varCount} CSS vars checked`, () => {});
       }
       for (const c of app.stats) await step(`Stat card ${c.key}: value`, () => c.value({ schedule: clone(app.state?.classSchedule ?? null), stats: {}, state: app.state }));
-      for (const [tabId, t] of app.tabs) await step(`Moodle Hub tab ${tabId}: open`, () => { if (t.def.onShow) return t.def.onShow(t.panel); return undefined; });
-      for (const [tabId, t] of app.tabs) await step(`Moodle Hub tab ${tabId}: click every button`, async () => {
+      for (const [tabId, t] of app.tabs) await step(`Hub tab ${tabId}: open`, () => { if (t.def.onShow) return t.def.onShow(t.panel); return undefined; });
+      for (const [tabId, t] of app.tabs) await step(`Hub tab ${tabId}: click every button`, async () => {
         for (const b of t.panel.querySelectorAll('button, [data-action], a[href^="#"]')) { if (!b.disabled) b.click(); await h.settle(); }
       });
       for (const s of manifest.shortcuts || []) await step(`shortcut ${s.name}: press`, () => app.pressShortcut(s.name));

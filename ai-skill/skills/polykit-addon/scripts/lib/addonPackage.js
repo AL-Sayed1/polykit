@@ -53,6 +53,9 @@ const MANIFEST_LIMITS = Object.freeze({
   maxShortcutLabelLen: 80,
   maxShortcutDescLen: 200,
   maxViewIdLen: 40,
+  maxProvides: 10,
+  maxProvidedMembers: 20,
+  maxProvidesTextLen: 300,
   maxNotifications: 10,
   maxNotifyLabelLen: 60,
   maxNotifyDescLen: 140,
@@ -65,7 +68,7 @@ const MANIFEST_LIMITS = Object.freeze({
   minLogoPx: 128,
   maxLogoPx: 512,
 });
-const KNOWN_FIELDS = Object.freeze(['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', 'questionTypes', 'logo', '$schema']);
+const KNOWN_FIELDS = Object.freeze(['id', 'name', 'version', 'description', 'author', 'homepage', 'polykit', 'main', 'mcp', 'renderer', 'windows', 'shortcuts', 'notifications', 'questionTypes', 'provides', 'logo', '$schema']);
 const SHORTCUT_FIELDS = Object.freeze(['name', 'label', 'description', 'keys', 'view', 'after']);
 const QUESTION_FIELD_TYPES = Object.freeze(['string', 'number', 'boolean', 'array', 'object', 'enum']);
 const QUESTION_ARRAY_ITEM_TYPES = Object.freeze(['string', 'number', 'boolean', 'object']);
@@ -154,7 +157,7 @@ function keysField(keys, where) {
   return fail(`${where} must be keys like "Mod+Shift+K" or { "win": …, "mac": … }.`);
 }
 
-/** manifest.shortcuts: [{ name, label, description?, keys?, view?, after? }] — actions listed in Settings → Shortcuts. */
+/** manifest.shortcuts: [{ name, label, description?, keys?, view?, after?, when? }] — actions listed in Settings → Shortcuts. */
 function shortcutList(raw) {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) fail('manifest.shortcuts must be a list.');
@@ -171,7 +174,9 @@ function shortcutList(raw) {
     if (view && !/^[a-z][a-z0-9-]{0,40}$/.test(view)) fail(`manifest.shortcuts[${i}].view is not a view id.`);
     const after = String(s.after || '');
     if (after && (!view || !/^[a-z]+\.[a-zA-Z0-9.]+$/.test(after))) fail(`manifest.shortcuts[${i}].after needs a view and a built-in shortcut id such as "view.calendar".`);
-    return { name, label, description: String(s.description || '').slice(0, 200), keys: keysField(s.keys, `manifest.shortcuts[${i}].keys`), view, ...(after ? { after } : {}) };
+    const when = s.when === undefined ? '' : String(s.when);
+    if (when && (view || !/^[a-z][a-z0-9-]{0,40}$/.test(when))) fail(`manifest.shortcuts[${i}].when is the id of the one page the shortcut works on, without "view".`);
+    return { name, label, description: String(s.description || '').slice(0, 200), keys: keysField(s.keys, `manifest.shortcuts[${i}].keys`), view, ...(after ? { after } : {}), ...(when ? { when } : {}) };
   });
 }
 
@@ -363,6 +368,50 @@ function logoProblem(buf) {
 }
 
 /** Validates and normalizes an addon manifest (addon.json). Throws ADDON_INVALID with a readable message. */
+const CAPABILITY_NAME_RE = /^[a-z][a-zA-Z0-9._-]{1,63}$/;
+/** A member as it is written: "register(provider)" or "client". Its name is what comes before "(". */
+const PROVIDED_MEMBER_RE = /^[A-Za-z_$][\w$]*(\([^()\n]{0,120}\))?$/;
+
+/**
+ * manifest.provides: what other addons can use, so their authors (and AI tools) can find out without the code:
+ * [{ name, in: 'app' | 'main', version, summary, members: { 'register(provider)': 'what it does' } }]. The text
+ * is the author's own and is only ever shown as such.
+ */
+function providesList(raw) {
+  if (raw === undefined || raw === null) return [];
+  if (!Array.isArray(raw)) fail('manifest.provides must be a list.');
+  if (raw.length > MANIFEST_LIMITS.maxProvides) fail(`manifest.provides can list ${MANIFEST_LIMITS.maxProvides} capabilities at most.`);
+  const max = MANIFEST_LIMITS.maxProvidesTextLen;
+  const seen = new Set();
+  return raw.map((p, i) => {
+    const at = `manifest.provides[${i}]`;
+    if (!isPlainObject(p)) fail(`${at} must be an object.`);
+    const unknown = Object.keys(p).find((k) => !['name', 'in', 'version', 'summary', 'members'].includes(k));
+    if (unknown) fail(`${at}.${unknown} is not a field of "provides".`);
+    const name = String(p.name || '');
+    if (!CAPABILITY_NAME_RE.test(name)) fail(`${at}.name must be a capability name, like "myuni.records".`);
+    if (p.in !== 'app' && p.in !== 'main') fail(`${at}.in must be "app" or "main".`);
+    if (seen.has(`${p.in} ${name}`)) fail(`manifest.provides lists "${name}" twice for "${p.in}".`);
+    seen.add(`${p.in} ${name}`);
+    const version = String(p.version === undefined ? '1' : p.version);
+    if (!/^\d{1,4}(\.\d{1,4}){0,2}$/.test(version)) fail(`${at}.version must look like 1 or 1.2.0.`);
+    const summary = String(p.summary || '').trim();
+    if (!summary || summary.length > max) fail(`${at}.summary is required (${max} characters at most).`);
+    const entries = isPlainObject(p.members) ? Object.entries(p.members) : [];
+    if (!entries.length || entries.length > MANIFEST_LIMITS.maxProvidedMembers) {
+      fail(`${at}.members must list 1 to ${MANIFEST_LIMITS.maxProvidedMembers} members, like { "register(provider)": "what it does" }.`);
+    }
+    const members = {};
+    for (const [key, text] of entries) {
+      if (!PROVIDED_MEMBER_RE.test(key)) fail(`${at}.members: "${key.slice(0, 80)}" must look like "name" or "name(args)".`);
+      const about = typeof text === 'string' ? text.trim() : '';
+      if (!about || about.length > max) fail(`${at}.members.${key} needs a description (${max} characters at most).`);
+      members[key] = about;
+    }
+    return { name, in: p.in, version, summary, members };
+  });
+}
+
 function normalizeManifest(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) fail('The addon has no manifest.');
   const id = String(raw.id || '');
@@ -401,6 +450,8 @@ function normalizeManifest(raw) {
   out.shortcuts = shortcutList(raw.shortcuts);
   out.notifications = notificationList(raw.notifications);
   out.questionTypes = questionTypeList(raw.questionTypes, id);
+  const provides = providesList(raw.provides);
+  if (provides.length) out.provides = provides;
   if (raw.logo !== undefined && raw.logo !== '') {
     out.logo = safeRelPath(raw.logo) || fail('manifest.logo has an unsafe path.');
     if (!/\.png$/i.test(out.logo)) fail('manifest.logo must be a .png file.');

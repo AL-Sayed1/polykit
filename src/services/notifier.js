@@ -25,7 +25,7 @@ function parseHhMmToMinutes(raw) {
 }
 
 class DeadlineNotifier {
-  constructor(clientOrConfig, { statePath = null, notifyFn = null, todoStore = null, getSharedSnapshot = null, desktopMode = false, config = null, saveConfig = null } = {}) {
+  constructor(clientOrConfig, { statePath = null, notifyFn = null, todoStore = null, getSharedSnapshot = null, config = null, saveConfig = null } = {}) {
     this.client = clientOrConfig || null;
     this._fallbackConfig = config && typeof config === 'object' ? config : {};
     this._saveConfig = typeof saveConfig === 'function' ? saveConfig : null;
@@ -36,8 +36,6 @@ class DeadlineNotifier {
     this.notifyFn = notifyFn;
     this.todoStore = todoStore || null;
     this.getSharedSnapshot = typeof getSharedSnapshot === 'function' ? getSharedSnapshot : null;
-    this.desktopMode = Boolean(desktopMode);
-    this._explicitCategories = null;
     this._sources = [];
     this.timer = null;
     this._initTimer = null;
@@ -124,8 +122,6 @@ class DeadlineNotifier {
     return {
       tasks: true,
       classes: true,
-      assignments: !this.desktopMode,
-      quizzes: false,
     };
   }
 
@@ -137,9 +133,6 @@ class DeadlineNotifier {
         : {};
     const prevCats = prev.categories && typeof prev.categories === 'object' ? prev.categories : this._defaultCategories();
     const inCats = categories && typeof categories === 'object' ? categories : {};
-    if (categories && typeof categories === 'object') {
-      this._explicitCategories = { ...(this._explicitCategories || {}), ...categories };
-    }
 
     const intervalRaw =
       interval_minutes !== undefined ? Number(interval_minutes) : Number(prev.interval_minutes || 45);
@@ -159,8 +152,6 @@ class DeadlineNotifier {
       categories: {
         tasks: inCats.tasks !== undefined ? Boolean(inCats.tasks) : (prevCats.tasks !== false),
         classes: inCats.classes !== undefined ? Boolean(inCats.classes) : (prevCats.classes !== false),
-        assignments: inCats.assignments !== undefined ? Boolean(inCats.assignments) : Boolean(prevCats.assignments ?? !this.desktopMode),
-        quizzes: inCats.quizzes !== undefined ? Boolean(inCats.quizzes) : Boolean(prevCats.quizzes),
       },
       // Addon alert types: a save may list only some, so the others keep their earlier choice.
       addon_categories: {
@@ -327,73 +318,6 @@ class DeadlineNotifier {
           sendNotification,
           triggered,
           { category: source.key, addonId: source.addonId }
-        );
-      }
-    }
-
-    if (!this.client?.isAuthenticated) {
-      if (triggered.length) this._saveState();
-      return triggered;
-    }
-    const shouldCheckAssignments = this.desktopMode
-      ? cats.assignments === true
-      : (this._explicitCategories && this._explicitCategories.assignments !== undefined
-          ? Boolean(this._explicitCategories.assignments)
-          : true);
-
-    // 4. Moodle Assignment Deadlines (off by default on Desktop, configurable)
-    if (shouldCheckAssignments) {
-      let assignments = [];
-      try {
-        assignments = await this.client.getAssignments({ includeStatus: true });
-      } catch {
-        assignments = [];
-      }
-      for (const a of assignments) {
-        if (!a.duedate || a.duedate <= nowSec || a.nosubmissions) continue;
-        if ((a.submission_status?.status || 'new') === 'submitted') continue;
-
-        const hoursLeft = (a.duedate - nowSec) / 3600;
-        const match = thresholds.find((th) => hoursLeft <= th);
-        if (!match) continue;
-
-        const key = `${a.id}:${match}`;
-        if (this.state[key]) continue;
-
-        const title = `PolyKit — Due in ${hoursLeft.toFixed(1)}h`;
-        const body = `${a.course_shortname}: ${a.name} (Due ${a.duedate_formatted})`;
-        if (sendNotification && typeof this.notifyFn === 'function') {
-          this.notifyFn(title, body);
-        }
-        this.state[key] = Math.floor(nowSec);
-        triggered.push({ key, assign_id: a.id, category: 'assignments', title, body, hours_left: Number(hoursLeft.toFixed(1)) });
-      }
-    }
-
-    // 5. Moodle Quizzes Closing Soon (off by default, configurable)
-    if (cats.quizzes && typeof this.client.getQuizzes === 'function') {
-      let quizzes = [];
-      try {
-        quizzes = await this.client.getQuizzes();
-      } catch {
-        quizzes = [];
-      }
-      for (const q of quizzes) {
-        const closeTs = Number(q.timeclose || 0);
-        if (!closeTs || closeTs <= nowSec) continue;
-        const hoursLeft = (closeTs - nowSec) / 3600;
-        const match = thresholds.find((th) => hoursLeft <= th);
-        if (!match) continue;
-
-        const key = `quiz:${q.id}:${match}`;
-        this._emitNotification(
-          key,
-          `PolyKit — Quiz Closes in ${hoursLeft.toFixed(1)}h`,
-          `${q.course_shortname || q.course || 'Quiz'}: ${q.name}`,
-          nowSec,
-          sendNotification,
-          triggered,
-          { category: 'quizzes', quiz_id: q.id, hours_left: Number(hoursLeft.toFixed(1)) }
         );
       }
     }

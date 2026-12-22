@@ -37,13 +37,13 @@ exports.deactivate = async () => {};
 | `api.settings.get()` / `.set(obj)` | Plain JSON settings, saved in PolyKit's `config.json` under your id. `set` replaces them all. |
 | `api.secrets.get(key)` / `.set(key, value)` / `.clear()` | Small secrets such as passwords and tokens, encrypted with the system keychain when it is available. `set(key, '')` deletes one. **Clear All Credentials** removes them. |
 | `api.onSignOut(fn)` | Runs when the person chooses **Clear All Credentials**, after your secrets are gone. Clear the rest of a sign-in there: a user name in your settings, a cookie session, data cached from that account. |
-| `api.fileSources.register(def)` / `.list()` | Registers a remote file source powering Offline Vault, Download Manager and linked note materials. See guide/addon-moodle-data.md. |
+| `api.fileSources.register(def)` / `.list()` | Registers a remote file source powering Offline Vault, Download Manager and linked note materials. See guide/addon-lms-data.md. |
 | `api.net.addHeaderRule({ urls, isActive?, setHeaders })` | Injects request headers (such as `Referer`) for matching URL patterns. Pass `isActive()` so multiple LMS addons never override each other's rules when signed out. |
 | `api.downloads.*` | Confined course-file download helpers backed by PolyKit's `DownloadManager`: `available()`, `offlineVaultAvailable()`, `toAssetUrl(localPath)`, `fetchToCache(opts)`, `downloadToPath(opts)` and `saveWithDialog(opts)`. |
 | `api.html.parse(html)` / `.parseFragment(html)` | Parses HTML using PolyKit's bundled cheerio. Use `parseFragment` for snippets so fragments are not wrapped in `<html>`/`<body>`. |
 | `api.notifier.addSource({ id, check })` | Registers scheduled deadline/event notification checks. |
 | `api.study.addImportSource(def)` / `.registerQuestionParser(format, qtype, fn)` | Registers an assessment importer and LMS-specific question parsers for Study Hub. |
-| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Publishes or reads inter-addon capabilities (for example `lms.moodle`, `lms.canvas`). Multiple providers can coexist under one name. |
+| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Publishes or reads inter-addon capabilities (for example `coursework-hub`). Multiple providers can coexist under one name, and `when(name, fn)` runs for each one, now and later. See guide/addon-extend.md. |
 | `api.log.redact(secret)` | Scrubs a token or password from PolyKit logs. |
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | PolyKit's update checker. `status()` returns `{ status, current, latest, installable, mode }` (`status` is `idle`, `checking`, `up-to-date`, `available`, `downloading`, `ready` or `error`), `check()` looks for a new version now, and `onStatus(fn)` calls `fn` with each change while your addon is on. Read-only: an addon cannot install an update or change where PolyKit looks for one. |
 | `api.sharedData.read()` | A copy of the shared data snapshot: `schedule` and any sections addons save. Changing the copy changes nothing; save with `update`. |
@@ -132,6 +132,6 @@ const ok = api.sharedData.update('schedule', {
 <a id="moodle"></a>
 ## Connecting an LMS or external service
 
-Core PolyKit 4.0+ does not bundle `api.moodle`. Connect any LMS (Moodle, Canvas, Blackboard, or a campus portal) directly from your main module using Node/HTTP, keep tokens in `api.secrets`, call `api.log.redact(token)`, and plug into PolyKit through `api.fileSources.register`, `api.notifier.addSource`, `api.study.addImportSource`, `api.study.registerQuestionParser` and `api.capabilities.provide`. See guide/addon-moodle-data.md.
+PolyKit has no LMS client of its own. Connect any LMS or campus portal directly from your main module using Node/HTTP, keep tokens in `api.secrets`, call `api.log.redact(token)`, and plug into PolyKit through `api.fileSources.register`, `api.notifier.addSource`, `api.study.addImportSource`, `api.study.registerQuestionParser` and `api.capabilities.provide`. See guide/addon-lms-data.md.
 
 > **Note:** Only call LMS endpoints that change data when the user pressed a button that clearly asks for it. See the rules in guide/addon-mcp.md.

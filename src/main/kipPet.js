@@ -41,7 +41,10 @@ const inRect = (pt, r) => pt.x >= r.x && pt.x < r.x + r.width && pt.y >= r.y && 
 
 function cleanAct(act) {
   if (!act || !BUBBLE_KINDS.includes(act.kind)) return null;
-  return { kind: act.kind, ...(Number.isInteger(act.courseId) ? { courseId: act.courseId } : {}) };
+  // A course is named by its LMS addon's own id (a number or short text) and which addon it came from.
+  const hasCourse = Number.isInteger(act.courseId) || (typeof act.courseId === 'string' && act.courseId.length > 0 && act.courseId.length <= 80);
+  const hasProvider = typeof act.providerId === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(act.providerId);
+  return { kind: act.kind, ...(hasCourse ? { courseId: act.courseId } : {}), ...(hasProvider ? { providerId: act.providerId } : {}) };
 }
 
 /** The payload an action may carry, or null when it is not acceptable. */

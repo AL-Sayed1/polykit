@@ -26,7 +26,7 @@
     const due = Number(s.dueCount || 0);
     const fresh = Number(s.newCount || 0);
     if (!s.totalCards) {
-      body.innerHTML = '<div class="pk-muted-text">No study decks yet. Import a Moodle quiz or create a deck in Study Hub.</div>';
+      body.innerHTML = '<div class="pk-muted-text">No study decks yet. Import a quiz or create a deck in Study Hub.</div>';
       button.textContent = 'Open Study Hub';
       return;
     }

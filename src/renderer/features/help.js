@@ -18,7 +18,6 @@
     'tasks-add': { view: 'tasks', selector: '#btn-tasks-open-add', label: 'New task' },
     'calendar-layers': { view: 'calendar', selector: '#cal-filter-bar .row-flex', label: 'Layers' },
     'deck-new': { view: 'study', section: 'practice', selector: '#btn-study-new-deck', label: 'New Deck' },
-    'deck-pull-quiz': { view: 'study', section: 'practice', selector: '#btn-study-new-deck', label: 'New Deck' },
     'notebook-new-page': { view: 'study', section: 'notes', selector: '#nb-new-page', label: 'New page' },
     'course-keep-offline': { view: 'settings', selector: '#set-sec-data', label: 'Offline Storage' },
     'settings-shortcuts': { view: 'settings', selector: '#settings-shortcuts-card', label: 'Shortcuts' },

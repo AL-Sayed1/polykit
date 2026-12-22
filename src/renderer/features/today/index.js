@@ -18,8 +18,6 @@
   function switchView() { return appApi.switchView.apply(this, arguments); }
   function buildMailtoUrl() { return appApi.buildMailtoUrl.apply(this, arguments); }
   function openInstructorPopover() { return appApi.openInstructorPopover.apply(this, arguments); }
-  function copyAssignmentAiPrompt() { return appApi.copyAssignmentAiPrompt.apply(this, arguments); }
-  function renderAssignMasterList() { return appApi.renderAssignMasterList.apply(this, arguments); }
 
   // =========================================================================
   // TODAY: DASHBOARD CORE (WIDGET LOOP, PINNING HELPERS, DYNAMIC TRIGGERS)
@@ -35,17 +33,12 @@
       state.pinnedIds = res.pinnedAssignmentIds || [];
       toast(res.pinned ? 'Assignment pinned to Today' : 'Assignment unpinned');
       renderDashboard();
-      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      if (hub?.refreshView) hub.refreshView();
+      for (const { impl } of pkRoot.PolyKitAddonSlots?.listCapabilities?.('coursework-hub') || []) impl.refreshView?.();
     }
   }
 
   function findAssignmentById(assignId) {
-    const id = Number(assignId);
     const idStr = String(assignId);
-    const legacy = state.assignments.find((x) => x.id === id) ||
-      (state.dashboard?.upcoming_assignments || []).find((x) => x.id === id);
-    if (legacy) return legacy;
     const cw = (pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [])
       .find((a) => String(a.id) === idStr || a.key === idStr);
     if (!cw) return null;
@@ -60,10 +53,19 @@
 
   /** Data every Today widget update() receives (built once per renderDashboard()). */
   function buildDashboardData() {
-    const sched = state.classSchedule;
-    const d = state.dashboard;
-    const s = d?.stats || {};
-    return { sched, dashboard: d, stats: s };
+    const slots = pkRoot.PolyKitAddonSlots;
+    const now = Date.now() / 1000;
+    const open = (slots?.courseworkData?.('assignments') || [])
+      .filter((a) => a.status !== 'submitted' && a.status !== 'graded' && a.dueAt > now);
+    const dueWithin = (hours) => open.filter((a) => a.dueAt <= now + hours * 3600).length;
+    const courses = slots?.courseworkData?.('courses') || [];
+    const stats = {
+      active_courses: courses.filter((c) => c.active).length,
+      total_courses: courses.length,
+      due_48h: dueWithin(48),
+      due_this_week: dueWithin(7 * 24),
+    };
+    return { sched: state.classSchedule, stats };
   }
 
   /** Re-renders every mounted Today widget (features/today/widgets/*) in registry order. */
@@ -82,23 +84,15 @@
     document.querySelectorAll('[data-jump-assign]').forEach((el) => {
       el.onclick = () => {
         const id = el.dataset.jumpAssign;
-        const providerId = el.dataset.jumpProvider || '';
         const kind = el.dataset.jumpKind || 'assignments';
-        if (providerId && pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind, id })) return;
-        const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-        if (hub?.openItem) hub.openItem({ kind, id });
-        else if (hub?.showTab) hub.showTab(kind);
+        // A task remembers only the assignment's id, so its LMS is looked up.
+        const providerId = el.dataset.jumpProvider || findAssignmentById(id)?.providerId;
+        if (!pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind, id })) toast('That assignment is not in any connected course.');
       };
     });
     document.querySelectorAll('[data-jump-view]').forEach((el) => {
       el.onclick = () => {
-        const targetView = el.dataset.jumpView;
-        if (targetView === 'moodle') {
-          const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-          if (hub?.showTab && el.dataset.jumpMtab) return hub.showTab(el.dataset.jumpMtab);
-          if (hub?.showTab) return hub.showTab('courses');
-        }
-        switchView(targetView);
+        switchView(el.dataset.jumpView);
       };
     });
     document.querySelectorAll('[data-ext-url]').forEach((el) => {

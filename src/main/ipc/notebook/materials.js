@@ -44,6 +44,7 @@ function createMaterialFiles({ notebookStore, offlineVault, downloadManager, add
 function register(ctx) {
   const { app, ipcMain, dialog, shell, notebookStore, getMainWindow } = ctx;
   const { localFile } = createMaterialFiles(ctx);
+  const { addonHost } = ctx;
   const confinement = createFileConfinement(ctx);
   const notify = createNotify(ctx);
 
@@ -52,6 +53,46 @@ function register(ctx) {
     notify({ kind: 'materials', id: idOf(target) });
     return { materials: describe(list) };
   };
+
+  // The course files of every connected LMS, from the same file sources the Offline Vault reads.
+  const connectedSources = () => {
+    const registry = addonHost?.fileSources;
+    return (registry?.list?.() || []).map(({ id }) => registry.get(id)).filter((source) => source?.isAuthenticated?.());
+  };
+
+  ipcMain.handle('notebook:courses', async () => {
+    const sources = connectedSources();
+    if (!sources.length) return { success: false, message: 'Connect an LMS addon to link course files.' };
+    const results = await Promise.allSettled(sources.map(async (source) => ((await source.listCourses(false)) || []).map((c) => ({
+      provider: source.id,
+      providerLabel: source.label,
+      id: String(c.id),
+      name: String(c.shortname || c.course_code || c.fullname || c.name || `Course ${c.id}`),
+      active: c.is_active !== false,
+    }))));
+    const courses = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).sort((a, b) => Number(b.active) - Number(a.active));
+    if (courses.length) return { success: true, courses };
+    const failed = results.find((r) => r.status === 'rejected');
+    return { success: false, message: failed?.reason?.message || 'Your connected LMS has no courses.' };
+  });
+
+  ipcMain.handle('notebook:courseFiles', async (_event, payload) => {
+    try {
+      const source = connectedSources().find((s) => s.id === payload?.provider);
+      if (!source) throw new Error('That LMS is no longer connected.');
+      const courseId = check.text(payload?.courseId, 'courseId', 80);
+      const sections = (await source.listCourseFiles(courseId, false)) || [];
+      const files = sections.flatMap((section) => (section.modules || []).flatMap((mod) => (mod.files || [])
+        .filter((f) => f.fileurl && f.type !== 'url')
+        .map((f) => ({
+          kind: 'remote', provider: source.id, courseId, section: section.name || '', name: f.filename || 'file',
+          fileurl: f.fileurl, mimetype: f.mimetype, size: f.filesize, timemodified: f.timemodified,
+        }))));
+      return { success: true, files };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  });
 
   ipcMain.handle('notebook:materials', reply(({ target }) => ({ materials: describe(notebookStore.materials(targetOf(target))) })));
 

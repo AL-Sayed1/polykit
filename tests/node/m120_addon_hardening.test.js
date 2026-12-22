@@ -540,17 +540,3 @@ test('pkaddon check asks for the PolyKit that has each member an addon uses', ()
   assert.match(res.stdout, /PK091[\s\S]*api\.ui\.confirm is new in PolyKit 3\.0\.3/);
   assert.doesNotMatch(res.stdout, /views\.show is new/);
 });
-
-test('a rebuilt PolyKit of the same version refreshes its copy of the addon skill', () => {
-  const { createAddonSkill } = require('../../src/main/addonSkill');
-  const app = tmp('skill-app');
-  const source = path.join(app, 'ai-skill', 'skills', 'polykit-addon');
-  fs.mkdirSync(path.join(source, 'references'), { recursive: true });
-  fs.writeFileSync(path.join(source, 'SKILL.md'), 'skill');
-  fs.writeFileSync(path.join(source, 'references', 'api.md'), 'first');
-  const skill = createAddonSkill({ appPath: app, userDataDir: tmp('skill-data'), appVersion: '3.1.0', homeDir: tmp('skill-home') });
-  const copy = path.join(skill.ensureLocal(), 'references', 'api.md');
-  fs.writeFileSync(path.join(source, 'references', 'api.md'), 'second');
-  skill.ensureLocal();
-  assert.equal(fs.readFileSync(copy, 'utf8'), 'second');
-});

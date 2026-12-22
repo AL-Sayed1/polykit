@@ -291,9 +291,8 @@
     async function render() {
       const run = (latest += 1);
       const quiet = (request) => Promise.resolve(request).catch(() => null);
-      const [statsRes, savedRes, tasksRes, journalRes] = await Promise.all([
+      const [statsRes, tasksRes, journalRes] = await Promise.all([
         quiet(polykit?.study?.hubStats()),
-        quiet(polykit?.moodle?.cached?.()),
         quiet(polykit?.tasks?.getState?.()),
         quiet(polykit?.notebook?.readJournal({})),
         quiet(features().notebookTree.refresh()),
@@ -301,13 +300,15 @@
       // A newer render has the fresher answers.
       if (run !== latest) return;
       const decks = statsRes?.stats?.decks || [];
-      const saved = savedRes?.data || {};
+      const coursework = (kind) => pkRoot.PolyKitAddonSlots?.courseworkData?.(kind) || [];
       const model = features().notebookTree.model();
       hero(statsRes?.stats || {});
       mastery(decks);
       ahead = radarItems({
-        assignments: saved.dashboard?.upcoming_assignments || [],
-        quizzes: Array.isArray(saved.quizzes) ? saved.quizzes : saved.quizzes?.quizzes || [],
+        assignments: coursework('assignments')
+          .filter((a) => a.status !== 'submitted' && a.status !== 'graded')
+          .map((a) => ({ name: a.title, course_shortname: a.courseCode, duedate: a.dueAt })),
+        quizzes: coursework('assessments').map((q) => ({ name: q.title, course_shortname: q.courseCode, timeclose: q.closeAt })),
         tasks: tasksRes?.todos || tasksRes?.state?.todos || [],
         decks,
         notebooks: [...(model?.byId?.values() || [])].filter((n) => n.kind === 'notebook'),

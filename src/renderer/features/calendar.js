@@ -106,48 +106,6 @@
       }
     }
 
-    if (state.calLayers.moodle) {
-      const assigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
-      for (const a of assigns) {
-        if (!a.duedate) continue;
-        const dt = new Date(Number(a.duedate) * 1000);
-        const ms = dt.getTime();
-        if (ms < startMs || ms > endMs) continue;
-        const hh = String(dt.getHours()).padStart(2, '0');
-        const mm = String(dt.getMinutes()).padStart(2, '0');
-        items.push({
-          type: 'moodle',
-          dateKey: toLocalDateKey(dt),
-          sortTime: `${hh}:${mm}`,
-          timeLabel: `Due ${hh}:${mm}`,
-          title: a.name,
-          sub: a.course_shortname || 'Moodle Assignment',
-          color: 'var(--red)',
-          completed: (a.submission_status?.status || 'new') === 'submitted',
-          assignId: a.id,
-        });
-      }
-      for (const q of state.quizzes || []) {
-        const ts = q.timeclose || q.timeopen;
-        if (!ts) continue;
-        const dt = new Date(Number(ts) * 1000);
-        const ms = dt.getTime();
-        if (ms < startMs || ms > endMs) continue;
-        const hh = String(dt.getHours()).padStart(2, '0');
-        const mm = String(dt.getMinutes()).padStart(2, '0');
-        items.push({
-          type: 'moodle',
-          dateKey: toLocalDateKey(dt),
-          sortTime: `${hh}:${mm}`,
-          timeLabel: q.timeclose ? `Quiz ${hh}:${mm}` : `Opens ${hh}:${mm}`,
-          title: q.name,
-          sub: q.course_shortname || 'Moodle Quiz',
-          color: 'var(--red)',
-          url: q.url,
-        });
-      }
-    }
-
     if (state.calLayers.ics) {
       const disabledSubs = new Set([
         ...(state.icsSubscriptions || []).filter((s) => s.enabled === false).map((s) => s.id),
@@ -185,7 +143,7 @@
     // Normalized LMS provider deadlines (assignments & assessments) ONLY for providers without a dedicated calendar layer.
     const layeredAddons = new Set((slots?.calendarLayers?.() || []).map((l) => l.addonId));
     const providerAddon = new Map((slots?.courseworkProviders?.() || []).map((p) => [p.id, p.addonId]));
-    if (state.calLayers.moodle !== false && !(state.assignments?.length || state.quizzes?.length)) {
+    {
       for (const a of slots?.courseworkData?.('assignments') || []) {
         if (!a.dueAt) continue;
         if (layeredAddons.has(providerAddon.get(a.providerId) || a.providerId)) continue;
@@ -369,8 +327,8 @@
 
     box.innerHTML = list
       .map((it) => {
-        const actionBtn = it.assignId
-          ? `<button type="button" class="btn btn-ghost btn-xs" data-cal-assign="${it.assignId}">Open</button>`
+        const actionBtn = it.itemId
+          ? `<button type="button" class="btn btn-ghost btn-xs" data-cal-item="${esc(it.itemId)}" data-cal-provider="${esc(it.providerId)}" data-cal-kind="${esc(it.itemKind)}">Open</button>`
           : it.url
           ? `<button type="button" class="btn btn-ghost btn-xs" data-cal-url="${esc(it.url)}">Open ↗</button>`
           : it.view
@@ -428,15 +386,12 @@
       };
     });
 
-    box.querySelectorAll('[data-cal-assign]').forEach((btn) => {
-      btn.onclick = () => {
-        const id = btn.dataset.calAssign;
-        const providerId = btn.dataset.calProvider || '';
-        if (providerId && pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind: 'assignments', id })) return;
-        const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-        if (hub?.openItem) hub.openItem({ kind: 'assignments', id });
-        else if (hub?.showTab) hub.showTab('assignments');
-      };
+    box.querySelectorAll('[data-cal-item]').forEach((btn) => {
+      btn.onclick = () => pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({
+        providerId: btn.dataset.calProvider,
+        kind: btn.dataset.calKind,
+        id: btn.dataset.calItem,
+      });
     });
 
     box.querySelectorAll('[data-cal-url]').forEach((btn) => {

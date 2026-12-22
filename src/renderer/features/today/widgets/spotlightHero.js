@@ -16,7 +16,6 @@
   function esc() { return appApi.esc.apply(this, arguments); }
   function safeText() { return appApi.safeText.apply(this, arguments); }
   function formatHours() { return appApi.formatHours.apply(this, arguments); }
-  function statusPill() { return appApi.statusPill.apply(this, arguments); }
   function findNextUniversityClass() { return appApi.findNextUniversityClass.apply(this, arguments); }
   function formatCountdownMs() { return appApi.formatCountdownMs.apply(this, arguments); }
 
@@ -46,9 +45,13 @@
   /** The button after the due line that opens that assignment. */
   const openButton = (item) => {
     const label = item.kind === 'assessments' ? 'Open quiz' : 'Open assignment';
-    const from = item.providerId ? ` data-jump-provider="${esc(item.providerId)}" data-jump-kind="${esc(item.kind)}"` : '';
+    const from = ` data-jump-provider="${esc(item.providerId)}" data-jump-kind="${esc(item.kind)}"`;
     return `<button type="button" class="spotlight-open" data-jump-assign="${esc(item.id)}"${from} title="${label}" aria-label="${label}">${OPEN_ICON}</button>`;
   };
+
+  const lmsConnected = () => (pkRoot.PolyKitAddonSlots?.accountProviders?.() || []).some((p) => {
+    try { return Boolean(p.isConnected?.()); } catch { return false; }
+  });
 
   /** The deadline the card names: the soonest one any coursework provider reports. */
   function nextDue() {
@@ -62,25 +65,22 @@
   let lastData = null;
   function updateSpotlightHeroWidget(data) {
     lastData = data;
-    const d = data?.dashboard;
     // Up Next Spotlight Hero
     const nextClass = findNextUniversityClass();
     shownClass = nextClass || null;
-    const nextUp = d?.next_up || nextDue();
+    const nextUp = nextDue();
     const spot = $('dash-spotlight');
 
     FEAT.dataLoaders.countdownTargetMs = nextClass?.targetTs
       ? nextClass.targetTs
       : nextUp?.duedate
         ? Number(nextUp.duedate) * 1000
-        : nextUp?.timesort
-          ? Number(nextUp.timesort) * 1000
-          : null;
+        : null;
 
     // Says which of the two it counts down to: a class wins over a deadline as the target.
     const countdownLabel = nextClass?.targetTs
       ? 'Class starts in'
-      : nextUp?.kind === 'assignments' || (nextUp?.id && nextUp.intro_text !== undefined) ? 'Assignment due in' : 'Due in';
+      : nextUp?.kind === 'assignments' ? 'Assignment due in' : 'Due in';
     const countdownBox = FEAT.dataLoaders.countdownTargetMs
       ? `<div class="spotlight-countdown">
           <div>
@@ -97,7 +97,7 @@
             <span class="pill pill-urgent">Up Next</span>
             <span class="mono spotlight-code">${esc(nextClass.course)} · ${esc(nextClass.day)} ${esc(nextClass.time)}</span>
             <span class="pill spotlight-chip">${esc(nextClass.location)}</span>
-            ${appApi.moodleCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Course teachers">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
+            ${appApi.lmsCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Course teachers">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
           </div>
           <div class="spotlight-title">${esc(nextClass.title)}</div>
           <div class="spotlight-sub spotlight-due">
@@ -114,7 +114,7 @@
             <span class="pill pill-upcoming">Next Class</span>
             <span class="mono spotlight-code">${esc(nextClass.course)} · ${esc(nextClass.day)}</span>
             <span class="pill spotlight-chip">${esc(nextClass.location)}</span>
-            ${appApi.moodleCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Course teachers">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
+            ${appApi.lmsCourseFor(nextClass.course, nextClass.title) ? `<button type="button" class="pill spotlight-chip" data-inst-card data-inst-course="${esc(nextClass.course)}" data-inst-title="${esc(nextClass.title)}" title="Course teachers">✉ ${esc(safeText(nextClass.instructor, 'Teachers'))}</button>` : ''}
           </div>
           <div class="spotlight-title">${esc(nextClass.title)}</div>
           <div class="spotlight-sub">${esc(nextClass.time)} – ${esc(nextClass.endTime)}</div>
@@ -123,18 +123,16 @@
         ${upNextButtons()}
       `;
     } else if (nextUp) {
-      const isAssign = nextUp.id && nextUp.intro_text !== undefined;
       spot.innerHTML = `
         <div class="spotlight-main">
           <div class="wrap-flex spotlight-meta">
             <span class="pill pill-urgent">Due Next</span>
             <span class="mono spotlight-code">${esc(safeText(nextUp.course_shortname, ''))}</span>
-            ${isAssign ? statusPill(nextUp) : ''}
           </div>
           <div class="spotlight-title">${esc(nextUp.name)}</div>
           <div class="spotlight-sub spotlight-due">
             <span class="spotlight-due-text">Due ${esc(safeText(nextUp.duedate_formatted || nextUp.due_formatted, ''))}</span>
-            ${isAssign || nextUp.providerId ? openButton(nextUp) : ''}
+            ${openButton(nextUp)}
           </div>
         </div>
         ${countdownBox}
@@ -143,7 +141,7 @@
       spot.innerHTML = `
         <div class="spotlight-main">
           <div class="spotlight-title">All Caught Up</div>
-          <div class="spotlight-sub">No urgent deadlines right now. Connect an LMS addon or add your timetable in Settings.</div>
+          <div class="spotlight-sub">No urgent deadlines right now.${lmsConnected() ? '' : ' Connect an LMS addon or add your timetable in Settings.'}</div>
         </div>
         <button class="btn btn-primary btn-sm spotlight-actions" data-jump="tasks">Open Tasks</button>
       `;

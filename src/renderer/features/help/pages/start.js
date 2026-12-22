@@ -77,7 +77,7 @@
               'When no LMS addon is installed, press {ui:Browse LMS Addons} on the Today onboarding banner (or in Settings → **Accounts**) to open the official marketplace pre-filtered to **LMS**.',
               'Install your LMS addon (for example, **Moodle** or **Canvas LMS**) and restart PolyKit.',
               'Open Settings → **Accounts**, or click the connection chip at the bottom of the sidebar.',
-              'For **Moodle**, enter your site address and sign in with your username/password or security token. For **Canvas**, enter your Canvas URL and paste an access token generated under **Account → Settings → Approved Integrations → + New Access Token** (the Canvas addon also includes an illustrated step-by-step token guide inside Help).',
+              'Each addon asks for what its site needs: your site address, then a sign-in or an access token. Its own Help pages show where to find them.',
             ]],
             ['note', 'PolyKit core ships with zero built-in LMS credentials. Some universities sign in through SSO — a campus addon can register its own sign-in method with the LMS addon.'],
             ['facts', [
@@ -124,7 +124,7 @@
           ],
         },
       ],
-      related: ['privacy', 'moodle-courses', 'addons', 'navigating'],
+      related: ['privacy', 'addons', 'navigating'],
     },
     {
       id: 'navigating',

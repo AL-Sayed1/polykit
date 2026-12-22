@@ -50,6 +50,39 @@ In the main module, `api.content.addImporter` and `addExporter` add entries to t
 
 > **Warning:** Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.
 
+<a id="others"></a>
+## Working with other addons
+
+Addons offer things to each other as named **capabilities**. Yours must still work when the other one is not installed, so ask with `when`: it runs for every addon that provides the name, whether that one started before yours or after.
+
+`app.js`:
+
+```js
+api.capabilities.when('myuni.records', (records) => {
+  records.register({ id: 'my-source', load });
+});
+```
+
+To offer something yourself, call `api.capabilities.provide` while your addon starts, and say what you offer in `addon.json`. People who build on it, and their AI, can then find it without reading your code.
+
+`addon.json`:
+
+```json
+"provides": [
+  {
+    "name": "myuni.records",
+    "in": "app",
+    "version": "1",
+    "summary": "Adds sources to the records page.",
+    "members": { "register(source)": "Adds a { id, load() } source." }
+  }
+]
+```
+
+- `node pkaddon.js installed` lists what the addons on this computer offer.
+- `pkaddon check` warns when `get` or `list` asks for a name none of them declares, and about a member a provider does not declare. `when` may wait for an addon that is not installed.
+- `pkaddon test` runs with no other addon, and fails if you declare something you do not provide. In your own tests, pass a stand-in: `loadAddon(dir, { capabilities: { 'myuni.records': fake } })`.
+
 <a id="examples"></a>
 ## Examples to read
 

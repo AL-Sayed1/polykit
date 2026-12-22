@@ -92,6 +92,18 @@ function ipc({ opened = [] } = {}) {
     allowedOrigin: () => URL_BASE,
     matchesUrl: (u) => u.includes('/pluginfile.php/'),
     buildDownloadRequest: (ref) => ({ url: ref.fileurl }),
+    isAuthenticated: () => true,
+    listCourses: async () => [{ id: 7, shortname: 'IT101' }, { id: 8, shortname: 'OLD100', is_active: false }],
+    listCourseFiles: async (courseId) => [{ name: 'Week 1', modules: [{ files: [
+      { filename: 'slides.pdf', fileurl: `${URL_BASE}/pluginfile.php/${courseId}/slides.pdf`, filesize: 3 },
+      { filename: 'a web link', fileurl: 'https://example.test', type: 'url' },
+    ] }] }],
+  });
+  // A second LMS that is installed but signed out is left alone.
+  fileSources.register('other-addon', {
+    id: 'other', label: 'Other', allowedOrigin: () => 'https://other.example', matchesUrl: () => false,
+    buildDownloadRequest: (ref) => ({ url: ref.fileurl }), isAuthenticated: () => false,
+    listCourses: async () => { throw new Error('asked while signed out'); },
   });
   require('../../src/main/ipc/notebook/materials').register({
     ipcMain: { handle: (channel, fn) => handlers.set(channel, fn) },
@@ -148,4 +160,13 @@ test('course files go through the DownloadManager only', () => {
   assert.match(source, /downloadManager\.fetchToCache\(/);
   assert.doesNotMatch(source, /downloadFile\(/);
   assert.match(readSourceGroup('preload'), /notebook:openMaterial/);
+});
+
+test('the course file picker lists the courses and files of the connected LMS addons only', async () => {
+  const { invoke } = ipc();
+  const { courses } = await invoke('notebook:courses');
+  assert.deepEqual(courses.map((c) => [c.provider, c.name, c.active]), [['moodle', 'IT101', true], ['moodle', 'OLD100', false]]);
+  const { files } = await invoke('notebook:courseFiles', { provider: 'moodle', courseId: '7' });
+  assert.deepEqual(files.map((f) => [f.kind, f.name, f.section, f.size]), [['remote', 'slides.pdf', 'Week 1', 3]]);
+  assert.match((await invoke('notebook:courseFiles', { provider: 'other', courseId: '7' })).message, /no longer connected/);
 });

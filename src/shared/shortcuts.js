@@ -87,7 +87,7 @@
       globalCapable: true,
       globalDescription: 'Creates a task from any app.',
     }),
-    action('general.sync', 'general', 'Sync all', 'Refresh Moodle and addon data.', 'Mod+Shift+S'),
+    action('general.sync', 'general', 'Sync all', 'Refresh your LMS and addon data.', 'Mod+Shift+S'),
     action('general.refresh', 'general', 'Refresh', '', { win: '', mac: 'Mod+R' }),
     action('general.theme', 'general', 'Toggle light or dark theme', '', 'Mod+Shift+L'),
     action('kip.toggle', 'kip', 'Pop Kip out or dock him', '', 'Mod+Shift+K', 'global'),
@@ -99,7 +99,6 @@
   const context = (category, label, keys) => Object.freeze({ category, label, keys: Object.freeze(keys) });
   const CONTEXT_KEYS = Object.freeze([
     context('navigation', 'Focus the current view’s search, or open Spotlight', ['/']),
-    context('navigation', 'Switch Moodle Hub sub-tabs', ['Alt+1–6', 'Alt+[', 'Alt+]']),
     context('navigation', 'Calendar: today, month, week, agenda, previous, next', ['T', 'M', 'W', 'A', 'Left', 'Right']),
     context('study', 'Reveal, rate, flag and shuffle cards', ['Space', '1–4', 'F', 'S']),
     context('study', 'Decks: Practice, Exam Mode or Question Bank', ['Alt+1–3']),
@@ -167,6 +166,8 @@
         // names (or after the last of them); the others get a group named after the addon.
         const view = typeof def.view === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.view) ? def.view : '';
         const after = view && typeof def.after === 'string' && CORE_ACTIONS.some((a) => a.id === def.after && a.category === 'navigation') ? def.after : '';
+        // `when` limits a shortcut to one page, so two addons can use the same keys on their own pages.
+        const when = !view && typeof def.when === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.when) ? def.when : '';
         if (!view) ownCategory = true;
         const at = view ? navInsertAt(actions, after) : actions.length;
         actions.splice(at, 0, Object.freeze({
@@ -181,6 +182,7 @@
           addonId,
           name,
           view,
+          when,
           defaults: Object.freeze(keysOf(def.keys)),
         }));
       }
@@ -352,26 +354,31 @@
     return clean;
   }
 
+  /** Whether two actions can be live at once. Actions limited to different pages never are. */
+  const overlaps = (a, b) => !a?.when || !b?.when || a.when === b.when;
+
   /** actionId → accelerator ('' when unbound). A user's binding wins over a default that uses the same keys. */
   function resolveBindings(overrides, platform = Platform.currentPlatform()) {
     const clean = sanitizeOverrides(overrides, platform);
     const claimedBy = new Map();
+    const claim = (map, accel, a) => map.set(accel, [...(map.get(accel) || []), a]);
     for (const [key, value] of Object.entries(clean)) {
       // Keys kept for an addon that is not running claim nothing.
-      if (typeof value === 'string' && value && BY_ID.has(baseActionId(key))) claimedBy.set(value, baseActionId(key));
+      if (typeof value === 'string' && value && BY_ID.has(baseActionId(key))) claim(claimedBy, value, BY_ID.get(baseActionId(key)));
     }
     // Built-in actions first, then addon actions in load order (an addon "Open …" shortcut listed among the built-in
     // ones still comes after them); a default whose keys are already taken stays unset, so two actions never share keys.
-    const used = new Set();
+    const used = new Map();
     const resolved = {};
     for (const a of [...ACTIONS.filter((x) => !x.addonId), ...ACTIONS.filter((x) => x.addonId)]) {
       if (a.id in clean) resolved[a.id] = clean[a.id];
       else {
         const fallback = defaultFor(a, platform);
-        const owner = fallback ? claimedBy.get(fallback) : null;
-        resolved[a.id] = (owner && owner !== a.id) || used.has(fallback) ? '' : fallback;
+        const taken = [...(claimedBy.get(fallback) || []), ...(used.get(fallback) || [])]
+          .some((other) => other.id !== a.id && overlaps(a, other));
+        resolved[a.id] = fallback && taken ? '' : fallback;
       }
-      if (resolved[a.id]) used.add(resolved[a.id]);
+      if (resolved[a.id]) claim(used, resolved[a.id], a);
     }
     const bindings = {};
     for (const a of ACTIONS) bindings[a.id] = resolved[a.id];
@@ -408,8 +415,9 @@
   function findConflict(bindings, id, accel, platform = Platform.currentPlatform(), globals = null) {
     const wanted = normalize(accel, platform);
     if (!wanted) return null;
+    const own = getAction(id);
     for (const a of ACTIONS) {
-      if (a.id === id) continue;
+      if (a.id === id || !overlaps(own, a)) continue;
       if (bindings[a.id] === wanted) return { id: a.id, label: a.label, target: 'app', action: a };
       if (globals && globals[a.id]?.enabled && globals[a.id].accelerator === wanted) {
         return { id: a.id, label: a.label, target: 'global', action: a };
@@ -512,7 +520,7 @@
     if (!fallback) return null;
     const bindings = resolveBindings(clean, platform);
     if (bindings[id] === fallback) return null;
-    const holder = ACTIONS.find((x) => x.id !== id && bindings[x.id] === fallback);
+    const holder = ACTIONS.find((x) => x.id !== id && overlaps(a, x) && bindings[x.id] === fallback);
     return { accelerator: fallback, by: holder || null };
   }
 

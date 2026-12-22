@@ -17,7 +17,7 @@ Everything an addon adds goes where a person would look for the built-in version
 | Help pages | Next to the page you name, in search, with Show me buttons | Unique ids, working links |
 | Question types | The card editor, practice, Exam Mode, grading, quiz import and MCP (`polykit_study_decks`) | Names are `<addon id>:<name>`; declared in `addon.json` `questionTypes` |
 | Coursework Hub tabs, Calendar layers, Task buttons, Study surfaces, Today cards | See guide/addon-places.md | Their own ids, the same order and hiding rules |
-| LMS data, remote files, coursework providers and alerts | See guide/addon-moodle-data.md | Generic hooks for any LMS addon |
+| LMS data, remote files, coursework providers and alerts | See guide/addon-lms-data.md | Generic hooks for any LMS addon |
 
 <a id="together"></a>
 ## How addons fit together
@@ -29,10 +29,10 @@ Anyone can write an addon, and a person may run several at once. These rules kee
 | Can an addon change PolyKit? | It adds: pages, cards, buttons, settings, tools. The person arranges and hides what they see. Where PolyKit offers a choice, such as a theme or a sign-in method, an addon adds an option and the person picks it. An addon never hides or rewrites something it did not add. |
 | Two addons want the same thing | The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`). |
 | The class timetable | There is one. The person types it in Settings, or one addon fills it in with `api.sharedData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed. |
-| Sign-in | Every login method shows in the sign-in window. Methods marked `default` come first, in the order the addons loaded, so with two defaults the window opens on the first. |
+| Sign-in | PolyKit has none of its own. Each LMS or campus addon owns its sign-in and shows its own card under Settings → **Accounts**. |
 | Private data | `api.settings`, `api.secrets`, `api.dataDir`, `api.storage` and your AI tools' `data` are yours alone, and all of it goes when your addon is removed. |
 | Shared data | Your `<your id>:<name>` sections in `shared_data.json` can be read by every addon and AI tool, and written only by you. Read another addon's section if it helps, but work without it: it may not be installed. |
-| Depending on another addon | Addons stand alone: there are no dependencies between them, and one addon cannot call another's handlers or AI tools. Everything you need comes from PolyKit's own api. |
+| Depending on another addon | Addons stand alone: there are no dependencies between them, and one addon cannot call another's handlers or AI tools. Another addon may offer something as a capability: use it with `api.capabilities.when` if it is there, and work without it. See guide/addon-extend.md. |
 
 <a id="shortcuts"></a>
 ## Shortcuts
@@ -113,7 +113,7 @@ Help pages use the same format as PolyKit's own (`src/shared/helpDocs.js`). They
 
 ```js
 api.help.addPages([{
-  id: 'myuni-grades', after: 'quizzes-grades',
+  id: 'myuni-grades', after: 'offline-vault',
   title: 'Grades', icon: 'chart', summary: 'Your transcript and GPA from the student portal.',
   sections: [{ id: 'open', title: 'Open your grades', blocks: [
     ['p', 'Grades are under {ui:Grades} in the sidebar.'],
@@ -133,7 +133,7 @@ Page and section ids must be new, so start them with your addon id. Show me ids 
 <a id="questions"></a>
 ## Question types
 
-A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, import from Moodle quizzes, and PolyKit's MCP server (`polykit_study_decks` and `polykit_schema_guide`). Declare each type's `name`, `label`, `description`, `fields` schema (every variable in `card.data`) and an `example` under `questionTypes` in `addon.json` so AI assistants can create cards natively. Cards keep your fields in `card.data` (up to 512 KB as JSON).
+A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, quiz import from an LMS, and PolyKit's MCP server (`polykit_study_decks` and `polykit_schema_guide`). Declare each type's `name`, `label`, `description`, `fields` schema (every variable in `card.data`) and an `example` under `questionTypes` in `addon.json` so AI assistants can create cards natively. Cards keep your fields in `card.data` (up to 512 KB as JSON).
 
 `addon.json`:
 

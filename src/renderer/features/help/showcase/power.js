@@ -2,8 +2,8 @@
 //   spotlight-plus: Spotlight opens over Today, a one-line +task is typed and the real parser (spotlightParser.js)
 //     fills the preview as you type, drawn by Spotlight's own row renderer (features/spotlight/view.js). Enter adds
 //     it, a toast confirms and the task lands on Today. A second pass runs the is:overdue filter.
-//   mcp-connect: a generic AI app connects to PolyKit's local MCP server, is asked what is due, calls the real
-//     read-only tool (polykit_moodle_courses, action "dashboard") and answers from that data.
+//   mcp-connect: a generic AI app connects to PolyKit's local MCP server, is asked about this week's classes, calls
+//     the real read-only tool (polykit_timetable) and answers from that data.
 (function attachHelpShowcase_power(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -330,23 +330,23 @@
     const Icons = pkRoot.PolyKitHelpIcons;
     const icon = (name, size) => (Icons ? Icons.svg(name, size) : '');
 
-    const ASK = 'What is due this week?';
+    const ASK = 'What classes do I have this week?';
     const CHAR = 48;
     const T = {
       link: 500, linked: 1150, type: 1500, click: 2780, sent: 2830, call: 3250, out: 3350, hit: 3850, back: 4300,
       done: 4800, answer: 5100, rows: [5900, 6350, 6800], tip: 7300, source: 8300, end: 10000,
     };
-    const INTRO = 'You have 3 assignments due this week:';
-    const TIP = 'Start with the IT6012 lab report. It is due first.';
-    const DUE = [
-      ['IT6012', 'Lab 4 report', 'Thu 23:59'],
-      ['IT6024', 'Cloud cost worksheet', 'Fri 12:00'],
-      ['IT6030', 'Risk register draft', 'Sun 23:59'],
+    const INTRO = 'You have 3 classes this week:';
+    const TIP = 'The first is Networks on Monday at 09:00, in Room 104.';
+    const CLASSES = [
+      ['IT7001', 'Networks', 'Mon 09:00'],
+      ['IT6024', 'Cloud computing', 'Tue 11:00'],
+      ['IT6030', 'Risk management', 'Thu 14:00'],
     ];
-    const toolCount = pkRoot.PolyKitMcpCatalog?.MCP_TOOL_COUNT || 10;
+    const toolCount = pkRoot.PolyKitMcpCatalog?.MCP_TOOL_COUNT || 6;
     const mcpPort = pkRoot.PolyKitProjectMeta?.DEFAULT_MCP_PORT || 7799;
     const allTools = (pkRoot.PolyKitMcpCatalog?.MCP_TOOLS || []).map((t) => t.name);
-    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks']
+    const TOOLS = ['polykit_timetable', 'polykit_notes_read', 'polykit_notes_write', 'polykit_study_decks', 'polykit_dashboard_widgets']
       .filter((name) => !allTools.length || allTools.includes(name));
     const remainingTools = Math.max(0, toolCount - TOOLS.length);
 
@@ -382,14 +382,14 @@
         <div class="pk-sdp-chat">
           <div class="pk-sdp-msg">${esc(ASK)}</div>
           <div class="pk-sdp-call">
-            <div class="pk-sdp-call-h">${icon('tools', 13)}<code>polykit_moodle_courses</code><span class="pk-sdp-call-state"></span></div>
-            <div class="pk-sdp-call-args"><code>{ "action": "dashboard" }</code><span>Read only</span></div>
+            <div class="pk-sdp-call-h">${icon('tools', 13)}<code>polykit_timetable</code><span class="pk-sdp-call-state"></span></div>
+            <div class="pk-sdp-call-args"><code>{ "action": "timetable" }</code><span>Read only</span></div>
           </div>
           <div class="pk-sdp-answer">
             <p class="pk-sdp-intro"></p>
-            <ul>${DUE.map(([c, n, d]) => `<li><em class="pill pill-accent mono">${esc(c)}</em><span>${esc(n)}</span><small>${esc(d)}</small></li>`).join('')}</ul>
+            <ul>${CLASSES.map(([c, n, d]) => `<li><em class="pill pill-accent mono">${esc(c)}</em><span>${esc(n)}</span><small>${esc(d)}</small></li>`).join('')}</ul>
             <p class="pk-sdp-tip"></p>
-            <div class="pk-sdp-source">${icon('bridge', 12)}<span>From PolyKit · Moodle dashboard</span></div>
+            <div class="pk-sdp-source">${icon('bridge', 12)}<span>From PolyKit · Class timetable</span></div>
           </div>
         </div>
         <div class="pk-sdp-compose"><span class="pk-sdp-typed"></span><i class="pk-sdp-caret"></i><span class="pk-sdp-ph">Ask anything</span><span class="pk-sdp-send">${icon('arrowRight', 14)}</span></div>

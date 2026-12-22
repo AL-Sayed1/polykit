@@ -20,18 +20,12 @@
   function closePomodoroSheet() { return appApi.closePomodoroSheet.apply(this, arguments); }
   function openTaskCreateSheet() { return appApi.openTaskCreateSheet.apply(this, arguments); }
   function closeTaskCreateSheet() { return appApi.closeTaskCreateSheet.apply(this, arguments); }
-  function closeLoginSheet() { return appApi.closeLoginSheet.apply(this, arguments); }
-  function closeSubmitConfirmSheet() { return appApi.closeSubmitConfirmSheet.apply(this, arguments); }
-  function closeSectionDrawer() { return appApi.closeSectionDrawer.apply(this, arguments); }
-  function closeDocPreview() { return appApi.closeDocPreview.apply(this, arguments); }
-  function closeMessageUserSheet() { return appApi.closeMessageUserSheet.apply(this, arguments); }
   function closeFriendOverlapSheet() { return appApi.closeFriendOverlapSheet.apply(this, arguments); }
   function closeStudyDeleteConfirmModal() { return appApi.closeStudyDeleteConfirmModal.apply(this, arguments); }
   function closeStudyExamLinkModal() { return appApi.closeStudyExamLinkModal.apply(this, arguments); }
   function closeExamHistoryModal() { return appApi.closeExamHistoryModal.apply(this, arguments); }
   function closeExamConfirmModal() { return appApi.closeExamConfirmModal.apply(this, arguments); }
   function closeKipCustomizeModal() { return appApi.closeKipCustomizeModal.apply(this, arguments); }
-  function closeBbbRecordingsSheet() { return appApi.closeBbbRecordingsSheet.apply(this, arguments); }
   function closeInstructorPopover() { return appApi.closeInstructorPopover.apply(this, arguments); }
   function startPomodoroPhase() { return appApi.startPomodoroPhase.apply(this, arguments); }
   function pausePomodoroTimer() { return appApi.pausePomodoroTimer.apply(this, arguments); }
@@ -48,9 +42,6 @@
 
   // The pages in the order the sidebar shows them now (core/sidebarPages.js), addon pages included.
   const pageOrder = () => pkRoot.PolyKitSidebarPages?.get()?.visible() || VIEW_REGISTRY.workspaceTabOrder();
-  // Read from the tab bar each time, so tabs that addons add take the next Alt+number.
-  const moodleTabOrder = () => appCtx.features.moodleLayout?.moodleTabIds?.() || ['courses', 'assignments', 'quizzes', 'grades', 'announcements', 'inbox'];
-
   const goTo = (view) => {
     closeSpotlight();
     switchView(view);
@@ -151,7 +142,9 @@
   function runBound(e) {
     const accelerator = Shortcuts.eventToAccelerator(e, bindings.platform);
     if (!accelerator) return false;
-    const action = Shortcuts.ACTIONS.find((a) => a.scope === 'app' && bindings.binding(a.id) === accelerator);
+    // A shortcut limited to one page (`when`) is live only there, and not under an open window.
+    const action = Shortcuts.ACTIONS.find((a) => a.scope === 'app' && bindings.binding(a.id) === accelerator
+      && (!a.when || (a.when === state.view && !isAnyModalOpen())));
     if (!action || belongsToField(action.id, accelerator, e.target)) return false;
     e.preventDefault();
     run(action.id);
@@ -166,28 +159,8 @@
     const code = e.code || '';
     const digitMatch = code.match(/^Digit([1-8])$/);
     const digitKey = /^[1-8]$/.test(e.key) ? e.key : digitMatch ? digitMatch[1] : null;
-    const isLeftBracket = e.key === '[' || code === 'BracketLeft';
-    const isRightBracket = e.key === ']' || code === 'BracketRight';
 
     if (e.altKey && !mod && !isAnyModalOpen()) {
-      const activeHub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      if (state.view === 'moodle' && activeHub?.showTab) {
-        const MOODLE_TAB_ORDER = moodleTabOrder();
-        if (digitKey && Number(digitKey) >= 1 && Number(digitKey) <= MOODLE_TAB_ORDER.length) {
-          e.preventDefault();
-          activeHub.showTab(MOODLE_TAB_ORDER[Number(digitKey) - 1]);
-          return;
-        }
-        if (isLeftBracket || isRightBracket) {
-          e.preventDefault();
-          const curM = MOODLE_TAB_ORDER.indexOf(state.moodleTab);
-          const step = isRightBracket ? 1 : -1;
-          const nextM =
-            curM === -1 ? 0 : (curM + step + MOODLE_TAB_ORDER.length) % MOODLE_TAB_ORDER.length;
-          activeHub.showTab(MOODLE_TAB_ORDER[nextM]);
-          return;
-        }
-      }
       if (state.view === 'study' && !$('study-workspace')?.classList.contains('hidden') && !$('study-section-practice')?.classList.contains('hidden')) {
         if (digitKey === '1') {
           e.preventDefault();
@@ -267,8 +240,6 @@
         ['friend-overlap-sheet', () => closeFriendOverlapSheet()],
         ['kip-customize-sheet', () => closeKipCustomizeModal()],
         ['pomodoro-sheet', () => closePomodoroSheet()],
-        ['bbb-recordings-sheet', () => closeBbbRecordingsSheet()],
-        ['section-drawer', () => closeSectionDrawer()],
         ['instructor-card-popover', () => closeInstructorPopover()],
       ];
       for (const [id, closeFn] of modalStack) {

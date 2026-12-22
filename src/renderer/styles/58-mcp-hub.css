@@ -260,54 +260,25 @@
   }
 }
 
-/* "Build Addons with AI" (features/mcp/aiSkillCard.js): on this page and at the top of the developer guide. */
-.pk-ai-skill {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-}
-.pk-ai-skill-head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  flex: 1 1 320px;
-  min-width: 0;
-}
-.pk-ai-skill-head h2 {
-  margin: 0 0 2px;
-  font-size: 15px;
-}
-.pk-ai-skill-head p {
-  margin: 0;
-  color: var(--text-secondary);
-  font-size: 13px;
-  line-height: 1.45;
-}
-.pk-ai-skill-icon {
-  display: inline-grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  color: var(--ai);
-  background: var(--ai-soft);
-}
-.pk-ai-skill-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.pk-ai-skill-status {
-  flex-basis: 100%;
+/* "Building an addon with AI?" (features/mcp/aiSkillCard.js): at the foot of this page and in the developer guide. */
+.pk-ai-skill p {
   margin: 0;
   font-size: 12px;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
-.pk-ai-skill-status:empty {
-  display: none;
+.pk-ai-skill button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.pk-ai-skill-status {
+  margin-inline-start: 6px;
 }
 .pk-ai-skill-status[data-tone="good"] {
   color: var(--green);

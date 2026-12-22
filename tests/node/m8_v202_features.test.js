@@ -217,22 +217,17 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
     assert.deepEqual(def.notifier.thresholds_hours, [48, 24, 6, 2]);
     assert.equal(def.notifier.class_lead_minutes, 15);
     assert.equal(def.notifier.task_lead_hours, 24);
-    assert.deepEqual(def.notifier.categories, {
-      tasks: true,
-      classes: true,
-      assignments: false,
-      quizzes: false,
-    });
+    assert.deepEqual(def.notifier.categories, { tasks: true, classes: true });
     assert.deepEqual(def.notifier.addon_categories, {});
 
     const partialSaved = cfgStore.saveConfig({
       autostart: false,
-      notifier: { categories: { quizzes: true } },
+      notifier: { categories: { classes: false } },
     });
     assert.equal(partialSaved.autostart, false);
     assert.equal(partialSaved.notifier.categories.tasks, true);
-    assert.equal(partialSaved.notifier.categories.quizzes, true);
-    assert.equal(partialSaved.notifier.categories.assignments, false);
+    assert.equal(partialSaved.notifier.categories.classes, false);
+    cfgStore.saveConfig({ notifier: { categories: { classes: true } } });
 
     const restoredAuto = cfgStore.saveConfig({ autostart: true });
     assert.equal(restoredAuto.autostart, true);
@@ -252,42 +247,16 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
       isExam: true,
     });
 
-    const realNowSec = Math.floor(Date.now() / 1000);
-    const client = {
-      isAuthenticated: true,
-      config: cfgStore.loadConfig(),
-      saveConfig: () => cfgStore.saveConfig(client.config),
-      getAssignments: async () => [
-        {
-          id: 101,
-          course_shortname: 'IT7001',
-          name: 'Lab Report',
-          duedate: realNowSec + 3600 * 3,
-          duedate_formatted: 'Today',
-          submission_status: { status: 'new' },
-        },
-      ],
-      getQuizzes: async () => [
-        {
-          id: 202,
-          course_shortname: 'IT7001',
-          name: 'Unit 4 Quiz',
-          timeclose: realNowSec + 3600 * 4,
-        },
-      ],
-    };
-
     // The class comes from a timetable in the shape every timetable is saved in (src/shared/classSchedule.js).
     const campus = createSharedData({ store: { getUserDataDir: () => tmp } });
     campus.updateSection('schedule', normalizeClassSchedule({
       courses: [{ id: 'c1', subject: 'IT', courseNumber: '7001', title: 'Networks', meetings: [{ days: ['MON', 'WED'], beginTime: '0900', endTime: '1000', room: 'Room 104' }] }],
     }));
     const emitted = [];
-    const notifier = new DeadlineNotifier(client, {
+    const notifier = new DeadlineNotifier({ config: cfgStore.loadConfig() }, {
       statePath: path.join(tmp, 'notified.json'),
       notifyFn: (title, body) => emitted.push({ title, body }),
       todoStore,
-      desktopMode: true,
       getSharedSnapshot: campus.readAlertSnapshot,
     });
 
@@ -302,16 +271,6 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
     // Repeat call deduplicates both
     const repeatLocal = notifier.checkLocalAlerts(true, now);
     assert.equal(repeatLocal.length, 0);
-
-    // checkOnce with default desktop categories has assignments OFF, quizzes ON (from config above)
-    const remoteFirst = await notifier.checkOnce(true);
-    assert.equal(remoteFirst.some((x) => x.category === 'assignments'), false);
-    assert.equal(remoteFirst.some((x) => x.category === 'quizzes'), true);
-
-    // Enable assignments and confirm assignment alert fires
-    notifier.updateSettings({ categories: { assignments: true } });
-    const remoteSecond = await notifier.checkOnce(true);
-    assert.equal(remoteSecond.some((x) => x.category === 'assignments'), true);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
@@ -341,6 +300,4 @@ test('Renderer index.html v2.0.2 DOM contracts (Moodle cleanup, Study controls, 
   assert.equal(html.includes('id="settings-notifications-card"'), true);
   assert.equal(html.includes('id="set-notif-cat-tasks"'), true);
   assert.equal(html.includes('id="set-notif-cat-classes"'), true);
-  assert.equal(html.includes('id="set-notif-cat-assignments"'), true);
-  assert.equal(html.includes('id="set-notif-cat-quizzes"'), true);
 });

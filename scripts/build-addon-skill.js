@@ -4,7 +4,6 @@
 // Builds the generated parts of the polykit-addon AI skill (ai-skill/skills/polykit-addon) from PolyKit's own source,
 // so what the skill tells an AI is always what this version of PolyKit does:
 //   references/api.json, api-*.md, polykit-addon.d.ts   from scripts/addon-skill/apiCatalog.js
-//   references/moodle-client.md / .json                 from src/services/moodleClient.js
 //   references/guide/*.md                                 from the developer Help pages
 //   references/help-format.md, shortcuts.md, ui-kit.md   from helpDocs.js, shortcuts.js and styles.css
 //   scripts/lib/*                                         copies of the modules the pkaddon tool shares with PolyKit
@@ -20,11 +19,8 @@ const ROOT = path.resolve(__dirname, '..');
 const SKILL = path.join(ROOT, 'ai-skill', 'skills', 'polykit-addon');
 const { APP_CORE_VERSION, APP_REPO_URL, APP_LICENSE } = require(path.join(ROOT, 'src', 'services', 'appVersion'));
 const { SETTINGS_SECTIONS } = require(path.join(ROOT, 'src', 'shared', 'projectMeta'));
-const BUILT_IN_MOODLE_TABS = [];
 const { QUESTION_TYPES } = require(path.join(ROOT, 'src', 'shared', 'questionTypes'));
 const addonPkg = require(path.join(ROOT, 'src', 'services', 'addonPackage'));
-const NOT_PROVIDABLE = new Set();
-const MOODLE_BLOCKED_PROPS = new Set();
 const { TYPES, ENTRY, CONTEXTS } = require('./addon-skill/apiCatalog');
 const coveragePage = require('./addon-skill/coveragePage');
 // The skill is stamped with the PolyKit release it was built from (pre-release tags dropped). Addon hooks can
@@ -86,11 +82,6 @@ function interfaceTree(list, rootName) {
       const key = m.path.split('.').pop();
       done.add(key);
       doc(m, pad);
-      if (node.children.has(key)) {
-        // A member that is also an object (api.moodle): its own type is declared separately.
-        lines.push(`${pad}${m.ts}`);
-        continue;
-      }
       lines.push(`${pad}${m.ts}`);
     }
     for (const [key, child] of node.children) {
@@ -106,24 +97,7 @@ function interfaceTree(list, rootName) {
   return { text: lines.join('\n'), children: root.children };
 }
 
-function moodleApiInterface(methods) {
-  const extras = CONTEXTS.main.filter((m) => m.path.startsWith('api.moodle.'));
-  const lines = ['/** api.moodle in the main module: the extras below plus every PolyKit Moodle client method. */', 'interface MoodleApi {'];
-  for (const m of extras) {
-    lines.push('  /**', `   * ${m.summary}`, ...(m.details ? [`   * ${m.details}`] : []), '   */', `  ${m.ts}`);
-  }
-  lines.push('  /** The Moodle web service token. Never log it or write it anywhere. */', '  readonly token: string;');
-  lines.push('  /** The Moodle site address. */', '  readonly baseUrl: string;');
-  for (const fn of methods) {
-    if (extras.some((m) => m.path === `api.moodle.${fn.name}`)) continue;
-    if (fn.doc) lines.push('  /**', ...fn.doc.split('\n').map((l) => `   * ${l}`), '   */');
-    lines.push(`  ${fn.name}(${fn.tsParams}): ${fn.async ? 'Promise<any>' : 'any'};`);
-  }
-  lines.push('}');
-  return lines.join('\n');
-}
-
-function dts(methods) {
+function dts() {
   const main = interfaceTree(CONTEXTS.main, 'MainApi');
   const app = interfaceTree(CONTEXTS.app, 'AppApi');
   const win = interfaceTree(CONTEXTS.window, 'WindowApi');
@@ -137,7 +111,6 @@ function dts(methods) {
       '// app.js:   PolyKitAddons.register(\'my-addon\', async (/** @type {AppApi} */ api) => { ... })',
     ].join('\n'),
     TYPES.trim(),
-    moodleApiInterface(methods),
     main.text,
     app.text,
     win.text,
@@ -150,7 +123,7 @@ function dts(methods) {
   ].join('\n\n');
 }
 
-// ------------------------------------------------------------------ Moodle client methods
+// ------------------------------------------------------------------ TypeScript parameters
 
 /** "a, b = false, { x = null, y = 1 } = {}" → TS parameter list with optional markers. */
 function tsParams(raw) {
@@ -179,98 +152,6 @@ function tsParams(raw) {
       return `${name}${hasDefault ? '?' : ''}: any`;
     })
     .join(', ');
-}
-
-function moodleMethods() {
-  const file = path.join(ROOT, 'src', 'services', 'moodleClient.js');
-  if (!fs.existsSync(file)) return [];
-  const src = fs.readFileSync(file, 'utf8');
-  const lines = src.split('\n');
-  const out = [];
-  const seen = new Set();
-  for (let i = 0; i < lines.length; i += 1) {
-    const m = lines[i].match(/^ {2}(async )?([a-zA-Z][a-zA-Z0-9]*)\(([^)]*)\)\s*\{\s*$/) || null;
-    let sig = m;
-    let params = m ? m[3] : '';
-    if (!m) {
-      // Parameters over several lines: "  async downloadFile(" ... "  ) {"
-      const start = lines[i].match(/^ {2}(async )?([a-zA-Z][a-zA-Z0-9]*)\(\s*$/);
-      if (!start) continue;
-      let j = i + 1;
-      const parts = [];
-      while (j < lines.length && !/^ {2}\)\s*\{/.test(lines[j])) parts.push(lines[j].trim()), (j += 1);
-      sig = start;
-      params = parts.join(' ').replace(/,\s*$/, '');
-    }
-    const name = sig[2];
-    if (['constructor', 'if', 'for', 'while', 'switch'].includes(name) || name.startsWith('_') || seen.has(name)) continue;
-    seen.add(name);
-    // The JSDoc block right above, if any.
-    let doc = '';
-    if (/\*\/\s*$/.test(lines[i - 1] || '')) {
-      const block = [];
-      let k = i - 1;
-      while (k >= 0 && !/\/\*\*/.test(lines[k])) block.unshift(lines[k]), (k -= 1);
-      if (k >= 0) block.unshift(lines[k]);
-      doc = block
-        .join('\n')
-        .replace(/^\s*\/\*\*\s?/, '')
-        .replace(/\s*\*\/\s*$/, '')
-        .split('\n')
-        .map((l) => l.replace(/^\s*\*\s?/, '').trimEnd())
-        .filter(Boolean)
-        .join('\n');
-    } else if (/^\s*\/\//.test(lines[i - 1] || '')) {
-      const block = [];
-      let k = i - 1;
-      while (k >= 0 && /^\s*\/\//.test(lines[k])) block.unshift(lines[k].replace(/^\s*\/\/\s?/, '')), (k -= 1);
-      doc = block.join('\n');
-    }
-    out.push({ name, async: Boolean(sig[1]), params: params.replace(/\s+/g, ' ').trim(), tsParams: tsParams(params.replace(/\s+/g, ' ').trim()), doc });
-  }
-  return out.sort((a, b) => a.name.localeCompare(b.name));
-}
-
-const PROVIDE_EXCLUDED = [...new Set([...NOT_PROVIDABLE, ...MOODLE_BLOCKED_PROPS].filter((n) => n !== 'config'))];
-const CHANGES_MOODLE = /^(submit|save|send|create|reply|delete|mark|set|toggle|upload)/;
-
-function moodleMarkdown(methods) {
-  if (!methods.length) {
-    return [
-      GENERATED,
-      '',
-      '# LMS integrations in PolyKit 4.0+',
-      '',
-      'PolyKit 4.0+ is LMS-agnostic and no longer ships `src/services/moodleClient.js` or `api.moodle` in core. Moodle now lives in the official **`polykit-moodle-addon`** repository (`AL-Sayed1/polykit-moodle-addon`).',
-      '',
-      'To build an LMS addon or extend an installed one, use the generic extension hooks documented in `references/api-main.md`, `references/api-app.md`, and `references/guide/addon-moodle-data.md`:',
-      '',
-      '- **Main process:** `api.fileSources.register`, `api.net.addHeaderRule`, `api.notifier.addSource`, `api.study.addImportSource`, `api.study.registerQuestionParser`, `api.capabilities.provide`, `api.log.redact`.',
-      '- **App (renderer):** `api.coursework.registerProvider`, `api.accounts.register`, `api.hub.addTab`, `api.surfaces.addAction`, `api.study.addImportSource`, `api.spotlight.addScope`, `api.spotlight.addCourseProvider`, `api.ui.sheet`, `api.ui.confirmSubmission`, `api.ui.openDocumentViewer`, `api.capabilities.provide`.',
-      '- **Inter-addon login providers:** consume or expose the `lms.loginProviders` capability instead of the removed `api.login.registerProvider` / `api.completeMoodleLogin`.',
-      '',
-    ].join('\n');
-  }
-  const out = [
-    GENERATED,
-    '',
-    '# api.moodle: PolyKit\'s Moodle client',
-    '',
-    'In the main module, `api.moodle` is PolyKit\'s own Moodle client for the signed-in person. Besides the helpers in api-main.md (`siteUrl`, `signedIn`, `userId`, `fileUrl`, `upload`, `download`, `provide`, `providers`), every method below is available. Most take `forceRefresh` and otherwise answer from PolyKit\'s cache.',
-    '',
-    '- Check `api.moodle.signedIn()` first. Calls throw an Error with a readable message when nobody is signed in.',
-    '- Methods marked **changes Moodle** write to the site. Only call them from a button the person pressed that says exactly that.',
-    '- `call(wsfunction, params)` reaches any web service function the site allows. It returns Moodle\'s answer and throws an Error (with Moodle\'s message) when Moodle answers with an exception. Each param is sent as `String(value)`, so flatten arrays and objects the way Moodle reads forms: `{ \'courseids[0]\': 101, \'options[0][name]\': \'x\' }`.',
-    '- Any method except `' + PROVIDE_EXCLUDED.filter((n) => n !== 'constructor').join('`, `') + '` can be taken over with `api.moodle.provide(name, (next, ...args) => ...)`.',
-    '',
-    '| Method | Notes |',
-    '| --- | --- |',
-  ];
-  for (const fn of methods) {
-    const notes = [PROVIDE_EXCLUDED.includes(fn.name) ? '**PolyKit\'s own sign-in and storage: never call from an addon**' : CHANGES_MOODLE.test(fn.name) ? '**changes Moodle**' : '', fn.doc.replace(/\n/g, ' ').replace(/\|/g, '\\|')].filter(Boolean).join(' ');
-    out.push(`| \`${fn.async ? 'await ' : ''}api.moodle.${fn.name}(${fn.params.replace(/\|/g, '\\|')})\` | ${notes} |`);
-  }
-  return `${out.join('\n')}\n`;
 }
 
 // ------------------------------------------------------------------ Help pages, help format, shortcuts, UI kit
@@ -352,6 +233,8 @@ function shortcutsMarkdown(list) {
     'If your default keys are already used, PolyKit leaves your shortcut unbound and shows a notice. `pkaddon check` finds these clashes before you ship and suggests free keys.',
     '',
     '`after` on a shortcut with `view` must be a built-in `navigation` shortcut id, like `view.calendar`.',
+    '',
+    'Keys for something on your own page, like switching its tabs, take `"when": "<view id>"` instead of `view`: they work only while that page is open, so another addon can use the same keys on its page. Handle them with `api.shortcuts.on`.',
     '',
     '## Built-in shortcuts and their default keys',
     '',
@@ -502,8 +385,6 @@ function builtinsData() {
     questionTypes: QUESTION_TYPES.map((q) => q.id),
     shortcuts: S.CORE_ACTIONS.map((a) => a.id),
     settingsSections: [...SETTINGS_SECTIONS],
-    moodleTabs: [...BUILT_IN_MOODLE_TABS],
-    notForAddons: [...NOT_PROVIDABLE].filter((n) => n !== 'constructor').sort(),
     kipMessageBanks,
     // PolyKit's own MCP tools: what an addon tool can run with opts.polykit.call(name, args).
     // Read from each tool module's TOOL_NAMES line, not by loading the modules: they need zod, and the
@@ -576,6 +457,7 @@ function manifestSchema(b) {
             keys,
             view: { type: 'string', pattern: `^[a-z][a-z0-9-]{0,${L.maxViewIdLen}}$`, description: 'A view id to open. Without it, handle the shortcut with api.shortcuts.on.' },
             after: { type: 'string', enum: b.shortcuts, description: 'With view: where the shortcut sits among the "Open …" ones.' },
+            when: { type: 'string', pattern: `^[a-z][a-z0-9-]{0,${L.maxViewIdLen}}$`, description: 'A view id, without view: the keys work only on that page, so two addons can use the same keys on their own pages.' },
           },
         },
       },
@@ -592,6 +474,23 @@ function manifestSchema(b) {
             label: { type: 'string', minLength: 1, maxLength: L.maxNotifyLabelLen, description: 'The switch\'s title.' },
             description: { type: 'string', maxLength: L.maxNotifyDescLen, description: 'One line under the title.' },
             default: { type: 'boolean', description: 'Whether the switch starts on (true unless you say false).' },
+          },
+        },
+      },
+      provides: {
+        type: 'array',
+        maxItems: L.maxProvides,
+        description: 'What other addons can use, one entry for each api.capabilities.provide name. Other authors and AI tools read it with `pkaddon installed`; no code of yours runs for that.',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['name', 'in', 'summary', 'members'],
+          properties: {
+            name: { type: 'string', pattern: '^[a-z][a-zA-Z0-9._-]{1,63}$', description: 'The capability name you pass to api.capabilities.provide.' },
+            in: { enum: ['app', 'main'], description: 'Where you provide it: app scripts or the main module.' },
+            version: { type: 'string', description: 'The version of this contract, like "1". Raise it when a member changes.' },
+            summary: { type: 'string', minLength: 1, maxLength: L.maxProvidesTextLen, description: 'What it is for, in a sentence or two.' },
+            members: { type: 'object', description: `Up to ${L.maxProvidedMembers} members: { "register(provider)": "what it does" }.` },
           },
         },
       },
@@ -655,17 +554,14 @@ function checksMarkdown() {
 // ------------------------------------------------------------------ build
 
 function outputs() {
-  const methods = moodleMethods();
   const { Docs, pages } = loadHelpPages();
   const files = {};
   files['references/api.json'] = `${JSON.stringify({
     polykit: ADDON_API_VERSION,
     contexts: Object.fromEntries(Object.keys(CONTEXTS).map((k) => [k, { ...ENTRY[k], members: CONTEXTS[k] }])),
-    moodleClient: { methods: methods.map((m) => ({ name: m.name, params: m.params, async: m.async, changesMoodle: CHANGES_MOODLE.test(m.name) })), properties: ['token', 'baseUrl'] },
   }, null, 2)}\n`;
   for (const k of Object.keys(CONTEXTS)) files[`references/api-${k}.md`] = contextMarkdown(k);
-  files['references/polykit-addon.d.ts'] = dts(methods);
-  files['references/moodle-client.md'] = moodleMarkdown(methods);
+  files['references/polykit-addon.d.ts'] = dts();
   for (const p of pages) files[`references/guide/${p.id}.md`] = `${GENERATED}\n\n${pageToMarkdown(p, { version: ADDON_API_VERSION })}`;
   files['references/help-format.md'] = helpFormatMarkdown(Docs);
   const shortcuts = shortcutsData();
@@ -684,12 +580,12 @@ function outputs() {
   files['../../.claude-plugin/plugin.json'] = `${JSON.stringify({
     name: 'polykit-addon',
     version: ADDON_API_VERSION,
-    description: 'Build, test and pack PolyKit addons (.pkaddon): exact API references, a checker, a test harness, a mock Moodle, live reload and a packer.',
+    description: 'Build, test and pack PolyKit addons (.pkaddon): exact API references, a checker, a test harness, live reload and a packer.',
     author: { name: 'PolyKit' },
     homepage: APP_REPO_URL,
     repository: APP_REPO_URL,
     license: APP_LICENSE,
-    keywords: ['polykit', 'addon', 'moodle', 'pkaddon'],
+    keywords: ['polykit', 'addon', 'lms', 'pkaddon'],
   }, null, 2)}\n`;
   Object.assign(files, vendored());
   return files;
@@ -697,17 +593,9 @@ function outputs() {
 
 async function main() {
   const check = process.argv.includes('--check');
-  const samplesPath = path.join(SKILL, 'references', 'moodle-samples.json');
-  if (process.argv.includes('--samples')) {
-    // Real Moodle client against the mock Moodle (needs PolyKit's dependencies). Not part of --check: results
-    // depend on the client's clock. tests/node/m92 checks the file still matches the client's shapes.
-    const samples = await require('./addon-skill/moodleSamples').collect();
-    fs.writeFileSync(samplesPath, `${JSON.stringify(samples, null, 2)}\n`);
-    console.log(`Wrote references/moodle-samples.json (${Object.keys(samples).length} methods).`);
-  }
   const coverageStale = coveragePage.syncCoveragePage(check); // before outputs(): the skill's guide is made from it
   const files = outputs();
-  const stale = fs.existsSync(samplesPath) ? [] : ['references/moodle-samples.json (run with --samples)'];
+  const stale = [];
   if (coverageStale) stale.push('src/renderer/features/help/pages/addonCoverage.js');
   // Old generated guide pages that no longer exist.
   const guideDir = path.join(SKILL, 'references', 'guide');
@@ -742,4 +630,4 @@ async function main() {
 
 if (require.main === module) main().catch((err) => { console.error(err); process.exit(1); });
 
-module.exports = { outputs, SKILL, tsParams, moodleMethods };
+module.exports = { outputs, SKILL, tsParams };

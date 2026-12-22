@@ -121,82 +121,65 @@
   filter: drop-shadow(0 0 4px var(--kip-c-ffbe55));
 }
 
-/* Kip's line, as a transmission: a tag with a phosphor lamp, a rail in the mood's colour, then what he says.
-   Sizes are in rem and em so zoom scales it as one piece; its height always follows the text. */
-.companion-speech-bubble {
-  --speech-tone: var(--kip-card-speech-tone-accent);
-  position: relative;
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 0.35em 0.7em;
-  width: 100%;
-  max-width: 100%;
-  min-width: 0;
-  padding: 0.7em 0.9em;
-  border-radius: 0.95em;
-  border: 1px solid var(--kip-card-bubble-border);
-  border-left: 0.24em solid var(--speech-tone);
-  background: var(--kip-card-bubble-bg);
-  backdrop-filter: blur(8px);
-  color: var(--kip-card-fg);
-  font-size: 0.78rem;
-  line-height: 1.45;
-  text-align: left;
-  cursor: pointer;
-  box-shadow: var(--kip-card-bubble-shadow);
-  transition: background 140ms ease;
+/* What Kip says: a chat bubble under the desk, its tail pointing up at him, only as wide as the line needs.
+   Sizes are in rem and em so zoom scales it as one piece; tabular digits keep a countdown from resizing it. */
+/* Read by screen readers only: each new line once, not every tick of a timer inside it. */
+.companion-speech-live {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
-.companion-speech-bubble[data-tone="ok"] { --speech-tone: var(--kip-card-speech-tone-ok); }
-.companion-speech-bubble[data-tone="warning"] { --speech-tone: var(--kip-card-speech-tone-warning); }
-.companion-speech-bubble[data-tone="urgent"] { --speech-tone: var(--kip-card-speech-tone-urgent); }
-
-.companion-speech-bubble:hover {
-  background: var(--kip-card-bubble-bg-hover);
+.companion-speech-bubble {
+  position: relative;
+  box-sizing: border-box;
+  align-self: center;
+  width: fit-content;
+  max-width: min(100%, 22.5rem);
+  min-width: 0;
+  margin-top: 0.6em;
+  padding: 0.55em 0.95em;
+  border: 1px solid var(--kip-card-bubble-border);
+  border-radius: 1.1em;
+  background: var(--kip-card-bubble-bg);
+  box-shadow: var(--kip-card-bubble-shadow);
+  color: var(--kip-card-fg);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  text-align: center;
+  cursor: pointer;
+  transition: background 140ms ease;
 }
 
 .companion-speech-bubble::before {
   content: '';
   position: absolute;
-  top: -0.48em;
+  top: -0.42em;
   left: 50%;
-  width: 0.8em;
-  height: 0.8em;
-  background: var(--kip-card-bubble-tip-bg);
-  border-left: 1px solid var(--kip-card-bubble-border);
+  width: 0.75em;
+  height: 0.75em;
+  background: inherit;
   border-top: 1px solid var(--kip-card-bubble-border);
+  border-left: 1px solid var(--kip-card-bubble-border);
   transform: translateX(-50%) rotate(45deg);
 }
 
-.companion-speech-head {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4em;
-  min-height: 1.45em;
+@container kip-pane (max-width: 17rem) {
+  .companion-speech-bubble {
+    padding: 0.45em 0.7em;
+    font-size: 0.76rem;
+  }
 }
 
-.companion-speech-led {
-  width: 0.5em;
-  height: 0.5em;
-  border-radius: 50%;
-  background: var(--speech-tone);
-  box-shadow: 0 0 0.5em var(--speech-tone);
-  animation: kip-speech-led 2.4s ease-in-out infinite;
-}
-
-.companion-speech-name {
-  color: var(--speech-tone);
-  font-size: 0.82em;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+.companion-speech-bubble:hover {
+  background: var(--kip-card-bubble-bg-hover);
 }
 
 .companion-speech-text {
-  flex: 1 1 12ch;
-  min-width: 0;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
@@ -210,22 +193,8 @@
   to { opacity: 1; transform: none; }
 }
 
-@keyframes kip-speech-led {
-  50% { opacity: 0.45; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .companion-speech-led,
   .companion-speech-bubble.is-new .companion-speech-text { animation: none; }
-}
-
-@container kip-pane (max-width: 300px) {
-  .companion-speech-name { display: none; }
-}
-
-@container kip-pane (max-width: 220px) {
-  .companion-speech-head { display: none; }
-  .companion-speech-bubble { padding: 0.55em 0.65em; text-align: center; }
 }
 
 .companion-xp-wrap {

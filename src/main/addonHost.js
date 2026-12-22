@@ -210,6 +210,16 @@ function createAddonHost({
   const menu = []; // { addonId, label, view?, url?, where }
   const signOutHandlers = new Map(); // addon id → [fn] run by Clear All Credentials
   const capabilities = new Map(); // capability name → { addonId, impl }
+  const capabilityWatchers = new Set(); // { addonId, name, fn } from api.capabilities.when
+  // One addon's handler failing must not stop the addon that is providing.
+  const tellWatcher = (w, rec) => {
+    const failed = (err) => logLine('error', `[addon ${w.addonId}] capabilities.when('${w.name}') failed:`, err);
+    try {
+      Promise.resolve(w.fn(rec.impl, { addonId: rec.addonId })).catch(failed);
+    } catch (err) {
+      failed(err);
+    }
+  };
   const importSources = new Map(); // "<addonId>:<id>" → import source def
   const questionParsers = new Map(); // "<format>:<qtype>" → { addonId, parser }
   let updates = null; // src/main/updates.js, set by main.js
@@ -643,6 +653,7 @@ function createAddonHost({
           const prevIdx = list.findIndex((x) => x.addonId === id);
           if (prevIdx >= 0) list[prevIdx] = rec;
           else list.push(rec);
+          for (const w of capabilityWatchers) if (w.name === key) tellWatcher(w, rec);
           const off = () => {
             const cur = capabilities.get(key);
             if (!Array.isArray(cur)) return;
@@ -677,6 +688,16 @@ function createAddonHost({
             for (const rec of arr) out.push({ name: k, addonId: rec.addonId });
           }
           return out;
+        },
+        when(name, fn) {
+          if (typeof fn !== 'function') throw new Error('capabilities.when needs a function');
+          const watcher = { addonId: id, name: String(name || '').trim(), fn };
+          capabilityWatchers.add(watcher);
+          const now = capabilities.get(watcher.name);
+          for (const rec of [].concat(now || [])) tellWatcher(watcher, rec);
+          const off = () => capabilityWatchers.delete(watcher);
+          entry.cleanups.push(off);
+          return off;
         },
       },
       /** Timetable and other data shared with Today, Calendar and the notifier. */

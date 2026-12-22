@@ -166,7 +166,7 @@ Example: guide/addon-app-api.md#views
 show(viewId: string): void;
 ```
 
-Opens any page: yours or PolyKit's (dashboard, tasks, calendar, moodle, study, ide, settings, help).
+Opens any page: yours or PolyKit's (dashboard, tasks, calendar, study, ide, settings, help).
 
 ## api.shortcuts
 
@@ -1258,6 +1258,20 @@ Since PolyKit 3.1.0.
 
 Example: guide/addon-extend.md
 
+### `api.capabilities.when`
+
+```ts
+when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;
+```
+
+Runs fn for every addon that provides the name in the app window, those there now and those that come later. Use it for anything optional.
+
+Since PolyKit 4.1.0.
+
+Throws: capabilities.when needs a function
+
+Example: guide/addon-extend.md
+
 ## api.ui
 
 ### `api.ui.wireSplitSidebar`
@@ -1266,7 +1280,7 @@ Example: guide/addon-extend.md
 wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;
 ```
 
-Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.
+Wires a shared resizable, collapsible split-view sidebar matching Study Hub and the Coursework Hub.
 
 Since PolyKit 3.1.0.
 
@@ -1614,7 +1628,7 @@ Example: guide/addon-content.md
 events(range?: { start?: string; end?: string }): Promise<Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>>;
 ```
 
-Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.
 
 Since PolyKit 3.1.0.
 

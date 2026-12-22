@@ -4,37 +4,12 @@
 
   const state = {
     view: 'dashboard',
-    moodleTab: 'courses',
-    moodleAuth: false,
     scheduleLinked: false,
-    user: null,
     settings: null,
-    dashboard: null,
-    quizzes: [],
-    notifications: null,
-    assignments: [],
-    courses: [],
-    allCourses: [],
-    courseWorkspaceTabById: new Map(),
-    favouriteCourseIds: new Set(),
-    inboxMode: 'messages',
-    inboxSearch: '',
-    selectedConversationId: null,
-    grades: null,
-    selectedGradesCourseId: 'all',
-    announcements: [],
     classSchedule: null,
     classScheduleSource: '',
-    selectedAssignId: null,
-    selectedCourseId: null,
-    courseContentsById: new Map(),
-    materialIndexLoading: false,
-    materialIndexLoaded: false,
-    quizFilter: 'all',
     mcpConfig: null,
-    moodleUpdates: [],
-    moodleUpdatesSeenAt: Number(localStorage.getItem('polykit_updates_seen_at') || 0) || 0,
-    moodleBadges: [],
+    updatesSeenAt: Number(localStorage.getItem('polykit_updates_seen_at') || 0) || 0,
     friendSchedule: (() => {
       try {
         const raw = JSON.parse(localStorage.getItem('polykit_friend_sched') || 'null');
@@ -63,7 +38,6 @@
           return {
             tasks: parsed.tasks !== false,
             schedule: parsed.schedule !== false,
-            moodle: parsed.moodle !== false,
             ics: parsed.ics !== false,
             // Addon layers keep their on/off choice too (src/renderer/core/addonSlots.js).
             ...Object.fromEntries(Object.entries(parsed).filter(([k, v]) => k.startsWith('addon:') && typeof v === 'boolean')),
@@ -72,7 +46,7 @@
       } catch {
         // ignore
       }
-      return { tasks: true, schedule: true, moodle: true, ics: true };
+      return { tasks: true, schedule: true, ics: true };
     })(),
     calSubColor: '#58B2BA',
     taskFilter: 'active',
@@ -83,9 +57,6 @@
     editingTaskId: null,
     newTaskLinkedDeckIds: new Set(),
     editTaskLinkedDeckIds: new Set(),
-    stagedFilesByAssign: new Map(),
-    onlineTextByAssign: new Map(),
-    pendingSubmitAssignId: null,
 
     // Study Hub & Offline Vault
     studyDecks: [],
@@ -139,7 +110,6 @@
     pendingExamConfirmAction: null,
     studyScopeKey: '',
     companionQuipIndex: 0,
-    stale: new Set(), // data shown from the saved copy that still needs one refetch
     companionLastLevel: null,
     companionSceneKey: '',
     companionRenderedMood: '',
@@ -184,12 +154,6 @@
     examTimerId: null,
     examReviewFilter: 'all',
     vaultStatus: { courses: {}, totalFiles: 0, courseList: [], totalBytes: 0, filesDir: '', defaultDir: '', isCustomDir: false },
-    bbbRooms: [],
-    courseTeachersByCourseId: new Map(),
-    courseSectionHtmlCache: new Map(),
-    pendingCourseForumId: 0,
-    pendingCourseForumCmid: 0,
-    activeCourseContext: null,
   };
 
   const IS_MAC = polykit?.platform === 'darwin';
@@ -487,8 +451,6 @@
     isEditableTarget,
     isPinned,
     loadCalendarEvents,
-    loadMoodleDashboard,
-    loadMoodleQuizzes,
     loadSettingsView,
     loadStudyHub,
     loadTasksState,
@@ -541,54 +503,33 @@
     appZoomFactor: { get: () => FEAT.shell.appZoomFactor, set: (v) => { FEAT.shell.appZoomFactor = v; }, enumerable: true },
     buildMailtoUrl: { get: () => FEAT.todayInstructors.buildMailtoUrl, enumerable: true },
     checkPendingKipCelebration: { get: () => FEAT.todayKipCompanion.checkPendingKipCelebration, enumerable: true },
-    closeBbbRecordingsSheet: { get: () => FEAT.todayInstructors.closeBbbRecordingsSheet, enumerable: true },
-    closeDocPreview: { get: () => FEAT.moodleContent.closeDocPreview, enumerable: true },
     closeExamConfirmModal: { get: () => FEAT.studyExam.closeExamConfirmModal, enumerable: true },
     closeExamHistoryModal: { get: () => FEAT.studyExamHistory.closeExamHistoryModal, enumerable: true },
     closeFriendOverlapSheet: { get: () => FEAT.todayTimetable.closeFriendOverlapSheet, enumerable: true },
     closeInstructorPopover: { get: () => FEAT.todayInstructors.closeInstructorPopover, enumerable: true },
     closeKipCustomizeModal: { get: () => FEAT.todayKipCustomize.closeKipCustomizeModal, enumerable: true },
-    closeLoginSheet: { get: () => FEAT.dataLoaders.closeLoginSheet, enumerable: true },
-    closeMessageUserSheet: { get: () => FEAT.moodleInbox.closeMessageUserSheet, enumerable: true },
     closeStudyDeleteConfirmModal: { get: () => FEAT.studyGuards.closeStudyDeleteConfirmModal, enumerable: true },
     closeStudyExamLinkModal: { get: () => FEAT.studyGuards.closeStudyExamLinkModal, enumerable: true },
-    closeSubmitConfirmSheet: { get: () => FEAT.moodleAssignments.closeSubmitConfirmSheet, enumerable: true },
     extractDisplayName: { get: () => FEAT.dataLoaders.extractDisplayName, enumerable: true },
     getDeckExamHistoryList: { get: () => FEAT.studyExamHistory.getDeckExamHistoryList, enumerable: true },
     getExamCards: { get: () => FEAT.studyExam.getExamCards, enumerable: true },
     getLinkedActiveExamsForDeck: { get: () => FEAT.studyGuards.getLinkedActiveExamsForDeck, enumerable: true },
     initOrRenderExamMode: { get: () => FEAT.studyExam.initOrRenderExamMode, enumerable: true },
     instructorInitials: { get: () => FEAT.todayInstructors.instructorInitials, enumerable: true },
-    loadCourseTeachers: { get: () => FEAT.todayInstructors.loadCourseTeachers, enumerable: true },
-    moodleCourseFor: { get: () => FEAT.todayInstructors.moodleCourseFor, enumerable: true },
-    loadAnnouncements: { get: () => FEAT.moodleAnnouncements.loadAnnouncements, enumerable: true },
-    loadChecklistPanel: { get: () => FEAT.moodleActivities.loadChecklistPanel, enumerable: true },
-    loadChoicePanel: { get: () => FEAT.moodleActivities.loadChoicePanel, enumerable: true },
-    loadFeedbackPanel: { get: () => FEAT.moodleActivities.loadFeedbackPanel, enumerable: true },
-    loadGrades: { get: () => FEAT.moodleGrades.loadGrades, enumerable: true },
-    loadInboxTab: { get: () => FEAT.moodleInbox.loadInboxTab, enumerable: true },
-    loadOublogPanel: { get: () => FEAT.moodleActivities.loadOublogPanel, enumerable: true },
-    loadRecentUpdates: { get: () => FEAT.todayMoodleUpdates.loadRecentUpdates, enumerable: true },
-    loadUserBadges: { get: () => FEAT.todayKipCompanion.loadUserBadges, enumerable: true },
+    lmsCourseFor: { get: () => FEAT.todayInstructors.lmsCourseFor, enumerable: true },
     openExamHistoryModal: { get: () => FEAT.studyExamHistory.openExamHistoryModal, enumerable: true },
     openInstructorPopover: { get: () => FEAT.todayInstructors.openInstructorPopover, enumerable: true },
     openKipCustomizeModal: { get: () => FEAT.todayKipCustomize.openKipCustomizeModal, enumerable: true },
-    openQuizBankPicker: { get: () => FEAT.studyQuizImport.openQuizBankPicker, enumerable: true },
     openSpotlight: { get: () => FEAT.spotlight.openSpotlight, enumerable: true },
     openStudyCardModal: { get: () => FEAT.studyCardEditor.openStudyCardModal, enumerable: true },
     openStudyDeleteConfirmModal: { get: () => FEAT.studyGuards.openStudyDeleteConfirmModal, enumerable: true },
     openStudyExamLinkModal: { get: () => FEAT.studyGuards.openStudyExamLinkModal, enumerable: true },
     polykit: { get: () => polykit, enumerable: true },
     pushTopbarSummary: { get: () => FEAT.dataLoaders.pushTopbarSummary, enumerable: true },
-    renderCourseForumsTab: { get: () => FEAT.moodleAnnouncements.renderCourseForumsTab, enumerable: true },
-    renderCourseGradesTab: { get: () => FEAT.moodleGrades.renderCourseGradesTab, enumerable: true },
-    renderCoursesList: { get: () => FEAT.moodleCourses.renderCoursesList, enumerable: true },
     renderDashboardTodos: { get: () => FEAT.todayQuickTasks.renderDashboardTodos, enumerable: true },
     renderExamHistoryBar: { get: () => FEAT.studyExamHistory.renderExamHistoryBar, enumerable: true },
     renderExamQuestion: { get: () => FEAT.studyExam.renderExamQuestion, enumerable: true },
     renderFriendOverlapBar: { get: () => FEAT.todayTimetable.renderFriendOverlapBar, enumerable: true },
-    renderQuestionnairePanel: { get: () => FEAT.moodleActivities.renderQuestionnairePanel, enumerable: true },
-    renderQuizzesTab: { get: () => FEAT.moodleQuizzes.renderQuizzesTab, enumerable: true },
     renderSettingsCalendarIntegrations: { get: () => FEAT.settings.renderSettingsCalendarIntegrations, enumerable: true },
     renderStudyBankList: { get: () => FEAT.studyDecks.renderStudyBankList, enumerable: true },
     renderStudyPractice: { get: () => FEAT.studyPractice.renderStudyPractice, enumerable: true },
@@ -663,12 +604,6 @@
   }
   function syncAllPortals() {
     return FEAT.dataLoaders.syncAllPortals.apply(this, arguments);
-  }
-  function loadMoodleDashboard() {
-    return FEAT.dataLoaders.loadMoodleDashboard.apply(this, arguments);
-  }
-  function loadMoodleQuizzes() {
-    return FEAT.dataLoaders.loadMoodleQuizzes.apply(this, arguments);
   }
   function findNextUniversityClass() {
     return FEAT.dataLoaders.findNextUniversityClass.apply(this, arguments);

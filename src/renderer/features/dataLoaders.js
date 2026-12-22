@@ -19,8 +19,6 @@
   function applyThemeDom() { return appApi.applyThemeDom.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
   function renderDashboard() { return appApi.renderDashboard.apply(this, arguments); }
-  function loadRecentUpdates() { return appApi.loadRecentUpdates.apply(this, arguments); }
-  function loadUserBadges() { return appApi.loadUserBadges.apply(this, arguments); }
   function renderDeskCompanionCard() { return appApi.renderDeskCompanionCard.apply(this, arguments); }
   function refreshCourseDatalist() { return appApi.refreshCourseDatalist.apply(this, arguments); }
   function renderTasksView() { return appApi.renderTasksView.apply(this, arguments); }
@@ -32,121 +30,9 @@
   function refreshHubStatsOnly() { return appApi.refreshHubStatsOnly.apply(this, arguments); }
 
   // =========================================================================
-  // AUTH & PORTAL HYDRATION
+  // ACCOUNTS & SYNC
+  // Sign-in belongs to the LMS addons: each registers its account card with api.accounts.
   // =========================================================================
-  // Ways to sign in: the built-in one (any Moodle site address) plus any that addons add
-  // (a preset campus address, a different set of fields, or their own sign-in such as SSO).
-  const CORE_PROVIDER = { id: '', label: 'Any Moodle site', moodleUrl: '', lockUrl: false, fields: ['username', 'password', 'token'], signIn: null };
-  function loginProviders() {
-    const extra = pkRoot.PolyKitAddons?.loginProviders?.() || [];
-    return [...extra.filter((p) => p.isDefault), CORE_PROVIDER, ...extra.filter((p) => !p.isDefault)];
-  }
-  function currentProvider() {
-    const list = loginProviders();
-    return list.find((p) => p.id === $('login-provider')?.value) || list[0] || CORE_PROVIDER;
-  }
-  function siteLabel(url) {
-    try {
-      return new URL(url).host;
-    } catch {
-      return 'Your university\u2019s Moodle';
-    }
-  }
-  function applyLoginProvider() {
-    const p = currentProvider();
-    const urlInput = $('login-url');
-    const saved = state.settings?.moodle?.base_url || '';
-    if (p.moodleUrl) urlInput.value = p.moodleUrl;
-    else if (!urlInput.value || urlInput.dataset.preset === '1') urlInput.value = saved;
-    urlInput.dataset.preset = p.moodleUrl ? '1' : '';
-    $('login-url-wrap').classList.toggle('hidden', Boolean(p.lockUrl));
-    $('login-user-wrap').classList.toggle('hidden', !p.fields.includes('username'));
-    $('login-pass-wrap').classList.toggle('hidden', !p.fields.includes('password'));
-    $('login-token-wrap').classList.toggle('hidden', !p.fields.includes('token'));
-    const note = $('login-provider-note');
-    note.textContent = p.description || '';
-    note.classList.toggle('hidden', !p.description);
-    $('login-site-label').textContent = siteLabel(urlInput.value);
-  }
-  function openLoginSheet() {
-    const sheet = $('login-sheet');
-    if (!sheet) return;
-    $('login-error')?.classList.add('hidden');
-    const list = loginProviders();
-    const select = $('login-provider');
-    // Keep the person's earlier pick; the first time, the list order decides (an addon's default comes first).
-    const keep = select.options.length ? select.value : null;
-    select.innerHTML = '';
-    for (const p of list) {
-      const opt = select.ownerDocument.createElement('option');
-      opt.value = p.id;
-      opt.textContent = p.label;
-      select.appendChild(opt);
-    }
-    if (list.some((p) => p.id === keep)) select.value = keep;
-    $('login-provider-wrap')?.classList.toggle('hidden', list.length < 2);
-    applyLoginProvider();
-    sheet.classList.remove('hidden');
-    const first = ['login-url', 'login-user', 'login-token'].find((id) => !$(`${id}-wrap`)?.classList.contains('hidden') && !$(id).value);
-    $(first || 'login-user')?.focus();
-  }
-  function closeLoginSheet() {
-    $('login-sheet')?.classList.add('hidden');
-  }
-
-  $('btn-dash-moodle-connect')?.addEventListener('click', openLoginSheet);
-  $('btn-moodle-pane-login')?.addEventListener('click', openLoginSheet);
-  $('btn-close-login')?.addEventListener('click', closeLoginSheet);
-  $('btn-cancel-login')?.addEventListener('click', closeLoginSheet);
-  $('login-provider')?.addEventListener('change', applyLoginProvider);
-  $('login-url')?.addEventListener('input', () => {
-    $('login-url').dataset.preset = '';
-    $('login-site-label').textContent = siteLabel($('login-url').value);
-  });
-
-  $('login-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const btn = $('btn-submit-login');
-    btn.disabled = true;
-    btn.textContent = 'Connecting...';
-    $('login-error').classList.add('hidden');
-
-    const provider = currentProvider();
-    const form = {
-      moodle_url: $('login-url').value.trim(),
-      username: provider.fields.includes('username') ? $('login-user').value.trim() : '',
-      password: provider.fields.includes('password') ? $('login-pass').value : '',
-      token: provider.fields.includes('token') ? $('login-token').value.trim() : '',
-    };
-    let res;
-    try {
-      if (provider.signIn) {
-        res = (await provider.signIn({ moodleUrl: form.moodle_url, username: form.username, password: form.password, token: form.token })) || {};
-      } else if (!form.moodle_url) {
-        res = { success: false, message: 'Enter your Moodle site address, like https://moodle.youruniversity.edu' };
-      } else {
-        res = await polykit?.moodle?.login?.(form) || { success: false, message: 'No LMS addon is installed.' };
-      }
-    } catch (err) {
-      res = { success: false, message: err?.message || 'Sign in failed.' };
-    }
-
-    btn.disabled = false;
-    btn.textContent = 'Connect';
-
-    if (!res.success) {
-      $('login-error').textContent = res.message || 'Sign in failed.';
-      $('login-error').classList.remove('hidden');
-      return;
-    }
-
-    $('login-pass').value = '';
-    $('login-token').value = '';
-    closeLoginSheet();
-    toast(`Signed in as ${res.user?.fullname || 'Student'}`);
-    await syncAllPortals(true);
-  });
-
   function _stripIdTokens(user) {
     const raw = user?.fullname ? String(user.fullname).trim() : '';
     if (!raw) return [];
@@ -201,8 +87,7 @@
         if (user) return { user, provider: p };
       } catch {}
     }
-    const legacy = normalizeAccountUser(state.user);
-    return legacy ? { user: legacy, provider: null } : { user: null, provider: null };
+    return { user: null, provider: null };
   }
 
   function updateGreeting() {
@@ -324,7 +209,7 @@
       const anyConnected = providers.some((p) => {
         try { return Boolean(p.isConnected?.()); } catch { return false; }
       });
-      if (state.moodleAuth || state.scheduleLinked || anyConnected) {
+      if (state.scheduleLinked || anyConnected) {
         syncAllPortals(false, { reason: 'auto' });
       }
     }, HOURLY_AUTO_SYNC_MS);
@@ -376,15 +261,10 @@
 
   async function syncAllPortals(force = false, { reason = 'auto' } = {}) {
     if (syncInFlightPromise && !force) return syncInFlightPromise;
-    if (force) {
-      state.grades = null;
-      state.notifications = null;
-    }
     const syncBtn = $('btn-sync-all');
     syncBtn?.classList.add('is-syncing');
     const run = (async () => {
-      const [mStatus, schedRes, settings] = await Promise.all([
-        polykit?.moodle?.status ? polykit.moodle.status().catch(() => null) : Promise.resolve(null),
+      const [schedRes, settings] = await Promise.all([
         polykit.schedule.get().catch(() => null),
         polykit.settings.get(),
       ]);
@@ -392,8 +272,6 @@
       state.settings = settings;
       // B-3: config.json is the single source for pomodoro settings.
       syncPomodoroFromSettings(settings);
-      state.moodleAuth = Boolean(mStatus?.authenticated);
-      state.user = mStatus?.user || null;
       // The timetable you typed in Settings, or the one an addon saved for you.
       if (schedRes?.success) {
         state.classSchedule = schedRes.data || null;
@@ -412,32 +290,6 @@
           renderDeskCompanionCard();
         }),
       ];
-      if (state.moodleAuth) {
-        tasks.push(
-          loadMoodleDashboard(force).then(() => {
-            renderDashboard();
-            pushTopbarSummary();
-          })
-        );
-        tasks.push(
-          loadMoodleQuizzes(force).then(() => {
-            renderDashboard();
-          })
-        );
-        if (state.pinnedIds.length || state.view === 'moodle' || state.stale.has('assignments')) {
-          const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-          if (typeof hub?.refreshAssignments === 'function') tasks.push(Promise.resolve(hub.refreshAssignments(force)).catch(() => {}));
-        }
-        tasks.push(loadRecentUpdates(force).catch(() => {}));
-        tasks.push(loadUserBadges(force).catch(() => {}));
-      } else {
-        state.dashboard = null;
-        state.quizzes = [];
-        state.moodleUpdates = [];
-        state.moodleBadges = [];
-        state.bbbRooms = [];
-      }
-
       if (pkRoot.PolyKitAddons?.hasSyncHooks?.()) {
         tasks.push(
           pkRoot.PolyKitAddons.runSync({
@@ -475,72 +327,13 @@
 
 
   // =========================================================================
-  // DATA LOADERS (MOODLE & CLASS SCHEDULE)
+  // DATA LOADERS (SAVED COPIES & CLASS SCHEDULE)
   // =========================================================================
-  // Paints the saved copies straight away; the normal loaders then replace them with fresh data.
-  // `state.stale` tells the on-demand views (courses, grades, inbox) to refetch once.
+  // Addons paint their saved copies straight away; the sync hooks then replace them with fresh data.
   async function hydrateFromCache() {
-    const [moodle] = await Promise.all([
-      state.moodleAuth ? polykit.moodle.cached?.().catch(() => null) : null,
-      pkRoot.PolyKitAddons?.runHydrate?.(),
-    ]);
-
-    const saved = moodle?.data || {};
-    if (saved.dashboard && !state.dashboard) applyDashboard(saved.dashboard);
-    if (saved.quizzes?.length && !state.quizzes.length) state.quizzes = saved.quizzes;
-    if (saved.assignments?.length && !state.assignments.length) {
-      state.assignments = saved.assignments;
-      state.stale.add('assignments');
-    }
-    if (saved.courses?.length && !state.allCourses.length) {
-      state.allCourses = saved.courses;
-      state.stale.add('courses');
-    }
-    if (saved.grades?.length && !state.grades) {
-      state.grades = saved.grades;
-      state.stale.add('grades');
-    }
-    if (saved.notifications && !state.notifications) {
-      state.notifications = saved.notifications;
-      state.stale.add('notifications');
-    }
-
+    await pkRoot.PolyKitAddons?.runHydrate?.();
     renderDashboard();
     pushTopbarSummary();
-  }
-
-  async function loadMoodleDashboard(force = false) {
-    if (!polykit?.moodle?.dashboard) return;
-    const res = await polykit.moodle.dashboard(force);
-    if (res?.success) applyDashboard(res.data);
-  }
-
-  function applyDashboard(d) {
-    state.dashboard = d;
-    state.courses = d.active_courses || [];
-    state.announcements = d.recent_announcements || [];
-    const badge = $('nav-due-badge');
-    if (badge) {
-      const dueWeek = d.stats?.due_this_week || 0;
-      badge.textContent = String(dueWeek);
-      badge.classList.toggle('hidden', dueWeek <= 0);
-    }
-  }
-
-  async function loadMoodleQuizzes(force = false) {
-    if (!polykit?.moodle?.quizzes) return;
-    const res = await polykit.moodle.quizzes(force);
-    if (res?.success) {
-      state.quizzes = res.quizzes || [];
-    }
-  }
-
-  async function loadBbbRooms(force = false) {
-    if (!polykit?.moodle?.bbbRooms) return;
-    const res = await polykit.moodle.bbbRooms(force).catch(() => null);
-    if (res?.success) {
-      state.bbbRooms = res.rooms || [];
-    }
   }
 
   function findNextUniversityClass() {
@@ -597,7 +390,7 @@
   function pushTopbarSummary({ ifChanged = false } = {}) {
     if (!polykit?.topbar?.updateSummary) return;
     const nextClass = findNextUniversityClass();
-    const nextUp = state.dashboard?.next_up || pkRoot.PolyKitAddonSlots?.nextDeadline?.();
+    const nextUp = pkRoot.PolyKitAddonSlots?.nextDeadline?.();
     const nextDeadline = nextUp
       ? { title: nextUp.name, hoursLeft: nextUp.hours_left }
       : null;
@@ -654,7 +447,6 @@
   pkRoot.document?.addEventListener?.('polykit:addons-changed', updatePortalStatusUI);
 
   return {
-    closeLoginSheet,
     extractDisplayName,
     updateGreeting,
     updatePortalStatusUI,
@@ -663,8 +455,6 @@
     armHourlyAutoSync,
     triggerManualSync,
     syncAllPortals,
-    loadMoodleDashboard,
-    loadMoodleQuizzes,
     findNextUniversityClass,
     pushTopbarSummary,
     formatCountdownMs,

@@ -312,10 +312,10 @@
                   <div class="companion-scene-stage" id="dash-companion-avatar">
                     <div class="companion-svg-wrap" id="dash-companion-svg-wrap"></div>
                   </div>
-                  <div class="companion-speech-bubble" id="dash-companion-speech" role="button" tabindex="0" data-tone="accent" title="Click to hear another note">
-                    <span class="companion-speech-head" aria-hidden="true"><span class="companion-speech-led"></span><span class="companion-speech-name mono">KIP</span></span>
-                    <span class="companion-speech-text" id="dash-companion-speech-text" aria-live="polite">Systems warm and ready on today's desk.</span>
+                  <div class="companion-speech-bubble" id="dash-companion-speech" role="button" tabindex="0">
+                    <span class="companion-speech-text" id="dash-companion-speech-text">Systems warm and ready on today's desk.</span>
                   </div>
+                  <span class="companion-speech-live" id="dash-companion-speech-live" aria-live="polite"></span>
                   <div class="companion-xp-wrap">
                     <div class="companion-xp-row">
                       <div class="companion-xp-stats">
@@ -683,8 +683,6 @@
               </details>
             </div>
 
-            <div class="pk-ai-skill-slot" data-ai-skill-slot></div>
-
             <div class="pk-mcp-work">
               <section class="card pk-mcp-panel">
                 <h2>Quick Prompt Launcher</h2>
@@ -724,6 +722,8 @@
               <div class="pk-mcp-tier-tools" id="mcp-addon-tools-list"></div>
             </div>
             </section>
+
+            <div data-ai-skill-slot></div>
           </div>
         </section>
 
@@ -901,20 +901,6 @@
                 <div>
                   <div class="ix-118">Upcoming Classes</div>
                   <div class="ix-96">Room &amp; start reminders before each scheduled class</div>
-                </div>
-              </label>
-              <label class="notif-cat-tile">
-                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-assignments" />
-                <div>
-                  <div class="ix-118">Assignment Deadlines</div>
-                  <div class="ix-96">Reminders for unsubmitted assignments</div>
-                </div>
-              </label>
-              <label class="notif-cat-tile">
-                <input type="checkbox" class="toggle-switch toggle-switch-sm" id="set-notif-cat-quizzes" />
-                <div>
-                  <div class="ix-118">Quizzes Closing Soon</div>
-                  <div class="ix-96">Alerts before open quizzes close</div>
                 </div>
               </label>
             </div>
@@ -1203,7 +1189,7 @@
             <div class="pk-summary-row" id="set-vault-summary">
               <div class="pk-summary-text">
                 <div class="pk-summary-main" id="set-vault-summary-main">No subjects kept offline yet</div>
-                <div class="pk-summary-sub" id="set-vault-summary-sub">Turn on Keep Offline inside any Moodle course to save its slides and PDFs here.</div>
+                <div class="pk-summary-sub" id="set-vault-summary-sub">Turn on Keep Offline inside a course to save its slides and PDFs here.</div>
               </div>
               <button type="button" class="btn btn-sm" id="btn-set-vault-manage">Manage Subjects…</button>
             </div>
@@ -2149,20 +2135,6 @@
         </div>
       </div>
       <div class="spotlight-results" id="spotlight-results"></div>
-    </div>
-  </div>
-
-  <!-- BIGBLUEBUTTON RECORDED LECTURES & LIVE ROOMS MODAL -->
-  <div class="sheet-backdrop hidden" id="bbb-recordings-sheet">
-    <div class="sheet ix-230" role="dialog" aria-modal="true" aria-label="Live Classes and Recorded Lectures">
-      <div class="row-flex ix-211">
-        <div>
-          <div class="field-label mono ix-212">ONLINE &amp; BIGBLUEBUTTON</div>
-          <h3 class="ix-231">Live Classes &amp; Recorded Lectures</h3>
-        </div>
-        <button type="button" class="btn btn-sm" id="btn-close-bbb-sheet">Close</button>
-      </div>
-      <div id="bbb-recordings-list" class="ix-232"></div>
     </div>
   </div>
 

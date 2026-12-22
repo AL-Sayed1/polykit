@@ -29,7 +29,7 @@
               ['Tasks', '`tasks.list`, `tasks.read`', '`tasks.create`, `tasks.update`, `tasks.remove`'],
               ['Review history', '`reviews.list`', '`reviews.append`'],
               ['Files', '`attachments.read`', '`attachments.add`'],
-              ['Imported and subscribed calendars', '`calendar.events`', 'Read only, without Moodle events. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer.'],
+              ['Imported and subscribed calendars', '`calendar.events`', 'Read only, without events an LMS addon adds. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer.'],
             ]],
           ],
         },
@@ -143,6 +143,21 @@
               ['polykit://addon/<your id>/<path>?q=', 'Runs your `api.links.handle` after the person agrees.'],
             ]],
             ['warn', 'Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.'],
+          ],
+        },
+        {
+          id: 'others',
+          title: 'Working with other addons',
+          blocks: [
+            ['p', 'Addons offer things to each other as named **capabilities**. Yours must still work when the other one is not installed, so ask with `when`: it runs for every addon that provides the name, whether that one started before yours or after.'],
+            ['code', 'app.js', "api.capabilities.when('myuni.records', (records) => {\n  records.register({ id: 'my-source', load });\n});"],
+            ['p', 'To offer something yourself, call `api.capabilities.provide` while your addon starts, and say what you offer in `addon.json`. People who build on it, and their AI, can then find it without reading your code.'],
+            ['code', 'addon.json', "\"provides\": [\n  {\n    \"name\": \"myuni.records\",\n    \"in\": \"app\",\n    \"version\": \"1\",\n    \"summary\": \"Adds sources to the records page.\",\n    \"members\": { \"register(source)\": \"Adds a { id, load() } source.\" }\n  }\n]"],
+            ['list', [
+              '`node pkaddon.js installed` lists what the addons on this computer offer.',
+              '`pkaddon check` warns when `get` or `list` asks for a name none of them declares, and about a member a provider does not declare. `when` may wait for an addon that is not installed.',
+              '`pkaddon test` runs with no other addon, and fails if you declare something you do not provide. In your own tests, pass a stand-in: `loadAddon(dir, { capabilities: { \'myuni.records\': fake } })`.',
+            ]],
           ],
         },
         {

@@ -23,7 +23,6 @@
   function refreshHubStatsOnly() { return appApi.refreshHubStatsOnly.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
   function refreshActiveStudyScope() { return appApi.refreshActiveStudyScope.apply(this, arguments); }
-  function openQuizBankPicker() { return appApi.openQuizBankPicker.apply(this, arguments); }
   function openStudyCardModal() { return appApi.openStudyCardModal.apply(this, arguments); }
   function openStudyDeleteConfirmModal() { return appApi.openStudyDeleteConfirmModal.apply(this, arguments); }
   function getLinkedActiveExamsForDeck() { return appApi.getLinkedActiveExamsForDeck.apply(this, arguments); }
@@ -208,7 +207,7 @@
     lines.push(
       ``,
       `Instructions:`,
-      `1. ${deck.courseCode ? `Review relevant materials for ${deck.courseCode} first if available using \`polykit_moodle_materials\` (action "read" with \`course_code\`), or use your subject expertise.` : `Use the deck title and description above to determine the core topics.`}`,
+      `1. ${deck.courseCode ? `Read the course files for ${deck.courseCode} first if one of your tools can (LMS addons add such tools), or use your subject expertise.` : `Use the deck title and description above to determine the core topics.`}`,
       `2. Call \`polykit_study_decks\` with \`deck_id: "${deck.id}"\` and \`action: "add_cards"\` to append well-structured practice cards directly to this deck.`,
       `3. Include a balanced mix of supported PolyKit card types (\`mcq\`, \`truefalse\`, \`shortanswer\`, \`flashcard\`, \`match\`, \`ordering\`, \`gapselect\`, \`numerical\`) with clear explanations and accurate answers.`
     );
@@ -348,9 +347,9 @@
 
   function collectKnownCourseCodes() {
     const codes = new Map();
-    for (const c of [...(state.allCourses || []), ...(state.courses || [])]) {
-      const code = String(c.shortname || '').trim().toUpperCase();
-      if (code && !codes.has(code)) codes.set(code, `${code}${c.fullname ? ` — ${c.fullname}` : ''}`);
+    for (const c of pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || []) {
+      const code = String(c.code || '').trim().toUpperCase();
+      if (code && !codes.has(code)) codes.set(code, `${code}${c.title ? ` — ${c.title}` : ''}`);
     }
     for (const c of state.classSchedule?.courses || []) {
       const code = `${c.subject || ''}${c.courseNumber || ''}`.trim().toUpperCase();
@@ -543,8 +542,6 @@
     if (state.selectedDeck) openStudyDeckModal(state.selectedDeck);
   });
   $('btn-study-remind-task')?.addEventListener('click', openStudyRemindModal);
-  $('btn-study-from-quizzes')?.addEventListener('click', openQuizBankPicker);
-  $('btn-study-empty-quizzes')?.addEventListener('click', openQuizBankPicker);
   async function importDeckFile() {
     const res = await polykit.study.importDeck();
     if (res?.success && res.deck) {

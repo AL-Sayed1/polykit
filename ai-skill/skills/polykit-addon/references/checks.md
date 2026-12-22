@@ -35,7 +35,6 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK026 | warning | A shortcut without "view" that no script handles | references/shortcuts.md |
 | PK029 | error | api.study.registerQuestionType names a question type addon.json does not declare | references/manifest.md |
 | PK033 | warning | addon.json declares a question type that no app script registers | references/manifest.md |
-| PK027 | error | A Moodle client method that is PolyKit's own sign-in or storage | references/moodle-client.md |
 | PK028 | error | Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$) | references/api-app.md |
 | PK030 | warning | A shortcut's default keys are taken, so it will start without keys | references/shortcuts.md |
 | PK031 | error | A shortcut's keys can never be used | references/shortcuts.md |
@@ -43,7 +42,6 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK040 | error | An id clashes with a built-in PolyKit id | SKILL.md |
 | PK041 | warning | A view, Today card or Help page id without your addon id as prefix | SKILL.md |
 | PK042 | error | Unknown Settings section | references/api-app.md |
-| PK043 | error | Unknown built-in Moodle Hub tab in "after" | references/api-app.md |
 | PK044 | error | The same id is registered twice | SKILL.md |
 | PK050 | error | Inline event handler or <script> in HTML (they never run) | references/api-app.md |
 | PK051 | warning | Network access from a window script (blocked; use your main module) | references/api-app.md |
@@ -54,6 +52,7 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK070 | error | The addon is larger than PolyKit accepts | references/manifest.md |
 | PK071 | warning | A large file in the addon | SKILL.md |
 | PK072 | warning | A file in the folder that will not be packed | SKILL.md |
+| PK081 | warning | A capability no addon here says it provides | references/guide/addon-extend.md |
 | PK080 | error | PolyKit refused the manifest | references/manifest.md |
 | PK090 | warning | An unstable API member: a later PolyKit may change it | references/api-<context>.md |
 | PK091 | error | An API member newer than the addon.json "polykit" range | references/manifest.md |

@@ -703,23 +703,3 @@
   flex-wrap: wrap;
 }
 
-.ix-230:not(#_) {
-  width: 620px;
-  max-width: 94vw;
-  max-height: 84vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.ix-231:not(#_) {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-}
-
-.ix-232:not(#_) {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}

@@ -33,13 +33,23 @@
     'about',
   ]);
 
-  const AI_SKILL_TOOLS = Object.freeze([
-    Object.freeze({ id: 'claude', name: 'Claude Code', home: Object.freeze(['.claude']), skills: Object.freeze(['.claude', 'skills']) }),
-    Object.freeze({ id: 'codex', name: 'Codex', home: Object.freeze(['.codex']), skills: Object.freeze(['.codex', 'skills']) }),
-    Object.freeze({ id: 'antigravity', name: 'Antigravity', home: Object.freeze(['.gemini', 'antigravity']), skills: Object.freeze(['.gemini', 'antigravity', 'skills']) }),
-    Object.freeze({ id: 'copilot', name: 'GitHub Copilot', home: Object.freeze(['.copilot']), skills: Object.freeze(['.copilot', 'skills']) }),
-    Object.freeze({ id: 'cursor', name: 'Cursor', home: Object.freeze(['.cursor']), skills: Object.freeze(['.cursor', 'skills']) }),
-  ]);
+  /** The AI tools the addon skill is known to work with. */
+  const AI_SKILL_TOOLS = Object.freeze(['Claude Code', 'Codex', 'Antigravity', 'GitHub Copilot', 'Cursor']);
+
+  /**
+   * The commands that install the addon skill from GitHub, pinned to the release tag of this PolyKit version.
+   * Claude Code refuses a new tag while the old one is added, so its commands drop that first (on a first
+   * install that line only says the marketplace was not found).
+   */
+  function aiSkillCommands(version) {
+    const source = `${REPO.slug}#v${version}`;
+    const drop = 'claude plugin marketplace remove polykit';
+    return Object.freeze({
+      claude: `${drop}\nclaude plugin install polykit-addon --marketplace ${source}`,
+      claudeOlder: `${drop}\nclaude plugin marketplace add ${source}\nclaude plugin install polykit-addon@polykit`,
+      other: `npx skills add ${source} --skill polykit-addon -g`,
+    });
+  }
 
   const RELEASE_ARTIFACTS = Object.freeze({
     windowsSetup: (version) => `PolyKit-${version}-Windows-x64-Setup.exe`,
@@ -57,7 +67,7 @@
   });
 
   function formatAiToolList(tools = AI_SKILL_TOOLS) {
-    const names = tools.map((t) => t.name);
+    const names = [...tools];
     if (names.length <= 1) return names[0] || '';
     return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   }
@@ -71,6 +81,7 @@
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
     formatAiToolList,
+    aiSkillCommands,
   });
 
   global.PolyKitProjectMeta = api;

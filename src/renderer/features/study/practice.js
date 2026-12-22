@@ -341,7 +341,7 @@
         $('study-practice-reveal-wrap')?.classList.add('hidden');
         if (!correctSet.size) {
           stage.querySelectorAll('.study-mcq-opt').forEach((b) => b.classList.remove('is-correct', 'is-wrong'));
-          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by Moodle (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
+          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by the course site (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
           revealPracticeCard(card, 3);
           return;
         }
@@ -417,7 +417,7 @@
         fb?.classList.remove('hidden');
         $('study-practice-reveal-wrap')?.classList.add('hidden');
         if (!hasMatchKey) {
-          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by Moodle (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
+          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by the course site (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
           revealPracticeCard(card, 3);
           return;
         }
@@ -467,7 +467,7 @@
         fb?.classList.remove('hidden');
         $('study-practice-reveal-wrap')?.classList.add('hidden');
         if (!keyList.length) {
-          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by Moodle (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
+          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by the course site (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
           revealPracticeCard(card, 3);
           return;
         }

@@ -750,19 +750,9 @@
     if (mediaCache.has(val)) return mediaCache.get(val);
     if (pendingMedia.has(val)) return pendingMedia.get(val);
     const studyApi = global.polykit?.study;
-    const moodleApi = global.polykit?.moodle;
     const p = (async () => {
       try {
-        if (/^https?:\/\//i.test(val)) {
-          if (moodleApi?.fetchImageDataUrl) {
-            const mRes = await moodleApi.fetchImageDataUrl(val);
-            if (mRes?.success && mRes.dataUrl) {
-              mediaCache.set(val, mRes.dataUrl);
-              return mRes.dataUrl;
-            }
-          }
-          return val;
-        }
+        if (/^https?:\/\//i.test(val)) return val;
         if (studyApi?.loadMedia) {
           const res = await studyApi.loadMedia(val);
           const url = res?.success && res.dataUrl ? res.dataUrl : '';

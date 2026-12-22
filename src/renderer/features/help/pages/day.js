@@ -23,7 +23,7 @@
               ['calendar', 'Timetable', 'Your week of classes from Settings, with today\'s column picked out.'],
               ['check', 'Quick Tasks', 'Add a task in one line and tick off what is done.'],
             ]],
-            ['p', 'Out of the box you also get your pinned assignments, a row of numbers (classes, what is due in 48 hours and this week), what is new in Moodle, Kip, upcoming deadlines and announcements. Every one of them can move, grow, shrink or go.'],
+            ['p', 'Out of the box you also get your pinned assignments, a row of numbers (classes, what is due in 48 hours and this week), what is new in your courses, Kip, upcoming deadlines and announcements. Every one of them can move, grow, shrink or go.'],
             ['keys', [['nav.page1', 'Open Today']]],
         ] },
         { id: 'customize', title: 'Rearrange it', blocks: [
@@ -374,7 +374,7 @@
       kicker: 'Everything you have to do',
       guide: 'Press {kbd:general.newTask} on any page to add a task without leaving it.',
       icon: 'check',
-      summary: 'Keep your own tasks next to your Moodle deadlines, mark exams so Study Hub paces your decks for them, find anything with a few filters, and send it all to your calendar.',
+      summary: 'Keep your own tasks next to your course deadlines, mark exams so Study Hub paces your decks for them, find anything with a few filters, and send it all to your calendar.',
       open: { view: 'tasks', label: 'Open Tasks' },
       keywords: ['todo', 'deadline', 'exam', 'priority', 'reminder', 'filter', 'overdue', 'outlook', 'google calendar', 'undo', 'delete'],
       sections: [
@@ -388,7 +388,7 @@
             ['keys', [['general.newTask', 'New task']]],
             ['p', 'Even faster, type it into Spotlight the way you would say it: `+task IT6012 report Friday 2pm !high`. PolyKit works out the course, the date, the time and the priority.'],
             ['launch', [['+task ', 'Make a task'], ['+exam ', 'Add an exam']]],
-            ['tip', 'Tasks also come in from the Quick Tasks card on Today, the Task petal on desktop Kip, the day box in [[calendar|Calendar]], and {ui:+ Add to Tasks} on any Moodle assignment or quiz.', 'More ways in'],
+            ['tip', 'Tasks also come in from the Quick Tasks card on Today, the Task petal on desktop Kip, the day box in [[calendar|Calendar]], and {ui:+ Add to Tasks} on an assignment or quiz from your LMS addon.', 'More ways in'],
         ] },
         { id: 'exams', title: 'Mark your exams', blocks: [
             ['p', 'Tick {ui:Exam (auto-pace linked Study Hub decks)} and a {ui:Linked Study Decks} picker appears. Choose the decks you are revising for that exam. This one tick does a lot:'],
@@ -401,12 +401,12 @@
         ] },
         { id: 'find', title: 'Find what matters', blocks: [
             ['p', 'The tabs at the top switch between {ui:Active}, {ui:Completed} and {ui:All}. The search box matches titles, notes and course codes. Press {key:/} to jump into it without the mouse.'],
-            ['p', 'Filter by due date (like {ui:Overdue} or {ui:Due Today}), by priority, or by where a task came from, such as Moodle or one course. {ui:Clear} turns every filter off.'],
+            ['p', 'Filter by due date (like {ui:Overdue} or {ui:Due Today}), by priority, or by where a task came from, such as your courses or one course. {ui:Clear} turns every filter off.'],
             ['showcase', 'task-filter', 'Tick a task and it leaves {ui:Active}. Then {ui:Due Today} narrows the list, and the counter shows how many tasks are shown and how many are still active.'],
             ['launch', [['task: ', 'Search your tasks'], ['is:overdue ', 'What is past due']]],
         ] },
         { id: 'rows', title: 'Work with a task', blocks: [
-            ['p', 'Tick the checkbox to finish a task. {ui:Edit} changes it in place, {ui:.ics ↗} sends it to your calendar, {ui:Brief} opens a Moodle assignment, and {ui:✕} deletes it. PolyKit always asks first.'],
+            ['p', 'Tick the checkbox to finish a task. {ui:Edit} changes it in place, {ui:.ics ↗} sends it to your calendar, {ui:Brief} opens the course assignment, and {ui:✕} deletes it. PolyKit always asks first.'],
             ['p', 'To handle several at once, {os:Ctrl|Command}-click tasks, Shift-click for a range, or press {ui:Select} and click each one. {ui:Select All} takes every task on screen. Then choose {ui:Complete} or {ui:Delete}; ✕ or Escape stops selecting. Only tasks you can see are ever selected, so to clear finished ones, open {ui:Completed}, then {ui:Select}, {ui:Select All} and {ui:Delete}.'],
             ['tip', 'Deleted or completed the wrong ones? Press {ui:Undo} on the message that pops up, and they come back as they were.', 'Changed your mind?'],
         ] },
@@ -417,14 +417,14 @@
               ['{ui:Outlook Web (O365)}', 'Opens a ready-made event in Outlook on the web.'],
               ['{ui:Google Calendar Web}', 'Opens a ready-made event in Google Calendar.'],
             ]],
-            ['p', 'To send everything at once, use {ui:Export to Outlook} or {ui:Download .ics} at the top of the page. Both include your active tasks and pinned Moodle assignments.'],
+            ['p', 'To send everything at once, use {ui:Export to Outlook} or {ui:Download .ics} at the top of the page. Both include your active tasks and pinned assignments.'],
         ] },
         { id: 'reminders', title: 'Reminders', blocks: [
             ['p', 'With desktop alerts on, PolyKit reminds you a day before a task is due, and again about an hour before. Turn {ui:Tasks & Exam Dates} on or off, or change how early the first reminder comes, in Settings under Notifications.'],
             ['open', 'tasks', 'Open Tasks'],
         ] },
       ],
-      related: ['calendar', 'spotlight', 'study-hub', 'assignments'],
+      related: ['calendar', 'spotlight', 'study-hub'],
     },
     {
       id: 'calendar',
@@ -433,7 +433,7 @@
       kicker: 'Your month in one place',
       guide: 'Add your Google or Outlook calendar as a feed, and it keeps itself up to date.',
       icon: 'calendar',
-      summary: 'See your classes, Moodle deadlines, tasks and other calendars together, plan any day in a couple of clicks, and subscribe to Google, Outlook or Apple calendars.',
+      summary: 'See your classes, course deadlines, tasks and other calendars together, plan any day in a couple of clicks, and subscribe to Google, Outlook or Apple calendars.',
       open: { view: 'calendar', label: 'Open Calendar' },
       keywords: ['ics', 'outlook', 'google', 'apple', 'subscribe', 'feed', 'import', 'webcal', 'events', 'month', 'week', 'agenda', 'layers'],
       sections: [
@@ -443,7 +443,7 @@
             ['cards', [
               ['check', 'Tasks', 'Your own tasks and exams, on their due dates.'],
               ['cap', 'Class Timetable', 'Your classes from your timetable, with times and rooms.'],
-              ['book', 'Moodle Deadlines', 'Assignments and quizzes from your courses.'],
+              ['book', 'Course Deadlines', 'Assignments and quizzes from your LMS addon.'],
               ['link', 'ICS Subscriptions', 'Calendars you add from Google, Outlook, Apple or a file.'],
             ]],
             ['p', 'Finished tasks and submitted assignments are crossed out, so you can see what is left at a glance. Calendar remembers your layers and your view for next time.'],
@@ -460,7 +460,7 @@
             ['steps', [
               'Click a day. The panel beside the calendar lists everything on it.',
               'Type into {ui:Quick add task for this day...} and press Enter to add a task due that day.',
-              'Tick a task to finish it, use {ui:Edit} to change it, or {ui:Open} to jump to a Moodle assignment.',
+              'Tick a task to finish it, use {ui:Edit} to change it, or {ui:Open} to jump to a course assignment.',
             ]],
             ['p', 'Need more than a title? {ui:+ New Task} opens the full task form with the day you picked already filled in.'],
             ['tip', 'The day box takes the title as it is. To set a time or a priority in the same line, use `+task` in Spotlight instead.'],

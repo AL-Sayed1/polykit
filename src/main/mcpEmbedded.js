@@ -104,7 +104,6 @@ function createEmbeddedMcp({
   app,
   rootDir,
   store,
-  moodleClient,
   offlineVault,
   downloadManager,
   studyDeckStore,
@@ -172,7 +171,6 @@ function createEmbeddedMcp({
     }
 
     const mcpDeps = {
-      client: moodleClient,
       getDefaultDownloadsDir: () => store.getDefaultDownloadsDir(),
       readSharedSnapshot,
       addonMcpModules,

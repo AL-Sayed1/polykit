@@ -101,8 +101,6 @@ function getDefaultConfig() {
       categories: {
         tasks: true,
         classes: true,
-        assignments: false,
-        quizzes: false,
       },
       addon_categories: {},
     },
@@ -167,8 +165,6 @@ function normalizeNotifierConfig(rawNotifier = {}, fallbackNotifier = null) {
     categories: {
       tasks: true,
       classes: true,
-      assignments: false,
-      quizzes: false,
     },
     addon_categories: {},
   };
@@ -194,8 +190,6 @@ function normalizeNotifierConfig(rawNotifier = {}, fallbackNotifier = null) {
     categories: {
       tasks: rawCats.tasks !== undefined ? Boolean(rawCats.tasks) : (baseCats.tasks !== false),
       classes: rawCats.classes !== undefined ? Boolean(rawCats.classes) : (baseCats.classes !== false),
-      assignments: rawCats.assignments !== undefined ? Boolean(rawCats.assignments) : Boolean(baseCats.assignments),
-      quizzes: rawCats.quizzes !== undefined ? Boolean(rawCats.quizzes) : Boolean(baseCats.quizzes),
     },
     addon_categories: normalizeAddonCategories(src.addon_categories !== undefined ? src.addon_categories : base.addon_categories),
   };

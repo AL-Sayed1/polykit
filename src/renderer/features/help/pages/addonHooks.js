@@ -32,7 +32,7 @@
       "related": [
         "addon-app-api",
         "addon-places",
-        "addon-moodle-data",
+        "addon-lms-data",
         "addon-windows"
       ],
       "sections": [
@@ -84,7 +84,7 @@
                 ],
                 [
                   "LMS data, remote files, coursework providers and alerts",
-                  "See [[addon-moodle-data]]",
+                  "See [[addon-lms-data]]",
                   "Generic hooks for any LMS addon"
                 ]
               ]
@@ -120,7 +120,7 @@
                 ],
                 [
                   "Sign-in",
-                  "Every login method shows in the sign-in window. Methods marked `default` come first, in the order the addons loaded, so with two defaults the window opens on the first."
+                  "PolyKit has none of its own. Each LMS or campus addon owns its sign-in and shows its own card under Settings → **Accounts**."
                 ],
                 [
                   "Private data",
@@ -132,7 +132,7 @@
                 ],
                 [
                   "Depending on another addon",
-                  "Addons stand alone: there are no dependencies between them, and one addon cannot call another's handlers or AI tools. Everything you need comes from PolyKit's own api."
+                  "Addons stand alone: there are no dependencies between them, and one addon cannot call another's handlers or AI tools. Another addon may offer something as a capability: use it with `api.capabilities.when` if it is there, and work without it. See [[addon-extend]]."
                 ]
               ]
             ]
@@ -230,7 +230,7 @@
             [
               "code",
               "app.js",
-              "api.help.addPages([{\n  id: 'myuni-grades', after: 'quizzes-grades',\n  title: 'Grades', icon: 'chart', summary: 'Your transcript and GPA from the student portal.',\n  sections: [{ id: 'open', title: 'Open your grades', blocks: [\n    ['p', 'Grades are under {ui:Grades} in the sidebar.'],\n    ['showme', 'myuni:grades-btn', 'Show me'],\n  ] }],\n}]);\n\n// A Show me button: opens the view and points at the control.\napi.help.addShowMe('grades-btn', { view: 'myuni-grades', selector: '#myuni-grades-refresh', label: 'Refresh' });\n\n// Extra sections on a page that is already there (yours or PolyKit's).\napi.help.addSections('tasks', [{ id: 'myuni-export', title: 'Send a task to the portal', blocks: [['p', '…']] }]);"
+              "api.help.addPages([{\n  id: 'myuni-grades', after: 'offline-vault',\n  title: 'Grades', icon: 'chart', summary: 'Your transcript and GPA from the student portal.',\n  sections: [{ id: 'open', title: 'Open your grades', blocks: [\n    ['p', 'Grades are under {ui:Grades} in the sidebar.'],\n    ['showme', 'myuni:grades-btn', 'Show me'],\n  ] }],\n}]);\n\n// A Show me button: opens the view and points at the control.\napi.help.addShowMe('grades-btn', { view: 'myuni-grades', selector: '#myuni-grades-refresh', label: 'Refresh' });\n\n// Extra sections on a page that is already there (yours or PolyKit's).\napi.help.addSections('tasks', [{ id: 'myuni-export', title: 'Send a task to the portal', blocks: [['p', '…']] }]);"
             ],
             [
               "p",
@@ -244,7 +244,7 @@
           "blocks": [
             [
               "p",
-              "A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, import from Moodle quizzes, and PolyKit's MCP server (`polykit_study_decks` and `polykit_schema_guide`). Declare each type's `name`, `label`, `description`, `fields` schema (every variable in `card.data`) and an `example` under `questionTypes` in `addon.json` so AI assistants can create cards natively. Cards keep your fields in `card.data` (up to 512 KB as JSON)."
+              "A question type you add works everywhere the built-in ones do: the card editor's type list (under **From addons**), practice, Exam Mode and its grading, review, quiz import from an LMS, and PolyKit's MCP server (`polykit_study_decks` and `polykit_schema_guide`). Declare each type's `name`, `label`, `description`, `fields` schema (every variable in `card.data`) and an `example` under `questionTypes` in `addon.json` so AI assistants can create cards natively. Cards keep your fields in `card.data` (up to 512 KB as JSON)."
             ],
             [
               "code",
@@ -314,7 +314,7 @@
       ],
       "related": [
         "addon-fit",
-        "addon-moodle-data",
+        "addon-lms-data",
         "addon-app-api"
       ],
       "sections": [
@@ -324,7 +324,7 @@
           "blocks": [
             [
               "p",
-              "In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability (such as the official Moodle addon). Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:"
+              "In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability. Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:"
             ],
             [
               "code",
@@ -348,7 +348,7 @@
           "blocks": [
             [
               "p",
-              "A layer gets its own pill next to Tasks, Class Timetable, Moodle Deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws."
+              "A layer gets its own pill next to Tasks, Class Timetable, course deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws."
             ],
             [
               "code",
@@ -507,13 +507,13 @@
       ]
     },
     {
-      "id": "addon-moodle-data",
+      "id": "addon-lms-data",
       "group": "developers",
       "after": "addon-places",
       "title": "LMS & coursework data",
       "kicker": "Developer guide",
       "icon": "bridge",
-      "summary": "PolyKit 4.0+ is LMS-agnostic. Connect Moodle, Canvas or any campus platform using generic extension hooks: coursework providers, remote file sources, header rules, alert sources, quiz importers, accounts, Spotlight scopes and capabilities.",
+      "summary": "PolyKit 4.0+ is LMS-agnostic. Connect any LMS or campus platform using generic extension hooks: coursework providers, remote file sources, header rules, alert sources, quiz importers, accounts, Spotlight scopes and capabilities.",
       "keywords": [
         "lms",
         "moodle",
@@ -542,7 +542,7 @@
           "blocks": [
             [
               "p",
-              "Core PolyKit 4.0+ does not bundle an LMS client or `api.moodle` — Moodle ships as the official **polykit-moodle-addon**. Build any LMS integration using these general-purpose main-process hooks:"
+              "PolyKit has no LMS client of its own: every LMS is an addon. Build any LMS integration using these general-purpose main-process hooks:"
             ],
             [
               "table",
@@ -589,7 +589,7 @@
                 ],
                 [
                   "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list()`",
-                  "Shares an implementation with other addons (for example `lms.moodle`)."
+                  "Shares an implementation with other addons (for example `coursework-hub`)."
                 ],
                 [
                   "`api.log.redact(secret)`",
@@ -644,7 +644,7 @@
                 ],
                 [
                   "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)`",
-                  "Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders` across coexisting LMS addons."
+                  "Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons."
                 ],
                 [
                   "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
@@ -664,7 +664,7 @@
     {
       "id": "addon-windows",
       "group": "developers",
-      "after": "addon-moodle-data",
+      "after": "addon-lms-data",
       "title": "Kip windows",
       "kicker": "Developer guide",
       "icon": "kip",

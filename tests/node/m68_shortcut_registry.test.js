@@ -138,3 +138,28 @@ test('global-capable actions merge with in-app shortcuts, migrate legacy global.
   assert.ok(alt && !used.includes(alt), `expected free alternative, got ${alt}`);
   assert.equal(shortcuts.commonAppConflict(alt, 'darwin'), '');
 });
+
+test('a shortcut limited to one page shares its keys with another page only', () => {
+  const tabs = (id) => ({ id, name: id, shortcuts: [{ name: 'first-tab', label: 'First tab', keys: 'Alt+1', when: id }] });
+  try {
+    assert.deepEqual(shortcuts.setAddonActions([tabs('moodle'), tabs('canvas'), { id: 'late', name: 'late', shortcuts: [{ name: 'anywhere', label: 'Anywhere', keys: 'Alt+1' }] }]), []);
+    const bindings = shortcuts.resolveBindings({}, 'win32');
+    assert.equal(bindings['addon.moodle.first-tab'], 'Alt+1');
+    assert.equal(bindings['addon.canvas.first-tab'], 'Alt+1');
+    // A shortcut that works everywhere would be live on both pages, so it gets no keys.
+    assert.equal(bindings['addon.late.anywhere'], '');
+    assert.equal(shortcuts.findConflict(bindings, 'addon.moodle.first-tab', 'Alt+1', 'win32'), null);
+    assert.ok(shortcuts.findConflict(bindings, 'addon.late.anywhere', 'Alt+1', 'win32'));
+  } finally {
+    shortcuts.setAddonActions([]);
+  }
+});
+
+test('core registers no coursework keys, and "when" is checked in the manifest', () => {
+  const { normalizeManifest } = require('../../src/services/addonPackage');
+  assert.deepEqual(shortcuts.ACTIONS.filter((a) => /moodle|canvas|coursework|sub-tab/i.test(`${a.id} ${a.label}`)).map((a) => a.id), []);
+  const manifest = (shortcut) => ({ id: 'lms', name: 'LMS', version: '1.0.0', polykit: '>=4.1.0', shortcuts: [{ name: 'tab', label: 'Tab', ...shortcut }] });
+  assert.equal(normalizeManifest(manifest({ when: 'lms' })).shortcuts[0].when, 'lms');
+  assert.throws(() => normalizeManifest(manifest({ when: 'Not A Page' })), /when is the id/);
+  assert.throws(() => normalizeManifest(manifest({ when: 'lms', view: 'lms' })), /when is the id/);
+});

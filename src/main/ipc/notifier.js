@@ -3,11 +3,10 @@
 const os = require('os');
 
 function register(ctx) {
-  const { ipcMain, Notification, moodleClient, showNativeNotification, showNativeNotificationAsync, notifier } = ctx;
+  const { ipcMain, showNativeNotificationAsync, notifier } = ctx;
 
   // Notifier
   ipcMain.handle('notifier:saveSettings', (_, cfg = {}) => {
-    moodleClient.reloadConfig();
     const updated = notifier.updateSettings({
       enabled: cfg.enabled,
       interval_minutes: cfg.interval_minutes,
@@ -26,7 +25,7 @@ function register(ctx) {
   ipcMain.handle('notifier:test', async () => {
     const res = await showNativeNotificationAsync(
       'PolyKit Alerts Active',
-      'Native desktop alerts are ready for your Moodle deadlines.'
+      'Native desktop alerts are ready for your deadlines.'
     );
     const viaFallback = res.method === 'darwin-osascript';
     return {

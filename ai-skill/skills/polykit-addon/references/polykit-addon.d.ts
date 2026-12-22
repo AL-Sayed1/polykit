@@ -49,9 +49,6 @@ interface UpdateStatus {
 /** The answer convention every handler should use. */
 interface Result { success: boolean; message?: string; [key: string]: unknown }
 
-/** One Moodle data provider entry, from api.moodle.providers(). */
-interface ProviderInfo { name: string; kind: 'function' | 'method'; addonId: string }
-
 /** The timetable shape read by Today, Calendar, Kip, class alerts, the menu bar and the polykit_timetable AI tool. PolyKit saves every timetable in this shape and drops other fields. */
 interface Schedule {
   term?: string;
@@ -76,7 +73,7 @@ interface Schedule {
 }
 
 interface ViewDef {
-  /** Lower-case letters, digits and dashes, up to 40. Must not be a view that exists (dashboard, tasks, calendar, moodle, study, ide, settings, help or another addon's). */
+  /** Lower-case letters, digits and dashes, up to 40. Must not be a view that exists (dashboard, tasks, calendar, study, ide, settings, help or another addon's). */
   id: string;
   title: string;
   navLabel?: string;
@@ -170,6 +167,7 @@ interface KipSignalDef {
   /** One of api.kip.expressions(). Default 'addon_ok'. */
   expression?: string;
   label: string;
+  /** Accepted for older addons; since 4.1 Kip's bubble has no mood colour, so it shows nowhere. */
   pillTone?: 'pill-urgent' | 'pill-warning' | 'pill-ok' | 'pill-accent' | 'pill-neutral';
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
 }
@@ -349,19 +347,6 @@ interface UpNextActionDef {
   view?: string;
   /** Or a function that gets a copy of the class shown. */
   run?: (nextClass: unknown) => void;
-}
-
-interface MoodleTabDef {
-  /** Lower-case letters, digits and dashes. The real tab id becomes "<addon id>-<id>". */
-  id: string;
-  label: string;
-  /** A built-in tab (courses, assignments, quizzes, grades, announcements, inbox) or another tab id. Default: the end. */
-  after?: string;
-  html?: string;
-  /** Spotlight finds the tab as "Moodle <label>" unless false. */
-  spotlight?: boolean;
-  onShow?: (panel: HTMLElement) => void;
-  onHide?: (panel: HTMLElement) => void;
 }
 
 interface CalendarItem {
@@ -554,23 +539,6 @@ interface Deck {
   cards: Array<{ id: string; type: string; prompt: string; answerText: string; explanation: string; acceptedAnswers?: string[]; options?: string[]; correctIndices?: number[]; data?: any; [key: string]: unknown }>;
 }
 
-interface LoginForm { moodleUrl: string; username: string; password: string; token: string }
-
-interface LoginProvider {
-  id: string;
-  label: string;
-  description?: string;
-  /** https:// address of the Moodle site. */
-  moodleUrl?: string;
-  /** Hide the address field (needs moodleUrl). */
-  lockUrl?: boolean;
-  /** Which of 'username', 'password', 'token' to show. Default: all three. [] shows none. */
-  fields?: Array<'username' | 'password' | 'token'>;
-  default?: boolean;
-  /** Your own sign-in. Usually: () => api.invoke('my-sso:signIn'). */
-  signIn?: (form: LoginForm) => Promise<{ success: true; user?: unknown } | { success: false; message: string }>;
-}
-
 interface SpotlightResult { label: string; sub?: string; badge?: string; searchText?: string; action: () => void }
 
 interface BrandOptions {
@@ -586,17 +554,6 @@ interface StatusChip {
   isOnline: () => boolean;
   title?: string;
   onClick?: () => void;
-}
-
-interface MoodleParserContext {
-  rawHtml: string;
-  basePrompt: string;
-  promptHtml: string;
-  feedback?: string;
-  rightAnswerRaw?: string;
-  /** cheerio, loaded with the question HTML. */
-  $: any;
-  [key: string]: unknown;
 }
 
 interface StudyCard { type: string; prompt: string; answerText?: string; data?: Json; [key: string]: unknown }
@@ -659,14 +616,6 @@ interface SaveContext { origin: string }
 
 /** item replaces what is saved; problems are shown to the person; refuse is obeyed only for writes that are not theirs. */
 interface SaveCheck { item?: any; problems?: string[]; refuse?: boolean }
-
-/** api.moodle in the main module: the extras below plus every PolyKit Moodle client method. */
-interface MoodleApi {
-  /** The Moodle web service token. Never log it or write it anywhere. */
-  readonly token: string;
-  /** The Moodle site address. */
-  readonly baseUrl: string;
-}
 
 interface MainApi {
   /**
@@ -1034,6 +983,13 @@ interface MainApi {
      * See references/guide/addon-extend.md
      */
     list(): Array<{ name: string; addonId: string }>;
+    /**
+     * Runs fn for every addon that provides the name in the main process, those there now and those that come later. Use it for anything optional.
+     * Since PolyKit 4.1.0.
+     * Throws: capabilities.when needs a function
+     * See references/guide/addon-extend.md
+     */
+    when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;
   };
   readonly downloads: {
     /**
@@ -1265,7 +1221,7 @@ interface MainApi {
   };
   readonly calendar: {
     /**
-     * Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+     * Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-content.md
      */
@@ -1347,7 +1303,7 @@ interface AppApi {
      */
     openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;
     /**
-     * Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.
+     * Wires a shared resizable, collapsible split-view sidebar matching Study Hub and the Coursework Hub.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-extend.md
      */
@@ -1393,7 +1349,7 @@ interface AppApi {
      */
     add(def: ViewDef): HTMLElement;
     /**
-     * Opens any page: yours or PolyKit's (dashboard, tasks, calendar, moodle, study, ide, settings, help).
+     * Opens any page: yours or PolyKit's (dashboard, tasks, calendar, study, ide, settings, help).
      */
     show(viewId: string): void;
     /**
@@ -1437,7 +1393,7 @@ interface AppApi {
      */
     refresh(): void;
     /**
-     * Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+     * Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-content.md
      */
@@ -1977,6 +1933,13 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     list(name: string): Array<{ addonId: string; impl: any }>;
+    /**
+     * Runs fn for every addon that provides the name in the app window, those there now and those that come later. Use it for anything optional.
+     * Since PolyKit 4.1.0.
+     * Throws: capabilities.when needs a function
+     * See references/guide/addon-extend.md
+     */
+    when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;
   };
   readonly notes: {
     /**
@@ -2486,7 +2449,7 @@ interface McpRegisterOptions {
   };
   readonly calendar: {
     /**
-     * Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.
+     * Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-mcp.md
      */

@@ -118,6 +118,15 @@ describe('Tier 3: addon extension points in the real app', () => {
         demo.api.hub.show('files');
         out.tabShown = demo.tabShown;
 
+        // Capabilities: when() runs for a provider that is there or arrives later, until it is taken back.
+        out.when = [];
+        demo.api.capabilities.provide('demo.early', 'early');
+        const offEarly = demo.api.capabilities.when('demo.early', (v) => out.when.push(v));
+        const offLate = demo.api.capabilities.when('demo.late', (v) => out.when.push(v));
+        demo.api.capabilities.provide('demo.late', 'late');
+        offEarly(); offLate();
+        demo.api.capabilities.provide('demo.late', 'again');
+
         // Calendar: its own pill, and the item on the page.
         demo.api.views.show('calendar');
         await sleep(600);
@@ -289,7 +298,8 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.deepEqual(out.kipPetFiles[0].scripts, ['polykit-addon://hooks-demo/kip.js']);
       assert.deepEqual(out.kipPanelFiles, []);
 
-      assert.deepEqual(out.files, { files: ['notes.pdf'], providers: 1 });
+      assert.deepEqual(out.files, { reached: ['there', 'later'], files: ['notes.pdf'], providers: 1 });
+      assert.deepEqual(out.when, ['early', 'late']);
 
       assert.equal(out.breakBefore, true, 'no break action outside an earned break');
       assert.ok(out.pomo.includes('focus>short_break:true'), JSON.stringify(out.pomo));

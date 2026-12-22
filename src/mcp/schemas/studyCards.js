@@ -302,21 +302,7 @@ function formatStrictCardZodError(err, label = 'card', rawCard, addonTypes = [])
   return `Invalid ${label} payload: ${details.join(' | ')} || details: ${JSON.stringify(issues)}`;
 }
 
-const BUILTIN_CARD_TYPE_DESCRIPTION =
-  'Question format (ALL fields must use exact snake_case; unknown keys are rejected). Supported types: ' +
-  '"flashcard" (prompt, answer_text); ' +
-  '"mcq" (prompt, options[2+], correct_indices[0-based], optional multi_select); ' +
-  '"truefalse" (prompt + answer_text:"True"|"False", or options:["True","False"]+correct_indices:[0|1]); ' +
-  '"shortanswer" (prompt, accepted_answers[] or answer_text, optional case_sensitive); ' +
-  '"numerical" (prompt, numeric_answer, optional tolerance, unit); ' +
-  '"calculated" (prompt, formula e.g. "{a} * {b}", variables:[{name,min,max,decimals?}], optional tolerance, unit); ' +
-  '"match" (prompt, pairs:[{prompt,match}][2+]); ' +
-  '"cloze" (prompt, template with 1-based {{1}},{{2}}, blanks:[{index:1,kind,answer,options?,accepted_answers?,tolerance?}]); ' +
-  '"gapselect" / "ddwtos" (prompt, template with {{1}},{{2}}, gaps:[{index:1,group?,answer}], choices:[string|{text,group?,infinite?}]); ' +
-  '"ordering" (prompt, items[2+], optional grading_mode:"absolute"|"relative"); ' +
-  '"ddimageortext" (prompt, background_image, drag_items:[{id?,text?,image?,group?,infinite?}], dropzones:[{id?,label?,x,y,group?,correct_item_id}]); ' +
-  '"ddmarker" (prompt, background_image, markers:[{id?,label,count?}], dropzones:[{id?,label?,x,y,marker_id,shape?,coords?}]); ' +
-  '"essay" (prompt, optional answer_text rubric).';
+const BUILTIN_CARD_TYPE_DESCRIPTION = 'Question type; the tool description lists the fields each one needs. All fields are exact snake_case.';
 
 const BASE_CARD_FIELDS = {
     prompt: z.string().describe('Required question prompt, scenario text, heading, or flashcard front text (for cloze/gapselect/ddwtos keep heading in prompt and put {{1}}, {{2}} text in `template`).'),

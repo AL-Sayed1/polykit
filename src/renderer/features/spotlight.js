@@ -20,12 +20,10 @@
   function applyAppZoom() { return appApi.applyAppZoom.apply(this, arguments); }
   function setTheme() { return appApi.setTheme.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
-  function closeLoginSheet() { return appApi.closeLoginSheet.apply(this, arguments); }
   function updateTasksBadge() { return appApi.updateTasksBadge.apply(this, arguments); }
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function isPinned() { return appApi.isPinned.apply(this, arguments); }
   function closeInstructorPopover() { return appApi.closeInstructorPopover.apply(this, arguments); }
-  function closeBbbRecordingsSheet() { return appApi.closeBbbRecordingsSheet.apply(this, arguments); }
   function renderDashboardTodos() { return appApi.renderDashboardTodos.apply(this, arguments); }
   function closeFriendOverlapSheet() { return appApi.closeFriendOverlapSheet.apply(this, arguments); }
   function closeKipCustomizeModal() { return appApi.closeKipCustomizeModal.apply(this, arguments); }
@@ -34,10 +32,6 @@
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
   function openTaskCreateSheet() { return appApi.openTaskCreateSheet.apply(this, arguments); }
   function closeTaskCreateSheet() { return appApi.closeTaskCreateSheet.apply(this, arguments); }
-  function closeMessageUserSheet() { return appApi.closeMessageUserSheet?.apply(this, arguments); }
-  function closeDocPreview() { return appApi.closeDocPreview?.apply(this, arguments); }
-  function closeSubmitConfirmSheet() { return appApi.closeSubmitConfirmSheet?.apply(this, arguments); }
-  function closeSectionDrawer() { return appApi.closeSectionDrawer.apply(this, arguments); }
   function formatPomoTime() { return appApi.formatPomoTime.apply(this, arguments); }
   function savePomodoroConfig() { return appApi.savePomodoroConfig.apply(this, arguments); }
   function startPomodoroPhase() { return appApi.startPomodoroPhase.apply(this, arguments); }
@@ -68,6 +62,14 @@
   function keepRows(scope, rows) {
     spotlightKept = { scope, rows: rows.map((row) => ({ ...row, stale: true })) };
   }
+
+  // Addon Spotlight scopes that search course material, and the LMS hub that can preview a file.
+  const materialScopes = () => (pkRoot.PolyKitAddonSlots?.spotlightScopes?.() || []).filter(
+    (s) => s.id === 'materials' || (Array.isArray(s.aliases) && s.aliases.includes('materials'))
+  );
+  const previewHub = () => (pkRoot.PolyKitAddonSlots?.listCapabilities?.('coursework-hub') || [])
+    .map((entry) => entry.impl)
+    .find((hub) => typeof hub?.openDocPreview === 'function');
 
   const noResultsRow = (query) => ({
     badge: '',
@@ -412,9 +414,6 @@
     closeSpotlight();
     // The sheet draws again when these land; a window elsewhere cannot, so read them first.
     if (/^\s*\+notes?(\s|$)/i.test(q)) await appApi.FEAT.notebookTree?.refresh?.().catch?.(() => {});
-    if (/(^|\s)(assign(ments?)?|course|in):/i.test(q) && state.moodleAuth && !state.assignments.length) {
-      await pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub')?.refreshAssignments?.(false);
-    }
     spotlightTreeRequested = true;
     headlessSeq += 1;
     const seq = headlessSeq;
@@ -573,12 +572,6 @@
         const getSpotlightCourses = () => {
           const out = [];
           const seenCodes = new Set();
-          for (const c of state.courses || []) {
-            if (!c) continue;
-            const code = String(c.shortname || c.courseCode || '').trim().toUpperCase();
-            if (code) seenCodes.add(code);
-            out.push(c);
-          }
           for (const c of state.classSchedule?.courses || []) {
             if (!c) continue;
             const code = c.subject && c.courseNumber ? `${c.subject}${c.courseNumber}`.toUpperCase() : '';
@@ -742,16 +735,6 @@
     const searchScope = String(q || '').trim() ? scope || 'all' : '';
     if (searchScope !== spotlightKept.scope) keepRows(searchScope, []);
 
-    if ((scope === 'assignments' || courseFilter) && state.moodleAuth && !state.assignments.length && !spotlightHydrateRequested) {
-      spotlightHydrateRequested = true;
-      const hubRef = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      Promise.resolve(hubRef?.refreshAssignments?.(false)).then(() => {
-        if (!$('spotlight-sheet').classList.contains('hidden')) {
-          renderSpotlight($('spotlight-input').value);
-        }
-      });
-    }
-
     if (scope === 'tags') {
       renderTagResults(terms.join(' '));
       return;
@@ -787,10 +770,10 @@
             label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
             sub: h.locationLabel || h.moduleName || 'Offline Vault',
             action: () => {
-              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              const hub = previewHub();
               if (h.localPath && polykit?.files?.openLocal) {
                 polykit.files.openLocal(h.localPath);
-              } else if (h.fileurl && typeof hub?.openDocPreview === 'function') {
+              } else if (h.fileurl && hub) {
                 hub.openDocPreview({
                   title: h.filename,
                   meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
@@ -801,7 +784,7 @@
               }
             },
           }));
-          if (!vaultRows.length && state.moodleAuth) {
+          if (!vaultRows.length && materialScopes().length) {
             const matQuery = ['materials:', courseFilter ? `course:${courseFilter}` : '', ...terms].filter(Boolean).join(' ');
             keepRows(searchScope, []);
             renderSpotlightList([noResultsRow(matQuery)], 'No results');
@@ -819,9 +802,7 @@
     }
 
     if (scope === 'materials') {
-      const addonMatScopes = (pkRoot.PolyKitAddonSlots?.spotlightScopes?.() || []).filter(
-        (s) => s.id === 'materials' || (Array.isArray(s.aliases) && s.aliases.includes('materials'))
-      );
+      const addonMatScopes = materialScopes();
       if (addonMatScopes.length) {
         const scopeQuery = terms.join(' ');
         const rows = [];
@@ -838,81 +819,7 @@
         renderSpotlightList(rows, rows.length ? '' : 'No matching course materials found.');
         return;
       }
-      if (!state.moodleAuth) {
-        renderSpotlightList([], 'Connect an LMS addon to search course material & file names.');
-        return;
-      }
-      const queryText = terms.join(' ');
-      if (!queryText && !courseFilter) {
-        const courseItems = (state.courses || []).slice(0, 12).map((c) => ({
-          badge: 'Course',
-          label: `${c.shortname} — ${c.fullname}`,
-          sub: 'Open Materials',
-          action: () => {
-            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-            if (hub?.openItem) hub.openItem({ kind: 'courses', id: c.id });
-            else if (hub?.showTab) hub.showTab('courses');
-          },
-        }));
-        renderSpotlightList(courseItems, 'Type keywords (e.g. materials: lecture 3) or course:CODE.');
-        return;
-      }
-
-      const seq = ++spotlightMaterialSeq;
-      renderSpotlightList(spotlightKept.rows, `Searching material & file names${courseFilter ? ` in ${courseFilter.toUpperCase()}` : ''}...`);
-      spotlightMaterialTimer = setTimeout(async () => {
-        try {
-          const [matRes, fileRes] = await Promise.all([
-            polykit?.moodle?.searchMaterials ? polykit.moodle.searchMaterials({
-              query: queryText,
-              courseCode: courseFilter || null,
-            }).catch(() => null) : Promise.resolve(null),
-            polykit?.moodle?.searchFiles ? polykit.moodle.searchFiles({
-              query: queryText,
-              courseCode: courseFilter || null,
-              cachedOnly: false,
-            }).catch(() => null) : Promise.resolve(null),
-          ]);
-          if (seq !== spotlightMaterialSeq || !spotlightLive()) return;
-          const fileRows = (fileRes?.files || []).slice(0, 15).map((f) => ({
-            badge: 'File',
-            label: f.filename,
-            quiet: !(f.fileurl && f.source_type !== 'url'),
-            sub: `${f.course_shortname || 'Course'} · ${f.source_type === 'folder' && f.filepath && f.filepath !== '/' ? `${f.filepath} · ` : ''}${f.module_name || f.section || f.source_type}`,
-            action: () => {
-              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-              if (f.fileurl && f.source_type !== 'url' && typeof hub?.openDocPreview === 'function') {
-                hub.openDocPreview({
-                  title: f.filename,
-                  meta: `${f.course_shortname || 'Course'} · ${f.module_name || 'File'}`,
-                  fileUrl: f.fileurl,
-                  filename: f.filename,
-                  mimetype: f.mimetype || '',
-                });
-              } else if (f.url) {
-                polykit.window.openExternal(f.url);
-              }
-            },
-          }));
-          const matRows = (matRes?.matches || []).slice(0, 15).map((m) => ({
-            badge: 'Material',
-            label: `${m.course_shortname}: ${m.module_name}`,
-            sub: `${m.section || m.modname}${(m.files || []).length ? ` · ${m.files.length} file${m.files.length > 1 ? 's' : ''}` : ''}`,
-            action: () => {
-              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-              if (hub?.openItem) hub.openItem({ kind: 'courses', id: m.course_id, moduleName: m.module_name });
-              else if (hub?.showTab) hub.showTab('courses');
-            },
-          }));
-          const combined = [...fileRows, ...matRows].slice(0, 25);
-          keepRows(searchScope, combined);
-          renderSpotlightList(combined, 'No results');
-        } catch {
-          if (seq === spotlightMaterialSeq) {
-            renderSpotlightList([], 'Error searching course materials.');
-          }
-        }
-      }, 220);
+      renderSpotlightList([], 'Connect an LMS addon to search course material & file names.');
       return;
     }
 
@@ -930,7 +837,8 @@
     // Named scope providers registered via api.spotlight.addScope (coexists across multiple LMS addons).
     const addonScopes = pkRoot.PolyKitAddonSlots?.spotlightScopes?.() || [];
     const scopeQuery = terms.join(' ');
-    for (const s of addonScopes) {
+    // Addon rows cannot be filtered by status, so `is:` queries use core's assignment rows instead (below).
+    for (const s of statusFilter && (!scope || scope === 'assignments') ? [] : addonScopes) {
       const matched = scope
         ? s.id === scope || (Array.isArray(s.aliases) && s.aliases.includes(scope))
         : Boolean(scopeQuery);
@@ -960,13 +868,7 @@
         .map((cmd) => ({
           label: cmd.label,
           sub: 'View',
-          action: cmd.moodleTab
-            ? () => {
-                const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-                if (hub?.showTab) hub.showTab(cmd.moodleTab);
-                else switchView(cmd.view);
-              }
-            : () => switchView(cmd.view),
+          action: () => switchView(cmd.view),
         }))
         .forEach((v) => items.push({ ...v, badge: 'View', searchText: `${v.label} ${v.sub}`.toLowerCase() }));
 
@@ -1046,8 +948,8 @@
         {
           badge: 'Action',
           label: 'Sync All',
-          sub: 'Refresh Moodle, timetable, addons & calendar feeds',
-          searchText: 'sync all refresh reload moodle timetable addons feeds',
+          sub: 'Refresh your LMS, timetable, addons & calendar feeds',
+          searchText: 'sync all refresh reload lms courses timetable addons feeds',
           action: () => triggerManualSync(),
         },
         {
@@ -1091,20 +993,25 @@
       );
     }
 
+    // LMS rows. An addon with Spotlight scopes of its own lists them itself (above); core lists the rest,
+    // and takes over for `is:` filters, which need each assignment's status.
+    const slots = pkRoot.PolyKitAddonSlots;
+    const scopedAddons = new Set(addonScopes.map((s) => s.addonId));
+    const addonOfProvider = new Map((slots?.courseworkProviders?.() || []).map((p) => [p.id, p.addonId]));
+    const lmsRows = (kind, all = false) => (slots?.courseworkData?.(kind) || []).filter((row) =>
+      (all || !scopedAddons.has(addonOfProvider.get(row.providerId))) &&
+      (!courseFilter || `${row.courseCode || row.code || ''} ${row.title}`.toLowerCase().includes(courseFilter)));
+    const openRow = (row, kind) => () =>
+      slots.courseworkOpenItem({ providerId: row.providerId, kind, id: row.id, courseId: row.courseId || row.id });
+
     if (includeCourses && !statusFilter) {
-      (state.courses || []).forEach((c) => {
-        const courseText = `${c.shortname} ${c.fullname}`.toLowerCase();
-        if (courseFilter && !courseText.includes(courseFilter)) return;
+      lmsRows('courses').forEach((c) => {
         items.push({
           badge: 'Course',
-          label: `${c.shortname} — ${c.fullname}`,
+          label: `${c.code} — ${c.title}`,
           sub: 'Materials',
-          searchText: `${courseText} course materials`,
-          action: () => {
-            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-            if (hub?.openItem) hub.openItem({ kind: 'courses', id: c.id });
-            else if (hub?.showTab) hub.showTab('courses');
-          },
+          searchText: `${c.code} ${c.title} course materials`.toLowerCase(),
+          action: openRow(c, 'courses'),
         });
       });
     }
@@ -1130,44 +1037,33 @@
     }
 
     if (includeAssignments) {
-      const assigns = state.assignments.length ? state.assignments : state.dashboard?.upcoming_assignments || [];
-      assigns.forEach((a) => {
-        const courseText = `${a.course_shortname || ''} ${a.course_name || ''}`.toLowerCase();
-        if (courseFilter && !courseText.includes(courseFilter)) return;
-        const subStatus = a.submission_status?.status || 'new';
-        const isSubmitted = subStatus === 'submitted';
+      lmsRows('assignments', Boolean(statusFilter)).forEach((a) => {
+        const isSubmitted = a.status === 'submitted' || a.status === 'graded';
+        const isOverdue = !isSubmitted && (a.status === 'overdue' || (a.dueAt > 0 && a.dueAt * 1000 < Date.now()));
+        const pinned = isPinned(a.id) || state.pinnedIds.includes(a.key);
         if (statusFilter === 'pending' && isSubmitted) return;
         if (statusFilter === 'submitted' && !isSubmitted) return;
-        if (statusFilter === 'overdue' && (!a.is_overdue || isSubmitted)) return;
-        if (statusFilter === 'pinned' && !isPinned(a.id)) return;
+        if (statusFilter === 'overdue' && !isOverdue) return;
+        if (statusFilter === 'pinned' && !pinned) return;
+        const due = a.dueAt ? new Date(a.dueAt * 1000).toLocaleDateString() : '';
         items.push({
           badge: 'Assignment',
-          label: `${a.course_shortname}: ${a.name}`,
-          sub: isPinned(a.id) ? '★ Pinned Assignment' : a.duedate_formatted || 'Assignment',
-          searchText: `${a.course_shortname} ${a.course_name} ${a.name} ${a.duedate_formatted || ''} ${subStatus} assignment`,
-          action: () => {
-            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-            if (hub?.openItem) hub.openItem({ kind: 'assignments', id: a.id });
-            else if (hub?.showTab) hub.showTab('assignments');
-          },
+          label: `${a.courseCode}: ${a.title}`,
+          sub: pinned ? '★ Pinned Assignment' : (due ? `Due ${due}` : 'Assignment'),
+          searchText: `${a.courseCode} ${a.title} ${due} ${a.status} assignment`.toLowerCase(),
+          action: openRow(a, 'assignments'),
         });
       });
     }
 
     if (includeQuizzes && !statusFilter) {
-      (state.quizzes || []).forEach((qz) => {
-        const courseText = `${qz.course_shortname || ''} ${qz.course_name || ''}`.toLowerCase();
-        if (courseFilter && !courseText.includes(courseFilter)) return;
+      lmsRows('assessments').forEach((qz) => {
         items.push({
           badge: 'Quiz',
-          label: `${safeText(qz.course_shortname, 'Course')}: ${qz.name}`,
-          sub: qz.timeclose_formatted || 'Quiz',
-          searchText: `${qz.course_shortname} ${qz.course_name} ${qz.name} quiz`,
-          action: () => {
-            switchView('moodle');
-            const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-            if (hub?.showTab) hub.showTab('quizzes');
-          },
+          label: `${safeText(qz.courseCode, 'Course')}: ${qz.title}`,
+          sub: qz.closeAt ? `Closes ${new Date(qz.closeAt * 1000).toLocaleDateString()}` : 'Quiz',
+          searchText: `${qz.courseCode} ${qz.title} quiz`.toLowerCase(),
+          action: openRow(qz, 'assessments'),
         });
       });
     }
@@ -1198,13 +1094,13 @@
             $('spotlight-input').focus();
           },
         });
-        if (state.moodleAuth) {
+        if (materialScopes().length) {
           const nameQuery = ['materials:', courseFilter ? `course:${courseFilter}` : '', ...terms]
             .filter(Boolean)
             .join(' ');
           extra.push({
             badge: 'Names',
-            label: `Search Moodle file & material names for "${[courseFilter ? courseFilter.toUpperCase() : '', ...terms].filter(Boolean).join(' ')}"`,
+            label: `Search course file & material names for "${[courseFilter ? courseFilter.toUpperCase() : '', ...terms].filter(Boolean).join(' ')}"`,
             sub: 'materials:',
             keepOpen: true,
             action: () => {
@@ -1229,19 +1125,14 @@
         const found = [...filtered, ...deepRows];
         const nameQuery = ['materials:', courseFilter ? `course:${courseFilter}` : '', ...terms].filter(Boolean).join(' ');
         let rows = found.length ? [...found, ...buildFallbackSearchRows()].slice(0, 20) : [];
-        if (!found.length && state.moodleAuth) rows = [noResultsRow(nameQuery)];
+        if (!found.length && materialScopes().length) rows = [noResultsRow(nameQuery)];
         renderSpotlightList(rows, 'No results');
       };
       spotlightMaterialTimer = setTimeout(async () => {
         try {
-          const [moodleFileRes, vaultRes] = await Promise.all([
-            state.moodleAuth && polykit?.moodle?.searchFiles
-              ? polykit.moodle.searchFiles({ query: queryText, courseCode: courseFilter || null, cachedOnly: true }).catch(() => null)
-              : Promise.resolve(null),
-            polykit?.vault?.search
-              ? polykit.vault.search(queryText, { courseCode: courseFilter || null, limit: 6 }).catch(() => null)
-              : Promise.resolve(null),
-          ]);
+          const vaultRes = await (polykit?.vault?.search
+            ? polykit.vault.search(queryText, { courseCode: courseFilter || null, limit: 6 }).catch(() => null)
+            : null);
           if (seq !== spotlightMaterialSeq || !spotlightLive()) return;
 
           const vaultRows = (vaultRes?.hits || []).map((h) => ({
@@ -1259,10 +1150,10 @@
             label: `${h.filename}${h.courseShortname ? ` (${h.courseShortname})` : ''}`,
             sub: h.locationLabel || h.moduleName || 'Offline Vault',
             action: () => {
-              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
+              const hub = previewHub();
               if (h.localPath && polykit?.files?.openLocal) {
                 polykit.files.openLocal(h.localPath);
-              } else if (h.fileurl && typeof hub?.openDocPreview === 'function') {
+              } else if (h.fileurl && hub) {
                 hub.openDocPreview({
                   title: h.filename,
                   meta: `${h.courseShortname || 'Offline Vault'} · ${h.locationLabel || h.moduleName || 'Indexed File'}`,
@@ -1274,27 +1165,7 @@
             },
           }));
 
-          const fileRows = (moodleFileRes?.files || []).slice(0, 8).map((f) => ({
-            badge: 'File',
-            label: f.filename,
-            quiet: !(f.fileurl && f.source_type !== 'url'),
-            sub: `${f.course_shortname || 'Moodle'} · ${f.module_name || f.section || 'File'}`,
-            action: () => {
-              const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-              if (f.fileurl && f.source_type !== 'url' && typeof hub?.openDocPreview === 'function') {
-                hub.openDocPreview({
-                  title: f.filename,
-                  meta: `${f.course_shortname || 'Course'} · ${f.module_name || 'File'}`,
-                  fileUrl: f.fileurl,
-                  filename: f.filename,
-                  mimetype: f.mimetype || '',
-                });
-              } else if (f.url) {
-                polykit.window.openExternal(f.url);
-              }
-            },
-          }));
-          settle([...vaultRows, ...fileRows]);
+          settle(vaultRows);
         } catch {
           if (seq === spotlightMaterialSeq) settle([]);
         }

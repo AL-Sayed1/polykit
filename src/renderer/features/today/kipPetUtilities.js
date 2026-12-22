@@ -53,9 +53,8 @@
       }
       if (act.kind === 'today') return appApi.switchView('dashboard');
       if (act.kind === 'course' && act.courseId) {
-        const hub = global.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-        if (hub?.openItem) return hub.openItem({ kind: 'courses', id: act.courseId });
-        if (hub?.showTab) return hub.showTab('courses');
+        const item = { providerId: act.providerId, kind: 'courses', id: act.courseId, courseId: act.courseId };
+        if (global.PolyKitAddonSlots?.courseworkOpenItem?.(item)) return undefined;
         return appApi.switchView('dashboard');
       }
       appApi.switchView('dashboard');
@@ -120,9 +119,10 @@
       const next = Reminders.nextClass(state.classSchedule?.courses, new Date());
       if (!next || classSaid.has(next.key)) return;
       classSaid.add(next.key);
-      const course = Reminders.matchCourse(state.courses, next.code);
+      const courses = (global.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({ ...c, shortname: c.code, fullname: c.title }));
+      const course = Reminders.matchCourse(courses, next.code);
       const where = next.location ? ` in ${next.location}` : '';
-      speak(`${next.code || next.title} starts in ${next.minutes} min${where}.`, 20000, course ? { kind: 'course', courseId: Number(course.id) } : { kind: 'timetable' }, { title: 'Next class', urgent: true });
+      speak(`${next.code || next.title} starts in ${next.minutes} min${where}.`, 20000, course ? { kind: 'course', courseId: course.id, providerId: course.providerId } : { kind: 'timetable' }, { title: 'Next class', urgent: true });
     }
 
     function examNote() {

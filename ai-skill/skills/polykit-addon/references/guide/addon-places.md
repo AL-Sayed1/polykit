@@ -7,7 +7,7 @@ Add a tab to the active Coursework Hub, inject action buttons into Study Hub sur
 <a id="moodle-tabs"></a>
 ## Coursework Hub tabs & host surfaces
 
-In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability (such as the official Moodle addon). Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:
+In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability. Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:
 
 `app.js`:
 
@@ -40,7 +40,7 @@ api.surfaces.list(); // lists every available host surface
 <a id="calendar"></a>
 ## Calendar layers
 
-A layer gets its own pill next to Tasks, Class Timetable, Moodle Deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws.
+A layer gets its own pill next to Tasks, Class Timetable, course deadlines and ICS Subscriptions, and can be switched off like they can. `items` runs each time the Calendar draws.
 
 `app.js`:
 

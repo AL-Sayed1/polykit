@@ -9,7 +9,6 @@
   const appApi = appCtx.api;
   // app.js constants (initialised before this factory runs)
   const $ = appApi.$;
-  const state = appApi.state;
   const TODAY_WIDGETS = appApi.TODAY_WIDGETS;
   // app.js functions (late-bound, hoisted)
   function courseColor() { return appApi.courseColor.apply(this, arguments); }
@@ -22,8 +21,8 @@
   // =========================================================================
   // TODAY WIDGET: UPCOMING DEADLINES & QUIZZES
   // =========================================================================
-  function updateDeadlinesWidget({ dashboard: d }) {
-    // Upcoming Deadlines & Quizzes (merged across all coursework providers + legacy state)
+  function updateDeadlinesWidget() {
+    // Upcoming Deadlines & Quizzes, merged across all coursework providers.
     const slots = pkRoot.PolyKitAddonSlots;
     const nowSec = Date.now() / 1000;
     const providerAssigns = (slots?.courseworkData?.('assignments') || []).filter(
@@ -32,35 +31,24 @@
     const providerQuizzes = (slots?.courseworkData?.('assessments') || []).filter(
       (q) => q.closeAt > nowSec
     );
-    const legacyUp = (d?.upcoming_assignments || []).filter((a) => !a.duedate || Number(a.duedate) > nowSec);
-    const seenAssign = new Set(legacyUp.map((a) => String(a.id)));
-    const up = [
-      ...legacyUp,
-      ...providerAssigns.filter((a) => !seenAssign.has(String(a.id))).map((a) => ({
+    const up = providerAssigns
+      .map((a) => ({
         ...a,
         name: a.title,
         course_shortname: a.courseCode,
         duedate: a.dueAt,
-        duedate_formatted: a.dueAt ? formatEpoch(a.dueAt) : 'TBA',
-      })),
-    ].sort((a, b) => (Number(a.duedate || a.dueAt || 1e15)) - (Number(b.duedate || b.dueAt || 1e15)));
-
-    const legacyQuizzes = (state.quizzes || []).filter((q) => !q.timeclose || Number(q.timeclose) > nowSec);
-    const seenQuiz = new Set(legacyQuizzes.map((q) => String(q.id)));
-    const quizRows = [
-      ...legacyQuizzes,
-      ...providerQuizzes.filter((q) => !seenQuiz.has(String(q.id))).map((q) => ({
-        ...q,
-        name: q.title,
-        course_shortname: q.courseCode,
-        timeclose: q.closeAt,
-      })),
-    ].sort((a, b) => (Number(a.timeclose || a.closeAt || 1e15)) - (Number(b.timeclose || b.closeAt || 1e15))).slice(0, 4);
+        duedate_formatted: formatEpoch(a.dueAt),
+      }))
+      .sort((a, b) => a.duedate - b.duedate);
+    const quizRows = providerQuizzes
+      .map((q) => ({ ...q, name: q.title, course_shortname: q.courseCode, timeclose: q.closeAt }))
+      .sort((a, b) => a.timeclose - b.timeclose)
+      .slice(0, 4);
 
     const upHtml = [
       ...up.slice(0, 6).map(
         (a) => `
-        <div class="list-row" ${a.providerId ? `data-cw-provider="${esc(a.providerId)}" data-cw-kind="assignments" data-cw-id="${esc(a.id)}"` : `data-jump-assign="${a.id}"`}>
+        <div class="list-row" data-cw-provider="${esc(a.providerId)}" data-cw-kind="assignments" data-cw-id="${esc(a.id)}">
           <div class="deadline-row-left">
             <span class="course-dot" style="background: ${courseColor(a.course_shortname)};"></span>
             <div style="min-width: 0;">
@@ -78,7 +66,7 @@
       ),
       ...quizRows.map(
         (q) => `
-        <div class="list-row" ${q.providerId ? `data-cw-provider="${esc(q.providerId)}" data-cw-kind="assessments" data-cw-id="${esc(q.id)}"` : 'data-jump-view="moodle" data-jump-mtab="quizzes"'}>
+        <div class="list-row" data-cw-provider="${esc(q.providerId)}" data-cw-kind="assessments" data-cw-id="${esc(q.id)}">
           <div class="deadline-row-left">
             <span class="course-dot" style="background: ${courseColor(q.course_shortname)};"></span>
             <div style="min-width: 0;">
@@ -115,7 +103,7 @@
     defaultSize: { w: 6, h: 9 },
     minSize: { w: 4, h: 3 },
     root: (doc) => doc.getElementById('dash-upcoming-list')?.closest('.card') || null,
-    update: (data) => updateDeadlinesWidget(data),
+    update: () => updateDeadlinesWidget(),
   });
   TODAY_WIDGETS.mount('deadlines');
 

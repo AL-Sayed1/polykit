@@ -230,7 +230,7 @@
         ['p', 'Installed addons can add tools of their own. They show up in {ui:Inspect Tools ▾} next to these, and each addon\'s own help page says what its tools do.'],
       ] },
       { id: 'reading', title: 'Reading your courses', blocks: [
-        ['p', 'LMS tools are supplied by installed addons (such as the Moodle addon) and read using that addon\'s own sign-in and cache.'],
+        ['p', 'LMS tools are supplied by installed addons (such as an LMS addon) and read using that addon\'s own sign-in and cache.'],
         ['list', [
           'Files stay confined to PolyKit\'s data folders and shared `DownloadManager` / `OfflineVault`.',
           'Big downloads run in the background through PolyKit\'s polite download queue, so external LMS servers are not flooded.',
@@ -334,12 +334,12 @@
     icon: 'gear',
     summary: 'Accounts, calendar feeds, theme and zoom, start-up and background, notifications, study tuning, and where PolyKit keeps your files.',
     open: { view: 'settings', label: 'Open Settings' },
-    keywords: ['settings', 'theme', 'dark mode', 'zoom', 'notifications', 'storage', 'background', 'startup', 'tray', 'menu bar', 'moodle', 'timetable', 'addons', 'password', 'data folder'],
+    keywords: ['settings', 'theme', 'dark mode', 'zoom', 'notifications', 'storage', 'background', 'startup', 'tray', 'menu bar', 'lms', 'timetable', 'addons', 'password', 'data folder'],
     sections: [
       { id: 'around', title: 'Find your way around', blocks: [
         ['p', 'Open Settings with {kbd:view.settings} or the Settings button at the bottom of the sidebar. Pick a section from the list on the left (a dropdown when the window is narrow), or search them all. Changes save as you make them.'],
         ['table', ['Part', 'What is there'], [
-          ['**Accounts**', 'Your Moodle sign-in, and the sign-ins addons add.'],
+          ['**Accounts**', 'The sign-ins your LMS and campus addons add.'],
           ['**General**', 'Updates, start-up, background, the menu bar item, PDF credit and keyboard shortcuts.'],
           ['**Appearance**', 'Theme and interface zoom.'],
           ['**Notifications**', 'Which desktop alerts you get, and when.'],
@@ -353,13 +353,13 @@
       ] },
       { id: 'accounts', title: 'Accounts', blocks: [
         ['steps', [
-          'Under **Moodle Account**, enter your university\'s **Moodle URL**, then your username and password, or paste a Moodle Mobile security token, and press {ui:Connect & Save Moodle}.',
+          'Install the addon for your LMS or campus. It adds its own card under **Accounts**.',
+          'Press {ui:Connect} on that card and follow its sign-in window.',
         ]],
         ['table', ['Sign-in', 'What PolyKit keeps'], [
-          ['Moodle', 'Your Moodle URL and username, and not your password: it is used once to get a Moodle token, and the token is saved as plain text in `config.json`.'],
           ['Addons', 'Whatever each addon saves. An addon that keeps a password has it encrypted by {os:Windows|the macOS Keychain} when your system allows it.'],
         ]],
-        ['p', '{ui:Sign Out} on the Moodle card signs you out of Moodle. {ui:Clear All Credentials} under **Storage & Data** signs you out of everything, addons included, and keeps your notes, tasks and decks.'],
+        ['p', '{ui:Sign Out} on a card signs you out of that account. {ui:Clear All Credentials} under **Storage & Data** signs you out of everything, addons included, and keeps your notes, tasks and decks.'],
       ] },
       { id: 'look', title: 'Look and start-up', blocks: [
         ['p', 'Pick {ui:Light · Paper}, {ui:Dark · Obsidian} or {ui:System · Auto}, which follows your computer and is the default. **Interface Zoom** makes all of PolyKit bigger or smaller.'],
@@ -375,7 +375,7 @@
       ] },
       { id: 'notifications', title: 'Notifications', blocks: [
         ['p', 'Switch alerts on and press {ui:Send Test Alert} to check they reach you. Then choose what you hear about:'],
-        ['p', 'Tasks and exams and upcoming classes are on from the start, and addons can add switches of their own here. Turn on **Moodle Assignment Deadlines** and **Moodle Quizzes Closing Soon** too if you want a nudge before Moodle work is due. You can also choose how early each alert comes.'],
+        ['p', 'Tasks and exams and upcoming classes are on from the start, and addons can add switches of their own here. LMS addons add switches for assignment deadlines and closing quizzes; turn them on if you want a nudge before work is due. You can also choose how early each alert comes.'],
         ['note', 'The times and intervals are under **Timing**.'],
       ] },
       { id: 'study', title: 'Study', blocks: [
@@ -392,7 +392,7 @@
         ['p', '{ui:Restore Defaults} at the bottom of a section puts that section back. {ui:Reset All Settings} under **Storage & Data** puts every option and shortcut back. Neither touches your sign-ins, tasks, decks, notebooks, addons, feeds or offline files.'],
       ] },
       { id: 'storage', title: 'Storage and your data', blocks: [
-        ['p', 'Courses you set to **Keep Offline** in Moodle are saved by subject and week, and their slides and PDFs become searchable with `files:` in [[spotlight]].'],
+        ['p', 'Courses you set to **Keep Offline** are saved by subject and week, and their slides and PDFs become searchable with `files:` in [[spotlight]].'],
         ['list', [
           '{ui:Choose Folder…} moves your offline files to a folder you pick. {ui:Reset Default} moves them back.',
           '**{os:Open in File Explorer|Open in Finder}** shows the folder.',

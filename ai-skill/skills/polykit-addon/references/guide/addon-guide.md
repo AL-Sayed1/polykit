@@ -9,9 +9,22 @@ How PolyKit addons work, the files that make one, and a complete first addon you
 
 You don't need to know how to code. Install the skill, tell your AI what you want PolyKit to do, and it builds the addon, tests it and gives you a `.pkaddon` file to install in Settings → **Addons**.
 
-- **Install for AI Tools** adds the skill to Claude Code, Codex, Antigravity, GitHub Copilot and Cursor on this computer.
-- **Copy Prompt** works with any other AI: paste it into the chat and the AI installs the skill itself.
-- In Claude Code you can also add it as a plugin: `/plugin marketplace add AL-Sayed1/polykit`, then `/plugin install polykit-addon@polykit`.
+The skill is downloaded from GitHub and matches your PolyKit version. Run one of these in a terminal, start a new session, then say what you want to build. Run it again after you update PolyKit.
+
+`Claude Code`:
+
+```js
+claude plugin marketplace remove polykit
+claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.1.0
+```
+
+`Codex, Cursor, GitHub Copilot, Antigravity and others`:
+
+```js
+npx skills add AL-Sayed1/polykit#v4.1.0 --skill polykit-addon -g
+```
+
+> **Note:** The first line removes an older version of the skill; on a first install it only says it was not found. Claude Code older than 2.1.292 has no `--marketplace` option: run `claude plugin marketplace add AL-Sayed1/polykit#v4.1.0`, then `claude plugin install polykit-addon@polykit`. `npx skills` is a separate open-source installer that needs Node.js.
 
 <a id="how"></a>
 ## How addons work
@@ -56,7 +69,7 @@ This addon adds a page to the sidebar with a button that asks the main process f
   "version": "1.0.0",
   "description": "Says hello from both sides of PolyKit.",
   "author": "Your Name",
-  "polykit": ">=4.0.0",
+  "polykit": ">=4.1.0",
   "main": "main.js",
   "renderer": {
     "scripts": ["app.js"]
@@ -112,7 +125,7 @@ node pkaddon.js check hello-addon
 node pkaddon.js pack hello-addon
 ```
 
-> **The pkaddon tool:** `pkaddon.js` comes with the addon skill. After **Install for AI Tools** or **Copy Prompt**, it is in PolyKit's data folder under `ai-skill/polykit-addon/scripts/`, and in PolyKit's source under `ai-skill/skills/polykit-addon/scripts/`. It runs the same checks PolyKit runs on install, and `node pkaddon.js help` lists the rest: `new`, `test`, `dev`, `mock-moodle` and more.
+> **The pkaddon tool:** `pkaddon.js` comes with the addon skill, in its `scripts` folder. It is also in PolyKit's source under `ai-skill/skills/polykit-addon/scripts/`. It runs the same checks PolyKit runs on install, and `node pkaddon.js help` lists the rest: `new`, `test`, `dev`, `mock-moodle` and more.
 
 <a id="loop"></a>
 ## A faster way to work
@@ -140,5 +153,5 @@ node pkaddon.js dev --stop   # back to the installed version
 - guide/addon-content.md: read and change notes, decks, cards and tasks, follow changes, and check what is saved.
 - guide/addon-fit.md: shortcuts, settings, themes, help pages and question types that feel built in.
 - guide/addon-places.md: Coursework Hub tabs, Study surfaces, Calendar layers, task buttons and Today cards.
-- guide/addon-moodle-data.md: generic LMS hooks (`fileSources`, `coursework`, `accounts`, `notifier`, `capabilities`, `study.addImportSource`).
+- guide/addon-lms-data.md: generic LMS hooks (`fileSources`, `coursework`, `accounts`, `notifier`, `capabilities`, `study.addImportSource`).
 - guide/addon-windows.md: the desktop Kip and the Kip panel.

@@ -33,8 +33,8 @@
   function refreshCourseDatalist() {
     const dl = $('task-course-suggestions');
     const codes = new Set();
-    (state.courses || []).forEach((c) => {
-      if (c.shortname) codes.add(c.shortname.trim().toUpperCase());
+    (pkRoot.PolyKitAddonSlots?.courseworkData?.('courses') || []).forEach((c) => {
+      if (c.code) codes.add(c.code.trim().toUpperCase());
     });
     (state.classSchedule?.courses || []).forEach((c) => {
       if (c.subject && c.courseNumber) codes.add(`${c.subject}${c.courseNumber}`.toUpperCase());
@@ -147,7 +147,7 @@
         title: a.name,
         courseCode: a.course_shortname,
         dueEpoch: a.duedate,
-        notes: a.intro_text ? a.intro_text.slice(0, 200) : 'Pinned Moodle Assignment',
+        notes: 'Pinned assignment',
         url: a.url,
       }));
     return [...activeTodos, ...pinnedEvents];
@@ -191,7 +191,7 @@
 
       if (prioMode !== 'all' && (t.priority || 'normal') !== prioMode) return false;
 
-      if (srcMode === 'moodle') {
+      if (srcMode === 'lms') {
         if (!t.assignmentId) return false;
       } else if (srcMode === 'personal') {
         if (t.assignmentId) return false;
@@ -447,7 +447,7 @@
             ? `<span class="pill pill-neutral mono" style="border-left: 3px solid ${courseColor(t.courseCode)};">${esc(t.courseCode)}</span>`
             : '';
           const srcBadge = t.assignmentId
-            ? `<span class="pill pill-upcoming">Moodle</span>`
+            ? `<span class="pill pill-upcoming">Course</span>`
             : '';
           const syncBadge = t.outlookSyncedAt ? `<span class="pill pill-submitted">Exported .ics</span>` : '';
           const examBadge = t.isExam

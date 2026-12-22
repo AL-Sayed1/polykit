@@ -26,6 +26,7 @@
   const courseProviders = []; // { addonId, fn }
   const studyImportSources = []; // { key, addonId, id, label, description, open }
   const capabilities = new Map(); // name -> { addonId, impl }
+  const capabilityWatchers = []; // { addonId, name, fn } from api.capabilities.when
   const SURFACES = Object.freeze([
     'study.sidebar.create',
     'study.overview.empty',
@@ -403,6 +404,7 @@
     if (existingIdx >= 0) list[existingIdx] = entry;
     else list.push(entry);
     changed('capabilities');
+    for (const w of capabilityWatchers.filter((x) => x.name === name)) tellWatcher(w, entry);
     return () => {
       const cur = capabilities.get(name);
       if (!Array.isArray(cur)) return;
@@ -412,6 +414,26 @@
         if (!cur.length) capabilities.delete(name);
         changed('capabilities');
       }
+    };
+  }
+
+  /** One addon's handler failing must not stop the addon that is providing. */
+  function tellWatcher(w, entry) {
+    try {
+      w.fn(entry.impl, { addonId: entry.addonId });
+    } catch (err) {
+      console.error(`[addon ${w.addonId}] capabilities.when('${w.name}') failed:`, err);
+    }
+  }
+
+  /** Runs fn for every provider of the name, those there now and those that come later. */
+  function whenCapability(addonId, name, fn) {
+    const watcher = { addonId, name, fn };
+    capabilityWatchers.push(watcher);
+    for (const entry of listCapabilities(name)) tellWatcher(watcher, entry);
+    return () => {
+      const i = capabilityWatchers.indexOf(watcher);
+      if (i >= 0) capabilityWatchers.splice(i, 1);
     };
   }
 
@@ -517,6 +539,7 @@
       return (connected || arr[0]).impl ?? null;
     },
     listCapabilities,
+    whenCapability,
     calendarItems,
     onChange(fn) {
       listeners.add(fn);
@@ -545,6 +568,7 @@
       strip(spotlightScopes);
       strip(courseProviders);
       strip(studyImportSources);
+      strip(capabilityWatchers);
       for (const [k, v] of courseworkProviders.entries()) {
         if (v?.addonId === addonId) courseworkProviders.delete(k);
       }

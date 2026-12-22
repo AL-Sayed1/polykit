@@ -2,12 +2,12 @@
 
 # LMS & coursework data
 
-PolyKit 4.0+ is LMS-agnostic. Connect Moodle, Canvas or any campus platform using generic extension hooks: coursework providers, remote file sources, header rules, alert sources, quiz importers, accounts, Spotlight scopes and capabilities.
+PolyKit 4.0+ is LMS-agnostic. Connect any LMS or campus platform using generic extension hooks: coursework providers, remote file sources, header rules, alert sources, quiz importers, accounts, Spotlight scopes and capabilities.
 
 <a id="connection"></a>
 ## Main-process LMS hooks
 
-Core PolyKit 4.0+ does not bundle an LMS client or `api.moodle` — Moodle ships as the official **polykit-moodle-addon**. Build any LMS integration using these general-purpose main-process hooks:
+PolyKit has no LMS client of its own: every LMS is an addon. Build any LMS integration using these general-purpose main-process hooks:
 
 | Member | What it does |
 | --- | --- |
@@ -20,7 +20,7 @@ Core PolyKit 4.0+ does not bundle an LMS client or `api.moodle` — Moodle ships
 | `api.decks.importCards(spec)` | Saves imported questions: adds cards to a deck (by `deckId`, or by `title` and `courseCode`), leaving out questions it already has and never removing a card. Returns `{ deck, added, updated, skippedDuplicates, total }`. Picture data URLs are stored for you. |
 | `data-offline-sync="<course id>"` on a button | While `window.polykit.vault.syncCourse` downloads that course, PolyKit fills the button with green and shows the percentage, even if the page is drawn again after navigating away. Use the same course id you pass to `syncCourse`. |
 | `api.study.registerQuestionParser(format, qtype, fn)` | Parses an LMS-specific question type into a Study Hub card. The addon that imports that format looks it up with `.getQuestionParser(format, qtype)` and uses your card. |
-| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Shares an implementation with other addons (for example `lms.moodle`). |
+| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Shares an implementation with other addons (for example `coursework-hub`). |
 | `api.log.redact(secret)` | Scrubs a token or password from PolyKit logs. |
 
 > **Note:** Keep tokens and passwords in `api.secrets`, call `api.log.redact(token)`, and only send writes back to an LMS when the person pressed a button that clearly asks for it.
@@ -38,7 +38,7 @@ In your app script, register the UI and data surfaces that connect your LMS to T
 | `api.surfaces.addAction(def)` / `.list()` | Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`). |
 | `api.study.addImportSource(def)` | Adds an import option inside Study Hub. |
 | `api.spotlight.addScope(def)` / `.addCourseProvider(fn)` | Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results. |
-| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` and `lms.loginProviders` across coexisting LMS addons. |
+| `api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons. |
 | `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`). |
 
 `app.js`:

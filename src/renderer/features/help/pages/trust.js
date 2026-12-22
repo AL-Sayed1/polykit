@@ -23,7 +23,7 @@
               ['Analytics', 'None'],
               ['Data folder', '{os:`%APPDATA%\\PolyKit`|`~/Library/Application Support/PolyKit`}'],
             ]],
-            ['p', 'PolyKit goes online to reach your Moodle with your sign-in, and to load what you point it at: calendar feeds you add, web pages you put on Today, and websites you approve for an AI widget. Spotlight searches the copies already on your computer. Addons you install can go online too; see [[addons]].'],
+            ['p', 'PolyKit itself goes online to load what you point it at: calendar feeds you add, web pages you put on Today, and websites you approve for an AI widget. Spotlight searches the copies already on your computer. LMS and other addons you install go online with your sign-in; see [[addons]].'],
             ['tip', 'Settings shows the exact path under **Local Data & Saved Sign-ins**, at the bottom of **Storage & Data**.'],
           ],
         },
@@ -32,25 +32,24 @@
           title: 'How your sign-ins are kept',
           blocks: [
             ['table', ['Sign-in', 'How PolyKit keeps it'], [
-              ['Moodle password', 'Never saved. PolyKit sends it once to Moodle in exchange for a Moodle Mobile token.'],
-              ['Moodle token', 'Saved in `config.json` as plain text, not encrypted.'],
+              ['LMS sign-ins', 'Kept by the LMS addon that signed you in. Its own Help pages say what it saves.'],
               ['AI bridge token', 'Saved in `config.json` as plain text, not encrypted.'],
               ['Addon passwords', 'Encrypted with {os:Windows\' built-in data protection|the macOS Keychain} through Electron\'s `safeStorage` when an addon saves one as a secret, in `config.json` as an `enc:` value.'],
             ]],
-            ['p', 'Only addon secrets are encrypted. PolyKit writes `config.json` with owner-only permissions (`0600`), and the file sits in your own user folder, but anyone who can use your user account, or who gets a copy of the file, can read the two tokens.'],
-            ['warn', 'Clearing your Moodle sign-in in PolyKit removes the token from this computer. It does not cancel the token on Moodle\'s side. The AI bridge token is different: {ui:Regenerate Token} on the AI Integration page makes the old one stop working at once.', 'Removing a token'],
+            ['p', 'Addon secrets are encrypted; the AI bridge token is not. PolyKit writes `config.json` with owner-only permissions (`0600`), and the file sits in your own user folder, but anyone who can use your user account, or who gets a copy of the file, can read anything that is not encrypted.'],
+            ['warn', 'Signing out in PolyKit removes a sign-in from this computer. It does not cancel a token on the course site\'s side. The AI bridge token is different: {ui:Regenerate Token} on the AI Integration page makes the old one stop working at once.', 'Removing a token'],
             ['note', 'If your system cannot encrypt, an addon secret is saved without encryption. Encryption is normally available on Windows and macOS.'],
           ],
         },
         {
           id: 'portals',
-          title: 'Careful with Moodle',
+          title: 'Careful with your courses',
           blocks: [
             ['cards', [
               ['puzzle', 'Addons are your choice', 'An addon runs with the same access as PolyKit. Install one only from someone you trust, and remove it in Settings any time.'],
-              ['book', 'Moodle changes only on your click', 'PolyKit changes something on Moodle only when you press the button for it in the app, like posting to a forum or handing in work.'],
-              ['check', 'Hand-ins ask first', 'Before an assignment goes in for grading, the **Submit for Grading?** window asks you to tick that it is your own work. {ui:Submit Assignment} stays off until you do.'],
-              ['repeat', 'Polite downloads', 'At most two Moodle files download at once, with a short pause between them, and fewer if Moodle asks PolyKit to slow down.'],
+              ['book', 'Courses change only on your click', 'Something changes on your course site only when you press the button for it, like posting to a forum or handing in work.'],
+              ['check', 'Hand-ins ask first', 'LMS addons ask you to confirm before an assignment goes in for grading.'],
+              ['repeat', 'Polite downloads', 'At most two course files download at once, with a short pause between them, and fewer if the site asks PolyKit to slow down.'],
             ]],
           ],
         },
@@ -60,7 +59,7 @@
           blocks: [
             ['list', [
               'The bridge listens only on your own computer (`127.0.0.1`) and answers only requests that carry its token.',
-              'Moodle is read-only to assistants. No assistant tool can submit or save anything on Moodle.',
+              'No PolyKit assistant tool can submit or save anything on your course site.',
               'An assistant can make new notes and decks, but it can open one you already have only when you give it that item\'s ID with {ui:Copy ID}.',
               'An AI-built Today widget runs in a locked box, and only after you approve exactly what it may read and which websites it may reach.',
               '**Live AI Activity** lists every change and download an assistant made. Reading is not logged.',
@@ -101,11 +100,11 @@
           title: 'Clear your sign-ins',
           blocks: [
             ['steps', [
-              'Open Settings. {ui:Sign Out} is on the Moodle card in **Accounts**, and an addon\'s sign-in has its own clear button in its settings.',
+              'Open Settings. {ui:Sign Out} is on each card in **Accounts**.',
               'To remove everything at once, choose {ui:Clear All Credentials} in **Storage & Data**.',
               'Confirm when PolyKit asks. Your notes, tasks and Study Hub decks are kept.',
             ]],
-            ['p', 'Signing out of Moodle removes the Moodle data PolyKit kept. {ui:Clear All Credentials} also replaces the AI bridge token, so copy the config into your assistant again afterwards.'],
+            ['p', 'What signing out removes is up to the addon that kept it. {ui:Clear All Credentials} also replaces the AI bridge token, so copy the config into your assistant again afterwards.'],
             ['open', 'settings', 'Open Settings'],
           ],
         },

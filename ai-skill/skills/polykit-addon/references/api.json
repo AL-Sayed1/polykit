@@ -1,5 +1,5 @@
 {
-  "polykit": "4.0.0",
+  "polykit": "4.1.0",
   "contexts": {
     "main": {
       "title": "Main module (Node.js, main process)",
@@ -428,6 +428,15 @@
           "guide": "guide/addon-extend.md"
         },
         {
+          "path": "api.capabilities.when",
+          "ts": "when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;",
+          "summary": "Runs fn for every addon that provides the name in the main process, those there now and those that come later. Use it for anything optional.",
+          "stability": "stable",
+          "since": "4.1.0",
+          "guide": "guide/addon-extend.md",
+          "throws": "capabilities.when needs a function"
+        },
+        {
           "path": "api.html.parseFragment",
           "ts": "parseFragment(html: string): any;",
           "summary": "Parses an HTML fragment with PolyKit's bundled cheerio (isDocument=false) so fragments are not wrapped in html/body.",
@@ -697,7 +706,7 @@
         {
           "path": "api.calendar.events",
           "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
-          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.",
+          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
@@ -913,7 +922,7 @@
         {
           "path": "api.views.show",
           "ts": "show(viewId: string): void;",
-          "summary": "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, moodle, study, ide, settings, help).",
+          "summary": "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, study, ide, settings, help).",
           "stability": "stable",
           "since": "3.0.0"
         },
@@ -1639,9 +1648,18 @@
           "guide": "guide/addon-extend.md"
         },
         {
+          "path": "api.capabilities.when",
+          "ts": "when(name: string, fn: (impl: any, provider: { addonId: string }) => void): () => void;",
+          "summary": "Runs fn for every addon that provides the name in the app window, those there now and those that come later. Use it for anything optional.",
+          "stability": "stable",
+          "since": "4.1.0",
+          "guide": "guide/addon-extend.md",
+          "throws": "capabilities.when needs a function"
+        },
+        {
           "path": "api.ui.wireSplitSidebar",
           "ts": "wireSplitSidebar(opts: { sidebar: HTMLElement; resizer?: HTMLElement; collapseBtn?: HTMLElement; expandBtn?: HTMLElement; syncGroup?: string; keys?: any; defaultWidth?: number; minWidth?: number; maxWidth?: number }): any;",
-          "summary": "Wires a shared resizable, collapsible split-view sidebar matching Study Hub and Moodle/Canvas Hub.",
+          "summary": "Wires a shared resizable, collapsible split-view sidebar matching Study Hub and the Coursework Hub.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"
@@ -1860,7 +1878,7 @@
         {
           "path": "api.calendar.events",
           "ts": "events(range?: { start?: string; end?: string }): Promise<Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>>;",
-          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.",
+          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
@@ -2359,7 +2377,7 @@
         {
           "path": "opts.calendar.events",
           "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
-          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Moodle events are not included. start and end are ISO dates.",
+          "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md"
@@ -2383,12 +2401,5 @@
         }
       ]
     }
-  },
-  "moodleClient": {
-    "methods": [],
-    "properties": [
-      "token",
-      "baseUrl"
-    ]
   }
 }

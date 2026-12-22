@@ -115,25 +115,18 @@
 
     /* ------------------------------------------------------------ picking */
 
-    /** A course, then any of its files. Resolves with the chosen entries or null. */
-    async function pickFromMoodle() {
-      const hub = pkRoot.PolyKitAddonSlots?.getCapability?.('coursework-hub');
-      if (typeof hub?.pickCourseFile === 'function') {
-        return hub.pickCourseFile();
-      }
-      if (!polykit?.moodle?.courses) {
-        toast('Install and connect an LMS addon to link remote course files.');
+    /** A course of any connected LMS, then any of its files. Resolves with the chosen entries or null. */
+    async function pickCourseFiles() {
+      const res = await polykit.notebook.courses().catch((err) => ({ success: false, message: err.message }));
+      if (!res?.success) {
+        toast(res?.message || 'Could not load your courses.');
         return null;
       }
-      const res = await polykit.moodle.courses().catch((err) => ({ success: false, message: err.message }));
-      if (!res?.success || !res.courses?.length) {
-        toast(res?.message || 'Connect Moodle in Settings to link course files.');
-        return null;
-      }
-      const courses = [...res.courses].sort((a, b) => Number(b.is_active) - Number(a.is_active));
+      const { courses } = res;
+      const severalSites = new Set(courses.map((c) => c.provider)).size > 1;
       const body = document.createElement('div');
       body.className = 'pk-material-picker';
-      body.innerHTML = `<select class="select" id="nb-pick-course" aria-label="Course">${courses.map((c) => `<option value="${Number(c.id)}">${esc(c.shortname || c.fullname)}</option>`).join('')}</select>
+      body.innerHTML = `<select class="select" id="nb-pick-course" aria-label="Course">${courses.map((c, i) => `<option value="${i}">${esc(severalSites ? `${c.name} · ${c.providerLabel}` : c.name)}</option>`).join('')}</select>
         <input type="search" class="input" id="nb-pick-search" placeholder="Filter files" aria-label="Filter files" />
         <ul class="pk-material-files" id="nb-pick-files"></ul>`;
       const course = body.querySelector('#nb-pick-course');
@@ -156,17 +149,15 @@
 
       const load = async () => {
         const mine = ++loading;
-        const courseId = Number(course.value);
+        const { provider, id } = courses[Number(course.value)];
         host.innerHTML = '<li class="pk-material-section">Loading…</li>';
-        const contents = await polykit?.moodle?.courseContents?.(courseId).catch((err) => ({ success: false, message: err.message })) || { success: false, message: 'No LMS addon is installed.' };
+        const contents = await polykit.notebook.courseFiles({ provider, courseId: id }).catch((err) => ({ success: false, message: err.message }));
         if (mine !== loading) return;
-        if (!contents.success) {
-          host.innerHTML = `<li class="pk-material-section">${esc(contents.message || 'Could not load this course.')}</li>`;
+        if (!contents?.success) {
+          host.innerHTML = `<li class="pk-material-section">${esc(contents?.message || 'Could not load this course.')}</li>`;
           return;
         }
-        files = (contents.sections || []).flatMap((s) => (s.modules || []).flatMap((m) => (m.files || [])
-          .filter((f) => f.type === 'file' && f.fileurl)
-          .map((f) => ({ kind: 'remote', provider: 'moodle', courseId, section: s.name || '', name: f.filename, fileurl: f.fileurl, mimetype: f.mimetype, size: f.filesize, timemodified: f.timemodified }))));
+        files = contents.files;
         draw();
       };
 
@@ -201,7 +192,7 @@
         buttons: [
           { label: 'Cancel', value: null },
           { label: 'From this computer…', value: 'local' },
-          { label: 'From a course…', value: 'moodle', primary: true },
+          { label: 'From a course…', value: 'course', primary: true },
         ],
       });
       if (!from) return;
@@ -209,7 +200,7 @@
         apply(await polykit.notebook.attachMaterial({ target: where }));
         return;
       }
-      const add = await pickFromMoodle();
+      const add = await pickCourseFiles();
       if (add) apply(await polykit.notebook.linkMaterial({ target: where, add }));
     }
 

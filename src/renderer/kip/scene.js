@@ -116,7 +116,6 @@
 
     return `
       <g class="comp-hit" data-comp-hit="window" role="button" tabindex="0" aria-label="Change window weather">
-        <title>Click window to change weather</title>
         <rect x="190" y="14" width="88" height="72" rx="7" fill="${lampOn ? '#2A221E' : '#181412'}" stroke="#3E3028" stroke-width="2" />
         <rect x="195" y="19" width="78" height="62" rx="4" fill="${skyFill}" />
         ${skyDetails}
@@ -291,7 +290,6 @@
 
         <!-- Sticky notes pinned beside window -->
         <g class="comp-hit ${noteClass}" data-comp-hit="notes" role="button" tabindex="0" aria-label="Read sticky note tip">
-          <title>Click sticky notes for study tips</title>
           <g transform="translate(291, 22) rotate(4)">
             <rect x="0" y="0" width="26" height="24" rx="2" fill="#E8B85A" />
             <line x1="4" y1="7" x2="21" y2="7" stroke="#5E4114" stroke-width="1.6" stroke-linecap="round" />
@@ -320,7 +318,6 @@
 
         <!-- Pullable Brass Studio Desk Lamp -->
         <g class="comp-hit" data-comp-hit="lamp" role="button" tabindex="0" aria-label="Toggle brass desk lamp">
-          <title>Click to pull lamp chain</title>
           <ellipse cx="38" cy="182" rx="20" ry="5" fill="url(#${p}crtBrassGrad)" />
           <path d="M32 180 L32 106 Q32 76 54 66" fill="none" stroke="#C88D32" stroke-width="4.5" stroke-linecap="round" />
           <circle cx="32" cy="108" r="3.5" fill="#F2C873" />
@@ -353,7 +350,6 @@
 
           <!-- Clickable Screen Area -->
           <g class="comp-hit" data-comp-hit="screen" role="button" tabindex="0" aria-label="Poke CRT screen">
-            <title>Click CRT screen to poke</title>
             <!-- Recessed dark espresso bezel -->
             <rect x="107" y="64" width="114" height="96" rx="15" fill="url(#${p}crtBezelGrad)" stroke="#4A271B" stroke-width="1.5" />
             <!-- Curved phosphor glass -->
@@ -389,7 +385,6 @@
 
           <!-- Brushed-Brass Rotary Dial on right bezel -->
           <g class="comp-hit" data-comp-hit="dial" role="button" tabindex="0" aria-label="Turn brass vibe dial">
-            <title>Click dial to cycle Study / Lo-Fi / Caffeine mode</title>
             <rect x="225" y="69" width="24" height="86" rx="8" fill="#241914" stroke="#4D291C" stroke-width="1" />
             <circle cx="237" cy="92" r="9.5" fill="url(#${p}crtBrassGrad)" stroke="#5A390D" stroke-width="1.3" />
             <g transform="translate(237, 92) rotate(${dialAngle})" class="crt-dial-knob">
@@ -407,7 +402,6 @@
 
           <!-- Golden Graduation Tassel draped off top-left corner -->
           <g class="comp-hit ${tasselClass}" data-comp-hit="tassel" role="button" tabindex="0" aria-label="Flick golden graduation tassel">
-            <title>Click graduation tassel</title>
             <circle cx="110" cy="52" r="4.5" fill="url(#${p}crtBrassGrad)" stroke="#6B420D" stroke-width="1.2" />
             <g class="crt-tassel-pendulum" style="transform-origin: 110px 52px;">
               <path d="M108 55 Q95 66 94 84" fill="none" stroke="#E5A93B" stroke-width="3.2" stroke-linecap="round" />
@@ -421,7 +415,6 @@
 
         <!-- Steaming Stoneware / Golden Artisan Espresso Mug -->
         <g class="comp-hit ${steamClass}" data-comp-hit="mug" role="button" tabindex="0" aria-label="Click espresso mug">
-          <title>Click mug to brew fresh steam</title>
           <ellipse cx="70" cy="184" rx="16" ry="3.5" fill="rgba(0, 0, 0, 0.36)" />
           <path class="crt-steam" d="M65 147 Q61 139 66 132" fill="none" stroke="#F4D3A1" stroke-width="1.8" stroke-linecap="round" />
           <path class="crt-steam crt-steam-2" d="M73 145 Q77 137 72 129" fill="none" stroke="${phosphor.glow}" stroke-width="1.8" stroke-linecap="round" />
@@ -432,7 +425,6 @@
 
         <!-- Compact Cassette / Lo-Fi Speaker -->
         <g class="comp-hit ${speakerClass}" data-comp-hit="speaker" role="button" tabindex="0" aria-label="Toggle cassette lo-fi speaker">
-          <title>Click speaker to toggle lo-fi deck</title>
           <ellipse cx="305" cy="184" rx="34" ry="4" fill="rgba(0, 0, 0, 0.36)" />
           <rect x="274" y="128" width="64" height="54" rx="9" fill="#231B18" stroke="#54382A" stroke-width="1.8" />
           <!-- Top cassette window -->

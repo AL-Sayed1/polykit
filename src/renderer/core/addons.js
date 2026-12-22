@@ -957,6 +957,12 @@
         },
         get: (name) => pkRoot.PolyKitAddonSlots.getCapability(name),
         list: (name) => pkRoot.PolyKitAddonSlots.listCapabilities(name),
+        when(name, fn) {
+          if (typeof fn !== 'function') throw new Error('capabilities.when needs a function');
+          const off = pkRoot.PolyKitAddonSlots.whenCapability(id, String(name || '').trim(), fn);
+          cleanups.push(off);
+          return off;
+        },
       },
 
       brand: {
@@ -1084,6 +1090,7 @@
          * Registers a context signal for Kip's mood and speech rotation.
          * def: { id, priority?: 'alert'|'calm', expression?: one of kip.expressions(),
          * label, pillTone?, when() -> false | true | { expression?, label?, pillTone?, priority?, lines?: string[] } }.
+         * pillTone is accepted for older addons; since 4.1 Kip's bubble has no mood colour, so it shows nowhere.
          */
         addSignal(def = {}) {
           if (typeof def.when !== 'function') throw new Error('kip.addSignal needs when()');

@@ -20,13 +20,10 @@
   // =========================================================================
   // TODAY WIDGET: ANNOUNCEMENTS
   // =========================================================================
-  function updateAnnouncementsWidget({ dashboard: d }) {
-    // Announcements (merged across coursework providers + legacy state)
+  function updateAnnouncementsWidget() {
+    // Announcements, merged across coursework providers.
     const slots = pkRoot.PolyKitAddonSlots;
-    const legacy = d?.recent_announcements || [];
-    const seen = new Set(legacy.map((p) => String(p.id || p.subject)));
-    const extra = (slots?.courseworkData?.('announcements') || [])
-      .filter((a) => !seen.has(String(a.id || a.title)))
+    const anns = (slots?.courseworkData?.('announcements') || [])
       .map((a) => ({
         ...a,
         course_shortname: a.courseCode,
@@ -34,14 +31,13 @@
         message: a.bodyText,
         date_formatted: a.postedAt ? new Date(a.postedAt * 1000).toLocaleDateString() : '',
       }));
-    const anns = [...legacy, ...extra];
     const box = $('dash-anns-list');
     box.innerHTML = anns.length
       ? anns
           .slice(0, 5)
           .map(
             (p) => `
-          <div class="list-row" ${p.providerId ? `data-cw-provider="${esc(p.providerId)}" data-cw-id="${esc(p.id)}"` : `data-ext-url="${esc(p.url || '')}"`} style="flex-direction: column; align-items: stretch; gap: 3px;">
+          <div class="list-row" data-cw-provider="${esc(p.providerId)}" data-cw-id="${esc(p.id)}" style="flex-direction: column; align-items: stretch; gap: 3px;">
             <div style="display: flex; width: 100%; justify-content: space-between; font-size: 11px; color: var(--text-tertiary);">
               <span class="mono" style="color: ${courseColor(p.course_shortname)};">${esc(p.course_shortname)}</span>
               <span>${esc(safeText(p.date_formatted, ''))}</span>

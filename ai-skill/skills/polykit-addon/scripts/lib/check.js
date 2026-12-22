@@ -48,7 +48,6 @@ const CHECKS = {
   PK026: { severity: 'warning', title: 'A shortcut without "view" that no script handles', docs: 'references/shortcuts.md' },
   PK029: { severity: 'error', title: 'api.study.registerQuestionType names a question type addon.json does not declare', docs: 'references/manifest.md' },
   PK033: { severity: 'warning', title: 'addon.json declares a question type that no app script registers', docs: 'references/manifest.md' },
-  PK027: { severity: 'error', title: 'A Moodle client method that is PolyKit\'s own sign-in or storage', docs: 'references/moodle-client.md' },
   PK028: { severity: 'error', title: 'Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$)', docs: 'references/api-app.md' },
   PK030: { severity: 'warning', title: 'A shortcut\'s default keys are taken, so it will start without keys', docs: 'references/shortcuts.md' },
   PK031: { severity: 'error', title: 'A shortcut\'s keys can never be used', docs: 'references/shortcuts.md' },
@@ -56,7 +55,6 @@ const CHECKS = {
   PK040: { severity: 'error', title: 'An id clashes with a built-in PolyKit id', docs: 'SKILL.md' },
   PK041: { severity: 'warning', title: 'A view, Today card or Help page id without your addon id as prefix', docs: 'SKILL.md' },
   PK042: { severity: 'error', title: 'Unknown Settings section', docs: 'references/api-app.md' },
-  PK043: { severity: 'error', title: 'Unknown built-in Moodle Hub tab in "after"', docs: 'references/api-app.md' },
   PK044: { severity: 'error', title: 'The same id is registered twice', docs: 'SKILL.md' },
   PK050: { severity: 'error', title: 'Inline event handler or <script> in HTML (they never run)', docs: 'references/api-app.md' },
   PK051: { severity: 'warning', title: 'Network access from a window script (blocked; use your main module)', docs: 'references/api-app.md' },
@@ -67,6 +65,7 @@ const CHECKS = {
   PK070: { severity: 'error', title: 'The addon is larger than PolyKit accepts', docs: 'references/manifest.md' },
   PK071: { severity: 'warning', title: 'A large file in the addon', docs: 'SKILL.md' },
   PK072: { severity: 'warning', title: 'A file in the folder that will not be packed', docs: 'SKILL.md' },
+  PK081: { severity: 'warning', title: 'A capability no addon here says it provides', docs: 'references/guide/addon-extend.md' },
   PK080: { severity: 'error', title: 'PolyKit refused the manifest', docs: 'references/manifest.md' },
   PK090: { severity: 'warning', title: 'An unstable API member: a later PolyKit may change it', docs: 'references/api-<context>.md' },
   PK091: { severity: 'error', title: 'An API member newer than the addon.json "polykit" range', docs: 'references/manifest.md' },
@@ -76,7 +75,6 @@ const KNOWN_FIELDS = Object.keys(MANIFEST_SCHEMA.properties);
 const SHORTCUT_FIELDS = Object.keys(MANIFEST_SCHEMA.properties.shortcuts.items.properties);
 const HANDLER_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const MCP_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
-const NOT_FOR_ADDONS = BUILTINS.notForAddons || ['loginWithCredentials', 'loginWithToken', 'logout', 'saveConfig', 'reloadConfig', 'clearCache'];
 const PLATFORMS = [['win32', 'Windows'], ['darwin', 'macOS'], ['linux', 'Linux']];
 const PACK_SKIP_DIRS = new Set(['dist', 'test', 'tests', 'node_modules']);
 // addons.json and listing.json describe the addon to the catalog (scripts/addon-list); PolyKit never reads them.
@@ -137,7 +135,7 @@ function createReport(dir) {
     const def = CHECKS[code];
     issues.push({ code, severity: def.severity, file, line, column, message, fix, docs: docs || def.docs });
   };
-  return { dir, issues, add };
+  return { dir, issues, add, capabilityUses: [] };
 }
 
 function readText(abs) {
@@ -446,13 +444,6 @@ function lintChains(r, rel, ctx, src, code) {
     if (seen.has(key)) continue;
     seen.add(key);
     const where = { file: rel, ...loc(c.index) };
-    if (ctx === 'main' && /^api\.moodle\.(\w+)/.test(c.chain)) {
-      const name = c.chain.split('.')[2];
-      if (NOT_FOR_ADDONS.includes(name)) {
-        r.add('PK027', { ...where, message: `api.moodle.${name} is PolyKit's own sign-in and storage; an addon must not call it.`, fix: 'Read Moodle with the client\'s data methods. To change how sign-in works, add a login method (guide/addon-login.md).' });
-        continue;
-      }
-    }
     if (ctx === 'app') {
       const dep = c.chain.match(/^api\.(app|state|polykit|\$)(?:\.|$)/);
       if (dep) {
@@ -474,6 +465,7 @@ function lintChains(r, rel, ctx, src, code) {
     }
     const parts = [res.message + '.'];
     const fix = [];
+    if (res.removed) fix.push(res.removed);
     if (res.suggestions?.length) fix.push(`Did you mean ${res.suggestions.map((s) => s.replace(/^(api|opts)/, c.chain.split('.')[0] === 'opts' ? 'opts' : 'api')).join(' or ')}?`);
     if (res.otherContext?.length) fix.push(`It exists only in ${res.otherContext.map((o) => Catalog.CONTEXT_FILE[o]).join(' and ')}: ${res.otherContext.includes('main') && ctx !== 'main' ? 'do that work in your main module and call it with api.invoke.' : 'move this code there.'}`);
     if (!fix.length) {
@@ -610,6 +602,15 @@ function checkIds(r, rel, src, code, chains, addonId, seenIds) {
       }
     }
   }
+  for (const c of chains.filter((x) => /^api\.capabilities\.(get|when|list)$/.test(x.chain))) {
+    const after = code.slice(c.index + c.length);
+    const paren = after.match(/^\s*(\?\.)?\s*\(/);
+    const name = paren && Src.stringAt(src, c.index + c.length + paren[0].length);
+    if (!name) continue;
+    // A member used straight off get('name'): api.capabilities.get('x')?.register(...)
+    const member = c.chain.endsWith('.get') ? after.match(/^\s*(?:\?\.)?\s*\([^()]*\)\s*(?:\?\.|\.)\s*([A-Za-z_$][\w$]*)/)?.[1] : null;
+    r.capabilityUses.push({ name, member, optional: c.chain.endsWith('.when'), file: rel, ...loc(c.index) });
+  }
   for (const c of chains.filter((x) => x.chain === 'api.settings.addRow' || x.chain === 'api.settings.addSection')) {
     const seg = code.slice(c.index + c.length, c.index + c.length + 2000);
     const s = seg.search(/\bsection\s*:/);
@@ -620,12 +621,32 @@ function checkIds(r, rel, src, code, chains, addonId, seenIds) {
       r.add('PK042', { file: rel, ...loc(c.index), message: `"${val}" is not a Settings section.`, fix: `${sg.length ? `Did you mean "${sg[0]}"? ` : ''}Sections: ${BUILTINS.settingsSections.join(', ')}.` });
     }
   }
-  for (const c of chains.filter((x) => x.chain === 'api.moodleHub.addTab')) {
-    const seg = code.slice(c.index + c.length, c.index + c.length + 2000);
-    const s = seg.search(/\bafter\s*:/);
-    if (s < 0) continue;
-    const val = Src.stringAt(src, c.index + c.length + s + seg.slice(s).indexOf(':') + 1);
-    if (val && !BUILTINS.moodleTabs.includes(val) && !val.includes('-')) r.add('PK043', { file: rel, ...loc(c.index), message: `after: "${val}" is not a built-in Moodle Hub tab.`, fix: `Tabs: ${BUILTINS.moodleTabs.join(', ')}.` });
+}
+
+// Capabilities PolyKit itself asks for: an LMS addon provides them, and any addon may use them.
+const CORE_CAPABILITIES = ['coursework-hub'];
+
+/**
+ * Capability names (and members) used but declared by neither this addon nor one on this computer. when() is
+ * for a provider that may not be installed, so only get() and list() are told about a missing one.
+ */
+function checkCapabilities(r, manifest) {
+  const uses = r.capabilityUses.filter((u) => !CORE_CAPABILITIES.includes(u.name));
+  if (!uses.length) return;
+  const declared = new Map();
+  const others = require('./installed').installedAddons().flatMap((a) => a.provides);
+  for (const p of [...(manifest?.provides || []), ...others]) {
+    const members = declared.get(p.name) || new Set();
+    for (const key of Object.keys(p.members)) members.add(key.split('(')[0]);
+    declared.set(p.name, members);
+  }
+  for (const { name, member, optional, file, line, column } of uses) {
+    const members = declared.get(name);
+    if (!members) {
+      if (!optional) r.add('PK081', { file, line, column, message: `No addon on this computer says it provides "${name}".`, fix: 'Check the name with pkaddon installed. If it comes from an addon you do not have installed, this is expected.' });
+    } else if (member && !members.has(member)) {
+      r.add('PK081', { file, line, column, message: `"${name}" does not declare a member "${member}".`, fix: `It declares: ${[...members].join(', ')}.` });
+    }
   }
 }
 
@@ -823,6 +844,7 @@ function check(dir) {
   for (const rel of nodeFiles.keys()) {
     if (!packed.has(rel)) r.add('PK072', { file: rel, message: `${rel} is required by your code but pack leaves it out.`, fix: 'Move it out of dist, test, tests or dot folders.' });
   }
+  checkCapabilities(r, man.normalized);
   result.files = files;
   result.handlers = [...handled];
   return finish(result);

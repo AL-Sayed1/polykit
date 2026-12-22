@@ -259,6 +259,11 @@
               "kip.tuck"
             ],
             "description": "With view: where the shortcut sits among the \"Open …\" ones."
+          },
+          "when": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{0,40}$",
+            "description": "A view id, without view: the keys work only on that page, so two addons can use the same keys on their own pages."
           }
         }
       }
@@ -294,6 +299,49 @@
           "default": {
             "type": "boolean",
             "description": "Whether the switch starts on (true unless you say false)."
+          }
+        }
+      }
+    },
+    "provides": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "What other addons can use, one entry for each api.capabilities.provide name. Other authors and AI tools read it with `pkaddon installed`; no code of yours runs for that.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "in",
+          "summary",
+          "members"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-zA-Z0-9._-]{1,63}$",
+            "description": "The capability name you pass to api.capabilities.provide."
+          },
+          "in": {
+            "enum": [
+              "app",
+              "main"
+            ],
+            "description": "Where you provide it: app scripts or the main module."
+          },
+          "version": {
+            "type": "string",
+            "description": "The version of this contract, like \"1\". Raise it when a member changes."
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "What it is for, in a sentence or two."
+          },
+          "members": {
+            "type": "object",
+            "description": "Up to 20 members: { \"register(provider)\": \"what it does\" }."
           }
         }
       }

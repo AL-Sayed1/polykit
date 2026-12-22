@@ -40,9 +40,9 @@
         ['note', 'The streak reads **0d** until you review your first card of the day. One card is enough to keep it alive, and long streaks earn badges.', 'Keep it alive'],
       ] },
       { id: 'radar', title: 'The exam and quiz radar', blocks: [
-        ['p', 'The radar lists what is coming up, soonest first, under **Today**, **This week** and **Later**. It holds your exams plus your Moodle quizzes and assignments, and anything close is highlighted.'],
+        ['p', 'The radar lists what is coming up, soonest first, under **Today**, **This week** and **Later**. It holds your exams plus quizzes and assignments from your LMS addon, and anything close is highlighted.'],
         ['p', 'Each item has {ui:Study} to drill its deck, {ui:Make a deck} when it has none yet, and {ui:Notes} to open that course\'s notebook.'],
-        ['launch', [['+exam ', 'Add an exam'], ['quiz: ', 'Find a Moodle quiz']]],
+        ['launch', [['+exam ', 'Add an exam'], ['quiz: ', 'Find a course quiz']]],
       ] },
       { id: 'mastery', title: 'Course and deck mastery', blocks: [
         ['p', 'Each course gets a ring showing how much of it you have mastered. It only grows when knowledge really sticks, not when you cram.'],
@@ -148,11 +148,11 @@
     group: 'study',
     title: 'Decks',
     kicker: 'Question banks',
-    guide: 'Already did the Moodle quizzes? Pull Quiz turns your attempts into a deck.',
+    guide: 'Already did the course quizzes? Pull Quiz turns your attempts into a deck.',
     icon: 'stack',
-    summary: 'Make decks by hand, pull your Moodle quiz attempts into them, or build them from your notes. Then tag, prioritise, merge, export and share them.',
+    summary: 'Make decks by hand, pull your course quiz attempts into them, or build them from your notes. Then tag, prioritise, merge, export and share them.',
     open: { view: 'study', section: 'practice', label: 'Open decks' },
-    keywords: ['deck', 'import', 'export', 'quiz', 'tags', 'merge', 'trash', 'pdf', 'polydeck', 'moodle', 'question bank'],
+    keywords: ['deck', 'import', 'export', 'quiz', 'tags', 'merge', 'trash', 'pdf', 'polydeck', 'lms', 'question bank'],
     sections: [
       { id: 'make', title: 'Make a deck', blocks: [
         ['p', 'A deck is a set of questions for one course or topic. Open the {ui:Decks} tab in the Study Hub and click {ui:New Deck}.'],
@@ -161,16 +161,15 @@
         ['p', 'Click {ui:Save Deck}, or press Enter in the title. Then click {ui:+ Add Card} to write questions. Every kind is in [[question-types]].'],
         ['tip', 'Writing `front :: back` lines in a notebook page makes flashcards automatically, in that notebook\'s own deck. See [[notebook-cards]].', 'Faster: from your notes'],
       ] },
-      { id: 'quizzes', title: 'Pull your Moodle quizzes', blocks: [
-        ['p', 'Turn quizzes you have already attempted into a question bank, with the right answers where Moodle shows them.'],
+      { id: 'quizzes', title: 'Pull your course quizzes', blocks: [
+        ['p', 'Turn quizzes you have already attempted into a question bank, with the right answers where the course site shows them. This comes with an LMS addon.'],
         ['steps', [
           'Click {ui:Pull Quiz} in the sidebar (or {ui:Pull Quizzes} on Overview).',
-          'Pick a **Moodle Course** and click {ui:Load Quizzes & Attempts}.',
+          'Pick a course and load its quizzes and attempts.',
           'Choose {ui:Add to Existing Deck} or {ui:Create New Deck}.',
           'Tick the attempts you want and click {ui:Import Selected Attempts}.',
         ]],
-        ['showme', 'deck-pull-quiz', 'Show me Pull Quiz'],
-        ['note', 'You need to be signed in to Moodle. Duplicate questions are skipped, and attempts whose review Moodle hides cannot be imported.'],
+        ['note', 'You need to be signed in to your LMS. Duplicate questions are skipped, and attempts whose review the course site hides cannot be imported.'],
       ] },
       { id: 'organise', title: 'Find and organise', blocks: [
         ['p', 'The sidebar lists every deck, Exam decks first. Exam decks show a pill with the days left, like **Exam · 9d**.'],
@@ -205,7 +204,7 @@
         ['p', 'Deleting a deck moves it to **Trash** at the bottom of the sidebar for 30 days. Use **Restore** to bring it back, with all its progress.'],
       ] },
     ],
-    related: ['question-types', 'daily-review', 'notebook-cards', 'quizzes-grades'],
+    related: ['question-types', 'daily-review', 'notebook-cards'],
   },
   {
     id: 'question-types',
@@ -218,11 +217,11 @@
     keywords: ['mcq', 'cloze', 'marks', 'weight', 'matching', 'ordering', 'numerical', 'calculated', 'drag and drop', 'markers', 'essay', 'true false', 'short answer', 'diagram'],
     sections: [
       { id: 'write', title: 'Write a question', blocks: [
-        ['p', 'PolyKit supports Moodle\'s question types, so quizzes pulled from Moodle keep their shape. Addons add more, such as **CodeRunner** for programming questions (Help → Addons). Each type has its own editor and its own interactive widget when you study.'],
+        ['p', 'PolyKit supports the question types LMS quizzes use, so pulled quizzes keep their shape. Addons add more, such as **CodeRunner** for programming questions (Help → Addons). Each type has its own editor and its own interactive widget when you study.'],
         ['steps', [
           'Open a deck and click {ui:+ Add Card}.',
           'Pick the **Question Type**, then fill in **Question / Prompt** and the fields for that type. Add an image by uploading, dropping or pasting it.',
-          'Set **Marks in Exam Mode** if the question is worth more or less than 1. Questions pulled from Moodle keep the marks the quiz gave them.',
+          'Set **Marks in Exam Mode** if the question is worth more or less than 1. Pulled questions keep the marks the quiz gave them.',
           'Add an optional **Explanation / Feedback** so you learn why when you get it wrong.',
           'Click {ui:Save Question}. If you close with unsaved changes, PolyKit asks first.',
         ]],
