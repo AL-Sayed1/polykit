@@ -59,13 +59,23 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     'about',
   ]);
 
-  const AI_SKILL_TOOLS = Object.freeze([
-    Object.freeze({ id: 'claude', name: 'Claude Code', home: Object.freeze(['.claude']), skills: Object.freeze(['.claude', 'skills']) }),
-    Object.freeze({ id: 'codex', name: 'Codex', home: Object.freeze(['.codex']), skills: Object.freeze(['.codex', 'skills']) }),
-    Object.freeze({ id: 'antigravity', name: 'Antigravity', home: Object.freeze(['.gemini', 'antigravity']), skills: Object.freeze(['.gemini', 'antigravity', 'skills']) }),
-    Object.freeze({ id: 'copilot', name: 'GitHub Copilot', home: Object.freeze(['.copilot']), skills: Object.freeze(['.copilot', 'skills']) }),
-    Object.freeze({ id: 'cursor', name: 'Cursor', home: Object.freeze(['.cursor']), skills: Object.freeze(['.cursor', 'skills']) }),
-  ]);
+  /** The AI tools the addon skill is known to work with. */
+  const AI_SKILL_TOOLS = Object.freeze(['Claude Code', 'Codex', 'Antigravity', 'GitHub Copilot', 'Cursor']);
+
+  /**
+   * The commands that install the addon skill from GitHub, pinned to the release tag of this PolyKit version.
+   * Claude Code refuses a new tag while the old one is added, so its commands drop that first (on a first
+   * install that line only says the marketplace was not found).
+   */
+  function aiSkillCommands(version) {
+    const source = `${REPO.slug}#v${version}`;
+    const drop = 'claude plugin marketplace remove polykit';
+    return Object.freeze({
+      claude: `${drop}\nclaude plugin install polykit-addon --marketplace ${source}`,
+      claudeOlder: `${drop}\nclaude plugin marketplace add ${source}\nclaude plugin install polykit-addon@polykit`,
+      other: `npx skills add ${source} --skill polykit-addon -g`,
+    });
+  }
 
   const RELEASE_ARTIFACTS = Object.freeze({
     windowsSetup: (version) => `PolyKit-${version}-Windows-x64-Setup.exe`,
@@ -83,7 +93,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   });
 
   function formatAiToolList(tools = AI_SKILL_TOOLS) {
-    const names = tools.map((t) => t.name);
+    const names = [...tools];
     if (names.length <= 1) return names[0] || '';
     return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
   }
@@ -97,6 +107,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
     formatAiToolList,
+    aiSkillCommands,
   });
 
   global.PolyKitProjectMeta = api;
@@ -496,7 +507,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       globalCapable: true,
       globalDescription: 'Creates a task from any app.',
     }),
-    action('general.sync', 'general', 'Sync all', 'Refresh Moodle and addon data.', 'Mod+Shift+S'),
+    action('general.sync', 'general', 'Sync all', 'Refresh your LMS and addon data.', 'Mod+Shift+S'),
     action('general.refresh', 'general', 'Refresh', '', { win: '', mac: 'Mod+R' }),
     action('general.theme', 'general', 'Toggle light or dark theme', '', 'Mod+Shift+L'),
     action('kip.toggle', 'kip', 'Pop Kip out or dock him', '', 'Mod+Shift+K', 'global'),
@@ -508,11 +519,12 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const context = (category, label, keys) => Object.freeze({ category, label, keys: Object.freeze(keys) });
   const CONTEXT_KEYS = Object.freeze([
     context('navigation', 'Focus the current view’s search, or open Spotlight', ['/']),
-    context('navigation', 'Switch Moodle Hub sub-tabs', ['Alt+1–6', 'Alt+[', 'Alt+]']),
     context('navigation', 'Calendar: today, month, week, agenda, previous, next', ['T', 'M', 'W', 'A', 'Left', 'Right']),
     context('study', 'Reveal, rate, flag and shuffle cards', ['Space', '1–4', 'F', 'S']),
     context('study', 'Decks: Practice, Exam Mode or Question Bank', ['Alt+1–3']),
     context('study', 'Study full screen', ['Shift+F']),
+    context('notebooks', 'Find in the open note or document', ['Mod+F']),
+    context('notebooks', 'Find and replace in the open note', ['Mod+Alt+F']),
     context('general', 'Edit a Spotlight +task, +note or +pomo before creating it', ['Mod+E']),
     context('general', 'Tasks: select all shown, delete the selected, stop selecting', ['Mod+A', 'Delete', 'Escape']),
     context('general', 'Exit full screen or close the open window', ['Escape']),
@@ -576,6 +588,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         // names (or after the last of them); the others get a group named after the addon.
         const view = typeof def.view === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.view) ? def.view : '';
         const after = view && typeof def.after === 'string' && CORE_ACTIONS.some((a) => a.id === def.after && a.category === 'navigation') ? def.after : '';
+        // `when` limits a shortcut to one page, so two addons can use the same keys on their own pages.
+        const when = !view && typeof def.when === 'string' && /^[a-z][a-z0-9-]{0,40}$/.test(def.when) ? def.when : '';
         if (!view) ownCategory = true;
         const at = view ? navInsertAt(actions, after) : actions.length;
         actions.splice(at, 0, Object.freeze({
@@ -590,6 +604,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           addonId,
           name,
           view,
+          when,
           defaults: Object.freeze(keysOf(def.keys)),
         }));
       }
@@ -761,26 +776,31 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return clean;
   }
 
+  /** Whether two actions can be live at once. Actions limited to different pages never are. */
+  const overlaps = (a, b) => !a?.when || !b?.when || a.when === b.when;
+
   /** actionId → accelerator ('' when unbound). A user's binding wins over a default that uses the same keys. */
   function resolveBindings(overrides, platform = Platform.currentPlatform()) {
     const clean = sanitizeOverrides(overrides, platform);
     const claimedBy = new Map();
+    const claim = (map, accel, a) => map.set(accel, [...(map.get(accel) || []), a]);
     for (const [key, value] of Object.entries(clean)) {
       // Keys kept for an addon that is not running claim nothing.
-      if (typeof value === 'string' && value && BY_ID.has(baseActionId(key))) claimedBy.set(value, baseActionId(key));
+      if (typeof value === 'string' && value && BY_ID.has(baseActionId(key))) claim(claimedBy, value, BY_ID.get(baseActionId(key)));
     }
     // Built-in actions first, then addon actions in load order (an addon "Open …" shortcut listed among the built-in
     // ones still comes after them); a default whose keys are already taken stays unset, so two actions never share keys.
-    const used = new Set();
+    const used = new Map();
     const resolved = {};
     for (const a of [...ACTIONS.filter((x) => !x.addonId), ...ACTIONS.filter((x) => x.addonId)]) {
       if (a.id in clean) resolved[a.id] = clean[a.id];
       else {
         const fallback = defaultFor(a, platform);
-        const owner = fallback ? claimedBy.get(fallback) : null;
-        resolved[a.id] = (owner && owner !== a.id) || used.has(fallback) ? '' : fallback;
+        const taken = [...(claimedBy.get(fallback) || []), ...(used.get(fallback) || [])]
+          .some((other) => other.id !== a.id && overlaps(a, other));
+        resolved[a.id] = fallback && taken ? '' : fallback;
       }
-      if (resolved[a.id]) used.add(resolved[a.id]);
+      if (resolved[a.id]) claim(used, resolved[a.id], a);
     }
     const bindings = {};
     for (const a of ACTIONS) bindings[a.id] = resolved[a.id];
@@ -817,8 +837,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   function findConflict(bindings, id, accel, platform = Platform.currentPlatform(), globals = null) {
     const wanted = normalize(accel, platform);
     if (!wanted) return null;
+    const own = getAction(id);
     for (const a of ACTIONS) {
-      if (a.id === id) continue;
+      if (a.id === id || !overlaps(own, a)) continue;
       if (bindings[a.id] === wanted) return { id: a.id, label: a.label, target: 'app', action: a };
       if (globals && globals[a.id]?.enabled && globals[a.id].accelerator === wanted) {
         return { id: a.id, label: a.label, target: 'global', action: a };
@@ -921,7 +942,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     if (!fallback) return null;
     const bindings = resolveBindings(clean, platform);
     if (bindings[id] === fallback) return null;
-    const holder = ACTIONS.find((x) => x.id !== id && bindings[x.id] === fallback);
+    const holder = ACTIONS.find((x) => x.id !== id && overlaps(a, x) && bindings[x.id] === fallback);
     return { accelerator: fallback, by: holder || null };
   }
 
@@ -3204,7 +3225,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
     return `
       <g class="comp-hit" data-comp-hit="window" role="button" tabindex="0" aria-label="Change window weather">
-        <title>Click window to change weather</title>
         <rect x="190" y="14" width="88" height="72" rx="7" fill="${lampOn ? '#2A221E' : '#181412'}" stroke="#3E3028" stroke-width="2" />
         <rect x="195" y="19" width="78" height="62" rx="4" fill="${skyFill}" />
         ${skyDetails}
@@ -3379,7 +3399,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
         <!-- Sticky notes pinned beside window -->
         <g class="comp-hit ${noteClass}" data-comp-hit="notes" role="button" tabindex="0" aria-label="Read sticky note tip">
-          <title>Click sticky notes for study tips</title>
           <g transform="translate(291, 22) rotate(4)">
             <rect x="0" y="0" width="26" height="24" rx="2" fill="#E8B85A" />
             <line x1="4" y1="7" x2="21" y2="7" stroke="#5E4114" stroke-width="1.6" stroke-linecap="round" />
@@ -3408,7 +3427,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
         <!-- Pullable Brass Studio Desk Lamp -->
         <g class="comp-hit" data-comp-hit="lamp" role="button" tabindex="0" aria-label="Toggle brass desk lamp">
-          <title>Click to pull lamp chain</title>
           <ellipse cx="38" cy="182" rx="20" ry="5" fill="url(#${p}crtBrassGrad)" />
           <path d="M32 180 L32 106 Q32 76 54 66" fill="none" stroke="#C88D32" stroke-width="4.5" stroke-linecap="round" />
           <circle cx="32" cy="108" r="3.5" fill="#F2C873" />
@@ -3441,7 +3459,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
           <!-- Clickable Screen Area -->
           <g class="comp-hit" data-comp-hit="screen" role="button" tabindex="0" aria-label="Poke CRT screen">
-            <title>Click CRT screen to poke</title>
             <!-- Recessed dark espresso bezel -->
             <rect x="107" y="64" width="114" height="96" rx="15" fill="url(#${p}crtBezelGrad)" stroke="#4A271B" stroke-width="1.5" />
             <!-- Curved phosphor glass -->
@@ -3477,7 +3494,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
           <!-- Brushed-Brass Rotary Dial on right bezel -->
           <g class="comp-hit" data-comp-hit="dial" role="button" tabindex="0" aria-label="Turn brass vibe dial">
-            <title>Click dial to cycle Study / Lo-Fi / Caffeine mode</title>
             <rect x="225" y="69" width="24" height="86" rx="8" fill="#241914" stroke="#4D291C" stroke-width="1" />
             <circle cx="237" cy="92" r="9.5" fill="url(#${p}crtBrassGrad)" stroke="#5A390D" stroke-width="1.3" />
             <g transform="translate(237, 92) rotate(${dialAngle})" class="crt-dial-knob">
@@ -3495,7 +3511,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
           <!-- Golden Graduation Tassel draped off top-left corner -->
           <g class="comp-hit ${tasselClass}" data-comp-hit="tassel" role="button" tabindex="0" aria-label="Flick golden graduation tassel">
-            <title>Click graduation tassel</title>
             <circle cx="110" cy="52" r="4.5" fill="url(#${p}crtBrassGrad)" stroke="#6B420D" stroke-width="1.2" />
             <g class="crt-tassel-pendulum" style="transform-origin: 110px 52px;">
               <path d="M108 55 Q95 66 94 84" fill="none" stroke="#E5A93B" stroke-width="3.2" stroke-linecap="round" />
@@ -3509,7 +3524,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
         <!-- Steaming Stoneware / Golden Artisan Espresso Mug -->
         <g class="comp-hit ${steamClass}" data-comp-hit="mug" role="button" tabindex="0" aria-label="Click espresso mug">
-          <title>Click mug to brew fresh steam</title>
           <ellipse cx="70" cy="184" rx="16" ry="3.5" fill="rgba(0, 0, 0, 0.36)" />
           <path class="crt-steam" d="M65 147 Q61 139 66 132" fill="none" stroke="#F4D3A1" stroke-width="1.8" stroke-linecap="round" />
           <path class="crt-steam crt-steam-2" d="M73 145 Q77 137 72 129" fill="none" stroke="${phosphor.glow}" stroke-width="1.8" stroke-linecap="round" />
@@ -3520,7 +3534,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
         <!-- Compact Cassette / Lo-Fi Speaker -->
         <g class="comp-hit ${speakerClass}" data-comp-hit="speaker" role="button" tabindex="0" aria-label="Toggle cassette lo-fi speaker">
-          <title>Click speaker to toggle lo-fi deck</title>
           <ellipse cx="305" cy="184" rx="34" ry="4" fill="rgba(0, 0, 0, 0.36)" />
           <rect x="274" y="128" width="64" height="54" rx="9" fill="#231B18" stroke="#54382A" stroke-width="1.8" />
           <!-- Top cassette window -->
@@ -3901,32 +3914,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 /* renderer/spotlightParser.js */
 (function attachPolyKitSpotlight(global) {
   'use strict';
-
-  const SPOTLIGHT_FILTER_DEFS = [
-    {
-      section: 'Search Filters',
-      items: [
-        { token: 'files:', label: 'files:', title: 'Inside File Contents', desc: 'Search text inside synced slides, PDFs & sheets' },
-        { token: 'materials:', label: 'materials:', title: 'File & Material Names', desc: 'Search course materials & filenames' },
-        { token: 'assign:', label: 'assign:', title: 'Assignments', desc: 'Assignments & submission status' },
-        { token: 'course:', label: 'course:', title: 'Course Code', desc: 'Filter results by course (e.g. course:IT7001)' },
-        { token: 'quiz:', label: 'quiz:', title: 'Quizzes', desc: 'Quizzes & close dates' },
-        { token: 'task:', label: 'task:', title: 'Tasks & Exams', desc: 'Search your personal tasks & exams' },
-        { token: 'tag:', label: 'tag:', title: 'Tags', desc: 'Notes and decks that share a tag' },
-        { token: 'is:pending', label: 'is:pending', title: 'Pending Work', desc: 'Unsubmitted assignments' },
-        { token: 'is:overdue', label: 'is:overdue', title: 'Overdue', desc: 'Past-due tasks & assignments' },
-      ],
-    },
-    {
-      section: 'Quick Create & Focus',
-      items: [
-        { token: '+task ', label: '+task', title: 'Create Task', desc: 'Natural language (+ auto-detects exams)' },
-        { token: '+exam ', label: '+exam', title: 'Create Exam', desc: 'Forces task type to Exam' },
-        { token: '+note ', label: '+note', title: 'Quick Note', desc: "A line in today's journal" },
-        { token: '+pomo ', label: '+pomo', title: 'Start Pomodoro', desc: 'Presets (classic/deep/sprint), timings & goal' },
-      ],
-    },
-  ];
 
   const SPOTLIGHT_SCOPES = {
     material: 'materials',
@@ -5177,7 +5164,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   }
 
   const api = {
-    SPOTLIGHT_FILTER_DEFS,
     SPOTLIGHT_SCOPES,
     parseSpotlightQuery,
     applyFilterTokenToQuery,
@@ -7294,8 +7280,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 // "slash-menu": a line in a notebook page, `/` opens the block menu (Insert a block), typing filters it the way
 // notebook/editor/commands.js `filterCommands` does, Task list is picked and a task list grows and gets ticked.
 // "note-to-card": a `front :: back` line is typed under two cards already in the deck; the caret leaves it, so `::`
-// reads as the arrow and the New pill shows (notebook/editor/recall/badges.js); the page saves, the pill reads
-// In deck, the card flies into the notebook's deck and Practice counts it (notebook/page.js, notebook/ribbon.js).
+// reads as the arrow (notebook/editor/recall/badges.js); the page saves, the card flies into the notebook's deck and
+// Practice counts it (notebook/page.js, notebook/ribbon.js).
+// "page-history": the clock opens the earlier versions, one is compared with now and put back (notebook/history.js).
 (function attachHelpShowcase_notebooks(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -7349,7 +7336,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           <ul class="pk-sdn-tree">${tree}</ul>
         </aside>
         <div class="pk-sdn-main">
-          <div class="pk-sdn-dochead"><span>${NOTEBOOK} / ${pageTitle}</span><span class="pk-sdn-save">Saved</span></div>
+          <div class="pk-sdn-dochead"><span>${NOTEBOOK} / ${pageTitle}</span><span><span class="pk-sdn-save">Saved</span>${['search', 'history', 'star'].map((name) => ` <i class="pk-sdn-headbtn" data-sdn="${name}">${pkRoot.PolyKitIcons.svg(name, 13)}</i>`).join('')}</span></div>
           <div class="pk-sdn-title">${pageTitle}</div>
           <div class="pk-sdn-prose">${prose}</div>
         </div>
@@ -7572,7 +7559,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   Show.define('note-to-card', (host, ctx) => {
     const { motion: M, WIDTH, HEIGHT } = ctx;
-    const cardLine = (front, back) => `${front}<span class="pk-sdn-sep">::</span>${back}<span class="pk-sdn-pill is-synced">In deck</span>`;
+    const cardLine = (front, back) => `${front}<span class="pk-sdn-sep">::</span>${back}`;
     host.classList.add('pk-sdn');
     host.innerHTML = appHtml({
       pageTitle: 'Week 10 · Transport',
@@ -7583,7 +7570,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         <ul>
           <li>${cardLine('Port 22', 'SSH')}</li>
           <li>${cardLine('Port 53', 'DNS')}</li>
-          <li class="pk-sdn-newline"><span class="pk-sdn-front"></span><span class="pk-sdn-raw"></span><span class="pk-sdn-sep">::</span><span class="pk-sdn-back"></span><span class="pk-sdn-pill">New</span></li>
+          <li class="pk-sdn-newline"><span class="pk-sdn-front"></span><span class="pk-sdn-raw"></span><span class="pk-sdn-sep">::</span><span class="pk-sdn-back"></span></li>
           <li class="pk-sdn-nextline"></li>
         </ul>
         <i class="pk-sdn-caret"></i>`,
@@ -7596,7 +7583,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         <span class="pk-sdn-glow"></span>${sparkHtml(8)}
       </div>
       <div class="pk-sdn-fly"><span>${FRONT}</span><i></i><span>${BACK}</span></div>
-      <div class="pk-sdn-tip">Flashcard in deck “${NOTEBOOK}”</div>
       <div class="pk-sdn-toast">1 card synced to deck ${NOTEBOOK}</div>`);
 
     const $ = (sel) => host.querySelector(sel);
@@ -7606,7 +7592,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const raw = $('.pk-sdn-raw');
     const sep = newLi.querySelector('.pk-sdn-sep');
     const back = $('.pk-sdn-back');
-    const pill = newLi.querySelector('.pk-sdn-pill');
     const caret = $('.pk-sdn-caret');
     const save = $('.pk-sdn-save');
     const practice = $('[data-sdn="practice"]');
@@ -7617,7 +7602,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const glow = $('.pk-sdn-glow');
     const sparks = [...deck.querySelectorAll('.pk-sdn-sparks i')];
     const fly = $('.pk-sdn-fly');
-    const tip = $('.pk-sdn-tip');
     const toast = $('.pk-sdn-toast');
     const cursorEl = $('.pk-sdn-cursor');
 
@@ -7630,14 +7614,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       return geo;
     }
 
-    const shown = { front: null, raw: null, back: null, save: null, count: null, practice: null, pill: null };
+    const shown = { front: null, raw: null, back: null, save: null, count: null, practice: null };
 
-    function cursorAt(t, g, pillAt) {
+    function cursorAt(t, g, button) {
       const park = { x: 330, y: HEIGHT - 24 };
       const near = { x: g.li.x + 240, y: g.li.y + 70 };
       if (t < C.hover - 700) return M.mixP(park, near, M.easeInOut(M.span(t, C.toast, C.toast + 900)));
-      if (t < C.end - 900) return M.mixP(near, pillAt, M.easeInOut(M.span(t, C.hover - 700, C.hover - 60)));
-      return M.mixP(pillAt, park, M.easeInOut(M.span(t, C.end - 900, C.end - 200)));
+      if (t < C.end - 900) return M.mixP(near, button, M.easeInOut(M.span(t, C.hover - 700, C.hover - 60)));
+      return M.mixP(button, park, M.easeInOut(M.span(t, C.end - 900, C.end - 200)));
     }
 
     function frame(t) {
@@ -7655,21 +7639,12 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       if (shown.back !== b) { shown.back = b; back.textContent = b; }
       sep.style.display = off ? '' : 'none';
 
-      // Its pill: New as soon as the line is a card, In deck once the save has made it one.
-      const isCard = b.length > 0;
-      const synced = t >= C.saved;
-      pill.style.display = isCard ? '' : 'none';
-      const label = synced ? 'In deck' : 'New';
-      if (shown.pill !== label) { shown.pill = label; pill.textContent = label; pill.classList.toggle('is-synced', synced); }
-      const born = C.type + (FRONT.length + 4) * LPER;
-      const kp = M.spring(t - (synced ? C.saved : born), { stiffness: 260, damping: synced ? 11 : 14 });
-      pill.style.transform = `scale(${(0.6 + 0.4 * kp).toFixed(4)})`;
       newLi.classList.toggle('is-lit', t >= C.saved && t < C.saved + 1100);
 
       // The caret: at the end of what is typed, then on the new empty bullet under it.
       nextLi.style.display = off ? '' : 'none';
       if (off) placeCaret(caret, { inside: nextLi });
-      else placeCaret(caret, { after: isCard ? back : rawTxt ? raw : front });
+      else placeCaret(caret, { after: b ? back : rawTxt ? raw : front });
       const busy = t >= C.type - 40 && t < C.type + LINE.length * LPER + 150;
       caret.style.opacity = t < C.hover - 700 && (busy || Math.floor(t / 530) % 2 === 0) ? '1' : '0';
 
@@ -7708,18 +7683,12 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       if (shown.practice !== pl) { shown.practice = pl; practiceLabel.textContent = pl; }
       practice.classList.toggle('is-bumped', t >= C.land + 120 && t < C.land + 900);
 
-      // The message after the save, then the pill's tooltip under the pointer.
+      // The message after the save, then the pointer goes to Practice.
       const tv = M.easeOut(M.span(t, C.toast, C.toast + 260)) * (1 - M.span(t, C.toastOff, C.toastOff + 220));
       toast.style.opacity = tv.toFixed(3);
       toast.style.transform = `translateY(${(10 * (1 - tv)).toFixed(2)}px)`;
-      const pp = stagePos(pill, app);
-      const pillAt = { x: pp.x + pp.w / 2 - 3, y: pp.y + pp.h / 2 };
-      const tipOn = M.span(t, C.hover + 350, C.hover + 550) * (1 - M.span(t, C.end - 950, C.end - 800));
-      tip.style.opacity = tipOn.toFixed(3);
-      tip.style.left = `${pillAt.x.toFixed(1)}px`;
-      tip.style.top = `${(pp.y + pp.h + 16).toFixed(1)}px`;
-
-      drawCursor(cursorEl, cursorAt(t, g, pillAt), t, [], M.clamp01((t - C.toast) / 300) * (1 - M.span(t, C.end - 450, C.end)));
+      const pp = stagePos(practice, app);
+      drawCursor(cursorEl, cursorAt(t, g, { x: pp.x + pp.w / 2, y: pp.y + pp.h / 2 }), t, [], M.clamp01((t - C.toast) / 300) * (1 - M.span(t, C.end - 450, C.end)));
     }
 
     function reset() {
@@ -7727,7 +7696,97 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       Object.keys(shown).forEach((k) => { shown[k] = null; });
     }
 
-    return { duration: C.end, poster: C.toast + 600, frame, reset }; // the card in its deck, the pill reading In deck
+    return { duration: C.end, poster: C.toast + 600, frame, reset }; // the card in its deck
+  });
+
+  // ================================================================ page-history
+  const H = { open: 1300, shown: 1500, second: 3900, restore: 6300, back: 6500, toast: 6700, end: 10200 };
+  const HISTORY = [
+    { time: '4:32 PM', change: '−2 words', lines: ['Routers forward packets using a routing table.', ['', 'OSPF', 'RIP', ' shares a map of the network.'], 'Cost depends on the speed of a link.'] },
+    { time: '4:10 PM', change: '+14 words', why: 'Before an AI edit', lines: ['Routers forward packets using a routing table.', ['', 'OSPF', 'RIP', ' shares a map of the network.'], 'Cost depends on the speed of a link.', ['Exam tip: draw the areas first, then add the costs.', '', '', '']] },
+    { time: '2:55 PM', change: '+9 words', lines: [] },
+  ];
+
+  Show.define('page-history', (host, { motion: M, HEIGHT }) => {
+    host.classList.add('pk-sdn');
+    const line = (l) => (typeof l === 'string' ? l : `${l[0] ? `<ins>${l[0]}</ins>` : ''}${l[2] ? `<del>${l[2]}</del> ` : ''}${l[1] ? `<ins>${l[1]}</ins>` : ''}${l[3]}`);
+    host.innerHTML = appHtml({
+      pageTitle: 'Week 9 · Routing',
+      pages: ['Week 8 · Subnetting', 'Week 9 · Routing', 'Lab notes'],
+      prose: `<p>${HISTORY[0].lines[0]}</p><p><span class="pk-sdn-word">RIP</span> shares a map of the network.</p><p>Cost depends on the speed of a link.</p><p class="pk-sdn-returned">Exam tip: draw the areas first, then add the costs.</p>`,
+    });
+    const app = host.querySelector('.pk-sdn-app');
+    app.querySelector('.pk-sdn-cursor').insertAdjacentHTML('beforebegin', `
+      <div class="pk-sdn-dim"></div>
+      <div class="pk-sdn-sheet"><b>Page history</b>
+        <div class="pk-sdn-hist"><div class="pk-sdn-then"><div class="pk-sdn-thenhead"><span></span><em>Show changes</em></div>
+          ${HISTORY.slice(0, 2).map((v) => `<div class="pk-sdn-text">${v.lines.map((l) => `<p>${line(l)}</p>`).join('')}</div>`).join('')}</div>
+          <ul><li class="is-day">Today</li>${HISTORY.map((v) => `<li data-v><b>${v.time}</b><span>${v.change}</span>${v.why ? `<small>${v.why}</small>` : ''}</li>`).join('')}</ul></div>
+        <div class="pk-sdn-actions"><span>Close</span><span class="is-primary">Restore this version</span></div></div>
+      <div class="pk-sdn-toast">Restored today, 4:10 PM <strong>Undo</strong></div>`);
+    const $ = (sel) => host.querySelector(sel);
+    const sheet = $('.pk-sdn-sheet');
+    const dim = $('.pk-sdn-dim');
+    const rows = [...host.querySelectorAll('[data-v]')];
+    const texts = [...host.querySelectorAll('.pk-sdn-text')];
+    const head = $('.pk-sdn-thenhead span');
+    const word = $('.pk-sdn-word');
+    const returned = $('.pk-sdn-returned');
+    const toast = $('.pk-sdn-toast');
+    const clock = $('[data-sdn="history"]');
+    const restore = $('.pk-sdn-actions .is-primary');
+    let geo = null;
+    function layout() {
+      if (geo?.ready) return geo;
+      const was = sheet.style.display;
+      sheet.style.display = '';
+      const mid = (el) => { const p = stagePos(el, app); return { x: p.x + p.w / 2, y: p.y + p.h / 2, w: p.w }; };
+      geo = { clock: mid(clock), row: mid(rows[1]), restore: mid(restore) };
+      geo.ready = geo.clock.w > 0;
+      sheet.style.display = was;
+      return geo;
+    }
+    const swap = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+
+    function frame(t) {
+      const g = layout();
+      const out = M.easeIn(M.span(t, H.restore, H.back + 60));
+      const open = t >= H.open && out < 1;
+      const k = M.spring(t - H.open, { stiffness: 230, damping: 19 });
+      sheet.style.display = open ? '' : 'none';
+      sheet.style.opacity = (M.clamp01((t - H.open) / 120) * (1 - out)).toFixed(3);
+      sheet.style.transform = `translateY(${(14 * (1 - k)).toFixed(2)}px) scale(${(0.96 + 0.04 * k).toFixed(4)})`;
+      dim.style.opacity = (M.span(t, H.open, H.shown + 100) * (1 - out)).toFixed(3);
+      const at = t >= H.second ? 1 : 0;
+      rows.forEach((row, i) => row.classList.toggle('is-on', i === at));
+      texts.forEach((text, i) => { text.style.display = i === at ? '' : 'none'; });
+      swap(head, `Today, ${HISTORY[at].time} · ${at + 1} ${at ? 'differences' : 'difference'} from now`);
+      const marks = M.easeOut(M.span(t, at ? H.second : H.shown, (at ? H.second : H.shown) + 450));
+      texts[at].style.setProperty('--shown', `${(100 * marks).toFixed(0)}%`);
+      restore.classList.toggle('is-pressed', t >= H.restore && t < H.restore + 120);
+      clock.classList.toggle('is-on', t >= H.open - 100 && t < H.open + 250);
+
+      // The version is back in the page.
+      const back = t >= H.back;
+      swap(word, back ? 'OSPF' : 'RIP');
+      const lit = `${(100 * M.span(t, H.back, H.back + 200) * (1 - M.span(t, H.back + 1500, H.back + 2200))).toFixed(0)}%`;
+      word.style.setProperty('--shown', lit);
+      returned.style.setProperty('--shown', lit);
+      returned.style.opacity = M.easeOut(M.span(t, H.back, H.back + 350)).toFixed(3);
+      const tv = M.easeOut(M.span(t, H.toast, H.toast + 260)) * (1 - M.span(t, H.end - 1000, H.end - 780));
+      toast.style.opacity = tv.toFixed(3);
+      toast.style.transform = `translateY(${(10 * (1 - tv)).toFixed(2)}px)`;
+
+      const start = { x: 420, y: HEIGHT - 70 };
+      const leg = (a, b, from, to) => M.mixP(a, b, M.easeInOut(M.span(t, from, to)));
+      const p = t < H.open + 300 ? leg(start, g.clock, 200, H.open - 80)
+        : t < H.second + 400 ? leg(g.clock, g.row, H.second - 1100, H.second - 80)
+          : t < H.restore + 300 ? leg(g.row, g.restore, H.restore - 1100, H.restore - 80)
+            : leg(g.restore, { x: 430, y: HEIGHT - 60 }, H.restore + 500, H.restore + 1500);
+      drawCursor($('.pk-sdn-cursor'), p, t, [H.open, H.second, H.restore], M.clamp01(t / 300) * (1 - M.span(t, H.end - 450, H.end)));
+    }
+
+    return { duration: H.end, poster: H.second + 900, frame };
   });
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -8415,8 +8474,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 //   spotlight-plus: Spotlight opens over Today, a one-line +task is typed and the real parser (spotlightParser.js)
 //     fills the preview as you type, drawn by Spotlight's own row renderer (features/spotlight/view.js). Enter adds
 //     it, a toast confirms and the task lands on Today. A second pass runs the is:overdue filter.
-//   mcp-connect: a generic AI app connects to PolyKit's local MCP server, is asked what is due, calls the real
-//     read-only tool (polykit_moodle_courses, action "dashboard") and answers from that data.
+//   mcp-connect: a generic AI app connects to PolyKit's local MCP server, is asked about this week's classes, calls
+//     the real read-only tool (polykit_timetable) and answers from that data.
 (function attachHelpShowcase_power(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -8743,23 +8802,23 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const Icons = pkRoot.PolyKitHelpIcons;
     const icon = (name, size) => (Icons ? Icons.svg(name, size) : '');
 
-    const ASK = 'What is due this week?';
+    const ASK = 'What classes do I have this week?';
     const CHAR = 48;
     const T = {
       link: 500, linked: 1150, type: 1500, click: 2780, sent: 2830, call: 3250, out: 3350, hit: 3850, back: 4300,
       done: 4800, answer: 5100, rows: [5900, 6350, 6800], tip: 7300, source: 8300, end: 10000,
     };
-    const INTRO = 'You have 3 assignments due this week:';
-    const TIP = 'Start with the IT6012 lab report. It is due first.';
-    const DUE = [
-      ['IT6012', 'Lab 4 report', 'Thu 23:59'],
-      ['IT6024', 'Cloud cost worksheet', 'Fri 12:00'],
-      ['IT6030', 'Risk register draft', 'Sun 23:59'],
+    const INTRO = 'You have 3 classes this week:';
+    const TIP = 'The first is Networks on Monday at 09:00, in Room 104.';
+    const CLASSES = [
+      ['IT7001', 'Networks', 'Mon 09:00'],
+      ['IT6024', 'Cloud computing', 'Tue 11:00'],
+      ['IT6030', 'Risk management', 'Thu 14:00'],
     ];
-    const toolCount = pkRoot.PolyKitMcpCatalog?.MCP_TOOL_COUNT || 10;
+    const toolCount = pkRoot.PolyKitMcpCatalog?.MCP_TOOL_COUNT || 6;
     const mcpPort = pkRoot.PolyKitProjectMeta?.DEFAULT_MCP_PORT || 7799;
     const allTools = (pkRoot.PolyKitMcpCatalog?.MCP_TOOLS || []).map((t) => t.name);
-    const TOOLS = ['polykit_moodle_courses', 'polykit_moodle_assignments', 'polykit_timetable', 'polykit_notes_write', 'polykit_study_decks']
+    const TOOLS = ['polykit_timetable', 'polykit_notes_read', 'polykit_notes_write', 'polykit_study_decks', 'polykit_dashboard_widgets']
       .filter((name) => !allTools.length || allTools.includes(name));
     const remainingTools = Math.max(0, toolCount - TOOLS.length);
 
@@ -8795,14 +8854,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         <div class="pk-sdp-chat">
           <div class="pk-sdp-msg">${esc(ASK)}</div>
           <div class="pk-sdp-call">
-            <div class="pk-sdp-call-h">${icon('tools', 13)}<code>polykit_moodle_courses</code><span class="pk-sdp-call-state"></span></div>
-            <div class="pk-sdp-call-args"><code>{ "action": "dashboard" }</code><span>Read only</span></div>
+            <div class="pk-sdp-call-h">${icon('tools', 13)}<code>polykit_timetable</code><span class="pk-sdp-call-state"></span></div>
+            <div class="pk-sdp-call-args"><code>{ "action": "timetable" }</code><span>Read only</span></div>
           </div>
           <div class="pk-sdp-answer">
             <p class="pk-sdp-intro"></p>
-            <ul>${DUE.map(([c, n, d]) => `<li><em class="pill pill-accent mono">${esc(c)}</em><span>${esc(n)}</span><small>${esc(d)}</small></li>`).join('')}</ul>
+            <ul>${CLASSES.map(([c, n, d]) => `<li><em class="pill pill-accent mono">${esc(c)}</em><span>${esc(n)}</span><small>${esc(d)}</small></li>`).join('')}</ul>
             <p class="pk-sdp-tip"></p>
-            <div class="pk-sdp-source">${icon('bridge', 12)}<span>From PolyKit · Moodle dashboard</span></div>
+            <div class="pk-sdp-source">${icon('bridge', 12)}<span>From PolyKit · Class timetable</span></div>
           </div>
         </div>
         <div class="pk-sdp-compose"><span class="pk-sdp-typed"></span><i class="pk-sdp-caret"></i><span class="pk-sdp-ph">Ask anything</span><span class="pk-sdp-send">${icon('arrowRight', 14)}</span></div>

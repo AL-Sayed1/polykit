@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>What&#39;s new in PolyKit</title>
-  <meta name="description" content="Every change in PolyKit 4.0.0 and the releases before it." />
+  <meta name="description" content="Every change in PolyKit 4.1.0 and the releases before it." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,7 +14,7 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/whats-new.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="What&#39;s new in PolyKit" />
-  <meta property="og:description" content="Every change in PolyKit 4.0.0 and the releases before it." />
+  <meta property="og:description" content="Every change in PolyKit 4.1.0 and the releases before it." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -53,19 +53,57 @@
   <section class="news-head">
     <div class="wrap">
       <h1 class="h-display">Every change, release by release</h1>
-      <p class="lead">PolyKit 4.0.0 is the latest version. Here is what each release brought, newest first.</p>
+      <p class="lead">PolyKit 4.1.0 is the latest version. Here is what each release brought, newest first.</p>
       <div class="hero-actions">
-        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 4.0.0</a>
+        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 4.1.0</a>
         <a class="btn-pill" href="https://github.com/AL-Sayed1/polykit/releases/latest">Every release on GitHub</a>
       </div>
     </div>
   </section>
   <div class="wrap news-list">
-      <article class="release is-latest" id="v4.0.0">
+      <article class="release is-latest" id="v4.1.0">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 4.1.0</h2>
+          <time datetime="2026-12-22T20:22:18Z">22 December 2026</time>
+          <span class="release-badge">Latest</span>
+          <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v4.1.0">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">A full PDF reader beside your notes, notebooks with page history and find and replace, and a cleaner core for LMS addons.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>The PDF reader</h3>
+              <ul><li><strong>Read beside your notes.</strong> PDF, Word, PowerPoint and text files open next to the page you are writing, or over the whole window. Drag the line between them to share the space.</li><li><strong>Mark it up.</strong> Highlight in five colours, comment, write notes on the page and capture a figure as a picture, with undo and redo. The original file is never changed, and you can save a PDF copy with your markings.</li><li><strong>Cite it.</strong> Put a passage or a picture in your note with a link that leads back to the exact spot, add only the link, or turn it into a flashcard.</li><li><strong>Scans become text.</strong> PolyKit reads scanned pages in English, Arabic, French, German or Spanish on your computer, so you can select, search and cite them.</li><li><strong>Any file.</strong> Search Spotlight for <strong>Open a PDF or Document…</strong>. A file does not have to belong to a page.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Notebooks</h3>
+              <ul><li><strong>Page history.</strong> The clock beside a page&#39;s name shows earlier versions and what changed since, and puts one back. PolyKit keeps a version about every 10 minutes while you write, and right before AI edits and big deletions, for 90 days.</li><li><strong>Find and replace.</strong> &lt;kbd&gt;Ctrl&lt;/kbd&gt;+&lt;kbd&gt;F&lt;/kbd&gt; (&lt;kbd&gt;⌘&lt;/kbd&gt;&lt;kbd&gt;F&lt;/kbd&gt;) in a note, with match case, whole words and one undo for Replace All.</li><li><strong>Tables</strong> grow from their own borders: point at one and press <strong>+</strong>. <strong>Pictures</strong> can be cropped, and cropped again from the whole picture.</li><li><strong>Attached files stay tidy.</strong> Three or more share one button that opens a list, and dropping files on a page attaches them.</li><li>Favourites and recent pages in the sidebar, headings at the page&#39;s edge to jump between, previews when you rest on a link, <code>==highlighting==</code>, moving blocks with &lt;kbd&gt;Alt&lt;/kbd&gt;+arrows, a grouped <code>/</code> menu, and <code>[[</code> offers to make a page that does not exist yet.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Kip</h3>
+              <ul><li>His message no longer flickers every second during a Pomodoro.</li><li>Messages sit in a plain chat bubble, the card fills its width, and hovering no longer pops up hints over the drawing.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Fixed</h3>
+              <ul><li>Opening a file that was downloaded before PolyKit&#39;s data folder moved no longer says &quot;Access denied&quot;.</li><li>The page you click right after opening Notebooks no longer loses to the one opened last time.</li><li>A page made and changed at once, for example by an AI assistant, always appears in the sidebar.</li><li>Saving notification settings works.</li><li><strong>Attach → From a course…</strong> in a notebook lists the courses and files of your connected LMS.</li><li><code>materials:</code> in Spotlight finds Canvas course files.</li><li>Syncing refreshes pinned assignments, and the Classes and due-date figures, the Notebook deadline overview, the &quot;From Courses&quot; task filter and Spotlight&#39;s <code>is:</code> filters use your addon&#39;s coursework again.</li><li>With two LMS addons connected, <strong>View All</strong> on Announcements asks which one to open.</li><li>The Moodle and Canvas search commands (such as <strong>Moodle Grades</strong>) open the tab they name.</li><li>The Moodle and Canvas addons cover all your courses (files, grades, announcements, assignments and quizzes), not only the first ones.</li><li>Without an LMS addon, search filters and Help no longer offer <code>materials:</code>, <code>assign:</code> or <code>quiz:</code>.</li><li>Moodle pages no longer appear in Help unless the Moodle addon is installed; the addon brings them.</li><li>The two notification switches for assignments and quizzes that did nothing are gone. Your LMS addon&#39;s own switches are unchanged.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>AI assistants</h3>
+              <ul><li><strong>The addon-building skill is no longer part of the installer.</strong> <strong>AI &amp; MCP</strong> shows one line with a command that installs the version matching your PolyKit. If you used the old install button, delete the <code>polykit-addon</code> folder in <code>~/.claude/skills</code> so you don&#39;t have two copies.</li><li>Smaller tool descriptions, so assistants spend less on reading them. The widget reference now comes from <code>polykit_schema_guide</code>.</li><li>The Moodle and Canvas tools return lists in pages, say what they return, and leave access keys out of file addresses. Moodle&#39;s empty <code>notifications</code> action is replaced by <code>updates</code>, and its <code>dashboard</code> action is gone.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>For addon authors</h3>
+              <ul><li><code>api.documents.open</code> opens a course file in the PDF reader, and <code>api.documents.canOpen</code> says which files it takes.</li><li><code>provides</code> in <code>addon.json</code> describes what your addon offers to others, and <code>pkaddon installed</code> shows what the addons on your computer offer.</li><li><code>api.capabilities.when(name, fn)</code> connects two addons whichever loads first.</li><li>A page&#39;s search command can open something inside it (<code>spotlight: [{ label, run }]</code>).</li><li>Moodle sign-in presets can choose their fields, add a description and sign in their own way (<code>signIn</code>).</li><li>A shortcut with <code>when</code> works on one page only, so two addons can use the same keys.</li><li><code>pkaddon test</code> checks that you provide what you declare, and <code>loadAddon</code> accepts stand-ins for other addons. The mock Moodle is gone.</li></ul>
+<p>Happy studying!</p>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v4.0.0">
         <aside class="release-meta">
           <h2 class="release-version"><span>PolyKit</span> 4.0.0</h2>
           <time datetime="2026-12-20T19:18:22Z">20 December 2026</time>
-          <span class="release-badge">Latest</span>
+          
           <a class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v4.0.0">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </aside>
         <div class="release-body">
@@ -322,7 +360,7 @@
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.0.0/PolyKit-4.0.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.0/PolyKit-4.1.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.0/PolyKit-4.1.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.0/PolyKit-4.1.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="docs/">Docs</a><a href="docs/setup.html">Set up your accounts</a><a href="addons.html">Official addons</a><a href="docs/addon-guide.html">Build an addon</a><a href="whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -330,7 +368,7 @@
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.0.0</p>
+      <p>Version 4.1.0</p>
     </div>
   </footer>
   <script src="assets/site.js" defer></script>
