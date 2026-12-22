@@ -1265,6 +1265,96 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* renderer/core/icons.js */
+// PolyKit's line icons (UMD), drawn on a 24px grid in the text colour. Used by the document reader and the notebooks.
+(function attachPolyKitIcons(global) {
+  'use strict';
+
+  const PATHS = Object.freeze({
+    close: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    more: '<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    minus: '<path d="M5 12h14"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+    up: '<path d="M6 15l6-6 6 6"/>',
+    down: '<path d="M6 9l6 6 6-6"/>',
+    right: '<path d="M9 6l6 6-6 6"/>',
+    external: '<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+    split: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/>',
+    full: '<path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>',
+    panel: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9 4.5v15"/>',
+    fit: '<path d="M4 5v14M20 5v14M8 12h8M10.500 9L7.500 12l3 3M13.500 9l3 3-3 3"/>',
+    area: '<path d="M5 8V6a1 1 0 0 1 1-1h2M16 5h2a1 1 0 0 1 1 1v2M19 16v2a1 1 0 0 1-1 1h-2M8 19H6a1 1 0 0 1-1-1v-2M11 5h2M11 19h2M5 11v2M19 11v2"/>',
+    cursor: '<path d="M9 4h6M9 20h6M12 4v16"/>',
+    moon: '<path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/>',
+    quote: '<path d="M9.500 7C6.500 8 5 10.300 5 13.500V17h5v-5H7.500M18.500 7c-3 1-4.500 3.300-4.500 6.500V17h5v-5h-2.500"/>',
+    copy: '<rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 8.500v-2a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/>',
+    comment: '<path d="M4.500 6.500a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4.500 3.500v-3.500a2 2 0 0 1-2-2z"/>',
+    card: '<rect x="4" y="8" width="13" height="11" rx="2"/><path d="M8 5h10a2 2 0 0 1 2 2v8"/>',
+    trash: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 12.500h9l1-12.500M10 11v5M14 11v5"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>',
+    file: '<path d="M14 3.500H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10zM14 3.500v5h5"/>',
+    page: '<path d="M14 3.500H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-10zM14 3.500v5h5M9 13h6M9 16.500h4"/>',
+    book: '<path d="M5 5.500a2 2 0 0 1 2-2h12v17H7a2 2 0 0 1-2-2zM5 18.500a2 2 0 0 1 2-2h12M9 7.500h6"/>',
+    journal: '<rect x="4.500" y="5" width="15" height="15" rx="2.500"/><path d="M4.500 10h15M8.500 3v4M15.500 3v4"/>',
+    star: '<path d="M12 4l2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>',
+    history: '<path d="M4.500 12a7.500 7.500 0 1 0 2.400-5.500L4.500 8.700M4.500 4.500v4.200h4.200M12 8v4.300l2.800 1.700"/>',
+    clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
+    outline: '<path d="M4.500 6.500h15M8.500 12h11M12.500 17.500h7"/>',
+    list: '<path d="M9 6.500h11M9 12h11M9 17.500h11"/><circle cx="4.700" cy="6.500" r=".9"/><circle cx="4.700" cy="12" r=".9"/><circle cx="4.700" cy="17.500" r=".9"/>',
+    ordered: '<path d="M10 6.500h10M10 12h10M10 17.500h10M4 5l1.500-.8V9M4 14.500c.3-1.300 2.600-1.200 2.300.2-.2.900-2.300 1.500-2.300 3h2.600"/>',
+    task: '<rect x="4.500" y="4.500" width="15" height="15" rx="3"/><path d="M8.500 12.300l2.500 2.500 4.700-5.300"/>',
+    text: '<path d="M5 7V5h14v2M12 5v14M9.500 19h5"/>',
+    h1: '<path d="M4 6v12M12 6v12M4 12h8M16 10l3-2v10"/>',
+    h2: '<path d="M4 6v12M11 6v12M4 12h7M15 10.500c0-3 5-3 5 0 0 2.300-5 4-5 7.500h5"/>',
+    h3: '<path d="M4 6v12M11 6v12M4 12h7M15 9c.8-2 5-1.800 5 .8 0 2-2 2.400-3 2.400 1 0 3.200.5 3.200 2.800 0 3-4.500 3.500-5.400 1"/>',
+    code: '<path d="M8.500 7.500L4 12l4.500 4.500M15.500 7.500L20 12l-4.500 4.500"/>',
+    codeBlock: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M9.500 9.500L7 12l2.500 2.500M14.500 9.500L17 12l-2.500 2.500"/>',
+    table: '<rect x="3.500" y="5" width="17" height="14" rx="2"/><path d="M3.500 10h17M3.500 14.500h17M10 5v14"/>',
+    image: '<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="8.800" cy="10" r="1.500"/><path d="M4 17l5-4 3.500 2.500L16 12l4.500 4"/>',
+    divider: '<path d="M4 12h16M8 7h8M8 17h8"/>',
+    math: '<path d="M17 6V4.500H7l5.500 7.500L7 19.500h10V18"/>',
+    callout: '<path d="M12 4a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 4zM10 20h4"/>',
+    cloze: '<path d="M7 5H4.500v14H7M17 5h2.500v14H17M9 14.500h6"/>',
+    reveal: '<path d="M6 6.500l5.500 5.500L6 17.500M12.500 6.500L18 12l-5.500 5.500"/>',
+    question: '<circle cx="12" cy="12" r="8"/><path d="M9.700 9.800c.2-2.700 4.700-2.500 4.600 0 0 1.700-2.300 1.800-2.300 3.700M12 16.300v.1"/>',
+    embed: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><path d="M7.500 9h9M7.500 12.500h9M7.500 16h5"/>',
+    save: '<path d="M5 5.500a1 1 0 0 1 1-1h10l3.500 3.500V18.500a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM8.500 4.500v4.500h6V4.500M8 19.500v-6h8v6"/>',
+    attach: '<path d="M18.500 11.500l-6.700 6.700a4.200 4.200 0 0 1-6-6l7.200-7.200a2.800 2.800 0 0 1 4 4l-7.200 7.200a1.400 1.400 0 0 1-2-2l6.200-6.200"/>',
+    transfer: '<path d="M8 4.500v14M4.500 8L8 4.500 11.500 8M16 19.500v-14M12.500 16l3.500 3.500 3.500-3.500"/>',
+    focus: '<circle cx="12" cy="12" r="3"/><path d="M4.500 9V6.500a2 2 0 0 1 2-2H9M15 4.500h2.500a2 2 0 0 1 2 2V9M19.500 15v2.500a2 2 0 0 1-2 2H15M9 19.500H6.500a2 2 0 0 1-2-2V15"/>',
+    play: '<path d="M8 5.500v13l10.500-6.500z"/>',
+    download: '<path d="M12 4.5v11M7.500 11l4.500 4.500 4.500-4.500M5 19.500h14"/>',
+    upload: '<path d="M12 15.500v-11M7.500 9L12 4.500 16.500 9M5 19.500h14"/>',
+    settings: '<path d="M4.500 7.500h8M17 7.500h2.500M4.500 16.500H7M11.500 16.500h8"/><circle cx="14.750" cy="7.500" r="2.250"/><circle cx="9.250" cy="16.500" r="2.250"/>',
+    send: '<path d="M4.500 12H16M11.500 7l5 5-5 5M19.500 5v14"/>',
+    undo: '<path d="M8.500 5L4.500 9l4 4M4.500 9H14a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="M15.500 5l4 4-4 4M19.500 9H10a5 5 0 0 0 0 10h3"/>',
+    alignLeft: '<path d="M4.500 6.500h15M4.500 12h9M4.500 17.500h12"/>',
+    alignCenter: '<path d="M4.500 6.500h15M7.500 12h9M6 17.500h12"/>',
+    alignRight: '<path d="M4.500 6.500h15M10.500 12h9M7.500 17.500h12"/>',
+    direction: '<path d="M13 19V5M17 19V5M19 5h-8.500a3.500 3.500 0 0 0 0 7H13M9 15l-3.500 2.500L9 20"/>',
+    select: '<path d="M6 4l12.500 7.500-5.500 1.500-3 5.500z"/>',
+    note: '<path d="M5 6.500a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V14l-5.500 5.500H7a2 2 0 0 1-2-2zM19 14h-3.500a2 2 0 0 0-2 2v3.500M8.500 9h7M8.500 12.500h4"/>',
+    crop: '<path d="M7 3v14h14M3 7h14v14"/>',
+    marker: '<path d="M14.500 4.500l5 5-8 8H7l-1.500-1.500v-3zM4 20.500h16M11 8l5 5"/>',
+    tag: '<path d="M4.500 5.500v6l8.300 8.300a1 1 0 0 0 1.400 0l5.600-5.600a1 1 0 0 0 0-1.400L11.500 4.500h-6a1 1 0 0 0-1 1z"/><circle cx="8.300" cy="8.300" r="1"/>',
+    tip: '<path d="M12 4a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 4zM10 20h4"/>',
+    info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.1"/>',
+    warning: '<path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.1"/>',
+  });
+
+  /** Icon markup: app-authored paths only, so it is safe to put in innerHTML. An unknown name draws nothing. */
+  function svg(name, size = 16) {
+    return `<svg class="pk-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PATHS[name] || ''}</svg>`;
+  }
+
+  const api = { svg, names: () => Object.keys(PATHS), has: (name) => Boolean(PATHS[name]) };
+  global.PolyKitIcons = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* renderer/core/shortcutState.js */
 // The window's copy of the shortcut bindings. Starts from the registry defaults, then follows the main process.
 (function attachPolyKitShortcutState(global) {
@@ -7638,6 +7728,367 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     }
 
     return { duration: C.end, poster: C.toast + 600, frame, reset }; // the card in its deck, the pill reading In deck
+  });
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/features/help/showcase/reader.js */
+// Docs demos for the "PDF reader" page. Built on features/help/showcase/stage.js, drawn from the app's own icons.
+//
+// "reader-cite": words selected in a PDF beside the notes go into the page with a link, and the link leads back.
+// "reader-marks": the highlighter, a note written on the page, a figure caught as a picture, then the list of all three.
+// "reader-ocr": a scan is noticed, its pages are read, and find works in it.
+(function attachHelpShowcase_reader(pkRoot) {
+  'use strict';
+  const Show = pkRoot.PolyKitHelpShowcase;
+  if (!Show) return;
+
+  const icon = (name, size = 14) => pkRoot.PolyKitIcons.svg(name, size);
+  const POINTER = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg>';
+  const COLORS = ['yellow', 'green', 'blue', 'pink', 'purple'];
+
+  const tool = (name, on = false) => `<span class="pk-sdr-btn${on ? ' is-on' : ''}" data-tool="${name}">${icon(name)}</span>`;
+  const popupHtml = (words) => `<div class="pk-sdr-popup">${COLORS.map((c, i) => `<i class="pk-sdr-dot${i ? '' : ' is-on'}" data-color="${c}"></i>`).join('')}<b></b>
+    <span data-hit="add">${icon('quote', 12)}${words}</span><span>${icon('link', 12)}Link only</span>${['card', 'comment', 'copy'].map((n) => `<span>${icon(n, 12)}</span>`).join('')}</div>`;
+
+  /** The document's half of the window: its bar, its tools and its pages. */
+  const readerHtml = ({ name, full = false, badge, notice = '', side = '', body }) => `
+    <section class="pk-sdr-reader">
+      <div class="pk-sdr-bar"><span class="pk-sdr-name">${icon('file')}${name}${icon('down', 11)}</span>
+        <span class="pk-sdr-layout">${tool('split', !full)}${tool('full', full)}</span>${tool('more')}${tool('close')}</div>
+      <div class="pk-sdr-bar is-tools">${tool('panel')}<b></b>${tool('select', true)}${tool('marker')}<i class="pk-sdr-dot" data-color="yellow"></i>${tool('note')}${tool('area')}<b></b>${tool('undo')}${tool('redo')}
+        <span class="pk-sdr-gap"></span>${tool('minus')}<small>100%</small>${tool('plus')}${tool('search')}</div>
+      ${notice}
+      <div class="pk-sdr-stage">${side}<div class="pk-sdr-scroll">${body}</div><span class="pk-sdr-badge">${badge}</span></div>
+    </section>`;
+
+  const appHtml = (inner, cls = '') => `<div class="pk-sdr-app ${cls}">${inner}<div class="pk-sdr-cursor">${POINTER}<span class="pk-sdr-ring"></span></div></div>`;
+  const figure = `<div class="pk-sdr-figure"><i></i><i></i><i></i><i></i><i></i><svg viewBox="0 0 180 90" aria-hidden="true"><path d="M26 22L90 14M26 22L40 70M90 14L154 30M40 70L154 30M40 70L128 74M154 30L128 74"/></svg></div>`;
+
+  /** Where `el` sits inside `root`, in design px (offsets ignore the player's scale). */
+  function placeOf(el, root) {
+    let x = 0;
+    let y = 0;
+    for (let n = el; n && n !== root; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y, w: el.offsetWidth, h: el.offsetHeight, cx: x + el.offsetWidth / 2, cy: y + el.offsetHeight / 2 };
+  }
+
+  const typed = (text, t, from, per) => (t < from ? '' : text.slice(0, Math.floor((t - from) / per) + 1));
+  function setText(el, text) {
+    if (el.textContent !== text) el.textContent = text;
+  }
+
+  /** The pointer along `path` ([{ at, p, until }]: it reaches `p` at `at`), with a ring after each click. */
+  function movePointer(el, M, t, path, clicks, end) {
+    let p = path[0].p;
+    for (let i = 1; i < path.length; i += 1) {
+      const from = path[i].from;
+      if (t < from) break;
+      p = M.mixP(path[i - 1].p, path[i].p, path[i].steady ? M.span(t, from, path[i].at) : M.easeInOut(M.span(t, from, path[i].at)));
+    }
+    const pressed = clicks.some((c) => t >= c && t < c + 110);
+    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) scale(${pressed ? 0.86 : 1})`;
+    el.style.opacity = (M.clamp01(t / 300) * (1 - M.span(t, end - 450, end))).toFixed(3);
+    const ring = el.lastElementChild;
+    const since = clicks.map((c) => t - c).find((d) => d >= 0 && d < 380);
+    ring.style.opacity = since === undefined ? '0' : (0.9 * (1 - since / 380)).toFixed(3);
+    if (since !== undefined) ring.style.transform = `scale(${(0.3 + 1.1 * since / 380).toFixed(3)})`;
+  }
+
+  /** Paints a share `k` of the pieces of a passage, first to last, like dragging over it. */
+  function paint(pieces, k) {
+    const total = pieces.reduce((n, el) => n + el.offsetWidth, 0) || 1;
+    let left = k * total;
+    for (const el of pieces) {
+      const share = Math.max(0, Math.min(1, left / (el.offsetWidth || 1)));
+      el.style.backgroundSize = `${(share * 100).toFixed(2)}% 100%`;
+      left -= el.offsetWidth;
+    }
+  }
+
+  function pop(el, M, since, out = 0) {
+    el.style.display = since >= 0 && out < 1 ? '' : 'none';
+    if (since < 0) return;
+    const k = M.spring(since, { stiffness: 260, damping: 18 });
+    el.style.opacity = (M.clamp01(since / 90) * (1 - out)).toFixed(3);
+    el.style.transform = `translateY(${(6 * (1 - k)).toFixed(2)}px) scale(${(0.92 + 0.08 * k).toFixed(4)})`;
+  }
+
+  /** Measures once the stage has a size, and again while it has none. */
+  function measured(read) {
+    let geo = null;
+    return () => {
+      if (!geo?.ready) geo = read();
+      return geo;
+    };
+  }
+
+  // ================================================================ reader-cite
+  const C = { grab: 1100, drop: 2300, popup: 2450, add: 3600, land: 4600, away: 5200, gone: 6000, link: 7300, back: 7450, there: 8150, end: 10300 };
+
+  Show.define('reader-cite', (host, { motion: M }) => {
+    host.classList.add('pk-sdr');
+    host.innerHTML = appHtml(`
+      <section class="pk-sdr-note">
+        <div class="pk-sdr-crumb">IT6012 Networks <span>Saved</span></div>
+        <h2>Week 9 · Routing</h2>
+        <p>Routers forward packets using a routing table.</p>
+        <h3>Why OSPF?</h3>
+        <p class="pk-sdr-quote">Every router keeps the same map of the network. <a>p. 12</a></p>
+        <h3>To revise</h3>
+        <p>Areas, and what the cost of a link means.</p>
+      </section>
+      ${readerHtml({ name: 'Routing slides.pdf', badge: '<em>12</em> / 48', body: `
+        <div class="pk-sdr-pages">
+          <article class="pk-sdr-page"><h4>Link-state routing</h4>
+            <p>OSPF is a link-state protocol. <mark>Every router</mark></p><p><mark>keeps the same map of the network.</mark> It then</p><p>finds the cheapest path to every other router.</p>
+            ${figure}<p>When a link fails, the change is sent to all</p><p>routers in the area within seconds.</p></article>
+          <article class="pk-sdr-page"><h4>Areas</h4><p>Large networks are split into areas, so a</p><p>change in one does not disturb the others.</p><p>Area 0 is the backbone that joins them.</p></article>
+        </div>${popupHtml('Add to note')}` })}
+      <div class="pk-sdr-fly">Every router keeps the same map…</div>`, 'is-split');
+    const $ = (s) => host.querySelector(s);
+    const app = $('.pk-sdr-app');
+    const marks = [...host.querySelectorAll('mark')];
+    const pages = $('.pk-sdr-pages');
+    const popup = $('.pk-sdr-popup');
+    const quote = $('.pk-sdr-quote');
+    const fly = $('.pk-sdr-fly');
+    const badge = $('.pk-sdr-badge em');
+    const geometry = measured(() => {
+      const [a, b] = marks.map((m) => placeOf(m, app));
+      const was = [popup.style.display, quote.style.display];
+      popup.style.display = '';
+      quote.style.display = '';
+      const add = placeOf($('[data-hit="add"]'), app);
+      const link = placeOf($('.pk-sdr-quote a'), app);
+      const text = placeOf(quote, app);
+      [popup.style.display, quote.style.display] = was;
+      return { ready: a.w > 0, a, b, add, link, text, next: placeOf(pages.lastElementChild, pages).y - 16 };
+    });
+
+    function frame(t) {
+      const g = geometry();
+      const quoted = t >= C.add;
+      paint(marks, M.easeInOut(M.span(t, C.grab, C.drop)));
+      const blink = t >= C.there ? Math.max(0, Math.sin((t - C.there) / 210)) * (1 - M.span(t, C.there, C.there + 1500)) : 0;
+      marks.forEach((m) => {
+        m.classList.toggle('is-marked', quoted);
+        m.style.boxShadow = blink ? `0 0 0 ${(4 * blink).toFixed(2)}px var(--reader-yellow)` : '';
+      });
+      pop(popup, M, t - C.popup, M.span(t, C.add + 60, C.add + 200));
+
+      // The passage flies across; its line opens in the note and lights up.
+      const u = M.easeInOut(M.span(t, C.add + 120, C.land));
+      fly.style.display = t >= C.add + 120 && t < C.land + 80 ? '' : 'none';
+      const p = M.quad({ x: g.b.cx, y: g.b.cy }, { x: (g.b.cx + g.text.cx) / 2, y: Math.min(g.b.cy, g.text.cy) - 90 }, { x: g.text.cx, y: g.text.cy }, u);
+      fly.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%) rotate(${(-5 * Math.sin(Math.PI * u)).toFixed(2)}deg)`;
+      fly.style.opacity = (M.span(t, C.add + 120, C.add + 240) * (1 - M.span(t, C.land - 60, C.land + 80))).toFixed(3);
+      const open = M.easeOut(M.span(t, C.land - 320, C.land));
+      quote.style.height = `${(g.text.h * open).toFixed(1)}px`;
+      quote.style.marginBottom = `${(8 * open).toFixed(1)}px`;
+      quote.style.opacity = M.span(t, C.land - 40, C.land + 160).toFixed(3);
+      quote.style.setProperty('--lit', `${(100 * M.span(t, C.land, C.land + 150) * (1 - M.span(t, C.land + 700, C.land + 1300))).toFixed(0)}%`);
+      setText($('.pk-sdr-crumb span'), t >= C.add && t < C.land + 700 ? 'Saving…' : 'Saved');
+
+      // Reading on, then back through the link.
+      const on = M.easeInOut(M.span(t, C.away, C.gone)) * (1 - M.easeInOut(M.span(t, C.back, C.there)));
+      pages.style.transform = `translateY(${(-g.next * on).toFixed(1)}px)`;
+      setText(badge, on > 0.5 ? '13' : '12');
+      $('.pk-sdr-quote a').classList.toggle('is-over', t >= C.link - 120 && t < C.link + 500);
+
+      const add = { x: g.add.x + 20, y: g.add.cy };
+      movePointer($('.pk-sdr-cursor'), M, t, [
+        { p: { x: g.a.x + 90, y: g.a.y + 190 } },
+        { from: 150, at: C.grab - 80, p: { x: g.a.x - 2, y: g.a.cy } },
+        { from: C.grab, at: C.grab + 440, p: { x: g.a.x + g.a.w - 3, y: g.a.cy } },
+        { from: C.grab + 440, at: C.drop, p: { x: g.b.x + g.b.w - 3, y: g.b.cy } },
+        { from: C.popup + 250, at: C.add - 80, p: add },
+        { from: C.add + 400, at: C.away, p: { x: g.b.cx + 40, y: g.b.cy + 130 } },
+        { from: C.gone + 150, at: C.link - 80, p: { x: g.link.cx - 3, y: g.link.cy } },
+        { from: C.there + 500, at: C.end - 500, p: { x: g.link.cx + 60, y: g.link.cy + 110 } },
+      ], [C.grab, C.add, C.link], C.end);
+    }
+
+    return { duration: C.end, poster: C.land + 300, frame };
+  });
+
+  // ================================================================ reader-marks
+  const K = { marker: 900, g1: 1500, d1: 2300, g2: 2750, d2: 3450, note: 4250, spot: 4950, type: 5200, area: 7200, g3: 7800, d3: 8700, shot: 8850, panel: 10300, end: 12900 };
+  const JOT = 'Ask about this in the lab';
+
+  Show.define('reader-marks', (host, { motion: M }) => {
+    host.classList.add('pk-sdr');
+    const entry = (color, name, text, page) => `<li data-color="${color}"><b></b><span>${name ? `${icon(name, 11)} ` : ''}${text}</span><small>${page}</small></li>`;
+    host.innerHTML = appHtml(readerHtml({
+      name: 'Routing slides.pdf', full: true, badge: '12 / 48',
+      side: `<aside class="pk-sdr-side"><div><div class="pk-sdr-tabs"><span class="is-on">Highlights</span><span>Contents</span><span>Pages</span></div><ul>
+        ${entry('yellow', '', 'keeps the same map of the network', 'p. 12')}${entry('yellow', '', 'the cheapest path', 'p. 12')}${entry('yellow', 'note', JOT, 'p. 12')}${entry('yellow', 'image', 'Picture', 'p. 12')}</ul></div></aside>`,
+      body: `<article class="pk-sdr-page is-wide"><h4>Link-state routing</h4>
+        <p>OSPF is a link-state protocol. Every router <mark data-m="1">keeps the same map of the network.</mark></p>
+        <p>It then works out <mark data-m="2">the cheapest path</mark> to every other router, using the cost of each link.</p>
+        <p>When a link fails, the change is sent to all routers in the area within seconds.</p>
+        <div class="pk-sdr-row">${figure}<div><p>Each circle is a router.</p><p>Each line is a link with a cost.</p></div></div>
+        <span class="pk-sdr-jot"></span><span class="pk-sdr-area"></span></article>${popupHtml('Add to note')}`,
+    }), 'is-full');
+    const $ = (s) => host.querySelector(s);
+    const app = $('.pk-sdr-app');
+    const page = $('.pk-sdr-page');
+    const marks = [...host.querySelectorAll('mark')];
+    const jot = $('.pk-sdr-jot');
+    const area = $('.pk-sdr-area');
+    const popup = $('.pk-sdr-popup');
+    const side = $('.pk-sdr-side');
+    const rows = [...side.querySelectorAll('li')];
+    const tools = Object.fromEntries(['select', 'marker', 'note', 'area', 'panel'].map((n) => [n, $(`.is-tools [data-tool="${n}"]`)]));
+    const geometry = measured(() => {
+      const wide = side.style.width;
+      side.style.width = '0px';
+      const at = Object.fromEntries(Object.entries(tools).map(([n, el]) => [n, placeOf(el, app)]));
+      const box = placeOf($('.pk-sdr-figure'), page);
+      const paper = placeOf(page, app);
+      const out = { ready: at.note.w > 0, at, box, paper, marks: marks.map((m) => placeOf(m, app)), jot: { x: box.x + box.w + 60, y: box.y + 66 } };
+      side.style.width = wide;
+      return out;
+    });
+
+    function frame(t) {
+      const g = geometry();
+      const now = t < K.marker ? 'select' : t < K.note ? 'marker' : t < K.type + 1500 ? 'note' : t < K.area ? 'select' : t < K.d3 ? 'area' : 'select';
+      for (const n of ['select', 'marker', 'note', 'area']) tools[n].classList.toggle('is-on', n === now);
+      tools.panel.classList.toggle('is-on', t >= K.panel);
+
+      marks.forEach((m, i) => {
+        m.classList.add('is-marked');
+        paint([m], M.easeInOut(M.span(t, ...(i ? [K.g2, K.d2] : [K.g1, K.d1]))));
+      });
+
+      // Typed straight onto the page.
+      jot.style.display = t >= K.spot ? '' : 'none';
+      jot.style.left = `${g.jot.x}px`;
+      jot.style.top = `${g.jot.y}px`;
+      const words = typed(JOT, t, K.type, 55);
+      const writing = t < K.type + 1500;
+      jot.classList.toggle('is-writing', writing);
+      setText(jot, words + (writing && (words.length < JOT.length || Math.floor(t / 500) % 2) ? '|' : ''));
+
+      // A box dragged round the figure.
+      const k = M.easeInOut(M.span(t, K.g3, K.d3));
+      area.style.display = t >= K.g3 ? '' : 'none';
+      area.style.left = `${g.box.x - 6}px`;
+      area.style.top = `${g.box.y - 6}px`;
+      area.style.width = `${((g.box.w + 12) * k).toFixed(1)}px`;
+      area.style.height = `${((g.box.h + 12) * k).toFixed(1)}px`;
+      area.classList.toggle('is-marked', t >= K.d3);
+      popup.style.left = `${g.paper.x + g.box.x - 10}px`;
+      popup.style.top = `${g.paper.y - 84 + g.box.y - 46}px`;
+      pop(popup, M, t - K.shot, M.span(t, K.panel - 350, K.panel - 200));
+
+      // Everything marked, in one list.
+      side.style.width = `${(196 * M.easeOut(M.span(t, K.panel, K.panel + 320))).toFixed(1)}px`;
+      rows.forEach((row, i) => {
+        const v = M.easeOut(M.span(t, K.panel + 200 + i * 110, K.panel + 520 + i * 110));
+        row.style.opacity = v.toFixed(3);
+        row.style.transform = `translateX(${(-10 * (1 - v)).toFixed(1)}px)`;
+      });
+
+      const mid = (r) => ({ x: r.cx - 3, y: r.cy });
+      const from = (r) => ({ x: r.x - 2, y: r.cy });
+      const to = (r) => ({ x: r.x + r.w - 3, y: r.cy });
+      const corner = { x: g.paper.x + g.box.x - 6, y: g.paper.y + g.box.y - 6 };
+      movePointer($('.pk-sdr-cursor'), M, t, [
+        { p: { x: 420, y: 380 } },
+        { from: 100, at: K.marker - 60, p: mid(g.at.marker) },
+        { from: K.marker + 150, at: K.g1 - 40, p: from(g.marks[0]) },
+        { from: K.g1, at: K.d1, p: to(g.marks[0]) },
+        { from: K.d1 + 100, at: K.g2 - 40, p: from(g.marks[1]) },
+        { from: K.g2, at: K.d2, p: to(g.marks[1]) },
+        { from: K.d2 + 150, at: K.note - 60, p: mid(g.at.note) },
+        { from: K.note + 150, at: K.spot - 60, p: { x: g.paper.x + g.jot.x, y: g.paper.y + g.jot.y + 6 } },
+        { from: K.type + 1300, at: K.area - 60, p: mid(g.at.area) },
+        { from: K.area + 150, at: K.g3 - 40, p: corner },
+        { from: K.g3, at: K.d3, p: { x: corner.x + g.box.w + 12, y: corner.y + g.box.h + 12 } },
+        { from: K.shot + 550, at: K.panel - 60, p: mid(g.at.panel) },
+        { from: K.panel + 700, at: K.end - 600, p: { x: 330, y: 330 } },
+      ], [K.marker, K.g1, K.g2, K.note, K.spot, K.area, K.g3, K.panel], K.end);
+    }
+
+    return { duration: K.end, poster: K.shot + 500, frame };
+  });
+
+  // ================================================================ reader-ocr
+  const O = { ask: 500, click: 1900, scan: 2100, done: 5600, closed: 5900, find: 6900, type: 7300, next: 9000, end: 10900 };
+  const NEEDLE = 'energy';
+  const SCAN = ['Osmosis moves water across a membrane,', 'from the weaker solution to the stronger.', 'It is passive and needs no energy.', 'Active transport is the opposite: it uses', 'energy from ATP to move ions uphill.', 'Root cells spend much of their energy', 'on it to take minerals from the soil.'];
+
+  Show.define('reader-ocr', (host, { motion: M }) => {
+    host.classList.add('pk-sdr');
+    host.innerHTML = appHtml(readerHtml({
+      name: 'Biology handout (scanned).pdf', full: true, badge: '1 / 3',
+      notice: `<div class="pk-sdr-notice"><div><span></span><b>Make text selectable</b></div></div>
+        <div class="pk-sdr-find"><div><span class="pk-sdr-field"></span><small></small>${tool('up')}${tool('down')}${tool('close')}</div></div>`,
+      body: `<article class="pk-sdr-page is-scan"><div class="pk-sdr-ink"><h4>Cell transport</h4>${SCAN.map((s) => `<p><span>${s.replace(NEEDLE, `<mark>${NEEDLE}</mark>`)}</span></p>`).join('')}</div><i class="pk-sdr-beam"></i></article>`,
+    }), 'is-full');
+    const $ = (s) => host.querySelector(s);
+    const app = $('.pk-sdr-app');
+    const page = $('.pk-sdr-page');
+    const lines = [...host.querySelectorAll('.pk-sdr-ink h4, .pk-sdr-ink p > span')];
+    const marks = [...host.querySelectorAll('mark')];
+    const notice = $('.pk-sdr-notice');
+    const find = $('.pk-sdr-find');
+    const beam = $('.pk-sdr-beam');
+    const button = $('.pk-sdr-notice b');
+    const geometry = measured(() => {
+      const was = notice.style.height;
+      notice.style.height = '34px';
+      const press = placeOf(button, app);
+      notice.style.height = was;
+      return {
+        ready: page.offsetHeight > 0, press, search: placeOf($('[data-tool="search"]'), app), down: placeOf($('.pk-sdr-find [data-tool="down"]'), app),
+        height: page.offsetHeight, at: lines.map((l) => placeOf(l, page).cy),
+      };
+    });
+
+    function frame(t) {
+      const g = geometry();
+      const reading = t >= O.click;
+      const k = M.span(t, O.scan, O.done);
+      const open = M.easeOut(M.span(t, O.ask, O.ask + 260)) * (1 - M.easeOut(M.span(t, O.closed, O.closed + 240)));
+      notice.style.height = `${(34 * open).toFixed(1)}px`;
+      setText($('.pk-sdr-notice span'), !reading ? 'This looks like a scan, so its text cannot be selected or searched yet.'
+        : t < O.done ? `Reading text: ${Math.min(2, Math.floor(k * 3))} of 3 pages` : 'Reading text: 3 of 3 pages');
+      button.style.visibility = reading ? 'hidden' : '';
+
+      // A light goes down the page; each line it passes is found.
+      const y = M.lerp(-30, g.height + 10, M.easeInOut(k));
+      beam.style.display = k > 0 && k < 1 ? '' : 'none';
+      beam.style.transform = `translateY(${y.toFixed(1)}px)`;
+      lines.forEach((line, i) => {
+        const seen = k > 0 && y > g.at[i] ? 1 : 0;
+        line.style.setProperty('--seen', `${seen * (100 - 100 * M.span(t, O.done, O.done + 600)).toFixed(0)}%`);
+      });
+
+      // Now its words can be found.
+      find.style.height = `${(34 * M.easeOut(M.span(t, O.find, O.find + 220))).toFixed(1)}px`;
+      const words = typed(NEEDLE, t, O.type, 90);
+      setText($('.pk-sdr-field'), words + (t < O.next && Math.floor(t / 500) % 2 ? '|' : ''));
+      const hit = words === NEEDLE;
+      const on = t >= O.next ? 1 : 0;
+      setText($('.pk-sdr-find small'), hit ? `${on + 1} of ${marks.length}` : '');
+      marks.forEach((m, i) => {
+        m.classList.toggle('is-hit', hit);
+        m.classList.toggle('is-now', hit && i === on);
+      });
+
+      movePointer($('.pk-sdr-cursor'), M, t, [
+        { p: { x: 470, y: 360 } },
+        { from: O.ask + 300, at: O.click - 80, p: { x: g.press.cx, y: g.press.cy } },
+        { from: O.click + 300, at: O.scan + 1100, p: { x: 610, y: 330 } },
+        { from: O.closed + 150, at: O.find - 80, p: { x: g.search.cx - 3, y: g.search.cy } },
+        { from: O.type + 700, at: O.next - 80, p: { x: g.down.cx - 3, y: g.down.cy + 34 } },
+        { from: O.next + 500, at: O.end - 500, p: { x: 610, y: 300 } },
+      ], [O.click, O.find, O.next], O.end);
+    }
+
+    return { duration: O.end, poster: O.scan + 1900, frame };
   });
 })(typeof window !== 'undefined' ? window : globalThis);
 
