@@ -87,6 +87,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       'win32-x64': /-Windows-x64-Setup\.exe$/i,
       'darwin-arm64': /-macOS-arm64\.dmg$/i,
       'darwin-x64': /-macOS-x64\.dmg$/i,
+      'darwin-arm64-update': /-macOS-arm64\.zip$/i, // what an installed PolyKit replaces itself with
+      'darwin-x64-update': /-macOS-x64\.zip$/i,
       'linux-x64-appimage': /-Linux-x86_64\.AppImage$/i,
       'linux-arm64-appimage': /-Linux-arm64\.AppImage$/i,
     }),
