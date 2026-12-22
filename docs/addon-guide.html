@@ -271,19 +271,11 @@
       
       <section class="pk-doc-sec" id="ai" data-sec="ai">
         <h2>Build it with AI</h2>
-        <div class="pk-doc-aiskill"><div class="card pk-ai-skill">
-  <div class="pk-ai-skill-head">
-    <span class="pk-ai-skill-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/></svg></span>
-    <div>
-      <h2>Build Addons with AI</h2>
-      <p>Describe the addon you want. Your AI builds, tests and packs it with PolyKit's addon skill. In PolyKit, this card installs the skill for you. In Claude Code, add it as a plugin:</p>
-    </div>
-  </div>
-  <div class="pk-ai-skill-actions">
-    <button type="button" class="btn btn-primary btn-sm" data-copy="/plugin marketplace add AL-Sayed1/polykit">Copy step 1</button>
-    <button type="button" class="btn btn-sm" data-copy="/plugin install polykit-addon@polykit">Copy step 2</button>
-  </div>
-  <p class="pk-ai-skill-status" role="status" aria-live="polite"></p>
+        <div class="pk-doc-aiskill"><div class="pk-ai-skill">
+  <p>Building an addon with AI? Copy the install command for
+    <button type="button" data-copy="claude plugin marketplace remove polykit
+claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.0.0">Claude Code</button> or
+    <button type="button" data-copy="npx skills add AL-Sayed1/polykit#v4.0.0 --skill polykit-addon -g">another agent</button>.</p>
 </div></div><p>You don&#39;t need to know how to code. Install the skill, tell your AI what you want PolyKit to do, and it builds the addon, tests it and gives you a <code>.pkaddon</code> file to install in Settings → <strong>Addons</strong>.</p><ul class="pk-doc-list"><li>In PolyKit, <span class="pk-doc-ui">Install for AI Tools</span> on this card adds the skill to Claude Code, Codex, Antigravity, GitHub Copilot and Cursor on your computer. It is on the AI Integration &amp; MCP page too.</li><li><span class="pk-doc-ui">Copy Prompt</span> works with any other AI: paste it into the chat and the AI installs the skill itself.</li><li>In Claude Code you can also add it as a plugin: <code>/plugin marketplace add AL-Sayed1/polykit</code>, then <code>/plugin install polykit-addon@polykit</code>.</li></ul>
       </section>
       <section class="pk-doc-sec" id="how" data-sec="how">
