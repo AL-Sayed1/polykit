@@ -215,6 +215,30 @@ test('an installed addon is updated only by the list it came from', (t) => {
   assert.deepEqual(createAddonOrigins(dir).all(), {});
 });
 
+test('the updates row says what was found, what waits and what was not checked', () => {
+  const { _describe: describe, _newFacts: newFacts } = require('../../src/renderer/features/settings/addonUpdates.js');
+  const offer = (addons, missing = []) => ({ source: { id: 'official', official: true }, addons, missing });
+  const demo = { id: 'demo', name: 'Demo', version: '1.0.0', status: 'active' };
+  const other = { ...demo, id: 'other', name: 'Other' };
+  const row = (...args) => {
+    const s = describe(...args);
+    return [s.main, s.sub, s.update];
+  };
+  assert.deepEqual(row([demo], null), ['Addon updates', 'See if the official addons you use have newer versions.', '']);
+  assert.deepEqual(row([demo], offer([{ id: 'demo', version: '1.0.0' }])), ['No addon updates', 'You have the newest versions.', '']);
+  assert.deepEqual(row([demo], offer([{ id: 'demo', version: '1.1.0' }])), ['1 update available', 'Demo 1.1.0', 'Update']);
+  assert.deepEqual(row([demo, other], offer([{ id: 'demo', version: '1.1.0' }, { id: 'other', version: '2.0.0' }])), ['2 updates available', 'Demo 1.1.0, Other 2.0.0', 'Update All']);
+  assert.deepEqual(row([{ ...demo, pendingUpdate: true }], null), ['1 update ready', 'Restart PolyKit to finish.', '']);
+  assert.deepEqual(row([other], offer([])), ['No addon updates', 'Not on the official list, so not checked: Other.', ''], 'an unlisted addon is not called up to date');
+  assert.match(describe([other], offer([], ['https://down.example/addons.json'])).sub, /could not be reached/);
+  assert.equal(describe([demo], offer([{ id: 'demo', version: '1.1.0' }]), { failed: 'Demo: no' }).bad, true);
+
+  const facts = (...ids) => ({ facts: ids.map((id) => ({ id })) });
+  assert.deepEqual(newFacts(facts('window'), facts('window', 'main')), [{ id: 'main' }]);
+  assert.deepEqual(newFacts(facts('window', 'mcp'), facts('window')), []);
+  assert.deepEqual(newFacts(facts('window'), facts('none')), []);
+});
+
 test('every install path asks through the review sheet, which warns about trust', () => {
   const read = (rel) => fs.readFileSync(path.join(ROOT, 'src', 'renderer', ...rel.split('/')), 'utf8');
   for (const file of ['features/openFiles.js', 'features/settings/addons.js', 'features/settings/officialAddonCard.js']) {

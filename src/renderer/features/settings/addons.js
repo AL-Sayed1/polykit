@@ -190,6 +190,7 @@
     const active = list.filter((a) => a.status === 'active' && !a.pendingInstall).length;
     drawSummary(list, active, safeMode);
     pkRoot.PolyKitOfficialAddonCard?.refresh();
+    pkRoot.PolyKitAddonUpdates?.render(list);
     const badge = $('set-addons-badge');
     if (badge) {
       badge.textContent = list.length ? `${active} on` : 'None installed';

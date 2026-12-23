@@ -3,7 +3,7 @@
 // Where addons PolyKit can install for you are listed (format 1: see handover.md). A source is one https address: a
 // repository's addons.json, or an index that links to several. The only source today is PolyKit's official index
 // (official-addons.json); nothing lets a person add another yet. No list ships in the app: a source is fetched when its
-// catalog is opened, and only versions this PolyKit can run are offered. A download must match the SHA-256 its list
+// catalog is opened or the person checks for updates, and only versions this PolyKit can run are offered. A download must match the SHA-256 its list
 // gives; src/main/addonHost.js then stages it like a picked file.
 const crypto = require('crypto');
 const { REPO } = require('../shared/projectMeta');

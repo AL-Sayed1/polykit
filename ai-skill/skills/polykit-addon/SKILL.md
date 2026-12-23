@@ -7,7 +7,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 PolyKit is an LMS-agnostic Electron desktop app for students (tasks, timetable, calendar, notes, flashcards, focus timer, addons and an MCP server for AI assistants). LMS platforms ship as addons, and a person may have any of them installed, or none: run `installed` to see what theirs offer. An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Always scope addon CSS strictly under `#view-<id>` or unique widget prefixes so styles never leak into core views or Spotlight.
 
-This skill describes the PolyKit **4.1.0** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.1.0"`, the first PolyKit with every hook listed here.
+This skill describes the PolyKit **4.1.1** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.1.1"`, the first PolyKit with every hook listed here.
 
 ## You decide how to build it
 

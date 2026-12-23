@@ -137,6 +137,7 @@ PolyKit stays small and LMS-agnostic. Addons bring your LMS (such as Moodle or C
 
 1. Open **Settings → Addons → Browse Addons…** (or press **Browse LMS Addons** from the onboarding banner on Today to jump straight to the **LMS** filter) — or pick a `.pkaddon` file directly.
 2. Restart PolyKit to install it. Removing an addon works the same way.
+3. To update them, press **Check for Updates** and **Update All** on the same page, then restart once.
 
 For **Canvas LMS**, generate an access token in Canvas under **Account → Settings → Approved Integrations → + New Access Token** and paste it into the Canvas sign-in screen (which includes a **How to get a token** button opening an illustrated step-by-step guide inside Help).
 

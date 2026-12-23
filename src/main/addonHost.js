@@ -22,7 +22,7 @@ const { createNetHeaderRules } = require('./netHeaderRules');
 const { parseRange } = require('./assetProtocol');
 const { createAddonSources } = require('../services/addonSources');
 const { createAddonOrigins } = require('./addonOrigins');
-const { describeAddon, logoFromFolder } = require('../services/addonSummary');
+const { describeAddon, factsOf, logoFromFolder } = require('../services/addonSummary');
 const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
 
@@ -966,6 +966,8 @@ function createAddonHost({
         author: m.author || '',
         homepage: m.homepage || '',
         logo: logoFromFolder(entry.dir, m),
+        // Compared with an update's, so PolyKit asks before one that adds or reaches more.
+        facts: factsOf(m),
         source: from[m.id] || '',
         status: entry.status,
         enabled,

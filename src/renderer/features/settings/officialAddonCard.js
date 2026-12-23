@@ -1,7 +1,7 @@
 // The official addons. Settings → Addons ([data-official-addons-slot]) and the top of Help → Addons (the 'official'
 // help block) show one row that opens the catalog: search, categories and one Install or Update button each. The list is
-// fetched each time the catalog is opened, never before, and holds only what this PolyKit can run, so an update that
-// needs a newer PolyKit is not offered. Installing downloads the addon's latest release and stages it; it starts with
+// fetched each time the catalog is opened or updates are checked (addonUpdates.js), never before, and holds only what
+// this PolyKit can run, so an update that needs a newer PolyKit is not offered. Installing downloads the addon's latest release and stages it; it starts with
 // PolyKit's next start.
 (function attachPolyKitOfficialAddonCard(pkRoot) {
   'use strict';
@@ -11,8 +11,11 @@
   const api = () => pkRoot.polykit?.addons;
   let catalog = null;
   let category = '';
+  // The Installed choice in the same menu, and the ids it shows (from addons:list, so it follows installs).
+  let onlyInstalled = false;
+  let installedIds = new Set();
   let pendingCategory = '';
-  // What the last fetch gave: null until the catalog has been opened.
+  // What the last fetch gave: null until the catalog has been opened or updates were checked.
   let listed = null;
 
   /** The one row Settings and Help show; the addons themselves are in the popup it opens. */
@@ -44,10 +47,11 @@
 
   function catalogHtml({ categories, addons }) {
     const O = Official();
-    // Only categories with an addon are offered, so no choice leads to an empty list.
+    // Only choices with an addon are offered, so none leads to an empty list; refresh() counts and shows Installed.
     const options = ['', ...categories].map((c) => ({ c, count: addons.filter((a) => O.matches(a, c)).length }))
       .filter((o) => o.count)
       .map(({ c, count }) => `<button type="button" class="spotlight-filter-opt${c ? '' : ' active'}" role="menuitemradio" aria-checked="${!c}" data-official-category="${esc(c)}"><span class="spotlight-filter-title">${esc(c || 'All addons')}</span><span class="pk-official-count">${count}</span></button>`);
+    options.splice(1, 0, '<button type="button" class="spotlight-filter-opt hidden" role="menuitemradio" aria-checked="false" data-official-installed><span class="spotlight-filter-title">Installed</span><span class="pk-official-count"></span></button>');
     return `<div class="pk-official-tools">
   <input type="search" class="input pk-official-search" placeholder="Search addons…" aria-label="Search addons" autocomplete="off" />
   <div class="spotlight-filter-anchor">
@@ -62,20 +66,30 @@
 <div class="pk-manage-none hidden">${addons.length ? 'Nothing matches that search.' : 'No official addons for this version of PolyKit yet.'}</div>`;
   }
 
+  /** Asks for the list now. The rows on the page and the updates row then show what it says. */
+  async function fetchList() {
+    const res = api()
+      ? await api().catalog().catch((err) => ({ success: false, message: err?.message }))
+      : { success: false, message: 'Open PolyKit to see them.' };
+    if (!res?.success) return { success: false, message: res?.message || 'Could not load the addon list.' };
+    listed = res;
+    pkRoot.PolyKitAddonUpdates?.setList(res);
+    await refresh();
+    return res;
+  }
+
   /** Fetches the list and draws it in the popup; a failure offers another try. */
   async function load() {
     const { body } = catalog;
     body.innerHTML = '<p class="pk-official-status" role="status">Loading addons…</p>';
-    const res = api()
-      ? await api().catalog().catch((err) => ({ success: false, message: err?.message }))
-      : { success: false, message: 'Open PolyKit to see them.' };
-    if (!res?.success) {
-      body.innerHTML = `<p class="pk-official-status" role="status" data-tone="bad">${esc(res?.message || 'Could not load the addon list.')}</p>
+    const res = await fetchList();
+    if (!res.success) {
+      body.innerHTML = `<p class="pk-official-status" role="status" data-tone="bad">${esc(res.message)}</p>
 <button type="button" class="btn btn-sm" data-official-retry>Try Again</button>`;
       return;
     }
-    listed = res;
     category = '';
+    onlyInstalled = false;
     body.innerHTML = catalogHtml(res);
     if (pendingCategory) {
       const want = pendingCategory.toLowerCase();
@@ -100,13 +114,14 @@
   }
 
   function choose(option) {
-    category = option.dataset.officialCategory;
+    category = option.dataset.officialCategory || '';
+    onlyInstalled = 'officialInstalled' in option.dataset;
     for (const b of menu().children) {
       b.classList.toggle('active', b === option);
       b.setAttribute('aria-checked', String(b === option));
     }
-    catalog.body.querySelector('[data-official-filter-label]').textContent = category || 'Filter';
-    catalog.body.querySelector('[data-official-filter]').classList.toggle('is-active', Boolean(category));
+    catalog.body.querySelector('[data-official-filter-label]').textContent = onlyInstalled ? 'Installed' : category || 'Filter';
+    catalog.body.querySelector('[data-official-filter]').classList.toggle('is-active', Boolean(category) || onlyInstalled);
     setMenu(false);
     filter();
   }
@@ -118,7 +133,8 @@
     const query = search.value;
     let shown = 0;
     for (const card of catalog.body.querySelectorAll('[data-official-addon]')) {
-      const match = O.matches(listed.addons.find((a) => a.id === card.dataset.officialAddon), category, query);
+      const id = card.dataset.officialAddon;
+      const match = O.matches(listed.addons.find((a) => a.id === id), category, query) && (!onlyInstalled || installedIds.has(id));
       card.classList.toggle('hidden', !match);
       if (match) shown += 1;
     }
@@ -141,7 +157,7 @@
       body.addEventListener('input', filter);
       sheet.el.addEventListener('click', (e) => {
         if (e.target.closest('[data-official-retry]')) return load();
-        const option = e.target.closest('[data-official-category]');
+        const option = e.target.closest('[data-official-category], [data-official-installed]');
         if (option) return choose(option);
         const toggle = e.target.closest('[data-official-filter]');
         setMenu(Boolean(toggle) && menu().classList.contains('hidden'));
@@ -186,7 +202,14 @@
     if (!res?.addons) return;
     const total = listed.addons.length;
     const own = (id) => res.addons.find((a) => a.id === id);
-    const installed = listed.addons.filter((o) => own(o.id)).length;
+    installedIds = new Set(listed.addons.filter((o) => own(o.id)).map((o) => o.id));
+    const installed = installedIds.size;
+    const choice = catalog?.body.querySelector('[data-official-installed]');
+    if (choice) {
+      choice.classList.toggle('hidden', !installed);
+      choice.querySelector('.pk-official-count').textContent = installed;
+      if (onlyInstalled) filter();
+    }
     const updates = listed.addons.filter((o) => Official().hasUpdate(own(o.id), o, listed.source)).length;
     const summary = installed ? `${installed} of ${total} installed` : `${total} to choose from`;
     const extra = updates ? `, ${updates} ${updates === 1 ? 'update' : 'updates'} available` : '';
@@ -220,7 +243,7 @@
     }
   }
 
-  const card = { html, mount, refresh, stateOf, browse };
+  const card = { html, mount, refresh, stateOf, browse, fetchList };
   pkRoot.PolyKitOfficialAddonCard = card;
   if (pkRoot.document) {
     pkRoot.document.addEventListener('click', (e) => {

@@ -101,6 +101,8 @@ function installFetchRewriter(rewriteMap = {}, options = {}) {
       }
 
       const res = await previousFetch(info.rewritten, fetchOpts);
+      // The app sees the address it asked for, so its https checks work as they do for real.
+      if (info.wasRewritten) Object.defineProperty(res, 'url', { value: info.logicalUrl });
 
       const isRedirect = res.status >= 300 && res.status < 400 && res.headers.has('location');
       if (!isRedirect) {

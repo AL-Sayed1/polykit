@@ -41,6 +41,10 @@
               "Press {ui:Browse Addons…}, search or filter for one, press {ui:Install}, then {ui:Restart PolyKit}."
             ],
             [
+              "p",
+              "Choose **Installed** in the filter to see only the ones you have."
+            ],
+            [
               "official"
             ]
           ]
@@ -98,13 +102,31 @@
               ]
             ],
             [
-              "p",
-              "To update an addon, install the newer file the same way. It replaces the old version on the next start, and keeps the addon's settings and sign-ins."
-            ],
-            [
               "warn",
               "An addon runs with the same access as PolyKit itself: it can read your course data and the files PolyKit keeps, and reach the internet. That goes for its window scripts too: they can do anything PolyKit’s window can, including installing another addon and restarting PolyKit. Only install addons from people you trust.",
               "Trust first"
+            ]
+          ]
+        },
+        {
+          "id": "update",
+          "title": "Update your addons",
+          "blocks": [
+            [
+              "steps",
+              [
+                "Open Settings and go to **Addons**.",
+                "Press {ui:Check for Updates}. PolyKit names each addon with a newer version.",
+                "Press {ui:Update All}, then {ui:Restart PolyKit Now}. One restart is enough for all of them."
+              ]
+            ],
+            [
+              "p",
+              "An update keeps the addon's settings and sign-ins. If one adds or reaches something the version you have did not, PolyKit shows what is new and asks first."
+            ],
+            [
+              "p",
+              "PolyKit looks for addon updates only when you press the button or open {ui:Browse Addons…}. An addon that is not on the official list is updated by installing its newer file the same way as the first one."
             ]
           ]
         },

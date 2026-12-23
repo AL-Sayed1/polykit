@@ -1,6 +1,6 @@
 {
   "name": "polykit",
-  "version": "4.1.0",
+  "version": "4.1.1",
   "description": "PolyKit: a free, LMS-agnostic desktop app for students with classes, deadlines, notes, flashcards, focus timer, addons and an MCP server for AI assistants",
   "keywords": [
     "lms",
