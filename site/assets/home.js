@@ -313,22 +313,103 @@
     const tip = $('[data-film-tip]', film);
     const time = $('[data-film-time]', film);
     const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
-    let dur = 197;
+    const qBox = $('[data-film-quality]', film);
+    const qBtn = $('[data-film-quality-btn]', film);
+    const menu = $('[data-film-menu]', film);
+    let dur = 154;
     let idle = 0;
     let scrubbing = false;
     let wasPlaying = false;
 
-    const ensureSrc = () => {
-      if (video.src) return;
-      video.src = video.dataset.src;
-      video.preload = 'auto';
+    // The film is an HLS stream in several sizes. hls.js picks the size from the connection and the player's size and
+    // changes it while playing; Safari without it plays the stream by itself; anything else gets the plain MP4.
+    const STREAM = video.dataset.stream;
+    const HLS_TYPE = 'application/vnd.apple.mpegurl';
+    let heights = video.dataset.heights.split(' ').map(Number);
+    let hls = null;
+    let native = false;
+    let attached = false;
+    let choice = 'auto';
+    let going = false; // the viewer wants it playing, also while the source is being swapped
+    let lib = null;
+    const loadLib = () => (lib ||= new Promise((done) => {
+      const s = document.createElement('script');
+      s.src = 'assets/vendor/hls.light.min.js';
+      s.onload = s.onerror = () => done();
+      document.head.append(s);
+    }));
+    // Swaps the source and carries on from the same moment.
+    const swap = (src) => {
+      const t = video.currentTime;
+      video.src = src;
+      video.addEventListener('loadedmetadata', () => {
+        if (t) video.currentTime = t;
+        if (going) video.play().catch(() => {});
+      }, { once: true });
     };
-    const play = () => {
-      ensureSrc();
-      film.classList.add('has-started');
+    const plainFile = () => {
+      hls?.destroy();
+      hls = null;
+      native = false;
+      qBox.hidden = true;
+      swap(video.dataset.src);
+    };
+    const attach = () => {
+      if (attached) return;
+      attached = true;
+      video.preload = 'auto';
+      if (window.Hls?.isSupported()) {
+        const mbps = navigator.connection?.downlink;
+        hls = new window.Hls({ capLevelToPlayerSize: true, maxBufferLength: 20, abrEwmaDefaultEstimate: mbps ? mbps * 1e6 : 3e6 });
+        let mended = false;
+        hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          heights = hls.levels.map((l) => l.height).sort((a, b) => b - a);
+          if (choice !== 'auto') hls.nextLevel = hls.levels.findIndex((l) => l.height === choice);
+          drawMenu();
+        });
+        // hls.js plays what it has loaded before a better size shows. When the connection turns out much better, load the
+        // rest of it again in the better size.
+        let climbed = 0;
+        hls.on(window.Hls.Events.FRAG_BUFFERED, () => {
+          if (choice !== 'auto' || video.paused || hls.currentLevel < 0 || hls.nextAutoLevel <= hls.currentLevel) return;
+          const b = video.buffered;
+          if (!b.length || b.end(b.length - 1) - video.currentTime < 6 || performance.now() - climbed < 8000) return;
+          climbed = performance.now();
+          hls.nextLevel = -1;
+        });
+        hls.on(window.Hls.Events.ERROR, (_, d) => {
+          if (!d.fatal) return;
+          // The connection dropped part way: keep the place and try again. Anything else: mend it once, then the MP4.
+          if (d.type === window.Hls.ErrorTypes.NETWORK_ERROR && hls.levels?.length) setTimeout(() => hls?.startLoad(), 3000);
+          else if (d.type === window.Hls.ErrorTypes.MEDIA_ERROR && !mended) { mended = true; hls.recoverMediaError(); }
+          else plainFile();
+        });
+        hls.loadSource(`${STREAM}master.m3u8`);
+        hls.attachMedia(video);
+      } else if (video.canPlayType(HLS_TYPE)) {
+        native = true;
+        video.src = `${STREAM}master.m3u8`;
+        video.addEventListener('error', () => { if (native) plainFile(); });
+      } else plainFile();
+    };
+    const start = () => {
+      going = true;
+      attach();
       const p = video.play();
       if (p?.catch) p.catch(() => {});
     };
+    const play = () => {
+      film.classList.add('has-started');
+      if (attached || window.Hls) return start();
+      film.classList.add('is-waiting');
+      loadLib().then(start);
+    };
+    // hls.js is fetched when the film is near the screen, or a pointer nears "Watch the trailer", so a click plays at once.
+    if ('IntersectionObserver' in window) {
+      const near = new IntersectionObserver(([e]) => { if (e.isIntersecting) { near.disconnect(); loadLib(); } }, { rootMargin: '700px' });
+      near.observe(film);
+    }
+    $$('[data-watch]').forEach((a) => ['pointerenter', 'pointerdown', 'focus'].forEach((n) => a.addEventListener(n, loadLib, { once: true })));
     const pause = () => video.pause();
     const togglePlay = () => (video.paused || video.ended ? play() : pause());
     // The bar shows on a tap or a mouse move and hides again soon, so it never sits on Kip's captions for long.
@@ -338,7 +419,7 @@
       film.classList.remove('is-idle');
       clearTimeout(idle);
       idle = setTimeout(() => {
-        if (!video.paused && !scrubbing && !film.querySelector(':focus-visible')) {
+        if (!video.paused && !scrubbing && menu.hidden && !film.querySelector(':focus-visible')) {
           film.classList.remove('show-ui');
           film.classList.add('is-idle');
         }
@@ -349,7 +430,8 @@
       const p = dur ? clamp(t / dur) : 0;
       fill.style.width = `${p * 100}%`;
       knob.style.left = `${p * 100}%`;
-      time.textContent = `${fmt(t)} / ${fmt(dur)}`;
+      time.firstElementChild.textContent = fmt(t);
+      time.lastElementChild.textContent = ` / ${fmt(dur)}`;
       track.setAttribute('aria-valuenow', String(Math.floor(t)));
       track.setAttribute('aria-valuetext', `${fmt(t)} of ${fmt(dur)}`);
     };
@@ -364,6 +446,7 @@
     film.addEventListener('click', (e) => {
       if (e.target.closest('[data-film-bar], [data-film-play]')) return;
       if (!film.classList.contains('has-started')) { play(); return; }
+      if (!menu.hidden) { openMenu(false); return; }
       if (e.pointerType === 'touch' || matchMedia('(hover: none)').matches) {
         // On a phone the first tap brings the bar back; a tap while it shows pauses.
         if (!film.classList.contains('show-ui')) { showUi(1800); return; }
@@ -374,10 +457,12 @@
     film.addEventListener('dblclick', (e) => { if (!e.target.closest('[data-film-bar]')) goFull(); });
     toggle.addEventListener('click', () => { togglePlay(); showUi(); });
 
-    video.addEventListener('play', () => { film.classList.add('is-playing'); toggle.setAttribute('aria-label', 'Pause'); film.classList.remove('show-ui'); clearTimeout(idle); });
-    video.addEventListener('pause', () => { film.classList.remove('is-playing'); toggle.setAttribute('aria-label', 'Play'); film.classList.add('show-ui'); film.classList.remove('is-idle'); });
+    video.addEventListener('play', () => { going = true; film.classList.add('is-playing'); toggle.setAttribute('aria-label', 'Pause'); film.classList.remove('show-ui'); clearTimeout(idle); });
+    video.addEventListener('pause', () => { going = false; film.classList.remove('is-playing'); toggle.setAttribute('aria-label', 'Play'); film.classList.add('show-ui'); film.classList.remove('is-idle'); });
     video.addEventListener('ended', () => { film.classList.remove('has-started'); video.currentTime = 0; draw(); big.focus({ preventScroll: true }); });
-    video.addEventListener('loadedmetadata', () => { if (isFinite(video.duration)) { dur = video.duration; track.setAttribute('aria-valuemax', String(Math.floor(dur))); } draw(); });
+    ['waiting', 'seeking'].forEach((n) => video.addEventListener(n, () => film.classList.add('is-waiting')));
+    ['playing', 'seeked', 'canplay', 'pause'].forEach((n) => video.addEventListener(n, () => film.classList.remove('is-waiting')));
+    video.addEventListener('durationchange', () => { if (isFinite(video.duration)) { dur = video.duration; track.setAttribute('aria-valuemax', String(Math.floor(dur))); } draw(); });
     video.addEventListener('timeupdate', draw);
     video.addEventListener('progress', () => {
       try {
@@ -396,51 +481,117 @@
     };
     mute.addEventListener('click', () => { setMuted(!video.muted); showUi(); });
 
+    // Quality: Auto follows the connection, or one size stays until another is chosen.
+    const drawMenu = () => {
+      const now = heights.find((h) => h === video.videoHeight);
+      const had = menu.contains(document.activeElement) ? document.activeElement.dataset.q : null;
+      menu.replaceChildren(...['auto', ...heights].map((q) => {
+        const b = document.createElement('button');
+        const on = q === choice;
+        b.type = 'button';
+        b.dataset.q = q;
+        b.tabIndex = -1;
+        b.setAttribute('role', 'menuitemradio');
+        b.setAttribute('aria-checked', String(on));
+        b.append(q === 'auto' ? 'Auto' : `${q}p`);
+        if (q === 'auto' && on && now) {
+          const s = document.createElement('small');
+          s.textContent = `${now}p`;
+          b.append(' ', s);
+        }
+        return b;
+      }));
+      if (had) menu.querySelector(`[data-q="${had}"]`)?.focus();
+      qBtn.setAttribute('aria-label', `Quality: ${choice === 'auto' ? 'Auto' : `${choice}p`}`);
+    };
+    const openMenu = (open, keys = false) => {
+      menu.hidden = !open;
+      qBtn.setAttribute('aria-expanded', String(open));
+      if (open) { drawMenu(); if (keys) menu.querySelector('[aria-checked="true"]').focus(); }
+      showUi();
+    };
+    const setQuality = (q) => {
+      if (q === choice) return;
+      choice = q;
+      if (hls) {
+        const level = q === 'auto' ? -1 : hls.levels.findIndex((l) => l.height === q);
+        if (video.paused) hls.currentLevel = level; else hls.nextLevel = level;
+      } else if (native) swap(`${STREAM}${q === 'auto' ? 'master' : q}.m3u8`);
+      drawMenu();
+    };
+    qBtn.addEventListener('click', (e) => openMenu(menu.hidden, e.detail === 0));
+    menu.addEventListener('click', (e) => {
+      e.stopPropagation(); // the list is drawn again below, so the picture would take this for a tap on itself
+      const b = e.target.closest('[data-q]');
+      if (!b) return;
+      setQuality(b.dataset.q === 'auto' ? 'auto' : Number(b.dataset.q));
+      openMenu(false);
+      if (e.detail === 0) qBtn.focus();
+    });
+    menu.addEventListener('keydown', (e) => {
+      const all = [...menu.children];
+      const i = all.indexOf(document.activeElement);
+      const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: all.length - 1 }[e.key];
+      if (to !== undefined) { e.preventDefault(); e.stopPropagation(); all[(to + all.length) % all.length].focus(); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); openMenu(false); qBtn.focus(); }
+      else if (e.key === 'Tab') openMenu(false);
+    });
+    document.addEventListener('pointerdown', (e) => { if (!menu.hidden && !qBox.contains(e.target) && !film.contains(e.target)) openMenu(false); });
+    video.addEventListener('resize', drawMenu);
+    drawMenu();
+
     // Full screen: the whole player, with its own controls; iPhone only lets the video itself go full screen.
-    // On a phone, turn to landscape while full screen; browsers that refuse simply stay as they are.
+    // Chrome on Android lays its own "Drag from top…" notice over a page in full screen, and on some phones it never goes
+    // away. A page cannot hide it, so there the player fills the window instead, sideways when the phone is upright; the
+    // Back button closes it.
+    const ANDROID = /Android/i.test(navigator.userAgent);
+    const upright = matchMedia('(orientation: portrait)');
+    const filled = () => film.classList.contains('is-filled');
+    const setFilled = (on) => {
+      film.classList.toggle('is-filled', on);
+      document.documentElement.classList.toggle('film-open', on);
+      onFs();
+    };
     const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-    const turn = () => {
-      if (!window.matchMedia('(pointer: coarse)').matches) return;
-      try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch { /* not allowed */ }
-    };
     const goFull = () => {
+      if (filled()) return history.back();
       if (fsEl()) return (document.exitFullscreen || document.webkitExitFullscreen).call(document);
-      if (film.requestFullscreen) return film.requestFullscreen({ navigationUI: 'hide' }).then(turn).catch(() => { ensureSrc(); video.webkitEnterFullscreen?.(); });
-      if (film.webkitRequestFullscreen) { film.webkitRequestFullscreen(); return turn(); }
-      ensureSrc();
-      if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+      if (ANDROID) { history.pushState({ film: true }, ''); return setFilled(true); }
+      if (film.requestFullscreen) return film.requestFullscreen().catch(() => {});
+      if (film.webkitRequestFullscreen) return film.webkitRequestFullscreen();
+      if (!attached) play();
+      video.webkitEnterFullscreen?.();
     };
+    addEventListener('popstate', () => { if (filled()) setFilled(false); });
     full.addEventListener('click', () => { goFull(); showUi(); });
-    const onFs = () => {
-      const on = fsEl() === film;
-      full.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen');
-      if (!on) { try { screen.orientation?.unlock?.(); } catch { /* fine */ } }
-    };
+    const onFs = () => full.setAttribute('aria-label', filled() || fsEl() === film ? 'Exit full screen' : 'Full screen');
     document.addEventListener('fullscreenchange', onFs);
     document.addEventListener('webkitfullscreenchange', onFs);
 
     // The scrubber: drag, click, or the arrow keys.
-    const at = (x) => {
+    const along = (e) => {
       const r = track.getBoundingClientRect();
-      return clamp((x - r.left) / r.width) * dur;
+      return filled() && upright.matches ? clamp((e.clientY - r.top) / r.height) : clamp((e.clientX - r.left) / r.width);
+    };
+    const showTip = (e) => {
+      tip.textContent = fmt(along(e) * dur);
+      tip.style.left = `${along(e) * 100}%`;
     };
     track.addEventListener('pointerdown', (e) => {
-      ensureSrc();
+      showTip(e);
       scrubbing = true;
       wasPlaying = !video.paused;
       film.classList.add('is-scrubbing');
       track.setPointerCapture(e.pointerId);
-      const t = at(e.clientX);
+      const t = along(e) * dur;
       track.setAttribute('aria-valuenow', String(t));
       video.currentTime = t;
       draw();
     });
     track.addEventListener('pointermove', (e) => {
-      const r = track.getBoundingClientRect();
-      const t = at(e.clientX);
-      tip.textContent = fmt(t);
-      tip.style.left = `${clamp((e.clientX - r.left) / r.width) * 100}%`;
+      showTip(e);
       if (!scrubbing) return;
+      const t = along(e) * dur;
       track.setAttribute('aria-valuenow', String(t));
       video.currentTime = t;
       draw();
@@ -455,7 +606,7 @@
     track.addEventListener('pointerup', endScrub);
     track.addEventListener('pointercancel', endScrub);
     const seekBy = (s) => {
-      ensureSrc();
+      if (!attached) { play(); return; }
       film.classList.add('has-started');
       video.currentTime = clamp(video.currentTime + s, 0, dur);
       draw();
@@ -477,12 +628,12 @@
       else if (k === 'arrowright' && !e.target.closest('[role="slider"]')) { e.preventDefault(); seekBy(5); }
       else if (k === 'arrowleft' && !e.target.closest('[role="slider"]')) { e.preventDefault(); seekBy(-5); }
       else if (k === 'm') { setMuted(!video.muted); showUi(); }
-      else if (k === 'f') goFull();
+      else if (k === 'f' || (k === 'escape' && filled())) goFull();
     });
 
     // Scrolled away while playing: it pauses, so the sound does not follow you down the page.
     if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting && !video.paused && fsEl() !== film) pause();
+      if (!e.isIntersecting && !video.paused && fsEl() !== film && !filled()) pause();
     }, { threshold: .15 }).observe(film);
     draw();
   }

@@ -124,6 +124,7 @@ jobs:
         run: |
           cmp -s polykit-main/site/googlec92cc55088d81f41.html gh-pages/googlec92cc55088d81f41.html
           test -s gh-pages/assets/media/polykit-trailer.mp4
+          for f in master.m3u8 {1440,1080,720,480,360}.{m3u8,mp4}; do test -s "gh-pages/assets/media/trailer/$f"; done
 
       - name: Commit and push updated gh-pages if changed
         if: steps.release.outputs.skip != 'true'

@@ -536,14 +536,19 @@ body { padding-top: var(--nav-h); }
 }
 .film-head .h-display { margin-top: 0; font-size: clamp(36px, 4.4vw, 60px); }
 .film-head p { max-width: 26em; color: var(--text-secondary); font-size: 17px; }
-.film {
-  --ctl: rgba(20, 16, 12, .72);
-  position: relative;
-  overflow: hidden;
+/* The slot keeps the film's place on the page while the film itself fills the window. */
+.film-slot {
   aspect-ratio: 16 / 9;
   /* the whole film, captions and controls fit on the screen at once */
   max-width: max(560px, calc((100svh - var(--nav-h) - 48px) * 16 / 9));
   margin-inline: auto;
+}
+.film {
+  --ctl: rgba(20, 16, 12, .72);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
   border-radius: 22px;
   background: #0E0B09;
   box-shadow: 0 50px 100px -40px rgba(0, 0, 0, .8), 0 0 0 1px var(--border-hairline);
@@ -559,7 +564,20 @@ body { padding-top: var(--nav-h); }
 }
 .film video { background: #0E0B09; }
 /* Full screen: show the whole frame, letterboxed, whatever the screen's shape. */
-.film:fullscreen, .film:-webkit-full-screen { width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border-radius: 0; background: #000; box-shadow: none; }
+.film:fullscreen, .film:-webkit-full-screen { width: 100%; height: 100%; border-radius: 0; background: #000; box-shadow: none; }
+/* Android: the player fills the window itself, turned sideways on an upright phone (see goFull in home.js). */
+.film.is-filled { position: fixed; inset: 0; z-index: 1000; border-radius: 0; background: #000; box-shadow: none; touch-action: none; }
+.film.is-filled video, .film.is-filled .film-poster { object-fit: contain; background: #000; }
+.film.is-filled .film-btn { width: 44px; height: 44px; }
+@media (orientation: portrait) {
+  .film.is-filled {
+    inset: 50% auto auto 50%;
+    width: 100vh; width: 100dvh;
+    height: 100vw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+}
+html.film-open { overflow: hidden; }
 .film:fullscreen video, .film:fullscreen .film-poster { object-fit: contain; background: #000; }
 .film:-webkit-full-screen video, .film:-webkit-full-screen .film-poster { object-fit: contain; background: #000; }
 .film:fullscreen .film-bar { bottom: max(14px, env(safe-area-inset-bottom)); }
@@ -699,8 +717,57 @@ body { padding-top: var(--nav-h); }
   pointer-events: none;
   transition: opacity 120ms var(--ease);
 }
-.film-track:hover .film-tip { opacity: 1; }
-.film:fullscreen { border-radius: 0; }
+.film.is-scrubbing .film-tip { opacity: 1; }
+@media (hover: hover) { .film-track:hover .film-tip { opacity: 1; } }
+/* Quality: a list above its button; on a small player, a grid that fits over the picture. */
+.film-quality { position: relative; flex: none; }
+.film-menu {
+  position: absolute;
+  right: -6px;
+  bottom: calc(100% + 14px);
+  display: grid;
+  gap: 2px;
+  min-width: 148px;
+  padding: 6px;
+  border-radius: 16px;
+  background: rgba(23, 18, 13, .97);
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 170, .14), 0 18px 40px -14px rgba(0, 0, 0, .8);
+}
+.film-menu[hidden], .film-quality[hidden] { display: none; }
+.film-menu button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #DFD6CA;
+  font: 500 13.5px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.film-menu button small { color: #C2B6A8; font: 500 11.5px var(--font-mono); }
+.film-menu button:hover { background: rgba(255, 255, 255, .08); }
+.film-menu button[aria-checked="true"] { background: rgba(224, 145, 50, .2); color: #FFCB7A; }
+.film-menu button:focus-visible { outline: 2px solid #FFBE55; outline-offset: -2px; }
+/* The stream is catching up. */
+.film-wait {
+  position: absolute;
+  left: 50%; top: 50%;
+  z-index: 2;
+  width: 46px; height: 46px;
+  margin: -23px 0 0 -23px;
+  border: 3px solid rgba(255, 225, 176, .22);
+  border-top-color: #FFBE55;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+}
+.film.has-started.is-waiting .film-wait { opacity: 1; transition: opacity 200ms var(--ease) 350ms; animation: film-wait 900ms linear infinite; }
+@keyframes film-wait { to { transform: rotate(1turn); } }
 .film-credit { margin-top: 14px; color: var(--text-tertiary); font-size: 13.5px; }
 @media (max-width: 767px) {
   .film-head { flex-direction: column; align-items: flex-start; }
@@ -709,8 +776,11 @@ body { padding-top: var(--nav-h); }
   .film-big .disc { width: 44px; height: 44px; }
   .film-big small { display: none; }
   .film-bar { left: 8px; right: 8px; bottom: 8px; gap: 2px; padding: 4px; }
-  .film-time { min-width: 0; font-size: 11px; }
+  .film-time { min-width: 32px; margin-right: 6px; font-size: 11px; }
+  .film:not(.is-filled):not(:fullscreen) .film-total { display: none; }
   .film-btn { width: 34px; height: 34px; }
+  .film-menu { grid-template-columns: repeat(3, 1fr); right: -36px; width: 276px; }
+  .film-menu button { min-height: 40px; justify-content: center; gap: 6px; }
 }
 
 /* ------------------------------------------------------------------ the statement: its letters fly into line */

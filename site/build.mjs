@@ -199,7 +199,7 @@ copyDir(path.join(SRC, 'assets/kip'), path.join(OUT, 'assets/app/img/kip'));
 copyDir(path.join(SRC, 'assets/kip-pet'), path.join(OUT, 'assets/app/img/kip-pet'));
 fs.copyFileSync(path.join(SRC, 'assets/logo.svg'), path.join(OUT, 'assets/app/img/logo.svg'));
 
-// Static site assets from main's site/ folder (never touching OUT/assets/media/polykit-trailer.mp4)
+// Static site assets from main's site/ folder (never touching OUT/assets/media, where the trailer lives)
 copyDir(path.join(SITE_DIR, 'assets'), path.join(OUT, 'assets'));
 fs.copyFileSync(path.join(SITE_DIR, 'googlec92cc55088d81f41.html'), path.join(OUT, 'googlec92cc55088d81f41.html'));
 fs.copyFileSync(path.join(SITE_DIR, 'favicon.ico'), path.join(OUT, 'favicon.ico'));
