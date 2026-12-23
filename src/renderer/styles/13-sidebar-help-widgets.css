@@ -49,13 +49,10 @@
 }
 
 .sidebar-footer-actions .footer-icon-btn.active {
-  color: var(--accent);
-  border-color: rgba(224, 145, 50, 0.35);
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--accent) 26%, transparent);
   background: var(--bg-active-row);
-}
-
-.sidebar-footer-actions .footer-icon-btn.active::before {
-  display: none;
+  box-shadow: none;
 }
 
 .app-shell.sidebar-collapsed .sidebar-footer-actions {

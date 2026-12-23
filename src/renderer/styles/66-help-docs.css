@@ -137,7 +137,6 @@
     text-transform: uppercase;
   }
   .pk-docs-navlink {
-    position: relative;
     display: flex;
     align-items: center;
     gap: 9px;
@@ -166,16 +165,6 @@
   }
   .pk-docs-navlink.is-active svg {
     color: var(--accent);
-  }
-  .pk-docs-navlink.is-active::before {
-    content: '';
-    position: absolute;
-    left: -6px;
-    top: 7px;
-    bottom: 7px;
-    width: 3px;
-    border-radius: 3px;
-    background: var(--accent);
   }
   .pk-docs-navlink:focus-visible,
   .pk-docs-result:focus-visible,

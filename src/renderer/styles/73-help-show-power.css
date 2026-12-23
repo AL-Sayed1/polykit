@@ -76,7 +76,7 @@
     border-radius: 4px;
     background: color-mix(in srgb, var(--text-primary) 12%, transparent);
   }
-  .pk-sdp-side i.is-on { background: var(--accent-soft); box-shadow: inset 2px 0 0 var(--accent); }
+  .pk-sdp-side i.is-on { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
   .pk-sdp-top {
     position: absolute;
     left: 58px;
