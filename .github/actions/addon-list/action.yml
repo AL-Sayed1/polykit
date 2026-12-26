@@ -8,6 +8,9 @@ inputs:
   build:
     description: Command to run in that folder before packing (POLYKIT_DIR points at PolyKit)
     default: ''
+  node-version:
+    description: Node.js that runs the addons' tests (PolyKit 4.2 itself has 24)
+    default: '22'
   commit-name:
     description: Author of the commit that updates addons.json
     default: ${{ github.repository_owner }}
@@ -20,7 +23,7 @@ runs:
   steps:
     - uses: actions/setup-node@v4
       with:
-        node-version: 22
+        node-version: ${{ inputs.node-version }}
     - name: Build
       if: inputs.build != ''
       shell: bash

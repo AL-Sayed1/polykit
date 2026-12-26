@@ -32,4 +32,5 @@ jobs:
 - **Pull requests:** every addon is checked, tested and packed. A changed addon whose `version` was not raised fails (editing a README or other top-level `.md` file needs no new version).
 - **Pushes to main:** each new version is released as `<id>-v<version>` with `<id>.pkaddon`, and `addons.json` is updated.
 - Release notes are read from `.github/release-notes/<id>-v<version>.md` or `v<version>.md`, when there.
+- `node-version` picks the Node.js the tests run on (22 unless you set it). Use 24 for an addon that needs PolyKit 4.2 or newer and what its Node.js can do.
 - `build` runs a command first, if your addons need a build step. Locked dependencies need no build step: an addon with a `package-lock.json` and no `node_modules` gets `npm ci` before its tests run.
