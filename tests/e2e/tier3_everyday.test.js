@@ -221,4 +221,21 @@ describe('Tier 3: everyday setup', () => {
     assert.deepEqual(r.opened, { 5: ['assignments 5'], 10: ['assessments 30'], 99: [] });
     assert.match(r.toast, /not in any connected course/);
   });
+
+  it('T3-ED-KIP: Kip wears what was picked for him in the welcome popup and in Help tips too', async () => {
+    const custom = { phosphorTheme: 'mint', accessories: { glasses: true, headphones: false, grad_cap: true }, windowScene: 'auto' };
+    const kip = { schemaVersion: 1, xp: 6000, level: 12, celebratedLevel: 12, custom };
+    const out = await inApp(`
+      const look = (el) => [...['glasses', 'headphones', 'gradcap'].filter((a) => el.querySelector('.crt-acc-' + a)), ...(/#7CF2B8/i.test(el.innerHTML) ? ['mint'] : [])];
+      out.invite = look(await until(() => q('.pk-docs-invite-kip svg')));
+      await go('help');
+      out.tip = look(await until(() => q('.pk-doc-guide-peek svg')));
+      window.PolyKitCompanion.saveKipCustomization({ phosphorTheme: 'amber', accessories: { glasses: false, headphones: true } }, 12);
+      await go('dashboard');
+      await go('help');
+      out.changed = look(q('.pk-doc-guide-peek svg'));`,
+    { prepare: (env) => fs.writeFileSync(`${env.dataDir}/companion.json`, JSON.stringify(kip)) });
+    // The cap is picked but still locked at this level, so he does not wear it.
+    assert.deepEqual(out, { invite: ['glasses', 'mint'], tip: ['glasses', 'mint'], changed: ['headphones'] });
+  });
 });

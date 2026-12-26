@@ -74,18 +74,17 @@
     }
 
     // ---- what Kip's window shows -------------------------------------------------------------------------------
-    /** Countdown, study badge and the focus look. `custom` is Kip's current customization. */
+    /** Countdown, study badge and focus. `custom` is Kip's current customization: he wears what was picked, no more. */
     function extras(level, custom) {
       const left = Reminders.countdownLeft(state.kipCountdown);
       const quiet = focusing();
       const unlock = root.PolyKitKipData?.KIP_ACCESSORIES?.headphones?.unlockLevel;
-      const canWear = Boolean(custom && unlock && level >= unlock);
       return {
         countdown: left > 0 ? { left, total: state.kipCountdown.totalSec } : null,
         dueCards: Number(state.studyHubStats?.dueCount) || 0,
         quiet,
-        visor: quiet && !canWear,
-        custom: quiet && canWear ? { ...custom, accessories: { ...custom.accessories, headphones: true } } : custom,
+        visor: quiet && !(level >= unlock), // until the wardrobe has headphones to pick
+        custom,
       };
     }
 

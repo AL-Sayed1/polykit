@@ -224,24 +224,30 @@
   }
 
   // ---------------------------------------------------------------- Kip, the guide
-  const kipArt = new Map();
+  const kipArt = new Map(); // prefix -> { look, svg }
 
-  /** Kip's CRT body, built from the Today card's own scene the way desktop Kip draws him (kipPet/page.js). */
+  /** Kip's CRT body in the look he has now, built from the Today card's own scene as desktop Kip is (kipPet/page.js). */
   function kipSvg(prefix, mood) {
     const Scene = pkRoot.PolyKitKipScene;
     if (!Scene) return '';
-    if (!kipArt.has(prefix)) {
+    const level = Number(pkRoot.PolyKitCompanionStorage?.get('level')) || 1;
+    const custom = pkRoot.PolyKitKipLevels.loadKipCustomization(level);
+    const look = JSON.stringify([level, custom]);
+    if (kipArt.get(prefix)?.look !== look) {
       const tpl = document.createElement('template');
-      tpl.innerHTML = Scene.buildCompanionSceneSvg({ mood, vibe: 'study', lampOn: true, level: 1, idPrefix: prefix, speakerOn: false });
+      tpl.innerHTML = Scene.buildCompanionSceneSvg({ mood, vibe: 'study', lampOn: true, level, custom, idPrefix: prefix, speakerOn: false });
       const src = tpl.content.querySelector('svg');
       const defs = src?.querySelector('defs');
       const chassis = src?.querySelector('.crt-chassis-group');
       if (!chassis) return '';
       chassis.querySelectorAll('title').forEach((n) => n.remove());
       chassis.querySelectorAll('[tabindex],[role],[data-comp-hit]').forEach((n) => ['tabindex', 'role', 'data-comp-hit', 'aria-label'].forEach((a) => n.removeAttribute(a)));
-      kipArt.set(prefix, `<svg class="pk-kip-art" viewBox="82 43 178 146" aria-hidden="true" focusable="false">${defs ? defs.outerHTML : ''}${chassis.outerHTML}</svg>`);
+      // Room for a cap above him and headphones beside him.
+      const { grad_cap: cap, headphones } = custom.accessories;
+      const box = cap ? '80 16 192 173' : headphones ? '80 36 192 153' : '82 43 178 146';
+      kipArt.set(prefix, { look, svg: `<svg class="pk-kip-art" viewBox="${box}" aria-hidden="true" focusable="false">${defs ? defs.outerHTML : ''}${chassis.outerHTML}</svg>` });
     }
-    return kipArt.get(prefix);
+    return kipArt.get(prefix).svg;
   }
 
   function guideMarkup(page) {
@@ -259,6 +265,7 @@
   function playGuide() {
     const el = $('help-doc-article')?.querySelector('[data-guide]');
     if (!el || $('view-help')?.classList.contains('hidden')) return;
+    el.querySelector('.pk-doc-guide-peek').innerHTML = kipSvg('docs_guide_', 'playful'); // he may have changed since
     el.classList.remove('is-play');
     void el.offsetWidth;
     el.classList.add('is-play');
