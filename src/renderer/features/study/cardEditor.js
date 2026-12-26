@@ -96,6 +96,31 @@
     }
   }
 
+  // A picture under the answer. Most cards have none, so it starts as a link.
+  const answerImage = { id: '', alt: '' };
+  const answerPicker = window.PolyKitStudyWidgets?.createImagePicker?.({
+    label: 'Answer picture',
+    hint: `Drop an image, paste (${window.PolyKitPlatform.formatShortcut('Mod+V')}), or click Upload Image`,
+    compact: true,
+    onChange: (id) => { answerImage.id = id || ''; },
+  });
+  const answerPictureLink = document.createElement('button');
+  answerPictureLink.type = 'button';
+  answerPictureLink.className = 'pk-quiet-link';
+  answerPictureLink.textContent = '+ Picture in the answer';
+  if (answerPicker) $('scard-answer-image')?.append(answerPictureLink, answerPicker.el);
+  const showAnswerPicker = (on) => {
+    answerPictureLink.classList.toggle('hidden', on);
+    answerPicker?.el.classList.toggle('hidden', !on);
+  };
+  answerPictureLink.addEventListener('click', () => { showAnswerPicker(true); answerPicker.el.focus(); });
+  function fillAnswerPicture(card) {
+    answerImage.id = card?.answerImage || '';
+    answerImage.alt = card?.answerImageAlt || '';
+    answerPicker?.setValue(answerImage.id);
+    showAnswerPicker(Boolean(answerImage.id));
+  }
+
   // Set while the sheet makes a question for a note: the note decides the deck and keeps the line.
   let submitOverride = null;
   let noteSource = null;
@@ -228,6 +253,7 @@
       extraBuilderHost: $('scard-extra-builder'),
     });
     window.PolyKitStudyWidgets?.populateModal?.(card, t);
+    fillAnswerPicture(card);
     syncStudyCardModalFields(true);
     window.PolyKitAddonQuestionTypes?.populateEditor?.(card, t, extensionHost());
     $('study-card-sheet')?.classList.remove('hidden');
@@ -330,6 +356,8 @@
     } else {
       card.answerText = $('scard-answer').value.trim();
     }
+
+    if (answerImage.id) Object.assign(card, { answerImage: answerImage.id, ...(answerImage.alt ? { answerImageAlt: answerImage.alt } : {}) });
 
     const extraRes = window.PolyKitStudyWidgets?.collectModalPayload?.(type, card);
     if (extraRes?.error) {

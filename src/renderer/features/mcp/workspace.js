@@ -5,6 +5,13 @@
 
   // What Copy Config puts on the clipboard for each client, and where it goes.
   const CLIENTS = {
+    other: {
+      text: (c) => c.agent_prompt,
+      path: () => '',
+      button: 'Copy Setup Prompt',
+      copied: 'Setup prompt copied',
+      hint: 'Paste this prompt into your assistant and it connects itself.',
+    },
     claude: {
       text: (c) => json(c.mcp_remote_json),
       path: (c) => c.claude_desktop_config_path,
@@ -28,28 +35,24 @@
       path: (c) => c.antigravity_config_path,
       hint: 'Merge into this file for Antigravity. VS Code uses its own format, so use Copy for VS Code. Needs Node.js.',
     },
-    other: {
-      text: (c) => c.agent_prompt,
-      path: () => '',
-      copied: 'Setup prompt copied',
-      hint: 'Copies a setup prompt. Paste it into your assistant and it connects itself.',
-    },
   };
 
   const PROMPTS = [
     {
       id: 'briefing',
       title: 'Daily Briefing',
-      note: 'Classes and study notes',
       text: 'Give me my briefing for today using PolyKit: check today\'s classes (`polykit_timetable`) and summarize my latest notes (`polykit_notes_read`). Keep it short and put the most urgent first.',
     },
     {
       id: 'study-guide',
       title: 'Build a Study Deck from Notes',
-      note: 'Turn a notebook page into flashcards',
       text: 'Read my notebook page using `polykit_notes_read`, summarise the key points topic by topic, and offer to turn it into a deck with `polykit_study_decks`, reading `polykit_schema_guide` (topic "study_cards") first.',
     },
   ];
+
+  const MASK = '\u2022'.repeat(8);
+  /** What a copy button puts on the clipboard, safe to leave on screen: the bearer token is covered. */
+  const covered = (text, token) => (token ? String(text || '').replaceAll(token, MASK) : String(text || ''));
 
   const supports = (client, platform) => !client.platforms || client.platforms.includes(platform);
 
@@ -64,7 +67,7 @@
   function create(appCtx) {
     const { $, esc, polykit, state } = appCtx.api;
     const copy = (text, message) => appCtx.api.copyText(text, message);
-    let client = 'claude';
+    let client = 'other';
     let events = [];
     let lastRequestAt = null;
     let pickedPromptPageId = '';
@@ -134,6 +137,29 @@
       $('btn-mcp-copy-config').disabled = !usable || !config || config.enabled === false;
       const turboDetails = $('mcp-turbo-details');
       if (turboDetails && config?.turbo_mode) turboDetails.open = true;
+
+      const text = !config || !usable ? '' : config.enabled === false ? 'Turn on Local Bridge first.' : covered(chosen.text(config), config.token);
+      $('mcp-client-preview').textContent = text;
+      $('mcp-client-preview').classList.toggle('hidden', !text);
+      $('mcp-client-token-note').classList.toggle('hidden', !text.includes(MASK));
+    }
+
+    /** The whole prompt behind a row. The page and the deck prompt carry the ID of the one picked. */
+    async function promptText(id) {
+      if (id === 'page') return appCtx.features.notebookRibbon.pagePrompt(pickedPromptPageId);
+      if (id !== 'deck') return PROMPTS.find((p) => p.id === id).text;
+      const res = await polykit.study.getDeck(pickedPromptDeckId);
+      return appCtx.features.studyDecks.buildStudyDeckAiPrompt(res?.success ? res.deck : (state.studyDecks || []).find((d) => d.id === pickedPromptDeckId));
+    }
+
+    let promptTicket = 0;
+    async function showPrompt(id) {
+      const box = $('mcp-prompt-list').querySelector(`[data-prompt-text="${id}"]`);
+      if (!box) return;
+      const mine = ++promptTicket;
+      box.dataset.ticket = mine;
+      const text = await promptText(id);
+      if (box.dataset.ticket === String(mine)) box.textContent = text;
     }
 
     function renderPrompts() {
@@ -141,28 +167,32 @@
       const pages = appCtx.features.notebookTree?.pages?.() || [];
       const decks = state.studyDecks || [];
       if (!pickedPromptPageId && page) pickedPromptPageId = page.id;
-      if (!pickedPromptPageId && pages.length) pickedPromptPageId = pages[0].id;
-      if (!pickedPromptDeckId && decks.length) pickedPromptDeckId = decks[0].id;
+      if (!pages.some((p) => p.id === pickedPromptPageId)) pickedPromptPageId = pages[0]?.id || '';
+      if (!decks.some((d) => d.id === pickedPromptDeckId)) pickedPromptDeckId = decks[0]?.id || '';
 
-      const row = (id, title, note, button) => `
+      const row = (id, title, picker = '') => `
         <li class="pk-mcp-prompt">
-          <span><strong>${esc(title)}</strong><small>${esc(note)}</small></span>
-          ${button}
+          <div class="pk-mcp-prompt-head"><strong>${esc(title)}</strong>${picker}<button type="button" class="btn btn-sm" data-prompt="${id}">Copy</button></div>
+          <button type="button" class="pk-mcp-prompt-text" data-prompt-text="${id}" aria-expanded="false" title="Show the whole prompt"></button>
         </li>`;
-      const copyButton = (id) => `<button type="button" class="btn btn-sm" data-prompt="${id}">Copy</button>`;
-      const pagePicker = pages.length
-        ? `<div class="row-flex" style="gap:6px;"><select class="select" id="mcp-prompt-page-sel" style="max-width:190px; font-size:12px;">${pages.map((p) => `<option value="${esc(p.id)}" ${p.id === pickedPromptPageId ? 'selected' : ''}>${esc(p.title || 'Untitled')}</option>`).join('')}</select>${copyButton('page')}</div>`
-        : '<button type="button" class="btn btn-sm btn-ghost" data-prompt="open-notes">Open Notebooks →</button>';
-      const deckPicker = decks.length
-        ? `<div class="row-flex" style="gap:6px;"><select class="select" id="mcp-prompt-deck-sel" style="max-width:190px; font-size:12px;">${decks.map((d) => `<option value="${esc(d.id)}" ${d.id === pickedPromptDeckId ? 'selected' : ''}>${esc(d.courseCode ? `${d.courseCode} · ${d.title}` : d.title)}</option>`).join('')}</select>${copyButton('deck')}</div>`
-        : '<button type="button" class="btn btn-sm btn-ghost" data-prompt="open-decks">Open Decks →</button>';
+      const missing = (id, title, note, label) => `
+        <li class="pk-mcp-prompt">
+          <div class="pk-mcp-prompt-head"><strong>${esc(title)}</strong><button type="button" class="btn btn-sm btn-ghost" data-prompt="${id}">${label}</button></div>
+          <small>${esc(note)}</small>
+        </li>`;
+      const picker = (id, label, items, picked, name) => `<select class="select" id="${id}" aria-label="${label}">${items.map((i) => `<option value="${esc(i.id)}"${i.id === picked ? ' selected' : ''}>${esc(name(i))}</option>`).join('')}</select>`;
 
-      $('mcp-prompt-list').innerHTML = PROMPTS.map((p) => row(p.id, p.title, p.note, copyButton(p.id))).join('')
-        + row('page', 'Edit a Notebook Page', pages.length ? 'Pick any page to copy its scoped AI prompt' : 'Create a page in Notebooks first', pagePicker)
-        + row('deck', 'Populate a Study Deck', decks.length ? 'Pick any deck to copy its card-builder prompt' : 'Create a deck in Study Hub first', deckPicker);
+      $('mcp-prompt-list').innerHTML = PROMPTS.map((p) => row(p.id, p.title)).join('')
+        + (pages.length
+          ? row('page', 'Edit a Notebook Page', picker('mcp-prompt-page-sel', 'Page', pages, pickedPromptPageId, (p) => p.title || 'Untitled'))
+          : missing('open-notes', 'Edit a Notebook Page', 'Create a page in Notebooks first.', 'Open Notebooks \u2192'))
+        + (decks.length
+          ? row('deck', 'Populate a Study Deck', picker('mcp-prompt-deck-sel', 'Deck', decks, pickedPromptDeckId, (d) => (d.courseCode ? `${d.courseCode} \u00b7 ${d.title}` : d.title)))
+          : missing('open-decks', 'Populate a Study Deck', 'Create a deck in Study Hub first.', 'Open Decks \u2192'));
 
-      $('mcp-prompt-page-sel')?.addEventListener('change', (e) => { pickedPromptPageId = e.target.value; });
-      $('mcp-prompt-deck-sel')?.addEventListener('change', (e) => { pickedPromptDeckId = e.target.value; });
+      $('mcp-prompt-page-sel')?.addEventListener('change', (e) => { pickedPromptPageId = e.target.value; showPrompt('page'); });
+      $('mcp-prompt-deck-sel')?.addEventListener('change', (e) => { pickedPromptDeckId = e.target.value; showPrompt('deck'); });
+      return Promise.all([...PROMPTS.map((p) => p.id), 'page', 'deck'].map(showPrompt));
     }
 
     function renderActivity() {
@@ -221,26 +251,20 @@
       if (state.mcpConfig) copy(json(state.mcpConfig.vscode_mcp_json), 'VS Code MCP JSON copied');
     });
     $('mcp-prompt-list').addEventListener('click', async (e) => {
+      const box = e.target.closest('[data-prompt-text]');
+      if (box) {
+        const open = box.getAttribute('aria-expanded') !== 'true';
+        box.setAttribute('aria-expanded', String(open));
+        box.title = open ? 'Show less' : 'Show the whole prompt';
+        return;
+      }
       const id = e.target.closest('[data-prompt]')?.dataset.prompt;
       if (!id) return;
-      if (id === 'open-notes') {
+      if (id === 'open-notes' || id === 'open-decks') {
         appCtx.api.switchView('study');
-        appCtx.features.notebook.show('notes');
-      } else if (id === 'open-decks') {
-        appCtx.api.switchView('study');
-        appCtx.features.notebook.show('practice');
-      } else if (id === 'page') {
-        appCtx.features.notebookRibbon.copyPagePrompt(pickedPromptPageId || undefined);
-      } else if (id === 'deck') {
-        const dId = pickedPromptDeckId;
-        if (!dId) return;
-        const dRes = await polykit.study?.getDeck?.(dId).catch(() => null);
-        const deck = dRes?.success && dRes.deck ? dRes.deck : (state.studyDecks || []).find((d) => d.id === dId);
-        const text = appCtx.features.studyDecks?.buildStudyDeckAiPrompt?.(deck);
-        if (text) copy(text, `Copied AI prompt for “${deck?.title || 'deck'}”`);
-      } else {
-        copy(PROMPTS.find((p) => p.id === id).text, 'Prompt copied');
-      }
+        appCtx.features.notebook.show(id === 'open-notes' ? 'notes' : 'practice');
+      } else if (id === 'page') appCtx.features.notebookRibbon.copyPagePrompt(pickedPromptPageId);
+      else copy(await promptText(id), 'Prompt copied');
     });
     $('mcp-activity-list').addEventListener('click', (e) => {
       const hit = e.target.closest('[data-event]');
@@ -316,5 +340,5 @@
   }
 
   pkRoot.PolyKitMcpWorkspace = create;
-  if (typeof module !== 'undefined' && module.exports) module.exports = { create, supports, CLIENTS, PROMPTS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { create, supports, covered, CLIENTS, PROMPTS };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -197,9 +197,6 @@
       pomoBtn.setAttribute('aria-label', hinted('Pomodoro Timer', 'study.pomodoro'));
     }
 
-    const osKicker = $('help-kbd-os-kicker');
-    if (osKicker) osKicker.textContent = `KEYBOARD SHORTCUTS · ${OS_LABEL}`;
-
     document.querySelectorAll('[data-kbd]').forEach((el) => {
       el.textContent = formatKbdToken(el.dataset.kbd);
     });
@@ -540,6 +537,7 @@
     setTheme: { get: () => FEAT.shell.setTheme, enumerable: true },
     state: { get: () => state, enumerable: true },
     syncExamHistoryButtons: { get: () => FEAT.studyExamHistory.syncExamHistoryButtons, enumerable: true },
+    pinKey: { get: () => FEAT.todayCore.pinKey, enumerable: true },
     togglePinAssignment: { get: () => FEAT.todayCore.togglePinAssignment, enumerable: true },
     toggleQuickTheme: { get: () => FEAT.spotlight.toggleQuickTheme, enumerable: true },
     toggleSidebar: { get: () => FEAT.shell.toggleSidebar, enumerable: true },

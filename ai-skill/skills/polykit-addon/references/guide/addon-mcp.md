@@ -42,7 +42,7 @@ exports.register = ({ server, z, addon, sharedData, registerTool, describeAction
 | `addon` | `{ id, name }` of your addon. |
 | `annotations` | `READ_ONLY_ANNOTATIONS` and the other labels PolyKit's tools use. |
 
-Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that changes things, itself or through `polykit.call`, gets `WRITE_ANNOTATIONS` (or `DESTRUCTIVE_WRITE_ANNOTATIONS`), so the AI app asks the person as it would for PolyKit's own tool. A tool that throws while registering is skipped, and the rest of the server keeps working.
+Name tools with your addon id as a prefix (`_` instead of `-`), keep them read-only where you can, and say in the description exactly what each one returns. A tool that changes things, itself or through `polykit.call`, gets `WRITE_ANNOTATIONS` (or `DESTRUCTIVE_WRITE_ANNOTATIONS`), so the AI app asks the person as it would for PolyKit's own tool. A tool that throws while registering is skipped, and the rest of the server keeps working.
 
 <a id="shape"></a>
 ## The timetable shape
@@ -70,7 +70,7 @@ Today, the Calendar, Kip, the class alerts, the menu bar and the `polykit_timeta
 }
 ```
 
-Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. The first day of the week works the same way.
+Since PolyKit 4.2 a timetable may also have `termStart`, `termEnd`, `holidays` and `weeks`, and a meeting may list its `weeks`, for classes that alternate. Leave out what your system does not know: what the person set for the same `term` is kept. Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. The first day of the week works the same way.
 
 <a id="rules"></a>
 ## Rules for a safe addon

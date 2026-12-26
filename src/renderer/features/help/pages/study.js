@@ -129,7 +129,7 @@
           '**New Cards Per Day** and **Daily Review Goal**: how much new material and how many reviews a day.',
           '**Longest Wait Between Reviews**: lower it before finals so nothing drifts too far away.',
         ]],
-        ['p', 'Happy with the defaults? Leave them. They suit most students. {ui:Reset Defaults} puts them back if you experiment.'],
+        ['p', 'Happy with the defaults? Leave them. They suit most students. {ui:Restore Defaults} puts them back if you experiment.'],
       ] },
       { id: 'keys', title: 'Shortcuts', blocks: [
         ['keys', [
@@ -197,7 +197,14 @@
           ['Deck file', 'A `.polydeck` file with every question and its pictures. It does not carry your review history, so whoever imports it starts fresh.'],
           ['PDF document', 'A printable sheet of the questions, then an **Answer key** with explanations. Perfect for revising on paper.'],
         ]],
-        ['p', 'Use {ui:Import} under **Transfer** to add a deck from a `.polydeck` file, or double-click the file on your computer.'],
+        ['p', 'Use {ui:Import} under **Transfer**. {ui:Deck file…} adds a deck from a `.polydeck` file. You can also double-click the file on your computer.'],
+        ['p', '{ui:Paste or open a list…} turns a list into flashcards. Each line is one card: the front, then a tab, comma, semicolon or dash, then the back.'],
+        ['steps', [
+          'In Quizlet, open your set, choose **Export** and copy the text. In a spreadsheet, copy the two columns, or save the sheet as CSV.',
+          'In Study Hub, click {ui:Import}, then {ui:Paste or open a list…}. Paste the text, or click {ui:Choose File…}.',
+          'Look at the preview. If the sides are split in the wrong place, click {ui:Split in the wrong place?} and choose what is between them.',
+          'Choose a new deck or one you have, then click {ui:Import}. Cards the deck already has are left out.',
+        ]],
         ['tip', '{ui:Copy ID} copies the deck ID for an AI app connected to PolyKit. Its ▾ adds ready prompts, like **Prompt: flashcards from my notes** and **Prompt: exam-style MCQs**. See [[ai-mcp]].', 'Let your AI fill a deck'],
       ] },
       { id: 'trash', title: 'Trash', blocks: [
@@ -220,7 +227,7 @@
         ['p', 'PolyKit supports the question types LMS quizzes use, so pulled quizzes keep their shape. Addons add more, such as **CodeRunner** for programming questions (Help → Addons). Each type has its own editor and its own interactive widget when you study.'],
         ['steps', [
           'Open a deck and click {ui:+ Add Card}.',
-          'Pick the **Question Type**, then fill in **Question / Prompt** and the fields for that type. Add an image by uploading, dropping or pasting it.',
+          'Pick the **Question Type**, then fill in **Question / Prompt** and the fields for that type. Add an image by uploading, dropping or pasting it. {ui:+ Picture in the answer} adds one that stays hidden until the answer shows.',
           'Set **Marks in Exam Mode** if the question is worth more or less than 1. Pulled questions keep the marks the quiz gave them.',
           'Add an optional **Explanation / Feedback** so you learn why when you get it wrong.',
           'Click {ui:Save Question}. If you close with unsaved changes, PolyKit asks first.',
@@ -303,7 +310,7 @@
         ['note', 'With {ui:Update review schedule} on (the default), submitting also schedules your cards: right answers count as **Good** and wrong ones as **Again**. Turn it off to take a mock without touching your review plan.', 'Exams feed your schedule'],
       ] },
       { id: 'results', title: 'Your grade and review', blocks: [
-        ['p', 'You get your score with a letter grade, like **86% (A-)**, and every answer to look back over.'],
+        ['p', 'You get your score as a percentage, and every answer to look back over.'],
         ['list', [
           'Filter the review by **All**, **Incorrect** or **⚑ Flagged**.',
           'Flashcards, essays and questions without an answer key are yours to mark with {ui:Got It ✓} or {ui:Missed ✗}.',
@@ -316,7 +323,7 @@
         ['p', '{ui:Select All Visible} works on the whole filtered list: {ui:Reset Progress} sends them all back to new, and {ui:Delete Selected} removes them after asking.'],
       ] },
       { id: 'focus', title: 'Full screen and shortcuts', blocks: [
-        ['p', 'Click {ui:⛶ Full Screen} or press {kbd:study.fullscreen} to hide everything but the card. {key:Escape} leaves.'],
+        ['p', 'Click {ui:⛶ Full Screen} or press {kbd:study.fullscreen} to hide everything but the card. {key:Escape} leaves, and the window goes back to how it was.'],
         ['keys', [
           ['study.fullscreen', 'Full screen while studying'],
           ['key:Alt+1', 'Practice'],

@@ -361,7 +361,7 @@
             ],
             [
               "p",
-              "An item needs `title` and `start` (a Date, an ISO time, or `YYYY-MM-DD` for all day). It can add `end`, `allDay`, `sub`, `location`, an `https://` `url`, and `view` for an Open button. Items without a title or a real date are skipped."
+              "An item needs `title` and `start` (a Date, an ISO time, or `YYYY-MM-DD` for all day). It can add `end`, `allDay`, `sub`, `location`, an `https://` `url`, `view` for an Open button, and `coursework: { kind, id }` when it is one of your own coursework provider's assignments or quizzes: Open then calls that provider's `openItem`. `completed: true` strikes out work that is done. Items without a title or a real date are skipped."
             ]
           ]
         },
@@ -624,7 +624,7 @@
               [
                 [
                   "`api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()`",
-                  "Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit."
+                  "Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit. An assignment or quiz whose `status` is `submitted` or `graded` leaves the lists of what is still due."
                 ],
                 [
                   "`api.accounts.register(def)` / `.list()`",
@@ -643,8 +643,8 @@
                   "Adds an import option inside Study Hub."
                 ],
                 [
-                  "`api.spotlight.addScope(def)` / `.addCourseProvider(fn)`",
-                  "Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results."
+                  "`api.spotlight.addScope(def)` / `.addCourseProvider(fn)` / `.open(query)`",
+                  "Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results, and opens Spotlight with a search typed in."
                 ],
                 [
                   "`api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)`",

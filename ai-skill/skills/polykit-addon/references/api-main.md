@@ -864,7 +864,7 @@ Creates a deck, with cards.
 
 Since PolyKit 3.1.0.
 
-ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
 
 Example: guide/addon-content.md
 
@@ -878,7 +878,7 @@ Adds cards to a deck and leaves out questions it already has. Never removes a ca
 
 Since PolyKit 4.0.0.
 
-With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
+With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
 
 Example: guide/addon-content.md
 

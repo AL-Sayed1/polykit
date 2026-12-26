@@ -15,47 +15,55 @@ test('dataLoaders has no hardcoded legacy Moodle status pills', () => {
   assert.doesNotMatch(src, /'Offline'/);
 });
 
-test('notebookFocus arms on toggle and enters immediately on typing', () => {
+test('Focus Mode starts without typing and lasts until it is turned off', () => {
   const classes = { notes: new Set(), body: new Set() };
-  const btn = { attrs: {}, title: '', setAttribute(k, v) { this.attrs[k] = v; } };
-  const listeners = new Map();
+  const list = (set) => ({ toggle: (c, on) => (on ? set.add(c) : set.delete(c)) });
+  const el = () => ({ attrs: {}, title: '', textContent: '', setAttribute(k, v) { this.attrs[k] = v; } });
+  const found = { 'nb-focus': el(), 'nb-focus-typing': el(), 'study-section-notes': { classList: list(classes.notes) } };
+  const listeners = {};
+  const saved = {};
   const prevDoc = global.document;
-  global.document = {
-    body: { classList: { toggle: (c, f) => (f ? classes.body.add(c) : classes.body.delete(c)) } },
-    addEventListener: (ev, fn) => listeners.set(ev, fn),
-  };
+  global.document = { body: { classList: list(classes.body) }, addEventListener: (name, fn) => { listeners[name] = fn; } };
   try {
     const { factory } = require('../../src/renderer/features/notebook/focus');
+    const changes = [];
     const api = factory({
-      $: (id) => (id === 'nb-focus' ? btn : id === 'study-section-notes' ? { classList: { toggle: (c, f) => (f ? classes.notes.add(c) : classes.notes.delete(c)) } } : null),
+      $: (id) => found[id] || null,
+      prefs: { get: (k) => saved[k] ?? null, set: (k, v) => { saved[k] = v; } },
       features: { notebookSuggest: { isOpen: () => false } },
     });
-    assert.equal(api.armed(), false);
-    assert.equal(api.active(), false);
+    api.onChange(() => changes.push(api.away()));
+    const page = { id: '', closest: (s) => (s.includes('#nb-editor') ? {} : null) };
+    const sidebar = { id: 'nb-side', closest: () => null };
     api.typed();
-    assert.equal(api.active(), false, 'typing while disarmed does not enter focus');
+    assert.deepEqual([api.on(), api.away()], [false, false], 'typing alone does nothing until it is asked to');
 
     api.toggle();
-    assert.equal(api.armed(), true);
-    assert.equal(api.active(), false);
-    assert.equal(btn.attrs['aria-pressed'], 'true');
+    assert.deepEqual([api.on(), api.away()], [true, true]);
+    assert.ok(classes.notes.has('is-focus') && classes.body.has('pk-writing-focus'));
+    assert.equal(found['nb-focus'].attrs['aria-pressed'], 'true');
 
+    listeners.mousemove({ clientX: 4 });
+    assert.deepEqual([api.on(), api.away()], [true, false], 'the left edge shows the sidebars; the mode stays on');
+    listeners.click({ target: sidebar });
+    assert.equal(api.away(), false);
+    listeners.click({ target: page });
+    assert.equal(api.away(), true, 'back on the page, they go again');
+    api.peek();
     api.typed();
-    assert.equal(api.active(), true, 'first keystroke enters focus immediately');
-    assert.ok(classes.notes.has('is-focus'));
-    assert.ok(classes.body.has('pk-writing-focus'));
+    assert.equal(api.away(), true);
+    assert.deepEqual(changes, [true, false, true, false, true]);
 
-    api.exit();
-    assert.equal(api.active(), false);
-    assert.equal(api.armed(), true, 'Escape/exit keeps auto-focus armed');
+    listeners.keydown({ key: 'Escape' });
+    listeners.click({ target: page });
+    assert.deepEqual([api.on(), api.away()], [false, false], 'Escape ends it');
+    assert.equal(found['nb-focus'].attrs['aria-pressed'], 'false');
 
+    api.toggleTyping();
+    assert.equal(found['nb-focus-typing'].attrs['aria-checked'], 'true');
+    assert.match(found['nb-focus-typing'].textContent, /Start when I type/);
     api.typed();
-    assert.equal(api.active(), true, 'typing again re-enters immediately');
-
-    api.toggle();
-    assert.equal(api.armed(), false);
-    assert.equal(api.active(), false);
-    assert.equal(btn.attrs['aria-pressed'], 'false');
+    assert.deepEqual([api.on(), api.away()], [true, true]);
   } finally {
     global.document = prevDoc;
   }
@@ -106,5 +114,5 @@ test('notebook docs explain page links, tags, @notebooks, and plain Moved to lin
   assert.doesNotMatch(src, /→ \[\[Page Name\]\]/);
   assert.match(src, /Getting the most out of connected notes/);
   assert.match(src, /Leave a link behind/);
-  assert.match(src, /Auto-Focus/);
+  assert.match(src, /Start when I type/);
 });

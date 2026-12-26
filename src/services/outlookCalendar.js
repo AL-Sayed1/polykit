@@ -3,6 +3,7 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { APP_VERSION } = require('./appVersion');
+const Repeat = require('../shared/repeat');
 
 const USER_AGENT = `PolyKit/${APP_VERSION}`;
 
@@ -35,6 +36,11 @@ function toIcsUtcStamp(date) {
     `${d.getUTCFullYear()}${pad2(d.getUTCMonth() + 1)}${pad2(d.getUTCDate())}` +
     `T${pad2(d.getUTCHours())}${pad2(d.getUTCMinutes())}${pad2(d.getUTCSeconds())}Z`
   );
+}
+
+/** The same moment on the clock on the wall, in whatever time zone the calendar is: what a repeating event needs. */
+function toIcsLocalStamp(date) {
+  return `${date.getFullYear()}${pad2(date.getMonth() + 1)}${pad2(date.getDate())}T${pad2(date.getHours())}${pad2(date.getMinutes())}00`;
 }
 
 function resolveEventTimes(event = {}) {
@@ -85,7 +91,8 @@ function foldIcsLine(line) {
   return chunks.join('\r\n');
 }
 
-function buildIcsCalendar(events = [], calName = 'PolyKit Tasks') {
+/** `repeat`: a repeating task is written with its rule. Otherwise every task is one event, on its own date. */
+function buildIcsCalendar(events = [], calName = 'PolyKit Tasks', { repeat = false } = {}) {
   const list = Array.isArray(events) ? events : [events];
   const lines = [
     'BEGIN:VCALENDAR',
@@ -112,8 +119,11 @@ function buildIcsCalendar(events = [], calName = 'PolyKit Tasks') {
     lines.push('BEGIN:VEVENT');
     lines.push(foldIcsLine(`UID:${uid}`));
     lines.push(`DTSTAMP:${stamp}`);
-    lines.push(`DTSTART:${toIcsUtcStamp(start)}`);
-    lines.push(`DTEND:${toIcsUtcStamp(end)}`);
+    const rule = repeat && ev.dueDate ? Repeat.rrule(ev.repeat) : '';
+    const when = rule ? toIcsLocalStamp : toIcsUtcStamp;
+    lines.push(`DTSTART:${when(start)}`);
+    lines.push(`DTEND:${when(end)}`);
+    if (rule) lines.push(foldIcsLine(`RRULE:${rule}`));
     lines.push(foldIcsLine(`SUMMARY:${escapeIcsText(summary)}`));
     lines.push(foldIcsLine(`DESCRIPTION:${escapeIcsText(descParts.join('\n'))}`));
     if (ev.courseCode) {

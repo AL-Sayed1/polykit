@@ -240,8 +240,8 @@ function importedCard(raw, media, adopted) {
   delete card.id;
   const picture = (value) => (typeof media[value] === 'string' && /^data:image\//i.test(media[value]) ? media[value] : undefined);
   // A path or URL here would make the deck read a file from this computer.
-  for (const key of ['promptImage', 'backgroundImage']) card[key] = picture(card[key]);
-  for (const key of ['prompt_image', 'background_image', 'drag_items']) delete card[key];
+  for (const key of ['promptImage', 'answerImage', 'backgroundImage']) card[key] = picture(card[key]);
+  for (const key of ['prompt_image', 'answer_image', 'background_image', 'drag_items']) delete card[key];
   if (Array.isArray(card.dragItems)) card.dragItems = card.dragItems.map((item) => ({ ...item, image: picture(item?.image) }));
   return card;
 }

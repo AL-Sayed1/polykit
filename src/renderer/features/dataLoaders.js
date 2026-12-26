@@ -155,9 +155,9 @@
       if (connectedCount >= 1) {
         metaEl.textContent = activeUser?.username || (connectedCount === 1 ? `${connectedLabels[0]} · Connected` : `${connectedCount} accounts connected`);
       } else if (!providers.length) {
-        metaEl.textContent = 'No LMS connected — click to browse';
+        metaEl.textContent = 'No LMS connected';
       } else {
-        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected — click to manage';
+        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected';
       }
     }
     if (!opts?.skipStatusChips) {
@@ -219,6 +219,10 @@
     const el = $('sync-hover-meta');
     if (!el) return;
     const waitMs = lastManualSyncAt ? MANUAL_SYNC_COOLDOWN_MS - (Date.now() - lastManualSyncAt) : 0;
+    if (state.syncFailed?.length) {
+      el.textContent = `Could not sync ${state.syncFailed.join(', ')}`;
+      return;
+    }
     const coolNote = waitMs > 0 ? ` · Ready in ${Math.ceil(waitMs / 1000)}s` : '';
     if (!state.lastSyncedAt) {
       el.textContent = waitMs > 0 ? `Synced recently${coolNote}` : 'Ready to sync';
@@ -247,13 +251,12 @@
     syncBtn?.classList.add('is-syncing');
     toast('Refreshing courses, timetable & feeds...');
     try {
-      await syncAllPortals(true, { reason: 'manual' });
+      const failed = await syncAllPortals(true, { reason: 'manual' });
       if (state.icsSubscriptions?.length || state.importedCalendars?.length) {
-        await loadCalendarEvents(true).catch(() => {});
+        await loadCalendarEvents(true).catch((err) => failed.push({ name: 'Calendar feeds', message: err?.message || String(err) }));
       }
-      state.lastSyncedAt = Date.now();
       updateSyncHoverMeta();
-      toast('Everything synced');
+      toast(failed.length ? `Could not sync ${failed.map((f) => f.name).join(', ')}: ${failed[0].message}` : 'Everything synced');
     } finally {
       syncBtn?.classList.remove('is-syncing');
     }
@@ -284,6 +287,7 @@
       updatePortalStatusUI();
       if (!force) await hydrateFromCache();
 
+      const failed = [];
       const tasks = [
         loadTasksState(),
         refreshHubStatsOnly().then(() => {
@@ -300,6 +304,9 @@
               pushTopbarSummary();
               updatePortalStatusUI();
             },
+          }).then((errors) => {
+            const names = new Map(pkRoot.PolyKitAddons.list().map((a) => [a.id, a.name]));
+            for (const e of errors) failed.push({ name: names.get(e.addonId) || e.addonId, message: e.message });
           })
         );
       }
@@ -312,14 +319,17 @@
       if (state.view === 'settings') loadSettingsView();
       updatePortalStatusUI();
       pushTopbarSummary();
-      state.lastSyncedAt = Date.now();
+      if (!failed.length) state.lastSyncedAt = Date.now();
+      state.syncFailed = failed.map((f) => f.name);
       updateSyncHoverMeta();
+      return failed;
     })();
-    syncInFlightPromise = run.finally(() => {
+    const current = run.finally(() => {
       $('btn-sync-all')?.classList.remove('is-syncing');
-      if (syncInFlightPromise === run) syncInFlightPromise = null;
+      if (syncInFlightPromise === current) syncInFlightPromise = null;
     });
-    return syncInFlightPromise;
+    syncInFlightPromise = current;
+    return current;
   }
 
   $('btn-sync-all')?.addEventListener('click', () => triggerManualSync());
@@ -337,50 +347,26 @@
   }
 
   function findNextUniversityClass() {
-    const courses = state.classSchedule?.courses || [];
-    if (!courses.length) return null;
-    const dayKeys = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+    const { DAY_CODES, nextClassDay } = pkRoot.PolyKitClassSchedule;
     const now = new Date();
-    const todayIdx = now.getDay();
-    const todayKey = dayKeys[todayIdx];
     const nowMin = now.getHours() * 60 + now.getMinutes();
-
-    let bestToday = null;
-    let bestSoon = null;
-    for (const c of courses) {
-      for (const m of c.meetings || []) {
-        const hh = parseInt(String(m.beginTime || '').slice(0, 2), 10);
-        const mm = parseInt(String(m.beginTime || '').slice(2, 4), 10);
-        const startMin = Number.isFinite(hh) && Number.isFinite(mm) ? hh * 60 + mm : 9999;
-        for (const d of m.days || []) {
-          const dIdx = dayKeys.indexOf(d);
-          if (dIdx < 0) continue;
-          let daysAhead = (dIdx - todayIdx + 7) % 7;
-          if (daysAhead === 0 && startMin < nowMin) daysAhead = 7;
-          const target = new Date(now);
-          target.setDate(now.getDate() + daysAhead);
-          target.setHours(Number.isFinite(hh) ? hh : 9, Number.isFinite(mm) ? mm : 0, 0, 0);
-          const candidate = {
-            course: `${c.subject} ${c.courseNumber}`,
-            title: c.title,
-            instructor: c.instructor || 'TBA',
-            day: d,
-            time: formatHhmm(m.beginTime),
-            endTime: formatHhmm(m.endTime),
-            location: safeText(m.locationLabel, 'Online / TBA'),
-            startMin,
-            targetTs: target.getTime(),
-          };
-          if (daysAhead === 0 && (!bestToday || startMin < bestToday.startMin)) {
-            bestToday = candidate;
-          }
-          if (!bestSoon || candidate.targetTs < bestSoon.targetTs) {
-            bestSoon = candidate;
-          }
-        }
-      }
-    }
-    return bestToday || bestSoon;
+    const startOf = (m) => parseInt(String(m.beginTime || '').slice(0, 2), 10) * 60 + parseInt(String(m.beginTime || '').slice(2, 4), 10);
+    const next = nextClassDay(state.classSchedule, now, ({ meeting }, daysAhead) => startOf(meeting) >= (daysAhead ? 0 : nowMin));
+    if (!next) return null;
+    const { course: c, meeting: m } = next.meetings.reduce((a, b) => (startOf(b.meeting) < startOf(a.meeting) ? b : a));
+    const startMin = startOf(m);
+    return {
+      course: `${c.subject} ${c.courseNumber}`,
+      title: c.title,
+      instructor: c.instructor || 'TBA',
+      // A weekday alone would mean the coming one, so a class further away says its date.
+      day: next.daysAhead <= 7 ? DAY_CODES[next.date.getDay()] : next.date.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
+      time: formatHhmm(m.beginTime),
+      endTime: formatHhmm(m.endTime),
+      location: safeText(m.locationLabel, 'Online / TBA'),
+      startMin,
+      targetTs: new Date(next.date.getFullYear(), next.date.getMonth(), next.date.getDate(), Math.floor(startMin / 60), startMin % 60).getTime(),
+    };
   }
 
   let lastTopbarSummary = '';

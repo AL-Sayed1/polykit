@@ -23,15 +23,25 @@ interface ContentCard { id: string; type: string; prompt: string; answerText?: s
 /** A deck as the content API gives it. */
 interface ContentDeck { id: string; title: string; courseCode: string; description: string; tags: string[]; priority: 'exam' | 'studying' | 'maintaining' | 'paused'; rev: number; ext: { [addonId: string]: Json }; cards: ContentCard[]; [key: string]: unknown }
 
-/** A task as the content API gives it. */
-interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
+/** How often a task repeats. days is for weeks, day (of the month) for months; both follow the due date when left out. PolyKit 4.2.0. */
+interface TaskRepeat { every?: number; unit: 'day' | 'week' | 'month'; days?: ('SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT')[]; day?: number; until?: string }
+
+/** One line of a task's checklist: up to 50 lines of 200 characters. PolyKit 4.2.0. */
+interface TaskStep { id?: string; text: string; done?: boolean }
+
+/** A task as the content API gives it. Completing one with repeat creates its next one, with the same seriesId. */
+interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; repeat?: TaskRepeat; seriesId?: string; steps?: TaskStep[]; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
 
 /** ext is YOUR addon's own value (any JSON up to 64 KB; null removes it); other addons' values are untouched. */
-interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; ext?: Json }
+interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; repeat?: TaskRepeat | null; steps?: TaskStep[]; ext?: Json }
 
 interface DeckInput { title?: string; courseCode?: string; description?: string; tags?: string[]; priority?: ContentDeck['priority']; ext?: Json }
 
-interface CardInput { type?: string; prompt?: string; answerText?: string; explanation?: string; data?: Json; ext?: Json; [key: string]: unknown }
+/** Pictures are refs from attachments.add({ target: 'deck' }). answerImage (PolyKit 4.2.0) shows with the answer. fsrs is read only when the card is added. */
+interface CardInput { type?: string; prompt?: string; promptImage?: string; promptImageAlt?: string; answerText?: string; answerImage?: string; answerImageAlt?: string; explanation?: string; data?: Json; fsrs?: CardProgress; ext?: Json; [key: string]: unknown }
+
+/** Review progress a new card brings from another app that schedules cards (FSRS). state: 0 new, 1 learning, 2 review, 3 relearning. Dates are ISO strings. PolyKit 4.2.0. */
+interface CardProgress { state: 0 | 1 | 2 | 3; due?: string; last_review?: string; stability?: number; difficulty?: number; reps?: number; lapses?: number }
 
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
@@ -61,6 +71,7 @@ interface SaveCheck { item?: any; problems?: string[]; refuse?: boolean }
 `;
 
 const REVISION = 'Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.';
+const PROGRESS = 'A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.';
 const EXT = 'ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.';
 
 /** [group, method, parameters, result, summary, more, writes] */
@@ -74,8 +85,8 @@ const MEMBERS = [
   ['notes', 'update', 'id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }', 'NoteNode', 'Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.', { details: EXT }, true],
   ['notes', 'remove', 'id: string', '{ trashed: unknown }', 'Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.', {}, true],
   ['decks', 'read', 'deckId: string', 'ContentDeck | null', 'One deck with its cards. List decks with study.decks().', {}, false],
-  ['decks', 'create', 'spec: DeckInput & { title: string; cards?: CardInput[] }', 'ContentDeck', 'Creates a deck, with cards.', { details: EXT }, true],
-  ['decks', 'importCards', 'spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }', '{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }', 'Adds cards to a deck and leaves out questions it already has. Never removes a card.', { since: '4.0.0', details: 'With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card\'s drop zones may be given in picture pixels, as coords starting with "px:".' }, true],
+  ['decks', 'create', 'spec: DeckInput & { title: string; cards?: CardInput[] }', 'ContentDeck', 'Creates a deck, with cards.', { details: `${EXT} ${PROGRESS}` }, true],
+  ['decks', 'importCards', 'spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }', '{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }', 'Adds cards to a deck and leaves out questions it already has. Never removes a card.', { since: '4.0.0', details: 'With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card\'s drop zones may be given in picture pixels, as coords starting with "px:". ' + PROGRESS }, true],
   ['decks', 'update', 'deckId: string, patch: DeckInput, options: { expectedRevision: number }', 'ContentDeck', "Changes a deck's title, course, description, tags, priority or your ext.", { details: REVISION }, true],
   ['decks', 'remove', 'deckId: string', '{ trashed: number }', 'Moves a deck to the Study Hub trash, where the person can restore it for 30 days.', {}, true],
   ['cards', 'read', 'deckId: string, cardId: string', 'ContentCard', 'One card.', {}, false],

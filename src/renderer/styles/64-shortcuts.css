@@ -313,5 +313,8 @@
 .pk-summary-row .pk-summary-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .pk-summary-row .pk-summary-main { font-size: 13px; font-weight: 600; color: var(--text-primary); }
 .pk-summary-row .pk-summary-sub { font-size: 12px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pk-summary-row .pk-summary-actions { display: flex; flex-shrink: 0; gap: 6px; }
+.pk-summary-row .pk-summary-actions { display: flex; flex-shrink: 0; align-items: center; gap: 6px; }
+.pk-lms-onboard-banner .pk-summary-sub { white-space: normal; }
+/* The card is the box already. */
+.pk-lms-onboard-banner .pk-summary-row { padding: 0; border: 0; }
 .pk-summary-row .pk-summary-sub.is-warning { color: var(--amber-fg, var(--amber)); white-space: normal; }

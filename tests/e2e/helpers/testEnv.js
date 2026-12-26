@@ -418,7 +418,26 @@ function placeWidgetsOnToday(dataDir, ids) {
   new DashboardLayoutStore({ dataDir }).save({ ...layout, customWidgets: ids }, { expectedRevision: null });
 }
 
+/** Puts a one-script addon in `dataDir`; the app installs it when it starts. */
+function stageAddon(dataDir, id, rendererScript) {
+  const { buildPackage } = require('../../../src/services/addonPackage');
+  const src = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-addon-src-'));
+  try {
+    fs.writeFileSync(path.join(src, 'addon.json'), JSON.stringify({
+      id, name: id, version: '1.0.0', polykit: '>=4.0.0', renderer: { scripts: ['renderer/main.js'] },
+    }));
+    fs.mkdirSync(path.join(src, 'renderer'));
+    fs.writeFileSync(path.join(src, 'renderer', 'main.js'), rendererScript);
+    const staged = path.join(dataDir, 'addons', '.staged');
+    fs.mkdirSync(staged, { recursive: true });
+    fs.writeFileSync(path.join(staged, `${id}.pkaddon`), buildPackage(src));
+  } finally {
+    fs.rmSync(src, { recursive: true, force: true });
+  }
+}
+
 module.exports = {
+  stageAddon,
   ROOT_DIR,
   placeWidgetsOnToday,
   MOCK_PRELOAD_PATH,

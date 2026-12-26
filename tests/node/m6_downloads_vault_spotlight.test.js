@@ -291,6 +291,10 @@ test('OfflineVault.syncCourse incrementally adds, skips unchanged, updates modif
     assert.equal(s3.removed, 1);
     assert.equal(downloadsTriggered, 4);
     assert.equal(vault.getStatus().totalFiles, 2);
+
+    // 4. A course that suddenly lists nothing (hidden after the term, or a bad answer) keeps its saved files
+    await assert.rejects(vault.syncCourse({ ...fakeMoodle, getCourseContents: async () => [] }, 6012, 'IT6012', { politeDelayMs: 0 }), /saved copies were kept/);
+    assert.equal(vault.getStatus().totalFiles, 2);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

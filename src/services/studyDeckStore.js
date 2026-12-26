@@ -21,19 +21,6 @@ const VALID_DECK_PRIORITIES = new Set(['exam', 'studying', 'maintaining', 'pause
 const PRIORITY_ORDER = { exam: 0, studying: 1, maintaining: 2, paused: 3 };
 const MAX_EXAM_HISTORY_PER_DECK = 3;
 
-function letterFromExamPercent(pct) {
-  const n = Number(pct || 0);
-  if (n >= 95) return 'A+';
-  if (n >= 90) return 'A';
-  if (n >= 85) return 'A-';
-  if (n >= 80) return 'B+';
-  if (n >= 75) return 'B';
-  if (n >= 70) return 'B-';
-  if (n >= 65) return 'C+';
-  if (n >= 60) return 'C';
-  return 'F';
-}
-
 function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
   const src = raw && typeof raw === 'object' ? raw : {};
   const submittedAt = src.submittedAt ? String(src.submittedAt) : new Date().toISOString();
@@ -83,7 +70,6 @@ function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
     : Math.max(0, Number(src.gradedTotal ?? correctCount + wrongCount));
   const marks = examMarks(items);
   const scorePct = marks.total > 0 ? marks.percent : Math.max(0, Math.min(100, Number(src.scorePct || 0)));
-  const letter = gradedTotal > 0 ? letterFromExamPercent(scorePct) : (src.letter || '—');
   const flaggedIds = Array.isArray(src.flaggedIds) ? src.flaggedIds.map((x) => String(x)) : [];
 
   return {
@@ -100,7 +86,6 @@ function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
     earnedMarks: marks.earned,
     totalMarks: marks.total,
     scorePct,
-    letter,
     flaggedIds,
     items,
   };
@@ -389,6 +374,8 @@ function normalizeCard(raw = {}) {
   const promptImageRaw = raw.promptImage ?? raw.prompt_image ?? raw.promptImageUrl ?? '';
   const promptImage = typeof promptImageRaw === 'string' ? promptImageRaw.trim() : '';
   const promptImageAlt = String(raw.prompt_image_alt ?? raw.promptImageAlt ?? '').trim();
+  const answerImage = String(raw.answerImage ?? raw.answer_image ?? '').trim();
+  const answerImageAlt = String(raw.answerImageAlt ?? raw.answer_image_alt ?? '').trim();
 
   const numericRaw = raw.numeric_answer ?? raw.numericAnswer;
   const parsedNumeric =
@@ -539,6 +526,8 @@ function normalizeCard(raw = {}) {
     ...(promptHtml ? { promptHtml } : {}),
     ...(promptImage ? { promptImage } : {}),
     ...(promptImageAlt ? { promptImageAlt } : {}),
+    ...(answerImage ? { answerImage } : {}),
+    ...(answerImageAlt ? { answerImageAlt } : {}),
     answerText,
     explanation,
     ...(cardWeight(raw) !== 1 ? { weight: cardWeight(raw) } : {}),
@@ -724,6 +713,9 @@ class StudyDeckStore {
     const pRef = this._ingestMediaRef(next.promptImage ?? next.prompt_image);
     if (pRef) next.promptImage = pRef.mediaId;
     delete next.prompt_image;
+    const aRef = this._ingestMediaRef(next.answerImage ?? next.answer_image);
+    if (aRef) next.answerImage = aRef.mediaId;
+    delete next.answer_image;
 
     const bgRef = this._ingestMediaRef(next.backgroundImage ?? next.background_image);
     if (bgRef) {
@@ -948,7 +940,6 @@ class StudyDeckStore {
                 submittedAt: latestAttempt.submittedAt,
                 elapsedSec: Number(latestAttempt.elapsedSec || 0),
                 scorePct: Number(latestAttempt.scorePct || 0),
-                letter: latestAttempt.letter || '—',
                 correctCount: Number(latestAttempt.correctCount || 0),
                 gradedTotal: Number(latestAttempt.gradedTotal || 0),
                 totalQuestions: Number(latestAttempt.totalQuestions || 0),
@@ -1142,7 +1133,7 @@ class StudyDeckStore {
       ...opts,
       title: opts.title || `${code} Quiz Question Bank`,
       tags: opts.tags || ['quiz-bank'],
-      description: opts.description || `Aggregated Moodle quiz bank for ${code}`,
+      description: opts.description || `Quiz questions from ${code}`,
     });
   }
 
@@ -1824,7 +1815,7 @@ class StudyDeckStore {
   portableCards(cards) {
     const mediaIds = new Set();
     const exportedCards = (cards || []).map((c) => {
-      if (c.promptImage && MEDIA_ID_RE.test(c.promptImage)) mediaIds.add(c.promptImage);
+      for (const key of ['promptImage', 'answerImage']) if (c[key] && MEDIA_ID_RE.test(c[key])) mediaIds.add(c[key]);
       if (c.backgroundImage && MEDIA_ID_RE.test(c.backgroundImage)) mediaIds.add(c.backgroundImage);
       for (const di of c.dragItems || []) {
         if (di?.image && MEDIA_ID_RE.test(di.image)) mediaIds.add(di.image);
@@ -1842,7 +1833,7 @@ class StudyDeckStore {
         acceptedAnswers: c.acceptedAnswers || [],
       };
       for (const k of [
-        'promptHtml', 'promptImage', 'promptImageAlt', 'multiSelect', 'caseSensitive',
+        'promptHtml', 'promptImage', 'promptImageAlt', 'answerImage', 'answerImageAlt', 'multiSelect', 'caseSensitive',
         'numericAnswer', 'tolerance', 'unit', 'formula', 'variables',
         'template', 'templateHtml', 'blanks', 'gaps', 'choices', 'items', 'gradingMode',
         'backgroundImage', 'backgroundWidth', 'backgroundHeight',
@@ -1917,6 +1908,7 @@ class StudyDeckStore {
         ...(c.data ? { data: renameMediaIds(c.data, idMap) } : {}),
         ...(c.ext ? { ext: renameMediaIds(c.ext, idMap) } : {}),
         ...(c.promptImage ? { promptImage: remapId(c.promptImage) } : {}),
+        ...(c.answerImage ? { answerImage: remapId(c.answerImage) } : {}),
         ...(c.backgroundImage ? { backgroundImage: remapId(c.backgroundImage) } : {}),
         ...(Array.isArray(c.dragItems)
           ? { dragItems: c.dragItems.map((di) => ({ ...di, ...(di?.image ? { image: remapId(di.image) } : {}) })) }

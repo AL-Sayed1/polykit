@@ -64,12 +64,12 @@ test('the next class is mentioned only in the ten minutes before it starts', () 
     { subject: 'EN', courseNumber: '5001', title: 'English', meetings: [{ days: ['SUN'], beginTime: '09:30' }] },
   ];
   const at = (h, m) => new Date(2026, 11, 6, h, m); // a Sunday
-  assert.equal(R.nextClass(courses, at(8, 40)), null);
-  const soon = R.nextClass(courses, at(8, 52));
+  assert.equal(R.nextClass({ courses }, at(8, 40)), null);
+  const soon = R.nextClass({ courses }, at(8, 52));
   assert.deepEqual([soon.code, soon.minutes, soon.location], ['IT6008', 8, '36.101']);
-  assert.equal(R.nextClass(courses, at(9, 0)), null);
-  assert.equal(R.nextClass(courses, at(9, 25)).code, 'EN5001');
-  assert.equal(R.nextClass(courses, new Date(2026, 11, 7, 8, 55)), null, 'not on Monday');
+  assert.equal(R.nextClass({ courses }, at(9, 0)), null);
+  assert.equal(R.nextClass({ courses }, at(9, 25)).code, 'EN5001');
+  assert.equal(R.nextClass({ courses }, new Date(2026, 11, 7, 8, 55)), null, 'not on Monday');
   assert.equal(R.nextClass(null, at(8, 55)), null);
   const moodle = [{ id: 4, shortname: 'IT-6008-S1', fullname: 'Networks' }];
   assert.equal(R.matchCourse(moodle, 'IT6008').id, 4);
@@ -131,8 +131,8 @@ test('the colour picker copies a hex value, validates it and keeps the capture o
   await new Promise((r) => setImmediate(r));
   assert.equal(wins[0].opts.webPreferences.sandbox, true);
   assert.equal(wins[0].opts.webPreferences.contextIsolation, true);
-  assert.equal(picker.pick('red').success, false);
-  assert.equal(picker.pick('#1a2b3c').success, true);
+  assert.equal((await picker.pick('red')).success, false);
+  assert.equal((await picker.pick('#1a2b3c')).success, true);
   assert.deepEqual(copied, ['#1A2B3C']);
   assert.equal((await done).hex, '#1A2B3C');
   assert.equal(wins[0].gone, true);

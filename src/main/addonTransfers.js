@@ -128,7 +128,8 @@ function createAddonTransfers({ getMainWindow = () => null, dialog = null, onCha
     // Linux dialogs do not add the extension, and without it the matching importer would not list the file.
     const target = path.extname(picked.filePath) ? picked.filePath : `${picked.filePath}.${entry.extension}`;
     fs.writeFileSync(target, bytes);
-    return { success: true, message: `Saved ${path.basename(target)}` };
+    const note = String(made.message || '').slice(0, 300);
+    return { success: true, message: `Saved ${path.basename(target)}${note ? `. ${note}` : ''}` };
   }
 
   return { addImporter, addExporter, list, runImport, runExport };

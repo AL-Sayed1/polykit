@@ -165,6 +165,12 @@
 
   const blocks = (list, media) => list.map((b) => BLOCKS[b.kind](b, media));
 
+  function figure(ref, alt, media) {
+    const wrap = make('div', 'deck-figure');
+    wrap.append(image(ref, alt, media));
+    return wrap;
+  }
+
   function question(q, media) {
     const section = make('section', 'deck-question');
     section.dataset.type = q.type;
@@ -172,11 +178,7 @@
     head.append(make('span', '', `Question ${q.number}`), make('small', '', q.label));
     section.append(head);
     if (q.prompt) section.append(BLOCKS[q.prompt.kind](q.prompt, media));
-    if (q.image) {
-      const wrap = make('div', 'deck-figure');
-      wrap.append(image(q.image, q.imageAlt, media));
-      section.append(wrap);
-    }
+    if (q.image) section.append(figure(q.image, q.imageAlt, media));
     section.append(...blocks(q.blocks, media));
     return section;
   }
@@ -186,6 +188,7 @@
     section.append(make('h3', '', `${q.number}.`));
     const body = make('div');
     body.append(...blocks(q.answer, media));
+    if (q.answerImage) body.append(figure(q.answerImage, q.answerImageAlt, media));
     if (q.explanation) body.append(make('p', 'deck-explanation', q.explanation));
     section.append(body);
     return section;

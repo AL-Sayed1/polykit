@@ -23,7 +23,7 @@ function register(ctx) {
       if (options?.password && secret.length < backups.MIN_PASSWORD) {
         return { success: false, message: `Use a password of at least ${backups.MIN_PASSWORD} characters.` };
       }
-      const day = new Date().toISOString().slice(0, 10);
+      const day = backups.localDay();
       const { canceled, filePath } = await dialog.showSaveDialog(getMainWindow(), {
         title: 'Export PolyKit Data',
         defaultPath: path.join(store.getDefaultDownloadsDir(), `PolyKit ${day}.pkbackup`),

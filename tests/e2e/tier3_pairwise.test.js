@@ -15,6 +15,7 @@ const {
   createMcpClient,
   runElectronSmoke, placeWidgetsOnToday,
   createElectronMockHarness,
+  stageAddon: stageAddonIn,
 } = require('./helpers/testEnv');
 const {
   auditWorkingRepo,
@@ -102,22 +103,7 @@ async function setupContext({ seedMoodle = false, seedSchedule = false, configEx
   return { suite, restoreFetch, env, store, cleanup };
 }
 
-function stageAddon(ctx, id, rendererScript) {
-  const { buildPackage } = require('../../src/services/addonPackage');
-  const src = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'pk-addon-src-'));
-  try {
-    fs.writeFileSync(path.join(src, 'addon.json'), JSON.stringify({
-      id, name: id, version: '1.0.0', polykit: '>=4.0.0', renderer: { scripts: ['renderer/main.js'] },
-    }));
-    fs.mkdirSync(path.join(src, 'renderer'));
-    fs.writeFileSync(path.join(src, 'renderer', 'main.js'), rendererScript);
-    const staged = path.join(ctx.env.dataDir, 'addons', '.staged');
-    fs.mkdirSync(staged, { recursive: true });
-    fs.writeFileSync(path.join(staged, `${id}.pkaddon`), buildPackage(src));
-  } finally {
-    fs.rmSync(src, { recursive: true, force: true });
-  }
-}
+const stageAddon = (ctx, id, rendererScript) => stageAddonIn(ctx.env.dataDir, id, rendererScript);
 
 /** A coursework provider with `count` synthetic assignments, the first due in two days. */
 function stageCourseworkAddon(ctx, count) {
@@ -1111,6 +1097,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
   it('T3-PW-31: B2 minimum sizes — cards saved at 1x1 open at their minimum, with nothing cut off at the narrowest wide layout', async () => {
     const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
     try {
+      stageCourseworkAddon(ctx, 1); // the coursework cards are hidden without one
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
       const widgets = ['spotlight-hero', 'stat-cards', 'timetable', 'coursework-updates', 'kip-companion',

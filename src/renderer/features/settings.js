@@ -227,17 +227,14 @@
     return { main: name, sub: [user.username, site].filter(Boolean).join(' · ') };
   }
 
+  let drawnAccounts = '';
   function renderSettingsAccounts() {
     const host = $('set-accounts-providers');
     const empty = $('set-accounts-empty');
     if (!host) return;
     const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
     if (empty) empty.classList.toggle('hidden', providers.length > 0);
-    if (!providers.length) {
-      host.innerHTML = '';
-      return;
-    }
-    host.innerHTML = providers.map((p) => {
+    const html = providers.map((p) => {
       let connected = false;
       try { connected = Boolean(p.isConnected?.()); } catch {}
       let statusText = connected ? 'Connected' : 'Not connected';
@@ -264,16 +261,20 @@
         </div>
       </div>`;
     }).join('');
+    if (html === drawnAccounts) return; // the same buttons stay, so a click during a redraw is not lost
+    drawnAccounts = html;
+    host.innerHTML = html;
+    const providerOf = (key) => pkRoot.PolyKitAddonSlots?.accountProviders?.().find((x) => x.key === key);
     host.querySelectorAll('[data-account-connect]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const p = providers.find((x) => x.key === btn.dataset.accountConnect);
+        const p = providerOf(btn.dataset.accountConnect);
         await p?.openConnect?.();
         renderSettingsAccounts(); // the connect sheet has closed: show what it changed
       });
     });
     host.querySelectorAll('[data-account-signout]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const p = providers.find((x) => x.key === btn.dataset.accountSignout);
+        const p = providerOf(btn.dataset.accountSignout);
         if (!p?.signOut) return;
         const ok = pkRoot.PolyKitSheet?.confirm
           ? await pkRoot.PolyKitSheet.confirm({
@@ -402,7 +403,6 @@
   async function renderSettingsOfflineVault() {
     ensureVaultPopup();
     const listEl = $('settings-vault-courses-list');
-    const summaryPill = $('set-vault-summary-pill');
     const dirLabel = $('set-vault-dir-label');
     const resetBtn = $('btn-set-vault-reset-dir');
     if (!listEl || !polykit?.vault?.status) return;
@@ -414,9 +414,6 @@
       ? st.courseList
       : Object.values(st.courses || {});
 
-    if (summaryPill) {
-      summaryPill.textContent = `${courseList.length} subject${courseList.length === 1 ? '' : 's'} · ${formatBytes(st.totalBytes || 0)}`;
-    }
     if (dirLabel) {
       dirLabel.textContent = st.filesDir || st.defaultDir || 'Default PolyKit Vault';
     }
@@ -722,13 +719,13 @@
   $('btn-set-clear-all').addEventListener('click', async () => {
     const sure = await pkRoot.PolyKitSheet.confirm({
       title: 'Clear all saved credentials?',
-      text: 'Your Moodle sign-in and any addon sign-ins will be wiped from this computer. Your local notes, tasks, and Study Hub decks are kept.',
+      text: 'Every addon sign-in saved on this computer is wiped, and AI apps connected to PolyKit need its new token. Your local notes, tasks, and Study Hub decks are kept.',
       confirmLabel: 'Clear all credentials',
       danger: true,
     });
     if (!sure) return;
     await polykit.settings.clearCredentials('all');
-    toast('All credentials cleared from OS userData');
+    toast('Saved sign-ins cleared');
     await syncAllPortals(false);
   });
 

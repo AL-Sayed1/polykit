@@ -16,8 +16,6 @@
   function toast() { return appApi.toast.apply(this, arguments); }
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function checkPendingKipCelebration() { return appApi.checkPendingKipCelebration.apply(this, arguments); }
-  function moodleViewHidden() { return appApi.moodleViewHidden?.apply(this, arguments); }
-  function moodleViewShown() { return appApi.moodleViewShown?.apply(this, arguments); }
   function loadSettingsView() { return appApi.loadSettingsView.apply(this, arguments); }
   function openPomodoroSheet() { return appApi.openPomodoroSheet.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
@@ -165,6 +163,10 @@
     toast('Interface zoom reset to 100%');
   });
 
+  polykit?.window?.onWordAdded?.((word) => {
+    toast(`“${word}” added to your dictionary`, { actionLabel: 'Undo', onAction: () => polykit.window.forgetWord(word) });
+  });
+
   if (polykit?.window?.onZoomChanged) {
     polykit.window.onZoomChanged((factor) => {
       if (Number.isFinite(Number(factor))) {
@@ -250,7 +252,10 @@
   // extracted in Stages 9+ register their own hooks from features/<name>.js instead.
   VIEW_REGISTRY.registerView({
     id: 'dashboard',
-    onShow: () => requestAnimationFrame(() => checkPendingKipCelebration()),
+    onShow: () => {
+      appApi.renderDashboard(); // tasks, decks and the time may have changed while another page was open
+      requestAnimationFrame(() => checkPendingKipCelebration());
+    },
   });
   VIEW_REGISTRY.registerView({ id: 'study', onShow: () => loadStudyHub() });
   VIEW_REGISTRY.registerView({ id: 'settings', onShow: () => loadSettingsView() });

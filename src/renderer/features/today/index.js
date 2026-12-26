@@ -22,13 +22,23 @@
   // =========================================================================
   // TODAY: DASHBOARD CORE (WIDGET LOOP, PINNING HELPERS, DYNAMIC TRIGGERS)
   // =========================================================================
-  function isPinned(assignId) {
-    return state.pinnedIds.includes(Number(assignId));
+  /**
+   * The key ("<source>:<id>") of a saved pin. Versions before 4.2 saved only the number, which two platforms can share:
+   * it belongs to the one that has such an assignment, and stays as it is while more than one does.
+   */
+  function pinKey(pin) {
+    if (String(pin).includes(':')) return pin;
+    const sources = new Set((pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || []).filter((a) => String(a.id) === String(pin)).map((a) => a.key));
+    return sources.size === 1 ? [...sources][0] : null;
   }
 
-  async function togglePinAssignment(assignId) {
+  function isPinned(key) {
+    return state.pinnedIds.some((pin) => pinKey(pin) === key);
+  }
+
+  async function togglePinAssignment(key) {
     if (!polykit?.tasks?.togglePin) return;
-    const res = await polykit.tasks.togglePin(assignId);
+    const res = await polykit.tasks.togglePin(state.pinnedIds.find((pin) => pinKey(pin) === key) ?? key);
     if (res?.success) {
       state.pinnedIds = res.pinnedAssignmentIds || [];
       toast(res.pinned ? 'Assignment pinned to Today' : 'Assignment unpinned');
@@ -54,10 +64,13 @@
   /** Data every Today widget update() receives (built once per renderDashboard()). */
   function buildDashboardData() {
     const slots = pkRoot.PolyKitAddonSlots;
-    const now = Date.now() / 1000;
-    const open = (slots?.courseworkData?.('assignments') || [])
-      .filter((a) => a.status !== 'submitted' && a.status !== 'graded' && a.dueAt > now);
-    const dueWithin = (hours) => open.filter((a) => a.dueAt <= now + hours * 3600).length;
+    const now = Date.now();
+    // Open coursework and the person's own tasks. A task made from an assignment is that assignment, not one more.
+    const Due = pkRoot.PolyKitDueDate;
+    const deadlines = (slots?.openDeadlines?.(now) || []).map((d) => ({ id: d.item.id, title: d.item.title, due: d.due * 1000 }));
+    const own = (state.todos || []).filter((t) => !t.completed && !t.assignmentId && !deadlines.some((d) => Due.isCopyOf(t, d)));
+    const due = [...deadlines.map((d) => d.due), ...own.map((t) => Due.at(t)).filter((ms) => ms > now)];
+    const dueWithin = (hours) => due.filter((ms) => ms <= now + hours * 3600000).length;
     const courses = slots?.courseworkData?.('courses') || [];
     const stats = {
       active_courses: courses.filter((c) => c.active).length,
@@ -68,9 +81,20 @@
     return { sched: state.classSchedule, stats };
   }
 
+  // Cards only coursework from an addon can fill. Without one they would be blank boxes, so they wait for it.
+  const COURSEWORK_CARDS = ['deadlines', 'coursework-updates', 'announcements'];
+  function showCourseworkCards() {
+    const none = !pkRoot.PolyKitAddonSlots?.courseworkProviders?.().length;
+    for (const id of COURSEWORK_CARDS) TODAY_WIDGETS.get(id)?.root?.(document)?.classList.toggle('hidden', none);
+  }
+  pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+    if (what === 'courseworkProviders' || what === 'rollback') showCourseworkCards();
+  });
+
   /** Re-renders every mounted Today widget (features/today/widgets/*) in registry order. */
   function renderDashboard() {
     TODAY_WIDGETS.updateAll(buildDashboardData());
+    showCourseworkCards();
     wireDynamicTriggers();
   }
 
@@ -78,16 +102,18 @@
     document.querySelectorAll('[data-toggle-pin]').forEach((el) => {
       el.onclick = (e) => {
         e.stopPropagation();
-        togglePinAssignment(Number(el.dataset.togglePin));
+        togglePinAssignment(el.dataset.togglePin);
       };
     });
     document.querySelectorAll('[data-jump-assign]').forEach((el) => {
       el.onclick = () => {
         const id = el.dataset.jumpAssign;
         const kind = el.dataset.jumpKind || 'assignments';
-        // A task remembers only the assignment's id, so its LMS is looked up.
+        // A task remembers only the assignment's id, so its LMS is looked up. A graded quiz is listed as a quiz.
         const providerId = el.dataset.jumpProvider || findAssignmentById(id)?.providerId;
-        if (!pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.({ providerId, kind, id })) toast('That assignment is not in any connected course.');
+        const quiz = providerId ? null : (pkRoot.PolyKitAddonSlots?.courseworkData?.('assessments') || []).find((q) => q.assignmentId === String(id));
+        const item = quiz ? { providerId: quiz.providerId, kind: 'assessments', id: quiz.id, courseId: quiz.courseId } : { providerId, kind, id };
+        if (!pkRoot.PolyKitAddonSlots?.courseworkOpenItem?.(item)) toast('That assignment is not in any connected course.');
       };
     });
     document.querySelectorAll('[data-jump-view]').forEach((el) => {
@@ -136,6 +162,7 @@
 
   return {
     isPinned,
+    pinKey,
     togglePinAssignment,
     findAssignmentById,
     renderDashboard,

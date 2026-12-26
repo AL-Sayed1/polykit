@@ -12,6 +12,7 @@ const { checkedPatch } = require('./gateway');
 const { cachedFeedEvents } = require('../outlookCalendar');
 const { ConflictError } = require('../storage/revisionedFile');
 const { ContentAddressedMedia, IMAGE_EXTS } = require('../contentAddressedMedia');
+const { cardProgress } = require('../../shared/cardProgress');
 
 const MAX_REVIEW_APPEND = 500;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -163,6 +164,14 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
 
   /* ------------------------------------------------------------ decks and cards */
 
+  /** A card to add, checked. Progress is not part of what beforeSave checks see. */
+  async function newCard(card, id = undefined) {
+    const { fsrs, ...given } = object(card, 'card');
+    const progress = cardProgress(fsrs);
+    const draft = await check('card', { ...given, id, ext: ownExt(given.ext) });
+    return { ...draft, fsrs: progress };
+  }
+
   const findDeck = (store, deckId) => {
     const deck = store.decks.find((d) => d.id === String(deckId));
     need(deck, `Study deck not found: ${deckId}`);
@@ -180,9 +189,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       object(spec, 'spec');
       const draft = await check('deck', { ...spec, title: text(spec.title, 'title') });
       const cards = [];
-      for (const card of Array.isArray(draft.cards) ? draft.cards : []) {
-        cards.push(await check('card', { ...card, ext: ownExt(card.ext) }));
-      }
+      for (const card of Array.isArray(draft.cards) ? draft.cards : []) cards.push(await newCard(card, card?.id));
       const ext = ownExt(spec.ext);
       return writeChecked(() => publicDeck(study().createDeck({ ...draft, cards, ext })));
     },
@@ -193,10 +200,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       need(Array.isArray(spec.cards) && spec.cards.length, 'cards are required');
       const title = spec.deckId ? null : text(spec.title, 'title');
       const cards = [];
-      for (const card of spec.cards) {
-        object(card, 'card');
-        cards.push(await check('card', { ...card, id: undefined, ext: ownExt(card.ext) }));
-      }
+      for (const card of spec.cards) cards.push(await newCard(card));
       return writeChecked(() => {
         const s = study();
         return s._withLock(() => {
@@ -267,8 +271,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     },
     async create(deckId, card) {
       await prepare('write');
-      object(card, 'card');
-      const draft = await check('card', { ...card, id: undefined, ext: ownExt(card.ext) });
+      const draft = await newCard(card);
       return writeChecked(() => {
         const s = study();
         return s._withLock(() => {
@@ -342,7 +345,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       const draft = await check('task', { ...current, ...patch });
       const wanted = checkedPatch(current, patch, draft);
       const changes = {};
-      for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'linkedDeckIds', 'completed']) {
+      for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'linkedDeckIds', 'repeat', 'steps', 'completed']) {
         if (wanted[key] !== undefined) changes[key] = wanted[key];
       }
       if (patch.ext !== undefined) changes.ext = { [addonId]: patch.ext };

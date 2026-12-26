@@ -59,6 +59,39 @@
     return out;
   }
 
+  // Headings, lists, quotes, fences, tables and display math: what makes pasted text Markdown and not just lines.
+  const BLOCK_RE = /^[ \t]*(?:#{1,6}[ \t]+\S|(?:[-*+]|\d{1,3}[.)])[ \t]+\S|>[ \t]?\S|```|~~~|\$\$|\\\[|\|?[ \t]*:?-{3,}:?[ \t]*\|)/m;
+
+  /**
+   * Pasted plain text as Markdown for the editor, or null when it is only lines. AI assistants write math as
+   * \( \) and \[ \]: outside code that becomes $ $ and $$ $$.
+   */
+  function pastedMarkdown(raw) {
+    const text = String(raw || '').replace(/\r\n?/g, '\n');
+    if (!BLOCK_RE.test(text)) return null;
+    let fence = null;
+    const parts = [[]]; // text and fenced code, in turn
+    for (const line of text.split('\n')) {
+      const mark = /^[ \t]*(```|~~~)/.exec(line)?.[1];
+      if (mark && !fence) {
+        fence = mark;
+        parts.push([line]);
+      } else {
+        parts.at(-1).push(line);
+        if (mark && mark === fence) {
+          fence = null;
+          parts.push([]);
+        }
+      }
+    }
+    return parts
+      .map((lines, i) => (i % 2 ? lines.join('\n') : lines.join('\n')
+        .replace(/\\\[([\s\S]+?)\\\]/g, (_, math) => `$$${math.trim().replace(/\s*\n\s*/g, ' ')}$$`)
+        .replace(/\\\((.+?)\\\)/g, (_, math) => `$${math.trim()}$`)))
+      .filter((part, i) => part || i % 2)
+      .join('\n');
+  }
+
   // The other editor files read document lines the same way.
   pkRoot.PolyKitNotebookLines = { textblockLines, documentLines, linesOfPositions };
 
@@ -125,14 +158,19 @@
       // The hint teaches the shortcuts on a blank page; it does not follow the caret while writing.
       const placeholder = ({ editor: current }) => (hint && current.isEmpty ? HINT : '');
       const addons = pkRoot.PolyKitAddonEditor?.build(Kit, appCtx.features.notebookSuggest?.menu) || [];
-      const list = [...Kit.buildExtensions({ placeholder }), assetPlugin(), ...extensions, ...addons];
+      // Commands, names and passwords in `code` are not spelling mistakes.
+      const base = Kit.buildExtensions({ placeholder }).map((e) => (e.name === 'code' ? e.configure({ HTMLAttributes: { spellcheck: 'false' } }) : e));
+      const list = [...base, assetPlugin(), ...extensions, ...addons];
       let silent = false;
       const editor = new Kit.Editor({
         element: host,
         extensions: list,
         injectCSS: false,
         textDirection: 'auto',
-        editorProps: { attributes: { class: 'pk-prose', 'aria-label': label, spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true' } },
+        editorProps: {
+          attributes: { class: 'pk-prose', 'aria-label': label, spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true' },
+          clipboardTextParser: parsePastedText,
+        },
         onUpdate: () => { if (!silent) onChange?.(); },
         onSelectionUpdate: () => onCaret?.(),
         onBlur: () => onBlur?.(),
@@ -142,6 +180,14 @@
       const codec = Kit.createMarkdownCodec(editor.schema);
       const markdown = () => codec.serialize(editor.state.doc);
       const normalize = (text) => codec.serialize(codec.parse(text));
+
+      /** Markdown copied from an AI assistant or another notes app keeps its blocks. Pasting without formatting stays plain. */
+      function parsePastedText(text, $context, plain) {
+        let inTable = false; // a cell holds one line of text
+        for (let d = $context.depth; d > 0; d -= 1) inTable ||= $context.node(d).type.name === 'table';
+        const source = plain || inTable ? null : pastedMarkdown(text);
+        return source === null ? null : codec.parse(source).slice(0);
+      }
 
       function quietly(fn) {
         silent = true;
@@ -246,6 +292,6 @@
   });
 
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { name: 'notebookEditor', factory, textblockLines, documentLines, linesOfPositions, HINT };
+    module.exports = { name: 'notebookEditor', factory, textblockLines, documentLines, linesOfPositions, pastedMarkdown, HINT };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

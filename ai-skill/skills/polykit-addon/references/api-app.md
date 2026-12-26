@@ -668,7 +668,7 @@ register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'add
 
 Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.
 
-reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.
+reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others. Throw with a message the person can read when your sync failed: after Refresh, PolyKit 4.2.0 shows it instead of 'Everything synced'.
 
 Example: guide/addon-app-api.md#sync
 
@@ -1170,6 +1170,8 @@ Registers a normalized LMS/coursework data provider namespaced by providerId.
 
 Since PolyKit 3.1.0.
 
+Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders.
+
 Example: guide/addon-extend.md
 
 ### `api.coursework.providers`
@@ -1225,6 +1227,20 @@ Since PolyKit 3.1.0.
 Example: guide/addon-extend.md
 
 ## api.spotlight
+
+### `api.spotlight.open`
+
+```ts
+open(query?: string): void;
+```
+
+Opens Spotlight, with query already typed.
+
+Since PolyKit 4.2.0.
+
+Use it for a search button: api.spotlight.open('in:PHY101 files: '). Check that api.spotlight.open exists if your addon supports older versions.
+
+Example: guide/addon-extend.md
 
 ### `api.spotlight.addScope`
 
@@ -1444,7 +1460,7 @@ Creates a deck, with cards.
 
 Since PolyKit 3.1.0.
 
-ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
 
 Example: guide/addon-content.md
 
@@ -1458,7 +1474,7 @@ Adds cards to a deck and leaves out questions it already has. Never removes a ca
 
 Since PolyKit 4.0.0.
 
-With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
+With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
 
 Example: guide/addon-content.md
 

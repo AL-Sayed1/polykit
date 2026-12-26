@@ -60,7 +60,7 @@ const CHECKS = {
   PK051: { severity: 'warning', title: 'Network access from a window script (blocked; use your main module)', docs: 'references/api-app.md' },
   PK052: { severity: 'warning', title: 'eval or new Function (blocked in PolyKit windows)', docs: 'references/api-app.md' },
   PK053: { severity: 'error', title: 'q.examAnswers used like a plain object (it is a Map)', docs: 'references/api-app.md' },
-  PK060: { severity: 'warning', title: 'An MCP tool name without your addon id as prefix', docs: 'references/guide/addon-mcp.md' },
+  PK060: { severity: 'warning', title: 'An MCP tool name without your addon id at the start', docs: 'references/guide/addon-mcp.md' },
   PK061: { severity: 'error', title: 'An MCP tool name with characters AI apps refuse', docs: 'references/guide/addon-mcp.md' },
   PK070: { severity: 'error', title: 'The addon is larger than PolyKit accepts', docs: 'references/manifest.md' },
   PK071: { severity: 'warning', title: 'A large file in the addon', docs: 'SKILL.md' },
@@ -674,7 +674,7 @@ function checkMcp(r, rel, src, code, chains, addonId) {
   for (const n of names) {
     const where = { file: rel, ...loc(n.index) };
     if (!MCP_NAME_RE.test(n.val)) r.add('PK061', { ...where, message: `MCP tool name "${n.val}" has characters AI apps refuse (allowed: letters, digits, _ and -; 64 at most).`, fix: `Use "${prefix}_${n.val.replace(/[^a-zA-Z0-9_]/g, '_')}".` });
-    else if (prefix && !n.val.startsWith(prefix)) r.add('PK060', { ...where, message: `MCP tool name "${n.val}" does not start with "${prefix}", so it may clash with PolyKit's or another addon's tools.`, fix: `Use "${prefix}_${n.val}".` });
+    else if (prefix && !n.val.replace(/^polykit_/, '').startsWith(prefix)) r.add('PK060', { ...where, message: `MCP tool name "${n.val}" does not start with "${prefix}" or "polykit_${prefix}", so it may clash with PolyKit's or another addon's tools.`, fix: `Use "${prefix}_${n.val}".` });
   }
 }
 

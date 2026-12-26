@@ -137,6 +137,16 @@
     return entry.root.classList.contains('hidden');
   }
 
+  /** What to draw: cards with nothing to show give up their space, and a row with an empty card gets shorter. */
+  function visibleItems(items) {
+    const drawn = Grid.withoutHidden(items.filter((it) => cells.has(it.i)), (it) => isEmpty(cells.get(it.i)));
+    const needOf = (it) => {
+      const { pkRows, pkEmpty } = cells.get(it.i).root.dataset;
+      return pkRows ? { rows: Number(pkRows), empty: pkEmpty !== undefined } : null;
+    };
+    return Grid.compact(Grid.shrinkEmpty(drawn, needOf), Grid.COLS[bp]);
+  }
+
   const reducedMotion = () => pkRoot.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   function place(items, { animate = false } = {}) {
@@ -146,8 +156,8 @@
       : null;
     gridEl.style.setProperty('--pk-cols', String(Grid.COLS[bp]));
     gridEl.dataset.bp = bp;
-    // Hidden cards (e.g. nothing pinned) give up their space, except while arranging.
-    const shown = editing ? items : Grid.compact(items.filter((it) => cells.has(it.i) && !isEmpty(cells.get(it.i))), Grid.COLS[bp]);
+    // While arranging, every card stands at its saved place and size.
+    const shown = editing ? items : visibleItems(items);
     const positions = new Map(shown.map((it) => [it.i, it]));
     for (const [id, entry] of cells) {
       const pos = positions.get(id);
@@ -182,7 +192,7 @@
     cell.appendChild(root);
     gridEl.appendChild(cell);
     const observer = new MutationObserver(scheduleRelayout);
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-pk-rows', 'data-pk-empty'] });
     const entry = { cell, root, item, observer, configKey: JSON.stringify(configOf(item)) };
     cells.set(item.i, entry);
     if (spec.multiple) registry.mount(spec.id, root, { instanceId: item.i, config: configOf(item) });

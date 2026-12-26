@@ -60,6 +60,36 @@
     });
   }
 
+  /**
+   * The cards to draw when some of the board has nothing to show: a card takes over the space of a hidden one that
+   * stood right beside it (same row, same height). The saved layout stays as it is.
+   */
+  function withoutHidden(items, isHidden) {
+    const shown = items.filter((it) => !isHidden(it)).map((it) => ({ ...it }));
+    for (const gone of items.filter(isHidden)) {
+      const beside = shown.find((it) => it.y === gone.y && it.h === gone.h && (it.x + it.w === gone.x || gone.x + gone.w === it.x));
+      if (!beside) continue;
+      beside.x = Math.min(beside.x, gone.x);
+      beside.w += gone.w;
+    }
+    return shown;
+  }
+
+  /**
+   * Cards standing side by side get shorter together when one of them is empty, to the tallest any of them needs.
+   * `needOf(item)` is `{ rows, empty }`, or null for a card that fills whatever it is given. Beside a card of another
+   * height nothing changes, because the room given up would stay open.
+   */
+  function shrinkEmpty(items, needOf) {
+    return items.map((it) => {
+      const beside = items.filter((o) => o.y < it.y + it.h && it.y < o.y + o.h);
+      if (beside.some((o) => o.y !== it.y || o.h !== it.h)) return it;
+      const needs = beside.map(needOf);
+      if (!needs.every(Boolean) || !needs.some((n) => n.empty)) return it;
+      return { ...it, h: Math.min(it.h, Math.max(...needs.map((n) => n.rows))) };
+    });
+  }
+
   function defaultLayout() {
     return {
       version: VERSION,
@@ -306,7 +336,7 @@
 
   const api = {
     VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
-    defaultLayout, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
+    defaultLayout, withoutHidden, shrinkEmpty, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
     breakpointForWidth, deriveBreakpoint,
     layoutForBreakpoint, withBreakpoint, addItem, shareItem, removeItem, nextInstanceId, validateLayout,
   };

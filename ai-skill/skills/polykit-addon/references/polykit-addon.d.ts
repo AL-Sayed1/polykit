@@ -55,6 +55,13 @@ interface Schedule {
   term?: string;
   termDescription?: string;
   cachedAt?: string;
+  /** First and last day of classes, "YYYY-MM-DD". (PolyKit 4.2) */
+  termStart?: string;
+  termEnd?: string;
+  /** For a timetable that repeats over 2 to 4 weeks. start: the first day of a week 1; a week runs seven days from there. (PolyKit 4.2) */
+  weeks?: { count: number; names?: string[]; start: string };
+  /** Days without classes, "YYYY-MM-DD". pausesWeeks: the week after carries on where the weeks left off. (PolyKit 4.2) */
+  holidays?: Array<{ from: string; to?: string; name?: string; pausesWeeks?: boolean }>;
   courses: Array<{
     /** Any stable id for the class. */
     id?: string;
@@ -69,6 +76,8 @@ interface Schedule {
       building?: string;
       room?: string;
       locationLabel?: string;
+      /** The week numbers it takes place in, from 1. Leave it out for every week. (PolyKit 4.2) */
+      weeks?: number[];
     }>;
   }>;
 }
@@ -378,6 +387,10 @@ interface CalendarItem {
   url?: string;
   /** A view id: adds an Open button. */
   view?: string;
+  /** One of your coursework provider's own items: Open calls its openItem({ providerId, kind, id }). PolyKit 4.2.0. */
+  coursework?: { kind: 'assignments' | 'assessments' | string; id: string | number; providerId?: string };
+  /** Already done or handed in: drawn struck through. PolyKit 4.2.0. */
+  completed?: boolean;
 }
 
 interface CalendarLayerDef {
@@ -598,15 +611,25 @@ interface ContentCard { id: string; type: string; prompt: string; answerText?: s
 /** A deck as the content API gives it. */
 interface ContentDeck { id: string; title: string; courseCode: string; description: string; tags: string[]; priority: 'exam' | 'studying' | 'maintaining' | 'paused'; rev: number; ext: { [addonId: string]: Json }; cards: ContentCard[]; [key: string]: unknown }
 
-/** A task as the content API gives it. */
-interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
+/** How often a task repeats. days is for weeks, day (of the month) for months; both follow the due date when left out. PolyKit 4.2.0. */
+interface TaskRepeat { every?: number; unit: 'day' | 'week' | 'month'; days?: ('SUN' | 'MON' | 'TUE' | 'WED' | 'THU' | 'FRI' | 'SAT')[]; day?: number; until?: string }
+
+/** One line of a task's checklist: up to 50 lines of 200 characters. PolyKit 4.2.0. */
+interface TaskStep { id?: string; text: string; done?: boolean }
+
+/** A task as the content API gives it. Completing one with repeat creates its next one, with the same seriesId. */
+interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; repeat?: TaskRepeat; seriesId?: string; steps?: TaskStep[]; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
 
 /** ext is YOUR addon's own value (any JSON up to 64 KB; null removes it); other addons' values are untouched. */
-interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; ext?: Json }
+interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; repeat?: TaskRepeat | null; steps?: TaskStep[]; ext?: Json }
 
 interface DeckInput { title?: string; courseCode?: string; description?: string; tags?: string[]; priority?: ContentDeck['priority']; ext?: Json }
 
-interface CardInput { type?: string; prompt?: string; answerText?: string; explanation?: string; data?: Json; ext?: Json; [key: string]: unknown }
+/** Pictures are refs from attachments.add({ target: 'deck' }). answerImage (PolyKit 4.2.0) shows with the answer. fsrs is read only when the card is added. */
+interface CardInput { type?: string; prompt?: string; promptImage?: string; promptImageAlt?: string; answerText?: string; answerImage?: string; answerImageAlt?: string; explanation?: string; data?: Json; fsrs?: CardProgress; ext?: Json; [key: string]: unknown }
+
+/** Review progress a new card brings from another app that schedules cards (FSRS). state: 0 new, 1 learning, 2 review, 3 relearning. Dates are ISO strings. PolyKit 4.2.0. */
+interface CardProgress { state: 0 | 1 | 2 | 3; due?: string; last_review?: string; stability?: number; difficulty?: number; reps?: number; lapses?: number }
 
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
@@ -1122,14 +1145,14 @@ interface MainApi {
     /**
      * Creates a deck, with cards.
      * Since PolyKit 3.1.0.
-     * ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+     * ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
      * See references/guide/addon-content.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
-     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
+     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
      * See references/guide/addon-content.md
      */
     importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
@@ -1667,6 +1690,13 @@ interface AppApi {
      */
     addProvider(fn: (query: string, ctx: { scope?: string }) => SpotlightResult[]): () => void;
     /**
+     * Opens Spotlight, with query already typed.
+     * Since PolyKit 4.2.0.
+     * Use it for a search button: api.spotlight.open('in:PHY101 files: '). Check that api.spotlight.open exists if your addon supports older versions.
+     * See references/guide/addon-extend.md
+     */
+    open(query?: string): void;
+    /**
      * Registers a named Spotlight filter scope prefix.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-extend.md
@@ -1706,7 +1736,7 @@ interface AppApi {
   readonly sync: {
     /**
      * Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.
-     * reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.
+     * reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others. Throw with a message the person can read when your sync failed: after Refresh, PolyKit 4.2.0 shows it instead of 'Everything synced'.
      * See references/guide/addon-app-api.md#sync
      */
     register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;
@@ -1916,6 +1946,7 @@ interface AppApi {
     /**
      * Registers a normalized LMS/coursework data provider namespaced by providerId.
      * Since PolyKit 3.1.0.
+     * Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders.
      * See references/guide/addon-extend.md
      */
     registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;
@@ -2043,14 +2074,14 @@ interface AppApi {
     /**
      * Creates a deck, with cards.
      * Since PolyKit 3.1.0.
-     * ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.
+     * ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
      * See references/guide/addon-content.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
-     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:".
+     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
      * See references/guide/addon-content.md
      */
     importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;
@@ -2395,14 +2426,14 @@ interface McpRegisterOptions {
     /**
      * Creates a deck, with cards.
      * Since PolyKit 3.1.0.
-     * ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. The running tool must not be read-only.
+     * ext takes YOUR value only; reading gives { "<addon id>": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress. The running tool must not be read-only.
      * See references/guide/addon-mcp.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
-     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". The running tool must not be read-only.
+     * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress. The running tool must not be read-only.
      * See references/guide/addon-mcp.md
      */
     importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;

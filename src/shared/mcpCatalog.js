@@ -6,8 +6,8 @@
   const MCP_TIERS = Object.freeze([
     Object.freeze({
       id: 'readOnly',
-      title: 'Read-Only Timetable',
-      description: 'Your class timetable, from Settings or an addon.',
+      title: 'Class Timetable',
+      description: 'Your class timetable, from Settings or an addon. AI apps can read it, not change it.',
     }),
     Object.freeze({
       id: 'notes',
@@ -27,7 +27,7 @@
       tier: 'readOnly',
       safety: 'readOnly',
       tileDesc: 'Your weekly class timetable',
-      helpDesc: 'Your class timetable for the week or one day, from Settings or an addon.',
+      helpDesc: 'Your class timetable, with alternating weeks, term dates and holidays, from Settings or an addon.',
       changes: 'Nothing',
     }),
     Object.freeze({
@@ -35,7 +35,7 @@
       tier: 'notes',
       safety: 'readOnly',
       tileDesc: 'Read the one page whose ID you copied',
-      helpDesc: 'Reads one notebook page by its ID.',
+      helpDesc: 'Reads one notebook page by its ID, whole or in part.',
       changes: 'Nothing',
     }),
     Object.freeze({
@@ -43,7 +43,7 @@
       tier: 'notes',
       safety: 'write',
       tileDesc: 'Add notebooks & pages; edit a page by its ID',
-      helpDesc: 'Makes notebooks and pages, and edits a page by its ID.',
+      helpDesc: 'Makes notebooks and pages. Changes, adds or removes parts of a page by its ID, without rewriting the rest.',
       changes: 'Your notes',
     }),
     Object.freeze({

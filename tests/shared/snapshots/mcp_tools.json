@@ -140,7 +140,7 @@
     },
     {
       "name": "polykit_notes_read",
-      "description": "Read ONE PolyNotebooks page the user has shared by id (read-only). Input: `page_id` (string, required, `pg_...`). There is no way to list or search notes; Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar). Returns `{ success, page: { id, title, revision, updatedAt, tags, materials: [{ name, kind }], cards: [{ blockId, kind, line, text, inDeck }], markdown } }`. Keep `revision` for polykit_notes_write.",
+      "description": "Read ONE PolyNotebooks page the user has shared by id (read-only). Inputs: `page_id` (string, required, `pg_...`); for a long page, either `start_line` and `end_line` (1-based, inclusive) to read a part, or `find` (text, any case) to get only the matching lines as `page: { id, title, revision, totalLines, matchCount, matches: [{ line, text }] }`. There is no way to list or search notes; Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar). Returns `{ success, page: { id, title, revision, totalLines, updatedAt, tags, materials: [{ name, kind }], cards: [{ blockId, kind, line, text, inDeck }], markdown } }` (with `startLine` and `endLine` for a part). Change a page with polykit_notes_write action \"edit_page\".",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -148,6 +148,22 @@
             "type": "string",
             "maxLength": 40,
             "description": "Page id copied by the user from PolyKit."
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "First line to return, from 1. Omit to start at the top."
+          },
+          "end_line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Last line to return, included. Omit to read to the end."
+          },
+          "find": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Return only the lines holding this text (any case), with their line numbers. Not with start_line or end_line."
           }
         },
         "required": [
@@ -165,15 +181,16 @@
     },
     {
       "name": "polykit_notes_write",
-      "description": "Create new PolyNotebooks notebooks and pages, or edit a page by id (local data only; cannot delete or move anything). Creating needs no id and returns the new one; editing an existing page needs its `page_id`, and there is no way to list or search notes. Inputs (snake_case): `action` (required), `page_id` (update_page, append), `notebook_id` (create_page, optional), `title` (create_notebook, create_page), `course_code` (create_notebook, optional), `markdown` (string), `expected_revision` (the `revision` from polykit_notes_read or create_page). A stale revision returns `{ success: false, code: \"REVISION_CONFLICT\", current_revision, hint }` and writes nothing. Card lines (`::`, `>>`, `{{cloze}}`) sync to Study Hub: keep their `^b-...` anchors (see polykit_schema_guide topic \"polynotes\"). Returns `{ success, notebook: { id, title } }` for create_notebook; otherwise `{ success, page: { id, title, revision }, cards }` (create_page also gives `page.notebook_id`, null when unfiled). Actions: `update_page` (required: page_id, markdown, expected_revision) replaces the page body; `append` (required: page_id, markdown, expected_revision) adds to the end of the page; `create_notebook` (required: title; optional: course_code) makes a new notebook and returns its id; `create_page` (required: title; optional: notebook_id, markdown) in that notebook, or unfiled at the top level without `notebook_id`.",
+      "description": "Create new PolyNotebooks notebooks and pages, or change a page by id the way you edit a file (local data only; cannot delete or move anything). Creating needs no id and returns the new one; editing an existing page needs its `page_id`, and there is no way to list or search notes. To change an existing page, use \"edit_page\" with `edits: [{ old_text, new_text, replace_all? }]`: `old_text` is copied exactly from polykit_notes_read and must be on the page once (add surrounding text, or set `replace_all`). To insert, put the neighbouring text in both; to remove, send an empty `new_text`. Edits apply in order, all or none, and nothing else on the page changes. Do not resend a whole page to change a part. Inputs (snake_case): `action` (required), `page_id` (edit_page, append, update_page), `edits` (edit_page), `notebook_id` (create_page, optional), `title` (create_notebook, create_page), `course_code` (create_notebook, optional), `markdown` (append, update_page, create_page), `expected_revision` (the `revision` from polykit_notes_read or a write; required for update_page, otherwise only to refuse the change if the page is different by now). A stale revision returns `{ success: false, code: \"REVISION_CONFLICT\", current_revision, hint }` and writes nothing. Card lines (`::`, `>>`, `{{cloze}}`) sync to Study Hub: leave their `^b-...` anchors alone (see polykit_schema_guide topic \"polynotes\"). Returns `{ success, notebook: { id, title } }` for create_notebook; otherwise `{ success, page: { id, title, revision }, cards }`, with `changed: { startLine, endLine, markdown }` (the new text there) for edit_page and append (create_page also gives `page.notebook_id`, null when unfiled). Actions: `edit_page` (required: page_id, edits; optional: expected_revision) replaces, inserts or removes parts in place; the usual way to change a page; `append` (required: page_id, markdown; optional: expected_revision) adds to the end of the page; `update_page` (required: page_id, markdown, expected_revision) replaces the whole page body; only for a full rewrite; `create_notebook` (required: title; optional: course_code) makes a new notebook and returns its id; `create_page` (required: title; optional: notebook_id, markdown) in that notebook, or unfiled at the top level without `notebook_id`.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "action": {
             "type": "string",
             "enum": [
-              "update_page",
+              "edit_page",
               "append",
+              "update_page",
               "create_notebook",
               "create_page"
             ],
@@ -182,7 +199,7 @@
           "page_id": {
             "type": "string",
             "maxLength": 40,
-            "description": "Page id copied by the user (update_page, append)."
+            "description": "Page id copied by the user (edit_page, append, update_page)."
           },
           "notebook_id": {
             "type": "string",
@@ -206,10 +223,41 @@
             "maxLength": 500000,
             "description": "Markdown to write: the whole body (update_page), the addition (append) or the first content (create_page)."
           },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "old_text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500000,
+                  "description": "Text on the page to replace, copied exactly, line breaks included. Enough of it to appear only once."
+                },
+                "new_text": {
+                  "type": "string",
+                  "maxLength": 500000,
+                  "description": "What to put there. Empty removes old_text."
+                },
+                "replace_all": {
+                  "type": "boolean",
+                  "description": "Replace every place old_text appears (default false)."
+                }
+              },
+              "required": [
+                "old_text",
+                "new_text"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Changes to make in place, in order; all or none (edit_page)."
+          },
           "expected_revision": {
             "type": "string",
             "maxLength": 64,
-            "description": "Revision returned by polykit_notes_read or create_page (update_page, append)."
+            "description": "Revision returned by polykit_notes_read or a write. Required for update_page; optional for edit_page and append, where a different revision then refuses the change."
           }
         },
         "required": [
@@ -256,7 +304,7 @@
     },
     {
       "name": "polykit_study_decks",
-      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (local data only). Supports all 14 question types. `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.",
+      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (local data only). Supports all 14 question types. `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, answer_image, answer_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -335,6 +383,14 @@
                 "prompt_image_alt": {
                   "type": "string",
                   "description": "Optional alt text for prompt_image."
+                },
+                "answer_image": {
+                  "type": "string",
+                  "description": "Optional image shown with the answer (data:image/... URI, or the id a deck gives)."
+                },
+                "answer_image_alt": {
+                  "type": "string",
+                  "description": "Optional alt text for answer_image."
                 },
                 "answer_text": {
                   "type": "string",
@@ -730,7 +786,7 @@
     },
     {
       "name": "polykit_timetable",
-      "description": "The student's weekly class timetable from the PolyKit desktop app. Strictly read-only. Inputs (snake_case): `action` (required). Returns `{ source, synced_at, data }`. Actions: `timetable` (required: none) weekly class timetable (courses, days, times, rooms, instructors) as set up in PolyKit or synced by an addon.",
+      "description": "The student's weekly class timetable from the PolyKit desktop app. Strictly read-only. Inputs (snake_case): `action` (required). Returns `{ source, synced_at, today, data }`. When the timetable repeats over 2 to 4 weeks, `data.weeks` holds their count and names, a meeting's `weeks` lists the week numbers it takes place in (without it, every week), and `today.week` is the number of the current one. `data.termStart`, `data.termEnd` and `data.holidays` ({ from, to, name }) are days outside which, or on which, no class takes place; `today.holiday` names the one today falls in. Actions: `timetable` (required: none) weekly class timetable (courses, days, times, rooms, instructors) as set up in PolyKit or synced by an addon.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -897,7 +953,7 @@
     },
     {
       "name": "polykit_notes_read",
-      "description": "Read ONE PolyNotebooks page the user has shared by id (read-only). Input: `page_id` (string, required, `pg_...`). There is no way to list or search notes; Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar). Returns `{ success, page: { id, title, revision, updatedAt, tags, materials: [{ name, kind }], cards: [{ blockId, kind, line, text, inDeck }], markdown } }`. Keep `revision` for polykit_notes_write.",
+      "description": "Read ONE PolyNotebooks page the user has shared by id (read-only). Inputs: `page_id` (string, required, `pg_...`); for a long page, either `start_line` and `end_line` (1-based, inclusive) to read a part, or `find` (text, any case) to get only the matching lines as `page: { id, title, revision, totalLines, matchCount, matches: [{ line, text }] }`. There is no way to list or search notes; Ask the user to open it in PolyKit and press Copy ID (page: Notebooks ribbon; notebook: right-click it in the sidebar). Returns `{ success, page: { id, title, revision, totalLines, updatedAt, tags, materials: [{ name, kind }], cards: [{ blockId, kind, line, text, inDeck }], markdown } }` (with `startLine` and `endLine` for a part). Change a page with polykit_notes_write action \"edit_page\".",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -905,6 +961,22 @@
             "type": "string",
             "maxLength": 40,
             "description": "Page id copied by the user from PolyKit."
+          },
+          "start_line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "First line to return, from 1. Omit to start at the top."
+          },
+          "end_line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Last line to return, included. Omit to read to the end."
+          },
+          "find": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Return only the lines holding this text (any case), with their line numbers. Not with start_line or end_line."
           }
         },
         "required": [
@@ -922,15 +994,16 @@
     },
     {
       "name": "polykit_notes_write",
-      "description": "Create new PolyNotebooks notebooks and pages, or edit a page by id (local data only; cannot delete or move anything). Creating needs no id and returns the new one; editing an existing page needs its `page_id`, and there is no way to list or search notes. Inputs (snake_case): `action` (required), `page_id` (update_page, append), `notebook_id` (create_page, optional), `title` (create_notebook, create_page), `course_code` (create_notebook, optional), `markdown` (string), `expected_revision` (the `revision` from polykit_notes_read or create_page). A stale revision returns `{ success: false, code: \"REVISION_CONFLICT\", current_revision, hint }` and writes nothing. Card lines (`::`, `>>`, `{{cloze}}`) sync to Study Hub: keep their `^b-...` anchors (see polykit_schema_guide topic \"polynotes\"). Returns `{ success, notebook: { id, title } }` for create_notebook; otherwise `{ success, page: { id, title, revision }, cards }` (create_page also gives `page.notebook_id`, null when unfiled). Actions: `update_page` (required: page_id, markdown, expected_revision) replaces the page body; `append` (required: page_id, markdown, expected_revision) adds to the end of the page; `create_notebook` (required: title; optional: course_code) makes a new notebook and returns its id; `create_page` (required: title; optional: notebook_id, markdown) in that notebook, or unfiled at the top level without `notebook_id`.",
+      "description": "Create new PolyNotebooks notebooks and pages, or change a page by id the way you edit a file (local data only; cannot delete or move anything). Creating needs no id and returns the new one; editing an existing page needs its `page_id`, and there is no way to list or search notes. To change an existing page, use \"edit_page\" with `edits: [{ old_text, new_text, replace_all? }]`: `old_text` is copied exactly from polykit_notes_read and must be on the page once (add surrounding text, or set `replace_all`). To insert, put the neighbouring text in both; to remove, send an empty `new_text`. Edits apply in order, all or none, and nothing else on the page changes. Do not resend a whole page to change a part. Inputs (snake_case): `action` (required), `page_id` (edit_page, append, update_page), `edits` (edit_page), `notebook_id` (create_page, optional), `title` (create_notebook, create_page), `course_code` (create_notebook, optional), `markdown` (append, update_page, create_page), `expected_revision` (the `revision` from polykit_notes_read or a write; required for update_page, otherwise only to refuse the change if the page is different by now). A stale revision returns `{ success: false, code: \"REVISION_CONFLICT\", current_revision, hint }` and writes nothing. Card lines (`::`, `>>`, `{{cloze}}`) sync to Study Hub: leave their `^b-...` anchors alone (see polykit_schema_guide topic \"polynotes\"). Returns `{ success, notebook: { id, title } }` for create_notebook; otherwise `{ success, page: { id, title, revision }, cards }`, with `changed: { startLine, endLine, markdown }` (the new text there) for edit_page and append (create_page also gives `page.notebook_id`, null when unfiled). Actions: `edit_page` (required: page_id, edits; optional: expected_revision) replaces, inserts or removes parts in place; the usual way to change a page; `append` (required: page_id, markdown; optional: expected_revision) adds to the end of the page; `update_page` (required: page_id, markdown, expected_revision) replaces the whole page body; only for a full rewrite; `create_notebook` (required: title; optional: course_code) makes a new notebook and returns its id; `create_page` (required: title; optional: notebook_id, markdown) in that notebook, or unfiled at the top level without `notebook_id`.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "action": {
             "type": "string",
             "enum": [
-              "update_page",
+              "edit_page",
               "append",
+              "update_page",
               "create_notebook",
               "create_page"
             ],
@@ -939,7 +1012,7 @@
           "page_id": {
             "type": "string",
             "maxLength": 40,
-            "description": "Page id copied by the user (update_page, append)."
+            "description": "Page id copied by the user (edit_page, append, update_page)."
           },
           "notebook_id": {
             "type": "string",
@@ -963,10 +1036,41 @@
             "maxLength": 500000,
             "description": "Markdown to write: the whole body (update_page), the addition (append) or the first content (create_page)."
           },
+          "edits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "old_text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500000,
+                  "description": "Text on the page to replace, copied exactly, line breaks included. Enough of it to appear only once."
+                },
+                "new_text": {
+                  "type": "string",
+                  "maxLength": 500000,
+                  "description": "What to put there. Empty removes old_text."
+                },
+                "replace_all": {
+                  "type": "boolean",
+                  "description": "Replace every place old_text appears (default false)."
+                }
+              },
+              "required": [
+                "old_text",
+                "new_text"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Changes to make in place, in order; all or none (edit_page)."
+          },
           "expected_revision": {
             "type": "string",
             "maxLength": 64,
-            "description": "Revision returned by polykit_notes_read or create_page (update_page, append)."
+            "description": "Revision returned by polykit_notes_read or a write. Required for update_page; optional for edit_page and append, where a different revision then refuses the change."
           }
         },
         "required": [
@@ -1013,7 +1117,7 @@
     },
     {
       "name": "polykit_study_decks",
-      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (local data only). Supports all 14 question types. `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.",
+      "description": "Create, read and change the local PolyKit Study Hub flashcard and question decks (local data only). Supports all 14 question types. `create` needs no id and returns `deck.id` for follow-up calls. Every other action needs the `deck_id` of that deck (one the user copied, or one `create` returned); there is no way to list or search decks. Ask the user to open the deck in PolyKit and press Copy ID in the Decks ribbon. Inputs (snake_case): `action` (required), `deck_id` (`deck_...`), `title`, `course_code` (e.g. \"IT6011\"; create defaults to \"GENERAL\"), `description`, `cards` (non-empty array), `card_id`, `card`, `card_ids` (array), `offset` / `limit` (card paging for get, limit max 100). Actions (anything else is rejected with the expected parameters): `get` (required: deck_id; optional: offset, limit) one deck with its cards; `create` (required: title, cards; optional: course_code, description) a new deck; returns its id; `add_cards` (required: deck_id, cards); `update_card` (required: deck_id, card_id, card) `card` is the complete replacement; `remove_cards` (required: deck_id, card_ids); `rename` (required: deck_id; at least one of: title, course_code, description); `deduplicate` (required: deck_id); `delete_deck` (required: deck_id) (destructive). Results use camelCase: `{ success, deck }` or `{ success, result }`. STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped. Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, answer_image, answer_image_alt, explanation): \"flashcard\": required prompt, answer_text. \"mcq\": required prompt, options, correct_indices; optional multi_select. \"truefalse\": required prompt, answer_text | options+correct_indices. \"shortanswer\": required prompt, accepted_answers | answer_text; optional case_sensitive. \"numerical\": required prompt, numeric_answer; optional tolerance, unit. \"calculated\": required prompt, formula, variables; optional tolerance, unit, numeric_answer. \"match\": required prompt, pairs. \"cloze\": required prompt, template, blanks; optional template_html. \"gapselect\": required prompt, template, gaps, choices; optional template_html. \"ddwtos\": required prompt, template, gaps, choices; optional template_html. \"ordering\": required prompt, items; optional grading_mode. \"ddimageortext\": required prompt, background_image, drag_items, dropzones. \"ddmarker\": required prompt, background_image, markers, dropzones. \"essay\": required prompt; optional answer_text. `cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -1092,6 +1196,14 @@
                 "prompt_image_alt": {
                   "type": "string",
                   "description": "Optional alt text for prompt_image."
+                },
+                "answer_image": {
+                  "type": "string",
+                  "description": "Optional image shown with the answer (data:image/... URI, or the id a deck gives)."
+                },
+                "answer_image_alt": {
+                  "type": "string",
+                  "description": "Optional alt text for answer_image."
                 },
                 "answer_text": {
                   "type": "string",
@@ -1487,7 +1599,7 @@
     },
     {
       "name": "polykit_timetable",
-      "description": "The student's weekly class timetable from the PolyKit desktop app. Strictly read-only. Inputs (snake_case): `action` (required). Returns `{ source, synced_at, data }`. Actions: `timetable` (required: none) weekly class timetable (courses, days, times, rooms, instructors) as set up in PolyKit or synced by an addon.",
+      "description": "The student's weekly class timetable from the PolyKit desktop app. Strictly read-only. Inputs (snake_case): `action` (required). Returns `{ source, synced_at, today, data }`. When the timetable repeats over 2 to 4 weeks, `data.weeks` holds their count and names, a meeting's `weeks` lists the week numbers it takes place in (without it, every week), and `today.week` is the number of the current one. `data.termStart`, `data.termEnd` and `data.holidays` ({ from, to, name }) are days outside which, or on which, no class takes place; `today.holiday` names the one today falls in. Actions: `timetable` (required: none) weekly class timetable (courses, days, times, rooms, instructors) as set up in PolyKit or synced by an addon.",
       "inputSchema": {
         "type": "object",
         "properties": {

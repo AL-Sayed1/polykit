@@ -29,7 +29,7 @@ https://github.com/user-attachments/assets/ae890236-1041-4a64-90c5-e457251c9cea
 
 ## 🚀 Install
 
-Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/releases/latest): `PolyKit-<version>-Windows-x64-Setup.exe` for Windows, or `PolyKit-<version>-macOS-arm64.dmg` for Macs with Apple Silicon (M1 or newer).
+Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/releases/latest): `PolyKit-<version>-Windows-x64-Setup.exe` for Windows, or `PolyKit-<version>-macOS-arm64.dmg` for Macs with Apple Silicon (M1 or newer) and macOS 13 or newer.
 
 **Linux:** each release also has an x64 `.AppImage` and `.tar.gz`. Make the AppImage executable (`chmod +x`) and open it. The Linux build is less tested than Windows and macOS.
 
@@ -206,7 +206,7 @@ Connect Claude, Gemini, Antigravity, VS Code or any other MCP client and ask for
 <details>
 <summary>For developers</summary>
 
-Requires Node.js 20+ and npm. Build each desktop installer on its target operating system.
+Requires Node.js 22.12 or newer and npm. Build each desktop installer on its target operating system.
 
 ```bash
 git clone https://github.com/AL-Sayed1/polykit.git

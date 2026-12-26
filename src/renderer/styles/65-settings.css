@@ -366,6 +366,12 @@
 .pk-official-status:empty { display: none; }
 .pk-official-status[data-tone="bad"] { color: var(--red-fg); }
 
+/* Says On or Off beside a switch. The switch carries its own name (aria-label). */
+.toggle-switch + .pk-switch-state::after { content: 'Off'; }
+.toggle-switch:checked + .pk-switch-state::after { content: 'On'; }
+/* What a switch above controls looks off while that switch is off. */
+.ix-111:has(#set-notif-enabled:not(:checked)) ~ :is(.notif-cat-grid, .pk-set-more) { opacity: 0.55; }
+
 .vault-dir-box {
   display: flex;
   align-items: center;

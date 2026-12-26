@@ -74,6 +74,7 @@ function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, 
         hasShadow: false,
         title: 'Pick a colour',
         ...(platform === 'darwin' ? { type: 'panel' } : {}), // a panel may cover another app's full screen
+        ...(platform === 'linux' ? { roundedCorners: false } : {}), // it covers the screen, corners included
         webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
       });
       win.setAlwaysOnTop(true, 'screen-saver');
@@ -94,10 +95,15 @@ function createColorPicker({ BrowserWindow, screen, desktopCapturer, clipboard, 
     });
   }
 
-  function pick(hex) {
+  async function pick(hex) {
     const value = String(hex || '').toUpperCase();
     if (!HEX.test(value)) return { success: false, message: 'Expected a colour like #1A2B3C' };
-    clipboard.writeText(value);
+    try {
+      await clipboard.writeText(value);
+    } catch (err) {
+      log?.warn?.('colorPicker', err?.message);
+      return finish({ success: false, message: `Could not copy ${value} to the clipboard. Try again.` });
+    }
     finish({ success: true, hex: value, message: `Copied ${value} to the clipboard.` });
     return { success: true };
   }

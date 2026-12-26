@@ -176,10 +176,7 @@ function applyAutostart(
     let nativeRegistered = false;
     try {
       if (app && typeof app.setLoginItemSettings === 'function') {
-        app.setLoginItemSettings({
-          openAtLogin: want,
-          openAsHidden: false,
-        });
+        app.setLoginItemSettings({ openAtLogin: want });
       }
       if (app && typeof app.getLoginItemSettings === 'function') {
         const cur = app.getLoginItemSettings();

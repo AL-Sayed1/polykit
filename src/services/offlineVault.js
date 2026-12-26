@@ -614,6 +614,8 @@ class OfflineVault {
     fs.mkdirSync(courseDir, { recursive: true });
 
     const prevCourseFiles = (idx.files || []).filter((f) => String(f.courseId) === cidStr);
+    // A site that hides a finished course, or answers badly, lists nothing: that must not empty the vault.
+    if (!candidates.length && prevCourseFiles.length) throw new Error('The course lists no files right now. Your saved copies were kept.');
     const prevByCanon = new Map();
     for (const prev of prevCourseFiles) {
       const k = prev.canonicalUrl || normalizeFileUrl(prev.fileurl) || prev.filename;

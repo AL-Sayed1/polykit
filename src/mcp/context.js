@@ -19,7 +19,7 @@ const sharedServiceRegistry = new Map();
 function getSharedDownloadContext(client, _resolveDownloadsDir, deps = {}) {
   const dataDir = deps.dataDir
     ? path.resolve(deps.dataDir)
-    : client && client !== _defaultClient && client.configPath
+    : client?.configPath
       ? path.dirname(path.resolve(client.configPath))
       : typeof configStore.getUserDataDir === 'function'
         ? path.resolve(configStore.getUserDataDir())
@@ -73,7 +73,7 @@ function checkAuthFor(activeClient) {
   if (!activeClient || !activeClient.isAuthenticated) {
     return jsonResult({
       error: 'No LMS account is connected.',
-      action_required: 'Install and sign in with an LMS addon (such as Moodle) in PolyKit.',
+      action_required: 'Install and sign in with an LMS addon in PolyKit.',
     });
   }
   return null;

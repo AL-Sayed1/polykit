@@ -25,8 +25,7 @@
       state.studyNeedsRefresh = true;
       state.todos = res.todos || state.todos;
       appApi.updateTasksBadge?.();
-      appApi.renderDashboardTodos?.();
-      appApi.renderDeskCompanionCard?.();
+      appApi.renderDashboard?.();
       if (state.view === 'tasks') appApi.renderTasksView?.();
     }
 
@@ -46,6 +45,7 @@
         courseCode: parsed.courseCode,
         priority: parsed.priority,
         isExam: parsed.isExam,
+        repeat: parsed.repeat,
         linkedDeckIds: [],
       });
       if (!res || !res.success) return { success: false, message: res?.message || 'That task could not be saved' };

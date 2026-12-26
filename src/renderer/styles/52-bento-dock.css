@@ -192,5 +192,5 @@
   outline-offset: 2px;
 }
 .pk-dock-ghost.is-over-sidebar {
-  border-color: var(--ok, var(--accent));
+  border-color: var(--green);
 }

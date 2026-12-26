@@ -4,7 +4,7 @@ const note = require('../../src/renderer/features/spotlight/noteCommand');
 const Spotlight = require('../../src/renderer/spotlightParser');
 
 const known = note.knownCourses({
-  courses: [{ shortname: 'IT6011', fullname: 'Software Engineering Studio' }],
+  courses: [{ code: 'IT6011', title: 'Software Engineering Studio' }],
   classSchedule: { courses: [{ subject: 'EN', courseNumber: '5010', title: 'Technical Communication' }] },
 });
 
@@ -28,7 +28,7 @@ test('course codes become tags a course notebook can find; other text is untouch
 test('Enter on an empty +note opens the journal; with text it saves, and Edit prefills the sheet', () => {
   const calls = [];
   const deps = {
-    state: { courses: [{ shortname: 'IT6011', fullname: 'Software Engineering Studio' }] },
+    state: { classSchedule: { courses: [{ subject: 'IT', courseNumber: '6011', title: 'Software Engineering Studio' }] } },
     capture: (text) => calls.push(['capture', text]),
     openJournal: () => calls.push(['journal']),
     openSheet: (text) => calls.push(['sheet', text]),

@@ -289,7 +289,7 @@
             <div class="input pk-sx-tk-search">Search tasks by title, notes, or course...</div>
             <div class="select pk-sx-tk-select pk-sx-tk-due-sel">Any Due Date</div>
             <div class="select pk-sx-tk-select">All Priorities</div>
-            <div class="select pk-sx-tk-select">All Sources / Courses</div>
+            <div class="select pk-sx-tk-select">All Courses</div>
             <span class="btn btn-ghost btn-sm pk-sx-tk-clear">Clear</span>
           </div>
           <div class="pk-sx-tk-list">${TK_TASKS.map(row).join('')}</div>

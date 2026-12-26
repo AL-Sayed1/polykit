@@ -38,7 +38,7 @@
       ${headerHtml}
       <div class="study-flashcard-box" id="study-fc-box">
         <div style="font-size:12px; color:var(--text-tertiary);" id="study-fc-hint">Click card or press <kbd class="kbd">Space</kbd> to show answer</div>
-        <div id="study-fc-answer" class="hidden" style="font-size:14.5px; line-height:1.58; white-space:pre-wrap;">${esc(card.answerText || 'No answer text provided.')}</div>
+        <div id="study-fc-answer" class="hidden" style="font-size:14.5px; line-height:1.58; white-space:pre-wrap;">${esc(card.answerText || (card.answerImage ? '' : 'No answer text provided.'))}</div>
         ${card.explanation ? `<div id="study-fc-expl" class="hidden" style="font-size:12px; color:var(--text-secondary); padding-top:6px; border-top:1px solid var(--border-hairline); white-space:pre-wrap;">${esc(card.explanation)}</div>` : ''}
       </div>
       <div id="study-practice-reveal-wrap">
@@ -71,7 +71,7 @@
     const fb = stage.querySelector('#study-q-feedback');
     if (fb) {
       fb.classList.remove('hidden');
-      fb.textContent = `${card.answerText || ''}${card.explanation ? `\n\nFeedback: ${card.explanation}` : ''}`.trim() || 'Open-ended response.';
+      fb.textContent = `${card.answerText || ''}${card.explanation ? `\n\nFeedback: ${card.explanation}` : ''}`.trim() || (card.answerImage ? '' : 'Open-ended response.');
     }
     stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
     revealPracticeCard?.(card, 3);

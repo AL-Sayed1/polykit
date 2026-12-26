@@ -5,11 +5,11 @@
 
 const json = (value) => JSON.stringify(value);
 
-/** `item` without the fields that do not count as a change of content. */
-function content(item, ignore) {
-  const out = {};
-  for (const key of Object.keys(item).sort()) if (!ignore.includes(key) && item[key] !== undefined) out[key] = item[key];
-  return json(out);
+/** Whether two versions of an item say the same, apart from the fields that do not count as a change of content. */
+function sameContent(a, b, ignore) {
+  for (const key of Object.keys(a)) if (!ignore.includes(key) && a[key] !== b[key] && json(a[key]) !== json(b[key])) return false;
+  for (const key of Object.keys(b)) if (!ignore.includes(key) && a[key] === undefined && b[key] !== undefined) return false;
+  return true;
 }
 
 const CARD_IGNORE = ['rev', 'updatedAt', 'fsrs', 'stats'];
@@ -23,7 +23,7 @@ function stamp(next, prev, ignore, at) {
     next.updatedAt = next.updatedAt || at;
     return true;
   }
-  if (content(next, ignore) === content(prev, ignore)) {
+  if (sameContent(next, prev, ignore)) {
     if (prev.rev === undefined) delete next.rev;
     else next.rev = prev.rev;
     if (prev.updatedAt !== undefined && next.updatedAt === undefined) next.updatedAt = prev.updatedAt;

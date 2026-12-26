@@ -49,7 +49,7 @@ A change that weakens any invariant below is rejected regardless of test results
 
 ## 2. Architecture Boundaries — Where New Code Lives
 
-**Entry points are fixed:** `package.json` `main` = `src/main/main.js`; `bin.polykit-mcp` = `src/mcp/mcpServer.js`; `asarUnpack` covers `src/mcp/**`, `src/services/**`, `src/shared/**`, `node_modules/**`. Never move these files; add modules beside them.
+**Entry points are fixed:** `package.json` `main` = `src/main/main.js`; `bin.polykit-mcp` = `src/mcp/mcpServer.js`; `asarUnpack` covers `package.json`, `src/mcp/**`, `src/services/**`, `src/shared/**`, `src/main/**`, `node_modules/**` (`m137`). Never move these files; add modules beside them.
 
 | You are adding… | It goes in… | Rules |
 | --- | --- | --- |

@@ -11,6 +11,7 @@
   const polykit = appApi.polykit;
   const $ = appApi.$;
   const state = appApi.state;
+  const Due = pkRoot.PolyKitDueDate || require('../../shared/dueDate');
   // app.js functions (late-bound, hoisted)
   function courseColor() { return appApi.courseColor.apply(this, arguments); }
   function esc() { return appApi.esc.apply(this, arguments); }
@@ -54,7 +55,7 @@
       const prev = srcSel.value || state.taskSourceFilter || 'all';
       const sorted = Array.from(codes).sort();
       srcSel.innerHTML = [
-        '<option value="all">All Sources / Courses</option>',
+        '<option value="all">All Courses</option>',
         '<option value="lms">From Courses</option>',
         '<option value="personal">Personal Only</option>',
         ...sorted.map((code) => `<option value="course:${esc(code)}">${esc(code)}</option>`),
@@ -69,22 +70,43 @@
     const res = await polykit.tasks.update(id, { completed });
     if (res?.success) {
       state.todos = res.todos || [];
-      updateTasksBadge();
-      renderDashboardTodos();
-      renderDeskCompanionCard();
-      if (state.view === 'tasks') renderTasksView();
+      redrawTasks();
+      if (res.next) toast(`Done. Next one: ${Due.label(res.next)}`);
     }
   }
 
-  // Several tasks at once (features/tasks/select.js). Every delete goes through it, so it always asks first.
   function redrawTasks() {
     updateTasksBadge();
-    renderDashboardTodos();
-    renderDeskCompanionCard();
+    if (state.view === 'dashboard') appApi.renderDashboard(); // the tasks, Kip and the "due" numbers
+    else {
+      renderDashboardTodos();
+      renderDeskCompanionCard();
+    }
     if (state.view === 'tasks') renderTasksView();
     if (state.view === 'calendar') appCtx.features.calendar?.renderCalendarView?.();
   }
+  // Several tasks at once (features/tasks/select.js). Every delete goes through it, so it always asks first.
   const selection = pkRoot.PolyKitTaskSelect?.create({ appApi, onChanged: redrawTasks });
+  const Checklist = pkRoot.PolyKitTaskChecklist;
+  const Repeats = pkRoot.PolyKitTaskRepeat;
+
+  /** "+ Repeat" and "+ Checklist" under a task form: closed until the task has one or the person asks. Returns { read() }. */
+  function mountExtras(host, date, task = {}) {
+    host.innerHTML = `<div class="task-repeat"></div><div class="task-checklist"></div>
+      <div class="pk-quiet-row"><button type="button" class="pk-quiet-link">+ Repeat</button><button type="button" class="pk-quiet-link">+ Checklist</button></div>`;
+    const [repeatLink, stepsLink] = host.querySelectorAll('.pk-quiet-link');
+    const repeat = Repeats.create({ host: host.querySelector('.task-repeat'), link: repeatLink, date, value: task.repeat });
+    const steps = Checklist.create({ host: host.querySelector('.task-checklist'), link: stepsLink, value: task.steps, tell: toast });
+    return { read: () => ({ repeat: repeat.read(), steps: steps.read() }) };
+  }
+  let newTaskExtras = null;
+
+  async function saveSteps(task, steps) {
+    const res = await polykit.tasks.update(task.id, { steps, expectedRevision: task.rev || 0 });
+    if (res?.success) state.todos = res.todos || [];
+    else await appApi.loadTasksState(); // it changed elsewhere: show how it is now
+    redrawTasks();
+  }
 
   // A task changed outside this window (an AI tool or an addon). While one is being edited the list is not redrawn,
   // so nothing typed is lost; if it is that task, the person chooses which version to keep.
@@ -141,7 +163,7 @@
   function buildCombinedOutlookItems() {
     const activeTodos = state.todos.filter((t) => !t.completed);
     const pinnedEvents = state.pinnedIds
-      .map((id) => findAssignmentById(id))
+      .map((pin) => findAssignmentById(appApi.pinKey(pin)))
       .filter((a) => a && a.duedate)
       .map((a) => ({
         title: a.name,
@@ -170,7 +192,7 @@
     const prioMode = state.taskPriorityFilter || 'all';
     const srcMode = state.taskSourceFilter || 'all';
 
-    return list.filter((t) => {
+    const shown = list.filter((t) => {
       if (state.taskFilter === 'active' && t.completed) return false;
       if (state.taskFilter === 'completed' && !t.completed) return false;
 
@@ -202,6 +224,8 @@
 
       return true;
     });
+    // What is still to do, soonest first; finished tasks stay in the order they are kept.
+    return [...shown.filter((t) => !t.completed).sort(Due.compare), ...shown.filter((t) => t.completed)];
   }
 
   function renderTaskDeckDropdown({ hostEl, chipsEl = null, countEl = null, selectedSet, onChange = null }) {
@@ -428,6 +452,7 @@
                     <div class="task-linked-decks-selected hidden" data-edit-decks-chips="${esc(t.id)}"></div>
                   </div>
                   <input type="text" class="input task-edit-full" data-edit-field="notes" value="${esc(t.notes || '')}" placeholder="Notes (optional)" />
+                  <div class="task-edit-full task-extras" data-edit-extras></div>
                   <div class="task-edit-actions">
                     <button type="button" class="btn btn-ghost btn-sm" data-t-edit-cancel="${esc(t.id)}">Cancel</button>
                     <button type="submit" class="btn btn-primary btn-sm">Save Task</button>
@@ -476,17 +501,19 @@
                     ${srcBadge}
                     ${courseBadge}
                     ${prioBadge}
-                    ${t.dueDate ? `<span class="mono" style="font-size: 11px; color: var(--text-secondary);">${esc(t.dueDate)}${t.dueTime ? ` · ${esc(t.dueTime)}` : ''}</span>` : ''}
+                    ${t.dueDate ? `<span class="task-due${Due.isOverdue(t) ? ' is-overdue' : ''}" title="${esc(t.dueDate)}">${esc(Due.label(t))}</span>` : ''}
+                    ${Repeats.icon(t)}${Checklist.badge(t)}
                     ${linkedDeckChips}
                     ${syncBadge}
                   </div>
+                  ${Checklist.lines(t)}
                 </div>
               </div>
               <div class="row-flex" style="flex-shrink: 0;">
                 ${t.assignmentId ? `<button type="button" class="btn btn-ghost btn-xs" data-jump-assign="${t.assignmentId}">Brief</button>` : ''}
                 ${addonTaskButtons(t)}
                 <button type="button" class="btn btn-ghost btn-xs" data-t-edit="${esc(t.id)}" title="Edit task">Edit</button>
-                <button type="button" class="btn btn-sm" data-t-outlook="${esc(t.id)}" title="Open in Outlook / Calendar">.ics ↗</button>
+                <button type="button" class="btn btn-ghost btn-xs" data-t-outlook="${esc(t.id)}" title="Open in Outlook / Calendar">.ics ↗</button>
                 <button type="button" class="btn btn-ghost btn-xs" data-t-del="${esc(t.id)}" title="Delete task">✕</button>
               </div>
             </div>
@@ -498,6 +525,7 @@
       box.querySelectorAll('[data-t-addon]').forEach((btn) => {
         btn.addEventListener('click', () => runAddonTaskAction(btn));
       });
+      Checklist.wire(box, { find: (id) => state.todos.find((t) => t.id === id), save: saveSteps, redraw: renderTasksView });
       box.querySelectorAll('[data-t-toggle]').forEach((cb) => {
         cb.onchange = () => toggleTodoCompleted(cb.dataset.tToggle, cb.checked);
       });
@@ -561,6 +589,7 @@
       box.querySelectorAll('[data-t-edit-form]').forEach((form) => {
         // The version being edited, sent with the save so a newer one is never overwritten unseen.
         form.dataset.tRev = String(revisionOf(form.dataset.tEditForm));
+        const extras = mountExtras(form.querySelector('[data-edit-extras]'), form.querySelector('[data-edit-field="dueDate"]'), state.todos.find((t) => t.id === form.dataset.tEditForm));
         form.addEventListener('keydown', (e) => {
           if (e.key === 'Escape') {
             e.preventDefault();
@@ -582,6 +611,7 @@
             notes: form.querySelector('[data-edit-field="notes"]').value.trim(),
             isExam: isExamChecked,
             linkedDeckIds,
+            ...extras.read(),
           };
           if (!patch.title) {
             toast('Task title cannot be empty');
@@ -726,10 +756,12 @@
       $('task-linked-decks-chips').innerHTML = '';
       $('task-linked-decks-chips').classList.add('hidden');
     }
+    newTaskExtras = mountExtras($('task-extras'), $('task-date-input'));
   }
 
   function openTaskCreateSheet() {
     refreshCourseDatalist();
+    newTaskExtras ||= mountExtras($('task-extras'), $('task-date-input'));
     $('task-create-sheet')?.classList.remove('hidden');
     setTimeout(() => $('task-title-input')?.focus(), 30);
   }
@@ -744,6 +776,7 @@
     $('task-course-input').value = draft.courseCode || '';
     $('task-priority-input').value = draft.priority || 'normal';
     if ($('task-notes-input')) $('task-notes-input').value = draft.notes || '';
+    newTaskExtras = mountExtras($('task-extras'), $('task-date-input'), draft);
     state.newTaskLinkedDeckIds.clear();
     $('task-is-exam-input').checked = Boolean(draft.isExam);
     $('task-is-exam-input').dispatchEvent(new Event('change'));
@@ -776,6 +809,7 @@
       priority: $('task-priority-input').value,
       isExam,
       linkedDeckIds,
+      ...newTaskExtras?.read(), // none until the sheet has been opened
     });
     if (res?.success) {
       closeTaskCreateSheet();

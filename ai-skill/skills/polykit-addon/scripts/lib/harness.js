@@ -609,7 +609,8 @@ function electronStub(h) {
     isDestroyed() { return false; }
     static getAllWindows() { return []; }
   }
-  return {
+  // The app gives these six and nothing else (addonHost gets them from main.js). Anything more would pass here and fail there.
+  const given = {
     app: { getVersion: () => require('./catalog').API.polykit, getPath: () => h.userDataDir, on() {}, isPackaged: false },
     BrowserWindow,
     session: { defaultSession: { cookies: { get: async () => [], set: async () => {}, remove: async () => {} }, webRequest: { onBeforeRequest() {}, onHeadersReceived() {} } }, fromPartition: () => ({ cookies: { get: async () => [], set: async () => {}, remove: async () => {} }, clearStorageData: async () => {} }) },
@@ -639,11 +640,14 @@ function electronStub(h) {
         return { response: Number(typeof d === 'function' ? await d(o) : d) || 0, checkboxChecked: false };
       },
     },
-    net: { fetch: (...a) => fetch(...a) },
-    clipboard: { writeText: note('clipboard.writeText'), readText: () => '' },
-    nativeTheme: { shouldUseDarkColors: false, on() {} },
-    ipcMain: { handle() { throw new AddonApiError('Use api.ipc.handle(name, fn), not electron.ipcMain: PolyKit routes addon calls by addon id.'); }, on() { throw new AddonApiError('Use api.ipc.handle(name, fn), not electron.ipcMain.'); } },
   };
+  const INSTEAD = { ipcMain: 'Use api.ipc.handle(name, fn).', net: 'Use fetch, which is built in.', clipboard: 'Use navigator.clipboard in your app script.', nativeTheme: 'Use CSS theme variables, or api.themes.current() in your app script.' };
+  return new Proxy(given, {
+    get(target, key) {
+      if (key in target || typeof key === 'symbol') return target[key];
+      throw new AddonApiError(`api.electron has no "${key}" in PolyKit, only ${Object.keys(target).join(', ')}. ${INSTEAD[key] || ''}`.trim());
+    },
+  });
 }
 
 /** require() for addon code: local files and the addon's own node_modules; electron gets the stub. */
@@ -1197,6 +1201,7 @@ function appWindow(h, opts) {
       },
     },
     spotlight: {
+      open(query = '') { h.app.spotlightQuery = String(query); },
       addProvider(fn) {
         if (typeof fn !== 'function') { h.warn('api.spotlight.addProvider', 'spotlight.addProvider needs a function; this one is ignored.'); return () => {}; }
         return keep(app.spotlight, fn);
@@ -1714,7 +1719,16 @@ async function loadAddon(dir, opts = {}) {
   h.settle = async (ms = 0) => {
     for (let i = 0; i < 20; i += 1) {
       await new Promise((r) => setImmediate(r));
-      if (h.pending.size) await Promise.allSettled([...h.pending]);
+      if (!h.pending.size) continue;
+      // Work that waits for the person (a notice with a button, say) never ends by itself, so it is not waited for again.
+      const work = [...h.pending];
+      let timer;
+      const ended = await Promise.race([
+        Promise.allSettled(work).then(() => true),
+        new Promise((r) => { timer = setTimeout(r, opts.settleMs || 3000, false); }),
+      ]);
+      clearTimeout(timer);
+      if (!ended) for (const p of work) h.pending.delete(p);
     }
     if (ms) await new Promise((r) => setTimeout(r, ms));
   };

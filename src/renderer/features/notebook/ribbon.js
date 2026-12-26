@@ -30,8 +30,8 @@
       `- Linked materials: ${materials.length ? '' : 'none'}`,
       ...materials.map((m) => `  - ${m.name}${m.kind === 'remote' ? ` (course file${m.courseId ? `, course_id ${m.courseId}` : ''})` : ' (attached file)'}`),
       '',
-      'Read it with `polykit_notes_read` using that page_id. If I ask for changes, save them with `polykit_notes_write`',
-      '(action "update_page" or "append"), passing the `expected_revision` you just read. Work on this page only.',
+      'Read it with `polykit_notes_read` using that page_id. If I ask for changes, make them with `polykit_notes_write`:',
+      'action "edit_page" changes, adds or removes parts in place, and "append" adds to the end. Do not resend the whole page. Work on this page only.',
       'First tell me briefly what the page covers, then ask what I want to do with it.',
     ].join('\n');
   }
@@ -243,25 +243,33 @@
 
     /* ------------------------------------------------------------ PolyNotebooks */
 
-    /** Page, Transfer and Study, after the formatting groups. */
-    /** Copies the AI prompt for a page: the open one (ribbon, AI Integration) or one picked in the sidebar. */
-    async function copyPagePrompt(pageId) {
+    /** The AI prompt for a page: the open one, or one picked in the sidebar or in AI Integration. */
+    async function pagePrompt(pageId) {
       const features = appCtx.features;
       const open = features.notebookPage.current();
       const doc = typeof pageId === 'string' && open?.id !== pageId ? features.notebookTree.node(pageId) : open;
-      if (doc?.kind !== 'page') return;
-      if (doc === open) await features.notebookPage.save({ final: true });
+      if (doc?.kind !== 'page') return '';
       const res = await appCtx.polykit.notebook.materials({ target: { pageId: doc.id } });
       const path = [];
       const tree = features.notebookTree;
       for (let node = tree.node(doc.parentId); node; node = tree.node(node.parentId)) path.unshift(node.title);
-      appCtx.api.copyText(buildNotePrompt({ id: doc.id, title: doc.title, notebook: path.join(' / '), materials: res.materials || [] }), 'AI prompt for this page copied.');
+      return buildNotePrompt({ id: doc.id, title: doc.title, notebook: path.join(' / '), materials: res.materials || [] });
     }
 
+    async function copyPagePrompt(pageId) {
+      const open = appCtx.features.notebookPage.current();
+      if (open && (typeof pageId !== 'string' || open.id === pageId)) await appCtx.features.notebookPage.save({ final: true });
+      const text = await pagePrompt(pageId);
+      if (text) appCtx.api.copyText(text, 'AI prompt for this page copied.');
+    }
+
+    /** Page, Transfer and Study, after the formatting groups. */
     function buildNotes() {
       const row = strip('notes');
       if (!row) return;
       const { group } = pkRoot.PolyKitRibbon;
+      // Focus is beside undo and redo, where no width folds it away.
+      $('nb-quick').insertAdjacentHTML('beforeend', splitButton(`<button type="button" class="pk-tool pk-focus-btn" id="nb-focus" aria-pressed="false" disabled>${pkRoot.PolyKitRibbon.glyph('focus', 16)}<span>Focus</span></button>`, 'nb-focus-more', 'Focus Mode options', [['id="nb-focus-typing" role="menuitemcheckbox"', 'Start when I type']]));
       // Page comes first, beside View; the formatting groups sit between it and Transfer.
       row.querySelector(':scope > [data-group="view"]').insertAdjacentHTML('afterend', group({
         id: 'page', label: 'Page', icon: 'page', collapse: 6,
@@ -280,12 +288,12 @@
                 <button type="button" class="btn btn-sm" id="nb-export-notebook">Whole notebook (.polynote)</button>
               </div></div></div>`,
         }),
-        group({ id: 'study', label: 'Study', icon: 'play', collapse: 3, body: big('nb-focus', 'focus', 'Focus', ' aria-pressed="false" disabled') + big('nb-practice', 'play', 'Practice Deck', ' disabled') }),
+        group({ id: 'study', label: 'Study', icon: 'play', collapse: 3, body: big('nb-practice', 'play', 'Practice Deck', ' disabled') }),
       ].join(''));
 
       const features = () => appCtx.features;
       $('nb-save-now').addEventListener('click', async () => {
-        if (await features().notebookPage.save({ final: true })) appCtx.toast('Saved');
+        if (await features().notebookPage.save({ final: true })) features().notebookHistory.keep();
       });
       $('nb-copy-id').addEventListener('click', () => {
         const doc = features().notebookPage.current();
@@ -303,6 +311,8 @@
         return surfaces.importButton(e.currentTarget, 'note', { label: '.polynote bundle…', run: importBundle }, () => features().notebookTree.refresh(), { notebookId: notebookId() });
       });
       $('nb-focus').addEventListener('click', () => features().notebookFocus.toggle());
+      $('nb-focus-typing').addEventListener('click', () => features().notebookFocus.toggleTyping());
+      features().notebookFocus.sync();
       $('nb-practice').addEventListener('click', async () => {
         const doc = features().notebookPage.current();
         if (!doc) return;
@@ -322,7 +332,7 @@
       appCtx.toast(res.success ? done(res) : res.message);
     }
 
-    const exported = (res) => `Saved ${res.filename}.${res.linkedOnly?.length ? ` Kept as Moodle links only: ${res.linkedOnly.join(', ')}.` : ''}`;
+    const exported = (res) => `Saved ${res.filename}.${res.linkedOnly?.length ? ` Kept as links only: ${res.linkedOnly.join(', ')}.` : ''}`;
 
     /** The note's addon questions and addon blocks as their addons draw them on paper. */
     async function addonPrints(target) {
@@ -406,25 +416,12 @@
         button.disabled = !enabled;
         if (why) button.title = why;
       };
-      set('nb-save-now', Boolean(doc), 'Save now');
+      set('nb-save-now', Boolean(doc), 'Save this version to the page history');
       set('nb-copy-id', doc?.kind === 'page', 'Copy this page ID for an AI assistant');
       set('nb-copy-more', doc?.kind === 'page');
       set('nb-attach', Boolean(doc), 'Link course materials or files');
-      set('nb-focus', Boolean(doc), appCtx.features?.notebookFocus?.armed?.()
-        ? 'Auto-Focus is ON — sidebars slide away as soon as you type (click to turn off)'
-        : 'Auto-Focus Mode — turn on to slide sidebars away as soon as you type');
-      const focusBtn = $('nb-focus');
-      if (focusBtn) {
-        const isArmed = Boolean(appCtx.features?.notebookFocus?.armed?.());
-        focusBtn.setAttribute?.('data-tip-title', isArmed ? 'Auto-Focus Mode (On)' : 'Auto-Focus Mode (Off)');
-        focusBtn.setAttribute?.('data-tip-desc', isArmed
-          ? 'Sidebars slide away automatically as soon as you type and page headers fade out. Your saved sidebar widths are never changed.'
-          : 'Click to arm Auto-Focus. As soon as you start typing, both the app sidebar and notebooks sidebar slide away and page headers fade out for distraction-free writing.');
-        focusBtn.setAttribute?.('data-tip-meta', isArmed
-          ? 'Click to turn off · Press Esc or touch the left edge to bring sidebars back'
-          : 'Exit anytime: press Esc or move your mouse to the left edge');
-        focusBtn.removeAttribute?.('data-tip-delay');
-      }
+      set('nb-focus', Boolean(doc));
+      set('nb-focus-more', Boolean(doc));
       set('nb-practice', Boolean(doc), 'Study the cards of this notebook');
       if (!doc) setPracticeCount(0);
     }
@@ -465,7 +462,7 @@
       });
     }
 
-    return { exportPdf, exportBundle, wire, copyPagePrompt, buildNotes, show, layout: relayout, setPracticeCount, document: document_, folder: (id) => exportState(null, id) };
+    return { exportPdf, exportBundle, wire, pagePrompt, copyPagePrompt, buildNotes, show, layout: relayout, setPracticeCount, document: document_, folder: (id) => exportState(null, id) };
   });
 
   if (typeof module !== 'undefined' && module.exports) {

@@ -3,7 +3,7 @@
 (function attachPolyKitFeatureNotebookHistory(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
   const PREF = 'polykit_notes_history_plain';
-  const REASONS = { ai: 'Before an AI edit', addon: 'Before an addon edit', cut: 'Before a big deletion', restore: 'Before a restore' };
+  const REASONS = { saved: 'Saved by you', ai: 'Before an AI edit', addon: 'Before an addon edit', cut: 'Before a big deletion', restore: 'Before a restore' };
   const ANCHOR_RE = /[ \t]\^b-[0-9a-z]{6,12}[ \t]*$/;
   const PICTURES = { image: 'Picture', horizontalRule: 'Divider', pkQuestion: 'Question card' };
 
@@ -131,12 +131,24 @@
       toast(`Restored ${dayOf(version.saved).toLowerCase()}, ${time(version.saved)}`, { actionLabel: 'Undo', onAction: () => page().undo() });
     }
 
+    const targetOf = (doc) => (doc.kind === 'journal' ? { date: doc.id } : { pageId: doc.id });
+
+    /** The Save button: the note is written already, so this adds what it says now to its history. */
+    async function keep() {
+      const doc = page().current();
+      if (!doc) return;
+      const res = await polykit.notebook.keepVersion({ target: targetOf(doc), saved: true });
+      if (!res.success) toast(res.message);
+      else if (!page().markdown().trim()) toast('Saved');
+      else toast(res.kept ? 'Saved to the page history' : 'Already in the page history', { actionLabel: 'View', onAction: open });
+    }
+
     /** Opens the history of the note on screen. */
     async function open() {
       const doc = page().current();
       if (!doc) return;
       await page().save({ final: true });
-      const target = doc.kind === 'journal' ? { date: doc.id } : { pageId: doc.id };
+      const target = targetOf(doc);
       const res = await polykit.notebook.history({ target }).catch((err) => ({ success: false, message: err.message }));
       if (!res.success) {
         toast(res.message);
@@ -147,7 +159,7 @@
       if (!versions.length) {
         await pkRoot.PolyKitSheet.open({
           title: 'Page history',
-          text: 'No earlier versions yet. PolyKit keeps one every 10 minutes or so while you write, and right before an AI edit or a big deletion.',
+          text: 'No earlier versions yet. PolyKit keeps one every 10 minutes or so while you write, right before an AI edit or a big deletion, and whenever you press Save.',
           buttons: [{ label: 'Close', primary: true, value: null }],
         });
         return;
@@ -269,7 +281,7 @@
 
     $('nb-history')?.addEventListener('click', open);
 
-    return { open, openFor };
+    return { open, openFor, keep };
   });
   if (typeof module !== 'undefined' && module.exports) module.exports = { name: 'notebookHistory', factory, pieces, dayOf, changeText };
 })(typeof window !== 'undefined' ? window : globalThis);

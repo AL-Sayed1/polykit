@@ -161,8 +161,8 @@ test('create freely, edit by id: only creating actions work without an existing 
     for (const action of ['get', 'add_cards', 'update_card', 'remove_cards', 'rename', 'deduplicate', 'delete_deck']) {
       assert.match(await call('polykit_study_decks', { action }), /missing required: [^.]*`deck_id`/, action);
     }
-    for (const action of ['update_page', 'append']) {
-      assert.match(await call('polykit_notes_write', { action }), /missing required: `page_id`, `markdown`, `expected_revision`/, action);
+    for (const [action, needs] of [['update_page', '`page_id`, `markdown`, `expected_revision`'], ['append', '`page_id`, `markdown`'], ['edit_page', '`page_id`, `edits`']]) {
+      assert.ok((await call('polykit_notes_write', { action })).includes(`missing required: ${needs}.`), action);
     }
     for (const action of ['create_notebook', 'create_page']) {
       assert.match(await call('polykit_notes_write', { action }), /missing required: `title`\./, action);

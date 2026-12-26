@@ -290,6 +290,7 @@
     const answeredCount = cards.filter(isExamCardAnswered).length;
     if ($('study-exam-answered')) $('study-exam-answered').textContent = `${answeredCount} / ${total} answered`;
     if ($('study-exam-timer')) $('study-exam-timer').textContent = formatExamTimer(state.examElapsedSec);
+    if ($('btn-exam-prev')) $('btn-exam-prev').disabled = state.examIndex === 0;
     if ($('btn-exam-next')) {
       $('btn-exam-next').textContent = state.examIndex === total - 1 ? 'Review / Submit Exam' : 'Next Question →';
     }
@@ -498,7 +499,7 @@
       const correctText = card.answerText || [...correctSet].map((i) => opts[i]).join(', ');
       if (!correctSet.size) {
         const manual = state.examSelfGrades.get(card.id);
-        return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText: correctText || 'Ungraded Moodle attempt (no key)' };
+        return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText: correctText || 'Ungraded attempt (no key)' };
       }
       const ok = userArr.length === correctSet.size && userArr.every((i) => correctSet.has(i));
       return { kind: ok ? 'correct' : 'wrong', userText, correctText };
@@ -525,7 +526,7 @@
       const correctText = card.answerText || keys.join(' / ');
       if (!keys.length) {
         const manual = state.examSelfGrades.get(card.id);
-        return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText: 'Ungraded Moodle attempt' };
+        return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText: 'Ungraded attempt' };
       }
       const ok = Boolean(userAns && keys.some((k) => {
         const tgt = card.caseSensitive ? String(k).trim() : String(k).trim().toLowerCase();
@@ -542,18 +543,6 @@
       userText: String(userAns || '').trim() || 'No written response',
       correctText: card.answerText || card.explanation || 'Compare with notes',
     };
-  }
-
-  function bpLetterFromPercent(pct) {
-    if (pct >= 95) return 'A+';
-    if (pct >= 90) return 'A';
-    if (pct >= 85) return 'A-';
-    if (pct >= 80) return 'B+';
-    if (pct >= 75) return 'B';
-    if (pct >= 70) return 'B-';
-    if (pct >= 65) return 'C+';
-    if (pct >= 60) return 'C';
-    return 'F';
   }
 
   function sanitizeCardSnapshotForAttempt(card) {
@@ -594,7 +583,6 @@
     const gradedTotal = correctCount + wrongCount;
     const marks = marksApi().examMarks(items);
     const scorePct = marks.percent;
-    const letter = gradedTotal > 0 ? bpLetterFromPercent(scorePct) : '—';
     const flaggedIds = evaluated.filter((x) => state.examFlagged.has(x.card.id)).map((x) => x.card.id);
     return {
       deckId,
@@ -609,7 +597,6 @@
       earnedMarks: marks.earned,
       totalMarks: marks.total,
       scorePct,
-      letter,
       flaggedIds,
       items,
     };
@@ -754,7 +741,6 @@
     const weighted = isWeighted(evaluated.map((x) => x.card));
     const marks = marksApi().examMarks(evaluated.map((x) => ({ kind: x.kind, weight: weightOf(x.card) })));
     const scorePct = marks.percent;
-    const letter = gradedTotal > 0 ? bpLetterFromPercent(scorePct) : '—';
     const visible =
       state.examReviewFilter === 'wrong'
         ? wrongItems
@@ -773,14 +759,14 @@
 
     host.innerHTML = `
       <div class="card study-exam-score-hero">
-        <div style="min-width: 0; flex: 1;">
+        <div style="min-width: 0; flex: 1 1 280px;">
           <div class="wrap-flex" style="gap: 6px; align-items: center; margin-bottom: 6px;">
             <span class="pill pill-accent mono">${esc(attemptBadge)}</span>
             <span class="mono" style="font-size: 11.5px; color: var(--text-tertiary);">Submitted ${esc(formatExamSubmittedAt(submittedAt))}</span>
             <span class="pill pill-neutral mono">⏱ ${esc(formatExamDuration(elapsedSec))} (${esc(formatExamTimer(elapsedSec))})</span>
           </div>
           <h2 style="font-family:var(--font-display); font-size:26px; font-weight:800; margin-bottom: 6px;">
-            ${gradedTotal > 0 ? `${scorePct}% (${letter})` : 'Self-Check Complete'}
+            ${gradedTotal > 0 ? `${scorePct}%` : 'Self-Check Complete'}
           </h2>
           <div class="study-exam-breakdown-row">
             ${weighted ? `<span class="pill pill-accent mono">${marks.earned} / ${marksLabel(marks.total)}</span>` : ''}

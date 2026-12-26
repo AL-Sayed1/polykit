@@ -47,6 +47,6 @@ test('the native file is built for both Mac architectures and packaged outside t
   assert.match(read('scripts/build-mac-native.js'), /'-arch', 'arm64', '-arch', 'x86_64'/);
   assert.match(read('build/build-macos.js'), /build-mac-native\.js/);
   const pkg = JSON.parse(read('package.json'));
-  assert.ok(pkg.build.asarUnpack.includes('src/main/native/**/*'));
+  assert.ok(pkg.build.asarUnpack.includes('src/main/**/*'));
   assert.match(read('src/main/native/macPanel.m'), /_setPreventsActivation:/);
 });

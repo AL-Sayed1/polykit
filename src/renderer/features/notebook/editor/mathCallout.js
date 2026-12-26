@@ -93,7 +93,10 @@
           return true;
         }
         if (node.type.name === 'codeBlock') {
-          if (node.attrs.language !== '$$') return false;
+          if (node.attrs.language !== '$$') {
+            out.push(Decoration.node(pos, pos + node.nodeSize, { spellcheck: 'false' }));
+            return false;
+          }
           math = true;
           const end = pos + node.nodeSize;
           const editing = touched(pos + 1, end - 1);

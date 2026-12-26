@@ -55,7 +55,7 @@
     if (a.status === 'error' && a.error) info.appendChild(el('div', { class: 'pk-addon-error', text: a.error }));
     const started = pkRoot.PolyKitAddons?.list?.().find((x) => x.id === a.id);
     if (started?.status === 'failed' && started.error) info.appendChild(el('div', { class: 'pk-addon-error', text: `Could not start: ${started.error}` }));
-    if (a.provides?.length) info.appendChild(el('div', { class: 'pk-addon-by', text: `Gets this Moodle data its own way: ${a.provides.join(', ')}` }));
+    if (a.provides?.length) info.appendChild(el('div', { class: 'pk-addon-by', text: 'Supplies course files' }));
     const notes = new Set([...(a.notices || []), ...(pkRoot.PolyKitAddons?.notices?.(a.id) || [])]);
     for (const note of notes) info.appendChild(el('div', { class: 'pk-addon-note', text: note }));
     if (a.linksAllowed) {

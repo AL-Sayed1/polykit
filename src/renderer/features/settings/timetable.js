@@ -12,6 +12,7 @@
   const LONG_DAY = { SUN: 'Sunday', MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday' };
   let appCtx = null;
   let rows = [];
+  let term = {}; // the timetable's term, weeks and holidays, saved along with the classes
   let wired = false;
   let dialog = null;
   let popup = null;
@@ -37,6 +38,9 @@
   const blankClass = () => ({ id: '', code: '', title: '', instructor: '', meetings: [blankMeeting()] });
   const days = () => (CS()?.orderedDays ? CS().orderedDays() : CS()?.DAY_CODES || []);
 
+  const TERM_FIELDS = ['term', 'termDescription', 'termStart', 'termEnd', 'weeks', 'holidays'];
+  const termOf = (schedule) => Object.fromEntries(TERM_FIELDS.filter((f) => schedule?.[f] !== undefined).map((f) => [f, schedule[f]]));
+
   function toRows(schedule) {
     return (schedule?.courses || []).map((c) => ({
       id: c.id || '',
@@ -48,14 +52,14 @@
         start: hhmm(m.beginTime),
         end: hhmm(m.endTime),
         room: m.locationLabel || [m.building, m.room].filter(Boolean).join(' '),
+        ...(m.weeks ? { weeks: m.weeks.slice() } : {}),
       })),
     }));
   }
 
-  function toSchedule(list) {
+  function toSchedule(list, termInfo) {
     return {
-      term: appCtx?.state?.classSchedule?.term || '',
-      termDescription: appCtx?.state?.classSchedule?.termDescription || '',
+      ...termInfo,
       courses: list.map((r, i) => {
         const [subject = '', ...rest] = String(r.code || '').trim().split(/\s+/);
         return {
@@ -64,7 +68,7 @@
           courseNumber: rest.length ? rest.join(' ') : subject,
           title: String(r.title || '').trim(),
           instructor: String(r.instructor || '').trim(),
-          meetings: r.meetings.map((m) => ({ days: m.days, beginTime: m.start, endTime: m.end, room: m.room, locationLabel: m.room })),
+          meetings: r.meetings.map((m) => ({ days: m.days, beginTime: m.start, endTime: m.end, room: m.room, locationLabel: m.room, weeks: m.weeks })),
         };
       }),
     };
@@ -77,7 +81,8 @@
       .map((m) => {
         const d = order.filter((code) => m.days.includes(code)).map((code) => CS().DAY_LABELS[code]).join(', ');
         const t = m.start && m.end ? `${m.start}–${m.end}` : '';
-        return [d, t].filter(Boolean).join(' ') + (m.room ? ` · ${m.room}` : '');
+        const w = m.weeks && term.weeks ? ` · ${pkRoot.PolyKitTimetableWeeks.namesOf(term.weeks, m.weeks)}` : '';
+        return [d, t].filter(Boolean).join(' ') + (m.room ? ` · ${m.room}` : '') + w;
       })
       .filter(Boolean);
   }
@@ -130,6 +135,7 @@
     }
     add?.classList.toggle('hidden', !rows.length);
     clear?.classList.toggle('hidden', !rows.length);
+    $('btn-set-timetable-more')?.classList.toggle('hidden', !rows.length);
     drawMeta();
     drawSummary();
   }
@@ -161,7 +167,7 @@
       id: 'timetable-sheet',
       title: 'Class Timetable',
       sub: 'One line per class. Changes save as you make them.',
-      body: [$('set-timetable-editor'), $('set-timetable-meta')],
+      body: [$('set-timetable-editor'), $('set-timetable-meta'), $('btn-set-timetable-more')],
       actions: [$('btn-set-timetable-add'), $('btn-set-timetable-clear')],
       filter: { placeholder: 'Search classes by code, name, day or room…', rows: '.pk-tt-row' },
     });
@@ -180,15 +186,18 @@
     const meta = $('set-timetable-meta');
     if (meta) {
       const from = sourceLabel(st.classScheduleSource);
-      meta.textContent = from ? `Filled in by the ${from} addon. A change here makes it your own copy until that addon syncs again. A timetable you typed before is kept, and comes back if you remove the addon.` : '';
-      meta.classList.toggle('hidden', !from);
+      meta.textContent = [
+        pkRoot.PolyKitTimetableWeeks.summary(term),
+        from ? `Filled in by the ${from} addon. A change here makes it your own copy until that addon syncs again. A timetable you typed before is kept, and comes back if you remove the addon.` : '',
+      ].filter(Boolean).join(' ');
+      meta.classList.toggle('hidden', !meta.textContent);
     }
   }
 
   // ---- Saving ---------------------------------------------------------------------------------------------
 
-  async function persist(list, message, { undo = null } = {}) {
-    const raw = toSchedule(list);
+  async function persist(list, message, { undo = null, termInfo = term } = {}) {
+    const raw = toSchedule(list, termInfo);
     const res = await pkRoot.polykit?.schedule?.save(raw).catch((err) => ({ success: false, message: err?.message }));
     if (!res?.success) {
       toast(res?.message || 'Could not save the timetable');
@@ -207,6 +216,7 @@
       st.scheduleLinked = Boolean(data?.courses?.length);
     }
     rows = toRows(data);
+    term = termOf(data);
     draw();
     for (const name of ['renderDashboard', 'pushTopbarSummary', 'renderCalendarView']) {
       try {
@@ -219,10 +229,11 @@
 
   async function removeClass(index) {
     const before = clone(rows);
+    const termInfo = term;
     const gone = rows[index];
     const next = rows.filter((_, i) => i !== index);
     await persist(next, `Removed ${gone?.title || gone?.code || 'the class'}`, {
-      undo: () => persist(before, 'Class put back'),
+      undo: () => persist(before, 'Class put back', { termInfo }),
     });
   }
 
@@ -240,10 +251,13 @@
         <label><span class="field-label">Code</span><input type="text" class="input" data-tt="code" maxlength="24" placeholder="CS 2110" /></label>
         <label><span class="field-label">Class name</span><input type="text" class="input" data-tt="title" maxlength="120" placeholder="Data Structures" /></label>
       </div>
-      <label class="pk-tt-instructor"><span class="field-label">Instructor <em>optional</em></span><input type="text" class="input" data-tt="instructor" maxlength="80" placeholder="Dr. Rivera" /></label>
       <div class="field-label pk-tt-when-label">When it meets</div>
       <div class="pk-tt-meetings" data-tt="meetings"></div>
-      <button type="button" class="btn btn-ghost btn-xs pk-tt-add-time" data-tt="add-time">+ Another Time</button>
+      <label class="pk-tt-instructor" data-tt="instructor-field"><span class="field-label">Instructor</span><input type="text" class="input" data-tt="instructor" maxlength="80" placeholder="Dr. Rivera" /></label>
+      <div class="pk-quiet-row">
+        <button type="button" class="pk-quiet-link" data-tt="add-time">+ Another time</button>
+        <button type="button" class="pk-quiet-link" data-tt="add-instructor">+ Instructor</button>
+      </div>
       <div class="pk-tt-error hidden" data-tt="error" role="alert"></div>
       <div class="pk-tt-sheet-foot">
         <button type="button" class="btn btn-ghost btn-sm pk-tt-delete hidden" data-tt="delete">Remove Class</button>
@@ -262,6 +276,10 @@
       d.draft.meetings.push(blankMeeting());
       drawMeetings();
       d.q('meetings').lastElementChild?.querySelector('.pk-tt-day')?.focus();
+    });
+    q('add-instructor').addEventListener('click', () => {
+      showInstructor(true);
+      q('instructor').focus();
     });
     q('delete').addEventListener('click', async () => {
       const index = d.index;
@@ -304,7 +322,7 @@
     const room = el('input', { type: 'text', class: 'input pk-tt-room', value: meeting.room, placeholder: 'Room', maxlength: 60, 'aria-label': 'Room' });
     room.addEventListener('input', () => (meeting.room = room.value));
     const times = el('div', { class: 'pk-tt-times' }, [start, el('span', { class: 'pk-tt-dash', text: '–' }), end, room]);
-    const row = el('div', { class: 'pk-tt-meeting' }, [picker, times]);
+    const row = el('div', { class: 'pk-tt-meeting' }, [picker, times, term.weeks ? weekPicker(meeting) : null]);
     if (dialog.draft.meetings.length > 1) {
       const del = el('button', { type: 'button', class: 'btn btn-ghost btn-xs pk-tt-remove', text: '✕', title: 'Remove this time', 'aria-label': 'Remove this time' });
       del.addEventListener('click', () => {
@@ -316,8 +334,34 @@
     return row;
   }
 
+  /** Which of the repeating weeks a class time is in. All of them is the same as none chosen: every week. */
+  function weekPicker(meeting) {
+    const { count, names } = term.weeks;
+    const all = names.map((_, i) => i + 1);
+    const box = el('div', { class: 'pk-tt-weeks', role: 'group', 'aria-label': 'Weeks' }, el('span', { class: 'pk-tt-weeks-label', text: 'In weeks' }));
+    for (const n of all) {
+      const on = (meeting.weeks || all).includes(n);
+      const b = el('button', { type: 'button', class: `pk-tt-day${on ? ' is-on' : ''}`, 'aria-pressed': on ? 'true' : 'false', text: names[n - 1] });
+      b.addEventListener('click', () => {
+        const now = meeting.weeks || all;
+        const next = now.includes(n) ? now.filter((x) => x !== n) : [...now, n].sort();
+        if (next.length === count) delete meeting.weeks;
+        else meeting.weeks = next;
+        b.classList.toggle('is-on', next.includes(n));
+        b.setAttribute('aria-pressed', next.includes(n) ? 'true' : 'false');
+      });
+      box.append(b);
+    }
+    return box;
+  }
+
   function drawMeetings() {
     dialog.q('meetings').replaceChildren(...dialog.draft.meetings.map(meetingRow));
+  }
+
+  function showInstructor(on) {
+    dialog.q('instructor-field').classList.toggle('hidden', !on);
+    dialog.q('add-instructor').classList.toggle('hidden', on);
   }
 
   function openDialog(index) {
@@ -330,6 +374,7 @@
     dialog.q('code').value = dialog.draft.code;
     dialog.q('title').value = dialog.draft.title;
     dialog.q('instructor').value = dialog.draft.instructor;
+    showInstructor(Boolean(dialog.draft.instructor));
     dialog.sheet.querySelector('#tt-sheet-title').textContent = editing ? 'Edit Class' : 'Add Class';
     dialog.q('delete').classList.toggle('hidden', !editing);
     showError('');
@@ -354,6 +399,7 @@
     for (const [i, m] of draft.meetings.entries()) {
       const which = draft.meetings.length > 1 ? `Time ${i + 1}` : 'The time';
       if (!m.days.length) return `${which} needs at least one day.`;
+      if (m.weeks && !m.weeks.length) return `${which} needs at least one week.`;
       if (!m.start || !m.end) return `${which} needs a start and an end.`;
       if (m.end <= m.start) return `${which} ends before it starts.`;
     }
@@ -383,7 +429,8 @@
     if (wired) return;
     wired = true;
     ensurePopup();
-    $('btn-set-timetable-open')?.addEventListener('click', () => popup?.open());
+    // With no classes yet there is nothing to look at: the first class opens straight away.
+    $('btn-set-timetable-open')?.addEventListener('click', () => pkRoot.PolyKitSettingsTimetable.openClass());
     $('btn-set-timetable-add')?.addEventListener('click', () => openDialog(-1));
     $('btn-set-timetable-clear')?.addEventListener('click', async () => {
       const sure = pkRoot.PolyKitSheet?.confirm
@@ -396,7 +443,12 @@
         : pkRoot.confirm?.('Remove every class from your timetable?');
       if (!sure) return;
       const before = clone(rows);
-      await persist([], 'Timetable cleared', { undo: () => persist(before, 'Timetable put back') });
+      const termInfo = term;
+      await persist([], 'Timetable cleared', { undo: () => persist(before, 'Timetable put back', { termInfo }) });
+    });
+    $('btn-set-timetable-more')?.addEventListener('click', () => {
+      const before = { list: clone(rows), termInfo: term };
+      pkRoot.PolyKitTimetableWeeks.open(term, (termInfo) => persist(rows, 'Saved', { termInfo, undo: () => persist(before.list, 'Put back as it was', before) }));
     });
     $('set-timetable-weekend')?.addEventListener('change', (e) => {
       CS()?.setWeekend(String(e.target.value || '').split(','));
@@ -409,6 +461,8 @@
     });
     $('set-week-start')?.addEventListener('change', (e) => {
       const day = CS()?.setWeekStart(e.target.value);
+      // The repeating weeks start on that day too. An addon's timetable stays the addon's.
+      if (term.weeks && !sourceLabel(appCtx?.state?.classScheduleSource)) persist(rows, '', { termInfo: pkRoot.PolyKitTimetableWeeks.movedToWeekStart(term) });
       for (const name of ['renderDashboard', 'renderCalendarView']) {
         try {
           appCtx?.api?.[name]?.();
@@ -450,9 +504,15 @@
     sel.value = CS().getWeekStartChoice();
   }
 
+  /** Takes the saved timetable into the editor. */
+  function load() {
+    rows = toRows(appCtx?.state?.classSchedule);
+    term = termOf(appCtx?.state?.classSchedule);
+  }
+
   function render() {
     wire();
-    rows = toRows(appCtx?.state?.classSchedule);
+    load();
     showWeekend();
     showWeekStart();
     draw();
@@ -464,7 +524,7 @@
       // Today's ••• menu opens the list right where you are, without a trip to Settings.
       $('btn-dash-edit-timetable')?.addEventListener('click', (e) => {
         e.currentTarget.closest('details')?.removeAttribute('open');
-        rows = toRows(appCtx?.state?.classSchedule);
+        load();
         wire();
         draw();
         popup?.open();
@@ -473,7 +533,9 @@
     render,
     /** Opens the timetable popup, and the add dialog on top of it when there are no classes yet. */
     openClass(index = -1) {
+      load();
       wire();
+      draw();
       popup?.open();
       if (index >= 0 || !rows.length) openDialog(index);
     },

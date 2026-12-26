@@ -131,7 +131,7 @@
       if (asking) return false;
       asking = true;
       try {
-        return await pkRoot.PolyKitSheet.confirm(options);
+        return await (options.buttons ? pkRoot.PolyKitSheet.open(options) : pkRoot.PolyKitSheet.confirm(options));
       } finally {
         asking = false;
       }
@@ -141,14 +141,22 @@
       const items = (state.todos || []).filter((t) => ids.includes(t.id));
       if (!items.length) return;
       const one = items.length === 1;
-      const sure = await ask({
-        title: one ? `Delete “${items[0].title}”?` : `Delete ${items.length} tasks?`,
-        text: `${examNote(items)}You can undo this right after.`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!sure) return;
-      const res = await polykit.tasks.deleteMany(items.map((t) => t.id));
+      const repeating = items.filter((t) => t.repeat && !t.completed).length;
+      const title = one ? `Delete “${items[0].title}”?` : `Delete ${items.length} tasks?`;
+      const text = `${examNote(items)}${repeating && !one ? 'Tasks that repeat stop repeating. ' : ''}You can undo this right after.`;
+      const answer = one && repeating
+        ? await ask({
+          title,
+          text,
+          buttons: [
+            { label: 'Cancel', value: false },
+            { label: 'Only this one', value: 'skip' },
+            { label: 'This and later ones', value: 'all', danger: true },
+          ],
+        })
+        : await ask({ title, text, confirmLabel: 'Delete', danger: true });
+      if (!answer) return;
+      const res = await polykit.tasks.deleteMany(items.map((t) => t.id), { skip: answer === 'skip' });
       if (!res?.success) return toast(res?.message || 'Could not delete');
       selected.clear();
       selecting = false;

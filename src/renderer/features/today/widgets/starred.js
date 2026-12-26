@@ -10,7 +10,7 @@
       .filter((c) => c.starred)
       .map((c) => ({ ...c, shortname: c.code || c.title, fullname: c.title }));
     const assigns = (root.PolyKitAddonSlots?.courseworkData?.('assignments') || [])
-      .filter((a) => state.pinnedIds.includes(Number(a.id)) || state.pinnedIds.includes(a.key))
+      .filter((a) => w.api.isPinned(a.key))
       .map((a) => ({ ...a, name: a.title, course_shortname: a.courseCode, duedate: a.dueAt }));
     const courseRows = courses.slice(0, 12).map((c) =>
       `<button type="button" class="pk-row" data-cw-provider="${esc(c.providerId)}" data-cw-kind="courses" data-cw-id="${esc(c.id)}"><span class="pk-row-main">★ ${esc(c.shortname)}</span><span class="pk-row-sub">${esc(c.fullname || '')}</span></button>`);

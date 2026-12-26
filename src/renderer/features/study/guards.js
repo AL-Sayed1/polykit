@@ -160,7 +160,7 @@
     const emptyBox = $('sexam-existing-empty');
     if (sel) {
       sel.innerHTML = activeExams
-        .map((t) => `<option value="${esc(t.id)}">${esc(t.title)}${t.dueDate ? ` (${esc(t.dueDate)})` : ''}${t.courseCode ? ` · ${esc(t.courseCode)}` : ''}</option>`)
+        .map((t) => `<option value="${esc(t.id)}">${esc(t.title)}${t.dueDate ? ` (${esc(pkRoot.PolyKitDueDate.label(t))})` : ''}${t.courseCode ? ` · ${esc(t.courseCode)}` : ''}</option>`)
         .join('');
       sel.classList.toggle('hidden', activeExams.length === 0);
     }

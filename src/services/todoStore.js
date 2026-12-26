@@ -7,6 +7,10 @@ const { withLock, ConflictError } = require('./storage/revisionedFile');
 const { createChangeJournal } = require('./content/journal');
 const { diffTasks } = require('./content/diff');
 const { cleanExt, setExt } = require('./content/ext');
+const Repeat = require('../shared/repeat');
+
+const MAX_STEPS = 50;
+const MAX_STEP_LENGTH = 200;
 
 function ensurePrivateDir(dirPath) {
   fs.mkdirSync(dirPath, { recursive: true, mode: 0o700 });
@@ -22,6 +26,45 @@ function ensurePrivateDir(dirPath) {
 function writeJsonPrivate(filePath, data) {
   ensurePrivateDir(path.dirname(filePath));
   writeJsonAtomic(filePath, data, { mode: 0o600, pretty: true });
+}
+
+/** A pinned assignment: "<source>:<id>", or the bare number older versions saved. Null when it is neither. */
+function pinRef(value) {
+  if (/^[a-z][a-z0-9-]{0,39}:\S{1,80}$/.test(String(value))) return String(value);
+  const n = Number(value);
+  return Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+/** The task's repeat rule, or null. A task without a date has nothing to repeat from, so that throws. */
+function repeatOf(value, dueDate) {
+  if (!value) return null;
+  const rule = Repeat.normalize(value, dueDate);
+  if (!rule) throw new Error('A repeating task needs how often it repeats: { every, unit: "day", "week" or "month" }.');
+  if (!Repeat.normalize({ unit: 'week' }, dueDate)) throw new Error('A repeating task needs a due date.');
+  return rule;
+}
+
+/** A checklist: [{ id, text, done }]. Lines without text are left out; too many or too long ones throw. */
+function stepsOf(value) {
+  if (value === null || value === undefined) return [];
+  if (!Array.isArray(value)) throw new Error('steps must be a list of { text, done }.');
+  const seen = new Set();
+  const steps = [];
+  for (const step of value) {
+    const text = String(step?.text ?? '').replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    if (text.length > MAX_STEP_LENGTH) throw new Error(`A checklist line can be up to ${MAX_STEP_LENGTH} characters.`);
+    const id = /^[\w-]{1,40}$/.test(String(step.id || '')) && !seen.has(step.id) ? String(step.id) : `step_${crypto.randomBytes(4).toString('hex')}`;
+    seen.add(id);
+    steps.push({ id, text, done: Boolean(step.done) });
+  }
+  if (steps.length > MAX_STEPS) throw new Error(`A checklist can have up to ${MAX_STEPS} lines.`);
+  return steps;
+}
+
+function localToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 function getDefaultState() {
@@ -113,7 +156,7 @@ function createTodoStore(opts = {}) {
     try {
       if (!parsed || typeof parsed !== 'object') return base;
       const pinned = Array.isArray(parsed.pinnedAssignmentIds)
-        ? Array.from(new Set(parsed.pinnedAssignmentIds.map((x) => Number(x)).filter((n) => Number.isFinite(n) && n > 0)))
+        ? [...new Set(parsed.pinnedAssignmentIds.map(pinRef).filter(Boolean))]
         : [];
       const todos = Array.isArray(parsed.todos)
         ? parsed.todos
@@ -197,20 +240,23 @@ function createTodoStore(opts = {}) {
     return load().pinnedAssignmentIds;
   }
 
-  function togglePin(assignId) {
-    const id = Number(assignId);
-    if (!Number.isFinite(id) || id <= 0) {
-      throw new Error('Invalid assignment ID');
-    }
+  function togglePin(ref) {
+    const pin = pinRef(ref);
+    if (!pin) throw new Error('Invalid assignment ID');
     const state = load();
-    const idx = state.pinnedAssignmentIds.indexOf(id);
-    let pinned = false;
-    if (idx >= 0) {
-      state.pinnedAssignmentIds.splice(idx, 1);
-      pinned = false;
+    const idOf = (p) => String(p).split(':').slice(1).join(':');
+    let at = state.pinnedAssignmentIds.indexOf(pin);
+    if (at < 0 && typeof pin === 'number') {
+      // Older addons name a pin by its number only: it is the one pin with that number, if there is one.
+      const same = state.pinnedAssignmentIds.filter((p) => idOf(p) === String(pin));
+      if (same.length === 1) at = state.pinnedAssignmentIds.indexOf(same[0]);
+    }
+    const pinned = at < 0;
+    if (pinned) {
+      // Pinning by platform settles an old pin that had only the number.
+      state.pinnedAssignmentIds = [pin, ...state.pinnedAssignmentIds.filter((p) => typeof pin === 'number' || String(p) !== idOf(pin))];
     } else {
-      state.pinnedAssignmentIds.unshift(id);
-      pinned = true;
+      state.pinnedAssignmentIds.splice(at, 1);
     }
     save(state);
     return { pinned, pinnedAssignmentIds: state.pinnedAssignmentIds };
@@ -218,6 +264,57 @@ function createTodoStore(opts = {}) {
 
   function listTodos() {
     return load().todos;
+  }
+
+  /**
+   * Repeating tasks: one task of a series repeats at a time. When it is done (or skipped) the next one is made in the
+   * same write and takes the rule over, so doing it twice cannot make two. Returns the finished task and the next one.
+   */
+  function handOver(state, todo, now) {
+    const dueDate = todo.repeat ? Repeat.nextFrom(todo.dueDate, todo.repeat, localToday()) : null;
+    if (!dueDate) return { done: todo, next: null };
+    const { repeat, ...rest } = todo;
+    const seriesId = todo.seriesId || `series_${crypto.randomBytes(6).toString('hex')}`;
+    const next = {
+      id: `todo_${crypto.randomBytes(6).toString('hex')}`,
+      title: todo.title,
+      notes: todo.notes || '',
+      dueDate,
+      dueTime: todo.dueTime || '',
+      courseCode: todo.courseCode || '',
+      priority: todo.priority,
+      assignmentId: null,
+      isExam: Boolean(todo.isExam),
+      linkedDeckIds: [...(todo.linkedDeckIds || [])],
+      completed: false,
+      repeat,
+      seriesId,
+      ...(todo.steps?.length ? { steps: todo.steps.map((s) => ({ ...s, done: false })) } : {}),
+      googleEventId: null,
+      googleSyncedAt: null,
+      outlookEventId: null,
+      outlookSyncedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.todos.splice(state.todos.findIndex((t) => t.id === todo.id), 0, next);
+    return { done: { ...rest, seriesId, nextId: next.id }, next };
+  }
+
+  /** Not done after all: the next one goes again, if nobody has touched it, and its rule comes back to `todo`. */
+  function takeBack(state, todo, nextId = todo.nextId) {
+    const back = { ...todo };
+    delete back.nextId;
+    const at = nextId ? state.todos.findIndex((t) => t.id === nextId) : -1;
+    if (at < 0) return back;
+    const next = state.todos[at];
+    // Somebody changed the next one, so it stays and goes on repeating. This one is then a single task.
+    if (next.completed || next.rev !== 1) delete back.repeat;
+    else {
+      state.todos.splice(at, 1);
+      back.repeat = next.repeat;
+    }
+    return back;
   }
 
   function createTodo({
@@ -230,6 +327,8 @@ function createTodoStore(opts = {}) {
     assignmentId = null,
     isExam = false,
     linkedDeckIds = [],
+    repeat = null,
+    steps = [],
     ext,
   } = {}) {
     const cleanTitle = String(title || '').trim();
@@ -241,6 +340,8 @@ function createTodoStore(opts = {}) {
     const cleanDeckIds = Array.isArray(linkedDeckIds)
       ? [...new Set(linkedDeckIds.map((x) => String(x || '').trim()).filter(Boolean))]
       : [];
+    const rule = repeatOf(repeat, dueDate);
+    const cleanSteps = stepsOf(steps);
     const todo = {
       id: `todo_${crypto.randomBytes(6).toString('hex')}`,
       title: cleanTitle,
@@ -253,6 +354,8 @@ function createTodoStore(opts = {}) {
       isExam: Boolean(isExam),
       linkedDeckIds: cleanDeckIds,
       completed: false,
+      ...(rule ? { repeat: rule } : {}),
+      ...(cleanSteps.length ? { steps: cleanSteps } : {}),
       ...(cleanExt(ext) ? { ext: cleanExt(ext) } : {}),
       googleEventId: null,
       googleSyncedAt: null,
@@ -295,6 +398,16 @@ function createTodoStore(opts = {}) {
         ? [...new Set(patch.linkedDeckIds.map((x) => String(x || '').trim()).filter(Boolean))]
         : [];
     }
+    if (patch.steps !== undefined) {
+      const steps = stepsOf(patch.steps);
+      if (steps.length) next.steps = steps;
+      else delete next.steps;
+    }
+    if (patch.repeat !== undefined || (next.repeat && patch.dueDate !== undefined)) {
+      const rule = repeatOf(patch.repeat !== undefined ? patch.repeat : next.repeat, next.dueDate);
+      if (rule) next.repeat = rule;
+      else delete next.repeat;
+    }
     if (patch.completed !== undefined) next.completed = Boolean(patch.completed);
     if (patch.ext !== undefined) {
       // Each entry given replaces that addon's; null removes it. A value that does not fit throws.
@@ -308,9 +421,13 @@ function createTodoStore(opts = {}) {
     if (patch.outlookEventId !== undefined) next.outlookEventId = patch.outlookEventId || null;
     if (patch.outlookSyncedAt !== undefined) next.outlookSyncedAt = patch.outlookSyncedAt;
     next.updatedAt = new Date().toISOString();
-    state.todos[idx] = next;
+    let todo = next;
+    let following = null;
+    if (next.completed && !cur.completed) ({ done: todo, next: following } = handOver(state, next, next.updatedAt));
+    else if (!next.completed && cur.completed) todo = takeBack(state, next);
+    state.todos[state.todos.findIndex((t) => t.id === id)] = todo;
     save(state);
-    return { todo: next, todos: state.todos };
+    return { todo, todos: state.todos, ...(following ? { next: following } : {}) };
   }
 
   function deleteTodo(id) {
@@ -324,11 +441,14 @@ function createTodoStore(opts = {}) {
   }
 
   // Several at once, in one write. What was there before comes back, so a whole batch can be undone.
-  function deleteTodos(ids) {
+  // skip: a repeating task is only passed over this time, so its next one is made first.
+  function deleteTodos(ids, { skip = false } = {}) {
     const gone = new Set(ids);
     const state = load();
     const previous = state.todos.map((todo, index) => ({ todo, index })).filter((e) => gone.has(e.todo.id));
     if (previous.length) {
+      const now = new Date().toISOString();
+      if (skip) for (const entry of previous) if (!entry.todo.completed) entry.nextId = handOver(state, entry.todo, now).next?.id;
       state.todos = state.todos.filter((t) => !gone.has(t.id));
       save(state);
     }
@@ -340,27 +460,31 @@ function createTodoStore(opts = {}) {
     const state = load();
     const now = new Date().toISOString();
     const previous = [];
-    state.todos = state.todos.map((todo, index) => {
-      if (!wanted.has(todo.id) || todo.completed) return todo;
-      previous.push({ todo, index });
-      return { ...todo, completed: true, updatedAt: now };
+    state.todos.forEach((todo, index) => {
+      if (wanted.has(todo.id) && !todo.completed) previous.push({ todo, index });
     });
+    for (const entry of previous) {
+      const { done, next } = handOver(state, entry.todo, now);
+      entry.nextId = next?.id;
+      state.todos[state.todos.findIndex((t) => t.id === done.id)] = { ...done, completed: true, updatedAt: now };
+    }
     if (previous.length) save(state);
     return { previous, todos: state.todos };
   }
 
   /**
    * Undo: a deleted task comes back with its id, dates and place; a completed one is not completed again, keeping
-   * whatever changed since. A revision only ever goes up.
+   * whatever changed since. The next one of a repeating task goes again. A revision only ever goes up.
    */
   function restoreTodos(previous) {
     const state = load();
-    for (const { todo, index } of [...previous].sort((a, b) => a.index - b.index)) {
-      const at = state.todos.findIndex((t) => t.id === todo.id);
-      if (at >= 0) {
-        const current = state.todos[at];
-        state.todos[at] = { ...current, completed: todo.completed, updatedAt: todo.updatedAt, rev: (current.rev || 0) + 1 };
-      } else state.todos.splice(Math.min(index, state.todos.length), 0, todo);
+    for (const { todo, index, nextId } of [...previous].sort((a, b) => a.index - b.index)) {
+      const found = state.todos.find((t) => t.id === todo.id);
+      const back = nextId ? takeBack(state, found || todo, nextId) : found || todo;
+      if (found) {
+        const current = back;
+        state.todos[state.todos.findIndex((t) => t.id === todo.id)] = { ...current, completed: todo.completed, updatedAt: todo.updatedAt, rev: (current.rev || 0) + 1 };
+      } else state.todos.splice(Math.min(index, state.todos.length), 0, back);
     }
     save(state, { exact: true });
     return { todos: state.todos };

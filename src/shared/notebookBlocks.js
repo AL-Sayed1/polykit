@@ -185,6 +185,9 @@
     return lines.join('\n');
   }
 
+  /** The line with this anchor in place of any it had. */
+  const withId = (line, id) => join({ ...splitLine(line), id });
+
   const embedLine = (blockId) => `<!-- pk:q id=${blockId} -->`;
 
   /**
@@ -223,5 +226,25 @@
     return `${ours}${added}`;
   }
 
-  return { parse, ensureIds, rewriteBlock, toCard, contentFromCard, makeId, embedLine, adoptIds, mergeAppend };
+  /**
+   * Text changed here (`mine`) and elsewhere (`theirs`) since `base`: both are kept when the two changed different
+   * places, with at least one unchanged line between them. Null when they touch.
+   */
+  function mergeChanges(base, mine, theirs) {
+    const appended = mergeAppend(base, mine, theirs);
+    if (appended !== null) return appended;
+    const [from, ours, other] = [base, mine, theirs].map((t) => String(t ?? '').replace(/\n+$/, '').split('\n'));
+    const span = (lines) => {
+      let start = 0;
+      while (start < from.length && start < lines.length && from[start] === lines[start]) start += 1;
+      let tail = 0;
+      while (tail < from.length - start && tail < lines.length - start && from[from.length - 1 - tail] === lines[lines.length - 1 - tail]) tail += 1;
+      return { start, end: from.length - tail, lines: lines.slice(start, lines.length - tail) };
+    };
+    const [first, second] = [span(ours), span(other)].sort((a, b) => a.start - b.start || a.end - b.end);
+    if (first.end >= second.start) return null;
+    return [...from.slice(0, first.start), ...first.lines, ...from.slice(first.end, second.start), ...second.lines, ...from.slice(second.end)].join('\n');
+  }
+
+  return { parse, ensureIds, withId, mergeChanges, rewriteBlock, toCard, contentFromCard, makeId, embedLine, adoptIds, mergeAppend };
 });

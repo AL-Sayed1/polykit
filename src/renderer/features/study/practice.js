@@ -68,6 +68,7 @@
     bar.querySelectorAll('.study-fsrs-rate-btn').forEach((btn) => {
       btn.addEventListener('click', () => commitPracticeRating(Number(btn.dataset.rating)));
     });
+    bar.scrollIntoView?.({ block: 'nearest' }); // a long answer must not leave the ratings below the fold
   }
 
   async function revealPracticeCard(card, suggestedRating = 3) {

@@ -16,7 +16,6 @@
   function esc() { return appApi.esc.apply(this, arguments); }
   function toast() { return appApi.toast.apply(this, arguments); }
   function updateTasksBadge() { return appApi.updateTasksBadge.apply(this, arguments); }
-  function renderDeskCompanionCard() { return appApi.renderDeskCompanionCard.apply(this, arguments); }
   function toggleTodoCompleted() { return appApi.toggleTodoCompleted.apply(this, arguments); }
   function sendTodoToOutlook() { return appApi.sendTodoToOutlook.apply(this, arguments); }
 
@@ -26,7 +25,11 @@
   function renderDashboardTodos() {
     const box = $('dash-todo-list');
     if (!box) return;
-    const active = state.todos.filter((t) => !t.completed).slice(0, 5);
+    const Due = pkRoot.PolyKitDueDate;
+    const active = state.todos.filter((t) => !t.completed).sort(Due.compare).slice(0, 5);
+    const card = box.closest('.card');
+    card?.toggleAttribute('data-pk-empty', !active.length);
+    card?.setAttribute('data-pk-rows', String(Math.max(4, active.length + 3)));
     if (!active.length) {
       box.innerHTML = `<div style="padding: 14px 0; text-align: center; color: var(--text-tertiary); font-size: 12px;">No active tasks. Add one above or open Tasks.</div>`;
       return;
@@ -39,7 +42,7 @@
             <input type="checkbox" class="task-check" data-todo-toggle="${esc(t.id)}" ${t.completed ? 'checked' : ''} />
             <div style="min-width:0;">
               <div style="font-weight:600; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(t.title)}</div>
-              ${t.dueDate || t.courseCode ? `<div class="mono" style="font-size:10.5px; color:var(--text-tertiary);">${esc([t.courseCode, t.dueDate, t.dueTime].filter(Boolean).join(' · '))}</div>` : ''}
+              ${t.dueDate || t.courseCode ? `<div class="task-due${Due.isOverdue(t) ? ' is-overdue' : ''}">${esc([t.courseCode, Due.label(t)].filter(Boolean).join(' · '))} ${pkRoot.PolyKitTaskRepeat.icon(t)}</div>` : ''}
             </div>
           </label>
           <button type="button" class="btn btn-ghost btn-xs" data-todo-outlook="${esc(t.id)}" title="Add to Outlook Calendar">Outlook ↗</button>
@@ -83,8 +86,7 @@
         inp.value = '';
         state.todos = res.todos || [];
         updateTasksBadge();
-        renderDashboardTodos();
-        renderDeskCompanionCard();
+        appApi.renderDashboard();
         toast('Task added');
       }
     }, { signal: w.signal });

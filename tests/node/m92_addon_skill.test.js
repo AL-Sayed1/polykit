@@ -452,6 +452,18 @@ PolyKitAddons.register('tidepool', (api) => {
   }
 });
 
+test('pkaddon test: a button that waits for the person does not end the run early as a pass', () => {
+  const dir = path.join(tmp('waits'), 'waits');
+  fs.mkdirSync(path.join(dir, 'app'), { recursive: true });
+  fs.mkdirSync(path.join(dir, 'test'));
+  fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'waits', name: 'Waits', version: '1.0.0', description: 'Waits.', author: 'Tests', polykit: '>=4.0.0', renderer: { scripts: ['app/app.js'] } }));
+  fs.writeFileSync(path.join(dir, 'app', 'app.js'), "PolyKitAddons.register('waits', async (api) => {\n  const card = api.settings.addSection({ title: 'Waits', html: '<button type=\"button\">Ask</button>' });\n  card.querySelector('button').addEventListener('click', () => new Promise(() => {}));\n});\n");
+  fs.writeFileSync(path.join(dir, 'test', 'addon.test.js'), "require('node:test')('fails', () => { throw new Error('reached'); });\n");
+  const res = run(['test', dir], { env: { NODE_TEST_CONTEXT: undefined } });
+  assert.equal(res.code, 1);
+  assert.match(res.out, /Some of your tests failed/);
+});
+
 test('the harness loads without references/polykit-addon.d.ts (no "unknown option" warnings, no crash)', () => {
   const copy = path.join(tmp('nodts'), 'polykit-addon');
   fs.cpSync(SKILL, copy, { recursive: true });

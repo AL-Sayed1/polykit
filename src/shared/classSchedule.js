@@ -2,8 +2,14 @@
 // (Today timetable, Calendar layer, notifier). UMD: renderer <script> + main-process require().
 //
 //   { term, termDescription, source, cachedAt,
+//     termStart, termEnd: 'YYYY-MM-DD',
+//     weeks: { count: 2-4, names: ['A', 'B'], start: 'YYYY-MM-DD' (the first day of a week 1) },
+//     holidays: [{ from, to: 'YYYY-MM-DD', name, pausesWeeks }],
 //     courses: [{ id, subject, courseNumber, title, instructor, meetings: [
-//       { days: ['SUN'…'SAT'], beginTime: 'HHMM', endTime: 'HHMM', room, building, locationLabel } ] }] }
+//       { days: ['SUN'…'SAT'], beginTime: 'HHMM', endTime: 'HHMM', room, building, locationLabel, weeks: [1] } ] }] }
+//
+// The term dates, weeks, holidays and a meeting's weeks are left out when there are none: then a class meets every week.
+// meetsOn() is the only place that decides whether a class takes place on a date.
 //
 // Every timetable is saved through normalizeClassSchedule(): the manual editor's and every addon's (api.schedule.set,
 // api.sharedData.update('schedule', …)). Fields outside this shape are dropped; an addon keeps its own extra data itself.
@@ -14,6 +20,10 @@
   const DAY_LABELS = Object.freeze({ SUN: 'Sun', MON: 'Mon', TUE: 'Tue', WED: 'Wed', THU: 'Thu', FRI: 'Fri', SAT: 'Sat' });
   const MAX_COURSES = 40;
   const MAX_MEETINGS = 14;
+  const MAX_WEEKS = 4;
+  const MAX_HOLIDAYS = 60;
+  const MAX_HOLIDAY_DAYS = 200;
+  const PAUSED_WEEK_DAYS = 4; // a holiday that pauses the weeks has to cover this much of a week to skip it
 
   const str = (v, max = 120) => String(v === undefined || v === null ? '' : v).trim().slice(0, max);
 
@@ -38,7 +48,37 @@
     return out.sort((a, b) => DAY_CODES.indexOf(a) - DAY_CODES.indexOf(b));
   }
 
-  function normalizeMeeting(m) {
+  /** "2027-01-11" when it is a real date, else "". */
+  function normalizeDate(v) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str(v, 40).slice(0, 10));
+    if (!m) return '';
+    const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]) ? m[0] : '';
+  }
+
+  /** Days since 1970 of a calendar date ("2027-01-11" or a local Date). Never milliseconds: a clock change must not move a week. */
+  function dayNumber(date) {
+    const [y, m, d] = typeof date === 'string' ? date.split('-').map(Number) : [date.getFullYear(), date.getMonth() + 1, date.getDate()];
+    return Date.UTC(y, m - 1, d) / 86400000;
+  }
+
+  function normalizeWeeks(raw) {
+    const count = Math.min(MAX_WEEKS, Math.floor(Number(raw?.count) || 0));
+    const start = normalizeDate(raw?.start);
+    if (count < 2 || !start) return null;
+    const names = Array.isArray(raw.names) ? raw.names : [];
+    return { count, names: Array.from({ length: count }, (_, i) => str(names[i], 20) || 'ABCD'[i]), start };
+  }
+
+  function normalizeHoliday(h) {
+    const from = normalizeDate(h?.from);
+    const to = normalizeDate(h?.to) || from;
+    if (!from || to < from || dayNumber(to) - dayNumber(from) >= MAX_HOLIDAY_DAYS) return null;
+    return { from, to, name: str(h.name, 60) || 'Holiday', pausesWeeks: h.pausesWeeks === true };
+  }
+
+  /** weekCount: how many weeks the timetable repeats over; a class that meets in all of them carries no `weeks`. */
+  function normalizeMeeting(m, weekCount = 1) {
     if (!m || typeof m !== 'object') return null;
     const days = normalizeDays(m.days);
     const beginTime = normalizeTime(m.beginTime ?? m.start);
@@ -46,6 +86,7 @@
     if (!days.length || !beginTime || !endTime || endTime <= beginTime) return null;
     const room = str(m.room, 40);
     const building = str(m.building, 60);
+    const weeks = [...new Set((Array.isArray(m.weeks) ? m.weeks : []).map(Number))].filter((n) => Number.isInteger(n) && n >= 1 && n <= weekCount).sort();
     return {
       days,
       beginTime,
@@ -53,16 +94,17 @@
       room,
       building,
       locationLabel: str(m.locationLabel, 80) || [building, room].filter(Boolean).join(' '),
+      ...(weeks.length && weeks.length < weekCount ? { weeks } : {}),
     };
   }
 
-  function normalizeCourse(c, i) {
+  function normalizeCourse(c, i, weekCount) {
     if (!c || typeof c !== 'object') return null;
     const subject = str(c.subject, 12).toUpperCase();
     const courseNumber = str(c.courseNumber, 12);
     const title = str(c.title, 120) || [subject, courseNumber].filter(Boolean).join(' ');
     if (!title) return null;
-    const meetings = (Array.isArray(c.meetings) ? c.meetings : []).map(normalizeMeeting).filter(Boolean).slice(0, MAX_MEETINGS);
+    const meetings = (Array.isArray(c.meetings) ? c.meetings : []).map((m) => normalizeMeeting(m, weekCount)).filter(Boolean).slice(0, MAX_MEETINGS);
     const instructor = str(c.instructor, 80);
     return {
       id: str(c.id, 40) || `c${i + 1}`,
@@ -77,14 +119,119 @@
   /** opts.source: 'manual' (the editor in Settings) or the id of the addon that supplied the timetable. */
   function normalizeClassSchedule(raw, { source = 'manual' } = {}) {
     const src = raw && typeof raw === 'object' ? raw : {};
-    const courses = (Array.isArray(src.courses) ? src.courses : []).map(normalizeCourse).filter(Boolean).slice(0, MAX_COURSES);
+    const weeks = normalizeWeeks(src.weeks);
+    const termStart = normalizeDate(src.termStart);
+    const lastDay = normalizeDate(src.termEnd);
+    const termEnd = termStart && lastDay < termStart ? '' : lastDay;
+    const holidays = (Array.isArray(src.holidays) ? src.holidays : []).map(normalizeHoliday).filter(Boolean)
+      .sort((a, b) => a.from.localeCompare(b.from)).slice(0, MAX_HOLIDAYS);
+    const courses = (Array.isArray(src.courses) ? src.courses : []).map((c, i) => normalizeCourse(c, i, weeks?.count || 1)).filter(Boolean).slice(0, MAX_COURSES);
     return {
       term: str(src.term, 40),
       termDescription: str(src.termDescription, 80),
       source: str(source, 40) || 'manual',
       cachedAt: new Date().toISOString(),
+      ...(termStart ? { termStart } : {}),
+      ...(termEnd ? { termEnd } : {}),
+      ...(weeks ? { weeks } : {}),
+      ...(holidays.length ? { holidays } : {}),
       courses,
     };
+  }
+
+  // ---- Which classes take place on a date ------------------------------------------------------------------------
+
+  /** The holiday a date falls in, or null. */
+  function holidayOn(schedule, date) {
+    const day = dayNumber(date);
+    return (schedule?.holidays || []).find((h) => dayNumber(h.from) <= day && day <= dayNumber(h.to)) || null;
+  }
+
+  /** 'before' or 'after' when a date is outside the term, else ''. */
+  function outsideTerm(schedule, date) {
+    const day = dayNumber(date);
+    if (schedule?.termStart && day < dayNumber(schedule.termStart)) return 'before';
+    if (schedule?.termEnd && day > dayNumber(schedule.termEnd)) return 'after';
+    return '';
+  }
+
+  /** The weeks holidays cover, as numbers counted from a first day (0 is the week it starts). A day off here and there covers none. */
+  function coveredWeeks(holidays, start) {
+    const first = dayNumber(start);
+    const off = new Set();
+    for (const h of holidays || []) for (let day = dayNumber(h.from); day <= dayNumber(h.to); day++) off.add(day);
+    const daysOff = new Map();
+    for (const day of off) {
+      const week = Math.floor((day - first) / 7);
+      daysOff.set(week, (daysOff.get(week) || 0) + 1);
+    }
+    return [...daysOff].filter(([, days]) => days >= PAUSED_WEEK_DAYS).map(([week]) => week);
+  }
+
+  /** The number (1 to count) of the week a date is in, or 0 when every week is the same. Paused weeks are not counted. */
+  function weekOf(schedule, date) {
+    const weeks = schedule?.weeks;
+    if (!weeks) return 0;
+    const index = Math.floor((dayNumber(date) - dayNumber(weeks.start)) / 7);
+    let counted = index;
+    for (const i of coveredWeeks((schedule.holidays || []).filter((h) => h.pausesWeeks), weeks.start)) {
+      if (i >= 0 && i < index) counted -= 1;
+      else if (i < 0 && i >= index) counted += 1;
+    }
+    return (((counted % weeks.count) + weeks.count) % weeks.count) + 1;
+  }
+
+  /** "Week B" for the week a date is in, or the week's own name when it is a longer one, or '' when every week is the same. */
+  function weekLabel(schedule, date) {
+    const n = weekOf(schedule, date);
+    if (!n) return '';
+    const name = schedule.weeks.names[n - 1];
+    return name.length <= 2 ? `Week ${name}` : name;
+  }
+
+  /** Whether a picture of a date's week shows a class time: like meetsOn, but a timetable can be looked at before its term. */
+  function showsOn(schedule, meeting, date) {
+    if (!(meeting?.days || []).includes(DAY_CODES[date.getDay()])) return false;
+    if (meeting.weeks && schedule?.weeks && !meeting.weeks.includes(weekOf(schedule, date))) return false;
+    return !holidayOn(schedule, date);
+  }
+
+  /** Whether a class time takes place on a date (a local Date): its day and week, inside the term and not on a holiday. */
+  function meetsOn(schedule, meeting, date) {
+    return showsOn(schedule, meeting, date) && !outsideTerm(schedule, date);
+  }
+
+  /**
+   * A campus system rarely knows about holidays, or which weeks alternate. What the person set for a term stays when an
+   * addon saves the same term's timetable again without it.
+   */
+  function keepTermSettings(previous, next) {
+    if (!previous || !next || previous.term !== next.term) return next;
+    const kept = {};
+    for (const field of ['termStart', 'termEnd', 'weeks', 'holidays']) {
+      if (next[field] === undefined && previous[field] !== undefined) kept[field] = previous[field];
+    }
+    return { ...kept, ...next };
+  }
+
+  /**
+   * The next date a class takes place, today included, with every class time on it: { date, daysAhead, meetings: [{ course, meeting }] }.
+   * accept({ course, meeting }, daysAhead) leaves out what does not count, such as a class that is over. Null when there is none.
+   */
+  function nextClassDay(schedule, from, accept = () => true) {
+    const last = schedule?.weeks || schedule?.holidays || schedule?.termStart ? 366 : 7;
+    for (let daysAhead = 0; daysAhead <= last; daysAhead++) {
+      const date = new Date(from.getFullYear(), from.getMonth(), from.getDate() + daysAhead);
+      if (outsideTerm(schedule, date) === 'after') return null;
+      const meetings = [];
+      for (const course of schedule?.courses || []) {
+        for (const meeting of course.meetings || []) {
+          if (meetsOn(schedule, meeting, date) && accept({ course, meeting }, daysAhead)) meetings.push({ course, meeting });
+        }
+      }
+      if (meetings.length) return { date, daysAhead, meetings };
+    }
+    return null;
   }
 
   /** Days shown on the week timetable: every day that is not a weekend day, from the first day of the week. */
@@ -230,7 +377,21 @@
     normalizeTime,
     normalizeDays,
     normalizeMeeting,
+    normalizeDate,
+    normalizeHoliday,
     normalizeClassSchedule,
+    MAX_WEEKS,
+    MAX_HOLIDAYS,
+    MAX_HOLIDAY_DAYS,
+    holidayOn,
+    outsideTerm,
+    coveredWeeks,
+    weekOf,
+    weekLabel,
+    showsOn,
+    meetsOn,
+    keepTermSettings,
+    nextClassDay,
     weekDays,
     getWeekend,
     setWeekend,

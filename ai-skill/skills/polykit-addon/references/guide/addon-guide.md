@@ -15,16 +15,16 @@ The skill is downloaded from GitHub and matches your PolyKit version. Run one of
 
 ```js
 claude plugin marketplace remove polykit
-claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.1.1
+claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.2.0
 ```
 
 `Codex, Cursor, GitHub Copilot, Antigravity and others`:
 
 ```js
-npx skills add AL-Sayed1/polykit#v4.1.1 --skill polykit-addon -g
+npx skills add AL-Sayed1/polykit#v4.2.0 --skill polykit-addon -g
 ```
 
-> **Note:** The first line removes an older version of the skill; on a first install it only says it was not found. Claude Code older than 2.1.292 has no `--marketplace` option: run `claude plugin marketplace add AL-Sayed1/polykit#v4.1.1`, then `claude plugin install polykit-addon@polykit`. `npx skills` is a separate open-source installer that needs Node.js.
+> **Note:** The first line removes an older version of the skill; on a first install it only says it was not found. Claude Code older than 2.1.292 has no `--marketplace` option: run `claude plugin marketplace add AL-Sayed1/polykit#v4.2.0`, then `claude plugin install polykit-addon@polykit`. `npx skills` is a separate open-source installer that needs Node.js.
 
 <a id="how"></a>
 ## How addons work
@@ -69,7 +69,7 @@ This addon adds a page to the sidebar with a button that asks the main process f
   "version": "1.0.0",
   "description": "Says hello from both sides of PolyKit.",
   "author": "Your Name",
-  "polykit": ">=4.1.1",
+  "polykit": ">=4.2.0",
   "main": "main.js",
   "renderer": {
     "scripts": ["app.js"]

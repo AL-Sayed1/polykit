@@ -68,26 +68,26 @@
           type: 'task',
           dateKey: dKey,
           sortTime: t.dueTime || '23:59',
-          timeLabel: t.dueTime ? t.dueTime : 'Task',
+          timeLabel: t.dueTime || 'All day',
           title: t.title,
           sub: t.courseCode || (t.priority === 'high' ? 'High priority' : 'Task'),
           color: 'var(--accent)',
           completed: Boolean(t.completed),
           todoId: t.id,
+          assignmentId: t.assignmentId || null,
           notes: t.notes || '',
         });
       }
     }
 
     if (state.calLayers.schedule && Array.isArray(state.classSchedule?.courses)) {
-      const dayNames = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const { meetsOn } = pkRoot.PolyKitClassSchedule;
       const cur = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
       while (cur.getTime() <= endMs) {
-        const dayKey = dayNames[cur.getDay()];
         const dateKey = toLocalDateKey(cur);
         for (const c of state.classSchedule.courses) {
           for (const m of c.meetings || []) {
-            if (!(m.days || []).includes(dayKey)) continue;
+            if (!meetsOn(state.classSchedule, m, cur)) continue;
             const begin = formatHhmm(m.beginTime);
             const end = formatHhmm(m.endTime);
             items.push({
@@ -122,7 +122,7 @@
           type: 'ics',
           dateKey: toLocalDateKey(dt),
           sortTime: ev.allDay ? '00:00' : `${hh}:${mm}`,
-          timeLabel: ev.allDay ? 'All Day' : `${hh}:${mm}`,
+          timeLabel: ev.allDay ? 'All day' : `${hh}:${mm}`,
           title: ev.title,
           sub: ev.sourceLabel || 'ICS Event',
           location: ev.location || '',
@@ -191,8 +191,18 @@
       }
     }
 
-    items.sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime));
-    return items;
+    // An assignment copied to Tasks is one thing to do: the task stays, and opens the assignment.
+    const copied = new Set();
+    for (const task of items.filter((it) => it.todoId)) {
+      const work = items.find((it) => it.itemKind && it.dateKey === task.dateKey && !copied.has(it) && pkRoot.PolyKitDueDate.isCopyOf(
+        { title: task.title, assignmentId: task.assignmentId, dueDate: task.dateKey }, { id: it.itemId, title: it.title, due: parseLocalDateKey(it.dateKey) }
+      ));
+      if (!work) continue;
+      copied.add(work);
+      Object.assign(task, { providerId: work.providerId, itemKind: work.itemKind, itemId: work.itemId });
+    }
+    return items.filter((it) => !copied.has(it))
+      .sort((a, b) => a.dateKey.localeCompare(b.dateKey) || a.sortTime.localeCompare(b.sortTime));
   }
 
   function renderCalendarSubChips() {
@@ -308,11 +318,11 @@
     const list = itemsByDate.get(state.calSelectedDate) || [];
 
     if ($('cal-inspector-date')) {
-      $('cal-inspector-date').textContent = selDt.toLocaleDateString(undefined, {
-        weekday: 'short',
-        month: 'short',
-        day: 'numeric',
-      });
+      const CS = pkRoot.PolyKitClassSchedule;
+      $('cal-inspector-date').textContent = [
+        selDt.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }),
+        CS.holidayOn(state.classSchedule, selDt)?.name || CS.weekLabel(state.classSchedule, selDt),
+      ].filter(Boolean).join(' · ');
     }
     if ($('cal-inspector-count')) {
       $('cal-inspector-count').textContent = `${list.length} item${list.length === 1 ? '' : 's'}`;
@@ -327,14 +337,17 @@
 
     box.innerHTML = list
       .map((it) => {
-        const actionBtn = it.itemId
+        const openItem = it.itemId
           ? `<button type="button" class="btn btn-ghost btn-xs" data-cal-item="${esc(it.itemId)}" data-cal-provider="${esc(it.providerId)}" data-cal-kind="${esc(it.itemKind)}">Open</button>`
+          : '';
+        const actionBtn = openItem && !it.todoId
+          ? openItem
           : it.url
           ? `<button type="button" class="btn btn-ghost btn-xs" data-cal-url="${esc(it.url)}">Open ↗</button>`
           : it.view
           ? `<button type="button" class="btn btn-ghost btn-xs" data-cal-view="${esc(it.view)}">Open</button>`
           : it.todoId
-          ? `<span class="row-flex" style="gap:4px;"><button type="button" class="btn btn-ghost btn-xs" data-cal-edit-todo="${esc(it.todoId)}" title="Edit task">Edit</button><button type="button" class="btn btn-ghost btn-xs" data-cal-del-todo="${esc(it.todoId)}" title="Delete task">✕</button></span>`
+          ? `<span class="row-flex" style="gap:4px;">${openItem}<button type="button" class="btn btn-ghost btn-xs" data-cal-edit-todo="${esc(it.todoId)}" title="Edit task">Edit</button><button type="button" class="btn btn-ghost btn-xs" data-cal-del-todo="${esc(it.todoId)}" title="Delete task">✕</button></span>`
           : '';
         const checkHtml = it.todoId
           ? `<input type="checkbox" class="task-check" data-cal-todo="${esc(it.todoId)}" ${it.completed ? 'checked' : ''} />`
@@ -436,7 +449,8 @@
       rangeEnd = new Date(rangeStart);
       rangeEnd.setDate(rangeStart.getDate() + 6);
       if ($('cal-period-title')) {
-        $('cal-period-title').textContent = `${rangeStart.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${rangeEnd.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+        const midweek = new Date(rangeStart.getFullYear(), rangeStart.getMonth(), rangeStart.getDate() + 3);
+        $('cal-period-title').textContent = [`${rangeStart.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })} – ${rangeEnd.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}`, pkRoot.PolyKitClassSchedule.weekLabel(state.classSchedule, midweek)].filter(Boolean).join(' · ');
       }
     } else {
       rangeStart = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate());
@@ -711,7 +725,7 @@
       updateTasksBadge();
       renderDashboardTodos();
       renderCalendarView();
-      toast(`Task added for ${dueDate}`);
+      toast(`Task added for ${pkRoot.PolyKitDueDate.label({ dueDate })}`);
     } else {
       toast(res?.message || 'Failed to add task');
     }

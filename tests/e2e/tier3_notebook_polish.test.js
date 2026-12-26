@@ -293,6 +293,76 @@ describe('Tier 3: PolyNotebooks writing and finding', () => {
     }
   });
 
+  it('T3-NB-06: folding a notebook leaves the page alone, Focus works for reading, and Save keeps a version', async () => {
+    const env = createHermeticEnv();
+    try {
+      const script = `(async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const q = (s) => document.querySelector(s);
+        const until = async (fn, ms = 8000) => { const end = Date.now() + ms; let v; while (!(v = await fn()) && Date.now() < end) await sleep(60); return v; };
+        const out = {};
+        const notes = window.polykit.notebook;
+        const make = async (title) => {
+          const book = (await notes.createNode({ kind: 'notebook', title })).node;
+          return { book, page: (await notes.createNode({ parentId: book.id, kind: 'page', title: title + ' page', markdown: 'About ' + title })).node };
+        };
+        const a = await make('Biology');
+        const b = await make('Physics');
+        const row = (node) => q('[role="treeitem"][data-id="' + node.id + '"]');
+        const twist = (node) => row(node).querySelector('[data-twist]');
+        q('[data-nav="study"]').click();
+        await sleep(400);
+        q('#study-tab-notes').click();
+        (await until(() => row(a.book) && twist(a.book))).click();
+        out.firstClickOpens = Boolean(await until(() => row(a.page)));
+        row(a.page).click();
+        const prose = await until(() => { const el = q('.pk-prose'); return el?.textContent.includes('About Biology') && el; });
+        await sleep(900);
+
+        const changes = [];
+        const watch = new MutationObserver((list) => changes.push(...list));
+        watch.observe(q('#nb-main'), { childList: true, subtree: true, attributes: true, characterData: true });
+        twist(b.book).click();
+        out.otherOpens = Boolean(await until(() => row(b.page), 2000));
+        twist(b.book).click();
+        out.otherCloses = Boolean(await until(() => !row(b.page), 2000));
+        twist(a.book).click();
+        out.ownCloses = Boolean(await until(() => !row(a.page), 2000));
+        await sleep(300);
+        watch.disconnect();
+        out.pageChanges = changes.length;
+        out.samePage = q('.pk-prose') === prose;
+
+        const hidden = () => document.body.classList.contains('pk-writing-focus');
+        const states = [];
+        q('#nb-focus').click(); states.push(hidden());
+        document.dispatchEvent(new MouseEvent('mousemove', { clientX: 2, clientY: 300, bubbles: true })); states.push(hidden());
+        prose.click(); states.push(hidden());
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); states.push(hidden());
+        out.focus = states;
+
+        const versions = async () => (await notes.history({ target: { pageId: a.page.id } })).versions.map((v) => v.reason);
+        q('#nb-save-now').click();
+        out.saved = await until(async () => { const v = await versions(); return v.length && v; });
+        q('#nb-save-now').click();
+        await sleep(500);
+        out.savedTwice = await versions();
+        return out;
+      })()`;
+      const smoke = await runElectronSmoke({ dataDir: env.dataDir, configPath: env.configPath, electronUserData: env.electronUserData, script, timeoutMs: 60000 });
+      const out = smoke.report?.customResult;
+      assert.ok(out, `${JSON.stringify(smoke.report)?.slice(0, 1500)}\n${smoke.stderr}`);
+      assert.deepEqual([...(smoke.report.pageErrors || [])], []);
+      assert.deepEqual([out.firstClickOpens, out.otherOpens, out.otherCloses, out.ownCloses], [true, true, true, true]);
+      assert.equal(out.pageChanges, 0, 'nothing on the page is redrawn');
+      assert.equal(out.samePage, true);
+      assert.deepEqual(out.focus, [true, false, true, false], 'on without typing, left edge, back on the page, Escape');
+      assert.deepEqual([out.saved, out.savedTwice], [['saved'], ['saved']]);
+    } finally {
+      env.cleanup();
+    }
+  });
+
   it('T3-NB-05: one kind of flashcard: >> becomes :: as it is typed, Backspace brings it back, and old lines look the same', async () => {
     const env = createHermeticEnv();
     try {

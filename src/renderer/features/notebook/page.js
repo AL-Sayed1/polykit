@@ -83,7 +83,7 @@
       $('nb-conflict')?.classList.toggle('hidden', !show);
     }
 
-    /** The file changed elsewhere: take it, merge an appended capture, or ask. */
+    /** The file changed elsewhere: take it, merge it when it changed another place, or ask. */
     async function resolveRemote() {
       const target = doc;
       if (!target || target.conflict) return false;
@@ -95,7 +95,7 @@
       }
       if (doc !== target || remote.revision === target.revision) return true;
       const theirs = editor.normalize(remote.markdown);
-      const merged = dirty() ? Blocks.mergeAppend(target.baseline, markdown(), theirs) : theirs;
+      const merged = dirty() ? Blocks.mergeChanges(target.baseline, markdown(), theirs) : theirs;
       if (merged === null) {
         target.conflict = remote;
         showConflict(true);

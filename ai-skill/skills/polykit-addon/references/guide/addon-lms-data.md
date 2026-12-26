@@ -32,12 +32,12 @@ In your app script, register the UI and data surfaces that connect your LMS to T
 
 | Member | What it does |
 | --- | --- |
-| `api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()` | Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit. |
+| `api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()` | Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit. An assignment or quiz whose `status` is `submitted` or `graded` leaves the lists of what is still due. |
 | `api.accounts.register(def)` / `.list()` | Adds an account card under Settings → **Accounts** with connect and sign-out actions. Optional `getUser()` populates the sidebar Account card name, initials and Today greeting. |
 | `api.hub.addTab(def)` / `.show(tab)` | Adds a tab to whichever addon provides the `coursework-hub` capability. |
 | `api.surfaces.addAction(def)` / `.list()` | Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`). |
 | `api.study.addImportSource(def)` | Adds an import option inside Study Hub. |
-| `api.spotlight.addScope(def)` / `.addCourseProvider(fn)` | Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results. |
+| `api.spotlight.addScope(def)` / `.addCourseProvider(fn)` / `.open(query)` | Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results, and opens Spotlight with a search typed in. |
 | `api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons. |
 | `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`). |
 

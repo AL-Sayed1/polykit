@@ -272,7 +272,7 @@
                 "Not yet",
                 "`api.spotlight.addProvider`",
                 "No: built-in results stay",
-                "Not yet"
+                "`api.spotlight.open`"
               ],
               [
                 "Import files",

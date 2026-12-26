@@ -42,15 +42,10 @@ function installRendererDiagnostics(win, { log } = {}) {
   const wc = win?.webContents;
   if (!wc || !log) return;
 
-  wc.on?.('console-message', (event, level, message, line, sourceId) => {
-    // Electron <= 35 passes positional args; newer versions pass a details object on the event.
-    const details = event && typeof event === 'object' && 'message' in event ? event : null;
-    const lvl = details ? details.level : level;
-    const isError = lvl === 3 || lvl === 'error';
-    const text = String(details ? details.message : message || '');
-    if (!isError && !/Content Security Policy|Refused to/i.test(text)) return;
-    const where = details ? `${details.sourceId || ''}:${details.lineNumber || 0}` : `${sourceId || ''}:${line || 0}`;
-    log.error('renderer', text, where);
+  wc.on?.('console-message', ({ level, message, sourceId, lineNumber }) => {
+    const text = String(message || '');
+    if (level !== 'error' && !/Content Security Policy|Refused to/i.test(text)) return;
+    log.error('renderer', text, `${sourceId || ''}:${lineNumber || 0}`);
   });
   wc.on?.('render-process-gone', (_event, details) => log.error('renderer', 'Render process gone', details));
   wc.on?.('did-fail-load', (_event, code, description, url) => {
@@ -60,4 +55,41 @@ function installRendererDiagnostics(win, { log } = {}) {
   wc.on?.('preload-error', (_event, preloadPath, error) => log.error('renderer', `preload-error ${preloadPath}`, error));
 }
 
-module.exports = { installNavigationGuards, installRendererDiagnostics, stripHash };
+const MAX_SUGGESTIONS = 5;
+
+/** What a right click in a text field offers: corrections for a marked word first, then the usual edit commands. */
+function editMenuItems(params, { contents, session }) {
+  const items = [];
+  const word = String(params.misspelledWord || '').trim();
+  if (word) {
+    const found = (params.dictionarySuggestions || []).slice(0, MAX_SUGGESTIONS);
+    items.push(...(found.length
+      ? found.map((label) => ({ label, click: () => contents.replaceMisspelling(label) }))
+      : [{ label: 'No Suggestions', enabled: false }]));
+    items.push({
+      label: 'Add to Dictionary',
+      click: () => {
+        if (session.addWordToSpellCheckerDictionary(word)) contents.send('window:wordAdded', word);
+      },
+    }, { type: 'separator' });
+  }
+  const can = params.editFlags || {};
+  items.push({ role: 'cut', enabled: Boolean(can.canCut) }, { role: 'copy', enabled: Boolean(can.canCopy) }, { role: 'paste', enabled: Boolean(can.canPaste) });
+  const on = session.isSpellCheckerEnabled();
+  // Beside a marked word, where one would turn the marks off; and everywhere while they are off, to turn them on again.
+  if (word || (!on && params.formControlType !== 'input-password')) {
+    items.push({ type: 'separator' }, { label: 'Check Spelling', type: 'checkbox', checked: on, click: () => session.setSpellCheckerEnabled(!on) });
+  }
+  return items;
+}
+
+/** The right-click menu of every text field in the window. A part of the page with its own menu keeps it. */
+function installEditMenu(win, { Menu, session } = {}) {
+  const contents = win?.webContents;
+  if (!contents || !Menu || !session) return;
+  contents.on?.('context-menu', (_event, params) => {
+    if (params.isEditable) Menu.buildFromTemplate(editMenuItems(params, { contents, session })).popup({ window: win });
+  });
+}
+
+module.exports = { installNavigationGuards, installRendererDiagnostics, installEditMenu, editMenuItems, stripHash };

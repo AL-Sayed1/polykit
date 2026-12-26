@@ -97,15 +97,15 @@
       icon: 'widget',
       summary: 'Every card you can place on Today, from your timetable and tasks to coursework updates, sticky notes and the Pomodoro dial, and how to get the most from each.',
       open: { view: 'dashboard', label: 'Open Today' },
-      keywords: ['widget', 'tile', 'schedule', 'stat cards', 'timetable', 'friend', 'compare', 'sticky note', 'web page', 'chat'],
+      keywords: ['widget', 'tile', 'schedule', 'stat cards', 'timetable', 'alternating', 'week a', 'week b', 'odd', 'even', 'holiday', 'term', 'friend', 'compare', 'sticky note', 'web page', 'chat'],
       sections: [
         { id: 'overview', title: 'Overview and schedule', blocks: [
             ['p', 'Click {ui:Customize} on Today to open the widget shelf. Here is what each card does, tab by tab.'],
             ['table', ['Card', 'What it gives you'], [
               ['Up Next', 'Your next class and your next deadline, with a live countdown. Buttons open the assignment brief, or copy an AI prompt for it. With nothing coming up it says **All Caught Up**.'],
-              ['Stat Cards', 'Three quick numbers: your classes, what is due within 48 hours and what is due this week. It waits on the shelf until you add it. Addons can add numbers of their own.'],
+              ['Stat Cards', 'Three quick numbers: your classes, and how much is due within 48 hours and this week (coursework and your own tasks). It waits on the shelf until you add it. Addons can add numbers of their own.'],
               ['Kip', 'Your desk buddy, who reacts to your day. See [[kip]].'],
-              ['University Timetable', 'Your week of classes, without the weekend days you picked in Settings unless you have a class then. Today\'s column stands out.'],
+              ['Class Timetable', 'Your week of classes, without the weekend days you picked in Settings unless you have a class then. Today\'s column stands out.'],
               ['Month calendar', 'A month of tasks, classes, deadlines and calendar feeds. Click a day to open it in [[calendar|Calendar]].'],
             ]],
         ] },
@@ -130,6 +130,16 @@
               ['Web page', 'Any https page you trust, such as a playlist or a shared timetable, right on Today. Paste a normal link: YouTube, Vimeo, Spotify and Google Docs links turn into players by themselves. Turn on {ui:Seamless mode} for a page that fills the card edge to edge.'],
             ]],
         ] },
+        { id: 'weeks', title: 'Alternating weeks, term dates and holidays', blocks: [
+            ['p', 'Some classes only run every other week. Open {ui:•••} on the timetable, choose {ui:Edit Timetable}, then {ui:More options} under your classes. Turn on only what you need.'],
+            ['steps', [
+              'Turn on {ui:Alternating weeks}, and say which one {ui:This week is}. {ui:Rename the weeks} if your school calls them something else, such as Odd and Even.',
+              'Click {ui:Save}, then edit each class that does not run every week and choose its weeks.',
+            ]],
+            ['p', '{ui:Term dates} and {ui:Holidays} are in the same place. On days without classes, Today, Calendar and Kip leave them out, and no class alert goes off.'],
+            ['p', 'After a week off, some schools carry on with the next week and others skip one. A holiday that covers a whole week asks which one yours does.'],
+            ['p', 'Today says which week it is beside the card\'s title, and Calendar says it beside the dates.'],
+          ] },
         { id: 'friend', title: 'Compare timetables with a friend', blocks: [
             ['p', 'The {ui:•••} menu on your timetable holds {ui:Export PNG}, {ui:Compare Friend}, {ui:Refresh Timetable} and {ui:Edit Timetable}. Compare Friend is the fastest way to find time to meet up.'],
             ['steps', [
@@ -202,7 +212,7 @@
               'Carry him anywhere and let go. He drops to the bottom of your screen and lands on his feet.',
               'His card on Today now says {ui:Kip is out on your desktop}, with {ui:Dock Kip back} and {ui:Size and options}.',
             ]],
-            ['p', 'You can also press {kbd:kip.toggle}, use {ui:Pop out Kip} in the {os:tray menu|menu bar}, or open the card menu on Today.'],
+            ['p', 'You can also press {kbd:kip.toggle}, use {ui:Pop Out Kip} in the {os:tray menu|menu bar}, or open the card menu on Today.'],
             ['tip', 'He remembers where you left him, his size, and whether he was tucked away. If he was out when you quit, he comes back out the next time PolyKit starts.'],
           ],
         },
@@ -376,7 +386,7 @@
       icon: 'check',
       summary: 'Keep your own tasks next to your course deadlines, mark exams so Study Hub paces your decks for them, find anything with a few filters, and send it all to your calendar.',
       open: { view: 'tasks', label: 'Open Tasks' },
-      keywords: ['todo', 'deadline', 'exam', 'priority', 'reminder', 'filter', 'overdue', 'outlook', 'google calendar', 'undo', 'delete'],
+      keywords: ['todo', 'deadline', 'exam', 'priority', 'reminder', 'filter', 'overdue', 'outlook', 'google calendar', 'undo', 'delete', 'repeat', 'recurring', 'weekly', 'checklist', 'subtasks'],
       sections: [
         { id: 'add', title: 'Add a task', blocks: [
             ['steps', [
@@ -389,6 +399,15 @@
             ['p', 'Even faster, type it into Spotlight the way you would say it: `+task IT6012 report Friday 2pm !high`. PolyKit works out the course, the date, the time and the priority.'],
             ['launch', [['+task ', 'Make a task'], ['+exam ', 'Add an exam']]],
             ['tip', 'Tasks also come in from the Quick Tasks card on Today, the Task petal on desktop Kip, the day box in [[calendar|Calendar]], and {ui:+ Add to Tasks} on an assignment or quiz from your LMS addon.', 'More ways in'],
+        ] },
+        { id: 'repeat', title: 'Repeat a task', blocks: [
+            ['p', 'Give a task a due date, then press {ui:+ Repeat} and choose how often. {ui:+ End date} is there if it should stop some day.'],
+            ['p', 'Only the next one is in your list. Finish it and the one after appears, with the same notes and an unticked checklist. If you were late, PolyKit goes straight to the next date that is still ahead.'],
+            ['p', 'Deleting a repeating task asks whether you mean {ui:Only this one} or {ui:This and later ones}.'],
+            ['tip', 'In Spotlight, say it as you would out loud: `+task lab report every monday`, `every 2 weeks on friday`, `every weekday`, `every month on the 1st`. Add `until 14 may` to end it.'],
+        ] },
+        { id: 'checklist', title: 'Break a task into steps', blocks: [
+            ['p', 'Press {ui:+ Checklist} while adding or editing a task and write one step per line; Enter starts the next. The task then shows a count such as 2/5. Click the count to see the steps and tick them off. Ticking every step does not finish the task: that is still up to you.'],
         ] },
         { id: 'exams', title: 'Mark your exams', blocks: [
             ['p', 'Tick {ui:Exam (auto-pace linked Study Hub decks)} and a {ui:Linked Study Decks} picker appears. Choose the decks you are revising for that exam. This one tick does a lot:'],
@@ -411,10 +430,10 @@
             ['tip', 'Deleted or completed the wrong ones? Press {ui:Undo} on the message that pops up, and they come back as they were.', 'Changed your mind?'],
         ] },
         { id: 'export', title: 'Send tasks to your calendar', blocks: [
-            ['p', '{ui:.ics ↗} on a task follows the {ui:Task Export Target} you chose in Settings, under Calendar:'],
+            ['p', '{ui:.ics ↗} on a task follows the **Export tasks to** choice you made in Settings, under Calendar:'],
             ['table', ['Target', 'What happens'], [
               ['{ui:Outlook Desktop (.ics)}', '{os:Opens it in your default calendar app.|Opens it in Microsoft Outlook, or your default calendar app when Outlook is not installed.}'],
-              ['{ui:Outlook Web (O365)}', 'Opens a ready-made event in Outlook on the web.'],
+              ['{ui:Outlook Web}', 'Opens a ready-made event in Outlook on the web.'],
               ['{ui:Google Calendar Web}', 'Opens a ready-made event in Google Calendar.'],
             ]],
             ['p', 'To send everything at once, use {ui:Export to Outlook} or {ui:Download .ics} at the top of the page. Both include your active tasks and pinned assignments.'],
@@ -473,6 +492,7 @@
               'Fill in {ui:Calendar Name}, paste the address into {ui:ICS Feed URL (Google / Outlook / Apple / webcal://)}, and pick a colour.',
               'Click {ui:Save Subscription}.',
             ]],
+            ['p', '**Your university\'s platform can be a feed too,** even one PolyKit has no addon for. Blackboard, Brightspace, Google Classroom and most others can give you a calendar address with your due dates. Look for "Subscribe", "Export" or "Get external calendar link" on the platform\'s calendar page, then add the address here.'],
             ['p', 'Feeds update by themselves, and {ui:Refresh} fetches them right now. Change how often they update in Settings under Calendar.'],
             ['note', 'An iCal address often works like a password for that calendar. PolyKit keeps it on your computer. Removing a feed here only takes it out of PolyKit, not out of Google or Outlook.'],
         ] },

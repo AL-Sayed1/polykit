@@ -55,7 +55,7 @@ test('there is no tool that lists, searches or deletes notes', async () => {
   const noteTools = tools.filter((t) => /note|journal|page/i.test(t.name)).map((t) => t.name).sort();
   assert.deepEqual(noteTools, ['polykit_notes_read', 'polykit_notes_write']);
   const write = tools.find((t) => t.name === 'polykit_notes_write');
-  assert.deepEqual(write.inputSchema.properties.action.enum.sort(), ['append', 'create_notebook', 'create_page', 'update_page']);
+  assert.deepEqual(write.inputSchema.properties.action.enum.sort(), ['append', 'create_notebook', 'create_page', 'edit_page', 'update_page']);
   assert.ok(!tools.find((t) => t.name === 'polykit_study_decks').inputSchema.properties.action.enum.includes('list'));
   assert.deepEqual(tools.find((t) => t.name === 'polykit_notes_read').inputSchema.required, ['page_id']);
 });

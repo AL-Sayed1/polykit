@@ -37,6 +37,7 @@
 }
 .pk-notebook:has(> .pk-reader) > .pk-nb-main {
   grid-column: 2;
+  container-type: inline-size; /* the title sizes itself to the note, not to both panes */
 }
 .pk-notebook > .pk-reader {
   grid-column: 3;
@@ -842,4 +843,29 @@
 }
 .pk-nb-layout {
   container: pk-notes / inline-size;
+}
+
+/* A narrow reader keeps the page readable: the side panel opens over it instead of beside it. */
+.pk-reader {
+  container: pk-reader / inline-size;
+}
+.pk-rd-body {
+  position: relative;
+}
+@container pk-reader (max-width: 639px) {
+  .pk-reader .pk-rd-panel {
+    position: absolute;
+    z-index: var(--z-raised);
+    inset: 0 auto 0 0;
+    width: min(240px, 80%);
+    box-shadow: var(--shadow-sheet);
+  }
+}
+/* The percentage opens the zoom menu, so the two buttons beside it can go first. */
+@container pk-reader (max-width: 450px) {
+  .pk-rd-tools .pk-rd-line,
+  .pk-rd-tools [data-act="zoomOut"],
+  .pk-rd-tools [data-act="zoomIn"] {
+    display: none;
+  }
 }

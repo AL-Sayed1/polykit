@@ -273,7 +273,7 @@
           <!-- Weekly Timetable -->
             <div class="card" id="dash-university-schedule">
               <div class="section-heading">
-                <span>Class Schedule</span>
+                <span>Class Timetable <span class="pk-tt-now" id="dash-sched-week"></span></span>
                 <details class="pk-tt-menu" id="dash-sched-menu">
                   <summary class="btn btn-ghost btn-xs" aria-label="Timetable options">•••</summary>
                   <div class="pk-tt-menu-list">
@@ -446,7 +446,7 @@
                     <option value="low">Low</option>
                   </select>
                   <select id="tasks-source-filter" class="select" title="Filter by Source or Course">
-                    <option value="all">All Sources / Courses</option>
+                    <option value="all">All Courses</option>
                     <option value="personal">Personal Only</option>
                   </select>
                   <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-tasks-clear-filters">Clear</button>
@@ -612,16 +612,18 @@
               <div class="pk-mcp-connect">
                 <h2>Connect a Client</h2>
                 <div class="segmented pk-mcp-clients" id="mcp-client-pills">
-                  <button type="button" class="active" data-client="claude">Claude Desktop</button>
+                  <button type="button" class="active" data-client="other">Any</button>
+                  <button type="button" data-client="claude">Claude Desktop</button>
                   <button type="button" data-client="gemini">Gemini</button>
                   <button type="button" data-client="antigravity">Antigravity / VS Code</button>
-                  <button type="button" data-client="other">Any</button>
                 </div>
                 <p id="mcp-client-hint"></p>
                 <code class="selectable mono" id="mcp-client-path"></code>
+                <pre class="code-block pk-mcp-preview hidden" id="mcp-client-preview" tabindex="0" aria-label="What the button below copies"></pre>
                 <div class="pk-mcp-row">
                   <button type="button" class="btn btn-primary" id="btn-mcp-copy-config">Copy Config</button>
                   <button type="button" class="btn btn-ghost hidden" id="btn-mcp-copy-vscode-quick">Copy for VS Code</button>
+                  <span class="pk-mcp-token-note hidden" id="mcp-client-token-note">Your token is hidden here and included in the copy.</span>
                 </div>
               </div>
 
@@ -686,7 +688,7 @@
             <div class="pk-mcp-work">
               <section class="card pk-mcp-panel">
                 <h2>Quick Prompt Launcher</h2>
-                <p>Copy one, then paste it into your assistant.</p>
+                <p>Copy one, then paste it into your assistant. Click a prompt to read all of it.</p>
                 <ul class="pk-mcp-list" id="mcp-prompt-list"></ul>
               </section>
               <section class="card pk-mcp-panel">
@@ -702,8 +704,8 @@
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-mcp-inspect" aria-expanded="false">Inspect Tools &#9662;</button>
               </div>
             <div class="pk-mcp-tier">
-              <strong>Read-Only Timetable</strong>
-              <p>Your class timetable and tasks. Nothing is overwritten without confirmation.</p>
+              <strong>Class Timetable</strong>
+              <p>Your class timetable, from Settings or an addon. AI apps can read it, not change it.</p>
               <div class="pk-mcp-tier-tools" data-mcp-tier="readOnly"></div>
             </div>
             <div class="pk-mcp-tier">
@@ -764,8 +766,8 @@
                 <div class="ix-4" id="settings-autostart-desc">Launch PolyKit when you log in.</div>
               </div>
               <label class="row-flex ix-109">
-                <input type="checkbox" class="toggle-switch" id="set-autostart-enabled" checked />
-                <span id="set-autostart-label">On</span>
+                <input type="checkbox" class="toggle-switch" id="set-autostart-enabled" />
+                <span id="set-autostart-label">Off</span>
               </label>
             </div>
             <div class="settings-row" id="settings-start-hidden-row">
@@ -773,7 +775,7 @@
                 <div class="ix-85" data-keywords="startup boot login hidden minimized background">Start Hidden at Login</div>
                 <div class="ix-4">When PolyKit starts by itself, keep the window closed until you open it.</div>
               </div>
-              <label class="row-flex ix-109"><input type="checkbox" class="toggle-switch" id="set-start-hidden" /><span>Hidden</span></label>
+              <label class="row-flex ix-109"><input type="checkbox" class="toggle-switch" id="set-start-hidden" aria-label="Start Hidden at Login" /><span class="pk-switch-state"></span></label>
             </div>
             <div class="settings-row" id="settings-start-view-row">
               <div>
@@ -882,8 +884,8 @@
               </div>
               <div class="wrap-flex ix-116">
                 <label class="row-flex ix-117">
-                  <input type="checkbox" class="toggle-switch" id="set-notif-enabled" checked />
-                  <span>Enabled</span>
+                  <input type="checkbox" class="toggle-switch" id="set-notif-enabled" aria-label="Desktop Notifications" checked />
+                  <span class="pk-switch-state"></span>
                 </label>
                 <button type="button" class="btn btn-sm" id="btn-set-notif-test">Send Test Alert</button>
               </div>
@@ -1056,7 +1058,7 @@
             <div class="hidden" id="set-timetable-popup-parts">
               <div id="set-timetable-editor" class="pk-tt-editor"></div>
               <div id="set-timetable-meta" class="pk-tt-meta hidden"></div>
-              <button type="button" class="btn btn-sm hidden" id="btn-set-timetable-add">+ Add Class</button>
+              <button type="button" class="btn btn-sm hidden" id="btn-set-timetable-add">+ Add Class</button><button type="button" class="pk-quiet-link hidden" id="btn-set-timetable-more" title="Alternating weeks, term dates and holidays">More options</button>
               <button type="button" class="btn btn-ghost btn-sm pk-tt-clear hidden" id="btn-set-timetable-clear">Clear All</button>
             </div>
             <div class="pk-tt-week">
@@ -1326,7 +1328,7 @@
                   </div>
                 </div>
                 <div class="ix-132">
-                  <span id="study-today-meta">All subjects · 0 reviewed · 0d streak</span>
+                  <span id="study-today-meta">0 reviewed · 0-day streak</span>
                   <span class="ix-133">Study Due →</span>
                 </div>
               </button>
@@ -1390,13 +1392,13 @@
             <div class="ix-143">
               <div class="card ix-144" id="study-empty-state">
                 <div class="field-label ix-145">Active Recall · Spaced Repetition</div>
-                <h2 class="ix-146">Start Studying or Build a Deck</h2>
+                <h2 class="ix-146">Make Your First Deck</h2>
                 <p class="ix-147">
                   Review flashcards, MCQs, matching pairs, and short-answer questions with automatic spaced repetition, or simulate a timed exam across one or more courses.
                 </p>
                 <div class="wrap-flex ix-148" data-surface-host="study.decks.empty" data-surface-style="button">
-                  <button type="button" class="btn btn-primary" id="btn-study-empty-daily">Start Daily Review</button>
-                  <button type="button" class="btn" id="btn-study-empty-create">+ Create Blank Deck</button>
+                  <button type="button" class="btn btn-primary" id="btn-study-empty-create">+ Create Deck</button>
+                  <button type="button" class="btn" id="btn-study-empty-import">Import</button>
                 </div>
               </div>
 
@@ -1649,7 +1651,7 @@
         <div id="scard-prompt-image-host"></div>
         <div id="scard-answer-wrap">
           <span class="field-label">Answer / Model Solution</span>
-          <textarea id="scard-answer" class="textarea" rows="2" placeholder="Enter back of card or rubric solution..."></textarea>
+          <textarea id="scard-answer" class="textarea" rows="2" placeholder="Enter back of card or rubric solution..."></textarea><div id="scard-answer-image"></div>
         </div>
         <div id="scard-mcq-wrap" class="hidden ix-17">
           <div class="ix-196">
@@ -1928,7 +1930,7 @@
             <option value="low">Low</option>
           </select>
         </div>
-        <div class="task-add-full"><span class="field-label">Notes (optional)</span><input type="text" id="task-notes-input" class="input" placeholder="Extra details, room, or links..." /></div>
+        <div class="task-add-full"><span class="field-label">Notes (optional)</span><input type="text" id="task-notes-input" class="input" placeholder="Extra details, room, or links..." /></div><div class="task-add-full task-extras" id="task-extras"></div>
         <div class="task-add-full ix-222">
           <label class="row-flex task-exam-check" title="Mark as Exam and link Study Hub decks to pace learning before the exam date">
             <input type="checkbox" id="task-is-exam-input" />
@@ -2162,7 +2164,7 @@
   <script src="../shared/questionTypes.js"></script>
   <script src="../shared/mcpCatalog.js"></script>
   <script src="../shared/views.js"></script>
-  <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script>
+  <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script><script src="../shared/dueDate.js"></script><script src="../shared/kipXp.js"></script>
   <script src="../shared/helpDocs.js"></script>
   <script src="../shared/bentoGrid.js"></script>
   <script src="../shared/widgetPackage.js"></script>
@@ -2170,7 +2172,7 @@
   <script src="../shared/widgetScopes.js"></script>
   <script src="../shared/frameUrl.js"></script>
   <script src="../shared/webEmbed.js"></script>
-  <script src="../shared/classSchedule.js"></script><script src="../shared/courseworkSchema.js"></script><script src="../shared/addonStorage.js"></script><script src="../shared/officialAddons.js"></script><script src="../shared/sourceDocs.js"></script><script src="../shared/readerGeometry.js"></script><script src="../shared/textDiff.js"></script>
+  <script src="../shared/classSchedule.js"></script><script src="../shared/repeat.js"></script><script src="../shared/courseworkSchema.js"></script><script src="../shared/addonStorage.js"></script><script src="../shared/officialAddons.js"></script><script src="../shared/sourceDocs.js"></script><script src="../shared/readerGeometry.js"></script><script src="../shared/textDiff.js"></script>
   <script src="./core/dom.js"></script>
   <script src="./core/menu.js"></script><script src="./core/icons.js"></script>
   <script src="./core/timers.js"></script>
@@ -2191,7 +2193,7 @@
   <script src="./kipPet/poses.js"></script><script src="./kipPet/petals.js"></script>
   <script src="./deskCompanion.js"></script>
   <script src="./spotlightFilters.js"></script>
-  <script src="./spotlightParser.js"></script>
+  <script src="./spotlightRepeat.js"></script><script src="./spotlightParser.js"></script>
   <!-- features:begin -->
   <script src="./features/today/widgetRegistry.js"></script>
   <script src="./features/help/icons.js"></script>
@@ -2201,19 +2203,19 @@
   <script src="./features/help.js"></script>
   <script src="./features/mcp/workspace.js"></script>
   <script src="./features/ide.js"></script>
-  <script src="./features/tasks/select.js"></script><script src="./features/tasks.js"></script>
+  <script src="./features/tasks/select.js"></script><script src="./features/tasks/repeat.js"></script><script src="./features/tasks/checklist.js"></script><script src="./features/tasks.js"></script>
   <script src="./features/calendar.js"></script>
   <script src="./features/pomodoro.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
-  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addonReview.js"></script><script src="./features/settings/officialAddonCard.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/addonUpdates.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
+  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetableWeeks.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addonReview.js"></script><script src="./features/settings/officialAddonCard.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/addonUpdates.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
   <script src="./features/shell.js"></script>
   <script src="./features/dataLoaders.js"></script>
   <script src="./features/study/hub.js"></script>
   <script src="./features/study/practice.js"></script>
   <script src="./features/study/exam.js"></script>
   <script src="./features/study/examHistory.js"></script>
-  <script src="./features/study/decks.js"></script>
+  <script src="./features/study/importCards.js"></script><script src="./features/study/decks.js"></script>
   <script src="./features/study/cardEditor.js"></script>
   <script src="./features/study/guards.js"></script><script src="./features/study/deckMenu.js"></script>
   <script src="./features/notebook/markup.js"></script><script src="./features/notebook/index.js"></script><script src="./features/notebook/tree.js"></script><script src="./features/notebook/marks.js"></script><script src="./features/notebook/page.js"></script><script src="./features/notebook/panels.js"></script><script src="./features/notebook/overview.js"></script><script src="./features/notebook/capture.js"></script><script src="./features/notebook/ribbon.js"></script><script src="./features/notebook/focus.js"></script><script src="./features/notebook/materials.js"></script><script src="./features/notebook/preview.js"></script><script src="./features/notebook/pagePicker.js"></script><script src="./features/notebook/editor/embed.js"></script><script src="./features/notebook/editor/blockMenu.js"></script><script src="./features/notebook/editor/citation.js"></script><script src="./features/notebook/editor/hover.js"></script><script src="./features/notebook/outline.js"></script><script src="./features/notebook/history.js"></script><script src="./features/notebook/shelf.js"></script><script src="./features/notebook/editor/loader.js"></script><script src="./features/notebook/editor/createEditor.js"></script><script src="./features/notebook/editor/commands.js"></script><script src="./features/notebook/editor/suggest.js"></script><script src="./features/notebook/editor/mathCallout.js"></script><script src="./features/notebook/editor/toolbar.js"></script><script src="./features/notebook/editor/crop.js"></script><script src="./features/notebook/editor/image.js"></script><script src="./features/notebook/editor/table.js"></script><script src="./features/notebook/editor/bubble.js"></script><script src="./features/notebook/editor/fold.js"></script><script src="./features/notebook/editor/find.js"></script><script src="./features/notebook/editor/recall/badges.js"></script><script src="./features/notebook/editor/recall/question.js"></script>

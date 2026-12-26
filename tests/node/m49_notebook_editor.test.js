@@ -43,6 +43,20 @@ function endOf(doc, text) {
   return line.to;
 }
 
+test('pasted Markdown keeps its blocks, assistant math becomes $ math, and plain lines stay plain', () => {
+  const paste = adapter.pastedMarkdown;
+  assert.equal(paste('Two lines\nof plain text, 3 - 1 = 2'), null);
+  assert.equal(paste(''), null);
+  const source = ['# Access control', '', 'See \\(E = mc^2\\) and:', '', '\\[', '\\frac{1}{3}', '\\]', '', '| Model | Who |', '| --- | --- |', '| DAC | Owner |', '',
+    '- [ ] Read', '- [x] Watch', '', '> A quote', '', '```js', 'const re = /\\(a\\)/;', '```', 'After'].join('\r\n');
+  const text = paste(source);
+  assert.match(text, /See \$E = mc\^2\$ and:\n\n\$\$\\frac\{1\}\{3\}\$\$\n/);
+  assert.match(text, /const re = \/\\\(a\\\)\/;/, 'code is left as it is');
+  const kinds = [];
+  codec.parse(text).forEach((node) => kinds.push(node.type.name));
+  assert.deepEqual(kinds, ['heading', 'paragraph', 'paragraph', 'table', 'taskList', 'blockquote', 'codeBlock', 'paragraph']);
+});
+
 test('the caret maps to its exact Markdown line, and that line gets no anchor', () => {
   const markdown = [
     'intro :: paragraph',

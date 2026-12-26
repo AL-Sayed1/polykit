@@ -420,10 +420,6 @@
     font-weight: 800;
     font-variant-numeric: tabular-nums;
   }
-  .pk-sds-grade {
-    display: inline-block;
-    transform-origin: 0 60%;
-  }
   .pk-sds-filters {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -518,9 +514,7 @@
   .pk-sdm-list { position: relative; flex: 1; isolation: isolate; } /* rows stack among themselves, under the sheet */
   .pk-sdm-row { position: absolute; left: 0; right: 0; top: 0; transform-origin: 50% 0; }
   .pk-sdm-row .study-deck-item { --glow: 0; display: flex; flex-direction: column; gap: 3px; padding: 8px 10px; box-shadow: 0 0 0 calc(var(--glow) * 2px) var(--accent), 0 0 calc(var(--glow) * 20px) var(--accent-soft); }
-  .study-deck-item-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .study-deck-right-meta { display: flex; align-items: center; gap: 5px; }
-  .study-deck-item-title { overflow: hidden; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+  .pk-sdm-row .study-deck-item-title { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
   .pk-sdm-code { display: flex; align-items: center; gap: 5px; }
   .pk-sdm-code > .mono { color: var(--accent); font-size: 10.5px; font-weight: 700; }
   .pk-sdm-cards { color: var(--text-tertiary); font-size: 10px; }

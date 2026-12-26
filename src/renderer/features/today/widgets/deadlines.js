@@ -13,7 +13,6 @@
   // app.js functions (late-bound, hoisted)
   function courseColor() { return appApi.courseColor.apply(this, arguments); }
   function esc() { return appApi.esc.apply(this, arguments); }
-  function safeText() { return appApi.safeText.apply(this, arguments); }
   function formatEpoch() { return appApi.formatEpoch.apply(this, arguments); }
   function statusPill() { return appApi.statusPill.apply(this, arguments); }
   function isPinned() { return appApi.isPinned.apply(this, arguments); }
@@ -24,62 +23,25 @@
   function updateDeadlinesWidget() {
     // Upcoming Deadlines & Quizzes, merged across all coursework providers.
     const slots = pkRoot.PolyKitAddonSlots;
-    const nowSec = Date.now() / 1000;
-    const providerAssigns = (slots?.courseworkData?.('assignments') || []).filter(
-      (a) => a.status !== 'submitted' && a.status !== 'graded' && a.dueAt > nowSec
-    );
-    const providerQuizzes = (slots?.courseworkData?.('assessments') || []).filter(
-      (q) => q.closeAt > nowSec
-    );
-    const up = providerAssigns
-      .map((a) => ({
-        ...a,
-        name: a.title,
-        course_shortname: a.courseCode,
-        duedate: a.dueAt,
-        duedate_formatted: formatEpoch(a.dueAt),
-      }))
-      .sort((a, b) => a.duedate - b.duedate);
-    const quizRows = providerQuizzes
-      .map((q) => ({ ...q, name: q.title, course_shortname: q.courseCode, timeclose: q.closeAt }))
-      .sort((a, b) => a.timeclose - b.timeclose)
-      .slice(0, 4);
-
-    const upHtml = [
-      ...up.slice(0, 6).map(
-        (a) => `
-        <div class="list-row" data-cw-provider="${esc(a.providerId)}" data-cw-kind="assignments" data-cw-id="${esc(a.id)}">
+    const upHtml = (slots?.openDeadlines?.() || []).slice(0, 10).map(({ item, kind, due }) => {
+      const quiz = kind === 'assessments';
+      return `
+        <div class="list-row" data-cw-provider="${esc(item.providerId)}" data-cw-kind="${kind}" data-cw-id="${esc(item.id)}">
           <div class="deadline-row-left">
-            <span class="course-dot" style="background: ${courseColor(a.course_shortname)};"></span>
+            <span class="course-dot" style="background: ${courseColor(item.courseCode)};"></span>
             <div style="min-width: 0;">
-              <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc(a.course_shortname)}</div>
-              <div style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(a.name)}</div>
-              <div style="font-size: 11px; color: var(--text-secondary);">Due ${esc(safeText(a.duedate_formatted, 'TBA'))}</div>
+              <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc([item.courseCode, quiz ? 'Quiz' : ''].filter(Boolean).join(' · '))}</div>
+              <div style="font-weight: 600; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${esc(item.title)}</div>
+              <div style="font-size: 11px; color: var(--text-secondary);">${quiz ? 'Closes' : 'Due'} ${esc(formatEpoch(due))}</div>
             </div>
           </div>
           <div class="row-flex" style="flex-shrink: 0;">
-            ${statusPill(a)}
-            ${Number.isFinite(Number(a.id)) && Number(a.id) > 0 ? `<button type="button" class="btn btn-pin btn-xs ${isPinned(a.id) ? 'pinned' : ''}" data-toggle-pin="${Number(a.id)}" title="${isPinned(a.id) ? 'Unpin' : 'Pin assignment'}">★</button>` : ''}
+            ${quiz ? '<span class="pill pill-upcoming">Quiz</span>' : statusPill(item)}
+            ${!quiz ? `<button type="button" class="btn btn-pin btn-xs ${isPinned(item.key) ? 'pinned' : ''}" data-toggle-pin="${esc(item.key)}" title="${isPinned(item.key) ? 'Unpin' : 'Pin assignment'}">★</button>` : ''}
           </div>
         </div>
-      `
-      ),
-      ...quizRows.map(
-        (q) => `
-        <div class="list-row" data-cw-provider="${esc(q.providerId)}" data-cw-kind="assessments" data-cw-id="${esc(q.id)}">
-          <div class="deadline-row-left">
-            <span class="course-dot" style="background: ${courseColor(q.course_shortname)};"></span>
-            <div style="min-width: 0;">
-              <div class="mono" style="font-size: 10.5px; color: var(--text-tertiary);">${esc(safeText(q.course_shortname, 'Quiz'))} · Quiz</div>
-              <div style="font-weight: 600; font-size: 13px;">${esc(q.name)}</div>
-              <div style="font-size: 11px; color: var(--text-secondary);">Closes ${esc(q.timeclose ? formatEpoch(q.timeclose) : 'TBA')}</div>
-            </div>
-          </div>
-          <span class="pill pill-upcoming">Quiz</span>
-        </div>
-      `
-      ),
-    ].join('');
+      `;
+    }).join('');
 
     const box = $('dash-upcoming-list');
     box.innerHTML =

@@ -174,7 +174,7 @@ test('the developer guide documents every new hook', () => {
     'api.help.addSections', 'api.study.registerQuestionType', 'api.study.registerQuestionParser', 'api.hub.addTab',
     'api.calendar.addLayer', 'api.tasks.addAction', 'api.fileSources.register', 'api.net.addHeaderRule',
     'api.notifier.addSource', 'api.study.addImportSource', 'api.coursework.registerProvider', 'api.accounts.register',
-    'api.surfaces.addAction', 'api.spotlight.addScope', 'api.capabilities.provide', 'api.ui.sheet',
+    'api.surfaces.addAction', 'api.spotlight.addScope', '`.open(query)`', 'api.capabilities.provide', 'api.ui.sheet',
     'api.ui.confirmSubmission', 'api.ui.openDocumentViewer', 'api.log.redact', 'api.help.open',
     'PolyKitAddonWindow.register', 'api.kip.addLines',
     'api.widgets.addStat', 'api.widgets.addUpNextAction', 'api.widgets.registerScope', 'api.data.readJson', 'api.html.parse',

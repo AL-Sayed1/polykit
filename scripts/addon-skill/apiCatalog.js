@@ -71,6 +71,13 @@ interface Schedule {
   term?: string;
   termDescription?: string;
   cachedAt?: string;
+  /** First and last day of classes, "YYYY-MM-DD". (PolyKit 4.2) */
+  termStart?: string;
+  termEnd?: string;
+  /** For a timetable that repeats over 2 to 4 weeks. start: the first day of a week 1; a week runs seven days from there. (PolyKit 4.2) */
+  weeks?: { count: number; names?: string[]; start: string };
+  /** Days without classes, "YYYY-MM-DD". pausesWeeks: the week after carries on where the weeks left off. (PolyKit 4.2) */
+  holidays?: Array<{ from: string; to?: string; name?: string; pausesWeeks?: boolean }>;
   courses: Array<{
     /** Any stable id for the class. */
     id?: string;
@@ -85,6 +92,8 @@ interface Schedule {
       building?: string;
       room?: string;
       locationLabel?: string;
+      /** The week numbers it takes place in, from 1. Leave it out for every week. (PolyKit 4.2) */
+      weeks?: number[];
     }>;
   }>;
 }
@@ -394,6 +403,10 @@ interface CalendarItem {
   url?: string;
   /** A view id: adds an Open button. */
   view?: string;
+  /** One of your coursework provider's own items: Open calls its openItem({ providerId, kind, id }). PolyKit 4.2.0. */
+  coursework?: { kind: 'assignments' | 'assessments' | string; id: string | number; providerId?: string };
+  /** Already done or handed in: drawn struck through. PolyKit 4.2.0. */
+  completed?: boolean;
 }
 
 interface CalendarLayerDef {
@@ -826,7 +839,7 @@ const APP = [
   M('api.links.add', 'add(link: { label: string; url: string; title?: string }): HTMLElement;', 'Adds a link under Web Links in the sidebar; it opens in the browser.', { throws: 'links.add needs an http(s) url', details: 'The Web Links section hides itself when empty. Users can edit, reorder, or remove addon links in Today Customize mode (removed addon links stay hidden across reloads until restored via Add -> From installed addons).' }),
   M('api.status.add', 'add(chip: StatusChip): () => void;', 'Adds a connection chip to the sidebar account card. Returns a function that removes it.'),
   M('api.status.refresh', 'refresh(): void;', 'Redraws every status chip.'),
-  M('api.sync.register', "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;", 'Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.', { details: "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.", guide: 'guide/addon-app-api.md#sync' }),
+  M('api.sync.register', "register(fn: (opts: { force: boolean; reason: 'start' | 'auto' | 'manual' | 'addon'; render: () => void }) => void | Promise<void>): () => void;", 'Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.', { details: "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others. Throw with a message the person can read when your sync failed: after Refresh, PolyKit 4.2.0 shows it instead of 'Everything synced'.", guide: 'guide/addon-app-api.md#sync' }),
   M('api.sync.onHydrate', 'onHydrate(fn: () => void | Promise<void>): () => void;', 'Runs fn once per sync before anything goes online, to show saved data at once. Returns a function that removes it.'),
   M('api.sync.run', 'run(force?: boolean): Promise<unknown>;', 'Starts a full sync (default force = true).'),
   M('api.kip.addLines', 'addLines(bank: string, lines: string[]): void;', "Appends speech lines to one of Kip's message banks in the main window (e.g. 'mug', 'weekend', 'chill', 'notes')."),
@@ -951,11 +964,12 @@ APP.push(
   NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.'),
   NEW('api.hub.addTab', 'addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;', 'Adds a tab to the generic Coursework Hub shared across LMS and campus addons.'),
   NEW('api.hub.show', 'show(tab: string): void;', 'Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.'),
-  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.'),
+  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { details: "Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
   NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
   NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),
   NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.', { details: 'May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card\'s Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.' }),
   NEW('api.accounts.list', 'list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;', 'Lists registered account providers.'),
+  NEW('api.spotlight.open', 'open(query?: string): void;', 'Opens Spotlight, with query already typed.', { since: '4.2.0', details: "Use it for a search button: api.spotlight.open('in:PHY101 files: '). Check that api.spotlight.open exists if your addon supports older versions." }),
   NEW('api.spotlight.addScope', 'addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;', 'Registers a named Spotlight filter scope prefix.'),
   NEW('api.spotlight.addCourseProvider', 'addCourseProvider(fn: () => Array<{ code: string; title?: string; id?: string }>): () => void;', 'Supplies course codes/titles for natural-language Spotlight parsing.'),
   NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the renderer for clean addon-to-addon composition.'),

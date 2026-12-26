@@ -871,6 +871,7 @@
       "exports": {
         "functions": [
           "isPinned",
+          "pinKey",
           "togglePinAssignment",
           "findAssignmentById",
           "renderDashboard",

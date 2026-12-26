@@ -210,3 +210,27 @@ test('a saved card that changed id keeps its place under the new one', () => {
   assert.equal(old.widget, 'coursework-updates');
   assert.ok(old.h > 1);
 });
+
+test('a card takes the space of a hidden one beside it, and the saved layout is not touched', () => {
+  const lg = grid.defaultLayout().breakpoints.lg;
+  const saved = JSON.stringify(lg);
+  const coursework = new Set(['coursework-updates', 'deadlines', 'announcements']);
+  const drawn = grid.withoutHidden(lg, (it) => coursework.has(it.widget));
+  const kip = drawn.find((it) => it.widget === 'kip-companion');
+  assert.deepEqual([kip.x, kip.w], [0, 12]);
+  assert.equal(drawn.some((it) => coursework.has(it.widget)), false);
+  const table = drawn.find((it) => it.widget === 'timetable');
+  assert.deepEqual([table.x, table.w], [0, 8], 'cards next to a shown card keep their size');
+  assert.equal(JSON.stringify(lg), saved);
+  assert.deepEqual(grid.withoutHidden(lg, () => false), lg);
+});
+
+test('a row with an empty card gets shorter as one, unless a card beside it fills its height', () => {
+  const row = [{ i: 'a', x: 0, y: 0, w: 8, h: 13 }, { i: 'b', x: 8, y: 0, w: 4, h: 13 }, { i: 'c', x: 0, y: 13, w: 12, h: 9 }];
+  const heights = (needs) => grid.shrinkEmpty(row, (it) => needs[it.i] || null).map((it) => it.h);
+  assert.deepEqual(heights({ a: { rows: 4, empty: true }, b: { rows: 6, empty: false } }), [6, 6, 9]);
+  assert.deepEqual(heights({ a: { rows: 4, empty: true } }), [13, 13, 9], 'b fills whatever it is given');
+  assert.deepEqual(heights({ a: { rows: 4, empty: false }, b: { rows: 6, empty: false } }), [13, 13, 9], 'nothing is empty');
+  const stacked = [{ i: 'a', x: 0, y: 0, w: 8, h: 7 }, { i: 'b', x: 8, y: 0, w: 4, h: 4 }, { i: 'c', x: 8, y: 4, w: 4, h: 3 }];
+  assert.deepEqual(grid.shrinkEmpty(stacked, () => ({ rows: 4, empty: true })).map((it) => it.h), [7, 4, 3], 'stacked cards beside it: a gap would open');
+});

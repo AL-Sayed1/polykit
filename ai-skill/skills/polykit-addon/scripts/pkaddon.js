@@ -227,6 +227,8 @@ function cmdCheck(args) {
 
 async function cmdTest(args) {
   const dir = addonDir(args._[0]);
+  // Failed until the end is reached: Node stops quietly, with exit code 0, when nothing is left to wait for.
+  process.exitCode = 1;
   const first = lib('check').check(dir);
   if (!first.ok) {
     if (args.json) { say(JSON.stringify({ ok: false, stage: 'check', check: first }, null, 2)); process.exitCode = 1; return; }
@@ -270,7 +272,8 @@ async function cmdTest(args) {
     if (!unit.ran) say(formatSmoke(first.manifest.id, smoke));
     if (unit.ran) say(unit.ok ? '\nYour tests passed.' : '\nSome of your tests failed (output above).');
   }
-  if (!ok) { process.exitCode = 1; if (!args.json) next('fix the first problem above, then run test again'); return; }
+  if (!ok) { if (!args.json) next('fix the first problem above, then run test again'); return; }
+  process.exitCode = 0;
   if (!args.json) next(`see it for real in PolyKit with ${SELF} dev, or make the file with ${SELF} pack`);
 }
 

@@ -42,7 +42,7 @@
       $('view-study')?.classList.toggle('pk-overview-open', section === 'overview');
       $('view-study')?.classList.toggle('pk-decks-open', section === 'practice');
       if (section !== 'notes') {
-        parts.notebookFocus.exit();
+        parts.notebookFocus.peek();
         parts.notebookPage.save({ final: true });
       }
       if (section === 'overview') parts.notebookOverview.render();
@@ -55,7 +55,7 @@
 
     function syncToggle(section) {
       const { sidebar, toggle } = SIDEBARS[section];
-      const focused = section === 'notes' && parts.notebookFocus.active();
+      const focused = section === 'notes' && parts.notebookFocus.away();
       $(toggle)?.setAttribute('aria-pressed', String(!sidebar?.isCollapsed() && !focused));
     }
 
@@ -81,7 +81,7 @@
             const { width } = entry.contentRect;
             if (!width || (width < NARROW_PX) === spec.narrow) return;
             spec.narrow = width < NARROW_PX;
-            spec.sidebar.setCollapsed(spec.narrow || spec.sidebar.savedCollapsed(), false);
+            spec.sidebar.setCollapsed(spec.narrow || Boolean(spec.aside) || spec.sidebar.savedCollapsed(), false);
             syncToggle(section);
           }).observe($(`study-section-${section}`));
         }
@@ -97,8 +97,8 @@
 
     function toggleSidebar(section) {
       const { sidebar, narrow } = SIDEBARS[section];
-      // Leaving Focus Mode shows the sidebar again rather than collapsing it.
-      if (section === 'notes' && parts.notebookFocus.active()) parts.notebookFocus.exit();
+      // In Focus Mode this brings the sidebar back rather than collapsing it.
+      if (section === 'notes' && parts.notebookFocus.away()) parts.notebookFocus.peek();
       else sidebar?.setCollapsed(!sidebar.isCollapsed(), !narrow);
       syncToggle(section);
     }
@@ -137,6 +137,7 @@
     parts.notebookRibbon.wire();
     parts.notebookToolbar.mount($('nb-toolbar'), $('nb-quick'));
     parts.notebookRibbon.buildNotes();
+    parts.notebookFocus.onChange(() => syncToggle('notes'));
     for (const [section, spec] of Object.entries(SIDEBARS)) $(spec.toggle)?.addEventListener('click', () => toggleSidebar(section));
     $('study-deck-list')?.addEventListener('click', (e) => { if (e.target.closest('[data-deck-id]')) closeDrawer('practice'); });
     SECTIONS.forEach((name) => $(`study-tab-${name}`)?.addEventListener('click', () => show(name)));
@@ -157,7 +158,7 @@
       id: 'study',
       onShow: () => show(current),
       onHide: () => {
-        parts.notebookFocus.exit();
+        parts.notebookFocus.peek();
         parts.notebookPage.save({ final: true });
       },
     });

@@ -51,7 +51,7 @@
           ${group('Lists &amp; Align', big('&#8801;', 'Lists &#9662;'))}
           ${group('Insert', big('&#9638;', 'Insert &#9662;'))}
           ${group('Recall', big('&#10697;', 'Recall &#9662;'))}
-          ${group('Study', big('&#9678;', 'Focus') + big('&#9654;', 'Practice Deck', ' data-sdn="practice"'))}
+          ${group('Study', big('&#9654;', 'Practice Deck', ' data-sdn="practice"'))}
         </div>
         <aside class="pk-sdn-side">
           <div class="pk-sdn-create"><span class="is-primary">+ New Page</span><span>Notebook</span></div>

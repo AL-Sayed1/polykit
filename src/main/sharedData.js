@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const { writeJsonAtomic, readJsonStrict, StoreReadError } = require('../services/storage/atomicJson');
+const { meetsOn, keepTermSettings } = require('../shared/classSchedule');
 
 const SECTION_RE = /^[a-zA-Z][a-zA-Z0-9_:.-]{0,79}$/;
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
@@ -75,8 +76,8 @@ function createSharedData({ store }) {
     }
   }
 
-  /** Flattened class meetings for the notifier's class reminders (timetable shape: src/shared/classSchedule.js). */
-  function readAlertSnapshot() {
+  /** The classes that take place on a date, flattened for the notifier's class reminders. */
+  function readAlertSnapshot(now = new Date()) {
     try {
       const snap = readSnapshot();
       if (!snap || typeof snap !== 'object') return null;
@@ -87,6 +88,7 @@ function createSharedData({ store }) {
         if (!c || typeof c !== 'object') continue;
         const code = [c.subject, c.courseNumber].filter(Boolean).join(' ') || c.title || 'Class';
         for (const m of Array.isArray(c.meetings) ? c.meetings : []) {
+          if (!meetsOn(snap.schedule, m, now)) continue;
           // beginTime is "HHMM"; the notifier reads "HH:MM".
           const hhmm = /^(\d{2})(\d{2})$/.exec(String(m?.beginTime || ''));
           if (!hhmm) continue;
@@ -94,7 +96,6 @@ function createSharedData({ store }) {
             id: c.id || code,
             course_code: code,
             title: c.title || code,
-            days: Array.isArray(m.days) ? m.days : [],
             start_time: `${hhmm[1]}:${hhmm[2]}`,
             room: m.locationLabel || [m.building, m.room].filter(Boolean).join(' '),
           });
@@ -131,6 +132,7 @@ function createSharedData({ store }) {
           delete cur.manualScheduleSavedAt;
         } else if (data !== null && data !== undefined) {
           keepManualAside(cur, nextSource);
+          if (isAddonSource(nextSource)) data = keepTermSettings(cur.schedule, data);
         } else if (isAddonSource(cur.scheduleSource) && restoreManual(cur)) {
           // An addon cleared its timetable: the typed one comes back.
           cur.updated_at = nowIso;

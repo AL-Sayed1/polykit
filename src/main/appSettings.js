@@ -56,6 +56,7 @@ function createAppSettings({ app, nativeTheme, store, rootDir, readSharedSnapsho
       },
       notifier: cfg.notifier,
       autostart: Boolean(cfg.autostart),
+      ask_autostart: Boolean(cfg.ask_autostart),
       close_to_tray: cfg.close_to_tray !== false,
       auto_update: cfg.auto_update !== false,
       pdf_credit: cfg.pdf_credit !== false,

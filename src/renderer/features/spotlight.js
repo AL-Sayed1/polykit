@@ -24,11 +24,9 @@
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function isPinned() { return appApi.isPinned.apply(this, arguments); }
   function closeInstructorPopover() { return appApi.closeInstructorPopover.apply(this, arguments); }
-  function renderDashboardTodos() { return appApi.renderDashboardTodos.apply(this, arguments); }
   function closeFriendOverlapSheet() { return appApi.closeFriendOverlapSheet.apply(this, arguments); }
   function closeKipCustomizeModal() { return appApi.closeKipCustomizeModal.apply(this, arguments); }
   function renderTasksView() { return appApi.renderTasksView.apply(this, arguments); }
-  function renderDeskCompanionCard() { return appApi.renderDeskCompanionCard.apply(this, arguments); }
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
   function openTaskCreateSheet() { return appApi.openTaskCreateSheet.apply(this, arguments); }
   function closeTaskCreateSheet() { return appApi.closeTaskCreateSheet.apply(this, arguments); }
@@ -652,12 +650,13 @@
         }
         if (parsedTask.dueDate) {
           chips.push({
-            text: `Due ${parsedTask.dueDate}${parsedTask.dueTime ? ` · ${parsedTask.dueTime}` : ''}`,
+            text: `Due ${pkRoot.PolyKitDueDate.label(parsedTask)}`,
             cls: 'pill-neutral',
           });
         } else if (parsedTask.dueTime) {
           chips.push({ text: `At ${parsedTask.dueTime}`, cls: 'pill-neutral' });
         }
+        if (parsedTask.repeat) chips.push({ text: pkRoot.PolyKitRepeat.label(pkRoot.PolyKitRepeat.normalize(parsedTask.repeat, parsedTask.dueDate)), cls: 'pill-neutral' });
         chips.push({
           text: `Priority: ${parsedTask.priority.charAt(0).toUpperCase() + parsedTask.priority.slice(1)}`,
           cls: parsedTask.priority === 'high' ? 'pill-urgent' : 'pill-neutral',
@@ -697,15 +696,15 @@
               courseCode: parsedTask.courseCode,
               priority: parsedTask.priority,
               isExam: parsedTask.isExam,
+              repeat: parsedTask.repeat,
               linkedDeckIds: [],
             }).catch(() => null);
             if (res?.success) {
               state.studyNeedsRefresh = true;
               state.todos = res.todos || [];
               updateTasksBadge();
-              renderDashboardTodos();
+              appApi.renderDashboard();
               renderTasksView();
-              renderDeskCompanionCard();
               toast(
                 `${parsedTask.isExam ? 'Exam' : 'Task'} created: ${parsedTask.title}${parsedTask.courseCode ? ` (${parsedTask.courseCode})` : ''}`
               );
@@ -898,6 +897,17 @@
         }
       }
 
+      for (const deck of state.studyDecks || []) {
+        const due = Number(deck.dueCount) || 0;
+        items.push({
+          badge: 'Deck',
+          label: deck.title,
+          sub: `${deck.courseCode ? `${deck.courseCode} · ` : ''}${due ? `${due} due` : 'Study deck'}`,
+          searchText: `${deck.title} ${deck.courseCode || ''} ${(deck.tags || []).join(' ')} deck flashcards`.toLowerCase(),
+          action: () => { switchView('study'); appApi.FEAT.notebookPanels.openDeck(deck.id); },
+        });
+      }
+
       const pomo = state.pomodoro;
       const pomoSub = pomo.active
         ? `${pomo.paused ? 'Paused' : 'Active'} · ${formatPomoTime(pomo.remainingSec)}`
@@ -1047,12 +1057,12 @@
           if (courseFilter && !courseText.includes(courseFilter)) return;
           if (statusFilter === 'submitted' || statusFilter === 'pinned') return;
           if (statusFilter === 'overdue') {
-            if (!t.dueDate || new Date(t.dueDate).getTime() >= Date.now()) return;
+            if (!pkRoot.PolyKitDueDate.isOverdue(t)) return;
           }
           items.push({
             badge: 'Task',
             label: t.title,
-            sub: t.dueDate ? `Task · ${t.dueDate}` : 'Task',
+            sub: t.dueDate ? `Due ${pkRoot.PolyKitDueDate.label(t)}` : '',
             searchText: `${t.title} ${t.courseCode || ''} ${t.dueDate || ''} task`,
             action: () => switchView('tasks'),
           });
@@ -1063,7 +1073,7 @@
       lmsRows('assignments', Boolean(statusFilter)).forEach((a) => {
         const isSubmitted = a.status === 'submitted' || a.status === 'graded';
         const isOverdue = !isSubmitted && (a.status === 'overdue' || (a.dueAt > 0 && a.dueAt * 1000 < Date.now()));
-        const pinned = isPinned(a.id) || state.pinnedIds.includes(a.key);
+        const pinned = isPinned(a.key);
         if (statusFilter === 'pending' && isSubmitted) return;
         if (statusFilter === 'submitted' && !isSubmitted) return;
         if (statusFilter === 'overdue' && !isOverdue) return;

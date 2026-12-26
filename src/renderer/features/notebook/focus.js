@@ -1,71 +1,87 @@
-// PolyKit renderer feature: Focus Mode. Toggling Focus ON arms auto-focus so the note sidebar,
-// the app sidebar and the extra chrome step aside as soon as you start typing (no autosave wait).
-// Temporary: no sidebar preference is changed.
+// PolyKit renderer feature: Focus Mode. The note sidebar, the app sidebar and the extra chrome step aside, for reading
+// as much as for writing. It lasts until it is turned off: reaching for a sidebar only brings it back for a moment, and
+// the next click on the page (or key typed) sends it away again. No sidebar preference is changed.
 (function attachPolyKitFeatureNotebookFocus(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
 
   const factory = pkRegistry.define('notebookFocus', function createNotebookFocusFeature(appCtx) {
-    const { $ } = appCtx;
+    const { $, prefs } = appCtx;
     const EDGE_PX = 12;
+    const TYPING_PREF = 'polykit_notes_focus_typing';
 
-    let armed = false;
-    let on = false;
+    let held = false; // the mode itself
+    let away = false; // whether the sidebars are out of sight at this moment
+    let changed = null;
 
-    function syncButton() {
+    const whenTyping = () => prefs?.get(TYPING_PREF) === '1';
+
+    /** The ribbon button and the choice under its arrow. */
+    function sync() {
       const btn = $('nb-focus');
-      if (!btn) return;
-      btn.setAttribute?.('aria-pressed', String(armed));
-      btn.setAttribute?.('data-tip-title', armed ? 'Auto-Focus Mode (On)' : 'Auto-Focus Mode (Off)');
-      btn.setAttribute?.('data-tip-desc', armed
-        ? 'Sidebars slide away automatically as soon as you type and page headers fade out. Your saved sidebar widths are never changed.'
-        : 'Click to arm Auto-Focus. As soon as you start typing, both the app sidebar and notebooks sidebar slide away and page headers fade out for distraction-free writing.');
-      btn.setAttribute?.('data-tip-meta', armed
-        ? 'Click to turn off · Press Esc or touch the left edge to bring sidebars back'
-        : 'Exit anytime: press Esc or move your mouse to the left edge');
-      btn.removeAttribute?.('data-tip-delay');
-      btn.title = armed
-        ? 'Auto-Focus is ON — sidebars slide away as soon as you type (click to turn off)'
-        : 'Auto-Focus Mode — turn on to slide sidebars away as soon as you type';
+      if (btn) {
+        btn.setAttribute('aria-pressed', String(held));
+        btn.title = held ? 'Leave Focus Mode (Esc)' : 'Focus Mode: hide both sidebars to read or write';
+        btn.setAttribute('data-tip-title', held ? 'Focus Mode (On)' : 'Focus Mode');
+        btn.setAttribute('data-tip-desc', held
+          ? 'Move the pointer to the left edge when you need a sidebar. Click the page and it slides away again.'
+          : 'Hides both sidebars and the page header, for reading or writing without distractions.');
+        btn.setAttribute('data-tip-meta', held ? 'Click again or press Esc to leave' : 'Leave with Esc or this button');
+      }
+      const option = $('nb-focus-typing');
+      if (option) {
+        option.setAttribute('aria-checked', String(whenTyping()));
+        option.textContent = `${whenTyping() ? '✓ ' : ''}Start when I type`;
+      }
+    }
+
+    function hide(next) {
+      if (away === next) return;
+      away = next;
+      $('study-section-notes')?.classList.toggle('is-focus', away);
+      document.body.classList.toggle('pk-writing-focus', away);
+      changed?.();
     }
 
     function set(next) {
-      if (on === next) {
-        syncButton();
-        return;
-      }
-      on = next;
-      $('study-section-notes')?.classList.toggle('is-focus', on);
-      document.body.classList.toggle('pk-writing-focus', on);
-      syncButton();
+      held = next;
+      hide(next);
+      sync();
     }
 
-    const exit = () => set(false);
-
-    function toggle() {
-      armed = !armed;
-      if (!armed) set(false);
-      else syncButton();
-    }
-
-    /** Call on every edit made by typing — enters immediately when auto-focus is armed. */
+    /** Call on every edit made by typing. */
     function typed() {
-      if (armed && !on) set(true);
+      if (held) hide(true);
+      else if (whenTyping()) set(true);
+    }
+
+    function toggleTyping() {
+      prefs?.set(TYPING_PREF, whenTyping() ? '0' : '1');
+      sync();
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape' || !on || appCtx.features.notebookSuggest?.isOpen()) return;
-      exit();
+      if (e.key !== 'Escape' || !away || e.defaultPrevented || appCtx.features.notebookSuggest?.isOpen()) return;
+      set(false);
     });
     document.addEventListener('mousemove', (e) => {
-      if (on && e.clientX <= EDGE_PX) exit();
+      if (away && e.clientX <= EDGE_PX) hide(false);
     });
+    // On the click, not the press: the page widens, and must not move under a pointer that is still down.
+    document.addEventListener('click', (e) => {
+      if (!held || away) return;
+      if (['nb-main', 'nb-doc'].includes(e.target.id) || e.target.closest?.('#nb-editor, #nb-title')) hide(true);
+    }, true);
 
     return {
       typed,
-      exit,
-      toggle,
-      active: () => on,
-      armed: () => armed,
+      sync,
+      toggleTyping,
+      toggle: () => set(!held),
+      /** Shows the sidebars without ending the mode. */
+      peek: () => hide(false),
+      away: () => away,
+      on: () => held,
+      onChange: (fn) => { changed = fn; },
     };
   });
 

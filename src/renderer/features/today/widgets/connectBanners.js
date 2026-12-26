@@ -13,25 +13,63 @@
   // =========================================================================
   // TODAY WIDGET: CONNECT BANNERS
   // =========================================================================
-  let dismissed = false;
-  try {
-    dismissed = pkRoot.sessionStorage?.getItem('pk_lms_onboard_dismissed') === '1';
-  } catch {}
+  // Closed for good, each banner on its own: "install" says nothing about signing in to an LMS added later.
+  const dismissedKey = (kind) => `polykit_lms_banner_closed_${kind}`;
+  function isDismissed(kind) {
+    try { return pkRoot.localStorage?.getItem(dismissedKey(kind)) === '1'; } catch { return false; }
+  }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+  // One question at a time: this one waits until there is no LMS banner.
+  let loginAnswered = false;
+  async function askAboutLogin(host) {
+    // Today redraws often. A question already on screen stays as it is, or a click on it could be lost.
+    const asking = () => Boolean(host.querySelector('[data-login-start]'));
+    if (!asking()) host.innerHTML = '';
+    const settings = pkRoot.polykit?.settings;
+    const saved = settings?.setAutostart ? await settings.get().catch(() => null) : null;
+    if (loginAnswered || !saved?.ask_autostart) {
+      if (asking()) host.innerHTML = '';
+      return;
+    }
+    if (host.innerHTML) return;
+    host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Open PolyKit when you sign in">
+      <div class="pk-summary-row">
+        <div class="pk-summary-text">
+          <span class="pk-summary-main">Open PolyKit when you sign in to this computer?</span>
+          <span class="pk-summary-sub">It can then remind you of classes and deadlines without you opening it first.</span>
+        </div>
+        <div class="pk-summary-actions">
+          <button type="button" class="btn btn-sm" data-login-start="no">No</button>
+          <button type="button" class="btn btn-primary btn-sm" data-login-start="yes">Yes</button>
+        </div>
+      </div>
+    </div>`;
+    host.querySelectorAll('[data-login-start]').forEach((button) => button.addEventListener('click', async () => {
+      const on = button.dataset.loginStart === 'yes';
+      const done = await settings.setAutostart(on).catch(() => null);
+      if (!done?.success) return appApi.toast('That could not be saved. Try again.');
+      loginAnswered = true;
+      host.innerHTML = '';
+      if (appCtx.state?.settings) Object.assign(appCtx.state.settings, { autostart: on, ask_autostart: false });
+      appApi.toast(on ? 'PolyKit opens when you sign in' : 'PolyKit stays closed until you open it');
+    }));
+  }
 
   function renderConnectBanners() {
     const host = pkRoot.document?.getElementById('dash-connect-banners');
     if (!host) return;
-    if (dismissed) {
-      host.innerHTML = '';
+    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    const kind = providers.length ? 'sign_in' : 'install';
+    if (isDismissed(kind)) {
+      askAboutLogin(host);
       return;
     }
-    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
     const anyConnected = providers.some((p) => {
       try { return Boolean(p.isConnected?.()); } catch { return false; }
     });
     if (anyConnected) {
-      host.innerHTML = '';
+      askAboutLogin(host);
       return;
     }
     if (!providers.length) {
@@ -41,7 +79,7 @@
             <span class="pk-summary-main">Connect your LMS</span>
             <span class="pk-summary-sub">Install an official LMS addon (such as Moodle or Canvas) to sync courses, deadlines, files, and quizzes.</span>
           </div>
-          <div class="wrap-flex">
+          <div class="pk-summary-actions">
             <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="lms">Browse LMS Addons</button>
             <button type="button" class="btn btn-ghost btn-xs" data-dismiss-lms-onboard aria-label="Dismiss">&times;</button>
           </div>
@@ -55,7 +93,7 @@
             <span class="pk-summary-main">Sign in to your LMS</span>
             <span class="pk-summary-sub">Connect your installed LMS addon to sync courses, deadlines, offline files, and quizzes.</span>
           </div>
-          <div class="wrap-flex">
+          <div class="pk-summary-actions">
             ${btns}
             <button type="button" class="btn btn-ghost btn-xs" data-dismiss-lms-onboard aria-label="Dismiss">&times;</button>
           </div>
@@ -69,9 +107,8 @@
       });
     }
     host.querySelector('[data-dismiss-lms-onboard]')?.addEventListener('click', () => {
-      dismissed = true;
-      try { pkRoot.sessionStorage?.setItem('pk_lms_onboard_dismissed', '1'); } catch {}
-      host.innerHTML = '';
+      try { pkRoot.localStorage?.setItem(dismissedKey(kind), '1'); } catch {}
+      askAboutLogin(host);
     });
   }
 

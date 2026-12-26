@@ -7,7 +7,7 @@ const { validateAddonCardData } = require('../../services/addonPackage');
 
 // One entry per question type: fields that must be present (`any_of` groups: one of the listed alternatives) and
 // optional extras. Used for tool descriptions, validation error payloads and contract tests (K1).
-const COMMON_OPTIONAL_FIELDS = ['prompt_html', 'prompt_image', 'prompt_image_alt', 'explanation', 'weight'];
+const COMMON_OPTIONAL_FIELDS = ['prompt_html', 'prompt_image', 'prompt_image_alt', 'answer_image', 'answer_image_alt', 'explanation', 'weight'];
 const CARD_TYPE_REFERENCE = Object.freeze({
   flashcard: { required: ['prompt', 'answer_text'], optional: [] },
   mcq: { required: ['prompt', 'options', 'correct_indices'], optional: ['multi_select'] },
@@ -84,6 +84,8 @@ const CARD_FIELD_TYPO_HINTS = {
   promptHtml: 'prompt_html',
   promptImage: 'prompt_image',
   promptImageAlt: 'prompt_image_alt',
+  answerImage: 'answer_image',
+  answerImageAlt: 'answer_image_alt',
   answerText: 'answer_text',
   answer: 'answer_text (for flashcard/truefalse/shortanswer) or numeric_answer (for numerical)',
   back: 'answer_text',
@@ -315,6 +317,8 @@ const BASE_CARD_FIELDS = {
       .optional()
       .describe('Optional image attachment for the prompt (local image file path or data:image/... URI).'),
     prompt_image_alt: z.string().optional().describe('Optional alt text for prompt_image.'),
+    answer_image: z.string().optional().describe('Optional image shown with the answer (data:image/... URI, or the id a deck gives).'),
+    answer_image_alt: z.string().optional().describe('Optional alt text for answer_image.'),
     answer_text: z
       .string()
       .optional()

@@ -65,6 +65,28 @@ test('the text before an AI edit, an addon edit or a big deletion is always kept
   assert.deepEqual(texts().filter(([, reason]) => reason === 'restore'), [['Gone', 'restore']], 'the same text is not kept twice');
 }));
 
+test('Save keeps the page as it is now, once, and that version does not thin out', () => withStore(({ store, page, clock, write, texts }) => {
+  write('A draft');
+  clock.at += 5 * MINUTE;
+  const save = () => store.keepVersion({ id: page.id, saved: true }).kept;
+  assert.equal(save(), true);
+  assert.equal(save(), false, 'the same text twice');
+  assert.deepEqual(texts(), [['A draft', 'saved']]);
+  assert.equal(store.noteHistory({ id: page.id }).versions[0].saved, clock.at, 'dated when Save was pressed');
+  write('A draft and more', 20 * MINUTE);
+  assert.deepEqual(texts(), [['A draft', 'saved']], 'the next edit does not keep it again');
+  write('Something else', 20 * MINUTE);
+  write('A draft and more', MINUTE);
+  assert.deepEqual(texts()[0], ['A draft and more', null]);
+  assert.equal(save(), true);
+  assert.deepEqual(texts(), [['A draft and more', 'saved'], ['A draft', 'saved']], 'a version kept on its own becomes a saved one');
+  const now = clock.at + 40 * DAY;
+  const kept = [1, 2, 3].map((n) => ({ saved: clock.at + n, kept: clock.at + n, reason: n === 2 ? null : 'saved' })).reverse();
+  assert.deepEqual(expired(kept, now), []);
+  assert.deepEqual(expired([...kept, { saved: clock.at, kept: clock.at, reason: null }], now).length, 1);
+  assert.equal(expired(kept, now + 60 * DAY).length, 3, 'ninety days is still the end');
+}));
+
 test('old versions thin out and go after ninety days', () => {
   const now = new Date(2026, 4, 30, 12, 0, 0).getTime();
   const at = (ago) => ({ saved: now - ago, kept: now - ago });

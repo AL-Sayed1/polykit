@@ -947,6 +947,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.spotlight.open": {
+      "ts": "open(query?: string): void;",
+      "stability": "stable",
+      "since": "4.2.0"
+    },
     "api.stage.isOpen": {
       "ts": "isOpen(): boolean;",
       "stability": "stable",

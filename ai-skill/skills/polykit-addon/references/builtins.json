@@ -214,6 +214,7 @@
   },
   "configKeys": [
     "addons",
+    "ask_autostart",
     "auto_update",
     "autostart",
     "close_to_tray",

@@ -79,6 +79,9 @@ jobs:
       - name: Verify docs, skill & lockfile parity
         run: node scripts/sync-docs.js --check
 
+      - name: Check that this Electron still gets security fixes
+        run: node scripts/check-electron.js
+
       - name: Create draft release if missing
         shell: bash
         env:
@@ -224,7 +227,7 @@ jobs:
           DOWNLOADS_SECTION=$(cat <<'EOF'
           ### Downloads
           - **Windows (x64):** `PolyKit-*-Windows-x64-Setup.exe`
-          - **macOS (Apple Silicon):** `PolyKit-*-macOS-arm64.dmg` (recommended) or `.zip`
+          - **macOS 13 or newer (Apple Silicon):** `PolyKit-*-macOS-arm64.dmg` (recommended) or `.zip`
           - **Linux (x64):** `PolyKit-*-Linux-x86_64.AppImage` (run `chmod +x` on it, then open it) or `PolyKit-*-Linux-x64.tar.gz`. Less tested than Windows and macOS.
 
           ### Why your computer warns you

@@ -845,11 +845,12 @@
     });
   }
 
-  function renderPromptMediaTag(card, compact = false) {
-    const imgRef = card?.promptImage || card?.promptImageUrl || '';
+  function mediaTag(imgRef, alt, compact = false) {
     if (!imgRef) return '';
-    return `<div class="${compact ? 'study-prompt-media is-compact' : 'study-prompt-media'} hidden" data-study-media="${esc(imgRef)}" data-study-alt="${esc(card.promptImageAlt || 'Question image')}" data-compact="${compact ? '1' : '0'}"></div>`;
+    return `<div class="${compact ? 'study-prompt-media is-compact' : 'study-prompt-media'} hidden" data-study-media="${esc(imgRef)}" data-study-alt="${esc(alt)}" data-compact="${compact ? '1' : '0'}"></div>`;
   }
+  const renderPromptMediaTag = (card, compact = false) => mediaTag(card?.promptImage || card?.promptImageUrl || '', card?.promptImageAlt || 'Question image', compact);
+  const renderAnswerMediaTag = (card) => mediaTag(card?.answerImage || '', card?.answerImageAlt || 'Answer image');
 
   function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -1070,9 +1071,22 @@
   const registerModalExtras = (type, ext) => MODAL_EXTRAS.set(String(type), ext);
   const addonTypes = () => global.PolyKitAddonQuestionTypes || null;
 
+  /** The picture in the answer appears when the answer does, whatever the question type. */
+  function withAnswerPicture({ stage, card, helpers = {} }) {
+    const revealPracticeCard = (...args) => {
+      const host = stage.querySelector('.study-flashcard-box') || stage;
+      if (!stage.querySelector('.is-answer-picture')) {
+        host.insertAdjacentHTML('beforeend', `<div class="is-answer-picture">${renderAnswerMediaTag(card)}</div>`);
+        hydrateMedia(host);
+      }
+      return helpers.revealPracticeCard?.(...args);
+    };
+    return { ...helpers, revealPracticeCard };
+  }
+
   /** A question drawn, with whatever addons add under PolyKit's types (api.study.extendType). */
   function renderQuestionWidget(options) {
-    const drawn = renderQuestionBody(options);
+    const drawn = renderQuestionBody(options.card?.answerImage ? { ...options, helpers: withAnswerPicture(options) } : options);
     if (drawn) addonTypes()?.extend?.(options);
     return drawn;
   }
@@ -1201,7 +1215,7 @@
         stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
         if (!correctSet.size) {
           stage.querySelectorAll('.study-mcq-opt').forEach((b) => b.classList.remove('is-correct', 'is-wrong'));
-          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by Moodle (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
+          if (fb) fb.innerHTML = `<strong>The answer key is not out yet (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
           revealPracticeCard?.(card, 3);
           return;
         }
@@ -1301,7 +1315,7 @@
         fb?.classList.remove('hidden');
         stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
         if (!hasMatchKey) {
-          if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by Moodle (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
+          if (fb) fb.innerHTML = `<strong>The answer key is not out yet (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
           revealPracticeCard?.(card, 3);
           return;
         }
@@ -2345,13 +2359,15 @@
   function renderCorrectAnswerBlock(card, gradeResult) {
     const correctText = String(gradeResult?.correctText || card?.answerText || '').trim();
     const expl = String(card?.explanation || '').trim();
-    if (!correctText && !expl) return '';
+    const picture = renderAnswerMediaTag(card);
+    if (!correctText && !expl && !picture) return '';
     return `
       <div class="study-review-correct-box">
         ${correctText ? `
           <div class="field-label" style="margin-bottom:3px;">Correct Answer</div>
           <div style="white-space:pre-wrap; font-size:12.5px; line-height:1.5;">${esc(correctText)}</div>
         ` : ''}
+        ${picture}
         ${expl && expl !== correctText ? `
           <div style="font-size:11.5px; color:var(--text-secondary); margin-top:${correctText ? '6px' : '0'}; white-space:pre-wrap;">${esc(expl)}</div>
         ` : ''}
@@ -2988,6 +3004,7 @@
     resolveMediaUrl,
     hydrateMedia,
     renderPromptMediaTag,
+    renderAnswerMediaTag,
     createImagePicker,
     renderQuestionWidget,
     registerQuestionType,

@@ -93,7 +93,7 @@
           blocks: [
             ['steps', [
               'In Settings, open **Calendar**. **Class Timetable** is the first card.',
-              'Press {ui:Set Up Timetable…}, then {ui:Add Your First Class}. Give it a code and a name, pick its days, its start and end time and the room, then press {ui:Save}. Use {ui:+ Another Time} for a class that meets at different times.',
+              'Press {ui:Set Up Timetable…}, then {ui:Add Your First Class}. Give it a code and a name, pick its days, its start and end time and the room, then press {ui:Save}. Use {ui:+ Another time} for a class that meets at different times.',
               'Add the rest with {ui:+ Add Class}. Each class is one line in the list; {ui:Edit} changes it and **✕** removes it. Press {ui:Done} when you are finished.',
               'Pick your **Weekend** and the day your **Week starts on**, so the week grid shows the days you have classes on. **Automatic** follows your computer\'s region (Friday & Saturday in Bahrain, for example).',
             ]],

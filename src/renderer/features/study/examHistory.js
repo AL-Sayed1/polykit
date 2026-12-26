@@ -61,7 +61,7 @@
       ? history
           .map((att, idx) => {
             const isActive = state.examViewingAttempt && state.examActiveAttemptId === att.id;
-            const scoreLabel = att.gradedTotal > 0 ? `${att.scorePct}% (${att.letter})` : 'Self-Check';
+            const scoreLabel = att.gradedTotal > 0 ? `${att.scorePct}%` : 'Self-Check';
             const pillCls = att.gradedTotal > 0 ? (att.scorePct >= 70 ? 'pill-submitted' : 'pill-urgent') : 'pill-neutral';
             return `
               <div class="study-exam-hist-card ${isActive ? 'is-active' : ''}">

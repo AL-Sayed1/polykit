@@ -86,7 +86,7 @@
       return `<li class="pk-nb-row${folder ? ' is-notebook' : ''}${row.context ? ' is-context' : ''}${selected === node.id ? ' is-selected' : ''}${marked ? ' is-marked' : ''}"
         role="treeitem" data-id="${esc(node.id)}" data-depth="${row.depth}" aria-level="${row.depth + 1}"
         ${folder ? `aria-expanded="${row.expanded}"` : ''} aria-selected="${features().notebookMarks.size() ? marked : selected === node.id}" tabindex="-1" draggable="true">
-        <span class="pk-nb-twist" aria-hidden="true">${folder ? icon(row.expanded ? 'down' : 'right', 12) : ''}</span>
+        <span class="pk-nb-twist" aria-hidden="true"${folder ? ` data-twist title="${row.expanded ? 'Collapse' : 'Expand'}"` : ''}>${folder ? icon(row.expanded ? 'down' : 'right', 12) : ''}</span>
         <span class="pk-nb-icon" aria-hidden="true">${icon(folder ? 'book' : 'page', 14)}</span>
         <span class="pk-nb-name" dir="auto" title="${esc(node.title)}">${esc(node.title)}</span>
         ${folder ? `<button type="button" class="pk-nb-row-btn" data-add tabindex="-1" aria-label="New page in ${esc(node.title)}">${icon('plus', 13)}</button>` : ''}
@@ -208,9 +208,16 @@
         await features().notebook.openDoc({ kind: 'page', id });
         return;
       }
-      const wasSelected = selected === id;
+      // The notebook already on screen only folds or unfolds; there is nothing to draw again beside it.
+      if (selected === id && !$('nb-folder').classList.contains('hidden')) {
+        setExpanded(id, !expanded.has(id));
+        return;
+      }
       if (!(await features().notebookPage.close())) return;
-      setExpanded(id, wasSelected ? !expanded.has(id) : true);
+      if (!searching()) {
+        expanded.add(id);
+        saveExpanded();
+      }
       select(id);
       features().notebookPanels.folder(node, model);
     }
@@ -589,7 +596,9 @@
         }
         const row = e.target.closest('[role="treeitem"]');
         if (!row) return;
-        if (e.target.closest('[data-add]')) createPage(row.dataset.id);
+        // The arrow folds a notebook without opening it: the page on screen stays.
+        if (e.target.closest('[data-twist]') && !searching()) setExpanded(row.dataset.id, !expanded.has(row.dataset.id));
+        else if (e.target.closest('[data-add]')) createPage(row.dataset.id);
         else if (e.target.closest('[data-more]')) actions(row);
         else if (!features().notebookMarks.click(e, row.dataset.id)) activate(row.dataset.id);
       });

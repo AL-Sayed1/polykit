@@ -257,7 +257,6 @@
   min-width: 0;
   background: var(--kip-card-panel-bg);
   border-left: 1px solid var(--kip-card-panel-border);
-  justify-content: space-between;
 }
 
 .companion-pulse-tile {
@@ -271,12 +270,14 @@
   gap: 3px;
   min-width: 0;
   overflow: hidden;
+  /* The tiles share the panel's height, however many there are. */
+  flex: 1 0 auto;
+  justify-content: center;
 }
 
 .companion-pulse-study {
   background: var(--kip-card-study-bg);
   border-color: var(--kip-card-study-border);
-  margin-top: auto;
 }
 
 .companion-pulse-top {

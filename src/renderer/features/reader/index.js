@@ -3,6 +3,7 @@
 // citations in notes and addons (api.documents) all open documents here.
 (function attachPolyKitFeatureReader(pkRoot) {
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../core/features.js');
+  const PANEL_ROOM_PX = 640; // beside notes with less than this, the side panel starts closed and opens over the page (78-reader.css)
   const PREFS = { share: 'polykit_reader_share', side: 'polykit_reader_side', dark: 'polykit_reader_dark', color: 'polykit_reader_color', panel: 'polykit_reader_panel', fit: 'polykit_reader_fit', noScan: 'polykit_reader_scan_dismissed' };
   const MIN_SHARE = 0.28;
   const MAX_SHARE = 0.72;
@@ -165,6 +166,11 @@
       return clean;
     }
 
+    function showPanel(on) {
+      ui.q('.pk-rd-panel').classList.toggle('hidden', !on);
+      ui.panel.draw();
+    }
+
     function dock() {
       mode = 'dock';
       document.querySelector('.main-column')?.classList.remove('pk-reader-open');
@@ -176,6 +182,7 @@
       if (state.view !== 'study') appCtx.api.switchView('study');
       if (parts.notebook.section() !== 'notes') parts.notebook.show('notes');
       parts.notebook.makeRoom(true, ROOMY_PX);
+      showPanel(flag('panel') && ui.el.clientWidth >= PANEL_ROOM_PX);
       syncButtons();
     }
 
@@ -186,6 +193,7 @@
       column.append(ui.el);
       column.classList.add('pk-reader-open');
       parts.notebook.makeRoom(false);
+      showPanel(flag('panel'));
       syncButtons();
     }
 

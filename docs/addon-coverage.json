@@ -42,7 +42,8 @@
           "id": "deck",
           "title": "Study decks",
           "namespaces": [
-            "study"
+            "study",
+            "studyImport"
           ],
           "observe": "supported:api.decks.onChange",
           "add": "supported:api.decks.create",
@@ -289,7 +290,7 @@
           "observe": "missing",
           "add": "supported:api.spotlight.addProvider",
           "change": "refused:built-in results stay",
-          "act": "missing"
+          "act": "supported:api.spotlight.open"
         },
         {
           "id": "import",

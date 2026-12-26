@@ -6,7 +6,7 @@ const {
   BrowserWindow,
   ipcMain,
   Notification,
-  dialog,
+  dialog: electronDialog,
   shell,
   Tray,
   Menu,
@@ -69,7 +69,7 @@ const { createGlobalShortcutManager } = require('./globalShortcuts');
 const { createShortcutService } = require('./shortcutService');
 const { createShortcutRouter } = require('./shortcutRouter');
 const { registerAllIpc } = require('./ipc');
-const { installNavigationGuards, installRendererDiagnostics } = require('./window');
+const { installNavigationGuards, installRendererDiagnostics, installEditMenu } = require('./window');
 const { pathToFileURL } = require('url');
 const { APP_ID } = require('../services/osIntegration');
 const { createMainContext } = require('./context');
@@ -97,6 +97,7 @@ const { createNotify } = require('./ipc/notebook/common');
 const { createKipPet } = require('./kipPet');
 const { createKipPanel } = require('./kipPanel');
 const { createColorPicker } = require('./colorPicker');
+const { createFileDialogs } = require('./fileDialogs');
 const { createMacPanel } = require('./macPanel');
 const { createUpdateManager } = require('./updates');
 
@@ -162,6 +163,8 @@ const addonContent = createAddonContent({
   onNotice: (id, message) => addonHost.addNotice(id, message),
 });
 ctx.addonContent = addonContent;
+
+const dialog = createFileDialogs(electronDialog);
 
 // Addons: unpack staged installs and removals before anything else reads them (src/main/addonHost.js).
 const addonHost = createAddonHost({
@@ -503,6 +506,7 @@ function createWindow({ hidden = false } = {}) {
   const appIndexPath = path.join(__dirname, '..', 'renderer', 'index.html');
   installNavigationGuards(getMainWindow(), { appIndexUrl: pathToFileURL(appIndexPath).href, shell, log });
   installRendererDiagnostics(getMainWindow(), { log });
+  installEditMenu(getMainWindow(), { Menu, session: session?.defaultSession });
   const mainContents = getMainWindow().webContents;
   mainContents.setWebRTCIPHandlingPolicy?.('disable_non_proxied_udp'); // PolyKit uses no WebRTC
   installFrameGuards({

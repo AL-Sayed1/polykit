@@ -13,7 +13,7 @@
     icon: 'notebook',
     summary: 'Keep a notebook per course and a page per lecture, with the slides beside them. Every page is a plain Markdown file on your computer, saved as you type.',
     open: { view: 'study', section: 'notes', label: 'Open Notebooks' },
-    keywords: ['notes', 'notebook', 'page', 'course', 'sidebar', 'tree', 'trash', 'restore', 'focus mode', 'autosave', 'markdown', 'rename', 'move'],
+    keywords: ['notes', 'notebook', 'page', 'course', 'sidebar', 'tree', 'trash', 'restore', 'focus mode', 'spelling', 'dictionary', 'red line', 'autosave', 'markdown', 'rename', 'move'],
     sections: [
       { id: 'start', title: 'Your first notebook', blocks: [
         ['p', 'Notebooks live in the **Study Hub**, on its {ui:Notebooks} tab. A notebook is a folder, and a page is one note inside it. The simplest setup that works well: one notebook per course, one page per lecture or lab.'],
@@ -33,16 +33,21 @@
           ['search', 'Filter', 'Type in {ui:Filter notes or #tags...} to search every notebook and page by title or course code, however deep. Matches show under their notebooks, and the tree goes back as it was when you clear the box. `#exam` finds pages tagged #exam, and `#[[big idea]]` works too.'],
           ['spark', 'Favourites and Recent', 'The star beside a page\'s name keeps it at the top of the sidebar. The last pages you opened are listed under it. Click a heading to fold it away.'],
           ['notebook', 'Notebook hubs', 'Click a notebook to see its notebooks and pages with their first words and when you last edited them, a {ui:New page} button, and recent journal lines that mention it.'],
-          ['stack', 'Sub-notebooks', 'Notebooks can hold notebooks. Use {ui:+ New Sub-notebook} on a notebook\'s menu.'],
+          ['stack', 'Sub-notebooks', 'Notebooks can hold notebooks. Use {ui:+ New Sub-notebook} on a notebook\'s menu. The arrow beside a notebook opens and closes it in the list, and leaves your page where it is.'],
           ['arrowRight', 'Drag to move', 'Drag a row onto a notebook to put it inside, or between rows to reorder.'],
         ]],
         ['p', 'Hover a row for its **+** (new page, on notebooks) and **⋯** buttons, or right-click it. Pages offer {ui:Copy ID}, {ui:Copy AI Prompt}, {ui:Page History…}, {ui:Rename}, {ui:Move to Notebook…}, {ui:Export} and {ui:Move to Trash}. A page that is still unfiled shows {ui:File into notebook…} next to its title.'],
         ['note', 'When you rename a page, its old title is kept as an alias, so links written with the old name still find it.'],
       ] },
       { id: 'saving', title: 'Saving, and Focus Mode', blocks: [
-        ['p', 'You never need to save. PolyKit saves as you type, and a little **Saved** next to the breadcrumb tells you it is safe.'],
+        ['p', 'You never need to save. PolyKit saves as you type, and a little **Saved** beside the page\'s buttons tells you it is safe. Press {ui:Save} on the ribbon when you want to be able to come back to the page as it is now: it adds a version to the [[notebooks#history|page history]].'],
         ['p', 'If the file changes somewhere else while you are editing, for example when an AI assistant writes to it, a banner offers {ui:Load the other version} or {ui:Keep mine}.'],
-        ['p', '**Focus Mode** hides both sidebars and fades the chrome around the page so you can write without distractions. Click {ui:Focus} on the ribbon to turn **Auto-Focus** on; it activates the instant you start typing (no waiting for autosave). Press Esc or move the pointer to the left edge of the window to peek back without turning Auto-Focus off, or click {ui:Focus} again to turn it off.'],
+        ['p', '**Focus Mode** hides both sidebars and the page\'s header, for reading or writing without distractions. Click {ui:Focus} beside undo and redo. When you need a sidebar, move the pointer to the left edge of the window; click the page and it slides away again. Press Esc or click {ui:Focus} again to leave.'],
+        ['p', 'Would you rather have it start by itself? Turn on {ui:Start when I type} under the arrow beside {ui:Focus}.'],
+      ] },
+      { id: 'spelling', title: 'Spelling', blocks: [
+        ['p', 'A red line marks a word PolyKit does not know. Right-click the word to pick a correction, or {ui:Add to Dictionary} for names and terms that are right; a message offers {ui:Undo}. Text written as `code` is not checked.'],
+        ['p', 'To turn the red lines off, right-click a marked word and untick {ui:Check Spelling}. Right-click in any text to turn them on again.'],
       ] },
       { id: 'find', title: 'Find and replace in a note', blocks: [
         ['p', 'Press {key:Mod+F}, or click the magnifier beside the page\'s name. Every match lights up as you type; Enter goes to the next one and Shift+Enter to the one before. **Aa** matches capitals and **ab** finds whole words only.'],
@@ -50,10 +55,10 @@
       ] },
       { id: 'history', title: 'Page history', blocks: [
         ['showcase', 'page-history', 'Open the clock, pick a version to see what is different, and put it back. A message offers {ui:Undo}.'],
-        ['p', 'Click the clock beside a page\'s name, or {ui:Page History…} in its **⋯** menu, to see how the page looked before. Journal days have a history too. PolyKit keeps a version about every 10 minutes while you write, and always right before an AI assistant or an addon changes the page, and before a big deletion.'],
+        ['p', 'Click the clock beside a page\'s name, or {ui:Page History…} in its **⋯** menu, to see how the page looked before. Journal days have a history too. PolyKit keeps a version about every 10 minutes while you write, always right before an AI assistant or an addon changes the page or a big deletion, and whenever you press {ui:Save}.'],
         ['p', 'Pick a version on the right, or move with the arrow keys. With {ui:Show changes} on, green is what that version has and the page does not, and struck-out red is what you have written since.'],
         ['p', '{ui:Restore this version} puts it back. What you have now becomes a version first, and {ui:Undo} works right away, so nothing is lost by trying.'],
-        ['note', 'Versions stay on this computer and in your backups for 90 days, fewer per day as they get older. Deleting a page for good deletes its history, and {ui:Clear history} does so without touching the page.'],
+        ['note', 'Versions stay on this computer and in your backups for 90 days, fewer per day as they get older. The ones you saved yourself are not thinned out. Deleting a page for good deletes its history, and {ui:Clear history} does so without touching the page.'],
       ] },
       { id: 'trash', title: 'Trash, and working with several', blocks: [
         ['p', '{ui:Move to Trash} moves a page or a notebook, with everything inside it, to Trash for 30 days. {ui:Restore} brings it all back, flashcards and their progress included.'],
@@ -128,6 +133,7 @@
           ['shapes', 'Maths', 'Write `$a^2+b^2$` inside a line, or a block between two `$$` lines. The formula shows when the caret leaves it.'],
           ['tools', 'Code', 'Code blocks and inline code are kept exactly as typed. They never make cards, links or tags.'],
         ]],
+        ['p', 'Paste Markdown from an AI assistant or another notes app and its headings, lists, tables, code and maths come out as blocks. Press {key:Mod+Shift+V} to paste the text exactly as it is.'],
         ['note', 'Prices like "$5 and $10" stay plain text. Write `\\$` when you want a dollar sign that is never read as maths.'],
       ] },
       { id: 'pictures', title: 'Pictures and Arabic text', blocks: [

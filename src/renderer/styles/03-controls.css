@@ -1,6 +1,10 @@
 /* ==========================================================================
    BUTTONS, INPUTS, SEGMENTED CONTROLS & SWITCHES
    ========================================================================== */
+/* Controls use the page's font (browsers give them their own); anything more specific still wins. */
+:where(button, input, select, textarea) {
+  font-family: inherit;
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -259,3 +263,10 @@ button.btn.is-syncing {
   transform: translateX(14px);
 }
 .pk-addon-viewer { width: 100%; height: 100%; min-height: 320px; overflow: auto; }
+
+/* A link for what few people need, so it does not compete with the rest of a form or dialog. */
+.pk-quiet-link { align-self: flex-start; padding: 4px 0; border: 0; background: none; font: 500 12px/1.4 var(--font-sans); color: var(--text-secondary); cursor: pointer; }
+.pk-quiet-link:hover { color: var(--text-primary); text-decoration: underline; }
+.pk-quiet-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.pk-quiet-row { display: flex; gap: 18px; }
+.pk-quiet-row:has(> .hidden + .hidden) { display: none; }

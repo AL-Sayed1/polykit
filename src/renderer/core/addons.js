@@ -828,6 +828,10 @@
       },
 
       spotlight: {
+        /** Opens Spotlight with `query` already typed, such as "in:PHY101 files: ". */
+        open(query = '') {
+          appCtx.api.openSpotlight(cleanText(query, 200));
+        },
         /** fn(query, { scope }) → [{ label, sub?, badge?, searchText?, action }] */
         addProvider(fn) {
           const entry = { addon: id, fn };
@@ -1275,9 +1279,8 @@
           const ownedByOther = Boolean(owner) && owner !== 'manual' && owner !== id;
           if (data) {
             if (ownedByOther) return false;
-            const normalize = pkRoot.PolyKitClassSchedule?.normalizeClassSchedule;
-            const next = normalize ? normalize(data, { source: id }) : null;
-            if (!next) return false;
+            const CS = pkRoot.PolyKitClassSchedule;
+            const next = CS.keepTermSettings(appCtx.state.classSchedule, CS.normalizeClassSchedule(data, { source: id }));
             appCtx.state.classSchedule = next;
             appCtx.state.classScheduleSource = id;
             appCtx.state.scheduleLinked = Boolean(next.courses.length) || appCtx.state.scheduleLinked;
@@ -1530,16 +1533,20 @@
     return true;
   }
 
+  /** Runs every hook; one failing never stops the others. Resolves to what failed: [{ addonId, message }]. */
   async function runHooks(hooks, arg) {
+    const failed = [];
     await Promise.allSettled(
       hooks.map(async (h) => {
         try {
           await h.fn(arg);
         } catch (err) {
           console.error(`[addons] ${h.addon}:`, err);
+          failed.push({ addonId: h.addon, message: String(err?.message || err).slice(0, 200) });
         }
       })
     );
+    return failed;
   }
 
   pkRoot.PolyKitAddons = {

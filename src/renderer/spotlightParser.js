@@ -1,6 +1,8 @@
 (function attachPolyKitSpotlight(global) {
   'use strict';
 
+  const Repeating = global.PolyKitSpotlightRepeat || require('./spotlightRepeat');
+
   const SPOTLIGHT_SCOPES = {
     material: 'materials',
     materials: 'materials',
@@ -679,9 +681,23 @@
       }
     }
 
+    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+
+    // 2b. "every monday", "every 2 weeks", "daily": taken out first, so its weekday is not read as a single date.
+    const repeating = Repeating.extract(working);
+    const repeat = repeating?.repeat || null;
+    if (repeating) {
+      working = repeating.rest;
+      const until = /\s(?:until|till)\s+(.+)$/i.exec(working);
+      const end = until && parseSpotlightTaskInput(until[1], { now: refNow });
+      if (end?.dueDate) {
+        repeat.until = end.dueDate;
+        working = `${working.slice(0, until.index)} ${end.title} `;
+      }
+    }
+
     // 3. Date extraction (most specific composite phrases FIRST)
     let dueDate = '';
-    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
     const WDAY = '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun)';
     const MON = '(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)';
     const PREP = '(?:(?:on|by|due|before)\\s+)?';
@@ -975,6 +991,7 @@
     if (!dueDate && impliedTodayFromTonight) {
       dueDate = formatIsoDateLocal(baseDate);
     }
+    if (!dueDate && repeat) dueDate = Repeating.firstDay(repeat, dueTime, refNow);
 
     // 4. Course extraction (code or dynamic title/prefix/acronym/fuzzy match)
     const courseMatch = matchCourseInText(working, courses);
@@ -1020,6 +1037,7 @@
       priority,
       isExam,
       examDetectedBy,
+      ...(repeat ? { repeat } : {}),
     };
   }
 

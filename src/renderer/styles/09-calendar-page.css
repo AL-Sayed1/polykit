@@ -229,13 +229,14 @@
 
 .cal-week-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(110px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(7, minmax(74px, 1fr));
+  gap: 6px;
 }
 
 .cal-week-col {
+  min-width: 0;
   min-height: 360px;
-  padding: 8px;
+  padding: 7px;
   border-radius: 10px;
   border: 1px solid var(--border-hairline);
   background: var(--bg-card-subtle);

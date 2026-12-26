@@ -24,7 +24,7 @@ const { createAddonSources } = require('../services/addonSources');
 const { createAddonOrigins } = require('./addonOrigins');
 const { describeAddon, factsOf, logoFromFolder } = require('../services/addonSummary');
 const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
-const { writeJsonAtomic } = require('../services/storage/atomicJson');
+const { writeJsonAtomic, writeFileAtomic } = require('../services/storage/atomicJson');
 
 const { ADDON_PRIVILEGE } = require('./assetProtocol');
 const { createTodoStore } = require('../services/todoStore');
@@ -266,6 +266,8 @@ function createAddonHost({
     return { success: true, addons: list() };
   }
 
+  const failedInstalls = new Map(); // id -> why the version staged before this start could not be unpacked
+
   function applyPending() {
     const results = [];
     try {
@@ -314,7 +316,9 @@ function createAddonHost({
             results.push({ id: pkg.manifest.id, action: 'installed' });
           } catch (err) {
             logLine('error', 'install failed', name, err?.message || err);
-            results.push({ id: name.replace(/\.pkaddon$/, ''), action: 'failed', error: err?.message || String(err) });
+            const id = name.replace(/\.pkaddon$/, '');
+            failedInstalls.set(id, err?.message || String(err));
+            results.push({ id, action: 'failed', error: failedInstalls.get(id) });
           }
           fs.rmSync(file, { force: true });
         }
@@ -973,13 +977,17 @@ function createAddonHost({
         enabled,
         pendingToggle: !disabled && entry.status !== 'error' && enabled !== (entry.status === 'active'),
         error: entry.error,
-        notices: (entry.notices || []).slice(),
+        notices: [...(failedInstalls.has(m.id) ? [`The new version could not be installed: ${failedInstalls.get(m.id)}`] : []), ...(entry.notices || [])],
         provides: fileSources.list().filter((x) => x.addonId === m.id).map((x) => x.id),
         pendingRemoval: pending.remove.includes(m.id),
         pendingUpdate: staged.includes(`${m.id}.pkaddon`),
         dev: Boolean(entry.dev),
         ...(entry.dev ? { dir: entry.dir } : {}),
       });
+    }
+    for (const [id, error] of failedInstalls) {
+      if (entries.has(id) || staged.includes(`${id}.pkaddon`)) continue;
+      out.push({ id, name: id, version: '', description: '', author: '', homepage: '', logo: '', source: from[id] || '', status: 'error', error: `Could not be installed: ${error}`, notices: [] });
     }
     for (const name of staged) {
       const id = name.replace(/\.pkaddon$/, '');
@@ -1047,7 +1055,7 @@ function createAddonHost({
     const pkg = parsePackage(buf, { appVersion, platform: process.platform });
     if (expectId && pkg.manifest.id !== expectId) throw new Error('The downloaded file is a different addon.');
     fs.mkdirSync(stagedDir, { recursive: true });
-    fs.writeFileSync(stagedFile(pkg.manifest.id), buf);
+    writeFileAtomic(stagedFile(pkg.manifest.id), buf);
     origins.set(pkg.manifest.id, source);
     const pending = readPending();
     if (pending.remove.includes(pkg.manifest.id)) writePending({ remove: pending.remove.filter((x) => x !== pkg.manifest.id) });
@@ -1062,6 +1070,7 @@ function createAddonHost({
 
   function markRemove(id) {
     if (!ADDON_ID_RE.test(String(id))) return { success: false, message: 'Unknown addon.' };
+    failedInstalls.delete(id);
     fs.rmSync(stagedFile(id), { force: true });
     if (entries.has(id)) {
       const pending = readPending();

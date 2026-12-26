@@ -29,7 +29,7 @@ function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () 
 
   /** Call before an addon changes anything. A failed snapshot is logged and never blocks the change. */
   function beforeWrite(addonId) {
-    const day = now().toISOString().slice(0, 10);
+    const day = backups.localDay(now());
     const key = `${day}:${addonId}`;
     if (done.has(key)) return queue;
     done.add(key);

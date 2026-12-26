@@ -31,7 +31,6 @@
     padding: 2px 4px 18px 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    scrollbar-width: thin;
   }
   .pk-docs-brand {
     display: flex;
@@ -388,7 +387,7 @@
     }
     .pk-docs-navgroup-toggle::before {
       content: '▸';
-      color: var(--text-muted);
+      color: var(--text-tertiary);
     }
     .pk-docs-navgroup.is-open .pk-docs-navgroup-toggle::before {
       content: '▾';

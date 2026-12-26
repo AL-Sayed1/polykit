@@ -138,7 +138,7 @@
       b.addEventListener('click', async () => {
         const dId = b.dataset.deckId || state.selectedDeckId;
         if (!dId) return;
-        const cardObj = (state.studyBankCards || []).find((c) => c.id === b.dataset.delCard);
+        const cardObj = cards.find((c) => c.id === b.dataset.delCard && (c.deckId || state.selectedDeckId) === dId);
         const fromNote = cardObj?.source?.kind === 'notebook';
         const sure = await pkRoot.PolyKitSheet.confirm({
           title: 'Delete this question?',
@@ -551,24 +551,13 @@
       toast(res.message);
     }
   }
-  $('btn-study-import')?.addEventListener('click', async (e) => {
-    const anchor = e.currentTarget;
-    const addonSources = pkRoot.PolyKitAddonSlots?.studyImportSources?.() || [];
-    const surfaces = pkRoot.PolyKitAddonSurfaces;
-    if (addonSources.length && pkRoot.PolyKitMenu?.open) {
-      const items = [
-        { label: 'Deck file…', run: importDeckFile },
-        ...addonSources.map((src) => ({
-          label: src.label,
-          title: src.description || '',
-          run: () => src.open?.({ state }),
-        })),
-      ];
-      return pkRoot.PolyKitMenu.open({ anchor, label: 'Import into Study Hub', items });
-    }
-    if (!surfaces) return importDeckFile();
-    return surfaces.importButton(anchor, 'deck', { label: 'Deck file…', run: importDeckFile }, () => loadStudyHub());
-  });
+  const importHere = (e) => pkRoot.PolyKitAddonSurfaces.importButton(e.currentTarget, 'deck', [
+    { label: 'Paste or open a list…', run: () => pkRoot.PolyKitImportCards.open(appCtx) },
+    { label: 'Deck file…', run: importDeckFile },
+    ...(pkRoot.PolyKitAddonSlots?.studyImportSources?.() || []).map((src) => ({ label: src.label, title: src.description || '', run: () => src.open?.({ state }) })),
+  ], () => loadStudyHub());
+  $('btn-study-import')?.addEventListener('click', importHere);
+  $('btn-study-empty-import')?.addEventListener('click', importHere);
   $('btn-study-delete-deck')?.addEventListener('click', () => {
     if (!state.selectedDeckId) return;
     openStudyDeleteConfirmModal([state.selectedDeckId]);

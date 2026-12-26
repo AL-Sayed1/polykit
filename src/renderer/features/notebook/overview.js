@@ -301,14 +301,15 @@
       if (run !== latest) return;
       const decks = statsRes?.stats?.decks || [];
       const coursework = (kind) => pkRoot.PolyKitAddonSlots?.courseworkData?.(kind) || [];
+      const { isOpen } = pkRoot.PolyKitCourseworkSchema;
       const model = features().notebookTree.model();
       hero(statsRes?.stats || {});
       mastery(decks);
       ahead = radarItems({
         assignments: coursework('assignments')
-          .filter((a) => a.status !== 'submitted' && a.status !== 'graded')
+          .filter(isOpen)
           .map((a) => ({ name: a.title, course_shortname: a.courseCode, duedate: a.dueAt })),
-        quizzes: coursework('assessments').map((q) => ({ name: q.title, course_shortname: q.courseCode, timeclose: q.closeAt })),
+        quizzes: coursework('assessments').filter(isOpen).map((q) => ({ name: q.title, course_shortname: q.courseCode, timeclose: q.closeAt })),
         tasks: tasksRes?.todos || tasksRes?.state?.todos || [],
         decks,
         notebooks: [...(model?.byId?.values() || [])].filter((n) => n.kind === 'notebook'),
@@ -333,7 +334,6 @@
       else if (hit('make')) makeDeck(ahead[Number(hit('make').dataset.make)]);
       else if (hit('press')) $(hit('press').dataset.press)?.click();
       else if (hit('add-exam')) features().tasks.openTaskDraftSheet({ isExam: true });
-      else if (hit('moodle')) moodle();
       else if (hit('show-all')) {
         showAll = !showAll;
         radar();

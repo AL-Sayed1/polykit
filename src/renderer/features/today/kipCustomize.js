@@ -145,7 +145,7 @@
           </div>
         </div>
       `
-      : `<div class="kip-next-unlock-banner"><strong style="font-size:12.5px; color:var(--ok);">All studio unlocks earned!</strong></div>`;
+      : `<div class="kip-next-unlock-banner"><strong style="font-size:12.5px; color:var(--green);">All studio unlocks earned!</strong></div>`;
 
     const roadmapHtml = allUnlocks.filter((u) => u.level > 1)
       .map((u) => {
@@ -158,7 +158,7 @@
               <div class="kip-unlock-name">${esc(u.name)}</div>
               <div class="kip-unlock-desc">${esc(u.desc)}</div>
             </div>
-            <span class="mono" style="font-size:10px; color:${done ? 'var(--ok)' : 'var(--text-tertiary)'};">${done ? 'UNLOCKED' : 'LOCKED'}</span>
+            <span class="mono" style="font-size:10px; color:${done ? 'var(--green)' : 'var(--text-tertiary)'};">${done ? 'UNLOCKED' : 'LOCKED'}</span>
           </div>
         `;
       })

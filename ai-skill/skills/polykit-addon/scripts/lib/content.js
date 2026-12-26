@@ -4,6 +4,8 @@
 // memory with PolyKit's rules (revisions, REVISION_CONFLICT, ext per addon, change records, beforeSave). Tasks and
 // decks are the same ones h.taskList and h.deckList hold.
 const crypto = require('crypto');
+const Repeat = require('./shared/repeat');
+const { cardProgress } = require('./shared/cardProgress');
 
 const clone = (value) => (value === undefined ? undefined : structuredClone(value));
 const id = (prefix, bytes = 6) => `${prefix}_${crypto.randomBytes(bytes).toString('hex')}`;
@@ -134,7 +136,8 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
   };
 
   const deckOf = (deckId) => h.deckList.find((d) => d.id === String(deckId));
-  const withRev = (card) => ({ ...clone(card), rev: card.rev || 0, ext: card.ext || {} });
+  // Progress is kept in h.deckList, where a test can look; reading a card never gives it.
+  const withRev = ({ fsrs: _fsrs, ...card }) => ({ ...clone(card), rev: card.rev || 0, ext: card.ext || {} });
   const publicDeck = (deck) => ({ ...clone(deck), rev: deck.rev || 0, ext: deck.ext || {}, cards: (deck.cards || []).map(withRev) });
   const findCard = (deckId, cardId) => {
     const deck = deckOf(deckId);
@@ -144,9 +147,11 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     return { deck, card };
   };
   const newCard = async (card) => {
-    const draft = await check(state, 'card', { ...card, ext: own(card.ext) }, origin);
+    const { fsrs, ...given } = card;
+    const progress = cardProgress(fsrs);
+    const draft = await check(state, 'card', { ...given, ext: own(given.ext) }, origin);
     need(String(draft.prompt || '').trim(), 'The card needs a prompt');
-    return { ...draft, id: id('card'), type: draft.type || 'flashcard', rev: 1 };
+    return { ...draft, ...(progress ? { fsrs: progress } : {}), id: id('card'), type: draft.type || 'flashcard', rev: 1 };
   };
 
   const decks = {
@@ -243,12 +248,28 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
 
   const findTask = (taskId) => h.taskList.find((t) => t.id === String(taskId));
   const publicTask = (t) => ({ ...clone(t), rev: t.rev || 0, ext: t.ext || {} });
+  const checkRepeat = (draft) => {
+    if (!draft.repeat) return;
+    draft.repeat = Repeat.normalize(draft.repeat, draft.dueDate);
+    need(draft.repeat && /^\d{4}-\d{2}-\d{2}$/.test(draft.dueDate || ''), 'A repeating task needs a due date and { every, unit: "day", "week" or "month" }.');
+  };
+  /** As in PolyKit: the next one of a repeating task is made when this one is done, and takes the rule over. */
+  function makeNext(task) {
+    const dueDate = Repeat.nextFrom(task.dueDate, task.repeat, new Date().toISOString().slice(0, 10));
+    if (!dueDate) return;
+    task.seriesId ||= id('series');
+    const next = { ...clone(task), id: id('todo'), dueDate, completed: false, rev: 1, ext: {}, ...(task.steps ? { steps: task.steps.map((s) => ({ ...s, done: false })) } : {}) };
+    delete task.repeat;
+    h.taskList.unshift(next);
+    record('task', 'created', next.id, { revision: 1 });
+  }
   const tasks = {
     read(taskId) { read(); const t = findTask(taskId); return t ? publicTask(t) : null; },
     async create(spec = {}) {
       guard('write');
       need(String(spec.title || '').trim(), 'Task title is required.');
       const draft = await check(state, 'task', spec, origin);
+      checkRepeat(draft);
       const task = { notes: '', dueDate: '', dueTime: '', courseCode: '', priority: 'normal', completed: false, ...draft, id: id('todo'), rev: 1, ext: own(spec.ext) || {} };
       h.taskList.unshift(task);
       record('task', 'created', task.id, { revision: 1 });
@@ -260,9 +281,12 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       need(task, 'Task not found.');
       stale('The task', expectedRevision, task.rev || 0);
       const draft = await check(state, 'task', { ...task, ...patch }, origin);
+      checkRepeat(draft);
+      const finished = draft.completed && !task.completed;
       const ext = patch.ext === undefined ? task.ext : { ...task.ext, ...own(patch.ext) };
       Object.assign(task, draft, { ext, rev: (task.rev || 0) + 1 });
       record('task', 'updated', task.id, { revision: task.rev });
+      if (finished && task.repeat) makeNext(task);
       return publicTask(task);
     },
     async remove(taskId) {

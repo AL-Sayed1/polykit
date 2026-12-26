@@ -311,6 +311,9 @@ async function runTiers(tiersArg, { progressive, verbose = false, profile = fals
     return;
   }
 
+  // npm no longer downloads Electron; asking for its path does. Once here, so the workers do not all start a download.
+  require('electron');
+
   const startedAt = Date.now();
   // A progressive run may have no cases at all, and --verbose output is only readable from one process.
   const count = progressive || verbose ? 1 : workers;

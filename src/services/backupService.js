@@ -419,7 +419,14 @@ function applyPendingImport({ dataDir }) {
   return { applied: true, backup: marker.backup };
 }
 
+/** The day it is here, 'YYYY-MM-DD', for backup file names (toISOString gives the day in UTC). */
+function localDay(date = new Date()) {
+  const two = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
 module.exports = {
+  localDay,
   FILES,
   CONTENT_ITEMS,
   MIN_PASSWORD,

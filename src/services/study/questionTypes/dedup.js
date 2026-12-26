@@ -3,15 +3,17 @@
 // Structural dedup helpers for study cards. Moved verbatim from studyDeckStore.js (Stage R4, move only).
 // New question types extend cardFingerprint/cardHasAnswerKey here instead of growing studyDeckStore.js.
 function normalizePromptForFp(text) {
-  return String(text || '')
+  const words = String(text || '')
     .toLowerCase()
     .replace(/[‘’]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/[–—]/g, '-')
     .replace(/^(?:question|q)\s*\d+\s*[:.)-]?\s*/i, '')
-    .replace(/[^a-z0-9\u0600-\u06ff\s]+/g, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}\s]+/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+  // Only signs, such as "≤": they are what tells such prompts apart.
+  return words || String(text || '').trim();
 }
 
 function cardFingerprint(card) {
@@ -108,6 +110,11 @@ function mergeIntoExistingCard(existing, incoming) {
   if (!existing.promptImage && incoming.promptImage) {
     existing.promptImage = incoming.promptImage;
     if (incoming.promptImageAlt) existing.promptImageAlt = incoming.promptImageAlt;
+    enriched = true;
+  }
+  if (!existing.answerImage && incoming.answerImage) {
+    existing.answerImage = incoming.answerImage;
+    if (incoming.answerImageAlt) existing.answerImageAlt = incoming.answerImageAlt;
     enriched = true;
   }
   if (!existing.backgroundImage && incoming.backgroundImage) {

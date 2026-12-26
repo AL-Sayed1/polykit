@@ -9,7 +9,6 @@
   const EYE_BREAK_SEC = 20 * 60;
   const CLASS_LEAD_MIN = 10;
   const MAX_SPEECH_MS = 10000; // no card of his stays up longer than this
-  const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const PATH_LIKE = [/^file:/i, /^[a-z]:[\\/]/i, /^\\\\/, /^~[\\/]/, /^\/(Users|home|root|var|etc|tmp|opt|mnt|media|private|Volumes|Applications|Library|System|usr)(\/|$)/];
 
   const noDashes = (s) => String(s == null ? '' : s).replace(/\s*[\u2013\u2014]\s*/g, ', ');
@@ -37,13 +36,13 @@
   }
 
   /** The class starting within `lead` minutes, from the class timetable. `key` identifies one sitting. */
-  function nextClass(courses, now = new Date(), lead = CLASS_LEAD_MIN) {
-    const day = DAYS[now.getDay()];
+  function nextClass(schedule, now = new Date(), lead = CLASS_LEAD_MIN) {
+    const { meetsOn } = root.PolyKitClassSchedule || require('./classSchedule.js');
     const nowMin = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
     let best = null;
-    for (const c of Array.isArray(courses) ? courses : []) {
+    for (const c of (schedule && schedule.courses) || []) {
       for (const meeting of (c && c.meetings) || []) {
-        if (!(meeting.days || []).includes(day)) continue;
+        if (!meetsOn(schedule, meeting, now)) continue;
         const begin = minutesOfDay(meeting.beginTime);
         if (begin === null) continue;
         const minutes = begin - nowMin;

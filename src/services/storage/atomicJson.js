@@ -40,18 +40,22 @@ function renameWithRetry(from, to) {
   }
 }
 
+/** Crash-safe JSON write (see writeFileAtomic). */
+function writeJsonAtomic(file, data, { mode = 0o600, pretty = false } = {}) {
+  writeFileAtomic(file, pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data), { mode });
+}
+
 /**
- * Crash-safe JSON write: temp file + fsync + rename (with retry).
+ * Crash-safe write of text or bytes: temp file + fsync + rename (with retry).
  * Never leaves a half-written target; the temp file is removed on failure.
  */
-function writeJsonAtomic(file, data, { mode = 0o600, pretty = false } = {}) {
+function writeFileAtomic(file, content, { mode = 0o600 } = {}) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const tmp = `${file}.${process.pid}.${crypto.randomBytes(4).toString('hex')}.tmp`;
-  const text = pretty ? JSON.stringify(data, null, 2) : JSON.stringify(data);
   let fd;
   try {
     fd = fs.openSync(tmp, 'w', mode);
-    fs.writeSync(fd, text, 0, 'utf8');
+    fs.writeFileSync(fd, content);
     try { fs.fsyncSync(fd); } catch { /* best effort */ }
     fs.closeSync(fd);
     fd = undefined;
@@ -115,4 +119,4 @@ function atomicCopyFile(srcPath, destPath) {
   }
 }
 
-module.exports = { writeJsonAtomic, readJsonStrict, renameWithRetry, atomicCopyFile, StoreReadError };
+module.exports = { writeJsonAtomic, writeFileAtomic, readJsonStrict, renameWithRetry, atomicCopyFile, StoreReadError };

@@ -6,6 +6,7 @@
     const { polykit, $, esc, toast } = appCtx;
     const Shortcuts = pkRoot.PolyKitShortcuts;
     const keys = pkRoot.PolyKitShortcutState;
+    const Platform = pkRoot.PolyKitPlatform;
     const card = $('settings-shortcuts-card');
     if (!card) return {};
 
@@ -102,7 +103,7 @@
             </span>
           </div>`;
       }
-      const delKey = Platform.deleteKeyName ? Platform.deleteKeyName(platform) : 'Backspace';
+      const delKey = Platform.deleteKeyName(platform);
       if (edit.target === 'global') {
         return `<div class="pk-sc-note${edit.error ? ' is-error' : ''}">
             <span>${edit.error ? esc(edit.error) : `Esc cancels. ${delKey} uses the same key as in-app.`}</span>

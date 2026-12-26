@@ -35,7 +35,7 @@ const DESCRIPTION = [
   `Actions (anything else is rejected with the expected parameters): ${describeActions(ACTIONS)}.`,
   'Results use camelCase: `{ success, deck }` or `{ success, result }`.',
   'STRICT CARD SCHEMA: every card field is exact snake_case; unknown or camelCase keys (e.g. `template_text`, `answerText`, `correctIndices`, `dropZones`) are rejected with the expected fields and a did_you_mean hint, never silently dropped.',
-  'Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, explanation): ' + buildCardTypeReferenceText(),
+  'Per-type card reference (all types also accept optional prompt_html, prompt_image, prompt_image_alt, answer_image, answer_image_alt, explanation): ' + buildCardTypeReferenceText(),
   '`cloze` uses `blanks[]` ({ index, kind, answer, options?, accepted_answers?, tolerance? }); `gapselect` and `ddwtos` use `gaps[]` ({ index, group?, answer }) + `choices[]` (never `blanks`). Placeholder types put 1-based {{1}}, {{2}} markers in `template` (or `template_html`) matching those indexes.',
 ].join(' ');
 

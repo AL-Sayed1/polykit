@@ -17,7 +17,7 @@ function makeTempDir(prefix = 'polykit-m12-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
 }
 
-test('Settings defaults: autostart & close_to_tray enabled by default and macOS background keep-alive supported', async () => {
+test('Settings defaults: close_to_tray enabled and autostart off by default and macOS background keep-alive supported', async () => {
   const tmp = makeTempDir('polykit-m12-cfg-');
   const prevDataDir = process.env.POLYKIT_DATA_DIR;
   process.env.POLYKIT_DATA_DIR = tmp;
@@ -26,7 +26,7 @@ test('Settings defaults: autostart & close_to_tray enabled by default and macOS 
   try {
     const store = configStore.createConfigStore({ dataDir: tmp });
     const def = store.loadConfig();
-    assert.equal(def.autostart, true);
+    assert.equal(def.autostart, false);
     assert.equal(def.close_to_tray, true);
 
     const savedFalse = store.saveConfig({ autostart: false, close_to_tray: false });

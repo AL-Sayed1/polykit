@@ -18,7 +18,7 @@ const HOURLY_FOR = 7 * DAY; // then one a day,
 const KEEP_FOR = 90 * DAY; // then none
 const MAX_VERSIONS = 250;
 const NOTE_RE = /^(?:pg_[a-f0-9]{16}|\d{4}-\d{2}-\d{2})$/;
-const FILE_RE = /^(\d{12,14})\.(\d{12,14})(?:\.(ai|addon|cut|restore))?\.md$/;
+const FILE_RE = /^(\d{12,14})\.(\d{12,14})(?:\.(ai|addon|cut|restore|saved))?\.md$/;
 const ANCHOR_RE = /[ \t]\^b-[0-9a-z]{6,12}[ \t]*$/gm;
 
 const words = (text) => (text.replace(ANCHOR_RE, '').match(/[\p{L}\p{N}]+(?:['’_-][\p{L}\p{N}]+)*/gu) || []).length;
@@ -29,13 +29,13 @@ function isCut(before, after) {
   return lost >= 1000 || (lost >= 200 && lost >= before.length * 0.3);
 }
 
-/** The versions that have had their time. `list` is newest first. */
+/** The versions that have had their time. `list` is newest first. One the person saved does not make way for others. */
 function expired(list, now) {
   const seen = new Set();
-  return list.filter(({ saved, kept }, i) => {
+  return list.filter(({ saved, kept, reason }, i) => {
     const age = now - kept;
     if (age > KEEP_FOR || i >= MAX_VERSIONS) return true;
-    if (age <= ALL_FOR) return false;
+    if (age <= ALL_FOR || reason === 'saved') return false;
     const day = new Date(saved);
     const slot = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}${age <= HOURLY_FOR ? ` ${day.getHours()}` : ''}`;
     if (seen.has(slot)) return true;
@@ -72,8 +72,14 @@ module.exports = {
 
   /** Keeps the text of `doc` (a parsed note file) unless the newest version already says the same. */
   _keepVersion(noteId, doc, reason = null) {
-    const list = this._versions(noteId);
-    if (!doc.body.trim() || (list.length && this._versionText(noteId, list[0].version) === doc.body)) return false;
+    let list = this._versions(noteId);
+    if (!doc.body.trim()) return false;
+    if (list.length && this._versionText(noteId, list[0].version) === doc.body) {
+      // Saving a text that was kept on its own turns that version into a saved one.
+      if (reason !== 'saved' || list[0].reason === 'saved') return false;
+      fs.rmSync(path.join(this._historyDir(noteId), list[0].version), { force: true });
+      list = list.slice(1);
+    }
     const now = this.now();
     const saved = Math.round(Date.parse(doc.data.updated) || doc.mtimeMs);
     const dir = this._historyDir(noteId);
@@ -112,7 +118,8 @@ module.exports = {
   noteHistory(target) {
     const { noteId, file } = this._historyNote(target);
     const doc = this._doc(file);
-    const list = this._versions(noteId).map(({ version, saved, reason }) => ({ version, saved, reason, words: words(this._versionText(noteId, version)) }));
+    // A version saved by hand is known by when that was, not by when its last word was written.
+    const list = this._versions(noteId).map(({ version, saved, kept, reason }) => ({ version, saved: reason === 'saved' ? kept : saved, reason, words: words(this._versionText(noteId, version)) }));
     const current = { saved: doc ? Date.parse(doc.data.updated) || doc.mtimeMs : null, words: doc ? words(doc.body) : 0 };
     const all = [current, ...list];
     const versions = all.map((item, i) => ({ ...item, change: all[i + 1] ? item.words - all[i + 1].words : null }));
@@ -123,12 +130,12 @@ module.exports = {
     return { markdown: this._versionText(this._historyNote(target).noteId, version) };
   },
 
-  /** Keeps the note as it is on disk now, before an earlier version takes its place. */
-  keepVersion(target) {
+  /** Keeps the note as it is on disk now: before an earlier version takes its place, or because the person `saved` it. */
+  keepVersion({ saved = false, ...target }) {
     return this._locked(() => {
       const { noteId, file } = this._historyNote(target);
       const doc = this._doc(file);
-      return { kept: Boolean(doc) && this._keepVersion(noteId, doc, 'restore') };
+      return { kept: Boolean(doc) && this._keepVersion(noteId, doc, saved ? 'saved' : 'restore') };
     });
   },
 

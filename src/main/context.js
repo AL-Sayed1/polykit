@@ -50,8 +50,8 @@ function createMainContext({ app } = {}) {
   } catch {
     // logging redaction is best-effort
   }
-  if (!global.__polykitProcessLogging) {
-    global.__polykitProcessLogging = true;
+  if (!globalThis.__polykitProcessLogging) {
+    globalThis.__polykitProcessLogging = true;
     process.on('unhandledRejection', (reason) => log.error('process', 'unhandledRejection', reason));
     process.on('uncaughtException', (err) => log.error('process', 'uncaughtException', err));
   }

@@ -462,6 +462,7 @@ function createKipPet({
       // macOS: a panel takes clicks and keys without activating PolyKit, so a full-screen app stays where it is.
       // Never hiddenInMissionControl, which makes the window "transient", which fades out on every Space switch.
       ...(platform === 'darwin' ? { type: 'panel', acceptFirstMouse: true } : {}),
+      ...(platform === 'linux' ? { roundedCorners: false } : {}), // Kip has his own outline
       enableLargerThanScreen: true,
       title: 'Kip',
       webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },

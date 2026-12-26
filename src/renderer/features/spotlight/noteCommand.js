@@ -14,14 +14,14 @@
 
   const codeKey = (value) => String(value || '').replace(/\s+/g, '').toUpperCase();
 
-  /** Codes and names of the courses PolyKit already knows, from Moodle, the timetable and decks. */
+  /** Codes and names of the courses PolyKit already knows, from coursework addons, the timetable and decks. */
   function knownCourses({ courses = [], classSchedule = null, studyDecks = [] } = {}) {
     const known = new Map();
     const add = (code, name) => {
       const key = /[A-Z]{2,4}\d{4}/.exec(codeKey(code))?.[0];
       if (key && !known.has(key)) known.set(key, String(name || '').trim());
     };
-    for (const c of courses || []) add(c?.shortname || c?.courseCode, c?.fullname);
+    for (const c of courses || []) add(c?.code, c?.title);
     for (const c of classSchedule?.courses || []) add(`${c?.subject || ''}${c?.courseNumber || ''}`, c?.title);
     for (const d of studyDecks || []) add(d?.courseCode, d?.title);
     return known;
@@ -63,7 +63,7 @@
 
   /** The preview row. With nothing typed, Enter opens today's journal. */
   function previewItem(body, { state, capture, openJournal, openSheet, notebooks = [] }) {
-    const note = parse(body, knownCourses(state), notebooks);
+    const note = parse(body, knownCourses({ ...state, courses: global.PolyKitAddonSlots?.courseworkData?.('courses') }), notebooks);
     const base = { kind: 'cmd-preview', badge: 'NOTE', badgeClass: 'pill-accent', subBadge: "Today's Journal" };
     if (!note.text) {
       return {

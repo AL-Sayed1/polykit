@@ -181,6 +181,7 @@ function createKipPanel({
       title: 'Kip panel',
       // On macOS a panel takes the keyboard without bringing the app (and its main window) forward.
       ...(platform === 'darwin' ? { type: 'panel' } : {}),
+      ...(platform === 'linux' ? { roundedCorners: false } : {}), // the page draws its own corners and shadow
       webPreferences: { preload: preloadPath, contextIsolation: true, nodeIntegration: false, sandbox: true },
     });
     win.setAlwaysOnTop(true, 'screen-saver');

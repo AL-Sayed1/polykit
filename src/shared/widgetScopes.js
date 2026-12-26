@@ -41,10 +41,16 @@
       return [...fromAssignments, ...fromQuizzes].sort((a, b) => String(a.dueAt).localeCompare(String(b.dueAt))).slice(0, LIMIT);
     },
     timetable: (src) => {
+      // The coming seven days, today included, so a widget needs to know nothing of alternating weeks and holidays.
+      const { DAY_CODES, meetsOn } = global.PolyKitClassSchedule || require('./classSchedule.js');
+      const from = new Date(num(src.now) || Date.now());
+      const dates = DAY_CODES.map((_, i) => new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
       const out = [];
       for (const c of list(src.classSchedule?.courses)) {
         for (const m of list(c.meetings)) {
           for (const day of list(m.days)) {
+            const date = dates.find((d) => DAY_CODES[d.getDay()] === day);
+            if (!date || !meetsOn(src.classSchedule, m, date)) continue;
             out.push({
               course: text(`${c.subject || ''} ${c.courseNumber || ''}`, 40),
               title: text(c.title),

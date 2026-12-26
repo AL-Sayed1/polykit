@@ -47,7 +47,7 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK051 | warning | Network access from a window script (blocked; use your main module) | references/api-app.md |
 | PK052 | warning | eval or new Function (blocked in PolyKit windows) | references/api-app.md |
 | PK053 | error | q.examAnswers used like a plain object (it is a Map) | references/api-app.md |
-| PK060 | warning | An MCP tool name without your addon id as prefix | references/guide/addon-mcp.md |
+| PK060 | warning | An MCP tool name without your addon id at the start | references/guide/addon-mcp.md |
 | PK061 | error | An MCP tool name with characters AI apps refuse | references/guide/addon-mcp.md |
 | PK070 | error | The addon is larger than PolyKit accepts | references/manifest.md |
 | PK071 | warning | A large file in the addon | SKILL.md |

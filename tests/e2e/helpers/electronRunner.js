@@ -448,7 +448,9 @@ if (isElectronRunnerEntrypoint) {
     };
   }
 
+  // Once, because an endless animation of 1 ms would repaint the hidden window on every frame for the whole case.
   const NO_MOTION_CSS = '*, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; '
+    + 'animation-iteration-count: 1 !important; '
     + 'transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }';
 
   if (smokeMode) {
@@ -515,12 +517,8 @@ if (isElectronRunnerEntrypoint) {
         );
       }
 
-      win.webContents.on('console-message', (ev, level, message) => {
-        const lvl = typeof ev === 'object' && ev.level !== undefined ? ev.level : level;
-        const msg = typeof ev === 'object' && ev.message !== undefined ? ev.message : message;
-        if (lvl === 'error' || lvl === 3) {
-          report.consoleErrors.push(String(msg));
-        }
+      win.webContents.on('console-message', ({ level, message }) => {
+        if (level === 'error') report.consoleErrors.push(String(message));
       });
 
       win.webContents.on('render-process-gone', (_, details) => {
@@ -639,7 +637,7 @@ if (isElectronRunnerEntrypoint) {
           if (process.env.POLYKIT_SMOKE_PET_SCRIPT) {
             const petWin = [...opened].find((w) => !w.isDestroyed() && w.webContents.getURL().includes('kipPet.html'));
             if (!petWin) throw new Error('Kip window not found');
-            const corner = (await petWin.webContents.capturePage()).getBitmap();
+            const corner = (await petWin.webContents.capturePage()).toBitmap();
             report.petCornerAlpha = corner.length ? corner[3] : null;
             report.petResult = await petWin.webContents.executeJavaScript(process.env.POLYKIT_SMOKE_PET_SCRIPT);
           }

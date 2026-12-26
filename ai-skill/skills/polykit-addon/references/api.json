@@ -1,5 +1,5 @@
 {
-  "polykit": "4.1.1",
+  "polykit": "4.2.0",
   "contexts": {
     "main": {
       "title": "Main module (Node.js, main process)",
@@ -574,7 +574,7 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
-          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress."
         },
         {
           "path": "api.decks.importCards",
@@ -583,7 +583,7 @@
           "stability": "stable",
           "since": "4.0.0",
           "guide": "guide/addon-content.md",
-          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\"."
+          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress."
         },
         {
           "path": "api.decks.update",
@@ -1272,7 +1272,7 @@
           "summary": "Runs fn with every PolyKit sync: start-up, about hourly, and Refresh. Returns a function that removes it.",
           "stability": "stable",
           "since": "3.0.0",
-          "details": "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others.",
+          "details": "reason: 'start' when PolyKit opens, 'auto' for hourly syncs and after a change in Settings, 'manual' when the person presses Refresh, 'addon' after sync.run. Hooks from different addons run side by side; one error never stops the others. Throw with a message the person can read when your sync failed: after Refresh, PolyKit 4.2.0 shows it instead of 'Everything synced'.",
           "guide": "guide/addon-app-api.md#sync"
         },
         {
@@ -1590,7 +1590,8 @@
           "summary": "Registers a normalized LMS/coursework data provider namespaced by providerId.",
           "stability": "stable",
           "since": "3.1.0",
-          "guide": "guide/addon-extend.md"
+          "guide": "guide/addon-extend.md",
+          "details": "Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders."
         },
         {
           "path": "api.coursework.providers",
@@ -1624,6 +1625,15 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"
+        },
+        {
+          "path": "api.spotlight.open",
+          "ts": "open(query?: string): void;",
+          "summary": "Opens Spotlight, with query already typed.",
+          "stability": "stable",
+          "since": "4.2.0",
+          "guide": "guide/addon-extend.md",
+          "details": "Use it for a search button: api.spotlight.open('in:PHY101 files: '). Check that api.spotlight.open exists if your addon supports older versions."
         },
         {
           "path": "api.spotlight.addScope",
@@ -1764,7 +1774,7 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
-          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress."
         },
         {
           "path": "api.decks.importCards",
@@ -1773,7 +1783,7 @@
           "stability": "stable",
           "since": "4.0.0",
           "guide": "guide/addon-content.md",
-          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\"."
+          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress."
         },
         {
           "path": "api.decks.update",
@@ -2259,7 +2269,7 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
-          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+          "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress. The running tool must not be read-only."
         },
         {
           "path": "opts.decks.importCards",
@@ -2268,7 +2278,7 @@
           "stability": "stable",
           "since": "4.0.0",
           "guide": "guide/addon-mcp.md",
-          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\". The running tool must not be read-only."
+          "details": "With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with \"px:\". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress. The running tool must not be read-only."
         },
         {
           "path": "opts.decks.update",

@@ -94,6 +94,10 @@
   font-size: 11.5px;
   color: var(--hero-muted);
 }
+.spotlight-meta .pill-upcoming {
+  background: var(--hero-ai-bg);
+  color: var(--hero-ai-fg);
+}
 .pill.spotlight-chip {
   background: var(--hero-chip-bg);
   color: var(--hero-text);

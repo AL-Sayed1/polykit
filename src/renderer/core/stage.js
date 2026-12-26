@@ -31,7 +31,7 @@
 
     const returnFocus = doc.activeElement;
     let full = false;
-    let ownsWindow = false; // this stage put the window into full screen, so it takes it out again
+    let ownsWindow = false; // this stage asked for a full-screen window, so it gives it back (ipc/window.js)
     let closed = false;
     let offNative = null;
 

@@ -25,7 +25,7 @@
     // Pinned Assignments Strip
     const pinnedStrip = $('dash-pinned-strip');
     const pinnedBox = $('dash-pinned-cards');
-    const pinnedAssigns = state.pinnedIds.map((id) => findAssignmentById(id)).filter(Boolean);
+    const pinnedAssigns = state.pinnedIds.map((pin) => findAssignmentById(appApi.pinKey(pin))).filter(Boolean);
     if (pinnedStrip && pinnedBox) {
       pinnedStrip.classList.toggle('hidden', pinnedAssigns.length === 0);
       pinnedBox.innerHTML = pinnedAssigns
@@ -39,7 +39,7 @@
             </div>
             <div class="row-flex" style="flex-shrink: 0;">
               ${statusPill(a)}
-              <button type="button" class="btn btn-ghost btn-xs" data-toggle-pin="${a.id}" title="Unpin">✕</button>
+              <button type="button" class="btn btn-ghost btn-xs" data-toggle-pin="${esc(a.key)}" title="Unpin">✕</button>
             </div>
           </div>
         `

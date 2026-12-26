@@ -83,7 +83,7 @@ function normalizeThresholds(list) {
 function getDefaultConfig() {
   return {
     theme: 'system',
-    autostart: true,
+    autostart: false,
     close_to_tray: true,
     auto_update: true,
     pdf_credit: true,
@@ -420,7 +420,10 @@ function normalizeRawConfig(raw = {}) {
   };
 
   const theme = src.theme === 'light' || src.theme === 'dark' || src.theme === 'system' ? src.theme : def.theme;
-  const autostart = src.autostart !== undefined ? Boolean(src.autostart) : Boolean(def.autostart);
+  // Only a new install, which has no settings file, starts with this off and is asked (Today) whether to turn it on.
+  const isNew = !Object.keys(src).length;
+  const autostart = src.autostart !== undefined ? Boolean(src.autostart) : isNew ? def.autostart : true;
+  const askAutostart = src.ask_autostart !== undefined ? Boolean(src.ask_autostart) : isNew;
   const closeToTray = src.close_to_tray !== undefined ? Boolean(src.close_to_tray) : Boolean(def.close_to_tray);
   const autoUpdate = src.auto_update !== undefined ? Boolean(src.auto_update) : Boolean(def.auto_update);
   const pdfCredit = src.pdf_credit !== undefined ? Boolean(src.pdf_credit) : Boolean(def.pdf_credit);
@@ -433,6 +436,7 @@ function normalizeRawConfig(raw = {}) {
   return {
     theme,
     autostart,
+    ask_autostart: askAutostart,
     close_to_tray: closeToTray,
     auto_update: autoUpdate,
     pdf_credit: pdfCredit,
@@ -541,6 +545,7 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
       const next = {
         theme: existingDisk.theme,
         autostart: Boolean(existingDisk.autostart),
+        ask_autostart: Boolean(existingDisk.ask_autostart),
         close_to_tray: existingDisk.close_to_tray !== false,
         auto_update: existingDisk.auto_update !== false,
         pdf_credit: existingDisk.pdf_credit !== false,
@@ -580,6 +585,7 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
 
       if (incoming.autostart !== undefined) {
         next.autostart = Boolean(incoming.autostart);
+        next.ask_autostart = false;
       }
 
       if (incoming.close_to_tray !== undefined) {

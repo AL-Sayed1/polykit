@@ -140,6 +140,14 @@ describe('Tier 3: addon extension points in the real app', () => {
         await sleep(300);
         out.searchCommandRan = Boolean(demo.deep);
 
+        // An addon can open the search with something typed in.
+        demo.api.spotlight.open('Hooks demo');
+        await sleep(400);
+        out.searchOpened = [!$("spotlight-sheet").classList.contains("hidden"), $("spotlight-input").value,
+          [...document.querySelectorAll("#spotlight-results .spotlight-item")].some((el) => el.textContent.includes("Hooks demo deep"))];
+        $("spotlight-input").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        await sleep(200);
+
         // Capabilities: when() runs for a provider that is there or arrives later, until it is taken back.
         out.when = [];
         demo.api.capabilities.provide('demo.early', 'early');
@@ -299,6 +307,7 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.tabShown, 'hooks-demo-files', 'show() takes the id the addon gave its tab');
       assert.deepEqual(out.hubChoices, ['Demo LMS', 'Second LMS'], 'two signed-in hubs: the person is asked');
       assert.equal(out.secondHubTab, 'announcements');
+      assert.deepEqual(out.searchOpened, [true, 'Hooks demo', true], 'api.spotlight.open shows results for the text');
       assert.equal(out.searchCommandRan, true);
 
       assert.equal(out.layerPill, true);

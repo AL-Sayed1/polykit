@@ -313,7 +313,6 @@
     results: 7950, scoreFrom: 8250, scoreTo: 9350, filter: 10200, end: 11600,
   };
   const SCORE = 75; // 3 of 4 auto-marked questions right
-  const LETTER = 'B';
   const elapsedAt = (t) => 170 + Math.floor(Math.min(t, E.confirm) / 500); // fast-forwarded: 2 s a second
   const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   const spoken = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${Math.floor(sec / 60)}m`);
@@ -371,7 +370,7 @@
                 <span class="pill pill-accent mono">Latest Attempt</span>
                 <span class="pill pill-neutral mono">⏱ ${spoken(finalSec)} (${clock(finalSec)})</span>
               </div>
-              <h2 class="pk-sds-score"><span class="pk-sds-pct">0%</span> <span class="pk-sds-grade">(${LETTER})</span></h2>
+              <h2 class="pk-sds-score"><span class="pk-sds-pct">0%</span></h2>
               <div class="study-exam-breakdown-row">
                 <span class="pill pill-submitted mono">✓ 3 Correct</span>
                 <span class="pill pill-urgent mono">✗ 1 Incorrect</span>
@@ -427,7 +426,6 @@
     const sheet = $('.pk-sds-sheet');
     const okBtn = $('.pk-sds-ok');
     const pct = $('.pk-sds-pct');
-    const grade = $('.pk-sds-grade');
     const allBtn = $('.pk-sds-all');
     const wrongBtn = $('.pk-sds-wrongbtn');
     const rv = [...host.querySelectorAll('.pk-sds-rv')];
@@ -518,9 +516,6 @@
       results.style.opacity = M.span(t, E.results + 90, E.results + 330).toFixed(3);
       results.style.transform = `translateY(${(22 * (1 - M.spring(Math.max(0, t - E.results), { stiffness: 170, damping: 15 }))).toFixed(1)}px)`;
       txt(pct, `${Math.round(SCORE * M.easeOut(M.span(t, E.scoreFrom, E.scoreTo)))}%`);
-      const g = t >= E.scoreTo ? M.spring(t - E.scoreTo, { stiffness: 280, damping: 11 }) : 0;
-      grade.style.opacity = M.clamp01(g * 2).toFixed(3);
-      grade.style.transform = `scale(${(0.5 + 0.5 * g).toFixed(3)})`;
       drawSparkles(M, sparks, t, E.scoreTo + 40, { x: S.score.x + 30, y: S.score.y });
 
       // The Incorrect filter: #1 drops out, #2 moves up and its wrong answer is marked
@@ -609,8 +604,8 @@
         </div>
         <div class="card pk-sdm-main">
           <div class="field-label">Active Recall · Spaced Repetition</div>
-          <h2>Start Studying or Build a Deck</h2>
-          <p>Review flashcards, MCQs, matching pairs and short answers with spaced repetition, or simulate a timed exam.</p>
+          <h2>Daily Review</h2>
+          <p>The cards due today, from every deck.</p>
           <div class="pk-sds-row"><span class="btn btn-primary btn-sm">Start Daily Review</span><span class="btn btn-sm">New Deck</span></div>
         </div>
         <div class="pk-sdm-back"></div>

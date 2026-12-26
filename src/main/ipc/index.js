@@ -11,6 +11,7 @@ const mcp = require('./mcp');
 const schedule = require('./schedule');
 const study = require('./study');
 const studyExport = require('./studyExport');
+const studyImport = require('./studyImport');
 const studyTrash = require('./studyTrash');
 const vault = require('./vault');
 const notifier = require('./notifier');
@@ -89,6 +90,7 @@ function registerAllIpc(ctx) {
   deepLinks.register(scoped);
   study.register(scoped);
   studyExport.register(scoped);
+  studyImport.register(scoped);
   studyTrash.register(scoped);
   vault.register(scoped);
   notifier.register(scoped);

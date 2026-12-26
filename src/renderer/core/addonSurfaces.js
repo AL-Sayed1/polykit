@@ -293,11 +293,12 @@
    */
   async function importButton(button, target, own, after, where) {
     const { importers } = await transfers(target);
-    if (!importers.length || !root.PolyKitMenu) return own.run();
+    const items = [].concat(own);
+    if (!importers.length && items.length === 1) return items[0].run();
     root.PolyKitMenu.open({
       anchor: button,
       label: 'Import',
-      items: [own, ...importers.map((t) => ({ label: `${t.label}…`, run: () => runTransfer('import', t, null, after, where) }))],
+      items: [...items, ...importers.map((t) => ({ label: `${t.label}…`, run: () => runTransfer('import', t, null, after, where) }))],
     });
     return undefined;
   }

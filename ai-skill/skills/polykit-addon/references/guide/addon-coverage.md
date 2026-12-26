@@ -48,7 +48,7 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Right-click and More menus | Not yet | `api.content.addAction` | No: built-in entries stay | `api.content.addAction` |
 | Keyboard shortcuts | `api.shortcuts.onChange` | `api.shortcuts.on` | No: the person chooses the keys | No: only the person presses keys |
 | Top bar and overlays | Partly: `api.stage.isOpen`, whether a stage is open | `api.topbar.addButton` | No: built-in buttons stay | `api.overlays.add` |
-| Spotlight search | Not yet | `api.spotlight.addProvider` | No: built-in results stay | Not yet |
+| Spotlight search | Not yet | `api.spotlight.addProvider` | No: built-in results stay | `api.spotlight.open` |
 | Import files | No: an addon sees only the file the person picks for its own importer | `api.content.addImporter` | No: PolyKit's own formats are not replaced | No: no double-click file associations for addon types: the OS setting belongs to PolyKit |
 | Export and print | No: PolyKit's own exports cannot be watched | `api.content.addExporter` | `api.study.extendType` | Not yet |
 | polykit:// links | `api.links.handle` | `api.links.handle` | No: polykit://open links are PolyKit's | `api.navigate.open` |

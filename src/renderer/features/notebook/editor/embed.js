@@ -119,7 +119,7 @@
       const { markdown, revision } = res.page;
       if (revision === card.revision) return true;
       const theirs = card.view.normalize(markdown);
-      const merged = dirty(card) ? pkRoot.PolyKitNotebookBlocks.mergeAppend(card.baseline, card.view.markdown(), theirs) : theirs;
+      const merged = dirty(card) ? pkRoot.PolyKitNotebookBlocks.mergeChanges(card.baseline, card.view.markdown(), theirs) : theirs;
       if (merged === null) {
         card.conflict = true;
         status(card, 'Changed elsewhere ', [

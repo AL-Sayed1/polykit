@@ -212,7 +212,7 @@ test('configStore + DeadlineNotifier desktopMode defaults & per-category push no
   try {
     const cfgStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
     const def = cfgStore.loadConfig();
-    assert.equal(def.autostart, true);
+    assert.equal(def.autostart, false);
     assert.equal(def.close_to_tray, true);
     assert.deepEqual(def.notifier.thresholds_hours, [48, 24, 6, 2]);
     assert.equal(def.notifier.class_lead_minutes, 15);

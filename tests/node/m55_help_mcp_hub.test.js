@@ -18,7 +18,7 @@ for (const f of fs.readdirSync(path.join(__dirname, '../../src/renderer/features
 }
 const Shortcuts = require('../../src/shared/shortcuts.js');
 const Platform = require('../../src/shared/platform.js');
-const { supports, CLIENTS, PROMPTS } = require('../../src/renderer/features/mcp/workspace.js');
+const { supports, covered, CLIENTS, PROMPTS } = require('../../src/renderer/features/mcp/workspace.js');
 const mcpIpc = require('../../src/main/ipc/mcp.js');
 const { getIdeConfigPaths } = require('../../src/main/mcpEmbedded.js');
 const { LICENSE } = require('../../src/shared/projectMeta.js');
@@ -71,7 +71,8 @@ test('MCP hub: Copy Config gives each client its own format', () => {
     claude_desktop_config_path: 'c', antigravity_config_path: 'a',
   };
   assert.deepEqual([...html.matchAll(/data-client="([a-z]+)"/g)].map((m) => m[1]), Object.keys(CLIENTS));
-  assert.deepEqual([...html.matchAll(/data-client="[a-z]+">([^<]+)</g)].map((m) => m[1]), ['Claude Desktop', 'Gemini', 'Antigravity / VS Code', 'Any']);
+  assert.deepEqual([...html.matchAll(/data-client="[a-z]+">([^<]+)</g)].map((m) => m[1]), ['Any', 'Claude Desktop', 'Gemini', 'Antigravity / VS Code']);
+  assert.match(html, /class="active" data-client="other"/, 'Any is the default');
   assert.deepEqual(JSON.parse(CLIENTS.claude.text(config)), { a: 1 });
   assert.equal(CLIENTS.gemini.text(config), 'npx launch');
   assert.equal(supports(CLIENTS.gemini, 'darwin'), true);
@@ -85,6 +86,11 @@ test('MCP hub: Copy Config gives each client its own format', () => {
   for (const platform of ['darwin', 'win32']) assert.equal(supports(CLIENTS.claude, platform), true);
   assert.equal(CLIENTS.other.text(config), 'setup');
   for (const name of PROMPTS.flatMap((p) => p.text.match(/polykit_\w+/g))) assert.ok(EXPECTED_MCP_TOOL_NAMES.includes(name), name);
+});
+
+test('MCP hub: the prompt on screen covers the token', () => {
+  assert.equal(covered('Bearer abc123, again abc123', 'abc123'), 'Bearer \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022, again \u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022');
+  assert.equal(covered('no token yet', null), 'no token yet');
 });
 
 test('MCP hub: Use Free Port saves a port that can be listened on and restarts the server', async () => {

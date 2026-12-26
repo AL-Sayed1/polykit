@@ -1253,7 +1253,7 @@
             ],
             [
               "p",
-              "Hooks from different addons run side by side, and an error in one never stops the others or PolyKit's own sync. `api.sync.run()` starts a full sync yourself, for example after the user signs in."
+              "Hooks from different addons run side by side, and an error in one never stops the others or PolyKit's own sync. Let a failed sync throw (or reject) with a message the person can read: after {ui:Sync All} PolyKit shows it instead of \"Everything synced\". `api.sync.run()` starts a full sync yourself, for example after the user signs in."
             ],
             [
               "p",
@@ -1432,7 +1432,7 @@
             ],
             [
               "p",
-              "Name tools with your id as a prefix, keep them read-only where you can, and say in the description exactly what each one returns. A tool that changes things, itself or through `polykit.call`, gets `WRITE_ANNOTATIONS` (or `DESTRUCTIVE_WRITE_ANNOTATIONS`), so the AI app asks the person as it would for PolyKit's own tool. A tool that throws while registering is skipped, and the rest of the server keeps working."
+              "Name tools with your addon id as a prefix (`_` instead of `-`), keep them read-only where you can, and say in the description exactly what each one returns. A tool that changes things, itself or through `polykit.call`, gets `WRITE_ANNOTATIONS` (or `DESTRUCTIVE_WRITE_ANNOTATIONS`), so the AI app asks the person as it would for PolyKit's own tool. A tool that throws while registering is skipped, and the rest of the server keeps working."
             ]
           ]
         },
@@ -1451,7 +1451,7 @@
             ],
             [
               "p",
-              "Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. The first day of the week works the same way."
+              "Since PolyKit 4.2 a timetable may also have `termStart`, `termEnd`, `holidays` and `weeks`, and a meeting may list its `weeks`, for classes that alternate. Leave out what your system does not know: what the person set for the same `term` is kept. Courses with no meetings show as unscheduled. The timetable keeps only these fields; your own `<id>:` sections may hold any JSON. The weekend days come from the user's setting; on Automatic they follow the computer's region. The first day of the week works the same way."
             ]
           ]
         },

@@ -1,6 +1,6 @@
 {
   "name": "polykit-addon",
-  "version": "4.1.1",
+  "version": "4.2.0",
   "description": "Build, test and pack PolyKit addons (.pkaddon): exact API references, a checker, a test harness, live reload and a packer.",
   "author": {
     "name": "PolyKit"

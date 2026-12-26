@@ -31,16 +31,14 @@
   function findTodayNextClass() {
     const courses = state.classSchedule?.courses || [];
     if (!courses.length) return null;
-    const dayKeys = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
     const now = new Date();
-    const todayKey = dayKeys[now.getDay()];
     const nowMin = now.getHours() * 60 + now.getMinutes();
 
     let currentClass = null;
     let nextToday = null;
     for (const c of courses) {
       for (const m of c.meetings || []) {
-        if (!Array.isArray(m.days) || !m.days.includes(todayKey)) continue;
+        if (!pkRoot.PolyKitClassSchedule.meetsOn(state.classSchedule, m, now)) continue;
         const bHh = parseInt(String(m.beginTime || '').slice(0, 2), 10);
         const bMm = parseInt(String(m.beginTime || '').slice(2, 4), 10);
         const eHh = parseInt(String(m.endTime || '').slice(0, 2), 10);
@@ -97,7 +95,7 @@
         title: t.title,
         courseCode: String(t.courseCode || 'EXAM').trim().toUpperCase(),
         targetTs: ts,
-        dueLabel: `${dateStr}${t.dueTime ? ` · ${t.dueTime}` : ''}`,
+        dueLabel: pkRoot.PolyKitDueDate.label(t),
       });
     }
 
@@ -105,27 +103,39 @@
     return candidates[0] || null;
   }
 
+  const KipXp = pkRoot.PolyKitKipXp || require('../../../../shared/kipXp');
+  let finishedTasks = new Set(); // the finished tasks seen last, to notice when one is deleted
+
   function computeCompanionProgress() {
+    const store = window.PolyKitCompanionStorage;
     const tc = state.studyHubStats?.todayCounts || {};
     const totalReviews = Number(tc.totalLogged || 0);
     const reviewedToday = Number(tc.reviewedToday || 0);
     const streakDays = Number(tc.streakDays || 0);
-    const completedTodos = (state.todos || []).filter((t) => t.completed).length;
-    const submittedAssigns = (pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || [])
+    const todos = state.todos || [];
+    const finished = new Set(todos.filter((t) => t.completed).map((t) => t.id));
+    const kept = new Set(todos.map((t) => t.id));
+    const cleared = [...finishedTasks].filter((id) => !kept.has(id)).length;
+    finishedTasks = finished;
+    // A graded quiz counts too: some platforms list it as an assignment, others only as a quiz.
+    const submitted = ['assignments', 'assessments'].flatMap((kind) => pkRoot.PolyKitAddonSlots?.courseworkData?.(kind) || [])
       .filter((a) => a.status === 'submitted' || a.status === 'graded').length;
-    const pomoSessions = Number(state.pomodoro?.completedToday || 0);
     // XP addons gave Kip (api.kip.awardXp), kept per addon and removed with it.
-    const addonXp = Object.values(window.PolyKitCompanionStorage?.get?.('addonXp') || {})
+    const addonXp = Object.values(store.get('addonXp') || {})
       .reduce((sum, n) => sum + (Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0), 0);
 
-    const totalXp = totalReviews * 10 + completedTodos * 25 + submittedAssigns * 35 + streakDays * 15 + pomoSessions * 25 + addonXp;
-    let level = 1;
-    while (totalXp >= 40 * (level + 1) * level && level < 50) {
-      level += 1;
-    }
-    const levelFloor = 40 * level * (level - 1);
-    const levelCeil = 40 * (level + 1) * level;
-    const span = Math.max(1, levelCeil - levelFloor);
+    const now = new Date();
+    const ledger = KipXp.record(store.get('earned'), {
+      day: `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`,
+      focusToday: state.pomodoro?.completedToday,
+      cleared,
+    });
+    const totalXp = KipXp.total({
+      reviews: totalReviews, tasksDone: finished.size, submitted, streakDays, addonXp, ledger, floor: store.get('xp'),
+    });
+    const level = KipXp.levelOf(totalXp);
+    const levelFloor = KipXp.startOf(level);
+    const span = KipXp.startOf(level + 1) - levelFloor;
     const inLevelXp = Math.max(0, totalXp - levelFloor);
     const pct = Math.min(100, Math.round((inLevelXp / span) * 100));
 
@@ -135,8 +145,9 @@
       : ['Pup', 'Reader', 'Terminal', 'Console', 'Dean CRT', 'Sage'][Math.min(5, Math.floor((level - 1) / 2))];
 
     // Snapshot for other consumers (the `kip` widget scope).
-    window.PolyKitCompanionStorage.set('xp', totalXp);
-    window.PolyKitCompanionStorage.set('level', level);
+    store.set('earned', ledger);
+    store.set('xp', totalXp);
+    store.set('level', level);
 
     return { level, rankTitle, totalXp, inLevelXp, span, pct, reviewedToday };
   }
@@ -307,15 +318,16 @@
 
     const nowSec = nowMs / 1000;
     const slots = pkRoot.PolyKitAddonSlots;
+    const { isOpen } = pkRoot.PolyKitCourseworkSchema;
     const providerUrgentAssigns = (slots?.courseworkData?.('assignments') || [])
       .filter((a) => {
-        if (a.status === 'submitted' || a.status === 'graded' || !a.dueAt) return false;
+        if (!isOpen(a) || !a.dueAt) return false;
         const h = (a.dueAt - nowSec) / 3600;
         return h >= -6 && h <= 24;
       });
     const providerUrgentQuizzes = (slots?.courseworkData?.('assessments') || [])
       .filter((q) => {
-        if (!q.closeAt) return false;
+        if (!isOpen(q) || !q.closeAt) return false;
         const h = (q.closeAt - nowSec) / 3600;
         return h >= -6 && h <= 24;
       });
@@ -585,12 +597,13 @@
         classTitle.textContent = `${todayClass.course} · ${todayClass.location}`;
         classSub.textContent = `${todayClass.time} - ${todayClass.endTime} · ${todayClass.title}`;
       } else {
-        classCd.textContent = 'Done';
+        const holiday = pkRoot.PolyKitClassSchedule.holidayOn(state.classSchedule, new Date(nowMs));
+        classCd.textContent = holiday ? 'Off' : 'Done';
         classCd.className = 'pill pill-ok mono';
-        classTitle.textContent = 'Done for today';
+        classTitle.textContent = holiday ? holiday.name : 'Done for today';
         classSub.textContent = soonestClass
           ? `Next: ${soonestClass.course} (${soonestClass.day} ${soonestClass.time} · ${soonestClass.location})`
-          : 'No remaining classes this week';
+          : 'No more classes this term';
       }
     }
 

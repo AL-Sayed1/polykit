@@ -336,9 +336,6 @@
 }
 
 .pomo-config-section {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
   background: var(--bg-card-subtle);
@@ -346,6 +343,9 @@
 }
 .pomo-config-section > summary {
   cursor: pointer;
+}
+.pomo-config-section > summary ~ * {
+  margin-top: 10px;
 }
 
 .pomo-config-grid {

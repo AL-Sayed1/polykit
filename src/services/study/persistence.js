@@ -2,7 +2,7 @@
 
 // How StudyDeckStore reads and writes study_decks.json: every read-modify-write holds the file lock (so the desktop
 // app and the MCP process never overwrite each other), and every save stamps revisions and records the changes.
-const { writeJsonAtomic, readJsonStrict } = require('../storage/atomicJson');
+const { writeFileAtomic, readJsonStrict } = require('../storage/atomicJson');
 const { withLock } = require('../storage/revisionedFile');
 const { diffDecks } = require('../content/diff');
 
@@ -28,9 +28,10 @@ module.exports = function persistence(StudyDeckStore) {
       });
     },
 
+    // The cache keeps text: every caller gets its own copy to change, and parsing is far quicker than copying objects.
     _loadRaw() {
       const stamp = this._fileStamp(this.filePath);
-      if (stamp && this._rawCache?.stamp === stamp) return structuredClone(this._rawCache.data);
+      if (stamp && this._rawCache?.stamp === stamp) return JSON.parse(this._rawCache.text);
       // Strict: a corrupt file is backed up to .bak and StoreReadError is thrown.
       const parsed = readJsonStrict(this.filePath, { fallback: null });
       if (parsed && Array.isArray(parsed.decks)) {
@@ -38,7 +39,7 @@ module.exports = function persistence(StudyDeckStore) {
           if (Array.isArray(d?.cards)) d.cards = d.cards.filter((c) => c && String(c.type || '').toLowerCase() !== 'description');
         }
         if (!Array.isArray(parsed.trashedDecks)) parsed.trashedDecks = [];
-        if (stamp) this._rawCache = { stamp, data: structuredClone(parsed) };
+        if (stamp) this._rawCache = { stamp, text: JSON.stringify(parsed) };
         return parsed;
       }
       this._rawCache = null;
@@ -46,11 +47,11 @@ module.exports = function persistence(StudyDeckStore) {
     },
 
     _saveRaw(data) {
-      const payload = { version: 1, decks: data.decks || [] };
-      if (Array.isArray(data.trashedDecks) && data.trashedDecks.length) payload.trashedDecks = data.trashedDecks;
-      const records = diffDecks(this._loadRaw(), { decks: payload.decks, trashedDecks: payload.trashedDecks || [] }, new Date().toISOString());
-      writeJsonAtomic(this.filePath, payload, { mode: 0o600, pretty: true });
-      this._rawCache = { stamp: this._fileStamp(this.filePath), data: structuredClone({ ...payload, trashedDecks: payload.trashedDecks || [] }) };
+      const payload = { version: 1, decks: data.decks || [], trashedDecks: Array.isArray(data.trashedDecks) ? data.trashedDecks : [] };
+      const records = diffDecks(this._loadRaw(), payload, new Date().toISOString());
+      const text = JSON.stringify(payload);
+      writeFileAtomic(this.filePath, text, { mode: 0o600 });
+      this._rawCache = { stamp: this._fileStamp(this.filePath), text };
       this.journal.append(records);
     },
   });

@@ -305,8 +305,10 @@
     };
   }
 
+  const courseworkSchema = () => global.PolyKitCourseworkSchema || require('../../shared/courseworkSchema');
+
   function courseworkData(kind, ctx) {
-    const schema = global.PolyKitCourseworkSchema || (typeof require === 'function' ? require('../../shared/courseworkSchema') : null);
+    const schema = courseworkSchema();
     const out = [];
     for (const p of courseworkProviders.values()) {
       if (Array.isArray(p.capabilities) && p.capabilities.length && !p.capabilities.includes(kind)) continue;
@@ -337,14 +339,19 @@
     return def;
   }
 
+  /** Assignments and quizzes still to do with a due time after `after`, soonest first: [{ item, kind, due }]. */
+  function openDeadlines(after = Date.now()) {
+    const { isOpen } = courseworkSchema();
+    return [
+      ...courseworkData('assignments').map((a) => ({ item: a, kind: 'assignments', due: a.dueAt })),
+      ...courseworkData('assessments').map((q) => ({ item: q, kind: 'assessments', due: q.closeAt })),
+    ].filter((d) => d.due > after / 1000 && isOpen(d.item)).sort((a, b) => a.due - b.due);
+  }
+
   /** The open assignment or quiz due soonest across every coursework provider, or null. */
   function nextDeadline(now = Date.now()) {
     const nowSec = now / 1000;
-    const open = courseworkData('assignments').filter((a) => a.status !== 'submitted' && a.status !== 'graded');
-    const soonest = [
-      ...open.map((a) => ({ item: a, kind: 'assignments', due: a.dueAt })),
-      ...courseworkData('assessments').map((q) => ({ item: q, kind: 'assessments', due: q.closeAt })),
-    ].filter((d) => d.due > nowSec).sort((a, b) => a.due - b.due)[0];
+    const soonest = openDeadlines(now)[0];
     if (!soonest) return null;
     const { item, kind, due } = soonest;
     return {
@@ -471,11 +478,15 @@
     }
     const out = [];
     for (const it of Array.isArray(raw) ? raw : []) {
-      const when = it?.start instanceof Date ? it.start : new Date(it?.start || it?.date || '');
+      // A bare day is that day here, not midnight in UTC (which is the day before west of Greenwich).
+      const given = it?.start || it?.date || '';
+      const bareDay = /^\d{4}-\d{2}-\d{2}$/.test(String(given));
+      const when = given instanceof Date ? given : new Date(bareDay ? `${given}T00:00:00` : given);
       if (Number.isNaN(when.getTime()) || !it.title) continue;
       const hh = String(when.getHours()).padStart(2, '0');
       const mm = String(when.getMinutes()).padStart(2, '0');
-      const allDay = Boolean(it.allDay) || /^\d{4}-\d{2}-\d{2}$/.test(String(it.start || it.date || ''));
+      const allDay = Boolean(it.allDay) || bareDay;
+      const coursework = it.coursework?.id ? courseworkRef(layer.addonId, it.coursework) : null;
       out.push({
         type: layer.key,
         dateKey: toDateKey(when),
@@ -485,11 +496,20 @@
         sub: String(it.sub || layer.label).slice(0, 120),
         location: String(it.location || '').slice(0, 120),
         color: layer.color,
+        completed: it.completed === true,
         url: /^https:\/\//i.test(String(it.url || '')) ? String(it.url) : undefined,
         view: typeof it.view === 'string' ? it.view : undefined,
+        ...coursework,
       });
     }
     return out;
+  }
+
+  /** A layer item's { kind, id, providerId? } as the Calendar's Open button needs it, or null when nothing can open it. */
+  function courseworkRef(addonId, { kind, id, providerId }) {
+    const provider = [...courseworkProviders.values()].find((p) => p.addonId === addonId && (!providerId || p.id === String(providerId)));
+    if (typeof provider?.openItem !== 'function') return null;
+    return { providerId: provider.id, itemKind: String(kind || 'assignments').slice(0, 24), itemId: String(id).slice(0, 80) };
   }
 
   global.PolyKitAddonSlots = {
@@ -533,6 +553,7 @@
     addCourseworkProvider,
     courseworkProviders: () => [...courseworkProviders.values()],
     courseworkData,
+    openDeadlines,
     nextDeadline,
     courseworkOpenItem,
     addAccountProvider,

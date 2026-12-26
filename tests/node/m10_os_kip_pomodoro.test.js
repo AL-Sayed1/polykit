@@ -435,7 +435,7 @@ test('Windows & macOS background close-to-tray config, main process behavior & O
 
     const safeDef = await harness.invokeIpc('settings:get');
     assert.equal(safeDef.close_to_tray, true);
-    assert.equal(safeDef.autostart, true);
+    assert.equal(safeDef.autostart, false);
     assert.equal('arcade_fullscreen' in safeDef, false, 'the old arcade setting left with the arcade');
 
     const updated = await harness.invokeIpc('settings:save', { close_to_tray: false });

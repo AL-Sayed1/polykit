@@ -1,4 +1,4 @@
-const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const { contextBridge, ipcRenderer } = require('electron');
 
 function subscribe(channel, callback) {
   if (typeof callback !== 'function') return () => {};
@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld('polykit', {
     getZoom: () => ipcRenderer.invoke('window:getZoom'),
     setZoom: (factor) => ipcRenderer.invoke('window:setZoom', factor),
     onZoomChanged: (cb) => subscribe('window:zoomChanged', cb),
+    onWordAdded: (cb) => subscribe('window:wordAdded', cb),
+    forgetWord: (word) => ipcRenderer.invoke('window:forgetWord', word),
     close: () => ipcRenderer.invoke('window:close'),
     openExternal: (url) => ipcRenderer.invoke('shell:openExternal', url),
   },
@@ -118,7 +120,7 @@ contextBridge.exposeInMainWorld('polykit', {
     create: (payload) => ipcRenderer.invoke('tasks:create', payload),
     update: (id, patch) => ipcRenderer.invoke('tasks:update', id, patch),
     delete: (id) => ipcRenderer.invoke('tasks:delete', id),
-    deleteMany: (ids) => ipcRenderer.invoke('tasks:deleteMany', ids),
+    deleteMany: (ids, options) => ipcRenderer.invoke('tasks:deleteMany', ids, options),
     completeMany: (ids) => ipcRenderer.invoke('tasks:completeMany', ids),
     undoDelete: (token) => ipcRenderer.invoke('tasks:undoDelete', token),
     setOutlookSettings: (patch) => ipcRenderer.invoke('tasks:setOutlookSettings', patch),
@@ -169,6 +171,12 @@ contextBridge.exposeInMainWorld('polykit', {
     pickImage: () => ipcRenderer.invoke('study:pickImage'),
     saveMedia: (payload) => ipcRenderer.invoke('study:saveMedia', payload),
     loadMedia: (mediaId) => ipcRenderer.invoke('study:loadMedia', mediaId),
+  },
+  // A pasted or opened list of cards.
+  studyImport: {
+    preview: (payload) => ipcRenderer.invoke('studyImport:preview', payload),
+    openFile: () => ipcRenderer.invoke('studyImport:openFile'),
+    save: (payload) => ipcRenderer.invoke('studyImport:save', payload),
   },
   // PolyNotebooks: Markdown pages, daily journal and linked references. Writes also sync note cards.
   notebook: {

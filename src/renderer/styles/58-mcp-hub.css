@@ -74,6 +74,19 @@
   line-height: 1.45;
   color: var(--text-primary);
 }
+/* What the copy button puts on the clipboard. Not selectable: the token is covered here. */
+.pk-mcp-preview {
+  max-height: 168px;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+}
+.pk-mcp-token-note {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
 .pk-mcp-alert {
   display: flex;
   flex-wrap: wrap;
@@ -174,7 +187,53 @@
   max-height: 250px;
   overflow-y: auto;
 }
-.pk-mcp-prompt,
+.pk-mcp-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 11px 0;
+  border-top: 1px solid var(--border-hairline);
+  font-size: 12.5px;
+  color: var(--text-primary);
+}
+.pk-mcp-prompt-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pk-mcp-prompt-head strong {
+  flex: 1;
+  min-width: 0;
+}
+.pk-mcp-prompt-head .select {
+  flex: 0 1 190px;
+  min-width: 0;
+  font-size: 12px;
+}
+/* Two lines of the prompt until it is clicked. */
+.pk-mcp-prompt-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.pk-mcp-prompt-text:hover {
+  color: var(--text-primary);
+}
+.pk-mcp-prompt-text[aria-expanded="true"] {
+  display: block;
+  white-space: pre-wrap;
+}
 .pk-mcp-event {
   display: flex;
   align-items: center;
@@ -184,7 +243,6 @@
   font-size: 12.5px;
   color: var(--text-primary);
 }
-.pk-mcp-prompt > span,
 .pk-mcp-event > span {
   flex: 1;
   min-width: 0;

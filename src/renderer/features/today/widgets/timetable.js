@@ -55,8 +55,29 @@
     return (CS?.orderedDays?.() || ALL_DAY_CODES).filter((d) => !weekend.includes(d) || used.has(d));
   }
 
+  /** The week the card draws: which class times it shows, the holiday on each day, and a line saying which week it is. */
+  function shownWeek(schedData) {
+    const CS = pkRoot.PolyKitClassSchedule;
+    const today = new Date();
+    const first = CS.startOfWeek(today);
+    const dates = new Map(CS.orderedDays().map((code, i) => [code, new Date(first.getFullYear(), first.getMonth(), first.getDate() + i)]));
+    const day = (key) => new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    const outside = CS.outsideTerm(schedData, today);
+    const holidays = new Set([...dates.values()].map((d) => CS.holidayOn(schedData, d)?.name).filter(Boolean));
+    return {
+      shows: (m, code) => CS.showsOn(schedData, m, dates.get(code)),
+      holiday: (code) => CS.holidayOn(schedData, dates.get(code))?.name || '',
+      label: [
+        CS.weekLabel(schedData, today),
+        outside === 'before' ? `Term starts ${day(schedData.termStart)}` : outside === 'after' ? `Term ended ${day(schedData.termEnd)}` : '',
+        ...holidays,
+      ].filter(Boolean).join(' · '),
+    };
+  }
+
   function renderUniversityTimetable(schedData) {
-    const dayDefs = timetableDayKeys(schedData).map((key) => ({ key, label: SHORT_DAY[key] }));
+    const week = shownWeek(schedData);
+    const dayDefs = timetableDayKeys(schedData).map((key) => ({ key, label: SHORT_DAY[key], off: week.holiday(key) }));
     const allDays = ALL_DAY_CODES;
     const todayKey = allDays[new Date().getDay()];
     const activeDayKeys = dayDefs.map((d) => d.key);
@@ -83,7 +104,7 @@
           minMin = Math.min(minMin, Math.floor(startMin / 60) * 60);
           maxMin = Math.max(maxMin, Math.ceil(endMin / 60) * 60);
           for (const d of days) {
-            eventsByDay.get(d).push({ c, m, code, pal, badges, startMin, endMin, isFriend: false });
+            if (week.shows(m, d)) eventsByDay.get(d).push({ c, m, code, pal, badges, startMin, endMin, isFriend: false });
           }
         }
       }
@@ -130,7 +151,7 @@
 
     const headerHtml = [
       '<div>Time</div>',
-      ...dayDefs.map((d) => `<div class="${d.key === todayKey ? 'is-today' : ''}">${esc(d.label)}</div>`),
+      ...dayDefs.map((d) => `<div class="${d.key === todayKey ? 'is-today' : ''}${d.off ? ' is-off' : ''}"${d.off ? ` title="${esc(d.off)}"` : ''}>${esc(d.label)}</div>`),
     ].join('');
 
     const vLinesHtml = dayDefs
@@ -234,13 +255,21 @@
     const fromAddon = !['', 'manual'].includes(state.classScheduleSource || '');
     if (refreshBtn) refreshBtn.classList.toggle('hidden', !fromAddon);
 
-    if (!state.scheduleLinked) {
-      weeklyBox.innerHTML = `<div class="pk-tt-empty">Your class timetable will appear here. Add your classes in Settings → Calendar → Class Timetable.</div>`;
-    } else if (!sched || !(sched.courses || []).length) {
-      weeklyBox.innerHTML = `<div class="pk-tt-empty">No classes in your timetable yet. Add them in Settings → Calendar → Class Timetable.</div>`;
+    const card = weeklyBox.closest('#dash-university-schedule');
+    const none = !state.scheduleLinked || !(sched?.courses || []).length;
+    card?.toggleAttribute('data-pk-empty', none);
+    if (none) card?.setAttribute('data-pk-rows', '4');
+    else card?.removeAttribute('data-pk-rows');
+    if (none) {
+      weeklyBox.innerHTML = `<div class="pk-tt-empty">
+        <p>Add your classes once to see your week here, with a countdown to the next one.</p>
+        <button type="button" class="btn btn-primary btn-sm">Add Classes</button>
+      </div>`;
+      weeklyBox.querySelector('button').addEventListener('click', () => pkRoot.PolyKitSettingsTimetable?.openClass());
     } else {
       weeklyBox.innerHTML = renderUniversityTimetable(sched);
     }
+    $('dash-sched-week').textContent = none ? '' : shownWeek(sched).label;
 
     renderDashboardInstructors(sched);
     renderFriendOverlapBar(sched);
@@ -375,6 +404,7 @@
       return;
     }
 
+    const week = shownWeek(sched);
     const days = timetableDayKeys(sched).map((key) => ({ key, label: LONG_DAY[key] }));
     let minMin = 8 * 60;
     let maxMin = 17 * 60;
@@ -392,7 +422,7 @@
         maxMin = Math.max(maxMin, Math.ceil(e / 60) * 60);
         for (const d of m.days || []) {
           const dayIdx = days.findIndex((x) => x.key === d);
-          if (dayIdx >= 0) {
+          if (dayIdx >= 0 && week.shows(m, d)) {
             placements.push({ dayIdx, s, e, code, title: c.title, loc: safeText(m.locationLabel, 'Online / TBA'), time: `${formatHhmm(m.beginTime)}–${formatHhmm(m.endTime)}`, pal });
           }
         }
@@ -420,7 +450,7 @@
 
     ctx.fillStyle = isLight ? '#6B5F55' : '#A99B90';
     ctx.font = '14px "Segoe UI", sans-serif';
-    ctx.fillText(`${sched.termDescription || `Term ${sched.term || ''}`} · ${sched.courses.length} courses`, 40, 76);
+    ctx.fillText(`${sched.termDescription || `Term ${sched.term || ''}`} · ${sched.courses.length} courses${week.label ? ` · ${week.label}` : ''}`, 40, 76);
 
     const gridX = 96;
     const gridY = 104;
@@ -618,7 +648,7 @@
 
   TODAY_WIDGETS.registerWidget({
     id: 'timetable',
-    title: 'University Timetable',
+    title: 'Class Timetable',
     order: 40,
     defaultSize: { w: 8, h: 13 },
     minSize: { w: 4, h: 6 },

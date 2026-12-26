@@ -264,6 +264,8 @@
       imageAlt: card.promptImageAlt || '',
       blocks: [...(template ? [template] : []), ...blocks, ...addonBlocks(printed?.extra)],
       answer,
+      answerImage: card.answerImage || '',
+      answerImageAlt: card.answerImageAlt || '',
       explanation: fill(text(card.explanation)),
     };
   }

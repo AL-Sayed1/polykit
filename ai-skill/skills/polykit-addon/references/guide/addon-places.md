@@ -58,7 +58,7 @@ api.calendar.addLayer({
 // After your data changes: api.calendar.refresh()
 ```
 
-An item needs `title` and `start` (a Date, an ISO time, or `YYYY-MM-DD` for all day). It can add `end`, `allDay`, `sub`, `location`, an `https://` `url`, and `view` for an Open button. Items without a title or a real date are skipped.
+An item needs `title` and `start` (a Date, an ISO time, or `YYYY-MM-DD` for all day). It can add `end`, `allDay`, `sub`, `location`, an `https://` `url`, `view` for an Open button, and `coursework: { kind, id }` when it is one of your own coursework provider's assignments or quizzes: Open then calls that provider's `openItem`. `completed: true` strikes out work that is done. Items without a title or a real date are skipped.
 
 <a id="tasks"></a>
 ## Task buttons

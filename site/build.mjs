@@ -86,6 +86,7 @@ const APP_JS = [
   'renderer/core/icons.js', 'renderer/core/shortcutState.js', 'renderer/core/companionStorage.js',
   'renderer/kip/data.js', 'renderer/kip/levels.js', 'renderer/kip/screenFace.js', 'renderer/kip/petFaces.js',
   'renderer/kip/pomodoroScreen.js', 'renderer/kip/scene.js', 'renderer/kipPet/poses.js', 'renderer/kipPet/petals.js',
+  'renderer/spotlightRepeat.js',
   'renderer/spotlightParser.js',
   'renderer/features/help/icons.js', 'renderer/features/help/showcase/stage.js',
   'renderer/features/help/showcase/kip.js', 'renderer/features/help/showcase/day.js', 'renderer/features/help/showcase/study.js',

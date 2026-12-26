@@ -146,7 +146,7 @@
 
     const tc = stats.todayCounts || { reviewedToday: 0, newToday: 0, streakDays: 0 };
     if ($('study-today-meta')) {
-      $('study-today-meta').textContent = `All subjects · ${tc.reviewedToday || 0} reviewed · ${tc.streakDays || 0}d streak`;
+      $('study-today-meta').textContent = `${tc.reviewedToday || 0} reviewed · ${tc.streakDays || 0}-day streak`;
     }
     const lim = stats.limits || { daily_new_limit: 20, daily_review_limit: 200 };
     if ($('study-daily-limits-pill')) {
@@ -173,6 +173,7 @@
 
   async function loadStudyHub(selectDeckId = null) {
     if (!polykit?.study?.listDecks) return;
+    const openedBefore = openScopeSeq;
     let stats = null;
     if (polykit.study.hubStats) {
       const [statsRes, settingsRes, trashRes] = await Promise.all([
@@ -215,6 +216,13 @@
       state.studyQueueMeta = null;
       $('study-empty-state')?.classList.remove('hidden');
       $('study-workspace')?.classList.add('hidden');
+      return;
+    }
+
+    // Something was opened while this loaded (a deck from Spotlight, a tag or Kip): that stays open.
+    if (openedBefore !== openScopeSeq) {
+      state.studyInitialized = true;
+      state.studyNeedsRefresh = false;
       return;
     }
 
@@ -394,7 +402,7 @@
               ${dLearn > 0 ? `<span class="study-cnt-pill is-learn mono" title="Learning">${dLearn}</span>` : ''}
               ${dDue > 0 ? `<span class="study-cnt-pill is-due mono" title="Due">${dDue}</span>` : ''}
             </div>`
-          : `<span class="mono" style="font-size:10px; color:var(--text-tertiary);">${Number(d.cardCount || 0)} cards</span>`;
+          : `<span class="mono" style="font-size:10px; color:var(--text-tertiary);">${Number(d.cardCount || 0)} card${Number(d.cardCount) === 1 ? '' : 's'}</span>`;
         const showCheckBadge = state.studyCombineMode || isPicked;
         const prioBadgeHtml = d.priority === 'exam'
           ? `<span class="study-prio-pill is-exam mono">${d.examSchedule?.daysLeft ? `Exam · ${d.examSchedule.daysLeft}d` : 'Exam'}</span>`
@@ -599,6 +607,7 @@
       $('study-deck-priority-select').value = deckObj.priority || 'studying';
     }
 
+    const count = (n, word) => `${n} ${word}${Number(n) === 1 ? '' : 's'}`;
     const examBannerEl = $('study-exam-pacing-banner');
     if (examBannerEl) {
       const summaries = Array.isArray(queue?.examSummary) ? queue.examSummary : [];
@@ -606,7 +615,7 @@
         const s = summaries[0];
         const parts = summaries.map((ex) => {
           const deckNote = ex.deckCount > 1 ? `balanced across ${ex.deckCount} decks` : 'paced deck';
-          return `<strong>${esc(ex.examTitle || 'Exam')}</strong>${ex.dueDate ? ` (${esc(ex.dueDate)} · ${ex.daysLeft}d left)` : ` (${ex.daysLeft}d window)`}: ${ex.groupDailyNewTarget} new/day across ${ex.groupTotalUnseen} remaining unseen cards (${deckNote})`;
+          return `<strong>${esc(ex.examTitle || 'Exam')}</strong>${ex.dueDate ? ` (${esc(pkRoot.PolyKitDueDate.label(ex))} · ${ex.daysLeft}d left)` : ` (${ex.daysLeft}d window)`}: ${ex.groupDailyNewTarget} new/day across ${count(ex.groupTotalUnseen, 'remaining unseen card')} (${deckNote})`;
         });
         examBannerEl.innerHTML = `<span>${parts.join(' &nbsp;·&nbsp; ')}</span><span class="mono pill pill-urgent">Exam Priority Active</span>`;
         examBannerEl.classList.remove('hidden');
@@ -621,12 +630,12 @@
       if (scope === 'all') $('study-deck-course-pill').textContent = 'ALL SUBJECTS';
       else if (scope === 'course') $('study-deck-course-pill').textContent = courseCode || 'COURSE';
       else if (scope === 'tag') $('study-deck-course-pill').textContent = `#${tag || 'tag'}`;
-      else if (scope === 'decks') $('study-deck-course-pill').textContent = `${decksUsedCount} DECKS`;
+      else if (scope === 'decks') $('study-deck-course-pill').textContent = count(decksUsedCount, 'deck').toUpperCase();
       else $('study-deck-course-pill').textContent = deckObj?.courseCode || 'GENERAL';
     }
     if ($('study-deck-stats-pill')) {
       const totalMatching = queue?.totalMatching ?? state.studyQueueCards.length;
-      $('study-deck-stats-pill').textContent = `${totalMatching} cards`;
+      $('study-deck-stats-pill').textContent = count(totalMatching, 'card');
     }
     if (queue?.todayCounts && queue?.limits && $('study-daily-limits-pill')) {
       $('study-daily-limits-pill').textContent =
@@ -643,7 +652,11 @@
 
     const counts = {};
     for (const c of state.studyQueueCards) counts[c.type] = (counts[c.type] || 0) + 1;
-    const summaryParts = Object.entries(counts).map(([k, v]) => `${v} ${QTYPE_LABELS[k] || k}`);
+    // The commonest kinds first; past four the rest are one number, as the filter below lists them all.
+    const kinds = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+    const shown = kinds.length > 4 ? kinds.slice(0, 3) : kinds;
+    const summaryParts = shown.map(([k, v]) => `${v} ${QTYPE_LABELS[k] || k}`);
+    if (kinds.length > shown.length) summaryParts.push(`${kinds.slice(shown.length).reduce((n, [, v]) => n + v, 0)} of other kinds`);
     if ($('study-deck-meta')) {
       if (scope === 'deck' && deckObj) {
         const tagLine = Array.isArray(deckObj.tags) && deckObj.tags.length ? `Tags: ${deckObj.tags.map((t) => `#${t}`).join(' ')} · ` : '';
@@ -651,7 +664,7 @@
           ? `${tagLine}${summaryParts.join(' · ')}`
           : deckObj.description || 'Empty deck — add cards manually or import via an addon';
       } else {
-        const dueMeta = queue ? `${queue.dueCount || 0} due · ${queue.newCount || 0} new across ${decksUsedCount} decks` : `${decksUsedCount} decks`;
+        const dueMeta = queue ? `${queue.dueCount || 0} due · ${queue.newCount || 0} new in ${count(decksUsedCount, 'deck')}` : count(decksUsedCount, 'deck');
         $('study-deck-meta').textContent = summaryParts.length
           ? `${dueMeta} · ${summaryParts.join(' · ')}`
           : dueMeta;
@@ -780,9 +793,6 @@
   }
 
   $('btn-study-daily-review')?.addEventListener('click', () => {
-    openStudyScope({ scope: 'all', courseCode: '', tag: '', mode: 'practice', queueMode: 'due' });
-  });
-  $('btn-study-empty-daily')?.addEventListener('click', () => {
     openStudyScope({ scope: 'all', courseCode: '', tag: '', mode: 'practice', queueMode: 'due' });
   });
   $('btn-study-select-toggle')?.addEventListener('click', () => {

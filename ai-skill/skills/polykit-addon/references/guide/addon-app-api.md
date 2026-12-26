@@ -159,6 +159,6 @@ api.sync.register(async ({ force, reason }) => {
 });
 ```
 
-Hooks from different addons run side by side, and an error in one never stops the others or PolyKit's own sync. `api.sync.run()` starts a full sync yourself, for example after the user signs in.
+Hooks from different addons run side by side, and an error in one never stops the others or PolyKit's own sync. Let a failed sync throw (or reject) with a message the person can read: after **Sync All** PolyKit shows it instead of "Everything synced". `api.sync.run()` starts a full sync yourself, for example after the user signs in.
 
 `api.schedule.get()` and `api.schedule.set(data)` read and replace the timetable the window shows, in the same shape as `shared_data.json` (other fields are dropped; `set` returns `false` while another addon's timetable is showing). Save it from your main module with `api.sharedData.update('schedule', data)` so it survives a restart. Use `api.schedule.decorateCourse(fn)` to add small status pills to courses on the weekly grid. `reason` in a sync hook is `'manual'` when the person pressed Refresh.

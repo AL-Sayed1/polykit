@@ -75,12 +75,18 @@
     };
   }
 
+  const statusOf = (raw) => {
+    const status = text(raw.status, 24).toLowerCase();
+    return ASSIGNMENT_STATUSES.includes(status) ? status : 'unknown';
+  };
+
+  /** Still to do: not handed in or graded. A quiz counts as done only when its addon says so with status. */
+  const isOpen = (item) => item?.status !== 'submitted' && item?.status !== 'graded';
+
   function normalizeAssignment(providerId, raw = {}) {
     const pid = assertProviderId(providerId);
     const id = String(raw.id ?? '').trim();
     if (!id) return null;
-    const statusRaw = text(raw.status, 24).toLowerCase();
-    const status = ASSIGNMENT_STATUSES.includes(statusRaw) ? statusRaw : 'unknown';
     return {
       providerId: pid,
       id,
@@ -89,7 +95,7 @@
       courseCode: text(raw.courseCode ?? raw.course_shortname ?? raw.courseName, 80),
       title: text(raw.title ?? raw.name, 200),
       dueAt: toEpochSec(raw.dueAt ?? raw.duedate),
-      status,
+      status: statusOf(raw),
       url: safeUrl(raw.url),
       hasFiles: Boolean(raw.hasFiles),
     };
@@ -107,10 +113,12 @@
       courseCode: text(raw.courseCode ?? raw.course_shortname ?? raw.courseName, 80),
       title: text(raw.title ?? raw.name, 200),
       kind: text(raw.kind || 'quiz', 30).toLowerCase(),
+      assignmentId: String(raw.assignmentId ?? '').trim().slice(0, 80), // set when the quiz is graded as an assignment of its own
       openAt: toEpochSec(raw.openAt ?? raw.timeopen),
       closeAt: toEpochSec(raw.closeAt ?? raw.timeclose),
       attemptsCount: Math.max(0, Math.floor(Number(raw.attemptsCount) || 0)),
       graded: Boolean(raw.graded),
+      status: statusOf(raw),
       url: safeUrl(raw.url),
     };
   }
@@ -228,6 +236,7 @@
     PROVIDER_ID_RE,
     CAPABILITIES,
     ASSIGNMENT_STATUSES,
+    isOpen,
     assertProviderId,
     entityKey,
     toEpochSec,

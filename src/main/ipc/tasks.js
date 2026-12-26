@@ -79,12 +79,12 @@ function register(ctx) {
   // Several tasks at once. What they looked like stays here for Undo, so the window never sends task data back.
   const undoable = new Map();
   let lastToken = 0;
-  const batch = (change) => (_, ids) => {
+  const batch = (change) => (_, ids, options) => {
     try {
       if (!Array.isArray(ids) || !ids.length || ids.length > 5000 || !ids.every((id) => typeof id === 'string' && id.length <= 80)) {
         return { success: false, message: 'No tasks to change.' };
       }
-      const { previous, todos } = change(ids);
+      const { previous, todos } = change(ids, options);
       lastToken += 1;
       undoable.set(lastToken, previous);
       undoable.delete(lastToken - 5); // the last few are enough
@@ -93,7 +93,7 @@ function register(ctx) {
       return { success: false, message: err.message };
     }
   };
-  ipcMain.handle('tasks:deleteMany', batch((ids) => todoStore.deleteTodos(ids)));
+  ipcMain.handle('tasks:deleteMany', batch((ids, options) => todoStore.deleteTodos(ids, { skip: options?.skip === true })));
   ipcMain.handle('tasks:completeMany', batch((ids) => todoStore.completeTodos(ids)));
   ipcMain.handle('tasks:undoDelete', (_, token) => {
     const previous = undoable.get(token);
@@ -137,7 +137,7 @@ function register(ctx) {
         return { success: true, mode: targetMode, url, todos };
       }
 
-      const ics = buildIcsCalendar([item], 'PolyKit Task');
+      const ics = buildIcsCalendar([item], 'PolyKit Task', { repeat: true });
       if (targetMode === 'export') {
         const defaultName = `${String(item.title).replace(/[^a-zA-Z0-9._-]+/g, '-').slice(0, 40) || 'polykit-task'}.ics`;
         const { canceled, filePath } = await dialog.showSaveDialog(getMainWindow(), {

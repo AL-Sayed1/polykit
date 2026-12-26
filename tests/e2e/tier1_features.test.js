@@ -947,7 +947,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         assert.equal(smoke.exitCode, 0, smoke.stderr);
         assert.match(smoke.report.customResult.text, /Sprint 2 Architecture Brief/);
         assert.match(smoke.report.customResult.text, /Networks midterm/);
-        assert.match(smoke.report.customResult.text, /No upcoming deadlines or quizzes/);
+        assert.doesNotMatch(smoke.report.customResult.text, /Upcoming Deadlines|Recent Announcements/, 'cards only an LMS addon can fill wait for one');
       } finally {
         env.cleanup();
       }

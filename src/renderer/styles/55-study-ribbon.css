@@ -84,6 +84,18 @@ body.study-fullscreen .pk-ribbon {
     height: 28px;
     padding: 0;
   }
+  .pk-ribbon-quick .pk-split {
+    margin-inline-start: 6px;
+  }
+  .pk-ribbon-quick .pk-focus-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: auto;
+    padding: 0 6px;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
 
   /* Very narrow: all three tabs stay in view; undo and redo keep their shortcuts. */
   @container ribbontabs (max-width: 320px) {
@@ -184,7 +196,7 @@ body.study-fullscreen .pk-ribbon {
     justify-content: flex-start;
     gap: 3px;
     min-width: 52px;
-    max-width: 78px;
+    max-width: 84px;
     height: 56px;
     margin: 0;
     padding: 7px 6px 2px;

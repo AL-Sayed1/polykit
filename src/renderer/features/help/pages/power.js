@@ -23,7 +23,7 @@
       { id: 'open', title: 'Open it and go', blocks: [
         ['p', 'Press {kbd:nav.spotlight} anywhere in PolyKit, or click {ui:Search} at the top. Type a few letters, move with the arrow keys and press Enter. Press the same key again to close it.'],
         ['showme', 'spotlight-search', 'Show me the Search button'],
-        ['p', 'A plain search looks through pages, courses, tasks, assignments, quizzes and tags, plus actions like switching the theme or syncing everything.'],
+        ['p', 'A plain search looks through pages, notes, decks, courses, tasks, assignments, quizzes and tags, plus actions like switching the theme or syncing everything.'],
         ['keys', [['nav.spotlight', 'Open or close Spotlight', 'help-key-spotlight-page']]],
       ] },
       { id: 'filters', title: 'Narrow the search', blocks: [
@@ -161,16 +161,16 @@
       { id: 'connect', title: 'Connect your AI app', blocks: [
         ['steps', [
           'Open **AI Integration & MCP**. Leave **Local Bridge** switched on and wait for the green **Running · :{fact:mcpPort}** pill.',
-          'Under **Connect a Client**, pick your app.',
-          'Press {ui:Copy Config} and paste it where the hint below the buttons says. If the file already has other servers, merge PolyKit in next to them.',
+          'Under **Connect a Client**, stay on **Any** or pick your app. The box shows what you are about to copy, with your token covered.',
+          'Press the copy button and paste it where the hint says. If the file already has other servers, merge PolyKit in next to them.',
           'Restart your AI app, then ask it something like "What is due this week?"',
         ]],
         ['showme', 'mcp-switch', 'Show me the Local Bridge switch'],
         ['table', ['Pick', 'What you copy', 'Where it goes'], [
+          ['Any', 'A setup prompt. The button reads **Copy Setup Prompt**.', 'Paste it into your assistant and it connects itself.'],
           ['Claude Desktop', 'Settings that connect through `mcp-remote`, with your token in them.', '{os:`%APPDATA%\\Claude\\claude_desktop_config.json`|`~/Library/Application Support/Claude/claude_desktop_config.json`}'],
           ['Gemini', '{os:Nothing yet. Gemini does not support local MCP servers on Windows, so the button is off.|A launch command. The button reads **Copy Launch Command**.}', '{os:Not available on Windows.|Gemini\'s "Connect to an MCP server" dialog.}'],
           ['Antigravity / VS Code', 'Settings that start PolyKit\'s server with `node`.', '`~/.gemini/config/mcp_config.json` for Antigravity. For VS Code press {ui:Copy for VS Code} and paste into VS Code\'s `mcp.json`.'],
-          ['Any', 'A setup prompt.', 'Paste it into your assistant and it connects itself.'],
         ]],
         ['note', 'Claude Desktop, Gemini and Antigravity / VS Code all need Node.js installed on your computer. Claude Desktop, Gemini and the setup prompt talk to PolyKit while it runs, so keep PolyKit open, or turn on **Keep Running in Background** in [[settings|Settings]] so closing the window does not stop it. Antigravity and VS Code start their own copy of PolyKit\'s server, so they work even when PolyKit is closed.', 'Good to know'],
         ['tip', 'Using Cursor, Windsurf, LM Studio or Claude Code? Open **Show Raw Config & Token** and copy the **Direct stdio** settings or the **Direct stdio command**, or pick **Any** and paste the setup prompt.', 'Other apps'],
@@ -186,10 +186,10 @@
         ]],
       ] },
       { id: 'prompts', title: 'Ready-made prompts', blocks: [
-        ['p', 'The **Quick Prompt Launcher** has prompts that already name the right tools. Press {ui:Copy} and paste it into your AI app.'],
+        ['p', 'The **Quick Prompt Launcher** has prompts that already name the right tools. Click one to read all of it, or press {ui:Copy} and paste it into your AI app.'],
         ['table', ['Prompt', 'What you get'], [
-          ['**Daily Briefing**', 'Today\'s classes, what is due in the next 7 days, and new announcements, most urgent first.'],
-          ['**Exam Study Guide from Slides**', 'A topic by topic guide from a course\'s slides, with the file each point came from. Put your course code in first.'],
+          ['**Daily Briefing**', 'Today\'s classes and a summary of your latest notes, most urgent first.'],
+          ['**Build a Study Deck from Notes**', 'The key points of a page, topic by topic, and an offer to turn them into flashcards.'],
           ['**Edit a Notebook Page**', 'Pick a page and the prompt carries its ID, so the AI can read and edit that one page.'],
           ['**Populate a Study Deck**', 'Pick a deck and the prompt carries its ID, so the AI can fill it with cards.'],
         ]],
@@ -244,7 +244,7 @@
           'Press {ui:Copy ID} in the ribbon, or right-click it in the sidebar and choose {ui:Copy ID}. For a whole prompt with the ID in it, choose {ui:Copy AI Prompt}.',
           'Paste it into your AI app with what you want done.',
         ]],
-        ['p', 'To save a change, the AI must send the page\'s revision. If you changed the page in the meantime, nothing is written and the AI is told to read it again. Pages cannot be moved, trashed or deleted through MCP.'],
+        ['p', 'The AI changes, adds or removes one part of a page and leaves the rest alone, so you can keep writing elsewhere on it. If the words it wanted to change are different by now, nothing is saved. The page history keeps the old text each time. Pages cannot be moved, trashed or deleted through MCP.'],
         ['warn', 'Decks are different: with a deck\'s ID, an AI can remove cards or delete the whole deck. Hand out a deck ID only for a deck you are happy to have changed.'],
       ] },
       { id: 'turbo', title: 'Asking first, and Turbo Mode', blocks: [
@@ -365,7 +365,7 @@
         ['p', 'Pick {ui:Light · Paper}, {ui:Dark · Obsidian} or {ui:System · Auto}, which follows your computer and is the default. **Interface Zoom** makes all of PolyKit bigger or smaller.'],
         ['showme', 'settings-theme', 'Show me the theme choices'],
         ['table', ['Setting', 'What it does'], [
-          ['**Start PolyKit Automatically**', 'Opens PolyKit when you log in. On by default.'],
+          ['**Start PolyKit Automatically**', 'Opens PolyKit when you log in. Off on a new computer: Today asks once whether you want it.'],
           ['**Keep Running in Background**', '{os:Closing the window keeps PolyKit in the system tray.|Closing the window keeps PolyKit running. With the menu bar item on, even quitting keeps it running, and only Quit in its menu bar menu stops it.} Timers, notifications and the AI server keep working. On by default.'],
           ['**Menu Bar Item**', '{os:Only on macOS.|Shows PolyKit and your next class or deadline in the menu bar.}'],
           ['**Open PolyKit To**', 'The page you see at start-up: Today, another page, or the one you left open.'],

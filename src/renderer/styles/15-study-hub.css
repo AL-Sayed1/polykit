@@ -81,6 +81,25 @@ body:not(.study-fullscreen) .study-main {
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 
+/* Course code on the left, card counts on the right, the name under them. */
+.study-deck-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.study-deck-right-meta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 5px;
+}
+.study-deck-item-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .study-deck-item:hover {
   border-color: var(--border-strong);
 }
