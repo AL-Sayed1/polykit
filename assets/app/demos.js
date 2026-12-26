@@ -209,8 +209,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const MCP_TIERS = Object.freeze([
     Object.freeze({
       id: 'readOnly',
-      title: 'Read-Only Timetable',
-      description: 'Your class timetable, from Settings or an addon.',
+      title: 'Class Timetable',
+      description: 'Your class timetable, from Settings or an addon. AI apps can read it, not change it.',
     }),
     Object.freeze({
       id: 'notes',
@@ -230,7 +230,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       tier: 'readOnly',
       safety: 'readOnly',
       tileDesc: 'Your weekly class timetable',
-      helpDesc: 'Your class timetable for the week or one day, from Settings or an addon.',
+      helpDesc: 'Your class timetable, with alternating weeks, term dates and holidays, from Settings or an addon.',
       changes: 'Nothing',
     }),
     Object.freeze({
@@ -238,7 +238,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       tier: 'notes',
       safety: 'readOnly',
       tileDesc: 'Read the one page whose ID you copied',
-      helpDesc: 'Reads one notebook page by its ID.',
+      helpDesc: 'Reads one notebook page by its ID, whole or in part.',
       changes: 'Nothing',
     }),
     Object.freeze({
@@ -246,7 +246,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       tier: 'notes',
       safety: 'write',
       tileDesc: 'Add notebooks & pages; edit a page by its ID',
-      helpDesc: 'Makes notebooks and pages, and edits a page by its ID.',
+      helpDesc: 'Makes notebooks and pages. Changes, adds or removes parts of a page by its ID, without rewriting the rest.',
       changes: 'Your notes',
     }),
     Object.freeze({
@@ -1033,6 +1033,36 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     });
   }
 
+  /**
+   * The cards to draw when some of the board has nothing to show: a card takes over the space of a hidden one that
+   * stood right beside it (same row, same height). The saved layout stays as it is.
+   */
+  function withoutHidden(items, isHidden) {
+    const shown = items.filter((it) => !isHidden(it)).map((it) => ({ ...it }));
+    for (const gone of items.filter(isHidden)) {
+      const beside = shown.find((it) => it.y === gone.y && it.h === gone.h && (it.x + it.w === gone.x || gone.x + gone.w === it.x));
+      if (!beside) continue;
+      beside.x = Math.min(beside.x, gone.x);
+      beside.w += gone.w;
+    }
+    return shown;
+  }
+
+  /**
+   * Cards standing side by side get shorter together when one of them is empty, to the tallest any of them needs.
+   * `needOf(item)` is `{ rows, empty }`, or null for a card that fills whatever it is given. Beside a card of another
+   * height nothing changes, because the room given up would stay open.
+   */
+  function shrinkEmpty(items, needOf) {
+    return items.map((it) => {
+      const beside = items.filter((o) => o.y < it.y + it.h && it.y < o.y + o.h);
+      if (beside.some((o) => o.y !== it.y || o.h !== it.h)) return it;
+      const needs = beside.map(needOf);
+      if (!needs.every(Boolean) || !needs.some((n) => n.empty)) return it;
+      return { ...it, h: Math.min(it.h, Math.max(...needs.map((n) => n.rows))) };
+    });
+  }
+
   function defaultLayout() {
     return {
       version: VERSION,
@@ -1279,7 +1309,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   const api = {
     VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
-    defaultLayout, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
+    defaultLayout, withoutHidden, shrinkEmpty, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
     breakpointForWidth, deriveBreakpoint,
     layoutForBreakpoint, withBreakpoint, addItem, shareItem, removeItem, nextInstanceId, validateLayout,
   };
@@ -1351,6 +1381,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     upload: '<path d="M12 15.500v-11M7.500 9L12 4.500 16.500 9M5 19.500h14"/>',
     settings: '<path d="M4.500 7.500h8M17 7.500h2.500M4.500 16.500H7M11.500 16.500h8"/><circle cx="14.750" cy="7.500" r="2.250"/><circle cx="9.250" cy="16.500" r="2.250"/>',
     send: '<path d="M4.500 12H16M11.500 7l5 5-5 5M19.500 5v14"/>',
+    repeat: '<path d="M17 3.500l3 3-3 3M20 6.500H8a4 4 0 0 0-4 4v1M7 20.500l-3-3 3-3M4 17.500h12a4 4 0 0 0 4-4v-1"/>',
     undo: '<path d="M8.500 5L4.500 9l4 4M4.500 9H14a5 5 0 0 1 0 10h-3"/>',
     redo: '<path d="M15.500 5l4 4-4 4M19.500 9H10a5 5 0 0 0 0 10h3"/>',
     alignLeft: '<path d="M4.500 6.500h15M4.500 12h9M4.500 17.500h12"/>',
@@ -3965,6 +3996,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 (function attachPolyKitSpotlight(global) {
   'use strict';
 
+  const Repeating = global.PolyKitSpotlightRepeat || require('./spotlightRepeat');
+
   const SPOTLIGHT_SCOPES = {
     material: 'materials',
     materials: 'materials',
@@ -4643,9 +4676,23 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       }
     }
 
+    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+
+    // 2b. "every monday", "every 2 weeks", "daily": taken out first, so its weekday is not read as a single date.
+    const repeating = Repeating.extract(working);
+    const repeat = repeating?.repeat || null;
+    if (repeating) {
+      working = repeating.rest;
+      const until = /\s(?:until|till)\s+(.+)$/i.exec(working);
+      const end = until && parseSpotlightTaskInput(until[1], { now: refNow });
+      if (end?.dueDate) {
+        repeat.until = end.dueDate;
+        working = `${working.slice(0, until.index)} ${end.title} `;
+      }
+    }
+
     // 3. Date extraction (most specific composite phrases FIRST)
     let dueDate = '';
-    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
     const WDAY = '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun)';
     const MON = '(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)';
     const PREP = '(?:(?:on|by|due|before)\\s+)?';
@@ -4939,6 +4986,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     if (!dueDate && impliedTodayFromTonight) {
       dueDate = formatIsoDateLocal(baseDate);
     }
+    if (!dueDate && repeat) dueDate = Repeating.firstDay(repeat, dueTime, refNow);
 
     // 4. Course extraction (code or dynamic title/prefix/acronym/fuzzy match)
     const courseMatch = matchCourseInText(working, courses);
@@ -4984,6 +5032,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       priority,
       isExam,
       examDetectedBy,
+      ...(repeat ? { repeat } : {}),
     };
   }
 
@@ -6899,7 +6948,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     results: 7950, scoreFrom: 8250, scoreTo: 9350, filter: 10200, end: 11600,
   };
   const SCORE = 75; // 3 of 4 auto-marked questions right
-  const LETTER = 'B';
   const elapsedAt = (t) => 170 + Math.floor(Math.min(t, E.confirm) / 500); // fast-forwarded: 2 s a second
   const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
   const spoken = (sec) => (sec % 60 ? `${Math.floor(sec / 60)}m ${sec % 60}s` : `${Math.floor(sec / 60)}m`);
@@ -6957,7 +7005,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
                 <span class="pill pill-accent mono">Latest Attempt</span>
                 <span class="pill pill-neutral mono">⏱ ${spoken(finalSec)} (${clock(finalSec)})</span>
               </div>
-              <h2 class="pk-sds-score"><span class="pk-sds-pct">0%</span> <span class="pk-sds-grade">(${LETTER})</span></h2>
+              <h2 class="pk-sds-score"><span class="pk-sds-pct">0%</span></h2>
               <div class="study-exam-breakdown-row">
                 <span class="pill pill-submitted mono">✓ 3 Correct</span>
                 <span class="pill pill-urgent mono">✗ 1 Incorrect</span>
@@ -7013,7 +7061,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const sheet = $('.pk-sds-sheet');
     const okBtn = $('.pk-sds-ok');
     const pct = $('.pk-sds-pct');
-    const grade = $('.pk-sds-grade');
     const allBtn = $('.pk-sds-all');
     const wrongBtn = $('.pk-sds-wrongbtn');
     const rv = [...host.querySelectorAll('.pk-sds-rv')];
@@ -7104,9 +7151,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       results.style.opacity = M.span(t, E.results + 90, E.results + 330).toFixed(3);
       results.style.transform = `translateY(${(22 * (1 - M.spring(Math.max(0, t - E.results), { stiffness: 170, damping: 15 }))).toFixed(1)}px)`;
       txt(pct, `${Math.round(SCORE * M.easeOut(M.span(t, E.scoreFrom, E.scoreTo)))}%`);
-      const g = t >= E.scoreTo ? M.spring(t - E.scoreTo, { stiffness: 280, damping: 11 }) : 0;
-      grade.style.opacity = M.clamp01(g * 2).toFixed(3);
-      grade.style.transform = `scale(${(0.5 + 0.5 * g).toFixed(3)})`;
       drawSparkles(M, sparks, t, E.scoreTo + 40, { x: S.score.x + 30, y: S.score.y });
 
       // The Incorrect filter: #1 drops out, #2 moves up and its wrong answer is marked
@@ -7195,8 +7239,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         </div>
         <div class="card pk-sdm-main">
           <div class="field-label">Active Recall · Spaced Repetition</div>
-          <h2>Start Studying or Build a Deck</h2>
-          <p>Review flashcards, MCQs, matching pairs and short answers with spaced repetition, or simulate a timed exam.</p>
+          <h2>Daily Review</h2>
+          <p>The cards due today, from every deck.</p>
           <div class="pk-sds-row"><span class="btn btn-primary btn-sm">Start Daily Review</span><span class="btn btn-sm">New Deck</span></div>
         </div>
         <div class="pk-sdm-back"></div>
@@ -7378,7 +7422,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
           ${group('Lists &amp; Align', big('&#8801;', 'Lists &#9662;'))}
           ${group('Insert', big('&#9638;', 'Insert &#9662;'))}
           ${group('Recall', big('&#10697;', 'Recall &#9662;'))}
-          ${group('Study', big('&#9678;', 'Focus') + big('&#9654;', 'Practice Deck', ' data-sdn="practice"'))}
+          ${group('Study', big('&#9654;', 'Practice Deck', ' data-sdn="practice"'))}
         </div>
         <aside class="pk-sdn-side">
           <div class="pk-sdn-create"><span class="is-primary">+ New Page</span><span>Notebook</span></div>
@@ -9468,7 +9512,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
             <div class="input pk-sx-tk-search">Search tasks by title, notes, or course...</div>
             <div class="select pk-sx-tk-select pk-sx-tk-due-sel">Any Due Date</div>
             <div class="select pk-sx-tk-select">All Priorities</div>
-            <div class="select pk-sx-tk-select">All Sources / Courses</div>
+            <div class="select pk-sx-tk-select">All Courses</div>
             <span class="btn btn-ghost btn-sm pk-sx-tk-clear">Clear</span>
           </div>
           <div class="pk-sx-tk-list">${TK_TASKS.map(row).join('')}</div>

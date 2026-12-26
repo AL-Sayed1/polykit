@@ -271,10 +271,10 @@
         <div class="pk-doc-aiskill"><div class="pk-ai-skill">
   <p>Building an addon with AI? Copy the install command for
     <button type="button" data-copy="claude plugin marketplace remove polykit
-claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.1.1">Claude Code</button> or
-    <button type="button" data-copy="npx skills add AL-Sayed1/polykit#v4.1.1 --skill polykit-addon -g">another agent</button>.</p>
+claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.2.0">Claude Code</button> or
+    <button type="button" data-copy="npx skills add AL-Sayed1/polykit#v4.2.0 --skill polykit-addon -g">another agent</button>.</p>
 </div></div><p>You don&#39;t need to know how to code. Install the skill, tell your AI what you want PolyKit to do, and it builds the addon, tests it and gives you a <code>.pkaddon</code> file to install in Settings → <strong>Addons</strong>.</p><p>The skill is downloaded from GitHub and matches your PolyKit version. Run one of these in a terminal, start a new session, then say what you want to build. Run it again after you update PolyKit.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>Claude Code</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>claude plugin marketplace remove polykit
-claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.1.1</code></pre></figure><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>Codex, Cursor, GitHub Copilot, Antigravity and others</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>npx skills add AL-Sayed1/polykit#v4.1.1 --skill polykit-addon -g</code></pre></figure><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>The first line removes an older version of the skill; on a first install it only says it was not found. Claude Code older than 2.1.292 has no <code>--marketplace</code> option: run <code>claude plugin marketplace add AL-Sayed1/polykit#v4.1.1</code>, then <code>claude plugin install polykit-addon@polykit</code>. <code>npx skills</code> is a separate open-source installer that needs Node.js.</p></div></aside>
+claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.2.0</code></pre></figure><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>Codex, Cursor, GitHub Copilot, Antigravity and others</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>npx skills add AL-Sayed1/polykit#v4.2.0 --skill polykit-addon -g</code></pre></figure><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>The first line removes an older version of the skill; on a first install it only says it was not found. Claude Code older than 2.1.292 has no <code>--marketplace</code> option: run <code>claude plugin marketplace add AL-Sayed1/polykit#v4.2.0</code>, then <code>claude plugin install polykit-addon@polykit</code>. <code>npx skills</code> is a separate open-source installer that needs Node.js.</p></div></aside>
       </section>
       <section class="pk-doc-sec" id="how" data-sec="how">
         <h2>How addons work</h2>
@@ -292,7 +292,7 @@ claude plugin install polykit-addon --marketplace AL-Sayed1/polykit#v4.1.1</code
   &quot;version&quot;: &quot;1.0.0&quot;,
   &quot;description&quot;: &quot;Says hello from both sides of PolyKit.&quot;,
   &quot;author&quot;: &quot;Your Name&quot;,
-  &quot;polykit&quot;: &quot;&gt;=4.1.1&quot;,
+  &quot;polykit&quot;: &quot;&gt;=4.2.0&quot;,
   &quot;main&quot;: &quot;main.js&quot;,
   &quot;renderer&quot;: {
     &quot;scripts&quot;: [&quot;app.js&quot;]
@@ -365,7 +365,7 @@ node pkaddon.js dev --stop   # back to the installed version</code></pre></figur
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.1/PolyKit-4.1.1-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.1/PolyKit-4.1.1-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.1/PolyKit-4.1.1-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Official addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -373,7 +373,7 @@ node pkaddon.js dev --stop   # back to the installed version</code></pre></figur
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.1.1</p>
+      <p>Version 4.2.0</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>

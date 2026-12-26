@@ -157,7 +157,7 @@ api.surfaces.list(); // lists every available host surface</code></pre></figure>
     .filter((e) =&gt; e.date &gt;= start &amp;&amp; e.date &lt;= end)
     .map((e) =&gt; ({ title: e.course, start: e.date, location: e.room, view: &#39;myuni-exams&#39; })),
 });
-// After your data changes: api.calendar.refresh()</code></pre></figure><p>An item needs <code>title</code> and <code>start</code> (a Date, an ISO time, or <code>YYYY-MM-DD</code> for all day). It can add <code>end</code>, <code>allDay</code>, <code>sub</code>, <code>location</code>, an <code>https://</code> <code>url</code>, and <code>view</code> for an Open button. Items without a title or a real date are skipped.</p>
+// After your data changes: api.calendar.refresh()</code></pre></figure><p>An item needs <code>title</code> and <code>start</code> (a Date, an ISO time, or <code>YYYY-MM-DD</code> for all day). It can add <code>end</code>, <code>allDay</code>, <code>sub</code>, <code>location</code>, an <code>https://</code> <code>url</code>, <code>view</code> for an Open button, and <code>coursework: { kind, id }</code> when it is one of your own coursework provider&#39;s assignments or quizzes: Open then calls that provider&#39;s <code>openItem</code>. <code>completed: true</code> strikes out work that is done. Items without a title or a real date are skipped.</p>
       </section>
       <section class="pk-doc-sec" id="tasks" data-sec="tasks">
         <h2>Task buttons</h2>
@@ -303,7 +303,7 @@ api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP fro
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.1/PolyKit-4.1.1-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.1/PolyKit-4.1.1-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.1.1/PolyKit-4.1.1-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-Windows-x64-Setup.exe">Windows</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Official addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -311,7 +311,7 @@ api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP fro
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.1.1</p>
+      <p>Version 4.2.0</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>
