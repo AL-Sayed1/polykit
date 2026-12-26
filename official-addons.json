@@ -6,6 +6,7 @@
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-kip-arcade/main/addons.json",
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-theme-packs/main/addons.json",
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-moodle-addon/main/addons.json",
-    "https://raw.githubusercontent.com/AL-Sayed1/polykit-canvas-addon/main/addons.json"
+    "https://raw.githubusercontent.com/AL-Sayed1/polykit-canvas-addon/main/addons.json",
+    "https://raw.githubusercontent.com/AL-Sayed1/polykit-anki-addon/main/addons.json"
   ]
 }
