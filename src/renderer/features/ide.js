@@ -74,7 +74,10 @@
 
     if ($('mcp-remote-pre')) $('mcp-remote-pre').textContent = JSON.stringify(res.mcp_remote_json || {}, null, 2);
     if ($('mcp-npx-cmd-pre')) $('mcp-npx-cmd-pre').textContent = res.npx_launch_cmd || '';
-    if ($('mcp-stdio-cmd-pre')) $('mcp-stdio-cmd-pre').textContent = res.stdio_launch_cmd || '';
+    if ($('mcp-stdio-cmd-pre')) {
+      $('mcp-stdio-cmd-pre').textContent = res.stdio_launch_cmd || '';
+      $('mcp-stdio-cmd-row')?.classList.toggle('hidden', !res.stdio_launch_cmd); // the Store build has none
+    }
     if ($('vscode-mcp-pre')) $('vscode-mcp-pre').textContent = JSON.stringify(res.vscode_mcp_json, null, 2);
     if ($('agy-mcp-pre')) {
       $('agy-mcp-pre').textContent = JSON.stringify(res.universal_mcp_json || res.antigravity_mcp_json, null, 2);

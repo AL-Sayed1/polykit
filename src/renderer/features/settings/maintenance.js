@@ -38,12 +38,16 @@
     }
     const hidden = $('set-start-hidden');
     if (hidden) hidden.checked = Boolean(settings?.start_hidden);
+    // Only Windows can switch a Store app's start-up entry, so that build gets a button to the right page.
+    const store = Boolean(settings?.store_build);
+    $('set-autostart-switch')?.classList.toggle('hidden', store);
+    $('btn-startup-apps')?.classList.toggle('hidden', !store);
     syncHiddenRow(settings);
   }
 
   // Starting hidden needs a login start and somewhere to reopen PolyKit from.
   function syncHiddenRow(settings) {
-    const usable = ['win32', 'darwin'].includes(polykit()?.platform) && settings?.autostart && settings.close_to_tray !== false;
+    const usable = ['win32', 'darwin'].includes(polykit()?.platform) && (settings?.autostart || settings?.store_build) && settings.close_to_tray !== false;
     $('settings-start-hidden-row')?.classList.toggle('hidden', !usable);
   }
 
@@ -113,8 +117,10 @@
       $(id)?.addEventListener('change', () => syncHiddenRow({
         autostart: $('set-autostart-enabled')?.checked,
         close_to_tray: $('set-close-to-tray')?.checked,
+        store_build: appApi.state?.settings?.store_build,
       }));
     }
+    $('btn-startup-apps')?.addEventListener('click', () => polykit().settings.openStartupApps());
     const platform = pkRoot.PolyKitPlatform;
     const show = $('btn-set-show-data');
     if (show && platform) show.textContent = platform.revealInFolderLabel(polykit()?.platform);

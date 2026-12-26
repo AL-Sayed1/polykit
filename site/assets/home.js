@@ -21,7 +21,7 @@
     $$('[data-download]').forEach((a) => {
       a.href = card.href;
       const label = $('[data-download-label]', a);
-      if (label) label.textContent = `Download for ${OS_NAME[site.device]}`;
+      if (label) label.textContent = 'store' in card.dataset ? 'Get it from Microsoft Store' : `Download for ${OS_NAME[site.device]}`;
     });
     // Your computer's card goes first.
     card.parentElement.prepend(card);

@@ -15,6 +15,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 app.setPath('userData', process.env.POLYKIT_ELECTRON_USER_DATA);
 app.commandLine.appendSwitch('force-device-scale-factor', '1.25');
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); // Windows stops drawing a covered window, and capturePage fails
 installFetchRewriter(JSON.parse(process.env.POLYKIT_MOCK_REWRITE_MAP), { blockExternal: true });
 
 // Nothing on screen may carry this computer's user name, temp folders or a token.

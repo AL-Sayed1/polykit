@@ -21,7 +21,7 @@
             ['facts', [
               ['PolyKit servers', 'None'],
               ['Analytics', 'None'],
-              ['Data folder', '{os:`%APPDATA%\\PolyKit`|`~/Library/Application Support/PolyKit`}'],
+              ['Data folder', '{os:`%APPDATA%\\PolyKit`, or `PolyKit` in your user folder if you installed from the Microsoft Store|`~/Library/Application Support/PolyKit`}'],
             ]],
             ['p', 'PolyKit itself goes online to load what you point it at: calendar feeds you add, web pages you put on Today, and websites you approve for an AI widget. Spotlight searches the copies already on your computer. LMS and other addons you install go online with your sign-in; see [[addons]].'],
             ['tip', 'Settings shows the exact path under **Local Data & Saved Sign-ins**, at the bottom of **Storage & Data**.'],
@@ -87,7 +87,8 @@
           blocks: [
             ['p', 'PolyKit looks for a new version on its GitHub releases page a little after it opens and every 6 hours. It only asks GitHub for the list of releases; nothing about you or your data is sent. Test versions (pre-releases) are never offered.'],
             ['table', ['On', 'What happens'], [
-              ['Windows', 'PolyKit downloads the new installer, checks it against the checksum GitHub publishes, and shows {ui:Restart to Update}. Setup then reinstalls into the same folder and keeps your data.'],
+              ['Microsoft Store', 'The Store installs new versions by itself. PolyKit does not check for them.'],
+              ['Windows installer', 'PolyKit downloads the new installer, checks it against the checksum GitHub publishes, and shows {ui:Restart to Update}. Setup then reinstalls into the same folder and keeps your data.'],
               ['Linux AppImage', 'The new AppImage is downloaded and checked the same way, and replaces the old one when you restart.'],
               ['macOS', 'The new app is downloaded and checked the same way. When you press {ui:Restart to Update}, macOS checks that it is signed like the PolyKit you have, swaps it in and opens it again. PolyKit has to be in **Applications**, not running from its DMG.'],
               ['Linux .tar.gz', 'PolyKit tells you a new version is out and links to it.'],

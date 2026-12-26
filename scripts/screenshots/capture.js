@@ -33,12 +33,20 @@ async function main() {
     env.seedSharedData({ schedule: CLASS_SCHEDULE });
     require('./demoData').seed(env.dataDir);
     fs.mkdirSync(outDir, { recursive: true });
+    // POLYKIT_SHOTS_ADDONS=../polykit-moodle-addon,... installs those addon folders (the Moodle picture needs its addon).
+    for (const dir of (process.env.POLYKIT_SHOTS_ADDONS || '').split(',').filter(Boolean)) {
+      const { buildPackage } = require('../../src/services/addonPackage');
+      const staged = path.join(env.dataDir, 'addons', '.staged');
+      fs.mkdirSync(staged, { recursive: true });
+      fs.writeFileSync(path.join(staged, `${path.basename(path.resolve(dir))}.pkaddon`), buildPackage(path.resolve(dir)));
+    }
 
     const childEnv = env.getChildEnv({
       POLYKIT_SMOKE_MODE: '1', // no tray, notifications or watchers
       POLYKIT_KIP_PET: '1',
       POLYKIT_MOCK_REWRITE_MAP: JSON.stringify(suite.rewriteMap),
       POLYKIT_SHOTS_OUT: outDir,
+      POLYKIT_SHOTS_MOODLE: JSON.stringify({ baseUrl: suite.urls.moodle, token: STUDENT.moodleToken }), // the mock portal
       POLYKIT_SHOTS_ONLY: only.join(','),
     });
     delete childEnv.ELECTRON_RUN_AS_NODE;

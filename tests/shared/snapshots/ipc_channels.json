@@ -156,6 +156,7 @@
   "settings:get",
   "settings:getAutostart",
   "settings:getPaths",
+  "settings:openStartupApps",
   "settings:reset",
   "settings:save",
   "settings:setAutostart",

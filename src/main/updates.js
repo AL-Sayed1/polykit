@@ -6,6 +6,7 @@
 //   Linux AppImage: downloads the new AppImage, checks it, and swaps it in on restart.
 //   macOS: downloads the .zip of the app, checks it and the macOS version it needs, and on restart hands it to
 //     Electron's updater (macUpdate.js), which only takes an app signed like this one.
+//   Microsoft Store: nothing here runs. The Store installs updates, and `openDownload` opens its updates page.
 //   Everything else, such as PolyKit opened from its DMG: shows that a new version is out, with a link.
 // Before any of them installs, PolyKit saves a copy of the person's data (content/snapshot.js).
 // Checks run after start-up and every 6 hours while "Check for Updates Automatically" is on, and whenever
@@ -43,13 +44,14 @@ function createUpdateManager({
   arch = process.arch,
   env = process.env,
   execPath = process.execPath,
+  windowsStore = Boolean(process.windowsStore),
 } = {}) {
   const currentVersion = String(pkg.version || app?.getVersion?.() || APP_VERSION); // package.json is the app's version, also in dev runs
   const repo = U.repoFromPackage(pkg);
   const feedUrl = env.POLYKIT_UPDATE_FEED || (repo ? `https://api.github.com/repos/${repo.owner}/${repo.repo}/releases?per_page=30` : '');
   const pageUrl = repo ? `https://github.com/${repo.owner}/${repo.repo}/releases` : '';
   const testing = Boolean(env.POLYKIT_UPDATE_FEED);
-  const mode = testing && env.POLYKIT_UPDATE_MODE ? env.POLYKIT_UPDATE_MODE : U.installMode({ platform, isPackaged: Boolean(app?.isPackaged), execPath, env, canReplace: (at) => Boolean(autoUpdater) && mac.canReplace(at) });
+  const mode = testing && env.POLYKIT_UPDATE_MODE ? env.POLYKIT_UPDATE_MODE : U.installMode({ platform, isPackaged: Boolean(app?.isPackaged), execPath, env, windowsStore, canReplace: (at) => Boolean(autoUpdater) && mac.canReplace(at) });
   const updatesDir = () => path.join(store.getUserDataDir(), 'updates');
 
   let state = { status: 'idle', current: currentVersion, mode, latest: null, progress: 0, error: '', checkedAt: null, installing: false, file: '' };
@@ -92,6 +94,7 @@ function createUpdateManager({
 
   /** Looks for a newer release. manual: the person asked, so errors and "up to date" are shown. */
   async function check({ manual = false } = {}) {
+    if (mode === 'store') return publicState();
     if (busy) return busy;
     if (!feedUrl) {
       set({ status: 'error', error: 'This copy of PolyKit does not know where its releases are.' });
@@ -265,6 +268,10 @@ function createUpdateManager({
   }
 
   function openDownload() {
+    if (mode === 'store') {
+      shell?.openExternal?.('ms-windows-store://downloadsandupdates');
+      return { success: true };
+    }
     const url = state.latest?.download || state.latest?.url || pageUrl;
     if (/^https:\/\/github\.com\//i.test(url)) shell?.openExternal?.(url);
     return { success: Boolean(url) };
@@ -275,7 +282,7 @@ function createUpdateManager({
     clearInterval(timer);
     firstTimer = null;
     timer = null;
-    if (!autoOn() || (!app?.isPackaged && !testing) || env.POLYKIT_UPDATES === 'off') return;
+    if (mode === 'store' || !autoOn() || (!app?.isPackaged && !testing) || env.POLYKIT_UPDATES === 'off') return;
     firstTimer = setTimeout(() => check().catch(() => {}), Number(env.POLYKIT_UPDATE_FIRST_MS) || FIRST_CHECK_MS);
     timer = setInterval(() => check().catch(() => {}), EVERY_MS);
     firstTimer.unref?.();

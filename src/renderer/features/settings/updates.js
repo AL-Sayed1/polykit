@@ -22,6 +22,7 @@
   function describe(s) {
     if (!s) return 'PolyKit looks for new versions on its GitHub releases page.';
     const cur = `You have PolyKit ${s.current}.`;
+    if (s.mode === 'store') return `${cur} The Microsoft Store keeps it up to date.`;
     const latest = s.latest?.version;
     switch (s.status) {
       case 'checking':
@@ -54,6 +55,7 @@
 
   function actionFor(s) {
     if (!s) return null;
+    if (s.mode === 'store') return { label: 'Open Microsoft Store', run: () => api()?.openDownload(), quiet: true };
     if (s.status === 'ready') return { label: 'Restart to Update', run: install };
     if (s.status === 'available' && !s.installable && !s.latest?.needs) return { label: 'Download', run: () => api()?.openDownload() };
     if (s.status === 'error' && s.latest?.version) return { label: 'Download', run: () => api()?.openDownload() };
@@ -71,13 +73,17 @@
       notes.textContent = text;
       notes.hidden = !text;
     }
+    const store = st?.mode === 'store';
+    $('set-auto-update')?.closest('label')?.classList.toggle('hidden', store);
     const checkBtn = $('btn-check-updates');
+    checkBtn?.classList.toggle('hidden', store);
     if (checkBtn) checkBtn.disabled = st?.status === 'checking' || st?.status === 'downloading' || Boolean(st?.installing);
     const action = actionFor(st);
     const actBtn = $('btn-update-action');
     if (actBtn) {
       actBtn.hidden = !action;
       actBtn.disabled = Boolean(st?.installing);
+      actBtn.classList.toggle('btn-primary', !action?.quiet);
       if (action) actBtn.textContent = action.label;
     }
     const side = $('sidebar-update-btn');

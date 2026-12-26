@@ -64,6 +64,8 @@ function seed(dataDir) {
 
   new CompanionStore({ dataDir }).save({ level: 7, xp: 6400, celebratedLevel: 7 });
 
+  // POLYKIT_SHOTS_LAYOUT=default shows Today as a new student gets it (the Microsoft Store pictures).
+  if (process.env.POLYKIT_SHOTS_LAYOUT === 'default') return;
   const items = [
     ['spotlight-hero', 0, 0, 12, 3],
     ['kip-companion', 0, 3, 8, 9],

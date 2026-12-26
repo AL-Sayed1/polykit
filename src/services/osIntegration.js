@@ -140,9 +140,11 @@ function applyAutostart(
     env = process.env,
     fsModule = fs,
     isSmokeMode = process.env.POLYKIT_SMOKE_MODE === '1',
+    windowsStore = Boolean(process.windowsStore),
   } = {}
 ) {
   const want = Boolean(enabled);
+  if (windowsStore) return { enabled: want, osOpenAtLogin: null, method: 'windows-settings' }; // only Windows can switch a Store app's start-up entry
   if (isSmokeMode) {
     return { enabled: want, osOpenAtLogin: want, method: 'smoke' };
   }
@@ -264,9 +266,11 @@ function getAutostartState(
     env = process.env,
     fsModule = fs,
     isSmokeMode = process.env.POLYKIT_SMOKE_MODE === '1',
+    windowsStore = Boolean(process.windowsStore),
   } = {}
 ) {
   const enabled = Boolean(storedEnabled);
+  if (windowsStore) return { enabled, osOpenAtLogin: null, method: 'windows-settings' };
   if (isSmokeMode) {
     return { enabled, osOpenAtLogin: enabled, method: 'smoke' };
   }

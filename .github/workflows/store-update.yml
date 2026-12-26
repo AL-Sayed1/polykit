@@ -1,0 +1,110 @@
+name: Update Microsoft Store
+
+# Builds the Store package from a published release and sends it to Microsoft for certification. The listing (text,
+# pictures, trailer, price, age rating) stays as it is. Setup of the four secrets: handover.md §12.
+# Microsoft's tool starts from the listing that is live now, so an unfinished draft in Partner Center is discarded.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release to send (leave blank for the newest published release, e.g. v4.3.0)'
+        required: false
+        default: ''
+        type: string
+      draft:
+        description: 'Only leave a draft in Partner Center, to check it and submit it there yourself'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: microsoft-store
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+      SELLER_ID: ${{ secrets.STORE_SELLER_ID }}
+      CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+    steps:
+      - name: Check the secrets and find the release
+        id: release
+        shell: bash
+        env:
+          CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          for name in TENANT_ID SELLER_ID CLIENT_ID CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret STORE_${name} is missing. handover.md §12 says where to find it."
+              exit 1
+            fi
+          done
+          TAG=$(echo "$TAG" | xargs)
+          if [ -z "$TAG" ]; then TAG=$(gh release view --json tagName -q .tagName); fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::'$TAG' is not a release tag like v4.3.0."
+            exit 1
+          fi
+          if [ "$(gh release view "$TAG" --json isDraft,isPrerelease -q '.isDraft or .isPrerelease')" != "false" ]; then
+            echo "::error::$TAG is not a published release."
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout ${{ steps.release.outputs.tag }}
+        uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ steps.release.outputs.tag }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit & service tests
+        run: npm test
+
+      - name: Build the Store package
+        run: npm run build:store
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      # Pinned to a commit, because the next steps hand it the Partner Center secret.
+      - name: Install the Microsoft Store tool
+        uses: microsoft/microsoft-store-apppublisher@cc9910a8d59f2eb55cbb83df0a3800cf3b5300e0 # v1.4
+        with:
+          version: v0.4.5
+
+      - name: Send the package to the Microsoft Store
+        shell: pwsh
+        env:
+          CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+          DRAFT: ${{ inputs.draft }}
+        run: |
+          function Assert-Ok($what) { if ($LASTEXITCODE -ne 0) { Write-Output "::error::$what failed."; exit 1 } }
+          $id = node -p "require('./src/shared/projectMeta').MICROSOFT_STORE.id"
+          Assert-Ok 'Reading the Store ID'
+          $package = (Get-Item dist/*-Store.msix).FullName
+          msstore settings --enableTelemetry false
+          msstore reconfigure --tenantId $env:TENANT_ID --sellerId $env:SELLER_ID --clientId $env:CLIENT_ID --clientSecret $env:CLIENT_SECRET
+          Assert-Ok 'Signing in to Partner Center'
+          $options = @('--replacePackages')
+          if ($env:DRAFT -eq 'true') { $options += '--noCommit' }
+          msstore publish $package --appId $id @options
+          Assert-Ok 'Sending the package'
+          $result = if ($env:DRAFT -eq 'true') { 'is a draft in Partner Center. Submit it there.' } else { 'was sent for certification. Partner Center shows its progress.' }
+          "$(Split-Path $package -Leaf) $result" >> $env:GITHUB_STEP_SUMMARY

@@ -216,7 +216,7 @@ function createEmbeddedMcp({
       }
     }
 
-    if (lastErr && lastErr.code === 'EADDRINUSE' && process.env.POLYKIT_DATA_DIR) {
+    if (lastErr && lastErr.code === 'EADDRINUSE' && process.env.POLYKIT_DATA_DIR && !process.windowsStore) {
       try {
         const fallback = await startHttpServer({
           port: 0,

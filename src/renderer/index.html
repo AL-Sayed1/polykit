@@ -667,7 +667,7 @@
                   </div>
                   <pre class="code-block selectable" id="mcp-npx-cmd-pre">Loading...</pre>
                 </div>
-                <div class="pk-mcp-raw-block">
+                <div class="pk-mcp-raw-block" id="mcp-stdio-cmd-row">
                   <div class="pk-mcp-row is-split">
                     <span><strong>Direct stdio command</strong> (<code class="mono">node</code>)</span>
                     <span class="pk-mcp-row"><button type="button" class="btn btn-xs" id="btn-copy-stdio-cmd">Copy Command</button></span>
@@ -765,10 +765,11 @@
                 <div class="ix-85" data-keywords="startup boot login autostart">Start PolyKit Automatically</div>
                 <div class="ix-4" id="settings-autostart-desc">Launch PolyKit when you log in.</div>
               </div>
-              <label class="row-flex ix-109">
+              <label class="row-flex ix-109" id="set-autostart-switch">
                 <input type="checkbox" class="toggle-switch" id="set-autostart-enabled" />
                 <span id="set-autostart-label">Off</span>
               </label>
+              <button type="button" class="btn btn-sm hidden" id="btn-startup-apps">Open Windows Settings</button>
             </div>
             <div class="settings-row" id="settings-start-hidden-row">
               <div>

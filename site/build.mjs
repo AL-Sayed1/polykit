@@ -4,7 +4,10 @@
 // Builds the PolyKit website and PolyKit Docs from a PolyKit source checkout (in CI, the latest published
 // release tag; in PR checks, the PR checkout with --offline).
 //
-//   node site/build.mjs [--src <polykit-dir>] [--out <out-dir>] [--offline]
+//   node site/build.mjs [--src <polykit-dir>] [--out <out-dir>] [--offline] [--store]
+//
+// On Windows the site offers the Microsoft Store first, from the build after the listing goes live. --store shows
+// that version before then, for a look at it.
 
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
@@ -550,6 +553,29 @@ const DOWNLOADS = {
 const dl = (os) => `https://github.com/${REPO}/releases/download/v${VERSION}/${DOWNLOADS[os].file}`;
 const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
 
+/** Read from main, not from the release being shown: the Store listing is newer than PolyKit 4.2.0's tag. */
+const STORE = require(path.join(MAIN_ROOT, 'src', 'shared', 'projectMeta.js')).MICROSOFT_STORE;
+
+/** Whether people can open the Store listing. When Microsoft does not answer, the site keeps what it shows now. */
+async function storeIsLive() {
+  if (process.argv.includes('--store')) return true;
+  if (OFFLINE) return false;
+  try {
+    const res = await fetch(STORE.catalogUrl, { signal: AbortSignal.timeout(15000) });
+    if (res.ok) return true;
+    if (res.status === 404) return false;
+    throw new Error(String(res.status));
+  } catch (e) {
+    const published = path.join(OUT, 'index.html');
+    const kept = fs.existsSync(published) && read(published).includes(STORE.url);
+    console.warn(`Microsoft Store not reached (${e.message}): the site ${kept ? 'keeps' : 'stays without'} the Store button`);
+    return kept;
+  }
+}
+const STORE_LIVE = await storeIsLive();
+/** {{#STORE}}shown when the listing is live{{:STORE}}shown until then{{/STORE}} */
+const storeBlocks = (s) => s.replace(/\{\{#STORE\}\}([\s\S]*?)(?:\{\{:STORE\}\}([\s\S]*?))?\{\{\/STORE\}\}/g, (_, live, before = '') => (STORE_LIVE ? live : before));
+
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const SUN = '<svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
 const MOON = '<svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>';
@@ -597,7 +623,7 @@ function siteFooter(rel) {
         <p>Your whole semester, in one warm workspace. Free and open source under ${esc(Meta.LICENSE)}.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a href="${dl('win')}">Windows</a><a href="${dl('mac')}">macOS (Apple Silicon)</a><a href="${dl('linux')}">Linux (AppImage)</a><a href="${RELEASES_URL}">All downloads</a></div>
+        ${STORE_LIVE ? `<a href="${STORE.url}">Windows (Microsoft Store)</a><a href="${dl('win')}">Windows (installer)</a>` : `<a href="${dl('win')}">Windows</a>`}<a href="${dl('mac')}">macOS (Apple Silicon)</a><a href="${dl('linux')}">Linux (AppImage)</a><a href="${RELEASES_URL}">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="${rel}docs/">Docs</a><a href="${rel}docs/setup.html">Set up your accounts</a><a href="${rel}addons.html">Official addons</a><a href="${rel}docs/addon-guide.html">Build an addon</a><a href="${rel}whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -792,7 +818,8 @@ async function addonCatalog() {
   }).join('');
 
   const licenseShort = Meta.LICENSE.replace(/-only$/i, '');
-  const fill = (s) => s
+  const fill = (s) => storeBlocks(s)
+    .replaceAll('{{STORE_URL}}', esc(STORE.url))
     .replaceAll('{{VERSION}}', esc(VERSION))
     .replaceAll('{{QUESTION_TYPE_COUNT}}', esc(String(QuestionTypes.QUESTION_TYPE_COUNT)))
     .replaceAll('{{LICENSE}}', esc(Meta.LICENSE))

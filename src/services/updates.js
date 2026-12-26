@@ -63,10 +63,12 @@ function pickAsset(release, { platform, arch, appImage = false, update = false }
  *   'installer' — Windows, installed by PolyKit Setup: download Setup and run it.
  *   'appimage'  — Linux AppImage: download the new AppImage and swap it in.
  *   'mac'       — macOS, where PolyKit may write to its own app: hand the new app to Electron's updater.
+ *   'store'     — the Microsoft Store's PolyKit: the Store updates it, so PolyKit never checks.
  *   'notice'    — everything else (a Mac app opened from the DMG, the Linux tar.gz, a dev run):
  *                 say a new version is out and link to it.
  */
-function installMode({ platform, isPackaged, execPath = '', env = {}, canReplace = () => false } = {}) {
+function installMode({ platform, isPackaged, execPath = '', env = {}, windowsStore = false, canReplace = () => false } = {}) {
+  if (windowsStore) return 'store';
   if (!isPackaged) return 'notice';
   if (platform === 'win32') return /[\\/]win-unpacked[\\/]/i.test(execPath) ? 'notice' : 'installer';
   if (platform === 'linux' && env.APPIMAGE) return 'appimage';

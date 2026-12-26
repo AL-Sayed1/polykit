@@ -36,7 +36,9 @@ function register(ctx) {
     const port = mcpRuntime.port || cfg.mcp?.port || DEFAULT_MCP_PORT;
     const endpointUrl = `http://127.0.0.1:${port}/mcp`;
     const token = mcpRuntime.token || cfg.mcp?.token || '';
-    const mcpServersConfig = {
+    // A Store app's folder changes with every update, so there assistants only get the address of the running server.
+    const overHttp = Boolean(process.windowsStore);
+    const mcpServersConfig = overHttp ? buildMcpRemoteJson(endpointUrl, token) : {
       mcpServers: {
         polykit: {
           command: 'node',
@@ -63,7 +65,7 @@ function register(ctx) {
       codex_config_path: codexConfigPath,
       vscode_mcp_json: {
         servers: {
-          polykit: {
+          polykit: overHttp ? { type: 'http', url: endpointUrl, headers: { Authorization: `Bearer ${token}` } } : {
             type: 'stdio',
             command: 'node',
             args: [mcpScript],
@@ -72,14 +74,14 @@ function register(ctx) {
       },
       antigravity_mcp_json: mcpServersConfig,
       universal_mcp_json: mcpServersConfig,
-      claude_code_cli_cmd: `claude mcp add polykit -- node "${mcpScript}"`,
+      claude_code_cli_cmd: overHttp ? `claude mcp add --transport http polykit ${endpointUrl} --header "Authorization: Bearer ${token}"` : `claude mcp add polykit -- node "${mcpScript}"`,
       codex_toml: `[mcp_servers.polykit]\ncommand = "node"\nargs = ["${escapedTomlPath}"]`,
       http_start_cmd: `node "${mcpScript}" --http --port ${port}`,
       npx_launch_cmd:
         enabled && token
           ? `npx -y mcp-remote ${endpointUrl} --header "Authorization: Bearer ${token}"`
           : `npx -y mcp-remote ${endpointUrl}`,
-      stdio_launch_cmd: `node "${mcpScript}"`,
+      stdio_launch_cmd: overHttp ? '' : `node "${mcpScript}"`,
     };
   }
 

@@ -23,6 +23,17 @@ const {
   autoUpdater,
 } = require('electron');
 
+const { isStoreBuild, prepareStoreData, snapshotAfterStoreUpdate } = require('./storeBuild');
+if (isStoreBuild() && !process.env.POLYKIT_DATA_DIR) {
+  try {
+    process.env.POLYKIT_DATA_DIR = prepareStoreData().dir;
+  } catch (err) {
+    electronDialog.showErrorBox('PolyKit could not copy your notes', `Your notes and decks from the other PolyKit on this computer are safe, but could not be copied.\n\nIf that PolyKit is open, right-click its icon by the clock and choose Quit. Then open this one again.\n\n${err?.message || err}`);
+    app.exit(1);
+    return;
+  }
+}
+
 if (process.env.POLYKIT_DATA_DIR && app && typeof app.setPath === 'function') {
   try {
     app.setPath('userData', process.env.POLYKIT_DATA_DIR);
@@ -637,12 +648,15 @@ function registerIpc() {
   });
 }
 
-if (app && typeof app.setAppUserModelId === 'function') {
+if (app && typeof app.setAppUserModelId === 'function' && !isStoreBuild()) { // Windows names a Store app itself
   app.setAppUserModelId(APP_ID);
 }
 
 if (app && typeof app.whenReady === 'function') {
   app.whenReady().then(async () => {
+    if (isStoreBuild() && process.env.POLYKIT_SMOKE_MODE !== '1') {
+      await snapshotAfterStoreUpdate({ dataDir: getUserDataDir(), appVersion: APP_VERSION, snapshot: require('../services/content/snapshot').snapshotBeforeUpdate, log });
+    }
     // Provide addon-registered Referer rules on embedded media player requests from local file:// SPA
     if (session?.defaultSession?.webRequest?.onBeforeSendHeaders) {
       const bindHeaderRules = () => {
@@ -677,9 +691,9 @@ if (app && typeof app.whenReady === 'function') {
         if (windowStarted) focusMainWindow();
       },
     });
-    // Only the installed app claims polykit:// links, never a development or test run.
+    // Only the installed app claims polykit:// links, never a development or test run. The Store package lists them itself.
     // Linux is registered with its desktop entry below (linuxFileTypes.js).
-    if (app.isPackaged && process.env.POLYKIT_SMOKE_MODE !== '1' && process.platform !== 'linux') app.setAsDefaultProtocolClient?.('polykit');
+    if (app.isPackaged && !isStoreBuild() && process.env.POLYKIT_SMOKE_MODE !== '1' && process.platform !== 'linux') app.setAsDefaultProtocolClient?.('polykit');
     openFiles.connect({
       send: (entry) => withMainContents((contents) => contents.send('files:opened', entry)),
       focus: () => {
@@ -742,7 +756,7 @@ if (app && typeof app.whenReady === 'function') {
     if (initCfg.notifier?.enabled !== false && process.env.POLYKIT_SMOKE_MODE !== '1') {
       notifier.start();
     }
-    const hidden = shouldStartHidden({ config: initCfg, loginItem: process.platform === 'darwin' ? app.getLoginItemSettings?.() : null });
+    const hidden = shouldStartHidden({ config: isStoreBuild() ? { ...initCfg, autostart: true } : initCfg, loginItem: process.platform === 'darwin' ? app.getLoginItemSettings?.() : null });
     if (hidden) ensureWindowsTray(); // somewhere to open PolyKit from
     createWindow({ hidden });
     windowStarted = true;

@@ -118,6 +118,12 @@ function register(ctx) {
     };
   });
 
+  // The Store build's start-up entry can only be switched in Windows Settings.
+  ipcMain.handle('settings:openStartupApps', async () => {
+    await shell.openExternal('ms-settings:startupapps');
+    return { success: true };
+  });
+
   ipcMain.handle('settings:setAutostart', (_, enabled) => {
     const val = Boolean(enabled);
     const saved = store.saveConfig({ autostart: val });

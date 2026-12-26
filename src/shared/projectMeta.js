@@ -51,8 +51,16 @@
     });
   }
 
+  /** PolyKit in the Microsoft Store (the package comes from `npm run build:store`). */
+  const MICROSOFT_STORE = Object.freeze({
+    id: '9PHQHGVN83RM',
+    url: 'https://apps.microsoft.com/detail/9PHQHGVN83RM',
+    catalogUrl: 'https://displaycatalog.mp.microsoft.com/v7.0/products/9PHQHGVN83RM?market=US&languages=en-US',
+  });
+
   const RELEASE_ARTIFACTS = Object.freeze({
     windowsSetup: (version) => `PolyKit-${version}-Windows-x64-Setup.exe`,
+    windowsStore: (version) => `PolyKit-${version}-Windows-x64-Store.msix`, // goes to Partner Center, not on the releases page
     macDmg: (version, arch = 'arm64') => `PolyKit-${version}-macOS-${arch}.dmg`,
     macZip: (version, arch = 'arm64') => `PolyKit-${version}-macOS-${arch}.zip`,
     linuxAppImage: (version, arch = 'x86_64') => `PolyKit-${version}-Linux-${arch}.AppImage`,
@@ -82,6 +90,7 @@
     SETTINGS_SECTIONS,
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
+    MICROSOFT_STORE,
     formatAiToolList,
     aiSkillCommands,
   });

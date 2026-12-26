@@ -36,6 +36,7 @@ contextBridge.exposeInMainWorld('polykit', {
     clearCredentials: (target = 'all') => ipcRenderer.invoke('settings:clearCredentials', target),
     getPaths: () => ipcRenderer.invoke('settings:getPaths'),
     getAutostart: () => ipcRenderer.invoke('settings:getAutostart'),
+    openStartupApps: () => ipcRenderer.invoke('settings:openStartupApps'),
     setAutostart: (enabled) => ipcRenderer.invoke('settings:setAutostart', Boolean(enabled)),
     reset: (scope) => ipcRenderer.invoke('settings:reset', String(scope || '')),
     about: () => ipcRenderer.invoke('app:about'),

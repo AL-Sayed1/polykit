@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PolyKit's Microsoft Store package. build/build-store.js fills in the parts in double braces. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap10 desktop rescap">
+  <Identity Name="{{IDENTITY}}" Publisher="{{PUBLISHER}}" Version="{{VERSION}}" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>{{DISPLAY_NAME}}</DisplayName>
+    <PublisherDisplayName>{{PUBLISHER_NAME}}</PublisherDisplayName>
+    <Logo>assets\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+  <Applications>
+    <Application Id="PolyKit" Executable="app\PolyKit.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="PolyKit" Description="{{DESCRIPTION}}" BackgroundColor="transparent"
+        Square150x150Logo="assets\Square150x150Logo.png" Square44x44Logo="assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="assets\Wide310x150Logo.png" Square310x310Logo="assets\LargeTile.png" Square71x71Logo="assets\SmallTile.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- Off until the person turns PolyKit on under Startup apps in Windows Settings. -->
+        <desktop:Extension Category="windows.startupTask" Executable="app\PolyKit.exe" EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--at-login">
+          <desktop:StartupTask TaskId="PolyKitStartup" Enabled="false" DisplayName="PolyKit" />
+        </desktop:Extension>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="polykit"><uap:DisplayName>PolyKit link</uap:DisplayName></uap:Protocol>
+        </uap:Extension>
+{{FILE_TYPES}}
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

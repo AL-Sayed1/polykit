@@ -5,7 +5,7 @@
 const POMO = '.pk-bento-cell[data-widget="pomodoro-timer"]';
 
 // A third round, well under way (the runtime record the timer restores from).
-const midSession = `localStorage.setItem('polykit_pomodoro_runtime_v1', JSON.stringify({ active: true, paused: false, phase: 'focus', cycle: 3,
+const midSession = `localStorage.setItem('polykit_lms_banner_closed_install', '1'); localStorage.setItem('polykit_pomodoro_runtime_v1', JSON.stringify({ active: true, paused: false, phase: 'focus', cycle: 3,
   totalSec: 1500, remainingSec: 587, endTs: Date.now() + 587000, label: 'Cloud revision', completedToday: 2,
   completedDate: new Date().toLocaleDateString('en-CA'), savedAt: Date.now() }))`;
 
@@ -31,10 +31,14 @@ const makeNotes = `(async () => {
   await notes.capture({ text: 'Ask about the sprint review format' });
 })()`;
 
+// The Moodle addon signs in to the mock portal the way its own dialog does.
+const signInToMoodle = `window.polykit.addons.invoke('moodle', 'saveLogin', [${process.env.POLYKIT_SHOTS_MOODLE || '{}'}])`;
+
 const view = (name, id, run = '', extra = {}) => ({ name, run: `await nav('${id}'); ${run}`, ...extra });
 
 const shots = [
   { name: 'today', before: midSession, wait: 2500 },
+  { name: 'today-lower', run: `q('.pk-bento-cell[data-widget="kip-companion"]').scrollIntoView({ block: 'center' }); await wait(1500);` },
   { name: 'today-schedule', before: midSession, run: `q('.pk-bento-cell[data-widget="stat-cards"]').scrollIntoView({ block: 'start' }); await wait(1500);` },
   { name: 'today-edit', before: midSession, run: `el('btn-bento-edit').click(); await wait(2000);` },
   { name: 'pomodoro', before: midSession, clip: POMO },
@@ -46,7 +50,7 @@ const shots = [
     row('Week 3').click(); await wait(2500);`, { before: makeNotes }),
   view('decks', 'study', `el('study-tab-practice').click(); await wait(900);
     document.querySelector('#study-deck-list [data-deck-id]')?.click(); await wait(1500);`),
-  view('moodle', 'moodle', `await wait(1500); q('.master-item[data-cid]').click(); await wait(2500);`),
+  view('moodle', 'moodle', `for (let i = 0; i < 40 && !q('.master-item[data-cid]'); i++) await wait(250); q('.master-item[data-cid]').click(); await wait(2500);`, { before: signInToMoodle }),
   view('tasks', 'tasks'),
   view('calendar', 'calendar', 'await wait(1500);'),
   { name: 'spotlight', run: `el('btn-spotlight').click(); await wait(500); const input = el('spotlight-input');

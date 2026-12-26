@@ -47,6 +47,7 @@
     "test": "node --require ./tests/shared/isolate.js --test --test-reporter=./tests/node/quietReporter.js tests/node/*.test.js",
     "test:verbose": "node --require ./tests/shared/isolate.js --test tests/node/*.test.js",
     "build:win": "node build/build-win-installer.js",
+    "build:store": "node build/build-store.js",
     "build:mac": "node build/build-macos.js",
     "build:mac:intel": "node build/build-macos.js --x64",
     "build:linux": "electron-builder --linux",
