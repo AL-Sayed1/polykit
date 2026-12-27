@@ -15,7 +15,6 @@
   // app.js functions (late-bound, hoisted)
   function toast() { return appApi.toast.apply(this, arguments); }
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
-  function checkPendingKipCelebration() { return appApi.checkPendingKipCelebration.apply(this, arguments); }
   function loadSettingsView() { return appApi.loadSettingsView.apply(this, arguments); }
   function openPomodoroSheet() { return appApi.openPomodoroSheet.apply(this, arguments); }
   function loadStudyHub() { return appApi.loadStudyHub.apply(this, arguments); }
@@ -252,10 +251,7 @@
   // extracted in Stages 9+ register their own hooks from features/<name>.js instead.
   VIEW_REGISTRY.registerView({
     id: 'dashboard',
-    onShow: () => {
-      appApi.renderDashboard(); // tasks, decks and the time may have changed while another page was open
-      requestAnimationFrame(() => checkPendingKipCelebration());
-    },
+    onShow: () => appApi.renderDashboard(), // tasks, decks and the time may have changed while another page was open
   });
   VIEW_REGISTRY.registerView({ id: 'study', onShow: () => loadStudyHub() });
   VIEW_REGISTRY.registerView({ id: 'settings', onShow: () => loadSettingsView() });

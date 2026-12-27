@@ -46,6 +46,17 @@ Prefix your own classes and ids with your addon id (`my-addon-list`), so they ne
 | `--break-action-border` | `rgba(88, 184, 124, 0.55)` | `rgba(46, 112, 68, 0.45)` |
 | `--break-action-bg-hover` | `rgba(88, 184, 124, 0.28)` | `rgba(88, 184, 124, 0.32)` |
 | `--break-action-border-hover` | `#7AE099` | `#215734` |
+| `--kip-ink` | `#170D0A` | `#170D0A` |
+| `--kip-ink-soft` | `#2B1A12` | `#2B1A12` |
+| `--kip-cream` | `#FFF6E0` | `#FFF6E0` |
+| `--kip-paper` | `#FFF6E0` | `#FFF6E0` |
+| `--kip-paper-low` | `#EFDFBD` | `#EFDFBD` |
+| `--kip-wood` | `#523427` | `#523427` |
+| `--kip-wood-hi` | `#76503A` | `#76503A` |
+| `--kip-wood-low` | `#38231A` | `#38231A` |
+| `--kip-brass` | `#E5A23C` | `#E5A23C` |
+| `--kip-brass-hi` | `#FFD98A` | `#FFD98A` |
+| `--kip-coral` | `#E0693F` | `#E0693F` |
 | `--bg-app` | `#141210` | `#F6F2EB` |
 | `--bg-window` | `#141210` | `#F6F2EB` |
 | `--bg-canvas` | `#141210` | `#F6F2EB` |
@@ -131,40 +142,3 @@ Prefix your own classes and ids with your addon id (`my-addon-list`), so they ne
 | `--shadow-card` | `0 2px 10px rgba(0, 0, 0, 0.24), 0 0 0 1px var(--border-hairline)` | `0 2px 10px rgba(38, 30, 22, 0.055), 0 0 0 1px var(--border-hairline)` |
 | `--shadow-lg` | `0 18px 44px rgba(0, 0, 0, 0.48), 0 0 0 1px var(--border-strong)` | `0 16px 38px rgba(31, 26, 21, 0.16), 0 0 0 1px var(--border-strong)` |
 | `--shadow-sheet` | `0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border-strong)` | `0 24px 60px rgba(31, 26, 21, 0.22), 0 0 0 1px var(--border-strong)` |
-| `--kip-card-bg` | `linear-gradient(135deg, #132226 0%, #162125 34%, #201A17 70%, #261814 100%)` | `linear-gradient(135deg, #FBF8F2 0%, #F7F1E7 48%, #F2EAE0 100%)` |
-| `--kip-card-bg-lamp-off` | `linear-gradient(135deg, #0E191D 0%, #12171B 42%, #191311 100%)` | `linear-gradient(135deg, #F2EFEA 0%, #ECE7DF 50%, #E7E1D7 100%)` |
-| `--kip-card-border` | `rgba(224, 145, 50, 0.28)` | `rgba(147, 78, 9, 0.22)` |
-| `--kip-card-border-lamp-off` | `rgba(88, 178, 186, 0.28)` | `rgba(27, 103, 112, 0.24)` |
-| `--kip-card-shadow` | `0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 224, 180, 0.08)` | `0 2px 12px rgba(38, 30, 22, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85)` |
-| `--kip-card-glow` | `radial-gradient(circle at 46% 42%, rgba(224, 145, 50, 0.14), transparent 70%)` | `radial-gradient(circle at 46% 42%, rgba(147, 78, 9, 0.09), transparent 70%)` |
-| `--kip-card-fg` | `#F6F1EA` | `#1F1A15` |
-| `--kip-card-muted` | `#D2C5B6` | `#584D42` |
-| `--kip-card-subtle` | `#B2A699` | `#665A4E` |
-| `--kip-card-pill-bg` | `rgba(15, 22, 24, 0.65)` | `rgba(255, 255, 255, 0.78)` |
-| `--kip-card-pill-border` | `rgba(255, 255, 255, 0.12)` | `rgba(38, 30, 22, 0.14)` |
-| `--kip-card-pill-fg` | `#DFD6CA` | `#3B322A` |
-| `--kip-card-accent-pill-bg` | `rgba(224, 145, 50, 0.22)` | `rgba(147, 78, 9, 0.12)` |
-| `--kip-card-accent-pill-border` | `rgba(224, 145, 50, 0.38)` | `rgba(147, 78, 9, 0.28)` |
-| `--kip-card-accent-pill-fg` | `#FFC675` | `#874406` |
-| `--kip-card-bubble-bg` | `#2C2723` | `#FFFDF9` |
-| `--kip-card-bubble-bg-hover` | `#36302A` | `#FFFFFF` |
-| `--kip-card-bubble-border` | `rgba(246, 232, 212, 0.16)` | `rgba(38, 30, 22, 0.14)` |
-| `--kip-card-bubble-shadow` | `0 4px 12px rgba(0, 0, 0, 0.28)` | `0 2px 8px rgba(38, 30, 22, 0.08)` |
-| `--kip-card-panel-bg` | `rgba(10, 11, 12, 0.34)` | `rgba(239, 232, 221, 0.65)` |
-| `--kip-card-panel-border` | `rgba(255, 235, 210, 0.08)` | `rgba(38, 30, 22, 0.10)` |
-| `--kip-card-tile-bg` | `rgba(18, 17, 16, 0.62)` | `rgba(255, 253, 249, 0.88)` |
-| `--kip-card-tile-border` | `rgba(255, 240, 220, 0.11)` | `rgba(38, 30, 22, 0.11)` |
-| `--kip-card-study-bg` | `linear-gradient(135deg, rgba(24, 20, 17, 0.78) 0%, rgba(224, 145, 50, 0.18) 100%)` | `linear-gradient(135deg, rgba(255, 253, 249, 0.94) 0%, rgba(147, 78, 9, 0.11) 100%)` |
-| `--kip-card-study-border` | `rgba(224, 145, 50, 0.34)` | `rgba(147, 78, 9, 0.25)` |
-| `--kip-card-track-bg` | `rgba(10, 10, 9, 0.55)` | `rgba(38, 30, 22, 0.09)` |
-| `--kip-card-track-border` | `rgba(255, 255, 255, 0.10)` | `rgba(38, 30, 22, 0.12)` |
-| `--kip-card-fill` | `linear-gradient(90deg, #E09132 0%, #FFBE55 100%)` | `linear-gradient(90deg, #934E09 0%, #D4842A 100%)` |
-| `--kip-card-btn-bg` | `rgba(15, 22, 24, 0.72)` | `rgba(255, 253, 249, 0.92)` |
-| `--kip-card-btn-border` | `rgba(255, 224, 180, 0.24)` | `rgba(38, 30, 22, 0.18)` |
-| `--kip-card-btn-fg` | `#F6F1EA` | `#1F1A15` |
-| `--kip-card-btn-hover-bg` | `rgba(26, 20, 14, 0.9)` | `#FFFFFF` |
-| `--kip-card-btn-hover-border` | `#FFBE55` | `#934E09` |
-| `--kip-card-btn-hover-fg` | `#FFBE55` | `#934E09` |
-| `--kip-out-pill-bg` | `rgba(0, 0, 0, 0.55)` | `rgba(255, 253, 249, 0.92)` |
-| `--kip-out-pill-fg` | `#DFD6CA` | `#1F1A15` |
-| `--kip-out-menu-bg` | `rgba(0, 0, 0, 0.60)` | `rgba(255, 253, 249, 0.94)` |

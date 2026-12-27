@@ -75,39 +75,13 @@ test('renderer companion storage migrates localStorage once and keeps the legacy
   }
 });
 
-test('Kip’s deadline memory moves into companion.json, also for users migrated before it did', async () => {
-  const key = companionStorage.LEGACY_KEYS.deadlines;
-  const legacy = new Map([[key, JSON.stringify({ 'task:1': { n: 2, turn: 't' } })]]);
-  const previous = globalThis.localStorage;
-  globalThis.localStorage = { getItem: (k) => legacy.get(k) ?? null };
-  const store = new CompanionStore({ dataDir: dir() });
-  store.save({ level: 3 }); // a companion.json written before deadlines lived here
-  const bridge = {
-    get: async () => ({ success: true, ...store.get() }),
-    save: async (patch, opts) => ({ success: true, ...store.save(patch, opts) }),
-  };
-  try {
-    companionStorage.reset();
-    await companionStorage.hydrate(bridge);
-    assert.equal(store.get().state.deadlines['task:1'].n, 2);
-    const memory = require('../../src/renderer/kip/deadlineMemory');
-    memory.saveDeadlineMemory(memory.markDeadlinesHeard(['task:2'], memory.loadDeadlineMemory(), 'u'));
-    await companionStorage.flush();
-    assert.deepEqual(Object.keys(store.get().state.deadlines), ['task:1', 'task:2']);
-    assert.equal(store.get().state.level, 3);
-  } finally {
-    companionStorage.reset();
-    globalThis.localStorage = previous;
-  }
-});
-
 test('no renderer code writes the migrated keys to localStorage any more', () => {
   const source = readSourceGroup('renderer');
   for (const key of Object.values(companionStorage.LEGACY_KEYS)) {
     assert.equal(new RegExp(`setItem\\(\\s*['"\`]${key}`).test(source), false, key);
   }
-  const deadlineMemory = fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/kip/deadlineMemory.js'), 'utf8');
-  assert.equal(/localStorage/.test(deadlineMemory), false);
+  const kip = fs.readdirSync(path.join(REPO_ROOT, 'src/renderer/kip')).map((name) => fs.readFileSync(path.join(REPO_ROOT, 'src/renderer/kip', name), 'utf8')).join('\n');
+  assert.equal(/localStorage/.test(kip), false);
 });
 
 test('layout store: default, revision conflict, reset, and backups for unusable files', () => {

@@ -8,7 +8,9 @@ const { runMigrations } = require('./storage/migrations');
 const VERSION = 2;
 const MAX_FIELD_BYTES = 64 * 1024;
 // `pet` is the desktop Kip window: { popped, x, y, edge }. `addonXp` is the XP each addon gave Kip
-// ({ <addon id>: points }, api.kip.awardXp). `earned` is the XP ledger (src/shared/kipXp.js).
+// ({ <addon id>: points }, api.kip.awardXp). `earned` is the XP ledger (src/shared/kipXp.js). `ui` holds what Kip
+// remembers (lamp, sound, the drawing on his glass, what he already told you). `deadlines` is only kept for PolyKit
+// 4.2 and older.
 const OBJECT_FIELDS = ['custom', 'ui', 'deadlines', 'pet', 'addonXp', 'earned'];
 
 function emptyState() {

@@ -44,10 +44,6 @@
   width: 0%;
 }
 
-.ix-12:not(#_) {
-  min-width: 0;
-}
-
 .ix-13:not(#_) {
   margin-bottom: 10px;
 }
@@ -689,18 +685,5 @@
   align-items: center;
   margin-top: 14px;
   gap: 10px;
-}
-
-.ix-228:not(#_) {
-  width: 920px;
-  max-width: 95vw;
-}
-
-.ix-229:not(#_) {
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 14px;
-  gap: 10px;
-  flex-wrap: wrap;
 }
 

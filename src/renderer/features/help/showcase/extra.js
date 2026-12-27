@@ -1,8 +1,8 @@
 // More docs demos, for pages whose group file is already full. Built on features/help/showcase/stage.js and drawn
 // from the app's own parts; the window, pointer and sparkle styles come from the day demos (69-help-show-day.css).
-//   kip-unlock: Kip's card on Today (index.html #dash-companion-card, 14-today-companion.css, kip/scene.js). Two
-//     rewards fill his XP bar, he reaches level 5 with a party and a toast, then Customize opens on Wardrobe, where
-//     the Round Study Glasses (kip/data.js KIP_ACCESSORIES) have just unlocked and are put on him.
+//   kip-unlock: Kip's card on Today (features/today/widgets/kipCompanion.js). Two rewards fill his XP bar and he
+//     reaches level 5 with a party, then the wardrobe (features/today/kipCustomize.js) opens on New, where a present
+//     is waiting. One press opens it, and the Round glasses in it are put on him.
 //   task-filter: the Tasks page (features/tasks.js renderTasksView, 06-tasks-calendar.css). A task is ticked off and
 //     leaves Active, then the due-date filter narrows the list to what is due today and the counter says so.
 (function attachHelpShowcase_extra(pkRoot) {
@@ -60,58 +60,39 @@
   }
 
   // ================================================================ kip-unlock
-  // Level 4 runs from 480 to 800 XP and level 5 from 800 to 1,200 (kip/levels.js).
-  const KU = { gain1: 700, gain2: 1800, level: 2350, toast: 2600, custom: 4300, sheet: 4450, equip: 6100, end: 8600 };
+  // Level 4 runs from 480 to 800 XP and level 5 from 800 to 1,200 (src/shared/kipXp.js).
+  const KU = { gain1: 700, gain2: 1800, level: 2350, custom: 5000, sheet: 5150, open: 6700, wear: 8100, end: 10400 };
   const KU_GAINS = [[KU.gain1, 'Task done'], [KU.gain2, 'Pomodoro done']];
-  const KU_CONFETTI = 22;
+  const KU_TABS = [['gift', 'New'], ['colour', 'Colours'], ['hanger', 'Wear'], ['out', 'Channels'], ['window', 'Room'], ['lamp', 'Desk']];
 
   Show.define('kip-unlock', (host, ctx) => {
     const { motion: M } = ctx;
-    const Scene = pkRoot.PolyKitKipScene;
-    const Data = pkRoot.PolyKitKipData;
-    const scene = (accessories, idPrefix) => (Scene
-      ? Scene.buildCompanionSceneSvg({
-        mood: 'due_study', vibe: 'study', lampOn: true, level: 5, idPrefix, speakerOn: false, windowScene: 'stars', accessories,
-        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars' },
-      })
-      : '');
-    const unlockedAt5 = Data ? Data.LEVEL_UNLOCKS.filter((u) => u.level <= 5).length : 5;
-    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 20;
-    const acc = (name, desc, tag) => `<div class="pk-sx-ku-acc${tag ? ' is-locked' : ''}"><div><b>${name}</b><span>${desc}</span></div>${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : '<em class="pk-sx-ku-equip">EQUIP</em>'}</div>`;
-    const chip = (name, tag, on) => `<span class="pk-sx-ku-chip${on ? ' is-on' : ''}${tag ? ' is-locked' : ''}"><i></i>${name}${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : on ? '<em class="pk-sx-ku-lock">ON</em>' : ''}</span>`;
+    const { icon } = pkRoot.PolyKitKipIcons;
+    const { Kip, FLOOR: FEET } = pkRoot.PolyKitKipSprite;
+    const { KIP } = pkRoot.PolyKitKipRoom;
+    const { Bubble } = pkRoot.PolyKitKipBubble;
+    const { LEVEL_UNLOCKS } = pkRoot.PolyKitKipData;
+    const gift = LEVEL_UNLOCKS.find((u) => u.id === 'glasses');
     host.classList.add('pk-sd', 'pk-sx-ku');
     host.innerHTML = `
       <div class="pk-sd-world">
         <div class="pk-sx-ku-card">
-          <div class="pk-sx-ku-pills"><span class="pk-sx-ku-pill is-accent">Lv. 4 · Caffeine Sage</span><span class="pk-sx-ku-pill">Study Mode</span><span class="pk-sx-ku-pill">Warm Studio</span></div>
-          <div class="pk-sx-ku-scene">${scene({}, 'docs_ku_a_')}</div>
-          <div class="pk-sx-ku-bubble">Twelve cards reviewed already. Nice pace.</div>
-          <div class="pk-sx-ku-xp">
-            <div class="pk-sx-ku-row"><span><b class="pk-sx-ku-total">750 XP total</b><em class="pk-sx-ku-meta">270 / 320 XP</em></span><span class="pk-sx-ku-custom">Customize</span></div>
-            <div class="pk-sx-ku-track"><i class="pk-sx-ku-fill"></i></div>
-          </div>
-          <div class="pk-sx-ku-confetti">${Array.from({ length: KU_CONFETTI }, (_, i) => `<i class="c${i % 4}"></i>`).join('')}</div>
+          <canvas class="pk-sx-ku-room"></canvas>
+          <div class="pk-sx-ku-level">${icon('hanger')}<span><b>Level 4</b><span class="pk-sx-ku-track"><i></i></span></span></div>
         </div>
         ${KU_GAINS.map(([, why]) => `<div class="pk-sx-ku-gain"><b>+25 XP</b>${why}</div>`).join('')}
-        <div class="pk-sx-ku-toast">Kip reached Lv. 5 (Desk Alchemist)!</div>
         <div class="pk-sx-ku-back"></div>
         <div class="pk-sx-ku-sheet">
-          <div class="pk-sx-ku-head"><b>Customize Kip</b><span class="pk-sx-ku-x">✕</span></div>
-          <div class="pk-sx-ku-body">
-            <div class="pk-sx-ku-controls">
-              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
-              <div class="pk-sx-ku-label">SCREEN COLOUR</div>
-              <div class="pk-sx-ku-chips">${chip('Amber', '', true)}${chip('Mint', '')}${chip('Coral', 'Lv.9')}${chip('Ice', 'Lv.13')}</div>
-              <div class="pk-sx-ku-label">ACCESSORIES</div>
-              ${acc('Round Study Glasses', 'Wireframe study frames perched on Kip.', '')}
-              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.7')}
-              ${acc('Mini Grad Cap', 'Tiny scholar cap worn proudly atop the shell.', 'Unlock Lv.17')}
-            </div>
-            <div class="pk-sx-ku-preview">
-              <div class="pk-sx-ku-label">LIVE STUDIO PREVIEW</div>
-              <div class="pk-sx-ku-stage"><div>${scene({}, 'docs_ku_b_')}</div><div class="pk-sx-ku-worn">${scene({ glasses: true }, 'docs_ku_c_')}</div></div>
-              <div class="pk-sx-ku-says"><b>KIP SAYS</b><span class="pk-sx-ku-said">Level 5! Something new is in the wardrobe.</span></div>
-              <div class="pk-sx-ku-fit"><span class="is-accent">Warm Amber</span><span class="pk-sx-ku-wear">No wearables</span></div>
+          <div class="pk-sx-ku-side">
+            <div class="pk-sx-ku-head"><b>Kip</b><span>Level 5 <span class="pk-sx-ku-track"><i></i></span> <small>0 of 400 XP</small></span></div>
+            <canvas class="pk-sx-ku-stage"></canvas>
+            <div class="pk-sx-ku-plate"><span><b class="pk-sx-ku-title"></b><span class="pk-sx-ku-note"></span></span><span class="pk-sx-ku-wear">Put it on</span></div>
+          </div>
+          <div class="pk-sx-ku-main">
+            <div class="pk-sx-ku-tabs">${KU_TABS.map(([pic, name], i) => `<span class="${i ? '' : 'is-on'}">${icon(pic, i ? 2 : 1)}${name}</span>`).join('')}</div>
+            <div class="pk-sx-ku-shelf">
+              <h4>New for Kip</h4>
+              <div class="pk-sx-ku-tile"><span class="pk-sx-ku-pic"></span><b class="pk-sx-ku-name"></b><small class="pk-sx-ku-tag"></small></div>
             </div>
           </div>
           <div class="pk-sx-ku-sparks">${sparks(10)}</div>
@@ -122,120 +103,143 @@
     const $ = (sel) => host.querySelector(sel);
     const world = $('.pk-sd-world');
     const card = $('.pk-sx-ku-card');
-    const levelPill = $('.pk-sx-ku-pill');
-    const total = $('.pk-sx-ku-total');
-    const meta = $('.pk-sx-ku-meta');
-    const fill = $('.pk-sx-ku-fill');
-    const customBtn = $('.pk-sx-ku-custom');
+    const plate = $('.pk-sx-ku-level');
+    const level = plate.querySelector('b');
+    const fill = plate.querySelector('i');
     const gains = [...host.querySelectorAll('.pk-sx-ku-gain')];
-    const confetti = [...host.querySelectorAll('.pk-sx-ku-confetti i')];
-    const toast = $('.pk-sx-ku-toast');
     const back = $('.pk-sx-ku-back');
     const sheet = $('.pk-sx-ku-sheet');
-    const glassesRow = $('.pk-sx-ku-acc');
-    const equip = $('.pk-sx-ku-equip');
-    const worn = $('.pk-sx-ku-worn');
-    const said = $('.pk-sx-ku-said');
+    const tile = $('.pk-sx-ku-tile');
+    const pic = $('.pk-sx-ku-pic');
     const wear = $('.pk-sx-ku-wear');
-    const stageEl = $('.pk-sx-ku-stage');
     const sheetSparks = [...host.querySelectorAll('.pk-sx-ku-sparks .pk-sd-spark')];
     const cursorEl = $('.pk-sd-cursor');
     const text = textCache();
 
+    // One Kip, seen on his card and then in the wardrobe.
+    const kip = new Kip({ channels: pkRoot.PolyKitKipChannels });
+    const things = ['succulent_1', 'kit', 'desk_mat_accent'];
+    const middle = KIP.x + 52;
+    const onCard = Show.kipRoom($('.pk-sx-ku-room'), { x: middle - 107, y: KIP.y + FEET + 34 - 164, w: 214, h: 164 }, { kip, things });
+    const inSheet = Show.kipRoom($('.pk-sx-ku-stage'), { x: middle - 66, y: KIP.y + FEET + 18 - 122, w: 132, h: 122 }, { kip, things });
+    const bubble = new Bubble({ host: card });
+    let glasses = null;
+    let said = '';
+
     let spots = null;
     function layout() {
       if (spots) return spots;
-      const s = stagePos(stageEl, sheet, { x: 470, y: 170, w: 250, h: 150 });
-      spots = {
-        custom: stagePos(customBtn, world, { x: 380, y: 384 }),
-        equip: stagePos(equip, world, { x: 330, y: 230 }),
-        preview: { x: s.x, y: s.y },
-      };
+      const at = (el, fallback) => stagePos(el, world, fallback);
+      spots = { custom: at(plate, { x: 220, y: 60 }), tile: at(tile, { x: 400, y: 220 }), wear: at(wear, { x: 270, y: 360 }), pic: stagePos(pic, sheet, { x: 340, y: 160 }) };
       return spots;
     }
 
     function cursorAt(t, L) {
-      const rest = { x: 610, y: 330 };
-      if (t < KU.custom + 150) return M.mixP({ x: 650, y: 420 }, L.custom, M.easeInOut(M.span(t, 3300, KU.custom - 70)));
-      if (t < KU.equip + 150) return M.mixP(L.custom, L.equip, M.easeInOut(M.span(t, KU.sheet + 600, KU.equip - 70)));
-      return M.mixP(L.equip, rest, M.easeInOut(M.span(t, KU.equip + 700, KU.end - 300)));
+      const rest = { x: 610, y: 350 };
+      if (t < KU.custom + 150) return M.mixP({ x: 650, y: 420 }, L.custom, M.easeInOut(M.span(t, 4000, KU.custom - 70)));
+      if (t < KU.open + 150) return M.mixP(L.custom, L.tile, M.easeInOut(M.span(t, KU.sheet + 500, KU.open - 70)));
+      if (t < KU.wear + 150) return M.mixP(L.tile, L.wear, M.easeInOut(M.span(t, KU.open + 500, KU.wear - 70)));
+      return M.mixP(L.wear, rest, M.easeInOut(M.span(t, KU.wear + 600, KU.end - 500)));
     }
 
-    function frame(t) {
+    /** What he says on his card, with the app's own bubble. */
+    function speak(words) {
+      if (said === words) return;
+      said = words;
+      if (!words) bubble.hide();
+      else bubble.show(kip, { kind: 'shout', text: words, quiet: true, tail: 'down', tailAt: 0.5, scale: 1.5, maxWidth: 260, place(el, w, h) { Object.assign(el.style, { left: `${Math.round(214 - w / 2)}px`, top: `${Math.round(82 - h)}px` }); } });
+    }
+
+    let lastT = 0;
+    function frame(t, dt, opts = {}) {
       const L = layout();
+      const crossed = (at) => !opts.still && lastT < at && t >= at;
       const up = t >= KU.level;
+      const open = t >= KU.open;
+      const on = t >= KU.wear;
 
       // The bar: two rewards fill it, it holds full for a moment, then empties into the new level.
       const g1 = M.easeOut(M.span(t, KU.gain1 + 150, KU.gain1 + 650));
       const g2 = M.easeOut(M.span(t, KU.gain2 + 150, KU.gain2 + 550));
-      const inLevel = Math.round(270 + 25 * g1 + 25 * g2);
       const empty = M.easeInOut(M.span(t, KU.level + 300, KU.level + 700));
-      fill.style.width = `${(up ? (1 - empty) * 100 : (inLevel / 320) * 100).toFixed(2)}%`;
-      text.set(total, `${up ? 800 : 480 + inLevel} XP total`);
-      text.set(meta, up ? '0 / 400 XP' : `${inLevel} / 320 XP`);
-      text.set(levelPill, up ? 'Lv. 5 · Desk Alchemist' : 'Lv. 4 · Caffeine Sage');
-      const pop = up ? M.spring(t - KU.level, { stiffness: 260, damping: 11 }) : 1;
-      levelPill.style.transform = `scale(${(up ? 0.7 + 0.3 * pop : 1).toFixed(3)})`;
+      fill.style.width = `${(up ? (1 - empty) * 100 : ((270 + 25 * g1 + 25 * g2) / 320) * 100).toFixed(2)}%`;
+      text.set(level, up ? 'Level 5' : 'Level 4');
+      plate.classList.toggle('has-new', up);
+      plate.classList.toggle('is-hot', t >= KU.custom - 350 && t < KU.custom + 120);
 
-      // Each reward rises from the bar as a small chip.
+      // Each reward rises as a small chip.
       gains.forEach((el, i) => {
         const at = KU_GAINS[i][0];
-        const k = M.span(t, at, at + 1300);
         const s = M.clamp01(M.spring(t - at, { stiffness: 240, damping: 14 }));
         el.style.opacity = (t < at ? 0 : Math.min(s, 1 - M.span(t, at + 900, at + 1300))).toFixed(3);
-        el.style.transform = `translateY(${(-44 * M.easeOut(k)).toFixed(1)}px) scale(${(0.8 + 0.2 * s).toFixed(3)})`;
+        el.style.transform = `translateY(${(-44 * M.easeOut(M.span(t, at, at + 1300))).toFixed(1)}px) scale(${(0.8 + 0.2 * s).toFixed(3)})`;
       });
 
-      // The party: a ring of glow around the card and confetti falling through it.
-      card.style.setProperty('--glow', (M.span(t, KU.level, KU.level + 160) * (1 - M.span(t, KU.level + 900, KU.level + 1900))).toFixed(3));
-      confetti.forEach((el, i) => {
-        const d = t - KU.level - (i % 5) * 45;
-        if (d < 0 || d > 2100) { el.style.opacity = '0'; return; }
-        const seed = (i * 73) % 100 / 100;
-        const vx = (seed - 0.5) * 0.36;
-        const vy = -0.42 - ((i * 37) % 10) / 40;
-        const x = 190 + vx * d;
-        const y = 150 + vy * d + 0.00042 * d * d;
-        el.style.opacity = (1 - M.span(d, 1500, 2100)).toFixed(3);
-        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${((seed * 720 + d * 0.4) % 360).toFixed(0)}deg)`;
-      });
+      // Kip: a hop and confetti for the level, proud of his glasses.
+      if (glasses !== on) {
+        glasses = on;
+        kip.dress({ accessories: { glasses: on } });
+      }
+      let face = up && t < KU.level + 2200 ? 'star' : 'calm';
+      if (KU_GAINS.some(([at]) => t >= at + 150 && t < at + 700)) face = 'happy';
+      if (open) face = on ? 'proud' : 'gasp';
+      kip.turn(face);
+      if (opts.still) Object.assign(kip, { shown: face, swap: 0 });
+      if (crossed(KU.level)) {
+        onCard.room.hop = 300;
+        for (const x of [-70, 0, 70]) onCard.room.puff(middle + x, KIP.y + 20, 'confetti', 12);
+      }
+      if (crossed(KU.wear)) inSheet.room.hop = 300;
+      if (dt) {
+        kip.update(dt);
+        onCard.room.step(dt);
+        inSheet.room.step(dt);
+      }
+      speak(up && t < KU.sheet ? 'Level 5! Round glasses! For US!' : '');
+      if (t < KU.sheet + 400) onCard.draw();
 
-      // The toast, as appApi.toast shows it.
-      const ts = t < KU.toast ? 0 : M.clamp01(M.spring(t - KU.toast, { stiffness: 220, damping: 18 }));
-      const tOut = M.span(t, KU.sheet - 150, KU.sheet + 150);
-      toast.style.opacity = (ts * (1 - tOut)).toFixed(3);
-      toast.style.transform = `translateY(${((1 - ts) * 10).toFixed(1)}px)`;
-
-      // Customize opens on Wardrobe; the glasses have just unlocked.
-      customBtn.classList.toggle('is-hot', t >= KU.custom - 350 && t < KU.custom + 120);
+      // The wardrobe opens on New, with one present in it.
       const m = t < KU.sheet ? 0 : M.spring(t - KU.sheet, { stiffness: 190, damping: 16 });
       back.style.opacity = (0.5 * M.span(t, KU.sheet - 60, KU.sheet + 240)).toFixed(3);
       sheet.style.visibility = t >= KU.sheet ? 'visible' : 'hidden';
       sheet.style.opacity = M.clamp01(m * 1.6).toFixed(3);
       sheet.style.transform = `translateY(${((1 - m) * 24).toFixed(1)}px) scale(${(0.92 + 0.08 * m).toFixed(4)})`;
-      const fresh = t >= KU.sheet + 500 && t < KU.equip;
-      glassesRow.style.setProperty('--fresh', fresh ? (0.55 + 0.45 * Math.sin((t - KU.sheet) / 260)).toFixed(3) : '0');
-      equip.classList.toggle('is-hot', t >= KU.equip - 350 && t < KU.equip + 120);
+      if (t >= KU.sheet) inSheet.draw();
+      const shows = open ? 'glasses' : 'gift';
+      if (pic.dataset.shows !== shows) {
+        pic.dataset.shows = shows;
+        if (open) pic.replaceChildren(pkRoot.PolyKitKipShelf.picture('accessories', 'glasses', {}));
+        else pic.innerHTML = icon('gift', 4);
+      }
+      const shake = !open && t > KU.sheet + 500 ? Math.round(Math.sin(t / 45) * 5 * Math.max(0, Math.sin(t / 420))) : 0;
+      const pop = open ? M.spring(t - KU.open, { stiffness: 260, damping: 13 }) : 1;
+      pic.style.transform = `rotate(${shake}deg) scale(${(0.4 + 0.6 * pop).toFixed(3)})`;
+      text.set($('.pk-sx-ku-name'), open ? gift.name : 'Open me');
+      text.set($('.pk-sx-ku-tag'), open ? (on ? 'On' : 'Yours') : 'Level 5');
+      tile.classList.toggle('is-on', on);
+      tile.classList.toggle('is-hot', t >= KU.open - 350 && t < KU.open + 120);
+      text.set($('.pk-sx-ku-title'), open ? gift.name : 'A present');
+      text.set($('.pk-sx-ku-note'), open ? gift.desc : 'Something new came with level 5. Open it.');
+      wear.style.visibility = open ? 'visible' : 'hidden';
+      text.set(wear, on ? 'Take it off' : 'Put it on');
+      wear.classList.toggle('is-hot', t >= KU.wear - 350 && t < KU.wear + 120);
+      sparkle(sheetSparks, M, t, KU.open + 60, L.pic.x, L.pic.y, 70);
 
-      // Equip: the glasses go on in the preview.
-      const on = t >= KU.equip;
-      glassesRow.classList.toggle('is-active', on);
-      text.set(equip, on ? 'EQUIPPED' : 'EQUIP');
-      equip.classList.toggle('is-on', on);
-      text.set(wear, on ? 'Round Study Glasses' : 'No wearables');
-      text.set(said, on ? 'Round Study Glasses perched on the bezel! Focus sharpens and typos tremble.' : 'Level 5! Something new is in the wardrobe.');
-      worn.style.opacity = M.span(t, KU.equip + 40, KU.equip + 320).toFixed(3);
-      sparkle(sheetSparks, M, t, KU.equip + 60, L.preview.x, L.preview.y - 18, 70);
-
-      drawCursor(cursorEl, M, t, cursorAt(t, L), [KU.custom, KU.equip], KU.end);
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [KU.custom, KU.open, KU.wear], KU.end);
+      lastT = t;
     }
 
     function reset() {
       text.clear();
       spots = null;
+      glasses = null;
+      said = null;
+      lastT = 0;
+      onCard.room.bits = [];
+      delete pic.dataset.shows;
     }
 
-    return { duration: KU.end, poster: KU.equip + 1400, frame, reset }; // the glasses on, the pointer moved off the pill
+    return { duration: KU.end, poster: KU.wear + 900, frame, reset, destroy: () => bubble.clear() }; // the glasses on, the pointer moved off
   });
 
   // ================================================================ task-filter

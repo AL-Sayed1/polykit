@@ -1,13 +1,16 @@
 'use strict';
 
-// Desktop Kip's window geometry. The window is a roomy transparent square with Kip's body in the middle, so his
-// petals have somewhere to bloom. Screen edges are met by his BODY, not by the window, which may hang off screen.
-const WIN = 460;
-// Kip's body inside the window at normal size (window coordinates). Its bottom edge is where he stands.
-const BODY = { x: 166, y: 160, width: 128, height: 112 };
-const SIZES = { small: 0.75, normal: 1, large: 1.3 };
+// Desktop Kip's window geometry. The window is a roomy transparent box with Kip standing in the middle of it, so his
+// round menu and his bubbles have somewhere to go. It is the same at every size; only he grows. Screen edges are met
+// by his BODY, not by the window, which may hang off screen. The same numbers are in src/renderer/kipPet/body.js.
+const WINDOW = { width: 760, height: 560 };
+const STAND = { x: 380, y: 390 }; // the middle of his feet, inside the window
+const SIZES = { small: 1.25, normal: 1.75, large: 2.25 }; // pixels per art pixel
+const BOX = { x: 10, y: 16, width: 84, height: 72 }; // his body in art pixels: antenna tips to feet
+const MIDDLE = 52; // the art column that stands on STAND.x
+const TUCK = { rest: 26, peek: 42, speak: 50 }; // how many art pixels of his glass show at the side of the screen
 const EDGES = ['left', 'right', 'bottom'];
-const PETAL_CLEARANCE = 190; // space his petals need around the centre of his body, at normal size
+const PETAL_REACH = { small: 166, normal: 190, large: 218 }; // room his round menu needs around the middle of his body
 
 const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), Math.max(lo, hi));
@@ -15,24 +18,19 @@ const scaleOf = (size) => SIZES[size] || SIZES.normal;
 
 function bodySize(size) {
   const s = scaleOf(size);
-  return { width: Math.round(BODY.width * s), height: Math.round(BODY.height * s) };
+  return { width: Math.round(BOX.width * s), height: Math.round(BOX.height * s) };
 }
 
 function bodyRect(size) {
   const s = scaleOf(size);
-  return { x: Math.round(BODY.x * s), y: Math.round(BODY.y * s), ...bodySize(size) };
+  const b = bodySize(size);
+  return { x: Math.round(STAND.x + (BOX.x - MIDDLE) * s), y: STAND.y - b.height, ...b };
 }
 
 /** Window bounds that put his body's top-left corner at `body`. */
 function windowFor(body, size) {
-  const s = scaleOf(size);
   const r = bodyRect(size); // the same rounding as the body, so the two never differ by a pixel
-  return {
-    x: Math.round(body.x - r.x),
-    y: Math.round(body.y - r.y),
-    width: Math.round(WIN * s),
-    height: Math.round(WIN * s),
-  };
+  return { x: Math.round(body.x - r.x), y: Math.round(body.y - r.y), ...WINDOW };
 }
 
 /** Where his body's top-left may be: anywhere in the work area (the empty part of his window may hang off it). */
@@ -75,7 +73,7 @@ function restingBody(pos, edge, bounds) {
 function menuSpot(pos, edge, workArea, size, platform) {
   const bounds = boundsFor(workArea, size, platform);
   const b = bodySize(size);
-  const room = PETAL_CLEARANCE * scaleOf(size);
+  const room = PETAL_REACH[size] || PETAL_REACH.normal;
   const centre = { x: pos.x + b.width / 2, y: pos.y + b.height / 2 };
   if (edge === 'bottom') {
     centre.x = clamp(centre.x, workArea.x + room, workArea.x + workArea.width - room);
@@ -85,17 +83,16 @@ function menuSpot(pos, edge, workArea, size, platform) {
   return clampBody({ x: pos.x, y: centre.y - b.height / 2 }, bounds);
 }
 
-/** The work area around a body spot, in the pet page's stage units (measured from the middle of his body). */
+/** The work area around a body spot, measured from the middle of his body. */
 function areaAround(body, size, workArea) {
-  const k = scaleOf(size);
   const b = bodySize(size);
   const cx = body.x + b.width / 2;
   const cy = body.y + b.height / 2;
   return {
-    left: Math.round((workArea.x - cx) / k),
-    top: Math.round((workArea.y - cy) / k),
-    right: Math.round((workArea.x + workArea.width - cx) / k),
-    bottom: Math.round((workArea.y + workArea.height - cy) / k),
+    left: Math.round(workArea.x - cx),
+    top: Math.round(workArea.y - cy),
+    right: Math.round(workArea.x + workArea.width - cx),
+    bottom: Math.round(workArea.y + workArea.height - cy),
   };
 }
 
@@ -119,19 +116,18 @@ function panelBounds(body, size, workArea, want, gap = 12) {
   };
 }
 
-/** The smallest window he ever has: a squash, a throw or the OS may never make it smaller. */
-const MIN_WINDOW = Math.round(WIN * SIZES.small);
-
-/** Half off the screen on the given side. */
-function tuckedBody(pos, side, workArea, size, platform) {
-  const bounds = boundsFor(workArea, size, platform);
-  const b = bodySize(size);
-  const y = clampBody(pos, bounds).y;
-  const x = side === 'left' ? workArea.x - Math.round(b.width / 2) : workArea.x + workArea.width - Math.round(b.width / 2);
-  return { x, y };
+/**
+ * Behind the side of the screen, with `shown` art pixels of his glass in view (TUCK). On the left he is mirrored, so
+ * his glass is the part that shows on both sides.
+ */
+function tuckedBody(pos, side, workArea, size, platform, shown = TUCK.rest) {
+  const s = scaleOf(size);
+  const { y } = clampBody(pos, boundsFor(workArea, size, platform));
+  const x = side === 'left' ? workArea.x + (shown - 76) * s : workArea.x + workArea.width - (shown + 8) * s;
+  return { x: Math.round(x), y };
 }
 
 module.exports = {
-  WIN, BODY, SIZES, EDGES, PETAL_CLEARANCE, MIN_WINDOW, areaAround, panelBounds,
+  WINDOW, STAND, SIZES, BOX, TUCK, EDGES, PETAL_REACH, areaAround, panelBounds,
   scaleOf, bodySize, bodyRect, windowFor, boundsFor, clampBody, edgeOf, restingBody, menuSpot, tuckedBody,
 };

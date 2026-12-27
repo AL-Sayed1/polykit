@@ -7,7 +7,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 PolyKit is an LMS-agnostic Electron desktop app for students (tasks, timetable, calendar, notes, flashcards, focus timer, addons and an MCP server for AI assistants). LMS platforms ship as addons, and a person may have any of them installed, or none: run `installed` to see what theirs offer. An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Always scope addon CSS strictly under `#view-<id>` or unique widget prefixes so styles never leak into core views or Spotlight.
 
-This skill describes the PolyKit **4.2.0** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.2.0"`, the first PolyKit with every hook listed here.
+This skill describes the PolyKit **4.3.0** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.3.0"`, the first PolyKit with every hook listed here.
 
 ## You decide how to build it
 
@@ -97,7 +97,7 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | A button for breaks or focus time | `api.pomodoro.addAction` with `when(state)`; `api.pomodoro.state` / `onChange` to read the timer (app) | api-app.md, guide/addon-places.md#pomodoro |
 | A button in the top bar | `api.topbar.addButton` (app) | guide/addon-places.md#topbar |
 | A game, focus mode or slideshow over the whole window | `api.stage.open` (app) | api-app.md |
-| Kip's level, XP, drawing, rewards or Customize choices | `api.kip` (app) | guide/addon-places.md#kip |
+| Kip's level, XP, drawing, rewards or wardrobe choices | `api.kip` (app) | guide/addon-places.md#kip |
 | Read tasks (for a card, a reminder or an AI tool) | `api.tasks.list()` (app, main), `opts.tasks.list()` (mcp) | api-main.md, api-mcp.md |
 | A setting | `api.settings.addRow` / `addSection` (app) + `api.settings.get/set` (main) | guide/addon-fit.md |
 | A colour theme | `api.themes.register` (app) | ui-kit.md |

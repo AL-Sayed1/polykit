@@ -12,7 +12,7 @@
   // that is not there (no course picked, a widget removed) only opens the view.
   const SHOW_ME = Object.freeze({
     'today-customize': { view: 'dashboard', selector: '#btn-bento-edit', label: 'Customize' },
-    'kip-customize': { view: 'dashboard', selector: '#btn-kip-customize', label: "Kip's Customize button" },
+    'kip-customize': { view: 'dashboard', selector: '#btn-kip-customize', label: "Kip's level, the way into his wardrobe" },
     'spotlight-search': { view: null, selector: '#btn-spotlight', label: 'Quick search' },
     'pomodoro-start': { view: null, sheet: 'pomodoro', selector: '#btn-pomo-footer-start:not(.hidden), #btn-pomo-pause:not(.hidden)', label: 'Start Focus' },
     'tasks-add': { view: 'tasks', selector: '#btn-tasks-open-add', label: 'New task' },

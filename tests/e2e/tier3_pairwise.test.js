@@ -1389,37 +1389,44 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           pomo.querySelector('[data-pomo="reset"]').click();
           const rowHeight = (id) => Math.round(cell(id).getBoundingClientRect().height);
           const deadlines = cell('deadlines');
-          // The Kip card fits at any span: extras give way, his scene does not shrink below its floor.
+          // The Kip card fits at any span: drawers disappear when tiny, his room does not shrink below its floor.
           const kipCard = document.getElementById('dash-companion-card');
           const kipCell = kipCard.closest('.pk-bento-cell');
+          const kipScene = document.getElementById('kip-scene');
+          const kipDock = kipCard.querySelector('.kip-dock');
           const kipSizes = [];
-          for (const [w, h] of [[4, 4], [4, 10], [6, 10], [12, 6]]) {
+          for (const [w, h] of [[4, 4], [6, 4], [4, 10], [6, 10], [12, 6]]) {
             kipCell.style.gridColumn = '1 / span ' + w;
             kipCell.style.setProperty('--pk-h', String(h));
             await wait(300);
             kipSizes.push({
               size: w + 'x' + h,
               over: kipCard.scrollHeight > kipCard.clientHeight + 1,
-              small: document.getElementById('dash-companion-svg-wrap').getBoundingClientRect().height < 150,
+              small: kipScene.getBoundingClientRect().height < 150,
+              dockHidden: getComputedStyle(kipDock).display === 'none',
             });
           }
           // His bubble wraps a long line at any size and zoom: nothing sticks out.
-          const bubble = document.getElementById('dash-companion-speech');
-          const text = document.getElementById('dash-companion-speech-text');
+          const bubble = kipScene.querySelector('.kip-bubble');
           const bubbleFaults = [];
           let bubblesSeen = 0;
+          const longLine = 'You know more COURSE than the panic is letting you believe about ' + 'Extraordinarily'.repeat(3) + ' Assessments.';
           for (const [w, h, zoom] of [[4, 4, 1], [4, 10, 1], [6, 10, 1], [12, 6, 1], [4, 10, 0.7], [4, 10, 1.5], [12, 6, 1.5]]) {
             document.documentElement.style.zoom = zoom;
             kipCell.style.gridColumn = '1 / span ' + w;
             kipCell.style.setProperty('--pk-h', String(h));
-            text.textContent = 'You know more COURSE than the panic is letting you believe about ' + 'Extraordinarily'.repeat(4) + ' Assessments.';
-            await wait(300);
-            if (!bubble.offsetParent) continue;
+            await wait(200);
+            document.getElementById('kip-touch').click();
+            await wait(150);
+            const p = bubble.querySelector('p');
+            if (p) p.textContent = longLine;
+            await wait(200);
+            if (bubble.hidden || !bubble.offsetParent) continue;
             bubblesSeen += 1;
-            const b = bubble.getBoundingClientRect();
-            const t = text.getBoundingClientRect();
-            const c = kipCard.getBoundingClientRect();
-            if (bubble.scrollWidth > bubble.clientWidth + 1 || t.bottom > b.bottom + 1 || b.left < c.left - 1 || b.right > c.right + 1) {
+            const body = bubble.querySelector('.kip-bubble-body');
+            const b = body.getBoundingClientRect();
+            const c = kipScene.getBoundingClientRect();
+            if (body.scrollWidth > body.clientWidth + 2 || b.left < c.left - 2 || b.right > c.right + 2 || b.top < c.top - 2 || b.bottom > c.bottom + 2) {
               bubbleFaults.push(w + 'x' + h + '@' + zoom);
             }
           }
@@ -1452,6 +1459,9 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.deepEqual(r.heights, { deadlines: 3 * 40 + 2 * 16, kip: 4 * 40 + 3 * 16, tasks: 7 * 40 + 6 * 16 });
       assert.equal(r.deadlinesScrolls, true, 'content taller than the card scrolls inside it');
       assert.deepEqual(r.kipSizes.filter((k) => k.over || k.small), [], 'the Kip card neither clips nor shrinks him');
+      assert.equal(r.kipSizes.find((k) => k.size === '4x4').dockHidden, true, 'tiny 4x4 Kip card hides the extra drawers');
+      assert.equal(r.kipSizes.find((k) => k.size === '6x4').dockHidden, true, 'tiny 6x4 Kip card hides the extra drawers');
+      assert.equal(r.kipSizes.find((k) => k.size === '6x10').dockHidden, false, 'full Kip card shows the drawers');
       assert.ok(r.bubblesSeen > 0, 'the speech bubble was measured');
       assert.deepEqual(r.bubbleFaults, [], 'the speech bubble stays inside the card at every size and zoom');
     } finally {
@@ -1474,16 +1484,16 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           const pet = window.polykit.kipPet;
           await wait(2500);
           const card = document.getElementById('dash-companion-card');
-          const noPopOrMenu = !document.getElementById('btn-kip-menu') && !document.getElementById('btn-kip-pop-pill');
+          const noOldPopPill = !document.getElementById('btn-kip-out-menu') && !document.getElementById('btn-kip-pop-pill');
           const before = await pet.getState();
           const out = await pet.popOut();
           await wait(1200);
           const open = await pet.getState();
-          const published = await pet.publish({ face: 'wink', speech: { id: 'e2e', text: 'Hello there' } });
+          const published = await pet.publish({ mood: 'wink', speech: { id: 'e2e', text: 'Hello there' } });
           const rejected = await pet.publish('not an object');
           const impostor = await pet.action('quickTask', { text: 'impostor' });
           const movedFromMain = await pet.moveBy(5, 5);
-          const menuButton = document.getElementById('btn-kip-out-menu');
+          const menuButton = document.getElementById('btn-kip-menu');
           menuButton.click();
           const menu = document.getElementById('kip-card-menu');
           const menuText = menu.textContent;
@@ -1495,7 +1505,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           return {
             before: before.popped, out: out.success, open: { popped: open.popped, body: open.body, focusable: open.focusable },
             published: published.success, rejected: rejected.success, impostor, movedFromMain: movedFromMain.success,
-            menuText, hasMenuButton: noPopOrMenu && Boolean(menuButton), cardOut, cardBack: !card.classList.contains('is-kip-out'),
+            menuText, hasMenuButton: noOldPopPill && Boolean(menuButton), cardOut, cardBack: !card.classList.contains('is-kip-out'),
             docked: docked.success, after: after.popped, screen: { w: screen.availWidth, h: screen.availHeight, x: screen.availLeft || 0, y: screen.availTop || 0 },
           };
         })()`,
@@ -1537,46 +1547,36 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         script: `(async () => {
           const wait = (ms) => new Promise((r) => setTimeout(r, ms));
           await wait(2500);
-          const wrap = () => document.getElementById('dash-companion-svg-wrap');
-          const svgOn = wrap().querySelector('svg.crt-scene-svg');
-          const faceBefore = !wrap().querySelector('.pomo-screen');
+          const roomCanvas = document.getElementById('kip-room');
+          const subBefore = document.getElementById('kip-focus-sub').textContent;
+          const faceBefore = subBefore === 'Start focus';
           document.getElementById('btn-pomodoro').click();
           await wait(300);
           document.getElementById('btn-pomo-footer-start').click();
           await wait(1200);
-          const t1 = wrap().querySelector('[data-pomo-time]')?.textContent;
-          const phase = wrap().querySelector('[data-pomo-phase]')?.textContent;
+          const t1 = document.getElementById('kip-focus-main').textContent;
+          const phase = document.getElementById('kip-focus-sub').textContent;
           await wait(2200);
-          const t2 = wrap().querySelector('[data-pomo-time]')?.textContent;
-          const sameSvg = wrap().querySelector('svg.crt-scene-svg') === svgOn;
-          const fillWidth = Number(wrap().querySelector('[data-pomo-fill]').getAttribute('width'));
+          const t2 = document.getElementById('kip-focus-main').textContent;
+          const sameCanvas = document.getElementById('kip-room') === roomCanvas && roomCanvas.width > 0;
           const noToggle = !document.getElementById('pomo-crt-mode') && !document.getElementById('btn-kip-crt-mode') && !document.getElementById('btn-kip-open-actions');
-          const glasses = document.createElement('div');
-          glasses.className = 'crt-acc-glasses';
-          wrap().appendChild(glasses);
-          const glassesHidden = getComputedStyle(glasses).display === 'none';
-          glasses.remove();
-          const screenText = wrap().querySelector('.pomo-screen').textContent;
           document.getElementById('btn-pomo-reset').click();
           await wait(200);
           document.querySelector('.pk-sheet .pk-btn-danger')?.click();
           await wait(600);
-          const faceAfter = !wrap().querySelector('.pomo-screen');
-          return { faceBefore, t1, t2, phase, sameSvg, fillWidth, noToggle, glassesHidden, screenText, faceAfter };
+          const faceAfter = document.getElementById('kip-focus-sub').textContent === 'Start focus';
+          return { faceBefore, t1, t2, phase, sameCanvas, noToggle, faceAfter };
         })()`,
       });
       assert.equal(smoke.exitCode, 0, smoke.stderr);
       assert.deepEqual(smoke.report.pageErrors, []);
       const r = smoke.report.customResult;
-      assert.equal(r.faceBefore, true, 'Kip starts with a face on the CRT');
-      assert.equal(r.phase, 'FOCUS');
-      assert.notEqual(r.t1, r.t2, 'the countdown moves on his screen');
-      assert.equal(r.sameSvg, true, 'ticks edit the screen in place');
-      assert.ok(r.fillWidth > 0, 'the progress bar fills');
+      assert.equal(r.faceBefore, true, 'Kip starts idle before focus');
+      assert.equal(r.phase, 'Pause');
+      assert.notEqual(r.t1, r.t2, 'the countdown moves on Kip’s card');
+      assert.equal(r.sameCanvas, true, 'ticks keep the live room canvas in place');
       assert.equal(r.noToggle, true, 'there is no screen toggle any more');
-      assert.equal(r.glassesHidden, true, 'glasses never sit over the countdown');
-      assert.ok(!/[\u2013\u2014]/.test(r.screenText));
-      assert.equal(r.faceAfter, true, 'his face returns when the timer ends');
+      assert.equal(r.faceAfter, true, 'Kip returns to idle when the timer ends');
     } finally {
       await ctx.cleanup();
     }

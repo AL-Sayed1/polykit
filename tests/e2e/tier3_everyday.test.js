@@ -230,7 +230,7 @@ describe('Tier 3: everyday setup', () => {
       out.invite = look(await until(() => q('.pk-docs-invite-kip svg')));
       await go('help');
       out.tip = look(await until(() => q('.pk-doc-guide-peek svg')));
-      window.PolyKitCompanion.saveKipCustomization({ phosphorTheme: 'amber', accessories: { glasses: false, headphones: true } }, 12);
+      window.PolyKitKipLevels.saveKipCustomization({ phosphorTheme: 'amber', accessories: { glasses: false, headphones: true } }, 12);
       await go('dashboard');
       await go('help');
       out.changed = look(q('.pk-doc-guide-peek svg'));`,

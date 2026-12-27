@@ -987,7 +987,7 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     CustomEvent,
     console: { log() {}, warn() {}, error() {}, info() {} },
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON, Object, Array,
-    PolyKitCompanion: { buildCompanionSceneSvg: (o) => `<svg data-mood="${o.mood}" data-vibe="${o.vibe}" data-level="${o.level}" data-prefix="${o.idPrefix}"></svg>` },
+    PolyKitKipScene: { buildCompanionSceneSvg: (o) => `<svg data-mood="${o.mood}" data-vibe="${o.vibe}" data-level="${o.level}" data-prefix="${o.idPrefix}"></svg>` },
     PolyKitKipData: { MESSAGE_BANK: {}, EXPRESSION_CATALOG: ['due_study', 'pomodoro_done', 'addon_ok'], VIBES: ['study', 'lofi'], WEATHERS: ['stars'], noDashes: (t) => String(t).replace(/\s*[–—]\s*/g, ', ') },
     PolyKitHelpDocs: { removeByAddon() {} },
     PolyKitThemes: { dropMissing() {} },
@@ -1007,10 +1007,9 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   win.PolyKitCompanionStorage.set('addonXp', { gone: 50, breaks: 5 });
   win.PolyKitCompanionStorage.set('custom', { phosphorTheme: 'mint', customExtra: 'starlight' });
 
+  const said = [];
   const state = {
     pomodoro: { active: false, paused: false, phase: 'focus', cycle: 1, completedToday: 0, remainingSec: 1500, totalSec: 1500, label: '', focusCompleted: false },
-    companionActiveSpeech: '',
-    companionSpeechOverrideUntil: 0,
   };
   const renders = [];
   const toasts = [];
@@ -1064,7 +1063,7 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     api: { toast: (t) => toasts.push(t), switchView() {}, renderDashboard() {}, renderDeskCompanionCard: () => renders.push(1), computeCompanionProgress: () => progress, TODAY_WIDGETS: { registerWidget() {}, mount() {}, unregisterWidget() {} } },
     state,
     views: { registerView() {}, unregisterView() {}, has: () => false },
-    features: {},
+    features: { todayKipVoice: { kipSays: (...words) => { said.push(JSON.parse(JSON.stringify(words))); return true; } } },
   });
   win.PolyKitPomodoroActions.attach({ state, features: {} });
   assert.equal(entries.find((e) => e.id === 'breaks')?.status, 'active', entries.map((e) => e.error).join());
@@ -1159,8 +1158,7 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   assert.deepEqual({ ...win.PolyKitCompanionStorage.get('addonXp') }, { breaks: 25 });
   assert.match(out.xpErr, /1 to 1000/);
   assert.ok(toasts.includes('+20 Kip XP: Stretch routine'));
-  assert.equal(state.companionActiveSpeech, 'Nice stretch, back to it!');
-  assert.ok(state.companionSpeechOverrideUntil - Date.now() <= 15000);
+  assert.deepEqual(said, [['', { line: 'Nice stretch, back to it!', ms: 15000, raw: true }]]);
   const unlocks = win.PolyKitAddonSlots.kipUnlocks();
   assert.equal(unlocks.length, 1);
   assert.equal(unlocks[0].level, 6);
@@ -1194,8 +1192,8 @@ test('Kip: addon rewards join his roadmap in level order, and his bubble opens o
     delete require.cache[require.resolve('../../src/renderer/kip/levels.js')];
   }
   const pet = require('../../src/main/kipPet.js');
-  assert.equal(pet.actionPayload('bubble', { kind: 'break', key: 'breaks:stretch' }), null);
-  assert.deepEqual(pet.actionPayload('bubble', { kind: 'pomodoro', extra: 1 }), { kind: 'pomodoro' });
+  assert.equal(pet.actionPayload('bubble', { kind: 'breaks:stretch' }), null);
+  assert.deepEqual(pet.actionPayload('bubble', { kind: 'review', extra: 1 }), { kind: 'review' });
 });
 
 test('shared data: a campus_data.json from an older build is renamed once, and never over a newer file', () => {

@@ -9,7 +9,6 @@ const path = require('node:path');
 
 const osIntegration = require('../../src/services/osIntegration');
 const configStore = require('../../src/services/configStore');
-const deskCompanion = require('../../src/renderer/deskCompanion');
 const { createElectronMockHarness } = require('../e2e/helpers/electronRunner');
 
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
@@ -339,52 +338,6 @@ test('configStore persists and clamps Pomodoro settings cleanly without clobberi
   }
 });
 
-test('Kip companion adds 100+ new zero-em-dash messages, 20+ new expressions, and context resolution', () => {
-  const stats = deskCompanion.getMessageCatalogStats();
-  assert.equal(stats.total >= 295, true, `Expected >= 295 unique messages (100+ new), got ${stats.total}`);
-  assert.equal(stats.emDashCount, 0, 'All Kip messages must contain zero em dashes or en dashes');
-
-  const expressions = deskCompanion.getExpressionCatalog();
-  assert.equal(expressions.length >= 31, true, `Expected >= 31 total expressions (20+ new), got ${expressions.length}`);
-
-  const renderedSvgs = new Set();
-  for (const expr of expressions) {
-    const svg = deskCompanion.buildCompanionSceneSvg({ mood: expr, vibe: 'study', lampOn: true, weather: 'rain' });
-    assert.equal(svg.includes('<svg'), true, `Expression ${expr} failed to render SVG`);
-    renderedSvgs.add(svg);
-  }
-  assert.equal(renderedSvgs.size, expressions.length, 'Each Kip expression should render distinct screen SVG');
-
-  // Context resolution checks
-  const focusExpr = deskCompanion.resolveExpression({ pomodoro: { active: true, paused: false, phase: 'focus' } }, {});
-  assert.equal(focusExpr.expression, 'pomodoro_focus');
-  const breakExpr = deskCompanion.resolveExpression({ pomodoro: { active: true, paused: false, phase: 'short_break' } }, {});
-  assert.equal(breakExpr.expression, 'pomodoro_break');
-  const alertSig = deskCompanion.resolveExpression({
-    addonSignals: [{ priority: 'alert', expression: 'addon_alert', label: 'Heads Up', pillTone: 'pill-urgent', lines: ['Addon alert line.'] }],
-  }, {});
-  assert.equal(alertSig.expression, 'addon_alert');
-  const streakExpr = deskCompanion.resolveExpression({ streakDays: 5 }, {});
-  assert.equal(streakExpr.expression, 'streak_fire');
-  const wkndExpr = deskCompanion.resolveExpression({ isWeekend: true, hr: 19 }, {});
-  assert.equal(wkndExpr.expression, 'weekend_shades');
-
-  // Ensure context messages built with full context have zero em dashes
-  const ctxMsgs = deskCompanion.buildContextMessages({
-    pomodoro: { active: true, phase: 'focus', cycle: 2, totalCycles: 4, timeText: '18:20', label: 'IT7001' },
-    streakDays: 4,
-    unreadMessages: 2,
-    dueCards: 10,
-    hr: 9,
-    isWeekend: true,
-    dayName: 'Friday',
-  });
-  assert.equal(ctxMsgs.length >= 10, true);
-  for (const m of ctxMsgs) {
-    assert.equal(/[\u2014\u2013]/.test(m), false, `Found em/en dash in generated message: ${m}`);
-  }
-});
-
 test('Renderer contracts: Kip responsiveness, Topbar Pomodoro + Refresh icon, Spotlight & shortcut', () => {
   const html = readSourceGroup('html');
   const css = readSourceGroup('styles');
@@ -392,7 +345,7 @@ test('Renderer contracts: Kip responsiveness, Topbar Pomodoro + Refresh icon, Sp
   const topbarJs = fs.readFileSync(path.join(REPO_ROOT, 'src', 'main', 'topbar.js'), 'utf8');
 
   // 1. Kip widget container-query responsiveness
-  assert.equal(css.includes('container-name: kipcard'), true);
+  assert.equal(/container: kipcard \/|container-name: kipcard/.test(css), true);
   assert.equal(css.includes('@container kipcard'), true);
   assert.equal(css.includes('flex-wrap: wrap'), true);
 

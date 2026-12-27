@@ -103,27 +103,8 @@
     examViewingAttempt: null,
     examActiveAttemptId: null,
     examSubmitted: false,
-    kipCustomTab: 'wardrobe',
-    kipCustomSpeech: '',
-    kipCustomChanged: false,
-    kipCustomPokeFace: null,
     pendingExamConfirmAction: null,
     studyScopeKey: '',
-    companionQuipIndex: 0,
-    companionLastLevel: null,
-    companionSceneKey: '',
-    companionRenderedMood: '',
-    companionTempMood: '',
-    companionTempMoodUntil: 0,
-    pendingKipLevelUp: null,
-    companionCustom: window.PolyKitCompanion ? window.PolyKitCompanion.loadKipCustomization(99) : { phosphorTheme: 'amber', accessories: {}, windowScene: 'auto' },
-    companionClassTargetTs: null,
-    companionExamTargetTs: null,
-    companionUi: window.PolyKitCompanion ? window.PolyKitCompanion.loadUiState() : { vibe: 'study', lampOn: true, weather: 'rain', speakerOn: true, pokeFace: null, pokeStreak: 0, dialStep: 0 },
-    companionActiveSpeech: '',
-    companionSpeechOverrideUntil: 0,
-    companionLastCtx: null,
-    companionLastMood: 'due_study',
     lastSyncedAt: 0,
     pomodoro: {
       active: false,
@@ -499,7 +480,6 @@
     VIEW_REGISTRY: { get: () => VIEW_REGISTRY, enumerable: true },
     appZoomFactor: { get: () => FEAT.shell.appZoomFactor, set: (v) => { FEAT.shell.appZoomFactor = v; }, enumerable: true },
     buildMailtoUrl: { get: () => FEAT.todayInstructors.buildMailtoUrl, enumerable: true },
-    checkPendingKipCelebration: { get: () => FEAT.todayKipCompanion.checkPendingKipCelebration, enumerable: true },
     closeExamConfirmModal: { get: () => FEAT.studyExam.closeExamConfirmModal, enumerable: true },
     closeExamHistoryModal: { get: () => FEAT.studyExamHistory.closeExamHistoryModal, enumerable: true },
     closeFriendOverlapSheet: { get: () => FEAT.todayTimetable.closeFriendOverlapSheet, enumerable: true },
@@ -718,13 +698,13 @@
   window.PolyKitFeatures.create('todayMoodleUpdates', appCtx);
 
   // =========================================================================
-  // TODAY WIDGET: KIP COMPANION (SCENE, SPEECH, XP ROW, CELEBRATIONS, PULSE TILES)
+  // TODAY WIDGET: KIP (WHAT HE SAYS AND KNOWS, THEN HIS CARD)
   // =========================================================================
-  // Extracted to src/renderer/features/today/widgets/kipCompanion.js (Stage 15). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
+  // features/today/kipVoice.js, then features/today/widgets/kipCompanion.js, which speaks through it.
+  window.PolyKitFeatures.create('todayKipVoice', appCtx);
   window.PolyKitFeatures.create('todayKipCompanion', appCtx);
   function computeCompanionProgress() {
-    return FEAT.todayKipCompanion.computeCompanionProgress.apply(this, arguments);
+    return FEAT.todayKipVoice.computeCompanionProgress.apply(this, arguments);
   }
   function renderDeskCompanionCard() {
     return FEAT.todayKipCompanion.renderDeskCompanionCard.apply(this, arguments);
@@ -977,10 +957,6 @@
 
   async function bootstrap() {
     await window.PolyKitCompanionStorage.hydrate(polykit?.companion).catch(() => false);
-    if (window.PolyKitCompanion) {
-      state.companionCustom = window.PolyKitCompanion.loadKipCustomization(99);
-      state.companionUi = window.PolyKitCompanion.loadUiState();
-    }
     window.PolyKitSettingsTimetable?.attach(appCtx);
     window.PolyKitSettingsAddons?.attach(appCtx);
     window.PolyKitSettingsUpdates?.attach(appCtx);

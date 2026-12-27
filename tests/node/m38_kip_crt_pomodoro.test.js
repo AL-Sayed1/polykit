@@ -105,29 +105,20 @@ test('the scene only differs inside the CRT screen between face mode and Pomodor
   assert.ok(!/#FFBE55/i.test(mint), 'the Pomodoro screen follows the chosen phosphor colour');
 });
 
-test('no second ticker and no scene-key churn: the screen follows one event', () => {
+test('no second ticker: everything that shows the timer follows one event', () => {
   assert.ok(!/setInterval|setTimeout|requestAnimationFrame/.test(read('src/renderer/kip/pomodoroScreen.js')));
   const pomo = read('src/renderer/features/pomodoro.js');
   assert.match(pomo, /dispatchEvent\(new CustomEvent\('polykit:pomodoro'/);
   assert.match(pomo, /if \(key === lastPomoKey/, 'the event only fires when something changed');
-  const card = read('src/renderer/features/today/widgets/kipCompanion.js');
-  const sceneKey = /const sceneKey = JSON\.stringify\(\{[\s\S]*?\}\);/.exec(card)[0];
-  assert.ok(!/crtMode|pomodoro|pomo/i.test(sceneKey), 'ticks and mode changes never invalidate the scene cache');
-  assert.match(card, /Comp\.updatePomodoroScreen\(screenContent, pomoScreen\)/);
-  assert.match(card, /addEventListener\('polykit:pomodoro'[\s\S]*?\{ signal: w\.signal \}/, 'the card unsubscribes with its widget');
+  assert.match(read('src/renderer/features/today/widgets/kipCompanion.js'), /addEventListener\('polykit:pomodoro'[\s\S]*?\{ signal: w\.signal \}/, 'the card unsubscribes with its widget');
   const bridge = read('src/renderer/features/today/kipPetBridge.js');
   assert.match(bridge, /addEventListener\('polykit:pomodoro'/);
-  assert.ok((bridge.match(/setInterval/g) || []).length === 1, 'desktop Kip keeps only its single heartbeat');
+  assert.ok((bridge.match(/setInterval/g) || []).length <= 1, 'desktop Kip keeps at most a single heartbeat');
 });
 
-test('a running or paused timer takes the screen by itself: no mode, no toggle, no glasses over it', () => {
+test('a running or paused timer has a screen, an idle one has none', () => {
   assert.equal(Screen.timeScreen({ active: false, paused: false, remainingSec: 1500 }), null);
   assert.equal(Screen.timeScreen(null), null);
   assert.equal(Screen.timeScreen({ active: true, paused: false, phase: 'focus', endTs: 61000, totalSec: 1500 }, null, 1000).timeText, '01:00');
   assert.equal(Screen.timeScreen({ active: true, paused: true, phase: 'focus', remainingSec: 90, totalSec: 1500 }).phaseText, 'FOCUS PAUSED');
-  const sources = ['src/renderer/deskCompanion.js', 'src/renderer/features/today/kipPetBridge.js', 'src/renderer/features/today/widgets/kipCompanion.js', 'src/renderer/kipPet/page.js'].map(read).join('\n');
-  assert.ok(!/crtMode|btn-kip-crt-mode|pomo-crt-mode|btn-kip-open-actions/.test(sources), 'the toggle and the card quick-actions item are gone');
-  assert.match(read('src/renderer/styles/24-kip-pet.css'), /\.is-time-screen \.crt-acc-glasses \{ display: none; \}/);
-  assert.match(read('src/renderer/kipPet/page.js'), /updatePomodoroScreen\(content, view\)/, 'the pet edits its screen in place too');
-  assert.match(read('src/renderer/kipPet.html'), /pomodoroScreen\.js/);
 });

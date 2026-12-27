@@ -8,16 +8,14 @@
     custom: 'polykit_kip_custom_v1',
     ui: 'polykit_companion_ui_v1',
     celebratedLevel: 'polykit_kip_celebrated_level_v1',
-    deadlines: 'polykit_kip_deadline_mentions_v1',
   });
-  // Fields that moved here after companion.json first shipped: imported when the file lacks them.
-  const LATE_FIELDS = Object.freeze(['deadlines']);
   const SAVE_DELAY_MS = 250;
 
   let cache = {};
   let dirty = new Set();
   let bridge = null;
   let saveTimer = null;
+  let ready = false;
 
   const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
 
@@ -58,6 +56,14 @@
 
   /** Loads the stored state. If loading fails nothing is ever written back. */
   async function hydrate(api) {
+    try {
+      return await load(api);
+    } finally {
+      ready = true;
+    }
+  }
+
+  async function load(api) {
     if (!api?.get || !api?.save) {
       cache = { ...readLegacy(), ...cache };
       return false;
@@ -65,11 +71,6 @@
     let res = await api.get();
     if (!res?.success) return false;
     if (!res.exists) res = await api.save(readLegacy(), { migrate: true });
-    else {
-      const legacy = readLegacy();
-      const late = Object.fromEntries(LATE_FIELDS.filter((f) => legacy[f] && !res.state[f]).map((f) => [f, legacy[f]]));
-      if (Object.keys(late).length) res = await api.save(late);
-    }
     if (!res?.success) return false;
     const pending = {};
     for (const field of dirty) pending[field] = cache[field];
@@ -83,11 +84,15 @@
     cache = {};
     dirty = new Set();
     bridge = null;
+    ready = false;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = null;
   }
 
-  const api = { LEGACY_KEYS, get, set, flush, hydrate, reset };
+  /** True once loading was tried, so nothing is decided from a state that is still empty. */
+  const isReady = () => ready;
+
+  const api = { LEGACY_KEYS, get, set, flush, hydrate, isReady, reset };
 
   global.PolyKitCompanionStorage = api;
   global.addEventListener?.('pagehide', () => { flush(); });

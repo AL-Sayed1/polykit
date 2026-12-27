@@ -104,7 +104,7 @@ test('website builds offline from site/build.mjs, prunes stale docs, and preserv
     assert.equal(res.status, 0, res.stdout + res.stderr);
     assert.equal(fs.existsSync(staleDoc), false, 'stale docs/*.html files are pruned on build');
 
-    for (const rel of ['index.html', 'whats-new.html', '404.html', 'docs/index.html', 'docs/search.json', 'googlec92cc55088d81f41.html', '.nojekyll']) {
+    for (const rel of ['index.html', 'whats-new.html', 'store.html', 'assets/store.js', '404.html', 'docs/index.html', 'docs/search.json', 'googlec92cc55088d81f41.html', '.nojekyll']) {
       assert.ok(fs.existsSync(path.join(out, rel)), `${rel} exists in built site`);
     }
     assert.equal(
@@ -117,6 +117,15 @@ test('website builds offline from site/build.mjs, prunes stale docs, and preserv
     const { QUESTION_TYPE_COUNT } = require('../../src/shared/questionTypes');
     assert.ok(home.includes(`${QUESTION_TYPE_COUNT} question types`), 'website home states canonical question type count');
     assert.doesNotMatch(home, /\{\{[A-Z_]+/);
+
+    // GitHub and Microsoft Store pages open in a new tab; a file download stays in this one.
+    const storePage = fs.readFileSync(path.join(out, 'store.html'), 'utf8');
+    const { MICROSOFT_STORE, REPO } = require('../../src/shared/projectMeta');
+    assert.ok(storePage.includes(`href="ms-windows-store://pdp/?ProductId=${MICROSOFT_STORE.id}"`));
+    const links = [...(home + storePage).matchAll(/<a [^>]*href="(https:\/\/(?:github|apps\.microsoft)\.com\/[^"]*)"[^>]*>/g)];
+    assert.ok(links.some(([, url]) => url === MICROSOFT_STORE.url) && links.some(([, url]) => url.includes('/releases/download/')));
+    for (const [tag, url] of links) assert.equal(tag.includes('target="_blank" rel="noopener"'), !url.includes('/releases/download/'), tag);
+    assert.ok(read('README.md').includes(`${REPO.siteUrl}store.html`), 'the README opens the Store through the website');
 
     const Docs = require('../../src/shared/helpDocs');
     for (const page of Docs.ordered()) {

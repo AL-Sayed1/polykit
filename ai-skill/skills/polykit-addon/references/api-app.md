@@ -740,7 +740,7 @@ Kip's level, rank title and XP now.
 
 Since PolyKit 3.1.0.
 
-Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).
+Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his Levels shelf).
 
 Example: guide/addon-places.md#kip
 
@@ -750,11 +750,11 @@ Example: guide/addon-places.md#kip
 sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;
 ```
 
-Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.
+Kip at his desk as SVG markup, with his level and look. A drawing, not the live room on Today. '' if PolyKit cannot draw him.
 
 Since PolyKit 3.1.0.
 
-mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.
+mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in the wardrobe wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.
 
 Throws: kip.sceneSvg: unknown <name> "<value>". Use one of: ...
 
@@ -764,7 +764,7 @@ Throws: kip.sceneSvg: unknown <name> "<value>". Use one of: ...
 appearance(): KipAppearance;
 ```
 
-How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.
+How Kip looks now, as chosen in his wardrobe: his glass, his shell, what he wears, where he lives, his window and his tape.
 
 Since PolyKit 3.1.0.
 
@@ -792,11 +792,11 @@ Example: guide/addon-places.md#kip
 say(text: string, opts?: { seconds?: number }): void;
 ```
 
-Kip says this on his Today card now, for 2 to 15 seconds (default 7).
+Kip says this now, on his Today card or on the desktop, for 2 to 15 seconds (default 7).
 
 Since PolyKit 3.1.0.
 
-Up to 220 characters; dashes are turned into commas, as in all of his lines.
+Up to 220 characters; dashes are turned into commas, as in all of his lines. Start with a face in brackets to pick one, as in "[proud] Done!". Nothing happens while nobody can see him.
 
 ### `api.kip.addUnlocks`
 
@@ -804,7 +804,7 @@ Up to 220 characters; dashes are turned into commas, as in all of his lines.
 addUnlocks(list: KipUnlockDef[]): () => void;
 ```
 
-Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines. Returns a function that removes it.
+Adds rewards to the Levels shelf of Kip's wardrobe and to his level-up lines. Returns a function that removes it.
 
 Since PolyKit 3.1.0.
 
@@ -820,7 +820,7 @@ Example: guide/addon-places.md#kip
 addChoice(def: KipChoiceDef): () => void;
 ```
 
-Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own. Returns a function that removes it.
+Adds a choice to Kip's wardrobe, on the Wear or the Room shelf. Returns a function that removes it.
 
 Since PolyKit 3.1.0.
 

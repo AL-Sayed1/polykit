@@ -1,9 +1,8 @@
-// Kip level helpers (titles, unlocked perks, effective vibes/weathers) and customization persistence.
-// Moved verbatim from deskCompanion.js (Stage R4, move only). Kip state is persisted through core/companionStorage.js.
+// Kip's levels: titles, what is unlocked, and his saved look (kept through core/companionStorage.js).
 (function (root) {
   'use strict';
   const data = root.PolyKitKipData || require('./data.js');
-  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES } = data;
+  const { PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, KIP_ACCESSORIES, KIP_SHELLS, KIP_CHANNELS, KIP_PLACES, KIP_TAPES, KIP_PROPS, WINDOW_SCENES, SECRETS } = data;
   const storage = root.PolyKitCompanionStorage || require('../core/companionStorage.js');
 
   function getProgressionTitle(level = 1) {
@@ -34,78 +33,96 @@
     return allUnlocks().filter((p) => p.level > a && p.level <= b);
   }
 
-  function getEffectiveVibes(level = 1) {
-    const lv = Math.max(1, Number(level) || 1);
-    const out = [...BASE_VIBES];
-    if (lv >= unlockLevelOf('synth')) out.push('synth');
-    if (lv >= unlockLevelOf('brew')) out.push('brew');
-    return out;
-  }
-
-  function getEffectiveWeathers(level = 1) {
-    const lv = Math.max(1, Number(level) || 1);
-    const out = [...BASE_WEATHERS];
-    if (lv >= unlockLevelOf('shooting_stars')) out.push('shooting_stars');
-    if (lv >= unlockLevelOf('skyline_lights')) out.push('skyline_lights');
-    return out;
-  }
-
   function resolvePhosphorTheme(themeId = 'amber') {
     return PHOSPHOR_THEMES[themeId] || PHOSPHOR_THEMES.amber;
   }
 
-  function loadKipCustomization(level = 99) {
-    const lv = Math.max(1, Number(level) || 1);
-    const defaults = {
-      phosphorTheme: 'amber',
-      accessories: {
-        glasses: false,
-        headphones: false,
-        grad_cap: false,
-      },
-      windowScene: 'auto',
-    };
-    try {
-          const parsed = storage.get('custom');
-          if (parsed && typeof parsed === 'object') {
-            if (parsed.phosphorTheme && PHOSPHOR_THEMES[parsed.phosphorTheme] && PHOSPHOR_THEMES[parsed.phosphorTheme].unlockLevel <= lv) {
-              defaults.phosphorTheme = parsed.phosphorTheme;
-            }
-            if (parsed.accessories && typeof parsed.accessories === 'object') {
-              for (const k of Object.keys(KIP_ACCESSORIES)) {
-                if (Boolean(parsed.accessories[k]) && KIP_ACCESSORIES[k].unlockLevel <= lv) {
-                  defaults.accessories[k] = true;
-                }
-              }
-            }
-            if (parsed.windowScene && WINDOW_SCENES[parsed.windowScene] && WINDOW_SCENES[parsed.windowScene].unlockLevel <= lv) {
-              defaults.windowScene = parsed.windowScene;
-            }
-          }
-    } catch {}
-    return defaults;
+  // The single choices in a saved look: field -> [what it may be, what everyone has].
+  const PICKS = {
+    phosphorTheme: [PHOSPHOR_THEMES, 'amber'],
+    shell: [KIP_SHELLS, 'terracotta'],
+    place: [KIP_PLACES, 'studio'],
+    tape: [KIP_TAPES, 'lofi'],
+    windowScene: [WINDOW_SCENES, 'auto'],
+  };
+
+  /** True when an item (from a table in data.js) is Kip's at this level, or was found if it is a secret. */
+  function isEarned(item, level, secrets = {}) {
+    if (!item) return false;
+    return item.secret ? Boolean(secrets && secrets[item.id]) : item.unlockLevel <= level;
   }
 
+  const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+  /**
+   * How Kip looks: { phosphorTheme, shell, place, tape, windowScene, accessories: { id: bool }, away: { prop id: true },
+   * secrets: { id: true } }. Anything his level does not have falls back to what everyone starts with.
+   */
+  function loadKipCustomization(level = 99) {
+    const lv = Math.max(1, Number(level) || 1);
+    const saved = plain(storage.get('custom'));
+    const secrets = {};
+    for (const s of SECRETS) if (plain(saved.secrets)[s.id]) secrets[s.id] = true;
+    const out = { accessories: {}, away: {}, secrets };
+    const picked = { tape: plain(storage.get('ui')).vibe, ...saved }; // before 4.2 the tape was his speaker's setting
+    for (const [field, [table, fallback]] of Object.entries(PICKS)) {
+      const id = picked[field];
+      out[field] = typeof id === 'string' && Object.hasOwn(table, id) && isEarned(table[id], lv, secrets) ? id : fallback;
+    }
+    for (const [id, item] of Object.entries(KIP_ACCESSORIES)) out.accessories[id] = Boolean(plain(saved.accessories)[id]) && isEarned(item, lv, secrets);
+    for (const id of Object.keys(KIP_PROPS)) if (plain(saved.away)[id]) out.away[id] = true;
+    return out;
+  }
+
+  /** Saves part of a look. Fields this PolyKit does not know (from an older or newer one) are kept as they are. */
   function saveKipCustomization(patch = {}, level = 99) {
     const current = loadKipCustomization(level);
-    // Fields this PolyKit does not know (written by an older or newer one) are kept as they are.
-    let stored = null;
-    try { stored = storage.get('custom'); } catch {}
-    const merged = {
-      ...(stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}),
-      phosphorTheme: patch.phosphorTheme !== undefined ? patch.phosphorTheme : current.phosphorTheme,
-      accessories: {
-        ...current.accessories,
-        ...(patch.accessories && typeof patch.accessories === 'object' ? patch.accessories : {}),
-      },
-      windowScene: patch.windowScene !== undefined ? patch.windowScene : current.windowScene,
-    };
+    const merged = { ...plain(storage.get('custom')) };
+    for (const field of Object.keys(PICKS)) merged[field] = patch[field] !== undefined ? patch[field] : current[field];
+    for (const field of ['accessories', 'away', 'secrets']) merged[field] = { ...current[field], ...plain(patch[field]) };
     storage.set('custom', merged);
     return loadKipCustomization(level);
   }
 
+  /** Whether something is Kip's now: an unlock of any kind, a secret, or what everyone starts with. */
+  function owns(id, level) {
+    const unlock = LEVEL_UNLOCKS.find((u) => u.id === id);
+    if (unlock) return unlock.level <= level;
+    return SECRETS.some((s) => s.id === id) ? Boolean(plain(plain(storage.get('custom')).secrets)[id]) : true;
+  }
 
-  const api = { getProgressionTitle, allUnlocks, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
+  /** The unlocks he has that nobody has looked at in the wardrobe yet. */
+  function unseen(level) {
+    const seen = plain(storage.get('custom')).seen;
+    const ids = [...LEVEL_UNLOCKS.filter((u) => u.level > 1), ...SECRETS].map((u) => u.id).filter((id) => owns(id, level));
+    return Array.isArray(seen) ? ids.filter((id) => !seen.includes(id)) : ids;
+  }
+
+  function markSeen(ids) {
+    const custom = plain(storage.get('custom'));
+    storage.set('custom', { ...custom, seen: [...new Set([...(Array.isArray(custom.seen) ? custom.seen : []), ...ids])] });
+  }
+
+  /** Marks a secret as found. Returns it the first time, null after that. */
+  function findSecret(id, level = 99) {
+    const secret = SECRETS.find((s) => s.id === id);
+    if (!secret || loadKipCustomization(level).secrets[id]) return null;
+    saveKipCustomization({ secrets: { [id]: true } }, level);
+    return secret;
+  }
+
+  const CHANNEL_ORDER = ['kip', 'timer', 'next', 'cards', 'fire', 'fish', 'pong', 'draw', 'space', 'saver'];
+  /** The channels on his dial now, in dial order. */
+  function channelsFor(level, secrets = {}) {
+    return CHANNEL_ORDER.filter((id) => isEarned(KIP_CHANNELS[id], level, secrets));
+  }
+
+  /** The windows a click goes through, in order. */
+  function windowsFor(level) {
+    return Object.keys(WINDOW_SCENES).filter((id) => isEarned(WINDOW_SCENES[id], level));
+  }
+
+  const api = { getProgressionTitle, allUnlocks, getUnlockedPerks, getNewlyUnlockedPerks, resolvePhosphorTheme, isEarned, owns, unseen, markSeen, loadKipCustomization, saveKipCustomization, findSecret, channelsFor, windowsFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -59,7 +59,7 @@
   .pk-sds-cursor svg {
     position: relative;
     display: block;
-    fill: var(--kip-card-fg);
+    fill: var(--kip-cream);
     stroke: color-mix(in srgb, black 85%, transparent);
     stroke-width: 1.3;
     stroke-linejoin: round;

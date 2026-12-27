@@ -83,12 +83,17 @@ const resolveAppScript = (rel) => {
   return path.join(MAIN_ROOT, 'src', rel);
 };
 
+// Scripts under renderer/kip* are taken only when the app loads them: a release has either the first Kip demo or this one.
 const APP_JS = [
   'shared/escape.js', 'shared/projectMeta.js', 'shared/questionTypes.js', 'shared/mcpCatalog.js',
   'shared/views.js', 'shared/platform.js', 'shared/shortcuts.js', 'shared/bentoGrid.js',
   'renderer/core/icons.js', 'renderer/core/shortcutState.js', 'renderer/core/companionStorage.js',
   'renderer/kip/data.js', 'renderer/kip/levels.js', 'renderer/kip/screenFace.js', 'renderer/kip/petFaces.js',
-  'renderer/kip/pomodoroScreen.js', 'renderer/kip/scene.js', 'renderer/kipPet/poses.js', 'renderer/kipPet/petals.js',
+  'renderer/kip/pomodoroScreen.js', 'renderer/kip/scene.js',
+  'renderer/kip/pixel.js', 'renderer/kip/icons.js', 'renderer/kip/looks.js', 'renderer/kip/wear.js', 'renderer/kip/faces.js',
+  'renderer/kip/channels.js', 'renderer/kip/sprite.js', 'renderer/kip/art.js', 'renderer/kip/bubble.js', 'renderer/kip/outside.js',
+  'renderer/kip/room.js', 'renderer/kip/shelf.js', 'renderer/kipPet/body.js',
+  'renderer/kipPet/poses.js', 'renderer/kipPet/petals.js',
   'renderer/spotlightRepeat.js',
   'renderer/spotlightParser.js',
   'renderer/features/help/icons.js', 'renderer/features/help/showcase/stage.js',
@@ -97,7 +102,7 @@ const APP_JS = [
   'renderer/features/help/showcase/power.js', 'renderer/features/help/showcase/extra.js',
   'renderer/features/help/sandbox.js', 'renderer/features/help/sandboxes/basics.js',
   'renderer/features/spotlight/view.js',
-];
+].filter((rel) => !rel.startsWith('renderer/kip') || indexScripts.includes(`./${rel.slice('renderer/'.length)}`));
 
 // Verify every script present in SRC's index.html preserves its relative load order.
 let prevIdx = -1;
@@ -114,6 +119,7 @@ function patchAssets(code, file) {
   const out = code
     .replace(/const ASSET = '\.\.\/\.\.\/assets';/g, 'const ASSET = PK_ASSETS;')
     .replace(/src: '\.\.\/\.\.\/assets\/([^']+)'/g, "src: PK_ASSETS + '/$1'")
+    .replace(/const DIR = '\.\.\/\.\.\/assets\/([^']+)';/g, "const DIR = PK_ASSETS + '/$1';")
     .replace(/="\.\.\/\.\.\/assets\//g, '="${PK_ASSETS}/');
   if (out.includes('../../assets')) throw new Error(`${file}: an asset path the build does not know how to move`);
   return out;
@@ -200,7 +206,7 @@ write(path.join(OUT, 'assets/app/app.css'), `/* PolyKit's own stylesheets (GPL-3
 
 copyDir(path.join(SRC, 'assets/fonts'), path.join(OUT, 'assets/app/fonts'), (f) => f.endsWith('.woff2'));
 copyDir(path.join(SRC, 'assets/kip'), path.join(OUT, 'assets/app/img/kip'));
-copyDir(path.join(SRC, 'assets/kip-pet'), path.join(OUT, 'assets/app/img/kip-pet'));
+for (const dir of ['kip-pet', 'kip-pixel'].filter((d) => fs.existsSync(path.join(SRC, 'assets', d)))) copyDir(path.join(SRC, 'assets', dir), path.join(OUT, 'assets/app/img', dir));
 fs.copyFileSync(path.join(SRC, 'assets/logo.svg'), path.join(OUT, 'assets/app/img/logo.svg'));
 
 // Static site assets from main's site/ folder (never touching OUT/assets/media, where the trailer lives)
@@ -576,6 +582,10 @@ const STORE_LIVE = await storeIsLive();
 /** {{#STORE}}shown when the listing is live{{:STORE}}shown until then{{/STORE}} */
 const storeBlocks = (s) => s.replace(/\{\{#STORE\}\}([\s\S]*?)(?:\{\{:STORE\}\}([\s\S]*?))?\{\{\/STORE\}\}/g, (_, live, before = '') => (STORE_LIVE ? live : before));
 
+/** The Microsoft Store and GitHub pages open in a new tab. Links that download a file stay in this one. */
+const newTabs = (html) => html.replace(/<a (?![^>]*\btarget=)([^>]*\bhref="(https:\/\/(?:apps\.microsoft\.com|github\.com)\/[^"]*)")/g,
+  (tag, attrs, url) => (/\/releases\/(?:latest\/)?download\//.test(url) ? tag : `<a target="_blank" rel="noopener" ${attrs}`));
+
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const SUN = '<svg class="i-sun" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>';
 const MOON = '<svg class="i-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>';
@@ -637,7 +647,7 @@ function siteFooter(rel) {
 }
 
 function layout({ title, description, rel, body, active = '', bodyClass = '', canonical = '', extraHead = '', scripts = '' }) {
-  return `<!doctype html>
+  return newTabs(`<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
@@ -669,7 +679,7 @@ ${siteFooter(rel)}
   <script src="${rel}assets/site.js" defer></script>${scripts}
 </body>
 </html>
-`;
+`);
 }
 
 // ------------------------------------------------------------------ Write docs and prune stale docs/*.html
@@ -820,6 +830,7 @@ async function addonCatalog() {
   const licenseShort = Meta.LICENSE.replace(/-only$/i, '');
   const fill = (s) => storeBlocks(s)
     .replaceAll('{{STORE_URL}}', esc(STORE.url))
+    .replaceAll('{{STORE_APP_URL}}', esc(`ms-windows-store://pdp/?ProductId=${STORE.id}`))
     .replaceAll('{{VERSION}}', esc(VERSION))
     .replaceAll('{{QUESTION_TYPE_COUNT}}', esc(String(QuestionTypes.QUESTION_TYPE_COUNT)))
     .replaceAll('{{LICENSE}}', esc(Meta.LICENSE))
@@ -873,6 +884,8 @@ async function addonCatalog() {
     { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: what each official addon adds, and where to get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
     { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro, LMS addons and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
+    // The README links here: GitHub allows neither new-tab links nor links that open an app.
+    { src: 'store.html', out: 'store.html', title: 'PolyKit in the Microsoft Store', description: 'Opens PolyKit in the Microsoft Store.', rel: '', bodyClass: 'is-store', canonical: 'store.html', extraHead: '\n  <meta name="robots" content="noindex" />', scripts: '\n  <script src="assets/store.js" defer></script>' },
     { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },
   ];
   for (const p of PAGES) {

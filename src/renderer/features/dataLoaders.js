@@ -171,6 +171,7 @@
     if (res?.success) {
       state.pinnedIds = Array.isArray(res.pinnedAssignmentIds) ? res.pinnedAssignmentIds : [];
       state.todos = Array.isArray(res.todos) ? res.todos : [];
+      state.tasksLoaded = true;
       state.outlook = res.outlook || { mode: 'desktop', icsFeedUrl: '', feedIntervalMinutes: 30, lastFeedSyncAt: null };
       state.importedCalendars = Array.isArray(res.importedCalendars) ? res.importedCalendars : [];
       state.icsSubscriptions = Array.isArray(res.icsSubscriptions) ? res.icsSubscriptions : [];

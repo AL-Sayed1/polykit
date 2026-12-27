@@ -8,44 +8,118 @@ const path = require('path');
 const vm = require('vm');
 const { EventEmitter } = require('events');
 const { createKipPet } = require('../../src/main/kipPet');
+const Geometry = require('../../src/main/kipGeometry');
 const { createColorPicker } = require('../../src/main/colorPicker');
+const Poses = require('../../src/renderer/kipPet/poses');
+const { Bubble } = require('../../src/renderer/kip/bubble');
 
 const ROOT = path.join(__dirname, '..', '..');
 
-const source = fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'renderer', 'kipPet', 'tools.js'), 'utf8');
 const SCREEN = 1470;
+const WORK_AREA = { x: 0, y: 33, width: SCREEN, height: 840 };
 
-function open(t, screenX) {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const element = () => ({ hidden: false, style: { setProperty() {} }, classList: { toggle() {}, remove() {} }, addEventListener() {}, setAttribute() {}, querySelector: () => null, replaceChildren() {} });
-  const bubble = Object.assign(element(), { hidden: true, offsetHeight: 90, offsetTop: 142 });
-  Object.defineProperty(bubble, 'offsetWidth', { get: () => parseInt(bubble.style.maxWidth || '250', 10) });
-  const window = { screenX, screenY: 500, screen: { availLeft: 0, availTop: 33, availWidth: SCREEN } };
-  window.PolyKitKipReminders = { MAX_SPEECH_MS: 10000 };
-  vm.runInNewContext(source, { window, document: { createElement: element }, setTimeout, clearTimeout, setInterval, clearInterval });
-  const tools = window.PolyKitKipPetTools.create({ bubble, input: Object.assign(element(), { hidden: true }), sparks: element(), scale: () => 1, onChange() {}, onAct() {} });
-  /** The bubble's left and right edges, in window coordinates. */
-  const edges = () => [parseInt(bubble.style.left, 10) - bubble.offsetWidth / 2, parseInt(bubble.style.left, 10) + bubble.offsetWidth / 2];
-  return { tools, window, edges };
+function viewAt(screenX, screenY = 500) {
+  return {
+    left: Math.max(0, WORK_AREA.x - screenX) + 6,
+    right: Math.min(Geometry.WINDOW.width, WORK_AREA.x + WORK_AREA.width - screenX) - 6,
+    top: Math.max(0, WORK_AREA.y - screenY) + 6,
+  };
 }
 
-const inside = ([left, right], screenX) => left >= Math.max(0, -screenX) && right <= Math.min(460, SCREEN - screenX);
+function openBubble(t) {
+  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+  const makeEl = () => {
+    const el = {
+      hidden: false,
+      className: '',
+      textContent: '',
+      dataset: {},
+      style: {},
+      offsetWidth: 220,
+      offsetHeight: 72,
+      offsetTop: 0,
+      classList: { toggle() {}, add() {}, remove() {} },
+      addEventListener() {},
+      setAttribute() {},
+      querySelector: () => null,
+      replaceChildren() {},
+      append() {},
+      remove() {},
+      contains: () => false,
+      getContext: () => ({
+        clearRect() {},
+        fillRect() {},
+        fillStyle: '',
+        globalAlpha: 1,
+      }),
+    };
+    Object.defineProperty(el, 'offsetWidth', {
+      get: () => Math.min(240, parseInt(el.style.maxWidth || '240', 10)),
+      configurable: true,
+    });
+    return el;
+  };
+  const doc = { createElement: makeEl, activeElement: null };
+  const origDoc = globalThis.document;
+  const origRO = globalThis.ResizeObserver;
+  globalThis.document = doc;
+  globalThis.ResizeObserver = class { observe() {} disconnect() {} };
+  t.after(() => {
+    globalThis.document = origDoc;
+    globalThis.ResizeObserver = origRO;
+  });
+  const bubble = new Bubble({ host: makeEl(), live: makeEl() });
+  return bubble;
+}
 
-test('tucked at either side, the whole bubble is on the visible half of his window', (t) => {
-  for (const screenX of [SCREEN - 230, -230]) {
-    const { tools, edges } = open(t, screenX);
-    tools.say('Allow PolyKit in System Settings.', 6000, null, 'Colour picker');
-    assert.ok(inside(edges(), screenX), `${screenX}: ${edges()}`);
-    t.mock.timers.reset();
+const inside = ([left, right], view) => left >= view.left && right <= view.right;
+
+test('tucked at either side, the whole bubble is on the visible half of his window', () => {
+  for (const size of Object.keys(Geometry.SIZES)) {
+    const scale = Geometry.scaleOf(size);
+    for (const side of ['left', 'right']) {
+      const body = Geometry.tuckedBody({ x: 400, y: 400 }, side, WORK_AREA, size, 'darwin', Geometry.TUCK.speak);
+      const win = Geometry.windowFor(body, size);
+      const view = viewAt(win.x, win.y);
+      const wall = (side === 'left' ? WORK_AREA.x : WORK_AREA.x + WORK_AREA.width) - win.x;
+      const reach = (Geometry.TUCK.speak + 13) * scale;
+      const edge = side === 'left' ? wall + reach : wall - reach;
+      const spot = Poses.bubbleSpot({ side, edge, mouth: 320, head: 240, middle: Geometry.STAND.x, view });
+      assert.ok(spot.maxWidth >= 140, `${size}/${side}: readable maxWidth (${spot.maxWidth})`);
+      const w = Math.min(250, spot.maxWidth);
+      const [left] = spot.at(w, 90);
+      assert.ok(inside([left, left + w], view), `${size}/${side}: [${left}, ${left + w}] in [${view.left}, ${view.right}]`);
+    }
   }
 });
 
 test('the bubble follows when he slides while it is showing', (t) => {
-  const { tools, window, edges } = open(t, 600);
-  tools.say('Hello', 6000);
-  window.screenX = SCREEN - 230;
-  t.mock.timers.tick(200);
-  assert.ok(inside(edges(), window.screenX), String(edges()));
+  const bubble = openBubble(t);
+  const placeAt = (screenX) => {
+    const view = viewAt(screenX);
+    const spot = Poses.bubbleSpot({ side: '', edge: 0, mouth: 320, head: 240, middle: Geometry.STAND.x, view });
+    return {
+      view,
+      spot: {
+        ...spot,
+        place(el, w, h) {
+          const [x, y] = spot.at(w, h);
+          el.style.left = `${Math.round(x)}px`;
+          el.style.top = `${Math.round(y)}px`;
+        },
+      },
+    };
+  };
+  const first = placeAt(600);
+  bubble.show({ talking: false }, { kind: 'say', text: 'Hello', scale: 2, ...first.spot });
+  const moved = placeAt(SCREEN - 230);
+  bubble.refit(moved.spot);
+  const left = parseInt(bubble.el.style.left, 10);
+  const width = bubble.body.offsetWidth;
+  assert.ok(inside([left, left + width], moved.view), `[${left}, ${left + width}] in [${moved.view.left}, ${moved.view.right}]`);
+  const pageSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'kipPet', 'page.js'), 'utf8');
+  assert.match(pageSrc, /window\.screenX !== S\.shownAt[\s\S]{0,120}bubble\.refit\(bubbleSpot\(\)\)/);
+  bubble.dispose();
 });
 
 test('a screen or work area change does not send a tucked Kip back in the middle of a message', (t) => {
@@ -70,15 +144,18 @@ test('a screen or work area change does not send a tucked Kip back in the middle
   pet.popOut();
   pet.tuck(true);
   t.mock.timers.tick(500);
+  const restEdge = rightEdge();
+  assert.ok(restEdge > SCREEN, 'tucked at rest');
   pet.say('CS101 starts in 9 min.', null, { urgent: true });
   t.mock.timers.tick(500);
-  assert.equal(rightEdge(), SCREEN, 'all the way out to say it');
+  const speakEdge = rightEdge();
+  assert.ok(speakEdge < restEdge, 'leans further out to say it');
   screen.emit('display-metrics-changed');
   t.mock.timers.tick(1000);
-  assert.equal(rightEdge(), SCREEN, 'still out');
-  t.mock.timers.tick(10000);
-  t.mock.timers.tick(500); // the slide
-  assert.ok(rightEdge() > SCREEN, 'and back to his edge afterwards');
+  assert.equal(rightEdge(), speakEdge, 'still leaning out after display change');
+  t.mock.timers.tick(20000);
+  t.mock.timers.tick(500); // the slide back
+  assert.equal(rightEdge(), restEdge, 'and back to his edge afterwards');
   pet.destroy();
 });
 

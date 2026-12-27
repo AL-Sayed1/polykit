@@ -84,13 +84,16 @@ test('pages and neighbours follow the rail order, starting at the welcome page',
 test('the help scripts are loaded by index.html in a working order and no MP4 is bundled', () => {
   const html = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8');
   const at = (src) => html.indexOf(`<script src="${src}"></script>`);
-  for (const src of ['../shared/helpDocs.js', './features/help/icons.js', './kipPet/poses.js', './kipPet/petals.js',
-    './features/help/showcase/stage.js', './features/help/showcase/kip.js', './features/help.js']) assert.ok(at(src) > 0, `${src} loaded`);
+  for (const src of ['../shared/helpDocs.js', './features/help/icons.js', './kip/sprite.js', './kip/room.js', './kip/bubble.js',
+    './kipPet/body.js', './kipPet/poses.js', './features/help/showcase/stage.js', './features/help/showcase/kip.js', './features/help.js']) assert.ok(at(src) > 0, `${src} loaded`);
   for (const pageFile of fs.readdirSync(path.join(HELP, 'pages')).filter((f) => f.endsWith('.js'))) {
     assert.ok(at(`./features/help/pages/${pageFile}`) > 0, `help/pages/${pageFile} loaded by index.html`);
   }
-  assert.ok(at('./kipPet/poses.js') < at('./kipPet/petals.js'), 'petals read poses when they load');
-  assert.ok(at('./kip/scene.js') < at('./features/help/showcase/kip.js'));
+  assert.ok(at('./kip/sprite.js') < at('./kipPet/body.js'), 'body reads sprite when it loads');
+  assert.ok(at('./kip/room.js') < at('./features/help/showcase/kip.js'));
+  assert.ok(at('./kip/bubble.js') < at('./features/help/showcase/kip.js'));
+  assert.ok(at('./kipPet/body.js') < at('./features/help/showcase/kip.js'));
+  assert.ok(at('./kipPet/poses.js') < at('./features/help/showcase/kip.js'));
   assert.ok(at('./features/help/showcase/stage.js') < at('./features/help/showcase/kip.js'));
   const files = fs.readdirSync(HELP, { recursive: true }).map(String);
   assert.equal(files.some((f) => /\.(mp4|webm|mov|gif)$/i.test(f)), false);

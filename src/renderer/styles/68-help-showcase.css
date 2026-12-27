@@ -60,10 +60,10 @@
     place-items: center;
     width: 32px;
     height: 32px;
-    border: 1px solid color-mix(in srgb, var(--kip-card-fg) 18%, transparent);
+    border: 1px solid var(--border-medium);
     border-radius: 50%;
-    background: color-mix(in srgb, var(--kip-card-pill-bg) 92%, transparent);
-    color: var(--kip-card-fg);
+    background: color-mix(in srgb, var(--bg-elevated) 92%, transparent);
+    color: var(--text-primary);
     box-shadow: var(--shadow-sm);
     cursor: pointer;
     backdrop-filter: blur(8px);
@@ -358,28 +358,21 @@
   .pk-kd-lines i:nth-child(2) { width: 54%; }
   .pk-kd-lines i:nth-child(3) { width: 63%; }
 
-  /* Kip's card: the real studio scene. While he is out only he is missing. */
+  /* Kip's card: his real room, drawn on a canvas. While he is out the desk stays, with the way back where he stands. */
   .pk-kd-card {
     position: absolute;
     overflow: hidden;
-    border: 1px solid var(--kip-card-border);
-    border-radius: 10px;
-    background: var(--kip-card-bg);
-    box-shadow: var(--kip-card-shadow);
+    border-radius: 8px;
+    background: var(--kip-ink);
+    box-shadow: 0 0 0 2px var(--kip-ink);
     transition: box-shadow 260ms ease;
   }
-  .pk-kd-card > svg {
+  .pk-kd-room {
     display: block;
     width: 100%;
     height: 100%;
   }
-  .pk-kd-card.is-kip-lifted .crt-chassis-group,
-  .pk-kd-card.is-kip-lifted .crt-kip-cast {
-    visibility: hidden;
-  }
-  .pk-kd-card.is-home-flash {
-    box-shadow: var(--kip-card-shadow), 0 0 0 2px var(--accent), 0 0 26px color-mix(in srgb, var(--accent) 45%, transparent);
-  }
+  .pk-kd-card.is-home-flash { box-shadow: 0 0 0 2px var(--kip-brass), 0 0 26px color-mix(in srgb, var(--kip-brass) 45%, transparent); }
   .pk-kd-out {
     position: absolute;
     inset: 0;
@@ -387,108 +380,48 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 5px;
-    padding-top: 4%;
+    gap: 6px;
     opacity: 0;
-    transform: scale(0.94);
-    transition: opacity 220ms ease, transform 300ms var(--ease-spring);
+    transition: opacity 220ms ease;
   }
-  .pk-kd-card.is-kip-out .pk-kd-out {
-    opacity: 1;
-    transform: none;
-  }
+  .pk-kd-card.is-kip-out .pk-kd-out { opacity: 1; }
   .pk-kd-out p {
     margin: 0;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: var(--kip-out-pill-bg);
-    color: var(--kip-out-pill-fg);
-    font-size: 7px;
-  }
-  .pk-kd-out > div {
-    display: flex;
-    gap: 4px;
+    padding: 3px 7px;
+    background: color-mix(in srgb, var(--kip-ink) 86%, transparent);
+    color: var(--kip-cream);
+    font-size: 8px;
+    font-weight: 600;
   }
   .pk-kd-btn {
-    padding: 3px 7px;
-    border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-    border-radius: 999px;
-    background: var(--kip-out-menu-bg);
-    color: var(--kip-card-fg);
-    font-size: 6.5px;
-    font-weight: 600;
+    padding: 4px 9px 6px;
+    background: var(--kip-brass);
+    box-shadow: inset 0 0 0 1px var(--kip-ink), inset 0 -3px 0 color-mix(in srgb, var(--kip-ink) 30%, transparent);
+    color: var(--kip-ink-soft);
+    font-size: 8.5px;
+    font-weight: 700;
     white-space: nowrap;
   }
-  .pk-kd-btn.is-primary {
-    border-color: transparent;
-    background: var(--accent);
-    color: var(--accent-on);
-  }
 
-  /* Desktop Kip: 24-kip-pet.css draws him; this places his 460 px window on the stage. */
+  /* Desktop Kip: 24-kip-pet.css draws his window; this places it on the stage. */
   .pk-kd-pet {
     position: absolute;
     left: 0;
     top: 0;
-    width: 460px;
-    height: 460px;
     transform-origin: 0 0;
     opacity: 0;
     will-change: transform;
   }
-  .pk-kd-pet.is-on {
-    opacity: 1;
-  }
+  .pk-kd-pet.is-on { opacity: 1; }
 
-  /* His speech bubble and his one-line task field hang above him. */
-  .pk-kd-bubble,
+  /* His one-line task field hangs above him. */
   .pk-kd-input {
+    --pop: 0.7;
     position: absolute;
     left: 0;
     top: 0;
     width: 0;
     height: 0;
-  }
-  .pk-kd-bubble > span,
-  .pk-kd-input {
-    --pop: 0.7;
-  }
-  .pk-kd-bubble > span {
-    position: absolute;
-    left: 0;
-    bottom: 8px;
-    width: max-content;
-    max-width: 200px;
-    padding: 8px 12px;
-    border: 1px solid var(--border-strong);
-    border-radius: 13px;
-    background: var(--bg-elevated);
-    color: var(--text-primary);
-    box-shadow: 0 6px 18px color-mix(in srgb, black 32%, transparent);
-    font-size: 11.5px;
-    font-weight: 500;
-    line-height: 1.4;
-    opacity: 0;
-    transform: translateX(-50%) scale(var(--pop));
-    transform-origin: var(--tail, 50%) 100%;
-    transition: opacity 140ms ease, transform 260ms var(--ease-spring);
-  }
-  .pk-kd-bubble > span::after {
-    content: '';
-    position: absolute;
-    left: var(--tail, 50%);
-    bottom: -5px;
-    width: 9px;
-    height: 9px;
-    margin-left: -4.5px;
-    border: solid var(--border-strong);
-    border-width: 0 1px 1px 0;
-    background: var(--bg-elevated);
-    transform: rotate(45deg);
-  }
-  .pk-kd-bubble.is-on > span {
-    --pop: 1;
-    opacity: 1;
   }
   .pk-kd-field {
     position: absolute;
@@ -550,7 +483,7 @@
   .pk-kd-cursor svg {
     position: relative;
     display: block;
-    fill: var(--kip-card-fg);
+    fill: var(--kip-cream);
     stroke: color-mix(in srgb, black 85%, transparent);
     stroke-width: 1.3;
     stroke-linejoin: round;
@@ -571,16 +504,14 @@
   }
 }
 
-/* The petal Kip is about to press lights up, as under a real pointer. */
+/* The button about to be pressed lights up, as under a real pointer. */
 .pk-kd .pk-kip-pet-root .pet-petals.is-open .petal.is-hot {
-  border-color: var(--accent);
+  background: var(--kip-wood-hi);
+  box-shadow: inset 0 0 0 3px var(--kip-ink), inset 0 0 0 5px var(--kip-brass), inset 0 -8px 0 var(--kip-wood);
   transform: translate(var(--tx), var(--ty)) scale(1.1);
   transition-delay: 0ms;
 }
-.pk-kd .pk-kip-pet-root .pet-petals.is-open .petal.is-pressed {
-  background: var(--accent-soft);
-  transform: translate(var(--tx), var(--ty)) scale(0.94);
-}
+.pk-kd .pk-kip-pet-root .pet-petals.is-open .petal.is-pressed { transform: translate(var(--tx), var(--ty)) scale(0.94); }
 
 @keyframes pk-kd-ring {
   from { opacity: 0.9; transform: scale(0.3); }
@@ -590,7 +521,6 @@
 @media (prefers-reduced-motion: reduce) {
   .pk-kd .pk-kd-out,
   .pk-kd .pk-kd-due,
-  .pk-kd .pk-kd-bubble > span,
   .pk-kd .pk-kd-field {
     transition: none;
   }

@@ -13,7 +13,6 @@ const LEGACY_MAX_LINES = {
   'src/renderer/studyQuestionWidgets.js': 3030,
   'src/renderer/spotlightParser.js': 1300,
   'src/services/studyDeckStore.js': 1950,
-  'src/renderer/deskCompanion.js': 580,
   'src/renderer/index.html': 3090,
   'src/main/main.js': 1100,
 };

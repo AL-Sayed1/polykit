@@ -8,7 +8,7 @@ const path = require('node:path');
 const { readSourceGroup } = require('../shared/sourceTree');
 
 const ROOT = path.join(__dirname, '..', '..');
-const ART_DIRS = ['assets/kip', 'assets/kip-pet'];
+const ART_DIRS = ['assets/kip', 'assets/kip-pixel'];
 
 const artFiles = () => ART_DIRS.flatMap((dir) => fs.readdirSync(path.join(ROOT, dir)).map((name) => `${dir}/${name}`));
 
@@ -33,7 +33,7 @@ test('new art stays within 256 KB per PNG and 2 MB in total, with no metadata ch
 });
 
 test('every desk scene image resolves to a bundled file', () => {
-  const companion = require('../../src/renderer/deskCompanion');
+  const companion = require('../../src/renderer/kip/scene');
   const custom = { accessories: { glasses: true, headphones: true, grad_cap: true }, windowScene: 'auto' };
   const seen = new Set();
   for (const level of [1, 2, 11, 16, 18]) {
@@ -47,18 +47,18 @@ test('every desk scene image resolves to a bundled file', () => {
     }
   }
   const unused = fs.readdirSync(path.join(ROOT, 'assets/kip')).filter((name) => !seen.has(name));
-  assert.deepEqual(unused, ['unlock_icons.png'], 'only the Customize Kip sheet is used outside the scene');
+  assert.deepEqual(unused, []);
 });
 
-test('every level unlock has its own thumbnail in the Customize Kip sheet', () => {
-  const companion = require('../../src/renderer/deskCompanion');
-  const source = fs.readFileSync(path.join(ROOT, 'src/renderer/features/today/kipCustomize.js'), 'utf8');
-  const list = source.match(/KIP_UNLOCK_ICON_ORDER = \[([^\]]+)\]/)[1];
-  const cells = list.split(',').map((c) => c.trim()).filter(Boolean);
-  const order = [...list.matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]);
-  assert.deepEqual([...order].sort(), companion.LEVEL_UNLOCKS.map((u) => u.id).sort());
-  const png = readPng('assets/kip/unlock_icons.png');
-  assert.equal(png.height / (png.width / 5), Math.ceil(cells.length / 5));
+test('every picture of the pixel room is bundled and used, and every place has its own', () => {
+  const Art = require('../../src/renderer/kip/art');
+  const source = fs.readFileSync(path.join(ROOT, 'src/renderer/kip/art.js'), 'utf8');
+  const frames = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i}`);
+  const things = [...source.slice(source.indexOf('const THINGS'), source.indexOf('const VIEWS')).matchAll(/'([a-z_]+)'(?:, (\d))?/g)].flatMap(([, name, n]) => (n ? frames(name, Number(n)) : [name]));
+  const views = [...source.match(/const VIEWS = \[([^\]]+)\]/)[1].matchAll(/'([a-z]+)'/g)].map((m) => `view_${m[1]}`);
+  const wanted = new Set([...things, ...views, ...Object.values(Art.ROOMS).flat()].map((n) => `${n}.png`));
+  assert.deepEqual(fs.readdirSync(path.join(ROOT, 'assets/kip-pixel')).sort(), [...wanted].sort());
+  assert.deepEqual(Object.keys(Art.ROOMS), Object.keys(require('../../src/renderer/kip/data').KIP_PLACES));
 });
 
 test('art is referenced from bundled paths only', () => {

@@ -41,4 +41,4 @@ PolyKitAddonWindow.register('myuni', (api) => {
 | `api.invoke(name, …args)`, `api.on(name, fn)` | The same as in the main window: call your main module, and hear its `api.emit`. |
 | `api.themes` | The current theme. |
 
-> **Note:** What Kip says on the desktop is worked out in the main window, so change those lines from your app script too. Set names and titles in both places, so the desktop Kip and the Today card agree.
+> **Note:** What Kip says on the desktop is worked out in the main window, so change those lines from your app script too. He says it wherever he is, on his Today card or on the desktop.

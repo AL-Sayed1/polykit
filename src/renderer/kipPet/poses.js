@@ -1,66 +1,15 @@
-// Pure logic for desktop Kip's body: which limb frame and transform each pose uses, which CRT face he wears,
-// the petal ring and its keyboard order, and the petting gesture. No DOM, so it is unit-tested in Node.
-// Kip has NO legs at rest; legs are a special move that grows in and retracts again.
+// Pure logic for desktop Kip: which buttons his round menu has, where each one sits and its keyboard order, and where
+// his bubble goes. No DOM, so it is unit-tested in Node.
 (function (root) {
   'use strict';
 
-  const SHEET = { src: '../../assets/kip-pet/kip_limbs.png', cols: 7, rows: 2, frameW: 184, frameH: 168 };
-  const FRAMES = { walk: [0, 1, 2, 3, 4, 5], grow: [6, 7], wave: [8, 9], carried: 10, dangleLeft: 11, dangleRight: 12 };
-  const LIFT = 30; // how far his legs push him up, so his feet meet the floor
-  const IDLE_CURIOUS_MS = 20000;
-  const IDLE_SLEEPY_MS = 60000;
   const PETAL = { width: 60, height: 60 };
-  const PETAL_RADIUS = 144;
-
-  function framePosition(index) {
-    return { x: -(index % SHEET.cols) * SHEET.frameW, y: -Math.floor(index / SHEET.cols) * SHEET.frameH };
-  }
-
-  const lean = (edge) => (edge === 'left' ? -6 : edge === 'right' ? 6 : 0);
-
-  /**
-   * Limb frame (null = no legs or arms drawn) plus the body transform for a pose.
-   * pose: idle | sleep | walk | grow | wave | dangle | carried | flying | tucked. vx tilts him in flight.
-   */
-  function bodyFor(pose, { edge = 'bottom', step = 0, vx = 0 } = {}) {
-    if (pose === 'walk') {
-      const i = ((step % 6) + 6) % 6;
-      const s = Math.sin((i / 6) * Math.PI * 2);
-      return { frame: FRAMES.walk[i], oy: -LIFT - Math.abs(s) * 2.5, rot: s * 2 };
-    }
-    if (pose === 'grow') return { frame: FRAMES.grow[Math.min(Math.max(step, 0), 1)], oy: step > 0 ? -LIFT : -LIFT / 2, rot: 0 };
-    if (pose === 'wave') return { frame: FRAMES.wave[step % 2], oy: -LIFT, rot: -1 };
-    if (pose === 'carried') return { frame: FRAMES.carried, oy: -6, rot: 0 };
-    if (pose === 'flying') return { frame: FRAMES.carried, oy: -6, rot: Math.max(-28, Math.min(28, vx / 55)) };
-    if (pose === 'dangle') return { frame: edge === 'right' ? FRAMES.dangleRight : FRAMES.dangleLeft, oy: 0, rot: lean(edge) };
-    if (pose === 'tucked') return { frame: null, oy: 0, rot: -lean(edge) * 1.6 };
-    if (pose === 'sleep') return { frame: null, oy: 3, rot: edge === 'bottom' ? 2 : lean(edge) / 2 };
-    return { frame: null, oy: 0, rot: lean(edge) / 2 };
-  }
-
-  /** The CRT face for the moment. Returns null to keep the face the main window picked. */
-  function chooseFace({ pose = 'idle', hovering = false, dropping = false, petting = false, dizzy = false, menuOpen = false, quiet = false, idleMs = 0 } = {}) {
-    if (dizzy) return 'dizzy';
-    if (pose === 'carried' || pose === 'flying') return 'carried';
-    if (petting || dropping) return 'playful';
-    if (quiet) return null; // a focus session: he stays composed
-    if (hovering || pose === 'wave') return 'playful';
-    if (menuOpen) return 'curious';
-    if (pose === 'walk' || pose === 'dangle') return null;
-    if (idleMs >= IDLE_SLEEPY_MS) return 'sleepy';
-    if (idleMs >= IDLE_CURIOUS_MS) return 'curious';
-    return null;
-  }
-
-  /** Sleeping lies down on the bottom edge only. */
-  function restingPose(idleMs) {
-    return idleMs >= IDLE_SLEEPY_MS ? 'sleep' : 'idle';
-  }
+  const RADIUS = { small: 132, normal: 156, large: 184 };
 
   const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const item = (id, label, icon, extra = {}) => ({ id, label, icon, ...extra });
 
-  /** The petals for a ring: 'main', 'timer' or 'size'. `snap` is what the main window last published. */
+  /** The buttons of a ring: 'main', 'timer' or 'size'. `snap` is what the main window last published. */
   function petalSet(kind, snap = {}, { size = 'normal', tucked = false } = {}) {
     const { pomodoro: p, countdown, dueCards } = snap || {};
     if (kind === 'timer') {
@@ -80,26 +29,26 @@
     }
     const running = p && (p.active || p.paused);
     return [
-      item('quickTask', 'Task', 'task'),
+      item('quickTask', 'Task', 'tasks'),
       item('quickNote', 'Note', 'note'),
       // Idle, it opens the setup panel; running, it pauses and resumes in one press.
-      running ? item('togglePomodoro', p.paused ? 'Resume' : 'Pause', 'pomodoro', { sub: mmss(p.left) }) : item('pomodoroSetup', 'Focus', 'pomodoro'),
+      running ? item('togglePomodoro', p.paused ? 'Resume' : 'Pause', p.paused ? 'play' : 'pause', { sub: mmss(p.left) }) : item('pomodoroSetup', 'Focus', 'focus'),
       item('timer', 'Timer', 'timer', { sub: countdown ? mmss(countdown.left) : '' }),
       item('pickColor', 'Colour', 'colour'),
-      item('spotlight', 'Search', 'spotlight'),
-      item('studyHub', 'Study', 'study', { sub: dueCards > 0 ? `${dueCards} due` : '' }),
-      item('tuck', tucked ? 'Come out' : 'Tuck away', 'tuck'),
+      item('spotlight', 'Search', 'search'),
+      item('studyHub', 'Study', 'cards', { sub: dueCards > 0 ? `${dueCards} due` : '' }),
+      item('tuck', tucked ? 'Come out' : 'Tuck', tucked ? 'comeOut' : 'tuck'),
     ];
   }
 
   const AREA_MARGIN = 6; // room for the hover growth
 
   /**
-   * Where each petal sits, as offsets from the centre of Kip's body, fanning into the free side. `area` is the
+   * Where each button sits, as offsets from the centre of Kip's body, fanning into the free side. `area` is the
    * screen around him in the same units: a fan that would be cut off is turned (up to half a circle, the least
    * that works) to where it all fits, and whatever still sticks out is pushed back inside.
    */
-  function petalLayout(count, edge = 'bottom', area = null, radius = PETAL_RADIUS) {
+  function petalLayout(count, edge = 'bottom', area = null, radius = RADIUS.normal) {
     const [from, to] = edge === 'left' ? [-102, 102] : edge === 'right' ? [282, 78] : [-190, 10];
     const dir = Math.sign(to - from);
     const gap = count > 1 ? Math.min(Math.abs(to - from) / (count - 1), 36) : 0;
@@ -123,15 +72,6 @@
     return fan(0).map((s) => ({ ...s, x: clip(s.x, area.left + hx, area.right - hx), y: clip(s.y, area.top + hy, area.bottom - hy) }));
   }
 
-  /**
-   * How far a hit may squash him: gentler the smaller he already is, so no squash or throw makes him read
-   * smaller than his small size.
-   */
-  function squashFor(strength, scale) {
-    const limit = Math.max(0.05, Math.min(0.14, 1 - 0.75 / (scale || 1)));
-    return Math.min(limit, Math.max(0, strength) / 6000);
-  }
-
   /** Arrows walk round the ring (and wrap); Home and End jump to its ends. Returns the new index. */
   function ringIndex(index, key, count) {
     if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % count;
@@ -141,64 +81,23 @@
     return index;
   }
 
-  /** Rubbing the pointer back and forth over him is petting: returns true when it counts. */
-  function createRub({ turns = 4, windowMs = 1200, minPx = 6 } = {}) {
-    let x = null;
-    let dir = 0;
-    let stamps = [];
-    return (nextX, t) => {
-      if (x === null) x = nextX;
-      if (Math.abs(nextX - x) < minPx) return false;
-      const d = Math.sign(nextX - x);
-      x = nextX;
-      if (dir && d !== dir) stamps.push(t);
-      dir = d;
-      stamps = stamps.filter((s) => t - s <= windowMs);
-      if (stamps.length < turns) return false;
-      stamps = [];
-      return true;
-    };
-  }
-
-  // Poses in which he is staying put. Carried, flying, landing or walking, a moving pointer is not petting.
-  const SETTLED = new Set(['idle', 'sleep', 'wave', 'dangle', 'tucked']);
-  const SETTLE_MS = 900;
-
   /**
-   * Petting is a rub with no button held on a Kip who has been staying put for a moment. `x` is a screen
-   * position, so a window moving under a still pointer is not a rub. Call `pose` on every change of pose.
+   * Where his bubble goes, in his window: beside him (he ends at `edge`) while he is at the `side` of the screen,
+   * else over his `head`, with the tail on the `middle` of him. `view` is the part of the window that is on the screen,
+   * and `at(width, height)` the bubble's top-left corner.
    */
-  function createPetting(t0 = 0) {
-    let rub = createRub();
-    let settled = true;
-    let since = t0;
-    return {
-      pose(next, t) {
-        if (SETTLED.has(next) === settled) return;
-        settled = !settled;
-        since = t;
-        rub = createRub();
-      },
-      move(x, t, buttons = 0) {
-        if (!settled || buttons || t - since < SETTLE_MS) {
-          rub = createRub();
-          return false;
-        }
-        return rub(x, t);
-      },
-    };
+  function bubbleSpot({ side = '', edge, mouth, head, middle, view }) {
+    const y = (v) => Math.max(view.top, v);
+    if (side) {
+      const left = side === 'left';
+      const from = edge + (left ? 14 : -14);
+      return { tail: side, maxWidth: Math.min(290, left ? view.right - from : from - view.left), at: (w, h) => [left ? from : from - w, y(mouth - h + 18)] };
+    }
+    const x = (w) => Math.min(Math.max(middle - w / 2, view.left), Math.max(view.left, view.right - w));
+    return { tail: 'down', maxHeight: head - 8 - view.top, tailAt: (w) => (middle - x(w)) / w, maxWidth: Math.min(300, view.right - view.left), at: (w, h) => [x(w), y(head - h - 8)] };
   }
 
-  /** Eye offset in screen units from the pointer's offset (px) to the CRT centre; clamped so eyes stay on the glass. */
-  function eyeOffset(dxPx, dyPx, max = 4) {
-    const norm = (v) => Math.max(-1, Math.min(1, v / 60));
-    return { x: +(norm(dxPx) * max).toFixed(2), y: +(norm(dyPx) * max * 0.75).toFixed(2) };
-  }
-
-  const api = {
-    SHEET, FRAMES, LIFT, PETAL, PETAL_RADIUS, IDLE_CURIOUS_MS, IDLE_SLEEPY_MS,
-    framePosition, bodyFor, chooseFace, restingPose, petalSet, petalLayout, squashFor, ringIndex, createRub, createPetting, eyeOffset,
-  };
+  const api = { PETAL, RADIUS, petalSet, petalLayout, ringIndex, bubbleSpot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipPetPoses = api;
 })(typeof window !== 'undefined' ? window : globalThis);

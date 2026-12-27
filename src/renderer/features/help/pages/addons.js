@@ -1212,11 +1212,11 @@
                 ],
                 [
                   "`api.kip.progress()` / `.appearance()` / `.sceneSvg(opts)` / `.awardXp(n, { reason })` / `.say(text)`",
-                  "Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak on Today. See [[addon-places#kip]]."
+                  "Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak, on Today or on the desktop. See [[addon-places#kip]]."
                 ],
                 [
                   "`api.kip.addUnlocks(list)` / `.addChoice(def)`",
-                  "Lists rewards on Kip's level roadmap and adds a choice to his Customize sheet."
+                  "Lists rewards on the Levels shelf of Kip's wardrobe and adds a choice to its Wear or Room shelf."
                 ],
                 [
                   "`api.stage.open(def)`",

@@ -223,14 +223,14 @@ A button goes right after the control `after` names; several after the same cont
 <a id="kip"></a>
 ## Kip: level, looks, XP and rewards
 
-Your addon can read Kip's level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet.
+Your addon can read Kip's level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on the Levels shelf of his wardrobe and add a choice to it.
 
 `app.js`:
 
 ```js
 const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }
-const look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene }: draw him the same way
-document.getElementById('myaddon-kip').innerHTML = api.kip.sceneSvg({ mood: 'pomodoro_done', vibe: 'lofi' }); // Kip at his desk, as on Today
+const look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene, shell, place, tape }
+document.getElementById('myaddon-kip').innerHTML = api.kip.sceneSvg({ mood: 'pomodoro_done', vibe: 'lofi' }); // a drawing of Kip at his desk
 
 api.kip.addUnlocks([
   { id: 'hard-mode', level: 6, name: 'Hard Stretches', description: 'A tougher routine for your breaks.' },
@@ -238,7 +238,7 @@ api.kip.addUnlocks([
 const hardUnlocked = () => api.kip.progress().level >= 6;
 
 api.kip.addChoice({
-  id: 'mat', tab: 'studio', title: 'Stretch Mat',
+  id: 'mat', tab: 'studio', title: 'Stretch Mat',  // 'studio' is the Room shelf, 'wardrobe' is Wear
   options: [
     { id: 'plain', label: 'Plain Mat' },
     { id: 'gold', label: 'Gold Mat', level: 10, line: 'Fancy. My stretches feel richer already.' },

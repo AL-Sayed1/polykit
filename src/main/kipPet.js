@@ -11,16 +11,24 @@ const Reminders = require('../shared/kipReminders');
 
 // These open the desktop panel (kipPanel.js) and leave the main window where it is.
 const PANEL_ACTIONS = { quickTask: 'task', quickNote: 'note', spotlight: 'spotlight', pomodoroSetup: 'pomodoro' };
-const ACTIONS = ['quickTask', 'quickNote', 'togglePomodoro', 'pomodoroSetup', 'timer', 'pickColor', 'spotlight', 'studyHub', 'dockBack', 'bubble'];
-const BUBBLE_KINDS = ['tasks', 'pomodoro', 'course', 'timetable', 'study', 'today'];
+const ACTIONS = ['quickTask', 'quickNote', 'togglePomodoro', 'pomodoroSetup', 'timer', 'pickColor', 'spotlight', 'studyHub', 'dockBack', 'bubble', 'dismiss', 'said', 'touch'];
+// What a button in his bubble can do (kipVoice.js kipDo). The quiet ones leave the main window where it is.
+const BUBBLE_KINDS = ['focus', 'pause', 'break', 'review', 'tasks', 'due', 'timetable', 'course', 'wardrobe', 'study', 'today'];
+const QUIET_KINDS = ['focus', 'pause', 'break'];
+const BUBBLE_LABELS = { tasks: 'Open tasks', study: 'Open Study Hub', today: 'Open Today' };
+const BUBBLE_SHAPES = ['say', 'shout', 'think', 'heads'];
+// Things done to him that the main window answers or keeps: kipPet/page.js to kipPetBridge.js.
+const TOUCHES = ['pet', 'antenna', 'tassel', 'glass', 'art', 'pongYou', 'pongMe', 'pongWin', 'corner', 'feed', 'landed'];
 const MAX_SNAPSHOT_CHARS = 32 * 1024;
 const MAX_SPEECH_CHARS = 240;
 const MAX_TITLE_CHARS = 40;
+const MAX_BUTTONS = 3;
 const MAX_REGIONS = 24;
 // Focus taken from a global key can blur at once; that is not the user clicking away.
 const BLUR_GRACE_MS = 400;
 const POLL_MS = 90;
-const LOOK_RADIUS = 320;
+const NOTICE_MS = 20000; // backstop: a tucked Kip never leans out longer than this for one line
+const LOOK_RADIUS = 420;
 // macOS skips click-through windows when a drag starts over them, so he stops ignoring the mouse a little early.
 const DRAG_REACH = 48;
 // macOS never offers a drag to a window above the dragging level (500), which 'screen-saver' (1000) is. 'pop-up-menu'
@@ -39,12 +47,46 @@ const stripDashes = (text) => String(text == null ? '' : text).replace(/\s*[\u20
 const finite = (n) => typeof n === 'number' && Number.isFinite(n);
 const inRect = (pt, r) => pt.x >= r.x && pt.x < r.x + r.width && pt.y >= r.y && pt.y < r.y + r.height;
 
-function cleanAct(act) {
-  if (!act || !BUBBLE_KINDS.includes(act.kind)) return null;
-  // A course is named by its LMS addon's own id (a number or short text) and which addon it came from.
-  const hasCourse = Number.isInteger(act.courseId) || (typeof act.courseId === 'string' && act.courseId.length > 0 && act.courseId.length <= 80);
-  const hasProvider = typeof act.providerId === 'string' && /^[a-z][a-z0-9-]{0,39}$/.test(act.providerId);
-  return { kind: act.kind, ...(hasCourse ? { courseId: act.courseId } : {}), ...(hasProvider ? { providerId: act.providerId } : {}) };
+const cleanAct = (act) => (act && BUBBLE_KINDS.includes(act.kind) ? { kind: act.kind } : null);
+
+/** [label, action] pairs; 'ok' and 'timer' are handled by his own page. */
+function cleanButtons(list) {
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((b) => Array.isArray(b) && typeof b[0] === 'string' && b[0].trim() && [...BUBBLE_KINDS, 'ok', 'timer'].includes(b[1]))
+    .slice(0, MAX_BUTTONS)
+    .map(([label, id]) => [stripDashes(label).trim().slice(0, 24), id]);
+}
+
+const cleanName = (value) => (typeof value === 'string' && /^[a-z_]{1,24}$/i.test(value) ? value : '');
+
+/** What he says, as his page needs it, or null when there are no words. */
+function cleanSpeech(line) {
+  const text = stripDashes(line.text).trim().slice(0, MAX_SPEECH_CHARS);
+  if (!text) return null;
+  return {
+    id: String(line.id || '').slice(0, 64),
+    text,
+    title: stripDashes(line.title).trim().slice(0, MAX_TITLE_CHARS),
+    kind: BUBBLE_SHAPES.includes(line.kind) ? line.kind : 'say',
+    tone: cleanName(line.tone),
+    face: cleanName(line.face),
+    channel: cleanName(line.channel),
+    buttons: cleanButtons(line.buttons),
+    urgent: line.urgent === true,
+    party: line.party === true,
+    stay: line.stay === true,
+    quiet: line.quiet === true,
+  };
+}
+
+/** Something done to him: { what, id (a screen colour) or art (his drawing, one bit a pixel) }. */
+function cleanTouch(payload) {
+  if (!payload || !TOUCHES.includes(payload.what)) return null;
+  const { what } = payload;
+  if (what === 'glass') return cleanName(payload.id) ? { what, id: payload.id } : null;
+  if (what === 'art') return typeof payload.art === 'string' && /^[A-Za-z0-9+/=]{0,600}$/.test(payload.art) ? { what, art: payload.art } : null;
+  return { what };
 }
 
 /** The payload an action may carry, or null when it is not acceptable. */
@@ -54,6 +96,7 @@ function actionPayload(id, payload) {
     return payload?.minutes === 0 || Reminders.customMinutes(minutes) !== null ? { minutes } : null;
   }
   if (id === 'bubble') return cleanAct(payload);
+  if (id === 'touch') return cleanTouch(payload);
   return {};
 }
 
@@ -68,15 +111,9 @@ function sanitizeSnapshot(snap) {
   }
   if (!text || text.length > MAX_SNAPSHOT_CHARS) return null;
   const out = JSON.parse(text);
-  if (out.speech && typeof out.speech === 'object') {
-    const act = cleanAct(out.speech.act);
-    const title = stripDashes(out.speech.title).trim().slice(0, MAX_TITLE_CHARS);
-    out.speech = { id: String(out.speech.id || '').slice(0, 64), text: stripDashes(out.speech.text).trim().slice(0, MAX_SPEECH_CHARS), ttlMs: Math.min(Math.max(Number(out.speech.ttlMs) || 6000, 1500), Reminders.MAX_SPEECH_MS), ...(act ? { act } : {}), ...(title ? { title } : {}), ...(out.speech.urgent === true ? { urgent: true } : {}) };
-    if (!out.speech.text) delete out.speech;
-  } else {
-    delete out.speech;
-  }
-  return out;
+  const speech = out.speech && typeof out.speech === 'object' ? cleanSpeech(out.speech) : null;
+  delete out.speech;
+  return speech ? { ...out, speech } : out;
 }
 
 function createKipPet({
@@ -145,11 +182,18 @@ function createKipPet({
     const m = getMainWindow?.();
     return m && !m.isDestroyed?.() ? m : null;
   };
+  // The main window's bridge follows whether he is out, how big he is and whether he is tucked away.
+  const tellMain = () => mainContents().send('kipPet:changed', { popped: popped && alive(), size, tucked });
   const NOOP = { send() {} };
   const mainContents = () => mainAlive()?.webContents || NOOP;
   const petContents = () => (alive() && !win.webContents.isDestroyed?.() ? win.webContents : NOOP);
   const warn = (...args) => log?.warn?.('kipPet', ...args);
-  const pose = (msg) => petContents().send('kipPet:pose', { edge, size, tucked, ...msg });
+  // `wall`: where the side of the screen he hides behind is, so his page knows how much of him shows
+  const wall = () => {
+    const wa = workAreaAt(pos);
+    return edge === 'left' ? wa.x : wa.x + wa.width;
+  };
+  const pose = (msg) => petContents().send('kipPet:pose', { edge, size, tucked, ...(tucked ? { wall: wall() } : {}), ...msg });
 
   function workAreaAt(body) {
     const b = Geometry.bodySize(size);
@@ -171,8 +215,8 @@ function createKipPet({
     getSize: () => size,
     send: (msg) => pose(msg),
     onRest: (restEdge, how) => {
-      edge = restEdge;
-      pose({ pose: how === 'cling' ? 'cling' : how === 'landed' ? 'land' : 'idle' });
+      edge = restEdge; // 'left' or 'right': let go gently at that side of the screen, he hangs on to it
+      pose({ pose: { cling: 'cling', landed: 'land' }[how] || 'idle' });
       persist();
       scheduleMove();
     },
@@ -270,10 +314,12 @@ function createKipPet({
     moveTimer = null;
   }
 
-  // Now and then he grows legs and walks, hops, waves or dangles off a side. At rest he has no legs at all.
+  // Now and then he grows legs and walks, hops or waves, or kicks his legs while he hangs on to a side.
+  const FLOOR_MOVES = ['walk', 'walk', 'wave', 'hop'];
+  const SIDE_MOVES = ['dangle', 'wave'];
   function pickMove() {
-    const list = edge === 'bottom' ? ['walk', 'walk', 'wave', 'hop'] : ['dangle', 'wave'];
-    return list[Math.floor(random() * list.length)];
+    const moves = edge === 'bottom' ? FLOOR_MOVES : SIDE_MOVES;
+    return moves[Math.floor(random() * moves.length)];
   }
 
   const busy = () => held || carrying || hover || menuOpen || tucked || regions.length > 0 || quiet || motion.mode() !== 'idle';
@@ -300,16 +346,30 @@ function createKipPet({
   }
 
   // ---- tuck away ---------------------------------------------------------------------------------------------------
-  function outerSide() {
+  /** Whether there is no other screen past this side of the one he is on. */
+  function isOuter(side) {
+    if (!screen.getDisplayNearestPoint) return true;
     const wa = workAreaAt(pos);
-    const here = screen.getDisplayNearestPoint?.({ x: wa.x + 2, y: wa.y + 2 });
-    const open = (x) => !screen.getDisplayNearestPoint || screen.getDisplayNearestPoint({ x, y: wa.y + 2 }) === here;
-    const near = pos.x + Geometry.bodySize(size).width / 2 < wa.x + wa.width / 2 ? 'left' : 'right';
-    const isOuter = { left: open(wa.x - 5), right: open(wa.x + wa.width + 5) };
-    return isOuter[near] || !isOuter[near === 'left' ? 'right' : 'left'] ? near : near === 'left' ? 'right' : 'left';
+    const y = wa.y + 2;
+    const past = side === 'left' ? wa.x - 5 : wa.x + wa.width + 5;
+    return screen.getDisplayNearestPoint({ x: past, y }) === screen.getDisplayNearestPoint({ x: wa.x + 2, y });
   }
 
-  function tuck(on) {
+  function outerSide() {
+    const wa = workAreaAt(pos);
+    const near = pos.x + Geometry.bodySize(size).width / 2 < wa.x + wa.width / 2 ? 'left' : 'right';
+    const far = near === 'left' ? 'right' : 'left';
+    return isOuter(near) || !isOuter(far) ? near : far;
+  }
+
+  /** How much of his glass shows now, tucked. */
+  function shown() {
+    if (noticing) return Geometry.TUCK.speak;
+    return peeking ? Geometry.TUCK.peek : Geometry.TUCK.rest;
+  }
+  const tuckSpot = (from) => Geometry.tuckedBody(from, edge, workAreaAt(from), size, platform, shown());
+
+  function tuck(on, side = outerSide()) {
     const next = typeof on === 'boolean' ? on : !tucked;
     if (!alive()) return { success: false, message: 'Kip is not out' };
     menuHome = null;
@@ -320,10 +380,10 @@ function createKipPet({
     if (menuOpen) release();
     if (next) {
       preTuck = { pos: { ...pos }, edge };
-      edge = outerSide();
+      edge = side;
       tucked = true;
       peeking = false;
-      motion.glide(Geometry.tuckedBody(pos, edge, workAreaAt(pos), size, platform), () => pose({ pose: 'tucked' }));
+      motion.glide(tuckSpot(pos), () => pose({ pose: 'tucked' }));
     } else {
       tucked = false;
       peeking = false;
@@ -337,22 +397,20 @@ function createKipPet({
     }
     pose({ pose: next ? 'tucked' : 'idle' });
     persist();
+    tellMain();
     return { success: true, tucked };
   }
 
-  // A tucked Kip slides out while the cursor is on him and back once it leaves.
+  // A tucked Kip leans out while the cursor is on him and back once it leaves.
   function peek(over) {
     if (over === peeking || motion.mode() !== 'idle') return;
     peeking = over;
-    slide(over);
+    slide();
   }
 
-  function slide(out, done) {
-    const wa = workAreaAt(pos);
-    const bounds = Geometry.boundsFor(wa, size, platform);
-    const target = out ? { x: edge === 'left' ? bounds.minX : bounds.maxX, y: pos.y } : Geometry.tuckedBody(pos, edge, wa, size, platform);
-    motion.glide(target, done);
-    pose({ pose: out ? 'idle' : 'tucked' });
+  function slide(done) {
+    motion.glide(tuckSpot(pos), done);
+    pose({ pose: 'tucked' });
   }
 
   function stopNotice() {
@@ -361,15 +419,15 @@ function createKipPet({
     noticing = false;
   }
 
-  /** Something important while tucked: he comes all the way out to say it (so none of it is cut off), then goes back. */
+  /** Something important while tucked: he leans further out and says it beside him, then goes back. */
   function announce(msg) {
     if (menuOpen || held || carrying) return pose(msg);
     stopNotice();
     noticing = true;
-    peeking = true;
+    peeking = false;
     motion.stop();
-    slide(true, () => pose(msg));
-    noticeTimer = setTimeout(endNotice, msg.ttlMs + 500);
+    slide(() => pose(msg));
+    noticeTimer = setTimeout(endNotice, NOTICE_MS); // unless his page says sooner that the bubble is gone
     noticeTimer.unref?.();
   }
 
@@ -379,7 +437,7 @@ function createKipPet({
     if (!alive() || !tucked || menuOpen) return;
     peeking = false;
     motion.stop();
-    slide(false);
+    slide();
   }
 
   function setSize(next) {
@@ -392,12 +450,12 @@ function createKipPet({
       motion.stop();
       const after = Geometry.bodySize(size);
       const moved = { x: Math.round(anchor.x - after.width / 2), y: Math.round(anchor.y - after.height) };
-      setBody(tucked ? Geometry.tuckedBody(moved, edge, workAreaAt(moved), size, platform) : Geometry.restingBody(moved, edge, boundsAt(moved)));
+      setBody(tucked ? tuckSpot(moved) : Geometry.restingBody(moved, edge, boundsAt(moved)));
       regions = [];
       pose({ pose: 'size' });
     }
     persist();
-    mainContents().send('kipPet:changed', { popped: popped && alive(), size });
+    tellMain();
     return { success: true, size };
   }
 
@@ -405,10 +463,10 @@ function createKipPet({
   function reclamp() {
     if (!alive()) return;
     motion.stop();
-    // Still saying something: he stays all the way out on the new screen until it is done.
+    // Still saying something: he stays leaning out on the new screen until it is done.
     if (noticing && !menuOpen) {
-      const bounds = boundsAt(pos);
-      setBody(Geometry.clampBody({ x: edge === 'left' ? bounds.minX : bounds.maxX, y: pos.y }, bounds));
+      setBody(tuckSpot(pos));
+      pose({ pose: 'tucked' });
       return persist();
     }
     stopNotice();
@@ -419,13 +477,15 @@ function createKipPet({
     }
     peeking = false;
     menuHome = null;
-    if (tucked) setBody(Geometry.tuckedBody(pos, edge, workAreaAt(pos), size, platform));
-    else {
-      if (edge !== 'bottom' && pos.y >= boundsAt(pos).maxY) edge = 'bottom';
-      setBody(Geometry.restingBody(pos, edge, boundsAt(pos)));
-    }
+    if (!tucked) letGoOnFloor();
+    setBody(tucked ? tuckSpot(pos) : Geometry.restingBody(pos, edge, boundsAt(pos)));
     pose({ pose: tucked ? 'tucked' : 'idle' });
     persist();
+  }
+
+  /** At the very bottom of the screen there is nothing to hang on to a side for: he stands. */
+  function letGoOnFloor() {
+    if (pos.y >= boundsAt(pos).maxY) edge = 'bottom';
   }
 
   function startPosition(point) {
@@ -443,8 +503,8 @@ function createKipPet({
   function createWindow() {
     win = new BrowserWindow({
       ...Geometry.windowFor(pos, size),
-      minWidth: Geometry.MIN_WINDOW,
-      minHeight: Geometry.MIN_WINDOW,
+      minWidth: Geometry.WINDOW.width,
+      minHeight: Geometry.WINDOW.height,
       show: false,
       frame: false,
       transparent: true,
@@ -560,7 +620,7 @@ function createKipPet({
     pos = { x: pos.x, y: bounds.maxY };
     createWindow();
     persist();
-    mainContents().send('kipPet:changed', { popped: true, size });
+    tellMain();
     onPoppedChange?.(true);
     return { success: true, popped: true };
   }
@@ -573,7 +633,7 @@ function createKipPet({
     tucked = false;
     persist();
     if (wasPopped) {
-      mainContents().send('kipPet:changed', { popped: false, size });
+      tellMain();
       onPoppedChange?.(false);
     }
     return { success: true, popped: false };
@@ -588,11 +648,12 @@ function createKipPet({
     if (!saved || saved.popped !== true) return false;
     edge = Geometry.EDGES.includes(saved.edge) ? saved.edge : 'bottom';
     pos = finite(saved.bx) && finite(saved.by) ? { x: saved.bx, y: saved.by } : startPosition(null);
+    letGoOnFloor();
     pos = Geometry.restingBody(pos, edge, boundsAt(pos));
     popped = true;
     tucked = false;
     createWindow();
-    if (saved.tucked === true) tuck(true);
+    if (saved.tucked === true) tuck(true, ['left', 'right'].includes(saved.edge) && isOuter(saved.edge) ? saved.edge : undefined);
     onPoppedChange?.(true);
     return true;
   }
@@ -611,7 +672,7 @@ function createKipPet({
     }
     lastSnapshot = clean;
     petContents().send('kipPet:state', clean); // updates never show, focus or re-raise the window
-    if (notice && alive()) say(notice.text, notice.act, notice);
+    if (notice && alive()) announce({ pose: 'say', ...notice });
     return { success: true };
   }
 
@@ -631,6 +692,7 @@ function createKipPet({
     peeking = false;
     edge = 'bottom';
     pose({ pose: 'carried' });
+    if (carriedFromTuck) tellMain();
     motion.carry(grab, dragEnd);
   }
 
@@ -743,7 +805,7 @@ function createKipPet({
       // Still tucked: back half off the edge, whatever was picked from the petals.
       peeking = false;
       motion.stop();
-      motion.glide(Geometry.tuckedBody(menuHome, edge, workAreaAt(menuHome), size, platform), () => pose({ pose: 'tucked' }));
+      motion.glide(tuckSpot(menuHome), () => pose({ pose: 'tucked' }));
     }
     menuHome = null;
     scheduleMove();
@@ -790,7 +852,7 @@ function createKipPet({
     const queue = pendingActions;
     pendingActions = [];
     queue.forEach(deliver);
-    return { success: true, popped: popped && alive(), size };
+    return { success: true, popped: popped && alive(), size, tucked };
   }
 
   function mainClosed() {
@@ -801,10 +863,12 @@ function createKipPet({
   }
 
   /** A line from the main process; with `act` the card has a button that opens that place. */
-  function say(text, act, { title = '', urgent = false, ttlMs = 9000 } = {}) {
-    const stay = Math.min(ttlMs, Reminders.MAX_SPEECH_MS);
+  function say(text, act, { title = '', urgent = false } = {}) {
     if (panelMode === 'capture' || (tucked && !urgent)) return;
-    const msg = { pose: 'say', text: stripDashes(text).slice(0, MAX_SPEECH_CHARS), act: cleanAct(act), title: stripDashes(title).slice(0, MAX_TITLE_CHARS), ttlMs: stay };
+    const label = act && BUBBLE_LABELS[act.kind];
+    const line = cleanSpeech({ text, title, kind: title ? 'heads' : 'say', tone: 'addon', buttons: label ? [[label, act.kind]] : [] });
+    if (!line) return;
+    const msg = { pose: 'say', ...line };
     if (tucked) announce(msg);
     else pose(msg);
   }
@@ -816,7 +880,7 @@ function createKipPet({
   }
 
   // Only these bring the main window forward; the rest happen quietly behind whatever the user is doing.
-  const needsFront = (id, payload) => id === 'studyHub' || (id === 'bubble' && payload.kind !== 'pomodoro');
+  const needsFront = (id, payload) => id === 'studyHub' || (id === 'bubble' && !QUIET_KINDS.includes(payload.kind));
 
   function action(id, payload) {
     if (!isAction(id)) return { success: false, message: `Unknown Kip action. Expected one of: ${ACTIONS.join(', ')}` };
@@ -887,4 +951,4 @@ function createKipPet({
   };
 }
 
-module.exports = { createKipPet, sanitizeSnapshot, actionPayload, isAction, stripDashes, ACTIONS, PANEL_ACTIONS, BUBBLE_KINDS };
+module.exports = { createKipPet, sanitizeSnapshot, actionPayload, isAction, stripDashes, ACTIONS, PANEL_ACTIONS, BUBBLE_KINDS, TOUCHES };

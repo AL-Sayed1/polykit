@@ -8,7 +8,6 @@ const path = require('path');
 const topbar = require('../../src/main/topbar');
 const { createTray } = require('../../src/main/tray');
 const views = require('../../src/shared/views');
-const companion = require('../../src/renderer/deskCompanion');
 const { MESSAGE_BANK } = require('../../src/renderer/kip/data');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -106,45 +105,6 @@ test('the Windows tray has the same menu, and its Quit marks quitting before it 
   });
 });
 
-test('Kip has over a hundred new lines, with no dashes or one platform\'s key names', () => {
-  const all = Object.values(MESSAGE_BANK).flat();
-  assert.ok(all.length >= 338 + 100, `only ${all.length} lines`);
-  assert.equal(new Set(all).size, all.length, 'no line is written twice');
-  for (const line of all) assert.doesNotMatch(line, /[\u2014\u2013]/, line);
-  // The older sticky notes name keys per platform; no new line types one out.
-  const source = read('src/renderer/kip/data.js');
-  const added = source.slice(source.indexOf('const MORE_LINES'), source.indexOf('Object.entries(MORE_LINES)'));
-  assert.ok(added.length > 1000);
-  assert.doesNotMatch(added, /Ctrl\+|⌘|[\u2014\u2013]/);
-});
-
-test('every line of a context pool gets its turn, and the new situations have their own', () => {
-  const base = { hr: 11, dayName: 'Tuesday' };
-  assert.deepEqual(companion.buildContextMessages(base), companion.buildContextMessages({ ...base, lineSeed: 0 }));
-  const heard = new Set();
-  for (let lineSeed = 0; lineSeed < MESSAGE_BANK.chill.length; lineSeed += 1) {
-    for (const line of companion.buildContextMessages({ ...base, lineSeed })) heard.add(line);
-  }
-  for (const line of MESSAGE_BANK.chill) assert.ok(heard.has(line), line);
-
-  const says = (ctx, pool) => companion.buildContextMessages(ctx).some((m) => m === pool[0].replace('{completedToday}', '2').replace('{completedPlural}', 's'));
-  assert.ok(says({ ...base, dayName: 'Monday' }, MESSAGE_BANK.monday));
-  assert.ok(says({ ...base, dayName: 'Friday' }, MESSAGE_BANK.friday));
-  assert.ok(says({ ...base, completedTasks: 2 }, MESSAGE_BANK.tasksMomentum));
-  assert.ok(!says({ ...base, completedTasks: 2, allTasksDone: true }, MESSAGE_BANK.tasksMomentum));
-});
-
-test('the Kip card shows one pill and a speech bubble that can wrap at any size', () => {
-  const html = read('src/renderer/index.html');
-  assert.match(html, /id="dash-companion-level-pill"/);
-  assert.doesNotMatch(html, /dash-companion-(vibe|mood)-pill/);
-  // A plain chat bubble: no mood colour and no hover hint.
-  assert.doesNotMatch(html, /id="dash-companion-speech"[^>]*(data-tone|title)=/);
-  assert.match(html, /id="dash-companion-speech-text"/);
-  const css = read('src/renderer/styles/14-today-companion.css');
-  const bubble = css.slice(css.indexOf('.companion-speech-bubble {'), css.indexOf('.companion-xp-wrap {'));
-  assert.match(bubble, /min-width: 0/);
-  assert.match(bubble, /overflow-wrap: anywhere/);
-  assert.match(bubble, /@container kip-pane/);
-  assert.doesNotMatch(bubble, /line-clamp|[^-]height: \d+px|text-overflow/);
+test('no line of his types out one platform\'s key names', () => {
+  for (const line of Object.values(MESSAGE_BANK).flat()) assert.doesNotMatch(line, /Ctrl\+|⌘/, line);
 });

@@ -1,0 +1,131 @@
+/* What Kip says (kip/bubble.js), on his card and on the desktop. The frame and its tail are drawn on a canvas; the
+   words are real text on top, one letter at a time. */
+.kip-bubble {
+  position: absolute;
+  z-index: calc(var(--z-raised) + 2);
+  color: var(--kip-ink-soft);
+  transform-origin: 60% 100%;
+}
+/* Rings on Kip's own buttons are for the keyboard: kip/touch.js marks the page while it is in use. */
+html:not([data-kip-keys]) :is(.kip-card, .kip-wardrobe, .kip-bubble, .pk-kip-menu, .pk-kip-pet-root) button:focus-visible { outline: none; }
+.kip-bubble[hidden] { display: none; }
+.kip-bubble > canvas {
+  position: absolute;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.kip-bubble-body {
+  position: relative;
+  box-sizing: border-box;
+  width: max-content;
+}
+.kip-bubble p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.42;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.kip-bubble[data-kind="shout"] p { font-weight: 800; }
+.kip-bubble[data-kind="think"] p { font-weight: 500; }
+.kip-word {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.kip-word i { font-style: normal; }
+.kip-word i.is-waiting { opacity: 0; }
+.kip-bubble-icon {
+  display: block;
+  image-rendering: pixelated;
+}
+.kip-bubble-title {
+  display: block;
+  margin: -1px 0 12px;
+  color: var(--kip-cream);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.kip-bubble-title:has(~ .kip-bubble-close) { padding-right: 26px; }
+/* News stays until this is pressed. */
+.kip-bubble .kip-bubble-close {
+  appearance: none;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  opacity: 0.8;
+}
+.kip-bubble-close canvas {
+  width: 10px;
+  height: 10px;
+  image-rendering: pixelated;
+}
+.kip-bubble .kip-bubble-close:hover { opacity: 1; }
+.kip-bubble .kip-bubble-close:focus-visible {
+  outline: 2px solid var(--kip-cream);
+  outline-offset: -5px;
+}
+/* A long line in a small card. */
+.kip-bubble.is-tight p {
+  font-size: 12.5px;
+  line-height: 1.28;
+}
+.kip-bubble.is-tight .kip-bubble-title { margin-bottom: 9px; }
+.kip-bubble.is-tight .kip-bubble-buttons { margin-top: 5px; }
+.kip-bubble-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 9px;
+}
+.kip-bubble .kip-bubble-buttons button {
+  appearance: none;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: 0;
+  background: var(--kip-paper-low);
+  box-shadow: inset 0 0 0 2px var(--kip-ink-soft), inset 0 -4px 0 color-mix(in srgb, var(--kip-ink-soft) 28%, transparent);
+  color: var(--kip-ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.kip-bubble .kip-bubble-buttons .is-first { background: var(--kip-brass); }
+.kip-bubble .kip-bubble-buttons button:hover { background: var(--kip-brass-hi); }
+.kip-bubble .kip-bubble-buttons button:focus-visible {
+  outline: 2px solid var(--kip-coral);
+  outline-offset: 1px;
+}
+.kip-bubble.is-new { animation: kip-bubble-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1); }
+.kip-bubble.is-new.is-shout { animation: kip-bubble-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1), kip-bubble-buzz 90ms linear 220ms 4; }
+.kip-bubble.is-leaving {
+  opacity: 0;
+  transform: scale(0.9) translateY(4px);
+  transition: opacity 120ms ease-in, transform 120ms ease-in;
+}
+@keyframes kip-bubble-in {
+  0% { transform: scale(0.5) translateY(12px); }
+  60% { transform: scale(1.05); }
+  100% { transform: none; }
+}
+@keyframes kip-bubble-buzz {
+  0%, 100% { translate: 0; }
+  25% { translate: -3px 1px; }
+  75% { translate: 3px -1px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kip-bubble.is-new,
+  .kip-bubble.is-new.is-shout { animation: none; }
+  .kip-bubble.is-leaving { transition: none; }
+}

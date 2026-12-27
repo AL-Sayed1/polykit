@@ -174,32 +174,55 @@
       kicker: 'Your desk buddy',
       guide: 'Psst: you can drag me out of my card and onto your desktop. Give it a try!',
       icon: 'kip',
-      summary: 'Kip is the little CRT monitor who lives on your Today board. He keeps an eye on your classes and deadlines, keeps you company through focus sessions, and can hop out of his card to live on your desktop.',
+      summary: 'Kip is the little TV who lives on your Today board. He keeps an eye on your classes and deadlines, keeps you company through focus sessions, and can hop out of his card to live on your desktop.',
       open: { view: 'dashboard', label: 'Say hi on Today' },
       hero: { showcase: 'kip-dragout', caption: 'Pull Kip out of his card and he lands on your desktop. Throw him, pet him, and click him for quick actions.' },
-      keywords: ['companion', 'pet', 'crt', 'desktop', 'petals', 'drag', 'dock', 'tuck', 'mascot'],
+      keywords: ['companion', 'pet', 'crt', 'tv', 'desktop', 'petals', 'drag', 'dock', 'tuck', 'mascot', 'channel', 'dial', 'sound', 'bubble', 'reminder', 'fox', 'kit'],
       sections: [
         {
           id: 'meet',
           title: 'Meet Kip',
           blocks: [
-            ['p', 'Kip sits at a little desk in his card on Today. He reads the same things PolyKit already knows about your week, and his face and speech bubble change to match. Nothing he says comes from the internet: it is all worked out on your computer.'],
+            ['p', 'Kip sits at his desk in his card on Today. He reads the same things PolyKit already knows about your week, and his face and speech bubble change to match. Nothing he says comes from the internet: it is all worked out on your computer.'],
             ['cards', [
-              ['calendar', 'Classes', 'He warns you when a class is close, and knows when you are in one.'],
-              ['check', 'Deadlines', 'Exams under 24 hours away and a crunch of due work move to the front of his mind.'],
-              ['cards', 'Study queue', 'When Study Hub cards are due, he asks to be fed a review session.'],
+              ['calendar', 'Classes', 'He tells you when a class is close, with the room and a button to your timetable.'],
+              ['check', 'Deadlines', 'An exam coming up or work due soon goes to the front of his mind.'],
+              ['cards', 'Study queue', 'When Study Hub cards are due, he asks for a review.'],
               ['timer', 'Focus', 'During a Pomodoro his screen turns into the timer and he keeps quiet.'],
             ]],
-            ['p', 'Click his speech bubble to hear another line. He always leads with what needs you most, and while a Pomodoro runs his screen turns into the timer.'],
-            ['note', 'The tiles under his desk show your next class, your nearest exam and your Study Hub queue, with a {ui:Start Review} button to jump straight in.'],
+            ['p', 'The four drawers under his desk are shortcuts. They start or pause a focus session, start a review, open your tasks, and open what comes next.'],
+          ],
+        },
+        {
+          id: 'messages',
+          title: 'What he tells you',
+          blocks: [
+            ['p', 'Most of what he says is small talk and goes away by itself. Something that matters stays up: an exam, work that is due, a class about to start, or a timer that is done. Close it with its ✕ or one of its buttons, and he leaves it at that for the day.'],
+            ['p', 'Until you close it, it comes back after he has said something else, and after a restart if it is still true. He keeps it to himself while you focus and while he is tucked away.'],
+            ['note', 'The {ui:Timetable} button goes to your timetable on Today. If you took that card off the board, the button says {ui:Calendar} and opens the day there.'],
+          ],
+        },
+        {
+          id: 'channels',
+          title: 'Change the channel',
+          blocks: [
+            ['p', 'He is a TV, so his screen does more than make faces. Click the big dial on his front to change the channel, or point at it and scroll. With the keyboard, move to him with Tab and press the left and right arrow keys.'],
+            ['table', ['Channel', 'What is on'], [
+              ['Kip', 'His face. Click him to say hello.'],
+              ['Timer', 'Your Pomodoro and any countdown. Click to start a focus session.'],
+              ['Next up', 'Your next class, exam and deadline. Click for the next one.'],
+              ['Cards', 'How many cards are due. Click to start a review.'],
+            ]],
+            ['p', 'More channels unlock as he levels up: a fireplace, a fish tank you can feed, a sketchpad on his glass, a round of Pong, and a trip through space. If something needs you, he turns back by himself.'],
           ],
         },
         {
           id: 'desk',
           title: 'Play with his desk',
           blocks: [
-            ['p', 'Almost everything on his desk does something when you click it. Turn the dial to change the vibe, flick the lamp, switch on the lo-fi speaker, or change the weather out of his window. Then go and find the rest yourself. (Maybe do not poke him too many times in a row. He gets dizzy.)'],
-            ['tip', 'While a Pomodoro is running, clicking his screen opens the Pomodoro sheet, so you can pause or skip without leaving Today.', 'Shortcut on his screen'],
+            ['p', 'Almost everything around him does something when you click it: the lamp, the tape player, the mug, the plant, the window. So does he: bend an antenna, flick his tassel, or press the small button on his front to change the colour of his screen. Then go and find the rest yourself.'],
+            ['p', 'His sounds start switched off. The speaker button at the top of his card turns them on.'],
+            ['tip', 'The room has a few secrets. The {ui:Levels} shelf in his wardrobe has a hint for each one.', 'Look around'],
           ],
         },
         {
@@ -210,9 +233,9 @@
             ['steps', [
               'Press on Kip in his card and drag. He pops out under your pointer.',
               'Carry him anywhere and let go. He drops to the bottom of your screen and lands on his feet.',
-              'His card on Today now says {ui:Kip is out on your desktop}, with {ui:Dock Kip back} and {ui:Size and options}.',
+              'His desk on Today stays as it is, with a {ui:Bring him home} button in his place.',
             ]],
-            ['p', 'You can also press {kbd:kip.toggle}, use {ui:Pop Out Kip} in the {os:tray menu|menu bar}, or open the card menu on Today.'],
+            ['p', 'You can also press {kbd:kip.toggle}, use {ui:Pop Out Kip} in the {os:tray menu|menu bar}, or open the menu at the top right of his card.'],
             ['tip', 'He remembers where you left him, his size, and whether he was tucked away. If he was out when you quit, he comes back out the next time PolyKit starts.'],
           ],
         },
@@ -222,20 +245,20 @@
           blocks: [
             ['cards', [
               ['spark', 'Throw', 'Drag him and let go with some speed. He flies, bounces off the floor and the screen edges, and lands. Throw him hard and he sees stars for a moment.'],
-              ['kip', 'Cling', 'Let go slowly right next to the left or right side of the screen and he holds on to the edge.'],
+              ['kip', 'Hang on', 'Let go slowly right next to the left or right side of the screen and he holds on to the edge, legs dangling.'],
               ['gift', 'Pet', 'Rub your pointer back and forth over him, without clicking. Hearts float up.'],
-              ['arrowRight', 'Tuck', 'Double-click him to tuck him half off the side of the screen. Point at him to peek him back out.'],
+              ['arrowRight', 'Tuck', 'Double-click him to tuck him behind the side of the screen, left or right. Point at him and he peeks out.'],
             ]],
-            ['p', 'Left alone he wanders: every so often he walks along the bottom of your screen, waves or hops. His eyes follow your pointer when it is near, and after a while with nothing to do he gets curious, then sleepy.'],
+            ['p', 'Left alone he wanders: every so often he walks along the bottom of your screen, waves or hops. His eyes follow your pointer, and after a while with nothing to do he watches one of his channels or dozes off.'],
             ['p', 'Right-click him for the size ring: {ui:Small}, {ui:Normal} or {ui:Large}, plus {ui:Dock}.'],
           ],
         },
         {
           id: 'petals',
-          title: 'Quick actions on his petals',
+          title: 'Quick actions around him',
           blocks: [
-            ['p', 'Click Kip once, or press {kbd:kip.menu} from anywhere, and a ring of round buttons blooms around him. Pick one with the pointer, or press its number.'],
-            ['table', ['Petal', 'What it does'], [
+            ['p', 'Click Kip once, or press {kbd:kip.menu} from anywhere, and a ring of buttons opens around him. Pick one with the pointer, or press its number. Click him again to close it.'],
+            ['table', ['Button', 'What it does'], [
               ['Task', 'Opens a one-line field. Type the task and press Enter, and Kip tells you it is saved to your tasks.'],
               ['Note', 'The same quick field, for a note to your journal.'],
               ['Focus', 'Opens the focus panel. While a session runs it becomes Pause or Resume, with the time left.'],
@@ -243,9 +266,9 @@
               ['Colour', 'Picks a colour from anywhere on your screen and copies it.'],
               ['Search', 'Opens Spotlight, so you can jump anywhere in PolyKit.'],
               ['Study', 'Opens the Study Hub. It shows how many cards are due.'],
-              ['Tuck away', 'Tucks him to the side of the screen. It reads Come out when he is tucked.'],
+              ['Tuck', 'Tucks him behind the side of the screen. It reads Come out when he is tucked.'],
             ]],
-            ['tip', 'In the ring, the arrow keys move between petals and Esc closes it.'],
+            ['tip', 'In the ring, the arrow keys move between the buttons and Esc closes it.'],
           ],
         },
         {
@@ -262,8 +285,8 @@
           blocks: [
             ['list', [
               'Drag him back onto his card on Today.',
-              'Click {ui:Dock Kip back} on his card.',
-              'Use the {ui:Dock} petal in his size ring (right-click him).',
+              'Click {ui:Bring him home} on his card.',
+              'Use the {ui:Dock} button in his size ring (right-click him).',
               'Press {kbd:kip.toggle} again.',
             ]],
             ['p', 'Closing PolyKit\'s main window puts him away too, but he remembers that he was out.'],
@@ -288,11 +311,11 @@
       id: 'kip-levels',
       group: 'day',
       title: 'Kip\'s levels and looks',
-      kicker: 'XP, unlocks and customizing',
+      kicker: 'XP, unlocks and his wardrobe',
       icon: 'trophy',
-      summary: 'Everything you do in PolyKit earns Kip XP. As he levels up he unlocks new screen colours, accessories, desk items and scenes.',
+      summary: 'Everything you do in PolyKit earns Kip XP. As he levels up he gets new things to wear, new channels, new places to live and things for his desk.',
       open: { view: 'dashboard', label: 'Open Today' },
-      keywords: ['xp', 'level', 'unlock', 'customize', 'phosphor', 'accessories', 'rewards', 'wardrobe'],
+      keywords: ['xp', 'level', 'unlock', 'customize', 'accessories', 'rewards', 'wardrobe', 'present', 'hat', 'shell', 'glass', 'channel', 'place', 'train', 'rooftop', 'submarine', 'orbit', 'window', 'weather', 'tape', 'secret'],
       sections: [
         {
           id: 'xp',
@@ -303,25 +326,30 @@
         },
         {
           id: 'levels',
-          title: 'Levels and titles',
+          title: 'Levels and presents',
           blocks: [
-            ['p', 'Every level comes with a new title, from **Hatchling** all the way up to **Campus Icon**. When he levels up, his card throws a little party and you get a toast with his new title.'],
-            ['showcase', 'kip-unlock', 'Two rewards fill Kip\'s XP bar and he reaches level 5 with a party and a toast. In {ui:Customize}, the Round Study Glasses have just unlocked on the Wardrobe tab, and one click puts them on.'],
+            ['p', 'Up to level 30, every level brings something new. Kip throws a little party, and a present waits for you in his wardrobe. New levels also bring new titles, from **Hatchling** all the way up to **Solid Gold**.'],
+            ['showcase', 'kip-unlock', 'Two rewards fill Kip\'s XP bar and he reaches level 5 with a party. In his wardrobe a present is waiting. One click opens it, and the Round glasses inside go straight on.'],
           ],
         },
         {
           id: 'customize',
-          title: 'Customize his look',
+          title: 'His wardrobe',
           blocks: [
-            ['steps', [
-              'On Today, open the {ui:Customize} button on Kip\'s card.',
-              '**Wardrobe**: pick his screen colour (Amber, Mint, Coral, Ice or Paper) and his accessories.',
-              '**Studio**: choose the window backdrop.',
-              '**Rewards**: see what unlocks next and the full level roadmap.',
+            ['p', 'Click {ui:Level} at the top left of Kip\'s card to open it. He stands on the left and tries on whatever you click, and what you pick is saved straight away.'],
+            ['showme', 'kip-customize', 'Show me the way into Kip\'s wardrobe'],
+            ['table', ['Shelf', 'What is on it'], [
+              ['New', 'Presents you have not opened yet. It is only there when there are some.'],
+              ['Colours', 'The colour of his shell and of his glass.'],
+              ['Wear', 'Hats, headphones, glasses and ears. One hat at a time.'],
+              ['Channels', 'What the dial on his front can turn to.'],
+              ['Room', 'Where he lives, what is out of the window, and the tape in his player.'],
+              ['Desk', 'The things on his desk, and Kit the kit fox. Put away what you do not want out.'],
+              ['Levels', 'What every level brings, and hints for the secrets.'],
             ]],
-            ['showme', 'kip-customize', 'Show me the Customize button on Kip\'s card'],
-            ['p', 'Locked items show the level they open at, so you know what you are working towards: new screen colours, glasses, headphones, plants and desk goodies. {ui:Reset} puts his original look back.'],
-            ['tip', 'His look follows him onto your desktop: desktop Kip is drawn from the same parts as his card.'],
+            ['p', 'You can try on things he has not earned yet. They show the level they come with, and go back when you pick something else.'],
+            ['p', 'He starts in the studio and can move to a night train, a rooftop, a submarine or orbit. {ui:Out of the window} works in all of them, and each place shows the same weather its own way. Clicking the window in his room changes it too.'],
+            ['tip', 'His look follows him onto your desktop.'],
           ],
         },
       ],

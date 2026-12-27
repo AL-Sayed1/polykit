@@ -810,7 +810,7 @@ function appWindow(h, opts) {
     kipXp: 0, // XP this addon gave Kip (api.kip.awardXp)
     kipSaid: [],
     kipLevel: Math.max(1, Math.min(50, Number(opts.kipLevel) || 1)),
-    kipAppearance: clone(opts.kipAppearance || { phosphorTheme: 'amber', accessories: { glasses: false, headphones: false, grad_cap: false }, windowScene: 'auto' }),
+    kipAppearance: clone(opts.kipAppearance || { phosphorTheme: 'amber', accessories: {}, windowScene: 'auto', shell: 'terracotta', place: 'studio', tape: 'lofi' }),
     shownView: 'dashboard',
     theme: null,
     document: doc,
@@ -1159,6 +1159,7 @@ function appWindow(h, opts) {
         for (const [k, v] of Object.entries(def.vars || {})) {
           if (!k.startsWith('--')) h.error('api.themes.register', `Theme "${def.id}": "${k}" is not a CSS variable (names start with --); PolyKit drops it.`);
           if (/url\s*\(/i.test(String(v))) h.error('api.themes.register', `Theme "${def.id}": ${k} uses url(), which themes cannot load; PolyKit drops it.`);
+          if (/^--kip-(card|out)-/.test(k)) continue; // read by PolyKit up to 4.2, when Kip's card was a drawing
           if (k.startsWith('--') && Array.isArray(BUILTINS.cssVars) && !BUILTINS.cssVars.includes(k) && !k.startsWith(`--${m.id}-`)) {
             const near = Catalog.suggest(k, BUILTINS.cssVars, 2);
             h.warn('api.themes.register', `Theme "${def.id}": ${k} is not one of PolyKit's CSS variables, so it changes nothing unless your own CSS uses it.${near.length ? ` Did you mean ${near.join(' or ')}?` : ''} The list is in references/ui-kit.md (name your own variables --${m.id}-...).`);

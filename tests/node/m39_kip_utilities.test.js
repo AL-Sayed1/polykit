@@ -155,19 +155,6 @@ test('Escape or a failed capture closes the picker, with permission help only on
   assert.ok(win && !/System Settings|macOS/.test(win));
 });
 
-test('focus keeps the look that was picked, with a visor before headphones unlock, and review stays in Study Hub', () => {
-  const src = read('src/renderer/features/today/kipPetUtilities.js');
-  const window = { PolyKitKipReminders: R, PolyKitKipData: { KIP_ACCESSORIES: { headphones: { unlockLevel: 11 } } } };
-  new Function('window', src)(window); // eslint-disable-line no-new-func
-  const state = { pomodoro: { active: true, paused: false, phase: 'focus' }, studyHubStats: { dueCount: 4 } };
-  const utils = window.PolyKitKipPetUtilities.create({ appCtx: { state, polykit: {}, api: {} }, speak() {}, changed() {}, isPopped: () => true });
-  const low = utils.extras(2, { accessories: {} });
-  assert.deepEqual([low.quiet, low.visor, Boolean(low.custom.accessories.headphones), low.dueCards], [true, true, false, 4]);
-  for (const headphones of [false, true]) {
-    const high = utils.extras(12, { accessories: { headphones } });
-    assert.deepEqual([high.visor, high.custom.accessories], [false, { headphones }], 'unlocked is not worn');
-  }
-  state.pomodoro.phase = 'short_break';
-  assert.equal(utils.extras(12, { accessories: {} }).quiet, false);
-  assert.ok(!/gradeCard|reviewCard|polykit\.study\./.test(src), 'no review flow outside Study Hub');
+test('the desktop utilities never start a review: that stays in Study Hub', () => {
+  assert.ok(!/gradeCard|reviewCard|polykit\.study\./.test(read('src/renderer/features/today/kipPetUtilities.js')));
 });

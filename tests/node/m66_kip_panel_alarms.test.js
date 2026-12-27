@@ -92,7 +92,7 @@ function makePet({ pickColor } = {}) {
 }
 
 const timers = (t) => t.mock.timers.enable({ apis: ['setInterval', 'setTimeout', 'Date'] });
-const tuckedX = WA.width - BODY.width / 2;
+const tuckedX = Geo.tuckedBody({ x: 0, y: 0 }, 'right', WA, 'normal').x;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Persistent tuck
@@ -166,16 +166,10 @@ test('the petal ring turns or clamps itself to stay inside the screen around him
   assert.deepEqual(Poses.petalLayout(8, 'bottom', open), Poses.petalLayout(8, 'bottom'), 'with room to spare nothing moves');
 });
 
-test('a hit never squashes him below his small size, and his window has a floor', (t) => {
+test('the zoom shortcuts cannot shrink him', (t) => {
   timers(t);
-  for (const [scale, floor] of [[1.3, 0.75], [1, 0.75], [0.75, 0.71]]) {
-    assert.ok(scale * (1 - Poses.squashFor(1e6, scale)) >= floor, `scale ${scale}`);
-  }
-  assert.equal(Poses.squashFor(0, 1), 0);
   const { pet, wins } = makePet();
   pet.popOut();
-  assert.equal(wins[0].opts.minWidth, Geo.MIN_WINDOW);
-  assert.equal(wins[0].opts.minHeight, Geo.MIN_WINDOW);
   assert.equal(wins[0].menuRemoved, true, 'the zoom shortcuts cannot shrink him');
   let blocked = 0;
   for (const key of ['-', '+', '0', 'a']) wins[0].webContents.emit('before-input-event', { preventDefault: () => { blocked += 1; } }, { control: true, key });

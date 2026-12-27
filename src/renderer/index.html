@@ -28,8 +28,9 @@
   <link rel="stylesheet" href="./styles/19-topbar-pomodoro.css" />
   <link rel="stylesheet" href="./styles/20-stage-breaks.css" />
   <link rel="stylesheet" href="./styles/22-inline-extracted.css" />
+  <link rel="stylesheet" href="./styles/23-kip-drawing.css" />
   <link rel="stylesheet" href="./styles/24-kip-pet.css" />
-  <link rel="stylesheet" href="./styles/25-kip-panel.css" />
+  <link rel="stylesheet" href="./styles/25-kip-panel.css" /><link rel="stylesheet" href="./styles/26-kip-bubble.css" /><link rel="stylesheet" href="./styles/27-kip-wardrobe.css" />
   <link rel="stylesheet" href="./styles/50-bento.css" />
   <link rel="stylesheet" href="./styles/51-bento-widgets.css" />
   <link rel="stylesheet" href="./styles/52-bento-dock.css" />
@@ -302,66 +303,40 @@
               <div id="dash-updates-list" class="ix-10">Install a coursework addon to see newly uploaded slides, posted grades, and recent course activity.</div>
             </div>
 
-            <div class="card dash-companion-card" id="dash-companion-card">
-              <div id="dash-companion-body" class="dash-companion-layout">
-                <div class="companion-scene-pane">
-                  <div class="kip-celebration-layer" id="kip-celebration-layer" aria-hidden="true"></div>
-                  <div class="companion-top-pills">
-                    <span class="pill pill-accent mono companion-glass-pill" id="dash-companion-level-pill">Lv. 1 · Hatchling</span>
+            <div class="card dash-companion-card" id="dash-companion-card" data-place="studio">
+              <div class="kip-card">
+                <div class="kip-scene" id="kip-scene">
+                  <canvas id="kip-room" aria-hidden="true"></canvas>
+                  <div class="kip-spots" id="kip-spots"></div>
+                  <div class="kip-touch" id="kip-touch" role="button" tabindex="0" aria-label="Kip. Enter presses his screen, left and right turn his dial"></div>
+                  <button type="button" class="kip-plate kip-level" id="btn-kip-customize">
+                    <span class="kip-level-icon" id="kip-level-icon"></span>
+                    <span class="kip-level-text"><b id="dash-companion-level-pill">Level 1</b><span class="kip-xp"><i id="dash-companion-xp-fill"></i></span></span>
+                  </button>
+                  <div class="kip-tools">
+                    <button type="button" class="kip-plate" id="btn-kip-sound" aria-label="Kip's sounds" aria-pressed="false"></button>
+                    <button type="button" class="kip-plate" id="btn-kip-menu" aria-label="Kip's size and place" title="Pop him out, size and more" aria-haspopup="menu" aria-expanded="false"></button>
                   </div>
-                  <div class="companion-scene-stage" id="dash-companion-avatar">
-                    <div class="companion-svg-wrap" id="dash-companion-svg-wrap"></div>
-                  </div>
-                  <div class="companion-speech-bubble" id="dash-companion-speech" role="button" tabindex="0">
-                    <span class="companion-speech-text" id="dash-companion-speech-text">Systems warm and ready on today's desk.</span>
-                  </div>
-                  <span class="companion-speech-live" id="dash-companion-speech-live" aria-live="polite"></span>
-                  <div class="companion-xp-wrap">
-                    <div class="companion-xp-row">
-                      <div class="companion-xp-stats">
-                        <span class="companion-xp-label" id="dash-companion-rank">0 XP total</span>
-                        <span class="mono companion-xp-meta" id="dash-companion-xp-meta">0 / 80 XP</span>
-                      </div>
-                      <button type="button" class="btn btn-ghost btn-xs companion-customize-btn" id="btn-kip-customize" title="Customize Kip phosphor, accessories &amp; unlocks">
-                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                        <span>Customize</span>
-                      </button>
-                    </div>
-                    <div class="companion-xp-track">
-                      <div class="companion-xp-fill ix-11" id="dash-companion-xp-fill"></div>
-                    </div>
-                  </div>
+                  <div class="kip-out"><p>Kip is out on your desktop</p><button type="button" id="btn-kip-dock-here">Bring him home</button></div>
+                  <span class="kip-live" id="kip-live" aria-live="polite"></span>
                 </div>
-                <div class="companion-pulse-panel">
-                  <div class="companion-pulse-tile" id="dash-pulse-next-class">
-                    <div class="companion-pulse-top">
-                      <span class="companion-pulse-kicker">Next Class</span>
-                      <span class="pill pill-neutral mono" id="dash-pulse-class-cd">Idle</span>
-                    </div>
-                    <div class="companion-pulse-main" id="dash-pulse-class-title">No classes loaded</div>
-                    <div class="companion-pulse-sub" id="dash-pulse-class-sub">Add your timetable for room &amp; countdown</div>
-                  </div>
-                  <div class="companion-pulse-tile" id="dash-pulse-next-exam">
-                    <div class="companion-pulse-top">
-                      <span class="companion-pulse-kicker">Nearest Exam</span>
-                      <span class="pill pill-neutral mono" id="dash-pulse-exam-cd">Clear</span>
-                    </div>
-                    <div class="companion-pulse-main" id="dash-pulse-exam-title">No upcoming exams</div>
-                    <div class="companion-pulse-sub" id="dash-pulse-exam-sub">Mark a task as an exam to see its countdown</div>
-                  </div>
-                  <div class="companion-pulse-tile companion-pulse-study" id="dash-pulse-study">
-                    <div class="companion-pulse-top">
-                      <span class="companion-pulse-kicker">Study Hub Pulse</span>
-                      <span class="mono companion-pulse-reviewed" id="dash-pulse-study-reviewed">0 today</span>
-                    </div>
-                    <div class="companion-pulse-study-row">
-                      <div class="ix-12">
-                        <div class="companion-pulse-main" id="dash-pulse-study-main">0 cards due</div>
-                        <div class="companion-pulse-sub" id="dash-pulse-study-sub">Daily spaced-repetition queue</div>
-                      </div>
-                      <button type="button" class="btn btn-primary btn-xs" id="btn-dash-start-review">Start Review</button>
-                    </div>
-                  </div>
+                <div class="kip-dock">
+                  <button type="button" class="kip-drawer" id="btn-kip-focus" title="Start or pause a focus session">
+                    <span class="kip-drawer-icon" id="kip-focus-icon"></span>
+                    <span class="kip-drawer-text"><b id="kip-focus-main"></b><span id="kip-focus-sub"></span></span>
+                  </button>
+                  <button type="button" class="kip-drawer" id="btn-dash-start-review" title="Review the cards that are due">
+                    <span class="kip-drawer-icon" id="kip-review-icon"></span>
+                    <span class="kip-drawer-text"><b id="kip-review-main"></b><span id="kip-review-sub"></span></span>
+                  </button>
+                  <button type="button" class="kip-drawer" id="btn-kip-tasks" title="Open your tasks">
+                    <span class="kip-drawer-icon" id="kip-tasks-icon"></span>
+                    <span class="kip-drawer-text"><b id="kip-tasks-main"></b><span id="kip-tasks-sub"></span></span>
+                  </button>
+                  <button type="button" class="kip-drawer" id="btn-kip-next" title="What comes next">
+                    <span class="kip-drawer-icon" id="kip-next-icon"></span>
+                    <span class="kip-drawer-text"><b id="kip-next-main"></b><span id="kip-next-sub"></span></span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -2117,19 +2092,31 @@
 
   <!-- KIP CUSTOMIZATION & LEVEL UNLOCKS MODAL -->
   <div class="sheet-backdrop hidden" id="kip-customize-sheet">
-    <div class="sheet kip-custom-modal ix-228" role="dialog" aria-modal="true" aria-label="Customize Kip">
-      <div class="row-flex ix-229">
-        <div>
-          <div class="field-label mono ix-212">STUDIO DRESSING ROOM &amp; PERKS</div>
-          <h3 class="ix-186">Customize Kip</h3>
+    <div class="sheet kip-wardrobe" role="dialog" aria-modal="true" aria-label="Kip's wardrobe">
+      <div class="kw-side">
+        <div class="kw-level">
+          <h3>Kip's wardrobe</h3>
+          <span><b id="kip-custom-level-badge">Level 1</b><span class="kip-xp"><i id="kw-xp-fill"></i></span><small id="kw-xp-text"></small></span>
         </div>
-        <div class="row-flex ix-116">
-          <span class="pill pill-accent mono" id="kip-custom-level-badge">Lv. 1</span>
-          <button type="button" class="btn btn-ghost btn-sm" id="btn-kip-custom-reset" title="Restore Warm Amber default &amp; clear accessories">Reset</button>
-          <button type="button" class="btn btn-primary btn-sm" id="btn-kip-custom-close">Done</button>
+        <div class="kw-stage" id="kw-stage">
+          <canvas id="kw-room" aria-hidden="true"></canvas>
+          <div class="kw-touch" id="kw-touch" role="button" tabindex="0" aria-label="Kip. Enter presses his screen, left and right turn his dial"></div>
+          <div class="kw-tools">
+            <button type="button" class="kip-plate" id="btn-kw-surprise" title="Dress him at random">Surprise me</button>
+            <button type="button" class="kip-plate" id="btn-kip-custom-reset" title="Take everything off">Reset</button>
+            <button type="button" class="kip-plate" id="btn-kw-sound" aria-label="Kip's sounds"></button>
+          </div>
+          <span class="kip-live" id="kw-live" aria-live="polite"></span>
         </div>
+        <div class="kw-plate" id="kw-plate"></div>
       </div>
-      <div id="kip-customize-body" class="kip-customize-body"></div>
+      <div class="kw-main">
+        <div class="kw-top">
+          <div class="kw-tabs" id="kw-tabs" role="tablist" aria-label="Shelves"></div>
+          <button type="button" class="kw-button is-first" id="btn-kip-custom-close">Done</button>
+        </div>
+        <div class="kw-shelf" id="kip-customize-body" role="tabpanel"></div>
+      </div>
     </div>
   </div>
 
@@ -2190,9 +2177,9 @@
   <script src="./kip/data.js"></script>
   <script src="./kip/levels.js"></script>
   <script src="./kip/screenFace.js"></script>
-  <script src="./kip/petFaces.js"></script><script src="./kip/pomodoroScreen.js"></script><script src="./kip/scene.js"></script><script src="./kip/deadlineMemory.js"></script><script src="./kip/cardFit.js"></script>
-  <script src="./kipPet/poses.js"></script><script src="./kipPet/petals.js"></script>
-  <script src="./deskCompanion.js"></script>
+  <script src="./kip/petFaces.js"></script><script src="./kip/pomodoroScreen.js"></script><script src="./kip/scene.js"></script>
+  <script src="./kip/pixel.js"></script><script src="./kip/icons.js"></script><script src="./kip/looks.js"></script><script src="./kip/wear.js"></script><script src="./kip/faces.js"></script><script src="./kip/channels.js"></script><script src="./kip/sprite.js"></script><script src="./kip/art.js"></script><script src="./kip/sound.js"></script><script src="./kip/bubble.js"></script><script src="./kip/outside.js"></script><script src="./kip/room.js"></script><script src="./kip/touch.js"></script><script src="./kip/life.js"></script><script src="./kip/stage.js"></script><script src="./kip/shelf.js"></script><script src="./kip/day.js"></script><script src="./kip/director.js"></script>
+  <script src="./kipPet/body.js"></script><script src="./kipPet/poses.js"></script>
   <script src="./spotlightFilters.js"></script>
   <script src="./spotlightRepeat.js"></script><script src="./spotlightParser.js"></script>
   <!-- features:begin -->
@@ -2233,7 +2220,7 @@
   <script src="./features/today/widgets/deadlines.js"></script>
   <script src="./features/today/widgets/announcements.js"></script>
   <script src="./features/today/widgets/moodleUpdates.js"></script>
-  <script src="./features/today/widgets/kipCompanion.js"></script>
+  <script src="./features/today/kipVoice.js"></script><script src="./features/today/widgets/kipCompanion.js"></script>
   <script src="./features/today/kipCustomize.js"></script><script src="./features/today/kipPetUtilities.js"></script><script src="./features/today/kipPanelRequests.js"></script><script src="./features/today/kipPetBridge.js"></script>
   <script src="./features/today/widgets/milestones.js"></script>
   <script src="./features/today/widgets/stickyNote.js"></script>

@@ -106,7 +106,7 @@ test('Renderer contracts: Study Hub, Moodle Hub, Inbox, and Tasks UI updates are
   assert.equal(css.includes('@container studyview'), true);
 });
 
-test('Request 2 contracts: Final simulator removed, type-DELETE & exam-link safeguards & Desk Companion', () => {
+test('Request 2 contracts: Final simulator removed, type-DELETE & exam-link safeguards and the Kip card', () => {
   const html = readSourceGroup('html');
   const appJs = readSourceGroup('renderer');
   const css = readSourceGroup('styles');
@@ -131,72 +131,15 @@ test('Request 2 contracts: Final simulator removed, type-DELETE & exam-link safe
   assert.equal(appJs.includes('openStudyExamLinkModal'), true);
   assert.equal(appJs.includes('getLinkedActiveExamsForDeck'), true);
 
-  // 5. Streaks & Milestones replaced by full-bleed Warm-Studio CRT Desk Companion + Next Up & Study Pulse
+  // 5. Kip's card on Today: his room, his level and the four drawers
   assert.equal(html.includes('id="dash-milestones-card"'), false);
   assert.equal(html.includes('Streaks &amp; Milestones'), false);
-  assert.equal(html.includes('<span>Desk Companion</span>'), false);
-  assert.equal(html.includes('src="./deskCompanion.js"'), true);
-  assert.equal(html.includes('id="dash-companion-card"'), true);
-  assert.equal(html.includes('id="dash-companion-avatar"'), true);
-  assert.equal(html.includes('id="dash-companion-speech"'), true);
-  assert.equal(html.includes('id="dash-pulse-next-class"'), true);
-  assert.equal(html.includes('id="dash-pulse-next-exam"'), true);
-  assert.equal(html.includes('id="dash-pulse-study"'), true);
-  assert.equal(html.includes('id="btn-dash-start-review"'), true);
-
-  for (const mood of [
-    'exam_coffee',
-    'urgent_sweat',
-    'late_sleep',
-    'addon_warn',
-    'due_study',
-    'chill_headphones',
-  ]) {
-    assert.equal(appJs.includes(mood), true, `Missing companion mood ${mood}`);
+  for (const id of ['dash-companion-card', 'kip-scene', 'kip-room', 'btn-kip-customize', 'btn-kip-focus', 'btn-dash-start-review', 'btn-kip-tasks', 'btn-kip-next']) {
+    assert.equal(html.includes(`id="${id}"`), true, id);
   }
-  assert.equal(appJs.includes('PolyKitCompanion'), true);
-  assert.equal(appJs.includes('triggerCompanionHit'), true);
-  assert.equal(appJs.includes('findTodayNextClass'), true);
-  assert.equal(appJs.includes('findNearestUpcomingExam'), true);
-  assert.equal(css.includes('.dash-companion-layout'), true);
-  assert.equal(css.includes('@keyframes crt-squish'), true);
+  assert.equal(css.includes('.kip-scene'), true);
 
-  // 6. Warm-Studio CRT Companion module: 100+ unique messages, zero em/en dashes, full prop interactivity
-  const companion = require(path.join(REPO_ROOT, 'src', 'renderer', 'deskCompanion.js'));
-  const stats = companion.getMessageCatalogStats();
-  assert.equal(stats.total > 100, true, `Expected >100 unique messages, got ${stats.total}`);
-  assert.equal(stats.emDashCount, 0, 'Message bank must contain zero em dashes or en dashes');
-
-  const sampleCtx = {
-    dueCards: 12,
-    examDeckCards: 5,
-    deckCount: 3,
-    reviewedToday: 8,
-    streakDays: 4,
-    urgentCount: 1,
-    urgentTitle: 'Lab Report',
-    nextExam: { title: 'IT7001 Final', courseCode: 'IT7001' },
-    examHoursLeft: 38,
-    examTag: '38h',
-    todayClass: { course: 'IT 6011', location: 'Building 5 5.05', inProgress: false },
-    classCountdown: 'in 25m',
-    tightestAtt: { course: 'IT 6011', pct: 18.5, skipsLeft: 2 },
-    isLateNight: true,
-    hr: 1,
-    hasSchedule: true,
-  };
-  for (const hit of ['screen', 'dial', 'lamp', 'mug', 'speaker', 'window', 'notes', 'tassel']) {
-    const nextUi = companion.applyInteraction(hit, companion.loadUiState());
-    const msg = companion.pickInteractionMessage(hit, sampleCtx, nextUi);
-    assert.equal(typeof msg === 'string' && msg.length > 0, true, `Missing message for hit ${hit}`);
-    assert.equal(/[\u2014\u2013]/.test(msg), false, `Found em/en dash in hit ${hit}: ${msg}`);
-  }
-  const svg = companion.buildCompanionSceneSvg({ mood: 'exam_coffee', vibe: 'lofi', lampOn: true, weather: 'rain', speakerOn: true });
-  for (const hit of ['screen', 'dial', 'lamp', 'mug', 'speaker', 'window', 'notes', 'tassel']) {
-    assert.equal(svg.includes(`data-comp-hit="${hit}"`), true, `Missing SVG hit target ${hit}`);
-  }
-
-  // 7. Reverted original P + graduation cap App Icon preserved while CRT Desk Companion stays active
+  // 6. The app icon is the P with the graduation cap
   const logoSvg = fs.readFileSync(path.join(REPO_ROOT, 'assets', 'logo.svg'), 'utf8');
   assert.equal(logoSvg.includes('ivoryG'), true);
   assert.equal(logoSvg.includes('pkCrtBody'), false);
@@ -205,7 +148,7 @@ test('Request 2 contracts: Final simulator removed, type-DELETE & exam-link safe
     assert.equal(st.size > 5000, true, `Expected non-empty ${asset}`);
   }
 
-  // 8. Native Full Screen IPC + Centered Full-Width CSS + External Diagram Zoom/Reset Topbar
+  // 7. Native Full Screen IPC + Centered Full-Width CSS + External Diagram Zoom/Reset Topbar
   const mainJs = readSourceGroup('main');
   const preloadJs = readSourceGroup('preload');
   const widgetsJs = fs.readFileSync(path.join(REPO_ROOT, 'src', 'renderer', 'studyQuestionWidgets.js'), 'utf8');

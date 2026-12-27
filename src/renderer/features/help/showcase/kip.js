@@ -1,9 +1,8 @@
-// Docs demo "kip-dragout": Kip is pulled out of his card on Today, thrown at the side of the screen, clings, drops to
-// the bottom, walks, gets petted, opens his petals and saves a task, then is docked back. A port of the trailer's
-// "Meet Kip" chapter, drawn live from the app's own parts: the card's scene (kip/scene.js), desktop Kip's markup and
-// stylesheet (kipPet.html, 24-kip-pet.css), his limb sheet and poses (kipPet/poses.js) and his petal icons
-// (kipPet/petals.js). Motion follows the app's physics (src/main/kipPhysics.js): gravity, a 0.42 floor bounce, side
-// and floor squash, flight tilt from speed.
+// Docs demo "kip-dragout": Kip is pulled out of his card on Today, thrown at the side of the screen, bounces off, lands
+// at the bottom, walks, gets petted, opens his round menu and saves a task, then is brought home. Drawn live from the
+// app's own parts: his room (kip/room.js), his body on the desktop (kipPet/body.js), his menu (kipPet/poses.js,
+// kip/icons.js, 24-kip-pet.css) and his bubble (kip/bubble.js). Motion follows the app's physics
+// (src/main/kipPhysics.js): gravity, a 0.42 floor bounce, a squash on every hit, a lean from his speed.
 (function attachHelpShowcaseKip(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -11,45 +10,74 @@
 
   const TASK_TEXT = 'Print Sprint 2 brief';
   const T = {
-    press: 1200, pop: 1900, wind: 2650, throwAt: 2950, wall: 3510, letGo: 4500,
-    legs: 5800, walkEnd: 7100, rubFrom: 7800, hearts: [8000, 8500, 9000], click: 9500,
-    ring: 9730, pick: 10600, type0: 10950, enter: 12300, dockGo: 13300, dockClick: 14200, home: 14950, end: 16200,
+    press: 1200, pop: 1900, wind: 2650, throwAt: 2950, wall: 3510,
+    legs: 5500, walkEnd: 6800, rubFrom: 7500, hearts: [7700, 8200, 8700], click: 9200,
+    ring: 9430, pick: 10300, type0: 10650, enter: 12000, dockGo: 13000, dockClick: 13900, home: 14650, end: 15900,
   };
   const CHAR_MS = 62;
   const G = 0.0013; // px per ms^2 on this stage (the app's 2600 px/s^2, scaled to the demo's screen)
   const FLOOR_BOUNCE = 0.42;
 
+  const CRISP = 3; // a room is drawn this many times larger than shown, so its pixels stay even at any size
+
+  /**
+   * Kip in his room for a demo: `view` is the part of the room that shows, { x, y, w, h } in art pixels. draw() puts
+   * it on `screen` (a canvas), nothing until his art has loaded.
+   */
+  Show.kipRoom = (screen, view, { kip, things = [], sky = 'night' }) => {
+    const Art = pkRoot.PolyKitKipArt;
+    const art = screen.ownerDocument.createElement('canvas');
+    const room = new pkRoot.PolyKitKipRoom.Room(art, kip);
+    room.furnish((id) => things.includes(id));
+    room.setSky(sky);
+    room.setCam({ scale: 1, ...view });
+    Object.assign(screen, { width: view.w * CRISP, height: view.h * CRISP });
+    let ready = false;
+    const draw = () => {
+      if (!ready) return;
+      room.draw();
+      const x = screen.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      x.drawImage(art, 0, 0, screen.width, screen.height);
+    };
+    Promise.all([Art.loadThings(), Art.loadRoom('studio')]).then(() => {
+      ready = true;
+      draw();
+    });
+    return { room, draw };
+  };
+
   Show.define('kip-dragout', (host, ctx) => {
     const { motion: M, WIDTH, HEIGHT } = ctx;
-    const doc = host.ownerDocument;
-    const Scene = pkRoot.PolyKitKipScene;
     const Poses = pkRoot.PolyKitKipPetPoses;
-    const Petals = pkRoot.PolyKitKipPetals;
+    const { icon } = pkRoot.PolyKitKipIcons;
+    const { Body, STAND, SCALES } = pkRoot.PolyKitKipPetBody;
+    const { Kip, FLOOR: FEET } = pkRoot.PolyKitKipSprite;
+    const { KIP } = pkRoot.PolyKitKipRoom;
+    const { Bubble } = pkRoot.PolyKitKipBubble;
     const mac = ctx.platform === 'darwin';
     const esc = ctx.esc || ((s) => String(s));
 
     // ---------------------------------------------------------------- geometry (stage px)
     const WORK_BOTTOM = mac ? 404 : 420;
     const WIN = { x: 40, y: mac ? 38 : 30, w: 440, h: 290 };
-    const CARD = { x: WIN.x + 200, y: WIN.y + 70, w: 220 };
-    CARD.h = (CARD.w * 214) / 360;
-    const K = CARD.w / 360; // card px per scene unit
-    const S0 = K / 0.8; // desktop Kip's scale that matches his size in the card (his body is 0.8 px per scene unit)
-    const SD = 0.8; // his size on this desktop
-    const HOME = { x: CARD.x + 175 * K, y: CARD.y + 117.5 * K }; // his body centre in the card
-    const FLOOR = WORK_BOTTOM - 56 * SD;
-    const WALL = { x: WIDTH - 64 * SD, y: 222 };
-    const SLIP_Y = 252;
+    const CARD = { x: WIN.x + 200, y: WIN.y + 72, w: 226, h: 138 };
+    const S0 = 0.9; // CSS pixels per art pixel in his card, and on this desktop
+    const SD = 1.1;
+    const HALF = 36; // art pixels from his feet to the middle of him
+    const VIEW = { w: Math.round(CARD.w / S0), h: Math.round(CARD.h / S0) }; // the part of his room the card shows
+    VIEW.x = Math.round(KIP.x + 52 - VIEW.w / 2);
+    VIEW.y = KIP.y + FEET + 24 - VIEW.h;
+    const HOME = { x: CARD.x + (KIP.x + 52 - VIEW.x) * S0, y: CARD.y + (KIP.y + FEET - HALF - VIEW.y) * S0 }; // the middle of him in the card
+    const FLOOR = WORK_BOTTOM - HALF * SD;
+    const WALL = { x: WIDTH - 42 * SD, y: 214 };
     const WIND = { x: 470, y: 236 };
     const BACK = { x: 432, y: 258 };
-    const LAND_X = 640;
+    const LAND_X = 596;
     const WALK_X = 520;
-    const HOLD = 18; // he hangs this far below the pointer when carried
+    const HOLD = 6; // he hangs this far below the pointer when carried
 
     // ---------------------------------------------------------------- the scene
-    const sceneSvg = Scene
-      ? Scene.buildCompanionSceneSvg({ mood: 'due_study', vibe: 'study', lampOn: true, level: 1, idPrefix: 'docs_kd_', speakerOn: false, windowScene: 'stars' })
-      : '';
     const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date());
     host.classList.add('pk-kd');
     host.dataset.os = mac ? 'mac' : 'win';
@@ -70,27 +98,17 @@
             <div class="pk-kd-lines"><i></i><i></i><i></i></div>
           </div>
           <div class="pk-kd-card" style="left:${CARD.x - WIN.x}px;top:${CARD.y - WIN.y}px;width:${CARD.w}px;height:${CARD.h.toFixed(1)}px">
-            ${sceneSvg}
-            <div class="pk-kd-out">
-              <p>Kip is out on your desktop</p>
-              <div><span class="pk-kd-btn is-primary" data-kd="dock">Dock Kip back</span><span class="pk-kd-btn">Size and options</span></div>
-            </div>
+            <canvas class="pk-kd-room"></canvas>
+            <div class="pk-kd-out"><p>Kip is out on your desktop</p><span class="pk-kd-btn" data-kd="dock">Bring him home</span></div>
           </div>
         </div>
         <div class="pk-kd-bar">${mac ? '<div class="pk-kd-dock"><i></i><i></i><img src="../../assets/icon.png" alt="" /><i></i><i></i></div>' : `<div class="pk-kd-taskicons"><i></i><i></i><img src="../../assets/icon.png" alt="" /><i></i></div><span class="pk-kd-clock">${esc(clock)}</span>`}</div>
         <div class="pk-kd-pet">
-          <div class="pk-kip-pet-root" data-edge="bottom" data-pose="carried">
-            <div class="pet-stage">
-              <div class="pet-shadow"></div>
-              <div class="pet-wrap">
-                <div class="pet-limbs"></div>
-                <svg class="pet-body" viewBox="60 30 230 210" aria-hidden="true"></svg>
-              </div>
-            </div>
+          <div class="pk-kip-pet-root">
+            <canvas class="pet-kip"></canvas>
             <div class="pet-petals" role="presentation"></div>
           </div>
         </div>
-        <div class="pk-kd-bubble"><span></span></div>
         <div class="pk-kd-input"><div class="pk-kd-field"><span class="pk-kd-typed"></span><i class="pk-kd-caret"></i><span class="pk-kd-ph">New task, then Enter</span></div></div>
         <div class="pk-kd-cursor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg><span class="pk-kd-ring"></span></div>
       </div>`;
@@ -99,13 +117,7 @@
     const world = $('.pk-kd-world');
     const card = $('.pk-kd-card');
     const petBox = $('.pk-kd-pet');
-    const root = $('.pk-kip-pet-root');
-    const petStage = $('.pet-stage');
-    const wrap = $('.pet-wrap');
-    const limbs = $('.pet-limbs');
-    const body = $('.pet-body');
     const ring = $('.pet-petals');
-    const bubble = $('.pk-kd-bubble');
     const input = $('.pk-kd-input');
     const typed = $('.pk-kd-typed');
     const cursorEl = $('.pk-kd-cursor');
@@ -113,33 +125,29 @@
     const kicker = $('.pk-kd-kicker');
     kicker.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
 
-    // His body: the card's own chassis, so his look (screen colour, accessories) matches the card.
-    (function buildBody() {
-      const tpl = doc.createElement('template');
-      tpl.innerHTML = Scene ? Scene.buildCompanionSceneSvg({ mood: 'due_study', vibe: 'study', lampOn: true, level: 1, idPrefix: 'docs_kp_', speakerOn: false }) : '';
-      const src = tpl.content.querySelector('svg');
-      const defs = src && src.querySelector('defs');
-      const chassis = src && src.querySelector('.crt-chassis-group');
-      if (!chassis) return;
-      chassis.querySelectorAll('title').forEach((n) => n.remove());
-      chassis.querySelectorAll('[tabindex],[role]').forEach((n) => { n.removeAttribute('tabindex'); n.removeAttribute('role'); });
-      body.replaceChildren(...(defs ? [defs] : []), chassis);
-    })();
-    card.querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex'));
+    // One Kip: in his room while he is home, on the desktop while he is out.
+    const kipper = new Kip({ channels: pkRoot.PolyKitKipChannels });
+    const { room, draw: drawRoom } = Show.kipRoom($('.pk-kd-room'), VIEW, { kip: kipper, things: ['succulent_1', 'kit', 'desk_mat_accent'] });
+    const body = new Body($('.pet-kip'), kipper);
+    body.setSize('small');
+    const bubble = new Bubble({ host: world });
 
-    // His petals: the real ring (classes, layout and icons from the app), bloomed by the app's own CSS.
-    const items = Poses ? Poses.petalSet('main') : [];
-    const spots = Poses ? Poses.petalLayout(items.length, 'bottom') : [];
+    // His round menu: the real buttons, layout and icons, bloomed by the app's own CSS.
+    const items = Poses.petalSet('main');
+    const spots = Poses.petalLayout(items.length, 'bottom', null, Poses.RADIUS.small);
+    ring.style.left = `${STAND.x}px`;
+    ring.style.top = `${STAND.y - HALF * SCALES.small}px`;
     ring.innerHTML = items.map((it, i) => `
       <span class="petal" data-index="${i}" style="--tx:${spots[i].x}px;--ty:${spots[i].y}px;--i:${i}">
-        ${Petals ? Petals.iconSvg(it.icon) : ''}<span class="petal-label">${esc(it.sub || it.label)}</span>
+        ${icon(it.icon)}<span class="petal-label">${esc(it.sub || it.label)}</span>
       </span>`).join('');
     const taskPetal = ring.querySelector('.petal[data-index="0"]');
+    const inMenu = SD / SCALES.small; // his menu is drawn for his real size
 
     // ---------------------------------------------------------------- Kip's path
     const fall = (() => {
-      // drop from the slip point, then two smaller bounces (each FLOOR_BOUNCE of the speed)
-      const h = FLOOR - SLIP_Y;
+      // down from where he hit the side, then two smaller bounces (each FLOOR_BOUNCE of the speed)
+      const h = FLOOR - WALL.y;
       const t1 = Math.sqrt((2 * h) / G);
       const v1 = G * t1;
       const v2 = v1 * FLOOR_BOUNCE;
@@ -149,20 +157,14 @@
       return { t1, v2, v3, b2, b3, total: t1 + b2 + b3 };
     })();
     const dropY = (d) => {
-      if (d < fall.t1) return SLIP_Y + 0.5 * G * d * d;
+      if (d < fall.t1) return WALL.y + 0.5 * G * d * d;
       if (d < fall.t1 + fall.b2) { const u = d - fall.t1; return FLOOR - (fall.v2 * u - 0.5 * G * u * u); }
       if (d < fall.total) { const u = d - fall.t1 - fall.b2; return FLOOR - (fall.v3 * u - 0.5 * G * u * u); }
       return FLOOR;
     };
     const impacts = [0, fall.t1, fall.t1 + fall.b2, fall.total].slice(1);
-    const REST = T.letGo + fall.total;
+    const REST = T.wall + fall.total;
     const dropX = (d) => M.lerp(WALL.x, LAND_X, M.easeOut(M.clamp01(d / fall.total)));
-    const squash = (kind, amount, since) => {
-      if (since < 0 || since > 220) return [1, 1];
-      const u = since / 220;
-      const k = Math.sin(Math.PI * Math.min(1, u / 0.7)) * (1 - u) * amount * 1.6;
-      return kind === 'side' ? [1 - k, 1 + k * 0.6] : [1 + k, 1 - k];
-    };
 
     function cursorAt(t, kip) {
       const startP = { x: WIDTH - 90, y: HEIGHT - 120 };
@@ -191,7 +193,7 @@
       }
       const clickP = { x: WALK_X + 4, y: FLOOR - 6 };
       if (t < T.ring) return M.mixP({ x: rubC.x + 26, y: rubC.y }, clickP, M.easeInOut(M.span(t, T.click - 250, T.click - 30)));
-      const petalP = { x: kip.x + spots[0].x * SD + 4, y: kip.y + spots[0].y * SD + 6 };
+      const petalP = { x: kip.x + spots[0].x * inMenu + 4, y: kip.y + spots[0].y * inMenu + 6 };
       if (t < T.pick + 200) return M.mixP(clickP, petalP, M.easeInOut(M.span(t, T.ring + 250, T.pick - 80)));
       const parked = { x: petalP.x + 60, y: petalP.y + 70 };
       const dockP = dockButton();
@@ -211,103 +213,65 @@
       return dockCache;
     }
 
+    /** Where the middle of him is, how large he is, what he does and how he looks at time t. */
     function kipAt(t, cur) {
-      const base = { on: true, x: HOME.x, y: HOME.y, s: S0, pose: 'carried', edge: 'bottom', step: 0, vx: 0, sq: [1, 1], face: 'due_study' };
-      if (t < T.press || t >= T.home) return { ...base, on: false };
-      if (t < T.pop) {
-        const u = M.easeIn(M.span(t, T.press, T.pop));
-        return { ...base, y: HOME.y + 12 * u, sq: [1 - 0.14 * u, 1 + 0.32 * u], face: u > 0.4 ? 'carried' : 'due_study' };
-      }
+      const base = { on: true, x: HOME.x, y: HOME.y, s: S0, pose: 'carried', vx: 0, face: 'calm' };
+      if (t < T.pop || t >= T.home) return { ...base, on: false, face: t >= T.press && t < T.pop ? 'squeeze' : t >= T.home ? 'happy' : 'calm' };
       if (t < T.throwAt) {
         const k = Math.min(1.05, M.spring(t - T.pop, { stiffness: 210, damping: 13 }));
-        const rec = M.spring(t - T.pop, { stiffness: 240, damping: 7 });
-        const s = M.lerp(S0, SD, M.spring(t - T.pop, { stiffness: 160, damping: 12 }));
-        const to = { x: cur.x, y: cur.y + HOLD + 40 * s };
-        const p = M.mixP({ x: HOME.x, y: HOME.y + 12 }, to, k);
-        const vx = t > T.wind ? (t < T.wind + 180 ? -900 : 1400) : 400;
-        return { ...base, x: p.x, y: p.y, s, sq: [M.lerp(0.86, 1, rec), M.lerp(1.32, 1, rec)], pose: 'flying', vx, face: 'carried' };
+        const s = M.lerp(S0, SD, M.clamp01(M.spring(t - T.pop, { stiffness: 160, damping: 14 })));
+        const p = M.mixP(HOME, { x: cur.x, y: cur.y + HOLD }, k);
+        return { ...base, x: p.x, y: p.y, s, vx: t > T.wind ? (t < T.wind + 180 ? -700 : 1100) : 500 * (1 - M.span(t, T.pop + 300, T.wind)), face: 'wow' };
       }
-      const from = { x: 520, y: 214 + HOLD + 40 * SD };
+      const from = { x: 520, y: 214 + HOLD };
       if (t < T.wall) {
         const u = M.span(t, T.throwAt, T.wall);
-        const ctrl = { x: 640, y: 40 };
-        const p = M.quad(from, ctrl, WALL, u);
-        const p2 = M.quad(from, ctrl, WALL, Math.min(1, u + 0.03));
-        const vx = ((p2.x - p.x) / (0.03 * (T.wall - T.throwAt))) * 1000;
-        return { ...base, x: p.x, y: p.y, s: SD, pose: 'flying', vx, face: 'carried' };
+        const p = M.quad(from, { x: 640, y: 60 }, WALL, u);
+        return { ...base, x: p.x, y: p.y, s: SD, pose: 'flying', vx: 900, face: 'whee' };
       }
-      const dizzy = t < T.wall + 2600;
-      if (t < T.letGo) {
-        const slide = M.easeInOut(M.span(t, T.wall + 200, T.letGo - 80)) * (SLIP_Y - WALL.y);
-        const pose = t < T.wall + 80 ? 'flying' : 'dangle';
-        return { ...base, x: WALL.x, y: WALL.y + slide, s: SD, pose, edge: 'right', sq: squash('side', 0.3, t - T.wall), face: 'dizzy' };
-      }
-      const d = t - T.letGo;
-      if (t < REST) {
-        let sq = [1, 1];
-        impacts.forEach((at, i) => { if (d >= at) sq = squash('floor', [0.24, 0.12, 0.05][i], d - at); });
-        const vx = (dropX(d + 8) - dropX(d - 8)) * 60;
-        return { ...base, x: dropX(d), y: dropY(d), s: SD, pose: 'flying', vx: -Math.abs(vx), sq, face: dizzy ? 'dizzy' : 'carried' };
-      }
-      let sq = squash('floor', 0.05, d - impacts[2]);
-      let pose = 'idle';
-      let step = 0;
-      let x = t >= T.walkEnd ? WALK_X : LAND_X;
-      if (t >= T.legs && t < T.walkEnd) {
-        const g = t - T.legs;
-        if (g < 220) { pose = 'grow'; step = g < 110 ? 0 : 1; } else { pose = 'walk'; step = Math.floor((g - 220) / 110); }
-        x = M.lerp(LAND_X, WALK_X, M.span(g, 220, T.walkEnd - T.legs));
-      } else if (t >= T.walkEnd && t < T.walkEnd + 220) {
-        pose = 'grow';
-        step = t - T.walkEnd < 110 ? 1 : 0;
-      }
+      const dizzy = t < T.wall + 2300;
+      const d = t - T.wall;
+      if (t < REST) return { ...base, x: dropX(d), y: dropY(d), s: SD, pose: 'flying', vx: -500 * (1 - d / fall.total), face: 'dizzy' };
       if (t >= T.dockClick + 50) {
         const u = M.easeInOut(M.span(t, T.dockClick + 50, T.home));
         const p = M.quad({ x: WALK_X, y: FLOOR }, { x: 470, y: 120 }, HOME, u);
-        return { ...base, x: p.x, y: p.y, s: M.lerp(SD, S0, u), pose: 'carried', face: 'playful' };
+        return { ...base, x: p.x, y: p.y, s: M.lerp(SD, S0, u), vx: -500 * Math.sin(Math.PI * u), face: 'smile' };
       }
-      let face = dizzy ? 'dizzy' : 'due_study';
-      if (T.hearts.some((h) => t >= h - 60 && t < h + 1500)) face = 'playful';
+      const walks = t >= T.legs && t < T.walkEnd;
+      let face = dizzy ? 'dizzy' : 'calm';
+      if (T.hearts.some((h) => t >= h - 60 && t < h + 1500)) face = 'love';
       if (t >= T.ring && t < T.pick) face = 'curious';
-      if (t >= T.enter && t < T.enter + 1500) face = 'playful';
-      if (t >= T.wall && t < T.wall + 140) sq = squash('side', 0.3, t - T.wall);
-      return { ...base, x, y: FLOOR, s: SD, pose, step, sq, face };
+      if (t >= T.enter && t < T.enter + 1500) face = 'proud';
+      return { ...base, x: M.lerp(LAND_X, WALK_X, M.span(t, T.legs, T.walkEnd)), y: FLOOR, s: SD, pose: walks ? 'walk' : 'idle', face };
     }
 
     // ---------------------------------------------------------------- drawing
-    const shown = { face: '', frame: undefined, out: null, lifted: null, ring: null, hot: null, bubble: '', input: null, typed: '', petOn: null };
+    const shown = { out: null, ring: null, hot: null, bubble: '', input: null, typed: '', petOn: null };
     let lastT = 0;
-    let sparks = [];
 
-    function setFace(face) {
-      if (shown.face === face || !Scene) return;
-      shown.face = face;
-      const content = body.querySelector('.crt-screen-content');
-      if (content) content.innerHTML = Scene.buildScreenFaceContent(face, { vibe: 'study', phosphorTheme: 'amber' });
+    function setFace(face, still) {
+      kipper.turn(face);
+      if (still) Object.assign(kipper, { shown: face, swap: 0 });
     }
 
-    function burst(kind, at) {
-      for (let i = 0; i < 3; i++) {
-        const el = doc.createElement('span');
-        el.className = `pet-spark is-${kind}`;
-        el.style.setProperty('--d', `${i * 90}ms`);
-        el.style.setProperty('--dx', `${Math.round((i - 1) * 26)}px`);
-        root.append(el);
-        sparks.push({ el, until: at + 1500 });
+    /** What he says, over his head, with the app's own bubble. */
+    function speak(text, kip) {
+      if (shown.bubble !== text) {
+        shown.bubble = text;
+        if (!text) bubble.hide();
+        else {
+          bubble.show(kipper, {
+            kind: 'say', text, quiet: true, tail: 'down', tailAt: 0.5, scale: 1.25, maxWidth: 210,
+            place(el, w, h) { Object.assign(el.style, { left: `${Math.round(-w / 2)}px`, top: `${Math.round(-h)}px` }); },
+          });
+        }
       }
+      const x = Math.min(WIDTH - 100, Math.max(100, kip.x));
+      bubble.el.style.transform = `translate(${x.toFixed(1)}px, ${(kip.y - 56 * kip.s).toFixed(1)}px)`;
     }
 
-    function clearSparks(t = Infinity) {
-      sparks = sparks.filter((s) => {
-        if (t < s.until) return true;
-        s.el.remove();
-        return false;
-      });
-    }
-
-    function frame(t, _dt, opts = {}) {
+    function frame(t, dt, opts = {}) {
       const crossed = (at) => !opts.still && lastT < at && t >= at;
-      if (t < lastT) clearSparks();
       const placeholder = { x: HOME.x, y: HOME.y };
       const kip0 = kipAt(t, placeholder);
       const cur = cursorAt(t, kip0);
@@ -315,37 +279,31 @@
 
       // Kip
       if (shown.petOn !== kip.on) { shown.petOn = kip.on; petBox.classList.toggle('is-on', kip.on); }
-      petBox.style.transform = `translate(${(kip.x - 230 * kip.s).toFixed(2)}px, ${(kip.y - 216 * kip.s).toFixed(2)}px) scale(${kip.s.toFixed(4)})`;
-      root.dataset.edge = kip.edge;
-      root.dataset.pose = kip.pose;
-      petStage.style.transform = `scale(${kip.sq[0].toFixed(4)}, ${kip.sq[1].toFixed(4)})`;
-      if (Poses) {
-        const b = Poses.bodyFor(kip.pose, { edge: kip.edge, step: kip.step, vx: kip.vx });
-        wrap.style.transform = `translateY(${b.oy}px) rotate(${b.rot.toFixed(2)}deg)`;
-        if (b.frame !== shown.frame) {
-          shown.frame = b.frame;
-          if (b.frame == null) limbs.classList.remove('is-shown');
-          else {
-            const p = Poses.framePosition(b.frame);
-            limbs.style.backgroundImage = `url("${Poses.SHEET.src}")`;
-            limbs.style.backgroundPosition = `${p.x}px ${p.y}px`;
-            limbs.classList.add('is-shown');
-          }
-        }
+      const s = kip.s / SCALES.small;
+      petBox.style.transform = `translate(${(kip.x - STAND.x * s).toFixed(2)}px, ${(kip.y + HALF * kip.s - STAND.y * s).toFixed(2)}px) scale(${s.toFixed(4)})`;
+      setFace(kip.face, opts.still);
+      if (body.pose !== kip.pose) body.pose = kip.pose;
+      body.dir = -1;
+      if (dt) {
+        kipper.update(dt);
+        body.step(dt);
+        room.step(dt);
       }
-      setFace(kip.face);
+      body.vx = kip.vx;
+      room.home = !kip.on;
+      if (crossed(T.home)) room.hop = 300;
+      if (kip.on) body.draw();
+      drawRoom();
 
-      // His card: empty while he is out
-      const lifted = t >= T.press && t < T.home;
-      const out = t >= T.pop && t < T.home;
-      if (shown.lifted !== lifted) { shown.lifted = lifted; card.classList.toggle('is-kip-lifted', lifted); }
+      // His card: the desk stays, with the way back where he stands
+      const out = kip.on;
       if (shown.out !== out) { shown.out = out; card.classList.toggle('is-kip-out', out); }
       card.classList.toggle('is-home-flash', t >= T.home && t < T.home + 500);
 
-      // Sparks: stars on the hit, hearts per rub
-      if (crossed(T.wall)) burst('star', t);
-      T.hearts.forEach((h) => { if (crossed(h)) burst('heart', t); });
-      clearSparks(t);
+      // A squash on every hit, stars on the first one, hearts per rub
+      if (crossed(T.wall)) { body.hit(1500, 'right'); body.puff('star', 3); }
+      impacts.forEach((at, i) => { if (crossed(T.wall + at)) body.hit([1300, 700, 300][i], 'floor'); });
+      T.hearts.forEach((h) => { if (crossed(h)) body.puff('heart', 3); });
 
       // Shake on the hit
       const dw = t - T.wall;
@@ -373,18 +331,10 @@
 
       // Speech
       let say = '';
-      if (t >= T.wall + 40 && t < T.letGo + 120) say = 'Gently, please!';
-      if (t >= T.enter + 60 && t < T.enter + 1700) say = 'Saved to your tasks';
-      if (shown.bubble !== say) {
-        shown.bubble = say;
-        if (say) bubble.firstElementChild.textContent = say;
-        bubble.classList.toggle('is-on', Boolean(say));
-      }
-      const top = kip.y - 64 * kip.s;
-      const bx = Math.min(WIDTH - 90, Math.max(90, kip.x));
-      bubble.style.transform = `translate(${bx.toFixed(1)}px, ${top.toFixed(1)}px)`;
-      bubble.style.setProperty('--tail', `${(50 + ((kip.x - bx) / 180) * 100).toFixed(1)}%`);
-      input.style.transform = `translate(${bx.toFixed(1)}px, ${top.toFixed(1)}px)`;
+      if (t >= T.wall + 120 && t < T.wall + 1900) say = 'Gently, please!';
+      if (t >= T.enter + 60 && t < T.enter + 1700) say = 'Saved to your tasks.';
+      speak(say, kip);
+      input.style.transform = `translate(${kip.x.toFixed(1)}px, ${(kip.y - 56 * kip.s).toFixed(1)}px)`;
 
       // The pointer (pressed while carrying)
       const clicks = [T.press, T.click, T.pick, T.dockClick];
@@ -398,10 +348,11 @@
     }
 
     function reset() {
-      clearSparks();
+      body.bits = [];
+      body.squash = 0;
       lastT = 0;
       // Forget what was drawn, so the next frame redraws everything (a seek can jump anywhere).
-      Object.assign(shown, { face: '', frame: undefined, out: null, lifted: null, ring: null, hot: null, bubble: null, input: null, typed: null, petOn: null });
+      Object.assign(shown, { out: null, ring: null, hot: null, bubble: null, input: null, typed: null, petOn: null });
       ring.classList.remove('is-open');
       world.style.transform = '';
       dockCache = null;
@@ -412,7 +363,7 @@
       poster: T.ring + 700, // Kip on the desktop with his petals open
       frame,
       reset,
-      destroy: () => clearSparks(),
+      destroy: () => bubble.clear(),
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

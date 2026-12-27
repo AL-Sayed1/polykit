@@ -360,54 +360,6 @@
   border-radius: 0;
 }
 
-/* Kip in a bento cell: his scene takes whatever height the extras leave, never less than --kip-min-stage. When they
-   do not fit, kipCompanionFit.js raises data-kip-fit and they give way from the bottom up; only then does it scroll. */
-.pk-bento-cell .dash-companion-card {
-  --kip-min-stage: 160px;
-  overflow-x: hidden;
-  overflow-y: auto;
-}
-.pk-bento-cell .dash-companion-layout {
-  flex: 1 0 auto;
-  min-height: 0;
-  grid-template-rows: minmax(auto, 1fr);
-  grid-auto-rows: auto;
-}
-/* Kip and his line stay together: height the scene cannot use goes above and below the two, not between them. */
-.pk-bento-cell .companion-scene-pane {
-  flex-shrink: 0;
-  justify-content: flex-start;
-}
-.pk-bento-cell .companion-scene-stage { margin-top: auto; }
-.pk-bento-cell .companion-speech-bubble { margin-bottom: auto; }
-/* The stage is sized by the card, so the scene inside can be measured against it (both ways) without a cycle. */
-.pk-bento-cell .companion-scene-stage {
-  container-type: size;
-  flex: 1 0 0;
-  min-height: var(--kip-min-stage);
-  /* No taller than the scene gets at this width (360 x 214). */
-  max-height: min(300px, 100cqw * 214 / 360 + 12px);
-}
-.pk-bento-cell .companion-svg-wrap {
-  width: min(100cqw, 100cqh * 360 / 214, 460px);
-  max-width: none;
-  height: auto;
-  flex-shrink: 0;
-}
-.pk-bento-cell .dash-companion-card[data-kip-fit="1"] .companion-pulse-study,
-.pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .companion-pulse-panel,
-.pk-bento-cell .dash-companion-card:is([data-kip-fit="3"], [data-kip-fit="4"]) .companion-xp-wrap,
-.pk-bento-cell .dash-companion-card[data-kip-fit="4"] :is(.companion-top-pills, .companion-speech-bubble, .companion-speech-live) {
-  display: none;
-}
-/* Without the side panel Kip has the whole card, not the left half of it. */
-.pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .dash-companion-layout {
-  grid-template-columns: minmax(0, 1fr);
-}
-.pk-bento-cell .dash-companion-card:is([data-kip-fit="2"], [data-kip-fit="3"], [data-kip-fit="4"]) .companion-scene-pane {
-  border-right: 0;
-}
-
 /* Study Hub */
 .pk-study-stats {
   display: grid;

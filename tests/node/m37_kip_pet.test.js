@@ -1,5 +1,5 @@
 'use strict';
-// Stage B6: desktop Kip (frameless always-on-top pet window), its stored state, pose logic and art.
+// Stage B6: desktop Kip (frameless always-on-top pet window), its stored state and petting.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -12,6 +12,7 @@ const { readSourceGroup } = require('../shared/sourceTree');
 const ROOT = path.join(__dirname, '..', '..');
 const kip = require('../../src/main/kipPet');
 const Poses = require('../../src/renderer/kipPet/poses');
+const { createPetting } = require('../../src/renderer/kip/touch');
 const Platform = require('../../src/shared/platform');
 const Geo = require('../../src/main/kipGeometry');
 const { CompanionStore } = require('../../src/services/companionStore');
@@ -123,7 +124,7 @@ test('sizes scale the window, the body and the ring room together', () => {
     assert.ok(r.x + r.width < w.width && r.y + r.height < w.height);
   }
   const corner = Geo.menuSpot({ x: 0, y: FLOOR }, 'bottom', WA, 'normal', 'win32');
-  assert.ok(corner.x + BODY.width / 2 >= Geo.PETAL_CLEARANCE - 1, 'he steps away from a corner before his petals open');
+  assert.ok(corner.x + BODY.width / 2 >= Geo.PETAL_REACH.normal - 1, 'he steps away from a corner before his petals open');
   assert.equal(corner.y, FLOOR);
 });
 
@@ -134,9 +135,11 @@ test('snapshots are size-capped, plain objects and speech never carries a dash',
   assert.equal(kip.sanitizeSnapshot(null), null);
   assert.equal(kip.sanitizeSnapshot([1]), null);
   assert.equal(kip.sanitizeSnapshot({ blob: 'x'.repeat(40000) }), null);
-  const clean = kip.sanitizeSnapshot({ face: 'due_study', speech: { id: 'a', text: 'Study now — then rest – ok', ttlMs: 99999999 } });
-  assert.ok(!/[–—]/.test(clean.speech.text));
-  assert.ok(clean.speech.ttlMs <= 10000);
+  const { speech } = kip.sanitizeSnapshot({ speech: { id: 'a', text: 'Study now — then rest – ok', title: 'Exam — soon', kind: 'evil', face: '<b>', stay: 'yes', buttons: [['Later — ok', 'ok'], ['Run it', 'shell'], ['Review', 'review'], ['Tasks', 'tasks'], ['Study', 'study']] } });
+  assert.ok(!/[–—]/.test(JSON.stringify(speech)));
+  assert.deepEqual([speech.kind, speech.face, speech.stay], ['say', '', false]);
+  assert.deepEqual(speech.buttons, [['Later, ok', 'ok'], ['Review', 'review'], ['Tasks', 'tasks']], 'three at most, and only what a bubble may do');
+  assert.equal(kip.sanitizeSnapshot({ speech: { id: 'a', text: 'x'.repeat(900), stay: true, quiet: true } }).speech.text.length, 240);
   assert.equal(kip.sanitizeSnapshot({ speech: { id: 'a', text: '   ' } }).speech, undefined);
 });
 
@@ -151,8 +154,9 @@ test('actions are an allowlist with checked payloads, and a bad one says what wa
   assert.equal(pet.action('bubble', { kind: 'shell' }).success, false);
   assert.deepEqual(kip.actionPayload('quickTask', { text: 'ignored' }), {});
   assert.deepEqual(kip.actionPayload('timer', { minutes: 10, extra: 1 }), { minutes: 10 });
-  assert.deepEqual(kip.actionPayload('bubble', { kind: 'course', courseId: 7, url: 'x' }), { kind: 'course', courseId: 7 });
-  assert.deepEqual(kip.sanitizeSnapshot({ speech: { id: 'a', text: 'hi', act: { kind: 'evil' } } }).speech.act, undefined);
+  assert.deepEqual(kip.actionPayload('bubble', { kind: 'course', url: 'x' }), { kind: 'course' });
+  assert.deepEqual(kip.actionPayload('touch', { what: 'glass', id: 'mint', extra: 1 }), { what: 'glass', id: 'mint' });
+  for (const bad of [null, { what: 'format' }, { what: 'glass', id: '../x' }, { what: 'art', art: '<svg>' }, { what: 'art', art: 'A'.repeat(601) }]) assert.equal(kip.actionPayload('touch', bad), null, JSON.stringify(bad));
   const ui = Poses.petalSet('main', {}).map((i) => i.id);
   for (const id of ui.filter((i) => !['timer', 'tuck'].includes(i))) assert.ok(kip.ACTIONS.includes(id), id);
 });
@@ -169,7 +173,7 @@ test('the panel, timers and Pomodoro never pull the app forward; opening a view 
   assert.equal(pet.action('addNote', { text: 'Keep' }).success, false, 'Kip no longer makes sticky notes');
   pet.action('timer', { minutes: 5 });
   pet.action('togglePomodoro');
-  pet.action('bubble', { kind: 'pomodoro' });
+  pet.action('bubble', { kind: 'pause' });
   assert.equal(focusCalls.length, 0);
   assert.deepEqual(mainWc.sent.map((s) => s.payload.id), ['timer', 'timer', 'togglePomodoro', 'bubble']);
   assert.deepEqual(mainWc.sent[0].payload.payload, { minutes: 25 });
@@ -283,14 +287,17 @@ test('a display change while the petals are open keeps a tucked Kip fully on scr
   pet.destroy();
 });
 
-test('no card of his stays up longer than ten seconds', () => {
-  const clean = kip.sanitizeSnapshot({ speech: { id: 'a', text: 'IT6001 starts in 10 min', ttlMs: 20000 } });
-  assert.equal(clean.speech.ttlMs, 10000);
-  const { pet, wins } = makeEnv();
+test('small talk goes away by itself, news stays until it is dismissed, and closing it reaches the app', () => {
+  const { readingMs } = require('../../src/renderer/kip/bubble');
+  assert.ok(readingMs('Hi.') >= 2000 && readingMs('x'.repeat(240)) <= 20000, `${readingMs('Hi.')} ${readingMs('x'.repeat(240))}`);
+  const { pet, wins, mainWc } = makeEnv();
   pet.popOut();
-  pet.say('Take a break', null, { ttlMs: 20000 });
-  assert.equal(wins[0].webContents.sent.find((m) => m.payload?.pose === 'say').payload.ttlMs, 10000);
-  assert.ok(read('src/renderer/kipPet/tools.js').includes('Reminders.MAX_SPEECH_MS'));
+  pet.markBridgeReady();
+  pet.say('Take a break', null);
+  const said = wins[0].webContents.sent.find((m) => m.payload?.pose === 'say').payload;
+  assert.deepEqual([said.text, said.stay], ['Take a break', false]);
+  assert.equal(pet.action('dismiss').success, true);
+  assert.equal(mainWc.sent.at(-1).payload.id, 'dismiss');
   pet.destroy();
 });
 
@@ -369,9 +376,10 @@ test('a held Kip can never turn click-through, and a lost release lets go by its
   assert.equal(pet.getState().motion, 'carry');
   for (let i = 0; i < 1500; i += 1) t.mock.timers.tick(16);
   assert.notEqual(pet.getState().motion, 'carry', 'the watchdog released him');
-  const page = read('src/renderer/kipPet/page.js') + read('src/renderer/features/today/kipPetBridge.js');
+  const page = read('src/renderer/kip/touch.js') + read('src/renderer/kipPet/page.js');
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) assert.ok(page.includes(`'${ev}'`), ev);
   assert.match(page, /!\(e\.buttons & 1\)/);
+  assert.equal((page.match(/new window\.PolyKitKipTouch\.Touch\(/g) || []).length, 1, 'the desktop uses the same hands as his card');
   pet.destroy();
 });
 
@@ -383,15 +391,19 @@ test('tuck away leaves half of him showing, he peeks on hover, and the size is s
   t.mock.timers.tick(400);
   let s = pet.getState();
   assert.equal(s.tucked, true);
-  assert.equal(s.body.x, WA.width - BODY.width / 2);
+  const rest = Geo.tuckedBody({ x: 0, y: s.body.y }, 'right', WA, 'normal', 'darwin').x;
+  const peek = Geo.tuckedBody({ x: 0, y: s.body.y }, 'right', WA, 'normal', 'darwin', Geo.TUCK.peek).x;
+  assert.equal(s.body.x, rest);
+  assert.ok(rest < WA.width - 26 && rest > WA.width - BODY.width, 'enough of his glass shows to see his face');
   screen.getCursorScreenPoint = () => ({ x: s.body.x + 10, y: s.body.y + 10 });
   t.mock.timers.tick(100);
   t.mock.timers.tick(400);
-  assert.equal(pet.getState().body.x, WA.width - BODY.width, 'slid out to meet the cursor');
+  assert.equal(pet.getState().body.x, peek, 'slid out to meet the cursor');
+  assert.ok(peek < rest);
   screen.getCursorScreenPoint = () => ({ x: 10, y: 10 });
   t.mock.timers.tick(100);
   t.mock.timers.tick(400);
-  assert.equal(pet.getState().body.x, WA.width - BODY.width / 2);
+  assert.equal(pet.getState().body.x, rest);
   pet.tuck(false);
   t.mock.timers.tick(400);
   assert.equal(pet.getState().tucked, false);
@@ -474,31 +486,8 @@ test('companion.json v1 upgrades to v2 with a pet field, and the pet field is va
 });
 
 // ---------------------------------------------------------------------------------------------------------------
-// Poses, faces and the petal ring
+// Petting and the petal ring
 // ---------------------------------------------------------------------------------------------------------------
-test('Kip has no legs at rest: only the special moves draw limbs', () => {
-  for (const edge of ['bottom', 'left', 'right']) {
-    for (const pose of ['idle', 'sleep', 'tucked']) assert.equal(Poses.bodyFor(pose, { edge }).frame, null, `${pose} on ${edge}`);
-  }
-  const walk = new Set(Array.from({ length: 6 }, (_, i) => Poses.bodyFor('walk', { step: i }).frame));
-  assert.equal(walk.size, 6);
-  assert.deepEqual([0, 1].map((s) => Poses.bodyFor('grow', { step: s }).frame), [6, 7], 'legs grow in before and retract after a walk');
-  assert.notEqual(Poses.bodyFor('dangle', { edge: 'left' }).frame, Poses.bodyFor('dangle', { edge: 'right' }).frame);
-  assert.ok(Poses.bodyFor('flying', { vx: 9999 }).rot === 28 && Poses.bodyFor('carried').frame !== null);
-});
-
-test('Kip’s face reacts, and stays composed during a focus session', () => {
-  assert.equal(Poses.chooseFace({ dizzy: true, hovering: true }), 'dizzy');
-  assert.equal(Poses.chooseFace({ pose: 'flying' }), 'carried');
-  assert.equal(Poses.chooseFace({ petting: true, quiet: true }), 'playful');
-  assert.equal(Poses.chooseFace({ hovering: true }), 'playful');
-  assert.equal(Poses.chooseFace({ hovering: true, quiet: true }), null);
-  assert.equal(Poses.chooseFace({ idleMs: Poses.IDLE_SLEEPY_MS, quiet: true }), null);
-  assert.equal(Poses.chooseFace({ idleMs: Poses.IDLE_SLEEPY_MS }), 'sleepy');
-  const { PET_FACES, renderPetFace } = require('../../src/renderer/kip/petFaces');
-  for (const f of PET_FACES) assert.ok(renderPetFace(f).includes('pet-eyes'), `${f} has steerable eyes`);
-});
-
 test('the petals fan into free space without overlapping, and arrows walk round them', () => {
   const main = Poses.petalSet('main', { pomodoro: { active: true, left: 65 }, dueCards: 3, countdown: null });
   assert.equal(main.length, 8);
@@ -528,24 +517,21 @@ test('the petals fan into free space without overlapping, and arrows walk round 
   assert.equal(Poses.ringIndex(3, 'End', 8), 7);
 });
 
-test('rubbing him counts as petting, a single pass does not, and eyes stay on the glass', () => {
-  const rub = Poses.createRub();
-  assert.equal([0, 20, 40, 60, 80, 100].some((x, i) => rub(x, i * 50)), false);
-  const again = Poses.createRub();
-  assert.equal([0, 30, 0, 30, 0, 30, 0].some((x, i) => again(x, i * 80)), true);
-  assert.deepEqual(Poses.eyeOffset(9999, -9999), { x: 4, y: -3 });
+test('rubbing him counts as petting, a single pass does not', () => {
+  const settled = 5000;
+  const again = (xs, step) => { const p = createPetting(0); return xs.map((x, i) => p.move(x, settled + i * step)).some(Boolean); };
+  assert.equal(again([0, 20, 40, 60, 80, 100], 50), false);
+  assert.equal(again([0, 30, 0, 30, 0, 30, 0], 80), true);
+  assert.equal(again([0, 30, 0, 30, 0, 30, 0], 900), false, 'too slow to be a rub');
 });
 
 test('petting needs a settled Kip: dragging him out of his card throws no hearts', () => {
   const strokes = (petting, from, buttons = 0) => [0, 30, 0, 30, 0, 30, 0].filter((x, i) => petting.move(x, from + i * 80, buttons)).length;
-  const petting = Poses.createPetting(0);
+  const petting = createPetting(0);
   assert.equal(strokes(petting, 0), 0, 'not the moment he appears');
-  petting.pose('carried', 100);
+  petting.busy(true, 1000);
   assert.equal(strokes(petting, 2000), 0, 'not while carried, however the pointer swings');
-  petting.pose('flying', 3000);
-  petting.pose('grow', 3200);
-  assert.equal(strokes(petting, 3300), 0, 'not while landing');
-  petting.pose('idle', 4000);
+  petting.busy(false, 4000);
   assert.equal(strokes(petting, 4100), 0, 'not straight after landing');
   assert.equal(strokes(petting, 6000, 1), 0, 'not with the button held');
   assert.equal(strokes(petting, 7000), 1, 'a rub once he has settled');
@@ -614,37 +600,6 @@ test('pet IPC: the main window and Kip can only call their own channels', () => 
   for (const ch of ['action', 'moveBy', 'activate', 'release', 'setPrefs', 'setRegions']) {
     assert.match(ipcSrc, new RegExp(`kipPet:${ch}'[^\\n]*fromPet`), `${ch} is pet only`);
   }
-});
-
-// ---------------------------------------------------------------------------------------------------------------
-// Art
-// ---------------------------------------------------------------------------------------------------------------
-test('desktop Kip art stays small, metadata free and cut into whole frames', () => {
-  const dir = path.join(ROOT, 'assets', 'kip-pet');
-  let total = 0;
-  const info = {};
-  for (const name of fs.readdirSync(dir)) {
-    const buf = fs.readFileSync(path.join(dir, name));
-    assert.match(name, /\.png$/);
-    assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-    for (let at = 8; at < buf.length; at += 12 + buf.readUInt32BE(at)) {
-      const chunk = buf.toString('latin1', at + 4, at + 8);
-      assert.ok(['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND'].includes(chunk), `${name} carries ${chunk}`);
-    }
-    assert.ok(buf.length <= 256 * 1024, `${name} is ${buf.length} bytes`);
-    total += buf.length;
-    info[name] = { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
-  }
-  assert.ok(total <= 700 * 1024, `desktop Kip art totals ${total} bytes`);
-  const limbs = info['kip_limbs.png'];
-  assert.equal(limbs.w % Poses.SHEET.cols, 0);
-  assert.equal(limbs.h % Poses.SHEET.rows, 0);
-  const cellRatio = (limbs.w / Poses.SHEET.cols) / (limbs.h / Poses.SHEET.rows);
-  assert.ok(Math.abs(cellRatio - Poses.SHEET.frameW / Poses.SHEET.frameH) < 0.01, 'limb cells keep the frame aspect');
-  assert.equal(info['kip_sparks.png'].w, info['kip_sparks.png'].h * 2, 'a heart and a star');
-  assert.ok(info['kip_visor.png'].w > info['kip_visor.png'].h);
-  assert.equal(path.basename(Poses.SHEET.src), 'kip_limbs.png');
-  assert.ok(fs.existsSync(path.join(ROOT, 'src', 'renderer', Poses.SHEET.src)), 'sheet path resolves from the pet page');
 });
 
 test('a carry that is cut short never leaves Kip click-through', async () => {

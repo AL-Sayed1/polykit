@@ -62,7 +62,7 @@
     transform-origin: 4px 2px; will-change: transform;
   }
   .pk-sd-cursor svg {
-    position: relative; display: block; fill: var(--kip-card-fg); stroke: color-mix(in srgb, black 85%, transparent);
+    position: relative; display: block; fill: var(--kip-cream); stroke: color-mix(in srgb, black 85%, transparent);
     stroke-width: 1.3; stroke-linejoin: round;
     filter: drop-shadow(0 2px 3px color-mix(in srgb, black 40%, transparent));
   }
@@ -75,7 +75,7 @@
     box-shadow: 0 0 8px var(--accent); opacity: 0;
   }
   .pk-sd-spark:nth-child(3n + 1) {
-    left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 0; background: var(--kip-c-ffbe55);
+    left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 0; background: var(--kip-brass-hi);
     clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
   }
   .pk-sd-spark:nth-child(3n + 2) { left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; }

@@ -14,7 +14,7 @@
 :is(.pk-sdp-spot, .pk-sdp-mcp) .pk-sdp-cursor svg {
   position: relative;
   display: block;
-  fill: var(--kip-card-fg);
+  fill: var(--kip-cream);
   stroke: color-mix(in srgb, black 85%, transparent);
   stroke-width: 1.3;
   stroke-linejoin: round;
@@ -538,7 +538,7 @@
   }
   .pk-sdp-cursor { position: absolute; left: -4px; top: -2px; z-index: var(--z-toast); width: 22px; height: 22px; transform-origin: 4px 2px; will-change: transform; }
   .pk-sdp-cursor svg {
-    position: relative; display: block; fill: var(--kip-card-fg); stroke: color-mix(in srgb, black 85%, transparent); stroke-width: 1.3;
+    position: relative; display: block; fill: var(--kip-cream); stroke: color-mix(in srgb, black 85%, transparent); stroke-width: 1.3;
     stroke-linejoin: round; filter: drop-shadow(0 2px 3px color-mix(in srgb, black 40%, transparent));
   }
   .pk-sdp-ring { position: absolute; left: -10px; top: -12px; width: 28px; height: 28px; border: 2px solid var(--accent); border-radius: 50%; opacity: 0; }

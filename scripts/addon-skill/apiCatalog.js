@@ -328,17 +328,23 @@ interface KipProgress {
   nextLevelXp: number;
 }
 
-/** How Kip looks, as chosen in Customize. */
+/** How Kip looks, as chosen in his wardrobe. */
 interface KipAppearance {
-  /** 'amber', 'mint', 'coral', 'ice', 'paper', ... */
+  /** The colour of his glass: 'amber', 'mint', 'coral', 'ice', 'paper', ... */
   phosphorTheme: string;
-  /** Worn accessories: { glasses: true, headphones: false, grad_cap: false }. */
+  /** What he wears: { glasses: true, headphones: false, grad_cap: false, ... }. */
   accessories: { [id: string]: boolean };
   /** 'auto' or a window backdrop id. */
   windowScene: string;
+  /** The colour of his shell: 'terracotta', 'seafoam', 'midnight', ... Since 4.3. */
+  shell: string;
+  /** Where he lives: 'studio', 'train', 'roof', 'sub' or 'orbit'. Since 4.3. */
+  place: string;
+  /** The tape in his player: 'lofi', 'synth', ... Since 4.3. */
+  tape: string;
 }
 
-/** A reward on Kip's level roadmap. */
+/** A reward on the Levels shelf of Kip's wardrobe. */
 interface KipUnlockDef {
   id: string;
   /** 2 to 50. */
@@ -347,10 +353,10 @@ interface KipUnlockDef {
   description?: string;
 }
 
-/** A choice in Kip's Customize sheet. */
+/** A choice in Kip's wardrobe. */
 interface KipChoiceDef {
   id: string;
-  /** Which tab it is on. Default 'studio'. */
+  /** Which shelf it is on: 'wardrobe' is Wear, 'studio' is Room. Default 'studio'. */
   tab?: 'wardrobe' | 'studio';
   title: string;
   /** 2 to 12 options. Above Kip's level they show locked. line is what Kip says when it is picked. */
@@ -848,24 +854,24 @@ const APP = [
   }),
   M('api.kip.expressions', 'expressions(): string[];', 'Every face Kip can make, for addSignal and sceneSvg.'),
   M('api.kip.sceneOptions', 'sceneOptions(): { moods: string[]; vibes: string[]; weathers: string[] };', 'The values sceneSvg accepts.'),
-  M('api.kip.progress', 'progress(): KipProgress;', "Kip's level, rank title and XP now.", { details: 'Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his roadmap).', guide: 'guide/addon-places.md#kip' }),
-  M('api.kip.sceneSvg', "sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;", "Kip at his desk as SVG markup, drawn as on his Today card with his level and look. '' if PolyKit cannot draw him.", {
+  M('api.kip.progress', 'progress(): KipProgress;', "Kip's level, rank title and XP now.", { details: 'Use it to unlock things in your addon at a Kip level (list them with kip.addUnlocks so they show on his Levels shelf).', guide: 'guide/addon-places.md#kip' }),
+  M('api.kip.sceneSvg', "sceneSvg(opts?: { mood?: string; vibe?: string; weather?: string; lampOn?: boolean; speakerOn?: boolean }): string;", "Kip at his desk as SVG markup, with his level and look. A drawing, not the live room on Today. '' if PolyKit cannot draw him.", {
     throws: 'kip.sceneSvg: unknown <name> "<value>". Use one of: ...',
-    details: "mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in Customize wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.",
+    details: "mood, vibe and weather come from kip.sceneOptions(): a mood such as 'due_study' or 'pomodoro_done', a vibe such as 'study' or 'lofi', and weather, a window backdrop such as 'stars' or 'rain' (his own pick in the wardrobe wins). Each drawing has its own SVG ids, so several can show at once. Put it in your own element and size it with CSS.",
   }),
-  M('api.kip.appearance', 'appearance(): KipAppearance;', 'How Kip looks now, as chosen in his Customize sheet: screen colour, accessories and window backdrop.', { details: 'Draw Kip the same way in your own pages so he looks like himself.' }),
+  M('api.kip.appearance', 'appearance(): KipAppearance;', 'How Kip looks now, as chosen in his wardrobe: his glass, his shell, what he wears, where he lives, his window and his tape.', { details: 'Draw Kip the same way in your own pages so he looks like himself.' }),
   M('api.kip.awardXp', 'awardXp(points: number, opts?: { reason?: string }): number;', "Gives Kip 1 to 1000 XP for something done in your addon. Returns the XP your addon has given in all.", {
     details: "It counts toward Kip's level like PolyKit's own XP (a level-up celebrates on Today) and is removed with the addon. With a reason, a short message says so (\"+20 Kip XP: Coffee Drop\"). Give XP for real effort, such as a finished break, not for every click.",
     throws: 'kip.awardXp takes 1 to 1000 points',
     guide: 'guide/addon-places.md#kip',
   }),
-  M('api.kip.say', 'say(text: string, opts?: { seconds?: number }): void;', 'Kip says this on his Today card now, for 2 to 15 seconds (default 7).', { details: 'Up to 220 characters; dashes are turned into commas, as in all of his lines.' }),
-  M('api.kip.addUnlocks', 'addUnlocks(list: KipUnlockDef[]): () => void;', "Adds rewards to Kip's level roadmap (Customize > Rewards) and to his level-up lines. Returns a function that removes it.", {
+  M('api.kip.say', 'say(text: string, opts?: { seconds?: number }): void;', 'Kip says this now, on his Today card or on the desktop, for 2 to 15 seconds (default 7).', { details: 'Up to 220 characters; dashes are turned into commas, as in all of his lines. Start with a face in brackets to pick one, as in "[proud] Done!". Nothing happens while nobody can see him.' }),
+  M('api.kip.addUnlocks', 'addUnlocks(list: KipUnlockDef[]): () => void;', "Adds rewards to the Levels shelf of Kip's wardrobe and to his level-up lines. Returns a function that removes it.", {
     details: 'Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.',
     throws: 'kip.addUnlocks needs a list of rewards | A Kip reward needs a level from 2 to 50 | A Kip reward needs a name | Kip already has a reward called "<key>"',
     guide: 'guide/addon-places.md#kip',
   }),
-  M('api.kip.addChoice', 'addChoice(def: KipChoiceDef): () => void;', "Adds a choice to Kip's Customize sheet (Wardrobe or Studio tab), drawn like his own. Returns a function that removes it.", {
+  M('api.kip.addChoice', 'addChoice(def: KipChoiceDef): () => void;', "Adds a choice to Kip's wardrobe, on the Wear or the Room shelf. Returns a function that removes it.", {
     details: "Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().",
     throws: 'kip.addChoice needs value() and choose(id) | kip.addChoice: tab must be \'wardrobe\' or \'studio\' | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip\'s Customize already has a choice called "<key>"',
     guide: 'guide/addon-places.md#kip',

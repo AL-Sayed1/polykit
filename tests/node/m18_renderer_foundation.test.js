@@ -336,7 +336,7 @@ test('Stage 15: Today is a set of registered widgets; renderDashboard() loops ov
   assert.ok(ids.length > 0);
   assert.equal(new Set(ids).size, ids.length, 'no two widgets share an id');
   const kip = fs.readFileSync(path.join(dir, 'kipCompanion.js'), 'utf8');
-  assert.ok(kip.includes('companionCelebrationObserver.disconnect()'), 'kip unmount disconnects its IntersectionObserver');
+  assert.match(kip, /w\.signal\.addEventListener\('abort', \(\) => view\.disconnect\(\)\)/, 'kip unmount disconnects its IntersectionObserver');
   assert.equal(/[^.]setTimeout\(/.test(kip), false, 'kip timeouts go through the widget timer scope');
   const html = fs.readFileSync(path.join(RENDERER, 'index.html'), 'utf8');
   assert.equal(/class="bento-/.test(html), false, 'bento vocabulary freed for the Bento feature');

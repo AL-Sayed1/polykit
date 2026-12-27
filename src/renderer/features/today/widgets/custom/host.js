@@ -44,7 +44,7 @@
       studyHubStats: state.studyHubStats,
       studyDecks: state.studyDecks,
       pomodoro: state.pomodoro,
-      kip: features.todayKipCompanion?.computeCompanionProgress(),
+      kip: features.todayKipVoice.computeCompanionProgress(),
       courses,
       grades,
     };

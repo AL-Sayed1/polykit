@@ -1134,13 +1134,13 @@
           };
         },
         /**
-         * Kip's desk scene as SVG markup, drawn as on his Today card with his current level and look.
+         * Kip at his desk as SVG markup, with his current level and look: a drawing, not the live room on his Today card.
          * sceneSvg({ mood?, vibe?, weather?, lampOn?, speakerOn? }) -> string ('' when PolyKit cannot draw him).
          * mood, vibe and weather come from sceneOptions(); anything else throws.
          */
         sceneSvg(opts = {}) {
-          const Comp = pkRoot.PolyKitCompanion;
-          if (!Comp?.buildCompanionSceneSvg) return '';
+          const Scene = pkRoot.PolyKitKipScene;
+          if (!Scene) return '';
           const known = api.kip.sceneOptions();
           const pick = (name, list, fallback) => {
             if (opts[name] === undefined) return fallback;
@@ -1153,7 +1153,7 @@
             weather: pick('weather', known.weathers, 'stars'),
           };
           sceneCount += 1;
-          return String(Comp.buildCompanionSceneSvg({
+          return String(Scene.buildCompanionSceneSvg({
             ...scene,
             lampOn: opts.lampOn !== false,
             speakerOn: opts.speakerOn !== false,
@@ -1162,18 +1162,12 @@
           }) || '');
         },
         /**
-         * How Kip looks now, as chosen in Customize: { phosphorTheme (screen colour id), accessories: { <id>: true },
-         * windowScene (scene id or 'auto') }.
+         * How Kip looks now, as chosen in his wardrobe: { phosphorTheme (screen colour id), accessories: { <id>: true },
+         * windowScene (scene id or 'auto'), shell, place, tape }.
          */
         appearance() {
-          const Comp = pkRoot.PolyKitCompanion;
-          const level = api.kip.progress().level;
-          const custom = Comp?.loadKipCustomization ? Comp.loadKipCustomization(level) : appCtx.state.companionCustom || {};
-          return JSON.parse(JSON.stringify({
-            phosphorTheme: custom.phosphorTheme || 'amber',
-            accessories: custom.accessories || {},
-            windowScene: custom.windowScene || 'auto',
-          }));
+          const { phosphorTheme, accessories, windowScene, shell, place, tape } = pkRoot.PolyKitKipLevels.loadKipCustomization(api.kip.progress().level);
+          return { phosphorTheme, accessories, windowScene, shell, place, tape };
         },
         /**
          * Gives Kip XP for something done in your addon (1 to 1000 points a call). It counts toward his level like
@@ -1192,17 +1186,18 @@
           if (why) appApi.toast(`+${n} Kip XP: ${why}`);
           return total;
         },
-        /** Kip says this on his Today card now, for a few seconds (2 to 15). */
+        /**
+         * Kip says this now, for a few seconds (2 to 15), wherever he is: his Today card or the desktop. Nothing happens
+         * while nobody can see him. Start with a face in brackets to pick one, as in '[proud] Done!'.
+         */
         say(text, { seconds = 7 } = {}) {
-          const Kip = pkRoot.PolyKitKipData;
-          const line = cleanText(Kip?.noDashes ? Kip.noDashes(String(text ?? '')) : text, 220);
+          const line = cleanText(pkRoot.PolyKitKipData.noDashes(String(text ?? '')), 220);
           if (!line) return;
-          appCtx.state.companionActiveSpeech = line;
-          appCtx.state.companionSpeechOverrideUntil = Date.now() + Math.max(2, Math.min(15, Number(seconds) || 7)) * 1000;
-          appApi.renderDeskCompanionCard?.();
+          const ms = Math.max(2, Math.min(15, Number(seconds) || 7)) * 1000;
+          appCtx.features.todayKipVoice?.kipSays('', { line, ms, raw: true });
         },
         /**
-         * Adds rewards to Kip's level roadmap (Customize > Rewards) and his level-up lines: [{ id, level (2 to 50),
+         * Adds rewards to the Levels shelf of Kip's wardrobe and his level-up lines: [{ id, level (2 to 50),
          * name, description }]. Use your own checks (kip.progress().level) to unlock what the reward names.
          */
         addUnlocks(list) {
@@ -1226,7 +1221,7 @@
           return () => added.forEach((entry) => pkRoot.PolyKitAddonSlots.remove(entry));
         },
         /**
-         * Adds a choice to Kip's Customize sheet, drawn like his own: def { id, tab: 'wardrobe'|'studio', title,
+         * Adds a choice to Kip's wardrobe: def { id, tab: 'wardrobe' (Wear) or 'studio' (Room), title,
          * options: [{ id, label, level?, line? }], value() -> option id, choose(optionId) }. Options above Kip's level
          * show locked. `line` is what Kip says when it is picked.
          */

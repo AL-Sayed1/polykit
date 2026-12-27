@@ -143,33 +143,28 @@
   --pomo-focus-fg: #F2746B;
   --pomo-break-fg: #7AE099;
 
-  /* Kip CRT / Today / question-widget palette (theme-independent; Stage 17 hex -> tokens) */
-  --kip-c-0e191d: #0E191D;
-  --kip-c-12171b: #12171B;
-  --kip-c-132226: #132226;
+  /* Kip's pixel world (kip/pixel.js PAL), the same in both themes */
+  --kip-ink: #170D0A;
+  --kip-ink-soft: #2B1A12;
+  --kip-cream: #FFF6E0;
+  --kip-paper: #FFF6E0;
+  --kip-paper-low: #EFDFBD;
+  --kip-wood: #523427;
+  --kip-wood-hi: #76503A;
+  --kip-wood-low: #38231A;
+  --kip-brass: #E5A23C;
+  --kip-brass-hi: #FFD98A;
+  --kip-coral: #E0693F;
+
+  /* Question-widget palette and the glow of Kip's drawing (theme-independent; Stage 17 hex -> tokens) */
   --kip-c-14532d: #14532D;
-  --kip-c-162125: #162125;
-  --kip-c-191311: #191311;
-  --kip-c-201a17: #201A17;
-  --kip-c-261814: #261814;
   --kip-c-4ade80: #4ADE80;
-  --kip-c-7cf2b8: #7CF2B8;
   --kip-c-7f1d1d: #7F1D1D;
-  --kip-c-84d9ff: #84D9FF;
-  --kip-c-a79d91: #A79D91;
-  --kip-c-a99e92: #A99E92;
-  --kip-c-beb2a4: #BEB2A4;
-  --kip-c-d2c5b6: #D2C5B6;
-  --kip-c-d9cec2: #D9CEC2;
-  --kip-c-dfd6ca: #DFD6CA;
-  --kip-c-e09132: #E09132;
   --kip-c-f0fdf4: #F0FDF4;
   --kip-c-f5f1ea: #F5F1EA;
-  --kip-c-f6f1ea: #F6F1EA;
   --kip-c-f87171: #F87171;
   --kip-c-fef2f2: #FEF2F2;
   --kip-c-ffbe55: #FFBE55;
-  --kip-c-ffc675: #FFC675;
 
   --bg-app: #141210;
   --bg-window: #141210;
@@ -265,45 +260,6 @@
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.24), 0 0 0 1px var(--border-hairline);
   --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.48), 0 0 0 1px var(--border-strong);
   --shadow-sheet: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px var(--border-strong);
-
-  /* Kip Today widget surface tokens */
-  --kip-card-bg: linear-gradient(135deg, #132226 0%, #162125 34%, #201A17 70%, #261814 100%);
-  --kip-card-bg-lamp-off: linear-gradient(135deg, #0E191D 0%, #12171B 42%, #191311 100%);
-  --kip-card-border: rgba(224, 145, 50, 0.28);
-  --kip-card-border-lamp-off: rgba(88, 178, 186, 0.28);
-  --kip-card-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 224, 180, 0.08);
-  --kip-card-glow: radial-gradient(circle at 46% 42%, rgba(224, 145, 50, 0.14), transparent 70%);
-  --kip-card-fg: #F6F1EA;
-  --kip-card-muted: #D2C5B6;
-  --kip-card-subtle: #B2A699;
-  --kip-card-pill-bg: rgba(15, 22, 24, 0.65);
-  --kip-card-pill-border: rgba(255, 255, 255, 0.12);
-  --kip-card-pill-fg: #DFD6CA;
-  --kip-card-accent-pill-bg: rgba(224, 145, 50, 0.22);
-  --kip-card-accent-pill-border: rgba(224, 145, 50, 0.38);
-  --kip-card-accent-pill-fg: #FFC675;
-  --kip-card-bubble-bg: #2C2723;
-  --kip-card-bubble-bg-hover: #36302A;
-  --kip-card-bubble-border: rgba(246, 232, 212, 0.16);
-  --kip-card-bubble-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
-  --kip-card-panel-bg: rgba(10, 11, 12, 0.34);
-  --kip-card-panel-border: rgba(255, 235, 210, 0.08);
-  --kip-card-tile-bg: rgba(18, 17, 16, 0.62);
-  --kip-card-tile-border: rgba(255, 240, 220, 0.11);
-  --kip-card-study-bg: linear-gradient(135deg, rgba(24, 20, 17, 0.78) 0%, rgba(224, 145, 50, 0.18) 100%);
-  --kip-card-study-border: rgba(224, 145, 50, 0.34);
-  --kip-card-track-bg: rgba(10, 10, 9, 0.55);
-  --kip-card-track-border: rgba(255, 255, 255, 0.10);
-  --kip-card-fill: linear-gradient(90deg, #E09132 0%, #FFBE55 100%);
-  --kip-card-btn-bg: rgba(15, 22, 24, 0.72);
-  --kip-card-btn-border: rgba(255, 224, 180, 0.24);
-  --kip-card-btn-fg: #F6F1EA;
-  --kip-card-btn-hover-bg: rgba(26, 20, 14, 0.9);
-  --kip-card-btn-hover-border: #FFBE55;
-  --kip-card-btn-hover-fg: #FFBE55;
-  --kip-out-pill-bg: rgba(0, 0, 0, 0.55);
-  --kip-out-pill-fg: #DFD6CA;
-  --kip-out-menu-bg: rgba(0, 0, 0, 0.60);
 
   color-scheme: dark;
 }
@@ -414,45 +370,6 @@
   --shadow-card: 0 2px 10px rgba(38, 30, 22, 0.055), 0 0 0 1px var(--border-hairline);
   --shadow-lg: 0 16px 38px rgba(31, 26, 21, 0.16), 0 0 0 1px var(--border-strong);
   --shadow-sheet: 0 24px 60px rgba(31, 26, 21, 0.22), 0 0 0 1px var(--border-strong);
-
-  /* Kip Today widget surface tokens (light-mode paper studio) */
-  --kip-card-bg: linear-gradient(135deg, #FBF8F2 0%, #F7F1E7 48%, #F2EAE0 100%);
-  --kip-card-bg-lamp-off: linear-gradient(135deg, #F2EFEA 0%, #ECE7DF 50%, #E7E1D7 100%);
-  --kip-card-border: rgba(147, 78, 9, 0.22);
-  --kip-card-border-lamp-off: rgba(27, 103, 112, 0.24);
-  --kip-card-shadow: 0 2px 12px rgba(38, 30, 22, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  --kip-card-glow: radial-gradient(circle at 46% 42%, rgba(147, 78, 9, 0.09), transparent 70%);
-  --kip-card-fg: #1F1A15;
-  --kip-card-muted: #584D42;
-  --kip-card-subtle: #665A4E;
-  --kip-card-pill-bg: rgba(255, 255, 255, 0.78);
-  --kip-card-pill-border: rgba(38, 30, 22, 0.14);
-  --kip-card-pill-fg: #3B322A;
-  --kip-card-accent-pill-bg: rgba(147, 78, 9, 0.12);
-  --kip-card-accent-pill-border: rgba(147, 78, 9, 0.28);
-  --kip-card-accent-pill-fg: #874406;
-  --kip-card-bubble-bg: #FFFDF9;
-  --kip-card-bubble-bg-hover: #FFFFFF;
-  --kip-card-bubble-border: rgba(38, 30, 22, 0.14);
-  --kip-card-bubble-shadow: 0 2px 8px rgba(38, 30, 22, 0.08);
-  --kip-card-panel-bg: rgba(239, 232, 221, 0.65);
-  --kip-card-panel-border: rgba(38, 30, 22, 0.10);
-  --kip-card-tile-bg: rgba(255, 253, 249, 0.88);
-  --kip-card-tile-border: rgba(38, 30, 22, 0.11);
-  --kip-card-study-bg: linear-gradient(135deg, rgba(255, 253, 249, 0.94) 0%, rgba(147, 78, 9, 0.11) 100%);
-  --kip-card-study-border: rgba(147, 78, 9, 0.25);
-  --kip-card-track-bg: rgba(38, 30, 22, 0.09);
-  --kip-card-track-border: rgba(38, 30, 22, 0.12);
-  --kip-card-fill: linear-gradient(90deg, #934E09 0%, #D4842A 100%);
-  --kip-card-btn-bg: rgba(255, 253, 249, 0.92);
-  --kip-card-btn-border: rgba(38, 30, 22, 0.18);
-  --kip-card-btn-fg: #1F1A15;
-  --kip-card-btn-hover-bg: #FFFFFF;
-  --kip-card-btn-hover-border: #934E09;
-  --kip-card-btn-hover-fg: #934E09;
-  --kip-out-pill-bg: rgba(255, 253, 249, 0.92);
-  --kip-out-pill-fg: #1F1A15;
-  --kip-out-menu-bg: rgba(255, 253, 249, 0.94);
 
   color-scheme: light;
 }

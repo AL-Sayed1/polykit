@@ -13,7 +13,7 @@ A free, open-source desktop app for students at any school, college or universit
 ![Windows, macOS and Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-315E51?style=for-the-badge)
 ![GPL-3.0-only License](https://img.shields.io/badge/license-GPL--3.0--only-7A6E65?style=for-the-badge)
 
-<a href="https://apps.microsoft.com/detail/9PHQHGVN83RM"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get PolyKit from the Microsoft Store" width="220" /></a>
+<a href="https://al-sayed1.github.io/polykit/store.html"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get PolyKit from the Microsoft Store" width="220" /></a>
 
 **[macOS, Linux and the Windows installer](https://github.com/AL-Sayed1/polykit/releases/latest)**
 
@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/ae890236-1041-4a64-90c5-e457251c9cea
 
 ## 🚀 Install
 
-**Windows:** [**get PolyKit from the Microsoft Store**](https://apps.microsoft.com/detail/9PHQHGVN83RM). It installs without a warning and the Store keeps it up to date.
+**Windows:** [**get PolyKit from the Microsoft Store**](https://al-sayed1.github.io/polykit/store.html). It installs without a warning and the Store keeps it up to date.
 
 **macOS:** get `PolyKit-<version>-macOS-arm64.dmg` from [**Releases**](https://github.com/AL-Sayed1/polykit/releases/latest). It is for Macs with Apple Silicon (M1 or newer) and macOS 13 or newer.
 

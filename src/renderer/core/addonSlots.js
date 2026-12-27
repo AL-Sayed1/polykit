@@ -2,7 +2,7 @@
 // Each feature reads its slot when it draws, so addon additions follow the same order, hiding and layout as the
 // built-in ones: Moodle Hub tabs, Calendar layers, task actions, Today's stat cards, Up Next buttons, Kip signals,
 // timetable course badges, Settings hooks, MCP tool cards, custom AI widget scopes, Pomodoro actions, and Kip's level
-// rewards and Customize choices.
+// rewards and wardrobe choices.
 (function attachPolyKitAddonSlots(global) {
   'use strict';
 
