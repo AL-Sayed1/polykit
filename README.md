@@ -13,7 +13,9 @@ A free, open-source desktop app for students at any school, college or universit
 ![Windows, macOS and Linux](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-supported-315E51?style=for-the-badge)
 ![GPL-3.0-only License](https://img.shields.io/badge/license-GPL--3.0--only-7A6E65?style=for-the-badge)
 
-**[⬇ Download the latest release](https://github.com/AL-Sayed1/polykit/releases/latest)**
+<a href="https://apps.microsoft.com/detail/9PHQHGVN83RM"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get PolyKit from the Microsoft Store" width="220" /></a>
+
+**[macOS, Linux and the Windows installer](https://github.com/AL-Sayed1/polykit/releases/latest)**
 
 <img src="images/today.png" alt="The Today dashboard with the next class, Kip's desk, an exam countdown and the Pomodoro timer" width="920" />
 
@@ -29,17 +31,19 @@ https://github.com/user-attachments/assets/ae890236-1041-4a64-90c5-e457251c9cea
 
 ## 🚀 Install
 
-Get the installer from [**Releases**](https://github.com/AL-Sayed1/polykit/releases/latest): `PolyKit-<version>-Windows-x64-Setup.exe` for Windows, or `PolyKit-<version>-macOS-arm64.dmg` for Macs with Apple Silicon (M1 or newer) and macOS 13 or newer.
+**Windows:** [**get PolyKit from the Microsoft Store**](https://apps.microsoft.com/detail/9PHQHGVN83RM). It installs without a warning and the Store keeps it up to date.
+
+**macOS:** get `PolyKit-<version>-macOS-arm64.dmg` from [**Releases**](https://github.com/AL-Sayed1/polykit/releases/latest). It is for Macs with Apple Silicon (M1 or newer) and macOS 13 or newer.
 
 **Linux:** each release also has an x64 `.AppImage` and `.tar.gz`. Make the AppImage executable (`chmod +x`) and open it. The Linux build is less tested than Windows and macOS.
 
 **Older Intel Macs:** there is no ready-made download yet, but PolyKit can be built for them. See **For developers** at the bottom of this page for the build commands.
 
-**Why your computer warns you:** Windows and macOS trust apps whose developer pays for a signing certificate, and Apple also scans (“notarizes”) those apps. PolyKit is a free student project with neither. So macOS says **Apple could not verify “PolyKit” is free of malware**: Apple has not checked it, not that it found anything. The code is all here to inspect. Download only from this repository.
+**Why your computer warns you about a download from here:** Windows and macOS trust apps whose developer pays for a signing certificate, and Apple also scans (“notarizes”) those apps. PolyKit is a free student project with neither. So macOS says **Apple could not verify “PolyKit” is free of malware**: Apple has not checked it, not that it found anything. The code is all here to inspect. Download only from this repository.
 
-### Windows
+### Windows, without the Store
 
-1. Run the `.exe`. If your browser holds the download, choose **Keep**.
+1. Download `PolyKit-<version>-Windows-x64-Setup.exe` from [**Releases**](https://github.com/AL-Sayed1/polykit/releases/latest) and run it. If your browser holds the download, choose **Keep**.
 2. On **Windows protected your PC**, click **More info → Run anyway**.
 
 ### macOS
