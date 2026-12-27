@@ -164,7 +164,7 @@ function voice(t, card) {
   const el = { closest: (q) => (card === 'on' && q === '.pk-bento-cell:not(.hidden)' ? {} : null), scrollIntoView: () => { seen.scrolled += 1; } };
   const before = { document: globalThis.document, PolyKitShortcutState: globalThis.PolyKitShortcutState };
   globalThis.document = { getElementById: (id) => (id === 'dash-university-schedule' && card !== 'none' ? el : null) };
-  globalThis.PolyKitShortcutState = { labelForToken: (token) => token };
+  globalThis.PolyKitShortcutState = { binding: (id) => id, label: (id) => id, labelForToken: (token) => token };
   t.after(() => { Object.assign(globalThis, before); globalThis.PolyKitCompanionStorage.reset(); });
   const now = new Date();
   const at = (ms) => { const d = new Date(now.getTime() + ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -214,4 +214,35 @@ test('nothing is counted or saved before what is stored has loaded', () => {
   assert.match(source, /if \(!Storage\.isReady\(\)\) return;\n\s+if \(!director\)/, 'he does not think before he remembers');
   const progress = source.slice(source.indexOf('function computeCompanionProgress'), source.indexOf('function noticeLevel'));
   for (const field of ['earned', 'xp', 'level']) assert.ok(progress.indexOf(`Storage.set('${field}'`) > progress.lastIndexOf('if (loaded) {'), field);
+});
+
+test('shortcut hints follow live bindings, OS labels, and unbound fallbacks', async (t) => {
+  const ShortcutState = require('../../src/renderer/core/shortcutState');
+  const { kip, seen } = voice(t, 'on');
+  globalThis.PolyKitShortcutState = ShortcutState;
+  await globalThis.PolyKitCompanionStorage.hydrate(null);
+  globalThis.PolyKitCompanionStorage.set('ui', { memory: { seen: Date.now() - HOUR, said: {} } });
+  ShortcutState.apply({ bindings: { ...ShortcutState.defaults } });
+  t.after(() => ShortcutState.apply({ bindings: { ...ShortcutState.defaults } }));
+  kip.kipTick();
+
+  const sayShortcuts = () => {
+    seen.shown.length = 0;
+    kip.kipSays('tips', { line: '[curious] {pomodoro} opens the focus timer. {search} finds anything.' });
+    return seen.shown[0].text;
+  };
+
+  const expectedPomo = ShortcutState.label('study.pomodoro');
+  const expectedSearch = ShortcutState.label('nav.spotlight');
+  assert.match(expectedPomo, /Shift|⇧/, `expected Shift in study.pomodoro label, got ${expectedPomo}`);
+  assert.ok(expectedPomo !== 'Ctrl+P' && expectedPomo !== '⌘P', expectedPomo);
+  assert.equal(sayShortcuts(), `${expectedPomo} opens the focus timer. ${expectedSearch} finds anything.`);
+
+  ShortcutState.apply({ bindings: { ...ShortcutState.defaults, 'study.pomodoro': 'Alt+T', 'nav.spotlight': 'Mod+J' } });
+  assert.equal(sayShortcuts(), `${ShortcutState.label('study.pomodoro')} opens the focus timer. ${ShortcutState.label('nav.spotlight')} finds anything.`);
+
+  ShortcutState.apply({ bindings: { ...ShortcutState.defaults, 'study.pomodoro': '', 'nav.spotlight': '' } });
+  const unbound = sayShortcuts();
+  assert.equal(unbound, 'The timer button opens the focus timer. Search finds anything.');
+  assert.doesNotMatch(unbound, /Not set/);
 });

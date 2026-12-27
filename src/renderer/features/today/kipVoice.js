@@ -151,8 +151,14 @@
     const currentStage = () => Object.values(stages).find((s) => s && s.visible()) || null;
 
     function vars(extra) {
-      const label = (token) => pkRoot.PolyKitShortcutState.labelForToken(token);
-      return { ...varsOf(kipDay()), search: label('Mod+K'), pomodoro: label('Mod+P'), ...extra };
+      const S = pkRoot.PolyKitShortcutState;
+      const shortcut = (id, fallback) => (S?.binding?.(id) ? S.label(id) : fallback);
+      return {
+        ...varsOf(kipDay()),
+        search: shortcut('nav.spotlight', 'Search'),
+        pomodoro: shortcut('study.pomodoro', 'The timer button'),
+        ...extra,
+      };
     }
 
     /** The words for a line from a bank (or `line` itself), filled in unless `raw`: { text, face, channel }. */
