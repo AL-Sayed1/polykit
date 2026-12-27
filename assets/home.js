@@ -20,6 +20,8 @@
     card.classList.add('is-yours');
     $$('[data-download]').forEach((a) => {
       a.href = card.href;
+      a.target = card.target; // the Store opens in a new tab, a file download does not
+      a.rel = card.rel;
       const label = $('[data-download-label]', a);
       if (label) label.textContent = 'store' in card.dataset ? 'Get it from Microsoft Store' : `Download for ${OS_NAME[site.device]}`;
     });
