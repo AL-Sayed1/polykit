@@ -41,6 +41,20 @@ test('everything that can be picked can be drawn', () => {
   assert.deepEqual(Object.keys(Data.KIP_PLACES).filter((id) => !Outside.PLACES[id]), []);
 });
 
+test('every tape has a recording that loops, and only a tape can be asked for', async () => {
+  const handlers = {};
+  require('../../src/main/ipc/companion').register({ ipcMain: { handle: (name, fn) => { handlers[name] = fn; } }, companionStore: {} });
+  const recordings = fs.readdirSync(path.join(ROOT, 'assets', 'tapes'));
+  assert.deepEqual(recordings.sort(), Object.keys(Data.KIP_TAPES).map((id) => `${id}.ogg`).sort());
+  for (const id of Object.keys(Data.KIP_TAPES)) {
+    const file = await handlers['companion:tape'](null, id);
+    assert.equal(file.toString('latin1', 0, 4), 'OggS', id);
+    assert.ok(file.length < 1.5 * 1024 * 1024, `${id} is ${file.length} bytes`);
+  }
+  for (const bad of ['../icon', 'lofi.ogg', 'lofi/../synth', '', 'LOFI', null, undefined, 3, {}]) assert.throws(() => handlers['companion:tape'](null, bad), /id of a tape/);
+  await assert.rejects(handlers['companion:tape'](null, 'nosuchtape'));
+});
+
 test('a look keeps only what his level has, falls back to what everyone has, and never loses fields it does not know', () => {
   Storage.reset();
   const low = Levels.saveKipCustomization({ phosphorTheme: 'ice', shell: 'gold', place: 'orbit', accessories: { glasses: true, grad_cap: true } }, 2);

@@ -8,6 +8,7 @@
 *.icns binary
 *.woff2 binary
 *.7z binary
+*.ogg binary
 *.exe binary
 
 # Vendored, generated browser libraries (scripts/vendor/build-editor.js); sha256 checked by m41

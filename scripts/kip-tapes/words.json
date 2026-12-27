@@ -1,0 +1,22 @@
+{
+ "lofi": {
+  "seed": 3235858758,
+  "words": [ "zoo", "snorkel", "sack", "sip", "magnet", "muggy", "ferry", "tortoise", "garlic", "dolphin", "cluck", "trowel"
+ ]
+ },
+ "synth": {
+  "seed": 1728269594,
+  "words": [ "bingo", "dishwasher", "gild", "quilt", "gondola", "nod", "claw", "whirlpool", "fringe", "tendril", "curtain", "elbow"
+ ]
+ },
+ "brew": {
+  "seed": 2212952778,
+  "words": [ "nudge", "snore", "desk", "crimp", "thimble", "bookcase", "chirp", "twirl", "fig", "paperclip", "dam", "ramp"
+ ]
+ },
+ "chip": {
+  "seed": 1555986292,
+  "words": [ "boiler", "lichen", "shingle", "thumb", "rasp", "buckle", "ink", "rug", "granite", "silt", "cookie", "sorbet"
+ ]
+ }
+}

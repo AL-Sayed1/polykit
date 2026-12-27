@@ -35,6 +35,7 @@
   "colorPicker:pick",
   "companion:get",
   "companion:save",
+  "companion:tape",
   "dashboard:approveOrigin",
   "dashboard:approveWidget",
   "dashboard:checkEmbed",
