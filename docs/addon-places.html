@@ -255,9 +255,9 @@ api.pomodoro.onChange(sync);
       </section>
       <section class="pk-doc-sec" id="kip" data-sec="kip">
         <h2>Kip: level, looks, XP and rewards</h2>
-        <p>Your addon can read Kip&#39;s level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on his level roadmap and add a choice to his Customize sheet.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }
-const look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene }: draw him the same way
-document.getElementById(&#39;myaddon-kip&#39;).innerHTML = api.kip.sceneSvg({ mood: &#39;pomodoro_done&#39;, vibe: &#39;lofi&#39; }); // Kip at his desk, as on Today
+        <p>Your addon can read Kip&#39;s level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on the Levels shelf of his wardrobe and add a choice to it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }
+const look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene, shell, place, tape }
+document.getElementById(&#39;myaddon-kip&#39;).innerHTML = api.kip.sceneSvg({ mood: &#39;pomodoro_done&#39;, vibe: &#39;lofi&#39; }); // a drawing of Kip at his desk
 
 api.kip.addUnlocks([
   { id: &#39;hard-mode&#39;, level: 6, name: &#39;Hard Stretches&#39;, description: &#39;A tougher routine for your breaks.&#39; },
@@ -265,7 +265,7 @@ api.kip.addUnlocks([
 const hardUnlocked = () =&gt; api.kip.progress().level &gt;= 6;
 
 api.kip.addChoice({
-  id: &#39;mat&#39;, tab: &#39;studio&#39;, title: &#39;Stretch Mat&#39;,
+  id: &#39;mat&#39;, tab: &#39;studio&#39;, title: &#39;Stretch Mat&#39;,  // &#39;studio&#39; is the Room shelf, &#39;wardrobe&#39; is Wear
   options: [
     { id: &#39;plain&#39;, label: &#39;Plain Mat&#39; },
     { id: &#39;gold&#39;, label: &#39;Gold Mat&#39;, level: 10, line: &#39;Fancy. My stretches feel richer already.&#39; },
@@ -303,7 +303,7 @@ api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP fro
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.2.0/PolyKit-4.2.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.0/PolyKit-4.3.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.0/PolyKit-4.3.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.0/PolyKit-4.3.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Official addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -311,7 +311,7 @@ api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP fro
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.2.0</p>
+      <p>Version 4.3.0</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>

@@ -77,8 +77,16 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     });
   }
 
+  /** PolyKit in the Microsoft Store (the package comes from `npm run build:store`). */
+  const MICROSOFT_STORE = Object.freeze({
+    id: '9PHQHGVN83RM',
+    url: 'https://apps.microsoft.com/detail/9PHQHGVN83RM',
+    catalogUrl: 'https://displaycatalog.mp.microsoft.com/v7.0/products/9PHQHGVN83RM?market=US&languages=en-US',
+  });
+
   const RELEASE_ARTIFACTS = Object.freeze({
     windowsSetup: (version) => `PolyKit-${version}-Windows-x64-Setup.exe`,
+    windowsStore: (version) => `PolyKit-${version}-Windows-x64-Store.msix`, // goes to Partner Center, not on the releases page
     macDmg: (version, arch = 'arm64') => `PolyKit-${version}-macOS-${arch}.dmg`,
     macZip: (version, arch = 'arm64') => `PolyKit-${version}-macOS-${arch}.zip`,
     linuxAppImage: (version, arch = 'x86_64') => `PolyKit-${version}-Linux-${arch}.AppImage`,
@@ -108,6 +116,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     SETTINGS_SECTIONS,
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
+    MICROSOFT_STORE,
     formatAiToolList,
     aiSkillCommands,
   });
@@ -1531,16 +1540,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     custom: 'polykit_kip_custom_v1',
     ui: 'polykit_companion_ui_v1',
     celebratedLevel: 'polykit_kip_celebrated_level_v1',
-    deadlines: 'polykit_kip_deadline_mentions_v1',
   });
-  // Fields that moved here after companion.json first shipped: imported when the file lacks them.
-  const LATE_FIELDS = Object.freeze(['deadlines']);
   const SAVE_DELAY_MS = 250;
 
   let cache = {};
   let dirty = new Set();
   let bridge = null;
   let saveTimer = null;
+  let ready = false;
 
   const clone = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
 
@@ -1581,6 +1588,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   /** Loads the stored state. If loading fails nothing is ever written back. */
   async function hydrate(api) {
+    try {
+      return await load(api);
+    } finally {
+      ready = true;
+    }
+  }
+
+  async function load(api) {
     if (!api?.get || !api?.save) {
       cache = { ...readLegacy(), ...cache };
       return false;
@@ -1588,11 +1603,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     let res = await api.get();
     if (!res?.success) return false;
     if (!res.exists) res = await api.save(readLegacy(), { migrate: true });
-    else {
-      const legacy = readLegacy();
-      const late = Object.fromEntries(LATE_FIELDS.filter((f) => legacy[f] && !res.state[f]).map((f) => [f, legacy[f]]));
-      if (Object.keys(late).length) res = await api.save(late);
-    }
     if (!res?.success) return false;
     const pending = {};
     for (const field of dirty) pending[field] = cache[field];
@@ -1606,11 +1616,15 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     cache = {};
     dirty = new Set();
     bridge = null;
+    ready = false;
     if (saveTimer) clearTimeout(saveTimer);
     saveTimer = null;
   }
 
-  const api = { LEGACY_KEYS, get, set, flush, hydrate, reset };
+  /** True once loading was tried, so nothing is decided from a state that is still empty. */
+  const isReady = () => ready;
+
+  const api = { LEGACY_KEYS, get, set, flush, hydrate, isReady, reset };
 
   global.PolyKitCompanionStorage = api;
   global.addEventListener?.('pagehide', () => { flush(); });
@@ -1618,8 +1632,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* renderer/kip/data.js */
-// Kip data tables: vibes/weathers, progression + unlock data, expression catalog, message banks, customize dialogues.
-// Moved verbatim from deskCompanion.js (Stage R4, move only). Strictly ZERO em dashes or en dashes in text.
+// Kip's data: levels and what each one unlocks, his looks, his expressions and everything he says.
+// No em dashes or en dashes anywhere in his words.
 (function (root) {
   'use strict';
 
@@ -1631,7 +1645,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const VIBES = ['study', 'lofi', 'caffeine', 'synth', 'brew'];
   const BASE_WEATHERS = ['rain', 'stars', 'sunset'];
   const WEATHERS = ['rain', 'stars', 'sunset', 'shooting_stars', 'skyline_lights'];
-  const POKE_FACES = ['wink', 'surprised', 'glitch', 'love', 'flustered', 'dizzy_poke', 'smug_coder'];
 
   const VIBE_LABELS = {
     study: 'Study',
@@ -1660,63 +1673,104 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     { minLevel: 16, title: 'Honors Fellow' },
     { minLevel: 17, title: 'Campus Luminary' },
     { minLevel: 18, title: 'Campus Icon' },
+    { minLevel: 20, title: 'Rooftop Regular' },
+    { minLevel: 22, title: 'Deep Diver' },
+    { minLevel: 25, title: 'Mission Control' },
+    { minLevel: 27, title: 'Open Book' },
+    { minLevel: 30, title: 'Solid Gold' },
   ];
 
-  // Level table: something new at every level from 2 to 18.
-  //   2 succulent   3 mint        4 desk mat+keys  5 glasses      6 string lights  7 headphones
-  //   8 meteors     9 coral       10 gold mug      11 bigger plant 12 synth dial   13 ice
-  //   14 skyline    15 polaroids  16 paper+bloom   17 cap+brew     18 trophy
+  // What each level gives. An id already earned never moves to a later level.
+  // category: theme (screen colour), shell (body), accessory (worn), channel (his screen), prop (on the desk),
+  // scene (window), place (room), tape (music). `line` is what he says about it, with an optional [face].
   const LEVEL_UNLOCKS = [
-    { level: 1, category: 'theme', id: 'amber', name: 'Warm Amber Phosphor', desc: 'Signature Warm-Studio CRT screen glow.' },
-    { level: 2, category: 'prop', id: 'succulent_1', name: 'Potted Desk Succulent', desc: 'A tiny terracotta sprout appears beside Kip.' },
-    { level: 3, category: 'theme', id: 'mint', name: 'Mint Green Phosphor', desc: 'Unlock Mint Green CRT screen color in Customize.' },
-    { level: 4, category: 'prop', id: 'desk_mat_accent', name: 'Artisan Desk Mat & Keys', desc: 'Mini low-profile studio keyboard accent on the mat.' },
-    { level: 5, category: 'accessory', id: 'glasses', name: 'Round Study Glasses', desc: 'Toggleable brass-rimmed spectacles for Kip.' },
-    { level: 6, category: 'prop', id: 'string_lights', name: 'Twinkling String Lights', desc: 'Warm fairy bulbs draped across the evening window.' },
-    { level: 7, category: 'accessory', id: 'headphones', name: 'Lo-Fi Studio Headphones', desc: 'Toggleable analog headphones resting on Kip.' },
-    { level: 8, category: 'scene', id: 'shooting_stars', name: 'Shooting Stars Window', desc: 'Meteors streak silently across Kip night window.' },
-    { level: 9, category: 'theme', id: 'coral', name: 'Warm Coral Phosphor', desc: 'Unlock Warm Coral CRT screen color in Customize.' },
-    { level: 10, category: 'prop', id: 'golden_mug', name: 'Golden Artisan Espresso Mug', desc: 'Upgrades the stoneware cup into brushed gold.' },
-    { level: 11, category: 'prop', id: 'succulent_2', name: 'Flourishing Succulent', desc: 'Your desk succulent grows full dual rosettes.' },
-    { level: 12, category: 'vibe', id: 'synth', name: 'Midnight Synth Dial Mode', desc: 'Adds Midnight Synth frequency to Kip brass dial.' },
-    { level: 13, category: 'theme', id: 'ice', name: 'Ice Blue Phosphor', desc: 'Unlock crisp Ice Blue CRT phosphor in Customize.' },
-    { level: 14, category: 'scene', id: 'skyline_lights', name: 'City Skyline Window', desc: 'Glowing evening cityscape outside the study room.' },
-    { level: 15, category: 'prop', id: 'polaroids', name: 'Campus Desk Polaroids', desc: 'Two warm memory Polaroids pinned beside the window.' },
-    { level: 16, category: 'theme', id: 'paper', name: 'Paper White Phosphor', desc: 'Unlock high-clarity Paper White monochrome display.' },
-    { level: 16, category: 'prop', id: 'succulent_3', name: 'Blooming Desk Succulent', desc: 'Crown bloom opens on the potted desk plant.' },
-    { level: 17, category: 'accessory', id: 'grad_cap', name: 'Mini Graduation Cap', desc: 'Wearable mini grad cap paired with golden tassel.' },
-    { level: 17, category: 'vibe', id: 'brew', name: 'Artisan Brew Dial Mode', desc: 'Adds Artisan Brew telemetry preset to the brass dial.' },
-    { level: 18, category: 'prop', id: 'shelf_trophy', name: 'Campus Shelf Trophy', desc: 'Golden desk shelf cup honoring dedicated study hours.' },
+    { level: 1, category: 'theme', id: 'amber', name: 'Amber glass', desc: 'The screen he was born with.', line: '[smile] Amber. Like tea. Or a traffic light that believes in you.' },
+    { level: 2, category: 'prop', id: 'succulent_1', name: 'Fern the cactus', desc: 'A small pot with a big personality.', line: "[happy] This is Fern. He's a cactus. Long story." },
+    { level: 3, category: 'theme', id: 'mint', name: 'Mint glass', desc: 'A green screen, like the old computers.', line: '[cool] Green screen. Now I look like I know what a server is.' },
+    { level: 3, category: 'channel', id: 'fire', name: 'Fireplace channel', desc: 'A log fire. Gives no heat at all.', line: '[happy] I put the fire on. It gives no heat at all. Enjoy.' },
+    { level: 4, category: 'prop', id: 'kit', name: 'Kit the kit fox', desc: 'Moves in on the desk. Naps on Kip.', line: "[love] A fox! His name is Kit. We're keeping him. I've already told the lamp." },
+    { level: 4, category: 'prop', id: 'desk_mat_accent', name: 'Desk mat and keyboard', desc: 'A tiny keyboard for tiny emails.', line: '[proud] I have a keyboard now. I have no fingers, but I have a keyboard.' },
+    { level: 5, category: 'accessory', id: 'glasses', name: 'Round glasses', desc: 'Brass frames that follow his eyes.', line: "[calm] Glasses. My eyes are drawn on, but thank you, it's the thought." },
+    { level: 6, category: 'prop', id: 'string_lights', name: 'String lights', desc: 'Little bulbs across the room.', line: '[shiny] Ooh. Tiny lamps. A whole family of them.' },
+    { level: 6, category: 'channel', id: 'draw', name: 'Draw on me', desc: 'His glass becomes a sketchpad.', line: '[squeeze] You can draw on my face now. I want you to know I agreed to this.' },
+    { level: 7, category: 'accessory', id: 'headphones', name: 'Headphones', desc: 'Big, soft and slightly too loud.', line: "[cool] What? Sorry, headphones. I said, WHAT?" },
+    { level: 8, category: 'scene', id: 'shooting_stars', name: 'Shooting stars', desc: 'A night sky with better special effects.', line: '[star] Shooting stars. Quick, wish for something. I wished for batteries.' },
+    { level: 8, category: 'shell', id: 'seafoam', name: 'Seafoam shell', desc: 'A cool green body.', line: '[proud] Seafoam. I feel like a very calm bathroom.' },
+    { level: 9, category: 'theme', id: 'coral', name: 'Coral glass', desc: 'A warm pink screen.', line: "[squeeze] Coral. I'm not blushing, this is just my face now." },
+    { level: 9, category: 'channel', id: 'fish', name: 'Fish tank channel', desc: 'Four fish. Press the glass to feed them.', line: '[curious] Four fish live in me now. Nobody asked how I feel about it. I feel great.' },
+    { level: 10, category: 'prop', id: 'golden_mug', name: 'Golden mug', desc: 'The cup, but famous.', line: '[star] A golden mug. It is still empty. It is empty in GOLD.' },
+    { level: 10, category: 'accessory', id: 'nightcap', name: 'Nightcap', desc: 'For the late shift.', line: '[sleepy] A nightcap. This is the most honest hat I own.' },
+    { level: 11, category: 'prop', id: 'succulent_2', name: 'Fern grows up', desc: 'Bigger, rounder, just as prickly.', line: '[proud] Fern got bigger. They grow up so fast. Well. No. Extremely slowly.' },
+    { level: 12, category: 'tape', id: 'synth', name: 'Midnight synth tape', desc: 'Music for driving through a city that is not there.', line: '[cool] Midnight synth. I own no car, but I am driving.' },
+    { level: 12, category: 'place', id: 'train', name: 'Night train', desc: 'A window seat with hills going by.', line: '[whee] A train! I got us the window seat. All of them are window seats.' },
+    { level: 13, category: 'theme', id: 'ice', name: 'Ice glass', desc: 'A cold blue screen.', line: '[calm] Ice blue. Very serious. I could read the news like this.' },
+    { level: 13, category: 'shell', id: 'butter', name: 'Butter shell', desc: 'Soft yellow all over.', line: '[happy] Butter yellow. Please keep me away from toast.' },
+    { level: 14, category: 'scene', id: 'skyline_lights', name: 'City skyline', desc: 'Lit windows across the river.', line: '[curious] A city. Every light is somebody else still working. Wave.' },
+    { level: 14, category: 'channel', id: 'pong', name: 'Pong channel', desc: 'Move your pointer on the glass to play him.', line: "[smug] Pong. I should warn you, I've been practising against me." },
+    { level: 15, category: 'prop', id: 'polaroids', name: 'Photos on a string', desc: 'Kip, Kit and a very blurry lamp.', line: '[love] I hung up our photos. You blinked in one. So did I, for once.' },
+    { level: 15, category: 'accessory', id: 'propeller', name: 'Propeller cap', desc: 'Spins when he is pleased.', line: '[whee] A propeller! If I believe hard enough I will leave the desk.' },
+    { level: 16, category: 'theme', id: 'paper', name: 'Paper glass', desc: 'Black and white, before it was cool.', line: '[smug] Black and white. I am now a classic.' },
+    { level: 16, category: 'prop', id: 'succulent_3', name: 'Fern in bloom', desc: 'He did it. He made a flower.', line: '[gasp] Fern made a FLOWER. Nobody move. Nobody breathe on him.' },
+    { level: 17, category: 'accessory', id: 'grad_cap', name: 'Graduation cap', desc: 'With a tassel that swings.', line: '[proud] A graduation cap. I majored in standing still.' },
+    { level: 17, category: 'tape', id: 'brew', name: 'Coffee shop tape', desc: 'Slow jazz and somebody stirring something.', line: '[cool] Coffee shop jazz. I ordered nothing and stayed for four hours.' },
+    { level: 18, category: 'prop', id: 'shelf_trophy', name: 'Trophy', desc: 'Best Television in This Room.', line: '[star] Best Television in This Room. It was close.' },
+    { level: 18, category: 'shell', id: 'midnight', name: 'Midnight shell', desc: 'A deep blue body.', line: "[cool] Midnight blue. You can't see me. You can. But it's moodier." },
+    { level: 19, category: 'channel', id: 'space', name: 'Space channel', desc: 'Stars. Press the glass to go faster.', line: '[shiny] Space! Press me and we go faster. Do not ask where.' },
+    { level: 19, category: 'shell', id: 'walnut', name: 'Walnut shell', desc: 'Real wood. He insists.', line: '[smug] Walnut. I am furniture now. Expensive furniture.' },
+    { level: 20, category: 'place', id: 'roof', name: 'Rooftop', desc: 'Sunset, fairy lights, fresh air.', line: '[star] A rooftop! Do not let me near the edge. I have no arms most of the time.' },
+    { level: 21, category: 'scene', id: 'snow', name: 'Snow', desc: 'Quiet, white, and safely outside.', line: '[snug] Snow. Finally, weather that looks like my reception.' },
+    { level: 21, category: 'prop', id: 'onair', name: 'On Air sign', desc: 'Lights up while you focus.', line: "[focus] On Air. When that is lit, we're working. I will whisper." },
+    { level: 22, category: 'accessory', id: 'party', name: 'Party hat', desc: 'There does not have to be a reason.', line: '[whee] Party hat! Whose birthday is it? Mine? Every day? Agreed.' },
+    { level: 22, category: 'place', id: 'sub', name: 'Submarine', desc: 'Two portholes and a lot of pipes.', line: '[wow] We are underwater. In a box. And I am electrical. This is fine.' },
+    { level: 23, category: 'shell', id: 'bubblegum', name: 'Bubblegum shell', desc: 'Pink. Extremely pink.', line: '[love] Pink! I should have been pink the whole time.' },
+    { level: 23, category: 'accessory', id: 'beanie', name: 'Beanie', desc: 'Knitted, wide, warm.', line: '[snug] A beanie. Somebody knitted this for a television. I love people.' },
+    { level: 24, category: 'prop', id: 'duck', name: 'Rubber duck', desc: 'Explain your problem to him.', line: '[think] A duck. Explain the problem to him. He is a better listener than me.' },
+    { level: 25, category: 'place', id: 'orbit', name: 'Orbit', desc: 'The whole planet, going past.', line: '[gasp] That is EVERYONE. Everyone is down there. Hi, everyone!' },
+    { level: 25, category: 'theme', id: 'grape', name: 'Grape glass', desc: 'Purple, and not sorry about it.', line: '[wink] Purple. I taste like cough medicine and mystery.' },
+    { level: 26, category: 'accessory', id: 'wizard', name: 'Wizard hat', desc: 'The stars on it twinkle.', line: '[think] I put on my hat. I can now turn homework into finished homework. Slowly. With you.' },
+    { level: 27, category: 'shell', id: 'clear', name: 'See-through shell', desc: 'All his wires, on display.', line: "[squeeze] You can see my INSIDES. Is that where that screw went?" },
+    { level: 28, category: 'tape', id: 'chip', name: 'Arcade tape', desc: 'Bleeps you can study to.', line: '[star] Arcade music. This is my native language.' },
+    { level: 29, category: 'scene', id: 'aurora', name: 'Northern lights', desc: 'The sky, showing off.', line: '[shiny] The northern lights. It is just the sky having good reception.' },
+    { level: 30, category: 'shell', id: 'gold', name: 'Solid gold Kip', desc: 'You did this. Look at him.', line: '[gasp] I am GOLD. You studied so much that I turned into GOLD.' },
+    { level: 30, category: 'accessory', id: 'crown', name: 'Crown', desc: 'He will be insufferable.', line: '[smug] A crown. You may approach the desk.' },
+  ];
+
+  // Found by playing with him, whatever his level. The hint is shown until then.
+  const SECRETS = [
+    { category: 'channel', id: 'saver', name: 'Screensaver channel', desc: 'It hit the corner. You saw it.', hint: 'Leave him alone for a while, then watch closely.', line: '[gasp] You were THERE. For the corner. We never have to talk about anything else.' },
+    { category: 'accessory', id: 'fox_ears', name: 'Fox ears', desc: 'Kit approves.', hint: 'Somebody on the desk likes being petted.', line: '[snug] Do I look like Kit? He says no. He says it with his whole face.' },
+    { category: 'accessory', id: 'headband', name: 'Champion headband', desc: 'You beat him at Pong.', hint: 'He is very sure he cannot be beaten.', line: '[focus] The headband. I put it on when I lose, so I look like I tried.' },
+    { category: 'accessory', id: 'tomato', name: 'Tomato hat', desc: 'Four focus rounds in one day.', hint: 'Four rounds in one day would do it.', line: '[proud] Four rounds, one day, one tomato. I am a very productive salad.' },
   ];
 
   const unlockLevelOf = (id) => LEVEL_UNLOCKS.find((u) => u.id === id)?.level || 1;
+  /** { id: { id, name, unlockLevel, ... } } for the unlocks of one category, plus what everyone starts with. */
+  function table(category, base = {}) {
+    const out = {};
+    for (const [id, name] of Object.entries(base)) out[id] = { id, name, unlockLevel: 1 };
+    for (const u of LEVEL_UNLOCKS) if (u.category === category) out[u.id] = { id: u.id, name: u.name, unlockLevel: u.level };
+    for (const u of SECRETS) if (u.category === category) out[u.id] = { id: u.id, name: u.name, unlockLevel: Infinity, secret: true };
+    return out;
+  }
 
   const PHOSPHOR_THEMES = {
-    amber: { id: 'amber', name: 'Warm Amber', unlockLevel: 1, primary: '#FFBE55', glow: '#E09132', secondary: '#FFF3D1', screenTop: '#2D1D10', screenMid: '#1C120A', screenBot: '#120B06' },
-    mint: { id: 'mint', name: 'Mint Green', unlockLevel: unlockLevelOf('mint'), primary: '#7CF2B8', glow: '#3EC987', secondary: '#E0FFF0', screenTop: '#0E291D', screenMid: '#0A1C14', screenBot: '#06110C' },
-    coral: { id: 'coral', name: 'Warm Coral', unlockLevel: unlockLevelOf('coral'), primary: '#FF9678', glow: '#E05A40', secondary: '#FFE5DD', screenTop: '#2E1510', screenMid: '#1D0D0A', screenBot: '#130705' },
-    ice: { id: 'ice', name: 'Ice Blue', unlockLevel: unlockLevelOf('ice'), primary: '#84D9FF', glow: '#4BA3DC', secondary: '#E5F7FF', screenTop: '#0E2233', screenMid: '#091622', screenBot: '#050C14' },
-    paper: { id: 'paper', name: 'Paper White', unlockLevel: unlockLevelOf('paper'), primary: '#F5EFE4', glow: '#C4B9A9', secondary: '#FFFFFF', screenTop: '#27231E', screenMid: '#1A1713', screenBot: '#100E0B' },
+    amber: { id: 'amber', name: 'Amber glass', unlockLevel: 1, primary: '#FFBE55', glow: '#E09132', secondary: '#FFF3D1', screenTop: '#2D1D10', screenMid: '#1C120A', screenBot: '#120B06' },
+    mint: { id: 'mint', name: 'Mint glass', unlockLevel: unlockLevelOf('mint'), primary: '#7CF2B8', glow: '#3EC987', secondary: '#E0FFF0', screenTop: '#0E291D', screenMid: '#0A1C14', screenBot: '#06110C' },
+    coral: { id: 'coral', name: 'Coral glass', unlockLevel: unlockLevelOf('coral'), primary: '#FF9678', glow: '#E05A40', secondary: '#FFE5DD', screenTop: '#2E1510', screenMid: '#1D0D0A', screenBot: '#130705' },
+    ice: { id: 'ice', name: 'Ice glass', unlockLevel: unlockLevelOf('ice'), primary: '#84D9FF', glow: '#4BA3DC', secondary: '#E5F7FF', screenTop: '#0E2233', screenMid: '#091622', screenBot: '#050C14' },
+    paper: { id: 'paper', name: 'Paper glass', unlockLevel: unlockLevelOf('paper'), primary: '#F5EFE4', glow: '#C4B9A9', secondary: '#FFFFFF', screenTop: '#27231E', screenMid: '#1A1713', screenBot: '#100E0B' },
+    grape: { id: 'grape', name: 'Grape glass', unlockLevel: unlockLevelOf('grape'), primary: '#D3A4FF', glow: '#9A6BD0', secondary: '#F6EAFF', screenTop: '#24163A', screenMid: '#190F26', screenBot: '#100919' },
   };
 
-  const KIP_ACCESSORIES = {
-    glasses: { id: 'glasses', name: 'Round Study Glasses', unlockLevel: unlockLevelOf('glasses'), desc: 'Wireframe study frames perched on Kip.' },
-    headphones: { id: 'headphones', name: 'Lo-Fi Headphones', unlockLevel: unlockLevelOf('headphones'), desc: 'Cushioned warm-studio cans over the CRT bezel.' },
-    grad_cap: { id: 'grad_cap', name: 'Mini Grad Cap', unlockLevel: unlockLevelOf('grad_cap'), desc: 'Tiny scholar cap worn proudly atop the shell.' },
-  };
-
-  const WINDOW_SCENES = {
-    auto: { id: 'auto', name: 'Manual Weather Click', unlockLevel: 1 },
-    shooting_stars: { id: 'shooting_stars', name: 'Shooting Stars Window', unlockLevel: unlockLevelOf('shooting_stars') },
-    skyline_lights: { id: 'skyline_lights', name: 'City Skyline Lights', unlockLevel: unlockLevelOf('skyline_lights') },
-  };
-
-  const CELEBRATION_ANIMATIONS = [
-    'confetti_burst',
-    'victory_hop_tassel',
-    'window_fireworks',
-    'spotlight_fanfare',
-  ];
+  const KIP_ACCESSORIES = table('accessory');
+  const KIP_SHELLS = table('shell', { terracotta: 'Terracotta shell' });
+  const KIP_CHANNELS = table('channel', { kip: 'Kip', timer: 'Timer', next: 'Next up', cards: 'Cards' });
+  const KIP_PLACES = table('place', { studio: 'The studio' });
+  const KIP_TAPES = table('tape', { lofi: 'Side A, lo-fi' });
+  // 'auto' follows the time of day.
+  const WINDOW_SCENES = table('scene', { auto: 'Time of day', day: 'Daylight', sunset: 'Sunset', night: 'Night', rain: 'Rain' });
+  // Things on the desk that can be put away. Fern is one thing however big he gets.
+  const KIP_PROPS = table('prop');
 
   const EXPRESSION_CATALOG = [
     // Existing 11 faces
@@ -1776,680 +1830,1009 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return noDashes(out);
   }
 
-  // Over 450 context-aware and interactive templates. Strictly ZERO em dashes or en dashes.
+  // How Kip talks. He is a second-hand television who thinks he is staff: loyal, nosy, a bit dramatic, never a nag.
+  // The useful part comes first, then the joke. One thought a line. He teases himself and Kit, never you.
+  // A line may start with [face] or [face channel]; without one the bank's face below is used. Addons add plain
+  // lines to these banks (api.kip.addLines), so a bank keeps its name.
   const MESSAGE_BANK = {
-    exam: [
-      '{examTitle} is {examTag} away. Phosphor set to full exam focus.',
-      '{examCourse} countdown: {examTag} left. Queue up active recall cards.',
-      'Coffee warm, notes stacked, {examTitle} in {examTag}. We got this.',
-      '{examTag} until {examTitle}. Past-quiz practice beats rereading slides.',
-      'Running exam protocol for {examCourse}. {examTag} on the clock.',
-      'Tassel aligned for {examTitle}. Spend 15 minutes drilling weak spots.',
-      '{examTitle} is {examTag} out. Turn those due cards green.',
-      'Study dial locked for {examCourse} ({examTag} remaining).',
-      'Small warning: {examTitle} approaches in {examTag}. Pull a Study Hub sprint.',
-      'Scanlines crisp, espresso hot. {examTag} left for {examTitle}.',
-      'Locking distractions out until {examTitle} wraps in {examTag}.',
-      'Remember to test yourself without peeking. {examTitle} is in {examTag}.',
-      'Exam watch active: {examCourse} checkpoint hits in {examTag}.',
-      'Two quick flashcard rounds now saves an all-nighter before {examTitle}.',
-      '{examTitle} in {examTag}. Keep water nearby and pace your reps.',
-      'Monitoring {examCourse}: {examTag} left to polish the tough formulas.',
-      'One focused Pomodoro on {examCourse} builds momentum before {examTitle}.',
-      'Treat {examTitle} like an open-book drill today: test without notes first.',
-      'Weakest topics first while your energy is high for {examCourse}.',
-      'Quiz yourself on {examCourse} diagrams and definitions ({examTag} out).',
+    // ---- hello ----
+    morningEarly: [
+      "[happy] Good morning! I've been on since six. Nobody asked me to be.",
+      '[yawn] Morning. I dreamt I was a microwave. Very warm. Very stressful.',
+      "[squeeze] You're up! Kit slept on my vents again. I'm toasty and furious.",
+      '[smile] First one here! I saved you the good chair. It is the only chair.',
+      '[curious] Morning. Today has never been used before. Smells new.',
+      '[happy] Good morning! My tubes are warm, my antennas are combed, we are live.',
+      '[yawn] Morning. Even the clock needed a minute to believe it was this early.',
+      '[smile] Early start! Fern did not move all night. Classic Fern.',
+      '[cool] Morning broadcast begins now. Weather report: cozy inside, suspicious outside.',
+      '[love] Look who beat the sun! Or tied with it. Either way, good morning.',
+      '[cheeky] Good morning. I practised looking awake for twenty minutes before you got here.',
     ],
-    examTomorrow: [
-      '{examTitle} lands within 24 hours! Run a calm final pass and sleep well.',
-      'Final day before {examTitle}. Review high-yield summaries, not brand new chapters.',
-      'Under 24h for {examCourse}: verify exam room, ID card, and calculator tonight.',
-      'Light active recall beats late-night panic before {examTitle}.',
-      'Tomorrow is game day for {examCourse}. One short quiz run, then protect your sleep.',
-      'Exam horizon is right here: {examTitle} in {examTag}. Trust the reps you already logged.',
-      'Pack your bag for {examCourse} early so tomorrow morning runs smooth.',
-      'Last-mile clarity check for {examTitle}: focus on formulas and edge cases.',
+    hello: [
+      '[curious] There you are. I was about to start talking to the lamp.',
+      "[happy] You're back! Act natural, everyone.",
+      "[wink] Hi. Here's the lineup: you, me, and absolutely no adverts.",
+      '[love] Oh good, my favourite person. Second favourite is the repairman.',
+      "[smile] Welcome back. Nothing broke. Don't check.",
+      '[happy] Hey! I kept your seat warm. Well, I kept my own glass warm. Same spirit.',
+      '[cheeky] You walked in right before I beat my own record at staring at the wall.',
+      '[curious] Welcome back. Did you bring snacks, or just good intentions?',
+      '[proud] Desk status: lamp intact, cactus upright, fox suspicious. All clear.',
+      '[smile] Ah, the boss is here. Quick, Kit, look like you know spreadsheets.',
+      '[snug] Good to see you. Pull up a chair, I just finished warming up.',
+      '[wink] Back on air! Same studio, brand new hour.',
     ],
-    urgent: [
-      '{urgentCount} deadline{urgentPlural} under 24h! Priority queue front and center.',
-      'Heads up: {urgentTitle} is due inside 24 hours. Ship early, sleep happy.',
-      'Crunch sensor blinking: {urgentCount} task{urgentPlural} due within a day.',
-      'Less than 24h on {urgentTitle}. Finish the draft first, polish second.',
-      'Alert pixels active! Knock out {urgentTitle} before midnight hits.',
-      'Skipping perfection for completion today: {urgentCount} item{urgentPlural} under 24h.',
-      'Telemetry check: {urgentTitle} wants submitting soon.',
-      'Twenty-four hour buzzer! Open your coursework or Tasks and clear {urgentTitle}.',
-      'One focused Pomodoro puts {urgentTitle} right in the done column.',
-      'Warm CRT fan spinning fast: {urgentCount} urgent deadline{urgentPlural} waiting.',
-      'Take a breath, open the brief for {urgentTitle}, and write step one.',
-      'Close the extra tabs. {urgentCount} item{urgentPlural} under 24 hours.',
-      'No last-minute upload roulette for {urgentTitle}.',
-      'Submitting {urgentTitle} early earns instant peace of mind.',
-      'High priority signal: {urgentCount} deadline{urgentPlural} inside 24h.',
-      'Start a 25 minute timer and aim solely at {urgentTitle}.',
-      'Check the file format and rubric on {urgentTitle} before hitting submit.',
-      'Draft uploaded early beats a frantic upload at 11:58 PM.',
+    away: [
+      '[sad] It has been days! I did all my best material for Kit. He left halfway.',
+      "[gasp] You're back! I learned a new face while you were gone. This is it.",
+      "[side] I'm not upset you were gone. I'm a television. I'm fine. Hi.",
+      '[love] Look who remembered where the studio is! I missed your typing.',
+      '[proud] While you were away I guarded the desk from dust. Mostly I lost. Welcome back!',
+      '[happy] You returned! Fern grew approximately zero millimetres in your honour.',
+      '[curious] Back from the outside world! Tell me everything. Is it still round?',
     ],
-    due: [
-      '{dueCards} card{duePlural} due in Study Hub. Feed me a review session!',
-      'Memory decay check: {dueCards} card{duePlural} ready for spaced recall.',
-      'Hit Start Review to clear {dueCards} waiting card{duePlural} cleanly.',
-      'FSRS says {dueCards} card{duePlural} hit peak review timing right now.',
-      'Even 10 cards puts a real dent in your {dueCards} queued reviews.',
-      '{reviewedToday} reviewed today, {dueCards} still queued in Study Hub.',
-      'Trade 5 minutes of scrolling for {dueCards} Study Hub card{duePlural}.',
-      '{examDeckNote}',
-      'Your brain remembers what it struggles to retrieve. {dueCards} cards waiting.',
-      'Deck buffer holding {dueCards} review{duePlural}. Ready when you hit Start.',
-      '{streakDays} day streak alive. Clear {dueCards} card{duePlural} to lock today in.',
-      'Spacebar to reveal, 1 to 4 to rate. {dueCards} cards queued up.',
-      'Quick recall sprint: {dueCards} card{duePlural} across {deckCount} decks.',
-      'Keep future-you relaxed by clearing today\'s {dueCards} reviews now.',
-      'Hot tip: short Study Hub bursts beat three-hour cram sessions.',
-      'Warm phosphor is hungry for {dueCards} fresh Study Hub cards.',
-      'Each card rated honestly makes tomorrow\'s FSRS schedule smarter.',
-      'Clear 15 cards now, grab water, then finish the remaining {dueCards}.',
-      'Active recall turns fragile reading into exam-ready memory.',
-    ],
+    first: ["[happy] Hi! I'm Kip. Poke me, turn my dial, bend my antennas. Gently. I'm vintage."],
+    // ---- classes ----
     classNext: [
-      '{classCourse} starts {classCd} in {classLoc}. Grab your charger.',
-      'Next room on deck: {classCourse} at {classLoc} ({classCd}).',
-      'Campus pulse: {classCourse} begins {classCd}. Room {classLoc}.',
-      'Leave five minutes early for {classLoc} before {classCourse} starts.',
-      '{classStatusLine}',
-      'Timetable says {classCourse} in {classLoc}. Water bottle packed?',
-      'Queue up notes for {classCourse} ({classLoc}, {classCd}).',
-      'Quick corridor check: head toward {classLoc} soon.',
-      '{classCourse} coming up {classCd} at {classLoc}.',
-      'Timetable locked: {classCourse} in {classLoc}.',
-      'Skim last week\'s {classCourse} slides before walking into {classLoc}.',
-      'Check if {classCourse} has a lab brief open before {classCd}.',
+      '[wow next] {classCourse} {classCd}, {classLoc}. Go, go! I will guard the desk.',
+      '[smile next] {classCourse} starts {classCd}, {classLoc}. Take a pen that works this time.',
+      '[focus next] {classCourse} {classCd}, {classLoc}. Leaving now is on time. Leaving soon is not.',
+      '[curious next] {classCourse} {classCd}, {classLoc}. Bring me back a fact.',
+      '[cool next] {classCourse} {classCd}, {classLoc}. Look like you did the reading.',
+      '[happy next] {classCourse} {classCd}, {classLoc}. Grab water, charger, and your best nodding face.',
+      '[wink next] {classCourse} {classCd}, {classLoc}. Sit somewhere you can actually see the board.',
+      '[proud next] {classCourse} starts {classCd}, {classLoc}. I would come, but I have a very short cord.',
+      '[love next] {classCourse} {classCd}, {classLoc}. Have a good one, I will hold the fort.',
+      '[cheeky next] {classCourse} {classCd}, {classLoc}. Do not let Kit sneak into your bag again.',
+      '[calm next] {classCourse} starts {classCd}, {classLoc}. Deep breath, easy walk, you got this.',
     ],
     classInProgress: [
-      '{classCourse} is live right now in {classLoc}. Eyes on the lecture!',
-      'Session active: {classCourse} in {classLoc} ({classCd}). Jot key takeaways.',
-      'While {classCourse} runs in {classLoc}, flag tricky concepts for flashcards later.',
-      'In class now: {classCourse} at {classLoc}. One question asked beats two hours confused.',
-      'Stay locked into {classCourse} ({classLoc}). Check Pomodoro after class wraps.',
-      'Lecture telemetry live for {classCourse}. Capture examples while they are fresh.',
+      '[side] {classCourse} is on right now. If you are in it, hello from under the table.',
+      '[think] {classCourse} is on. I am watching my fish quietly so you can listen.',
+      '[focus] {classCourse} is live. Take the weird notes, those are always on the test.',
+      '[wink] Still in {classCourse}! I am keeping my voice down so the front row does not hear.',
+      '[calm] {classCourse} in progress. One good question beats three pages of copying.',
+      '[curious] Listening to {classCourse}? Write down anything the lecturer repeats twice.',
+      '[snug] {classCourse} is rolling. I am cheering silently at zero decibels.',
+    ],
+    classBack: [
+      '[curious] Back already? Quick, tell me one thing from {classCourse} before it falls out.',
+      '[happy] How was {classCourse}? I reorganised my channels. It took a minute.',
+      '[love] {classCourse} is over and you survived. I never doubted you. Kit did.',
+      '[smile] Welcome back from {classCourse}! Three bullet points now saves an hour next week.',
+      '[wink] {classCourse} done. Drink some water before your brain tries to file all that away.',
+      '[proud] One more {classCourse} in the books. Turn the messy notes into two cards later?',
+      '[snug] Back at the desk after {classCourse}. Stretch your shoulders, they were up by your ears.',
+      '[think] How did {classCourse} go? Scale of smooth reception to pure static.',
     ],
     classDone: [
-      'Classes done for today! Perfect window for a light review or rest.',
-      'Timetable clear for the rest of today. Next up: {soonestLabel}.',
-      'Zero classes left today. Unplug for a bit or knock out one small task.',
-      'Campus lecture load finished for today. Enjoy the evening calm.',
-      'All today\'s rooms cleared. Tomorrow brings {soonestLabel}.',
-      'Shift complete on campus! Desk lamp on for solo study only.',
-      'Today\'s classes wrapped. Check deadlines once, then breathe.',
-      'Building rush behind you for today. Lo-fi studio hours unlocked.',
-      'No more bells today. Ideal slot for one short Pomodoro or a walk.',
-      'Campus done for the day. Review one lecture summary before it fades.',
+      '[happy] No more classes today. The rest of it is yours.',
+      '[cool] That is all the classes. We can take our shoes off. I have no shoes.',
+      '[smile] Classes done. Next one is {soonestLabel}. Until then, we roam free.',
+      '[whee] No more classes today. Take off the backpack. Take off both backpacks.',
+      '[snug] Last bell rung. Nothing on the timetable until {soonestLabel}.',
+      '[proud] Timetable cleared for today! Even the clock looks relieved.',
+      '[love] All classes finished. Do one tiny wrap-up, then let your brain breathe.',
+      '[wink] Free schedule from here on out. Next stop is {soonestLabel}.',
+      '[calm] No more lectures today. Just you, the desk, and a very lazy fox.',
     ],
-    lateNight: [
-      'Past {hourLabel}. Finish one quick card and get some proper sleep.',
-      'Midnight phosphor dimmed. Sleep consolidates memory better than cramming.',
-      'Way past {hourLabel}! Your brain files today\'s studying during REM sleep.',
-      'Low-power screensaver mode: step away from the desk soon.',
-      'Tomorrow\'s lecture hurts less if you log off before {nextHourLabel}.',
-      'Even a vintage CRT needs standby time after {hourLabel}.',
-      'Save your drafts, close your eyes, hit fresh tomorrow.',
-      'Screensaver Zzz bouncing softly. Last sip of water, then rest.',
-      'Late-night campus hours! Wrap this tab and recharge.',
-      'Reminder at {hourLabel}: tired errors take twice as long to fix in daylight.',
-      'Dim the lamp cord and shut down for tonight.',
-      'Study tomorrow, rest tonight. Your FSRS intervals can wait until morning.',
-      'Sleep debt collects interest faster than any course. Power down soon.',
-      'Phosphor cooling down for {hourLabel}. Save your work and rest your eyes.',
-    ],
-    morningEarly: [
-      'Good morning! Fresh boot on campus hours and crisp coffee vibes.',
-      'Early studio session unlocked. Knock out one hard task before noon.',
-      'Morning light across the desk! Quick check of Today view sets the pace.',
-      'First hour of the day is gold for clear thinking and clean code.',
-      'Booting morning checklist: water, timetable check, and 10 Study Hub cards.',
-      'Quiet morning desk before the campus rush starts. Make it count.',
-      'Top of the morning! Start with a short Pomodoro to break inertia.',
-      'Sun is up over campus. Smooth pace wins the whole day.',
-    ],
-    afternoonSlump: [
-      'Afternoon cruise hours. Stand up, stretch for 30 seconds, sip some water.',
-      'Midday check: switch to active practice if reading feels heavy.',
-      'Post-lunch fog? A 15 minute sprint timer gets momentum moving again.',
-      'Keep afternoon energy steady: small wins beat giant intimidating to-do lists.',
-      'Halfway through {dayName}. Knock out one quick coursework check and keep rolling.',
-      'Change the desk vibe or window weather if afternoon focus dips.',
-    ],
-    weekend: [
-      'Weekend pace on {dayName}! Light maintenance review keeps Monday calm.',
-      'Weekend window: 20 minutes of spaced recall now saves Sunday night.',
-      'Sunglasses on for {dayName}. Rest well and chip away at one small goal.',
-      'Weekend studio hours: zero lecture rush, pure self-paced progress.',
-      'Enjoy the {dayName} breather! Maybe organize next week\'s Tasks in 3 minutes.',
-      'Chill {dayName} energy. Keep your Study Hub streak alive with 5 quick cards.',
-      'Weekend check-in: clear your desk, queue a lo-fi playlist, and coast.',
-    ],
-    pomodoroFocus: [
-      'Focus timer running ({pomoTime} left). Single-task mode on {pomoLabel}!',
-      'Pomodoro Cycle {pomoCycle} of {pomoTotalCycles}: {pomoTime} remaining. Stay locked in.',
-      'Red timer ticking cleanly. Ignore side quests until {pomoTime} hits zero.',
-      'Deep work clock active: {pomoTime} left on {pomoLabel}. You are doing great.',
-      'No tab-hopping during Cycle {pomoCycle}! Keep going for {pomoTime}.',
-      'Watch the red border tick down ({pomoTime}). Break reward is waiting ahead.',
-      'Laser phosphor on {pomoLabel}. {pomoTime} of pure uninterrupted focus.',
-      'One minute at a time: {pomoTime} left in this study block.',
-      'Phones face down, terminal amber warm. {pomoTime} left on Cycle {pomoCycle}.',
-      'Stay steady with {pomoLabel}. Break unlocks automatically when {pomoTime} finishes.',
-    ],
-    pomodoroBreak: [
-      'Green break timer active ({pomoTime} left). Step away from the screen and stretch!',
-      'Break earned! Unclench your jaw, blink slowly, sip water ({pomoTime} left).',
-      'Pomodoro break running ({pomoTime}). Rest your eyes on something far away.',
-      'Green ring ticking gently. Breathe easy for {pomoTime} before Cycle {pomoCycle}.',
-      'Great sprint! Enjoy {pomoTime} of guilt-free cooldown.',
-      'Refill the mug or walk around the room. {pomoTime} break left.',
-      'Recovery makes the next focus block sharper. Relax for {pomoTime}.',
-      'Screen break in progress ({pomoTime}). Let your brain file what you just learned.',
-    ],
-    pomodoroComplete: [
-      'Pomodoro sprint complete! +25 Kip XP logged for solid focus.',
-      'Timer wrapped cleanly! Take a bow and log what you accomplished.',
-      'Full cycle done! Consistent sprints build massive semester results.',
-      'Bell rung! Your focus muscle just got noticeably stronger.',
-      'Sprint finished! Check off a task or start another cycle when ready.',
-    ],
-    streakFire: [
-      '{streakDays} day study streak blazing! Keep that chain unbroken today.',
-      'Streak meter hot at {streakDays} days! Consistency outperforms cramming every time.',
-      '{streakDays} days straight in Study Hub. Your future self owes you coffee.',
-      'Don\'t break the {streakDays} day streak! Even 5 fast cards counts.',
-      'Phosphor glowing bright for your {streakDays} day streak!',
-      'Momentum check: {streakDays} consecutive study days locked into FSRS.',
-    ],
-    inboxUnread: [
-      '{unreadCount} unread message{unreadPlural} waiting in Inbox.',
-      'Mail light blinking: {unreadCount} unread message{unreadPlural} from campus.',
-      'Pop into your Inbox to clear {unreadCount} unread update{unreadPlural}.',
-      'Don\'t miss a teammate or lecturer note: {unreadCount} unread in Inbox.',
-      'Envelope icon lit up! {unreadCount} conversation{unreadPlural} waiting.',
-    ],
-    allTasksDone: [
-      'Tasks list is spotless! Zero pending todos on your plate.',
-      'Every task checked off! That clean list feels incredible.',
-      'Zero pending items in Tasks. Take a moment to enjoy the clean slate.',
-      'Task queue cleared! Add tomorrow\'s top priority whenever you are ready.',
-      'Completed {completedToday} task{completedPlural} already! Clean desk energy.',
-    ],
-    chill: [
-      'Zero due tasks, zero overdue cards. Pure chill mode.',
-      'Desk tidy, espresso warm, deadlines under control. Rare peace achieved.',
-      'Caught up across coursework and Study Hub! Vibe mode authorized.',
-      'Clean queue, calm schedule, steady momentum. Enjoy the quiet.',
-      'Nothing burning on the syllabus today. Try spinning the lo-fi dial.',
-      'All caught up! Maybe pull a quick future preview or just relax.',
-      'Coast mode engaged. PolyKit is keeping an eye on your deadlines.',
-      'Smooth sailing this evening. Click around the desk props if bored.',
-      'Dashboard green across the board. You earned an easy break.',
-      'Zero fires on the board today. Rare campus unicorn moment.',
-      'Phosphor humming happily with zero overdue work in sight.',
-      'Free evening unlocked! Spin the cassette deck or check tomorrow\'s room.',
-      'Everything synced and calm. Maybe test a quick 15m Pomodoro just for fun.',
-      'Quiet telemetry today. Good moment to tidy up offline course notes.',
-    ],
-    screen: [
-      'Stop poking the CRT glass! Scanlines bruise easily.',
-      'Telemetry check: still handsome, still phosphor amber.',
-      'Hey! Fingerprints mess up my clean studio aesthetics.',
-      'You tap me more than you tap Refresh.',
-      'Careful, poke again and I\'ll leak static across Today view.',
-      'Beep! Focus energy transferred (+0.1% productivity).',
-      'Why poke the monitor when Start Review is right over there?',
-      'Boop registered on Pin 4. Everything inside still runs on espresso.',
-      'If poking earned study XP, you\'d have maxed out the meter already.',
-      'Degauss coil twitching! My eyebrows just did a backflip.',
-      'Yes, I am aware I look cooler than an owl.',
-      'Tap tap. Still tracking {dueCards} queued cards for you.',
-      'CRT shell check: 100% terracotta, 0% clip art.',
-      'I heard clicking the brass dial changes the whole mood.',
-      'Wait until you pull the brass lamp chain on my left.',
-      'I\'m Kip, your desktop phosphor buddy. Now go crush one task!',
-      'Glass temperature: pleasantly warm. Motivation levels: rising.',
-      'Did you know the top-right Pomodoro button tracks focus and breaks?',
-    ],
-    screenStreak: [
-      'Okay, {streak} pokes in a row. Are we studying or playing rhythm games?',
-      'Poke #{streak}: phosphor getting dizzy. Stop!',
-      'At {streak} pokes, legally I get to assign you 5 extra flashcards.',
-      'Serial glass-tapper spotted ({streak}x)! Go pet the espresso mug instead.',
-      'Degausser overheating from {streak} rapid pokes! Take a breather!',
-      'Whoa, {streak} taps! My CRT beam is spinning in spirals now!',
-    ],
-    dial_study: [
-      'Dial clicked to Study Mode. Clean focus beams enabled.',
-      'Brass dial snapped to Study. Zero fluff, steady pace.',
-      'Deep work preset active. Let\'s clear a few cards.',
-      'Study frequency tuned in. Check Next Class on the right.',
-      'Crisp phosphor mode ready for problem sets.',
-    ],
-    dial_lofi: [
-      'Dial set to Lo-Fi Groove. Chill beats mode active.',
-      'Tuned to 85 BPM study radio. Shoulders drop, focus stays.',
-      'Lo-Fi Groove dialed in. Warm glow + steady tape reels.',
-      'Cassette warmth engaged. Easy rhythm for long readings.',
-      'Groove preset active. Keep that steady pace going.',
-    ],
-    dial_caffeine: [
-      'Dial cranked to Caffeine Boost! Maximum karak velocity.',
-      'Espresso overdrive engaged. Steam levels nominal.',
-      'Caffeine preset locked. Time to sprint through a Study Hub queue.',
-      'Double shot telemetry online! Blink rate optional.',
-      'High-octane studio dial! Remember to drink actual water too.',
-    ],
-    lamp_on: [
-      'Desk lamp clicked on. Warm studio beam restored.',
-      'Brass shade illuminated. Classic late-night desk atmosphere.',
-      'Lamp pull-chain clicked! Cozy amber cone lighting the desk.',
-      'Lights up! Reading glasses optional now.',
-      'Warm 2700K glow restored across the cutting mat.',
-    ],
-    lamp_off: [
-      'Lamp pulled off. Pure amber CRT glow in the dark.',
-      'Lights dimmed! Just the phosphor screen and night window left.',
-      'Ambient dark mode! Monitor screen shining extra bright.',
-      'Lamp chain pulled off. Late-night terminal immersion activated.',
-      'Cozy shadow mode engaged. Look at that window sky.',
-    ],
-    mug: [
-      'Hot karak tea / espresso refilled. Steam rising.',
-      'Tapped the stoneware mug. Fresh warmth for another 20 minutes.',
-      'Caffeine fuel gauge topped off! Mind those late-evening sips.',
-      'Clink! Nothing powers lab work like a hot cup.',
-      'Warm spice aroma simulated across the desk pad.',
-      'Sip check: stay hydrated alongside the coffee too.',
-      'Mug rotated slightly. Extra steam swirl unlocked.',
-      'Official campus survival gear: one trusty desk mug.',
-      'Fresh cardamom and tea notes swirling from the mug.',
-    ],
-    speaker_on: [
-      'Cassette reels spinning! Analog lo-fi warmth online.',
-      'Speaker clicked on. Warm tape hiss and gentle study hum.',
-      'Tape deck rolling! Zero ads, zero vocal distractions.',
-      'Lo-fi deck humming nicely beside the monitor.',
-      'Magnetic tape engaged. Set your Study Hub timer and coast.',
-    ],
-    speaker_off: [
-      'Cassette deck paused. Pure quiet library mode.',
-      'Speaker muted. Silent focus for dense exam reading.',
-      'Reels stopped cleanly. Just rain or stars outside now.',
-      'Silence mode engaged. Great for practice timed exams.',
-      'Tape paused. Click again whenever you want the groove back.',
-    ],
-    window_rain: [
-      'Window switched to evening rain. Instant lo-fi atmosphere.',
-      'Soft rain streaks on the glass outside the study corner.',
-      'Rare rain evening mood! Cozy indoor desk vibes maxed.',
-      'Raindrops pattering outside while you knock out flashcards.',
-    ],
-    window_stars: [
-      'Window switched to clear starry night over campus.',
-      'Crescent moon & constellations twinkling through the glass.',
-      'Clear night sky unlocked. Quiet studio vibes.',
-      'Look at those stars. Clean skies, clean Study Hub queue.',
-    ],
-    window_sunset: [
-      'Window switched to a golden-hour horizon.',
-      'Warm terracotta sunset bleeding across the desk mat.',
-      'Evening dusk sky! Best hour of the day to finish tasks.',
-      'Amber sunset outside matching the CRT glow inside.',
-    ],
-    notes: [
-      'Sticky note: Use Spacebar in Study Hub to reveal, 1 to 4 to rate.',
-      'Sticky note: Link an exam in Tasks to unlock smart FSRS exam pacing.',
-      `Sticky note: ${root.PolyKitPlatform?.formatShortcut ? root.PolyKitPlatform.formatShortcut('Mod+K') : 'Ctrl+K'} opens Spotlight search across offline course slides!`,
-      'Sticky note: Drop a quick task in Today before it slips your mind.',
-      'Sticky note: Click diagrams in Drag-onto-Image questions to zoom in.',
-      `Sticky note: You can ${root.PolyKitPlatform?.isMac?.() ? '⌘' : 'Ctrl'}+Click decks or hit Select to merge them.`,
-      'Sticky note: Export decks as .polydeck bundles to share with classmates.',
-      'Sticky note: 10 minutes of daily review beats 3 hours of weekend panic.',
-      `Sticky note: Press ${root.PolyKitPlatform?.formatShortcut ? root.PolyKitPlatform.formatShortcut('Mod+Shift+P') : 'Ctrl+Shift+P'} (or click the tomato icon) for Pomodoro!`,
-      'Sticky note: Hover the top-right refresh icon to see sync timestamps.',
-      'Sticky note: Sync a course to index its slides offline.',
-    ],
-    tassel: [
-      'Golden tassel flicked! Eye on graduation day.',
-      'Careful with the tassel! Still earning those credits one week at a time.',
-      'Grad cap charm swinging proudly on the bezel.',
-      'Future Degree Roadmap milestone says hello!',
-      'Tassel shimmer! Every completed task nudges that tassel closer.',
-      'Left-to-right tassel flip dreams start in today\'s study queue.',
-      'Tiny brass button keeping the graduation cap tassel anchored cleanly.',
-      'One semester closer to flipping this tassel for real!',
-    ],
-    dial_synth: [
-      'Dial tuned to Midnight Synth. Late-hour analog neon clarity engaged.',
-      'Midnight Synth preset glowing smoothly. Let the study rhythms roll.',
-      'Clean synth harmonics active across the studio desk!',
-    ],
-    dial_brew: [
-      'Artisan Brew frequency locked! Golden crema energy for marathon focus.',
-      'Dial set to Artisan Brew. Roasted notes and crisp concentration.',
-      'Studio kettle humming at peak temperature. Artisan Brew active!',
-    ],
-    window_shooting_stars: [
-      'Look out the window: shooting stars crossing clear night skies!',
-      'Meteor trails across the evening glass! Make a wish for finals week.',
-      'Bonus night window active: quiet shooting stars overhead.',
-    ],
-    window_skyline_lights: [
-      'City skyline lights twinkling in the distance while you focus.',
-      'Studio window set to glowing midnight city skyline.',
-      'Distant warm towers sparkling across the night horizon.',
-    ],
-    levelUp: [
-      'Level up! Reached Level {newLevel} ({rankTitle}). Unlocked: {unlockedText}!',
-      'Firmware upgraded to Lv. {newLevel} ({rankTitle})! New studio perk: {unlockedText}.',
-      'Kip sparkles at Lv. {newLevel} ({rankTitle})! Just unlocked: {unlockedText}!',
-      'Celebration telemetry online: Welcome to Level {newLevel} ({rankTitle})! Added {unlockedText}.',
-      'Sparkling CRT confetti! Lv. {newLevel} ({rankTitle}) brings {unlockedText} to the desk.',
-      'Milestone ping: Level {newLevel} ({rankTitle}) unlocked! Check out {unlockedText}.',
-      'Fresh studio shine at Level {newLevel} ({rankTitle})! Now featuring {unlockedText}.',
-      'Look at the desk upgrade for Lv. {newLevel} ({rankTitle}): {unlockedText}!',
-      'Power surge of progress! Level {newLevel} ({rankTitle}) unlocks {unlockedText}.',
-      'Kip is doing a victory hop! Level {newLevel} ({rankTitle}) rewarded you with {unlockedText}.',
-    ],
-    customizeWelcome: [
-      'Welcome to Kip\'s dressing room! Toggle an accessory or phosphor shade to preview live.',
-      'Studio mirror calibrated, {rankTitle}! Let us pick today\'s desk fit.',
-      'Wardrobe lights on! Mix CRT colors, accessories, and window views on the left.',
-      'Fitting room telemetry green. Ready for a fresh phosphor glow or scholar gear?',
-    ],
-    customizePreviewPoke: [
-      'Careful with the fresh CRT polish! Leave a smudge and you owe me an espresso.',
-      'Live preview looking crisp! Ready to wear this look back on Today.',
-      'Spinning in the studio mirror. Solid outfit choice, {rankTitle}.',
-    ],
-    customizeReset: [
-      'Fresh factory Warm Amber look restored! Simple, classic, and lecture-ready.',
-      'Back to Day 1 studio essentials: classic amber bezel and zero clutter.',
-    ],
-  };
-
-  // Kip's second batch of lines, added to the pools above; new pools start here.
-  const MORE_LINES = {
-    urgent: [
-      '{urgentTitle} is tapping on my screen. Let\'s answer it before it gets louder.',
-      'I dimmed the drama. {urgentTitle} brought its own.',
-      'Red alert, but make it cozy: {urgentTitle} needs you first.',
-      'My antenna is picking up panic from {urgentTitle}. Open it, even for five minutes.',
-      'Future you just sent a message. It says start {urgentTitle} now.',
-      '{urgentCount} deadline{urgentPlural} on the dial. One channel at a time.',
-      'Ugly first draft of {urgentTitle} beats a beautiful blank page.',
-      'I would do {urgentTitle} myself, but I am a television.',
-    ],
-    due: [
-      '{dueCards} card{duePlural} are pacing around in the lobby. Let them in.',
-      'Your memory called. It wants {dueCards} quick rep{duePlural}.',
-      '{dueCards} card{duePlural} due. I rehearsed them all and remember none.',
-      'Flip a card, any card. I promise no magic tricks, just {dueCards} of them.',
-      'The forgetting curve is sharpening its pencil. {dueCards} card{duePlural} can stop it.',
-      'Snack sized mission: {dueCards} card{duePlural}. You have had longer scroll sessions.',
-      'If each card were a popcorn kernel, we\'d have {dueCards} to pop.',
-    ],
+    // ---- exams and deadlines ----
     exam: [
-      '{examTitle} in {examTag}. I have cancelled my reruns for this.',
-      'The {examCourse} season finale airs in {examTag}. Let\'s not miss your lines.',
-      'Plot twist: {examTitle} is closer than it looks. {examTag} to go.',
-      'I am wearing my serious face for {examCourse}. It is the same face. Still.',
-      '{examTag} until {examTitle}. Explain one topic to me like I am a toaster.',
-      'Past papers are spoilers for {examTitle}. Watch them all.',
+      '[think] {examTitle} is {examTag} away. That is loads. Do not ask Kit, he says it is not.',
+      '[calm] {examTitle} in {examTag}. A few cards a day and we stroll in.',
+      '[focus] {examTag} until {examTitle}. I have cleared my schedule. I had no schedule.',
+      '[wink] {examTitle}, {examTag}. Start with the bit you like least. Then we never see it again.',
+      '[calm] {examTitle} in {examTag}. One small bit today and it stops being scary.',
+      '[smile] {examTag} to {examTitle}. Future you will send thank-you cards for ten minutes today.',
+      '[proud] {examTitle} is {examTag} out. Slow and steady beats midnight panic every single time.',
+      '[curious] {examTitle} in {examTag}. Which topic still feels like static? Let us tune that one first.',
+      '[love] {examTag} until {examTitle}. Plenty of runway. We are going to cruise right into it.',
+      '[cool] {examTitle} in {examTag}. Little bites each day, zero drama at the end.',
     ],
     examTomorrow: [
-      '{examTitle} is basically tomorrow. Pack your bag now and thank yourself later.',
-      'You know more {examCourse} than the panic is letting you believe.',
-      'Final episode before {examTitle}: light review, real food, actual sleep.',
-      'I will keep watch tonight. You go recharge before {examTitle}.',
-      'No new topics now. Polish the ones you own and walk in calm.',
+      "[love] {examTitle} is tomorrow. You know more than you think. I've been watching you.",
+      '[calm] {examTitle} tomorrow. One easy pass, bag by the door, then bed. I will keep the light on.',
+      '[proud] Tomorrow, {examTitle}. Tonight, sleep. It is the only cheating that works.',
+      '[smile] {examTitle} is tomorrow. Pack your pen tonight so morning you has one less job.',
+      '[snug] One quick skim for {examTitle}, then let sleep do the heavy lifting.',
+      '[wink] {examTitle} tomorrow! No cramming past midnight. Tired brains forget the easy ones.',
+      '[love] {examTitle} tomorrow. You put the hours in. Trust the work and rest up.',
     ],
-    classNext: [
-      'Coming up next on PolyKit TV: {classCourse}, {classCd}.',
-      '{classCourse} is {classCd}. Time to find your shoes.',
-      'Destination {classLoc}. Departure: very soon-ish, {classCd}.',
-      '{classCourse} is warming up. Bring water and your best listening face.',
-      'Do you have a pen? {classCourse} starts {classCd} and I cannot lend you one.',
+    examDay: [
+      "[star] It's {examTitle} day! Pen, water, ID. I'd wish you luck but I've seen you work.",
+      '[proud] {examTitle} today. Go be brilliant. I will be here, chewing my own cable.',
+      '[love] {examTitle} today. Breathe in. Now out. That is the first question done.',
+      '[smile] {examTitle} day! Read the question twice, answer the easy ones first, smile at the tricky ones.',
+      '[happy] Big day: {examTitle}. Eat something real, bring water, leave the worry on my desk.',
+      '[cool] {examTitle} today. Walk in like you own the lecture hall. Leave the podium there, though.',
+      '[star] Today is {examTitle}. I turned my brightness up a notch for good luck.',
     ],
-    classInProgress: [
-      'Shh. {classCourse} is on air. I\'m on mute.',
-      'You\'re in {classCourse}. Write the part they say twice.',
-      'If you\'re reading this in {classCourse}, eyes front. I\'ll be here.',
-      'Live broadcast from {classLoc}. Catch the good quotes.',
+    examSoon: [
+      '[wow] {examTitle} starts in under an hour. Water, pen, shoes. In any order.',
+      '[love] {examTitle}, less than an hour. Off you go. I am already proud, it is embarrassing.',
+      '[calm] Under an hour to {examTitle}. Close the notes now. What you know is already packed.',
+      '[smile] {examTitle} is nearly here! Deep breath, steady hands, go show them.',
+      '[proud] Less than an hour to {examTitle}. I will keep the desk warm for your victory lap.',
+      '[star] {examTitle} soon! Shake out your hands, sip some water, you are ready.',
     ],
-    classDone: [
-      'Classes wrapped. Roll the credits and find a snack.',
-      'No more lectures today. Your brain may now loosen its tie.',
-      'School\'s off air. Five quiet minutes before the next thing?',
-      'You showed up today. That counts, and I counted it.',
+    urgent: [
+      '[worry] {urgentTitle} is due {dueWhen}. Finished and ugly beats pretty and late.',
+      '[curious] {urgentTitle}, due {dueWhen}. One small bite now and it stops growling.',
+      '[think] {urgentTitle} is due {dueWhen}. No panic. I checked, there is still time.',
+      '[think] {urgentTitle} is due {dueWhen}. Open it for five minutes. That is how it always starts.',
+      '[focus] {urgentTitle} is due {dueWhen}. Just write the messy first draft. Editing is easier.',
+      '[calm] {urgentTitle}, due {dueWhen}. One section now, quick break, next section. Easy.',
+      '[wink] {urgentTitle} is due {dueWhen}. Let us knock the scary part out while the lamp is warm.',
+      '[smile] {urgentTitle} is due {dueWhen}. Half done is already miles better than staring at it.',
+      '[side] {urgentTitle}, due {dueWhen}. It looks bigger than it is. Open it and watch it shrink.',
     ],
-    lateNight: [
-      'It is {hourLabel}. Even my pixels are yawning.',
-      'Late show edition. One more thing, then lights out, deal?',
-      'Nothing good gets typed after {hourLabel}. Some of it gets submitted though.',
-      'I switched to night voice. Whispering: go to bed.',
-      'Your pillow has filed a missing person report.',
-      'Owls think this is a bit much.',
-      'Sleep saves your work to memory. Very high tech. Try it.',
+    dueSoon: [
+      '[focus] {urgentTitle} is due {dueWhen}. Shall we ruin its day?',
+      '[side] {urgentTitle}, due {dueWhen}. Just open it. I will look away.',
+      '[wow] {urgentTitle} wants to be in {dueWhen}. Send the version you have. It counts.',
+      '[focus] {urgentTitle}, due {dueWhen}. Close the extra tabs, one sprint, send it off.',
+      '[calm] {urgentTitle} is due {dueWhen}. Done beats perfect when the clock is ticking.',
+      '[proud] Final stretch on {urgentTitle}, due {dueWhen}. Check the filename, hit submit, breathe.',
+      '[wink] {urgentTitle} is due {dueWhen}. Ten focused minutes and we are out of the woods.',
+      '[love] {urgentTitle}, due {dueWhen}. You have pulled off tighter finishes than this. Go get it.',
     ],
-    morningEarly: [
-      'Good morning! I warmed up my tubes just for you.',
-      'Early bird detected. I am the early television.',
-      'Breakfast first, heroics second.',
-      'The day is unwritten. Let\'s start with a short line.',
-      'Stretch, sip, then one small win before the world wakes up.',
-    ],
-    afternoonSlump: [
-      'Afternoon static detected. Stand up and shake it off.',
-      'This is the sleepy hour. A short walk beats a long stare.',
-      'Water, window, then one tiny task. In that order.',
-      'Your focus went for a coffee. Go fetch it.',
-    ],
-    weekend: [
-      '{dayName} programming: low stakes, high snacks.',
-      'Weekend mode. I allow one productive thing and then nonsense.',
-      'No alarms, just vibes and maybe three flashcards.',
-      'It\'s {dayName}. Rest is on the syllabus.',
-      'A tidy hour now buys a guilt free evening.',
-    ],
-    pomodoroFocus: [
-      'Focus is on air. {pomoTime} left, no commercials.',
-      'I\'m guarding the door for {pomoTime}. Your phone can wait outside.',
-      'One thing, one timer, one very supportive TV.',
-      'Cycle {pomoCycle} rolling. You\'re doing the thing!',
-      'Don\'t look at me, look at the work. Flattering, though.',
-      '{pomoTime} of quiet magic. I\'ll hum softly.',
-    ],
-    pomodoroBreak: [
-      'Intermission! Go see something further away than this screen.',
-      'Break time. Unclench your jaw, I saw that.',
-      'Shoulders down, water up, eyes out the window.',
-      'You earned this pause. Do not spend it on email.',
-      'Stand up like a dramatic movie character.',
-    ],
-    pomodoroComplete: [
-      'And that\'s a wrap! Standing ovation from one very small audience.',
-      'Sprint complete. I\'d clap but I have no hands on this model.',
-      'You finished it. Frame this moment, or just stretch.',
-      'Timer done, legend status: pending one glass of water.',
-    ],
-    streakFire: [
-      '{streakDays} days running. This show got renewed.',
-      'Your streak is {streakDays} days old. It can almost walk.',
-      '{streakDays} days! I\'m telling the lamp.',
-      'Don\'t let the {streakDays} day streak see you looking tired. Keep it going.',
-    ],
-    inboxUnread: [
-      'You\'ve got mail. {unreadCount} unread, zero carrier pigeons.',
-      '{unreadCount} message{unreadPlural} waiting. One might say the deadline moved. Might.',
-      'Someone wants you. {unreadCount} of them, possibly the same person.',
-    ],
-    allTasksDone: [
-      'Empty list! I don\'t know what to do with my antenna.',
-      'All tasks done. Please act smug for at least ten seconds.',
-      'Zero left. This is the rarest broadcast I\'ve ever aired.',
-      'Clean sweep. Go touch some grass, then tell me about it.',
-    ],
-    chill: [
-      'Just me, the lamp and your excellent potential.',
-      'I practiced looking busy. How did I do?',
-      'Nothing urgent on any channel. Suspicious. Lovely.',
-      'Fun fact: I was built without a snooze button.',
-      'I like it when you drop by. The plant barely talks.',
-      'My warranty expired but my enthusiasm did not.',
-      'If you need me, I\'ll be buffering quietly.',
-      'Today\'s forecast: scattered notes with a chance of brilliance.',
-      'Small steps still move the plot forward.',
-      'I tried counting my scanlines. Lost my place at twelve.',
-      'You don\'t have to feel ready to start.',
-      'Somewhere a future you is very grateful. Give them a reason.',
-    ],
-    screen: [
-      'Boop received. Signal strength: affectionate.',
-      'That\'s my face you\'re poking.',
-      'Please don\'t adjust your set. I\'m like this.',
-      'Yes? I was in the middle of being adorable.',
-      'You tapped the glass. The fish left in 1987.',
-      'Changing channel... it\'s still me.',
-      'Fingerprint saved to my heart, not to any database.',
-    ],
-    screenStreak: [
-      'Okay, we\'re officially playing a game now.',
-      'Keep poking and I\'ll demand a contract.',
-      '{streak} pokes. Is this studying? It is not.',
-      'I\'m getting dizzy in standard definition.',
-    ],
-    mug: [
-      'This mug is emotionally load bearing.',
-      'Sip responsibly. I can\'t, I have a screen.',
-      'Karak level: heroic.',
-      'Refill check. A sip of water counts too.',
-    ],
-    lamp_on: [
-      'Lights up! The set looks expensive now.',
-      'Much better. I can see my good side.',
-    ],
-    lamp_off: [
-      'Cinema mode. Please hold your popcorn.',
-      'Dark desk, glowing me. Very mysterious.',
-    ],
-    window_rain: [
-      'Rain on the glass, and us inside with snacks. Ideal.',
-      'Perfect weather to stay in and finish one thing.',
-    ],
-    window_stars: [
-      'The stars stayed up with us. Nice of them.',
-      'Make a wish. Mine is for stronger reception.',
-    ],
-    window_sunset: [
-      'Golden hour. Even the to-do list looks pretty.',
-      'The sky is wrapping up its shift. Yours can soon.',
-    ],
-    monday: [
-      'Monday, again. I ran a diagnostic and it\'s not your fault.',
-      'New week, fresh tape. Record something good.',
-      'Monday pilot episode. Start small and keep the ratings up.',
-      'Pick three wins for the week. I\'ll hold them for you.',
-    ],
-    friday: [
-      'Friday! Close one loop before the weekend swallows it.',
-      'Almost weekend. Future you wants a clean desk on Sunday night.',
-      'Friday energy: high hopes, low battery. Still counts.',
-      'Wrap up one thing and leave the week like a pro.',
-    ],
-    tasksMomentum: [
-      '{completedToday} task{completedPlural} ticked off. The list is getting nervous.',
-      'Look at you, {completedToday} down. Next contestant, please.',
-      'Checkbox count: {completedToday}. That little click never gets old.',
-      'Momentum detected. Ride it before it notices.',
+    // ---- cards ----
+    due: [
+      '[smile cards] {dueCards} card{duePlural} ready. That is one advert break. Two if you make tea.',
+      '[curious cards] {dueCards} card{duePlural} waiting. I peeked. You know most of them.',
+      '[wink cards] {dueCards} card{duePlural} came back to see you. They missed you. They are clingy.',
+      '[proud cards] {dueCards} card{duePlural} due. A small one. Shall we get it over with?',
+      '[happy cards] {dueCards} card{duePlural} lined up neatly. Knock out five and see how fast it flies.',
+      '[calm cards] {dueCards} card{duePlural} ready for review. Short burst now keeps the pile tiny.',
+      '[cheeky cards] {dueCards} card{duePlural} waiting in the lobby. They brought their own chairs.',
+      '[focus cards] {dueCards} card{duePlural} due. Two minutes of honest recall beats an hour of rereading.',
+      '[love cards] {dueCards} card{duePlural} ready. Your future exam self is cheering from the stands.',
+      '[cool cards] {dueCards} card{duePlural} on deck. Tap through them while the coffee cools.',
     ],
     reviewedGood: [
-      '{reviewedToday} cards reviewed and a clear queue. Magnificent.',
-      'Queue empty after {reviewedToday} reps. Your brain is glowing a bit.',
-      '{reviewedToday} cards! Go brag to someone with patience.',
-      'All reviews cleared. I\'d frame your {reviewedToday} if I had a wall.',
+      '[proud] All done, {reviewedToday} today. Your brain is slightly heavier now. Mind the stairs.',
+      '[star] {reviewedToday} cards! I would high five you but, you know. Glass.',
+      '[happy] Every card, gone. {reviewedToday} of them. I kept count on my antennas. Twice round.',
+      '[whee] Zero cards left after {reviewedToday} today! Clean sweep!',
+      '[love] {reviewedToday} cards reviewed and the queue is spotless. Look at that discipline.',
+      '[cool] {reviewedToday} cards done. Spaced repetition is doing the rest while you live your life.',
+      '[smug] All {reviewedToday} cards cleared. My reception gets clearer every time you finish a deck.',
+      '[snug] Queue empty, {reviewedToday} reviewed today. That is the good kind of quiet.',
+    ],
+    streakFire: [
+      '[star] {streakDays} days in a row! I told the lamp. The lamp is thrilled.',
+      '[love] {streakDays} days. At this point I think you might like me.',
+      '[proud] {streakDays} days running. Fern is taking notes. He has nowhere to put them.',
+      '[whee] {streakDays} day streak! That is a whole season of good habits.',
+      '[cool] {streakDays} days straight. Even Kit looked up from his nap to nod.',
+      '[happy] {streakDays} days without missing a beat. You make it look easy.',
+      '[shiny] {streakDays} days in a row! I polished my glass to match.',
+      '[star] {streakDays} days! That streak is warmer than my back vents.',
+    ],
+    // ---- tasks ----
+    taskDone: [
+      '[star] {doneTitle}: DONE! That noise was me clapping. I have no hands. It was hard.',
+      '[proud] {doneTitle} is finished. You are terrifying. Keep going.',
+      '[happy] Crossed off {doneTitle}! I felt that in my tubes.',
+      '[cheeky] {doneTitle} never stood a chance.',
+      '[whee] {doneTitle}? Gone. Vanished. Who was that? Nobody knows.',
+      '[cool] {doneTitle}: ticked and retired. Next!',
+      '[love] {doneTitle} is out of your hair. Does that not feel lighter?',
+      '[smug] Another one down: {doneTitle}. This desk is unstoppable.',
+      '[shiny] {doneTitle} complete! I gave it a little mental fireworks show.',
+      '[happy] Goodbye, {doneTitle}. Thank you for visiting the list. Never come back.',
+      '[proud] {doneTitle}, sorted. One fewer thing bouncing around in your head.',
+    ],
+    tasksMomentum: [
+      '[smug] {completedToday} task{completedPlural} done so far. The list has started avoiding eye contact.',
+      '[proud] {completedToday} task{completedPlural} ticked. I like this episode.',
+      '[happy] {completedToday} task{completedPlural} finished today! The momentum is real.',
+      '[cool] Already {completedToday} down today. That is a proper roll.',
+      '[wink] {completedToday} task{completedPlural} cleared. Pick one small one next and keep the streak warm.',
+      '[love] Look at you, {completedToday} done already. Kit is impressed and he is hard to impress.',
+      '[star] {completedToday} ticked off today. Smooth signal, zero static.',
+    ],
+    allTasksDone: [
+      '[gasp] The list is empty. I checked twice. What do people do now?',
+      '[cool] Nothing left to do. We are, legally speaking, on holiday.',
+      '[star] Empty list! I am going to frame it. It is a picture of nothing. Beautiful.',
+      '[whee] Zero tasks left! Go do something wildly unproductive to celebrate.',
+      '[proud] Every single task ticked. I am putting a gold star on the whole desk.',
+      '[snug] Nothing left on the list. Tea, music, or a very serious nap.',
+      '[happy] Task list: completely clear. That is rarer than a clear broadcast on channel nine.',
+      '[love] All done! Close the tabs with pride. You earned the quiet.',
+    ],
+    inboxUnread: [
+      '[curious] {unreadCount} unread message{unreadPlural}. I did not read them. I read the first word. It was "Hi".',
+      '[smile] You have {unreadCount} message{unreadPlural}. You are popular. I get static.',
+      '[wink] {unreadCount} unread message{unreadPlural} waiting. Might be good news, might be a room change.',
+      '[side] {unreadCount} message{unreadPlural} in the inbox. I promised not to peek. Mostly.',
+      '[curious] {unreadCount} unread message{unreadPlural}. Quick skim later so nothing sneaks up?',
+      '[calm] You have {unreadCount} unread message{unreadPlural} whenever you feel like opening the post.',
+    ],
+    // ---- focus ----
+    pomodoroFocus: [
+      "[focus] Shh. We're live.",
+      "[focus] Lights down. I'm a candle now. Don't look at me.",
+      '[focus] Going quiet. See you on the other side.',
+      '[focus] You work. I burn dramatically. Good plan.',
+      '[focus] Do not disturb mode: on. Kit is on mute too.',
+      '[focus] One thing at a time. I will watch the clock so you do not have to.',
+      '[focus] Studio quiet. Rolling tape on this round.',
+      '[focus] Turning my small talk off. Just steady light until the bell.',
+      '[focus] Phones down, tabs tidy. See you at the break.',
+      '[focus] Locking in with you. I will keep the candle steady.',
+    ],
+    pomodoroBreak: [
+      '[smile] Break. Go look at something that is not a rectangle. Sorry, me included.',
+      '[happy] Tea time. Mine is imaginary. Yours should not be.',
+      '[snug] Break. Kit is already stretching. Copy him.',
+      '[wink] Break. Stand up. Yes, all the way.',
+      '[cheeky] Officially not working. Enjoy it with your whole chest.',
+      '[calm] Break time. Roll your shoulders, unclench your jaw, sip some water.',
+      '[happy] Five minutes of being a person instead of a productivity machine.',
+      '[love] Step away from the keyboard for a minute. The work will still be right here.',
+      '[cool] Intermission! Stretch your legs, look out a real window.',
+      '[snug] Break time. Let the last round settle in before the next one.',
+      '[whee] Break! Do a tiny lap of the room. Pretend you are checking the perimeter.',
+    ],
+    pomodoroComplete: [
+      '[happy] And CUT! Good take. Go find some water.',
+      '[whee] Time! Stand up and wiggle. Only I can see you, and I am cheering.',
+      '[proud] Round done. That was lovely to watch. In a normal way.',
+      '[star] That was real work. I watched. I did not blink. I cannot.',
+      '[love] Focus round finished! You stayed with it the whole way.',
+      '[cool] Bell rung! Solid round. Shake out your hands and grab a breather.',
+      '[proud] Another round in the bank. That is how big projects quietly disappear.',
+      '[happy] Ding! Candle burned all the way down. Take your break, you earned it.',
+      '[smug] Round complete. We make a terrifyingly good team.',
+      '[snug] Finished! Let your eyes rest on something far away for a moment.',
+    ],
+    breakEnd: [
+      "[smile] Ad break's over. Same channel?",
+      '[wink] And we are back. Another round, or shall we pretend I said nothing?',
+      '[curious] Break is up! Ready for one more round, or calling it a win?',
+      '[happy] Welcome back from intermission. Ready when you are.',
+      '[calm] Break finished. No rush, start the next round whenever your chair stops spinning.',
+      '[cool] Back on air! Shall we line up another focus block?',
+      '[smile] Tea finished? Whenever you want round two, I have my candle ready.',
+    ],
+    eyeBreak: [
+      '[calm] Look at something far away for twenty seconds. I will not be offended.',
+      '[wink] Twenty seconds of window, please. Your eyes sent me a letter.',
+      '[smile] Quick eye break: find the farthest corner of the room and blink a few times.',
+      '[snug] Look past me for twenty seconds. I am charming, but not at thirty centimetres.',
+      '[love] Rest your eyes on the distance for twenty seconds. Your future self says thanks.',
+      '[calm] Blink, soften your shoulders, look far away for twenty seconds.',
+      '[cheeky] Twenty seconds looking away from glowing glass. Yes, even my glowing glass.',
+    ],
+    timerUp: [
+      '[wow] Ding! Your {timerMinutes} minute{timerPlural} just ran out of the building.',
+      '[happy] Ding! {timerMinutes} minute{timerPlural}, all used. I hope they were good ones.',
+      '[star] Time! {timerMinutes} minute{timerPlural} on the dot. Precision television.',
+      '[smile] Bell! Your {timerMinutes} minute{timerPlural} timer is done.',
+      '[wink] Ding ding! {timerMinutes} minute{timerPlural} went fast, did it not?',
+      '[proud] Your {timerMinutes} minute{timerPlural} hourglass just ran dry. Right on cue.',
+      '[cool] {timerMinutes} minute{timerPlural} up! That is my best kitchen-timer impression.',
+    ],
+    // ---- the clock ----
+    lateNight: [
+      "[yawn] It's {clock}. Even the test card has gone home.",
+      "[sleepy] It's {clock}. I'd put my nightcap on, but I'd like some company.",
+      '[asleep] Mmh. {clock}. Tomorrow you is going to have words with tonight you.',
+      '[sleepy] This is the hour when typos are born. Bed is right there.',
+      '[yawn] It is {clock}. Everything feels harder at this hour. Sleep makes it smaller.',
+      '[snug] Late shift at {clock}. Wrap this last bit cleanly and let the pillow take over.',
+      '[calm] {clock} already. Save your work, close the lid, pick it up fresh in the morning.',
+      '[side] It is {clock}. Only owls, bakers, and students are awake. And one tiny TV.',
+      '[love] Still up at {clock}? Do not forget water, and do not stay much longer.',
+      '[sleepy] {clock}. My signal is getting fuzzy, which means it is definitely bedtime.',
+    ],
+    midday: [
+      '[curious] Midday check-in: have you eaten something that is not caffeine?',
+      '[smile] Halfway through the day! Good moment for lunch and a quick reset.',
+      '[snug] Noon vibes. Step away for a real bite, your brain runs on fuel too.',
+      '[happy] Lunch hour! I cannot eat, so I live vicariously through your sandwich.',
+      '[wink] Midday! Drink a whole glass of water and un-shrimp your posture.',
+      '[calm] Half the day done, half to go. Plenty of time for the important bit.',
+    ],
+    afternoonSlump: [
+      '[sleepy] It is that part of the afternoon where everything is soup. Water helps.',
+      '[yawn] Mid afternoon. Kit has the right idea. Kit is asleep.',
+      '[calm] Afternoon dip! Do the smallest, easiest task first to wake the gears up.',
+      '[smile] Three o clock fog is real. Stand up for thirty seconds, then pick one tiny win.',
+      '[curious] Mid-afternoon check: fresh air, cold water, or a five-minute card sprint?',
+      '[snug] That sleepy afternoon hour. One cup of tea and a twenty-five minute timer works wonders.',
+      '[cheeky] Afternoon energy level: slightly warm biscuit. Let us keep it gentle.',
+      '[wink] When the afternoon drags, pick a task so small it feels silly not to do it.',
+    ],
+    evening: [
+      '[snug] Evening desk mode. Lamp on, pace down, cozy progress.',
+      '[calm] The evening is good for tidy work: sort notes, review a few cards, plan tomorrow.',
+      '[smile] Quiet evening hour. Pick one finish line so you know when you are done for tonight.',
+      '[love] Lamp-lit evening is my favourite lighting. Makes my glass look cinematic.',
+      '[happy] Good evening! One gentle wrap-up session, then the night is yours.',
+      '[wink] Evening tip: write tomorrow morning first task down now so your brain can clock out.',
+    ],
+    weekend: [
+      '[cool] It is {dayName}. I am wearing my weekend face. It is the same face, but relaxed.',
+      '[happy] {dayName}! Do something with no due date on it.',
+      '[snug] {dayName}. I vote for one small useful thing and then nothing at all.',
+      '[whee] Weekend! Nothing but repeats and snacks.',
+      '[smile] Happy {dayName}! Even thirty calm minutes now makes Monday half as loud.',
+      '[love] {dayName} pace: slow coffee, zero rush, gentle progress if you want it.',
+      '[calm] It is {dayName}. Rest counts as maintenance, not slacking.',
+      '[cheeky] {dayName} broadcast: mostly cartoons in my head, occasional study wisdom.',
+      '[snug] {dayName}! Kit has been horizontally recharging since ten.',
+      '[cool] {dayName}. No bells, no rushing down corridors, just your own speed.',
+    ],
+    monday: [
+      '[side] Monday. We do not have to like it. We just have to be better dressed than it.',
+      '[calm] Monday again. I ran a check. It is not your fault.',
+      '[smile] Monday! Start with one easy win so the week starts downhill.',
+      '[cool] New week, fresh tape. Let us see what is actually due before panicking about anything.',
+      '[happy] Monday morning energy: gentle warm-up, zero heroic expectations before noon.',
+      '[wink] Monday rule: if you get the top two things done, you won Monday.',
+      '[love] Happy Monday! I polished the desk for a fresh start.',
+    ],
+    friday: [
+      '[whee] FRIDAY. Finish one thing and then nobody can catch us.',
+      '[cool] Friday. I can already hear the weekend. It is mostly naps.',
+      '[happy] Friday! Wrap up the loose ends so Saturday is completely guilt-free.',
+      '[smile] We made it to Friday. Look back at what you got through this week.',
+      '[cheeky] Friday afternoon: my favourite genre of time.',
+      '[proud] Friday! Clear one small thing off the desk, then let the weekend roll in.',
+      '[snug] Almost weekend. Save your notes, tidy the list, enjoy the evening.',
+    ],
+    studyFlow: [
+      '[proud] {reviewedToday} cards already today! Your memory is going to be airtight.',
+      '[star] Look at that study flow, {reviewedToday} reviewed today. Steady beats frantic.',
+      '[love] {streakDays} day streak and still rolling. I am taking notes on your consistency.',
+      '[cool] {reviewedToday} cards in the bag today. Your brain is quietly rewiring itself right now.',
+      '[happy] Solid review rhythm today! That is how exam week stops being scary.',
+      '[smile] Already {reviewedToday} cards done today. Future you owes present you a treat.',
+    ],
+    focusFlow: [
+      '[proud] Multiple focus rounds done today! Make sure you stretch between them.',
+      '[cool] You are in a proper focus groove today. Studio lights are glowing.',
+      '[star] Round after round! Even the lamp looks proud of the desk today.',
+      '[love] Serious focus streak today. Drink water so the engine stays cool.',
+      '[snug] Deep work day! Remember to celebrate when you decide you are finished.',
+      '[happy] Look at all that focused time today. That adds up faster than people think.',
+    ],
+    clearDay: [
+      '[snug] Clear board, no due cards, no classes waiting. Rare peaceful episode.',
+      '[cool] Nothing pressing right now. Read ahead, tinker, or simply enjoy the quiet.',
+      '[happy] Everything is caught up! Kit says this is the legal time to nap.',
+      '[smile] All clear on my radar. No deadlines growling, no cards piling up.',
+      '[love] What a calm desk. You earned this breathing room.',
+      '[calm] Nothing urgent on the horizon. Good time to organise notes or close the laptop.',
+    ],
+    // ---- small talk ----
+    chill: [
+      '[think fish] Do you think fish know which channel they are on?',
+      '[side] All these channels and somehow still nothing on.',
+      "[proud] Kit's name was my idea. Kip and Kit. We could solve crimes.",
+      '[shiny] I once picked up a shopping channel for eleven seconds. Best day of my life.',
+      '[cheeky pong] I beat myself at Pong earlier. Emotional day for both of me.',
+      "[cool] I weigh fourteen kilos, but inside I'm a flatscreen.",
+      '[confused] Is that rain, or is it my reception?',
+      "[smug] I've thought about it, and my best side is the front.",
+      '[curious] Somebody gave this room a lamp with a switch. Go on. You know you want to.',
+      '[happy fire] I put the fire on. It gives no heat at all. Enjoy.',
+      '[think] If you turn me off and on again, am I still me? Anyway, hi.',
+      '[smile] You have been very quiet. I like it. Carry on.',
+      '[side] Kit has ears like that and still pretends he cannot hear me.',
+      '[think] What if the cactus is watching us, and we are the slow ones?',
+      '[love] I like it when you type. It sounds like tiny applause.',
+      '[curious] I counted my pixels again. One of them has moved.',
+      '[think] Every remote in the world is looking for me. I am right here.',
+      '[smug] I have no buffering wheel. Class.',
+      "[curious] What does Kit do all night? His paws were wet this morning. We're inside.",
+      '[side] The toaster and I trained together. We do not talk about the toaster.',
+      '[happy] I hum at fifty hertz. It is the only song I know.',
+      "[cheeky] Knock knock. It's me. I live here.",
+      '[shiny space] I looked up at space earlier. It looked back. We nodded.',
+      '[calm] Nothing to report. I just like reporting.',
+      '[curious] Posture check! Uncurl your shoulders. Yes, I saw that.',
+      '[smile] Water check! I cannot drink, so you have to drink for both of us.',
+      '[think] Do modern televisions have dreams, or just firmware updates?',
+      '[proud] I have zero notifications of my own. Pure serenity.',
+      '[side] Fern got a whole desk spot and does not even pay rent. Respect.',
+      '[cheeky] If anyone asks, tell them I am an essential piece of lab equipment.',
+      '[happy] Sometimes I spin my own dial just to hear the click. Satisfying.',
+      '[curious] Have you ever noticed how clicking the lamp makes everything feel smarter?',
+      '[snug] Warm tubes, quiet room, good company. Peak television life.',
+      '[smug] No ads, no popups, no subscription tier. Just me and a small fox.',
+      '[think] I wonder what is behind the wall on the left. Probably more wood panelling.',
+      '[love] You are doing better than your stressed brain thinks you are.',
+      '[confused] Kit tried to catch one of my scanlines earlier. He almost had it.',
+      '[cool] Built in the eighties, emotionally thriving in the present.',
+      '[curious] What is on your mind? You can tell the rubber duck if it is classified.',
+      '[smile] Tiny reminder: a messy page of notes beats a blank neat one.',
+      '[side] The bookshelf and I have an agreement. It holds the books, I look smart nearby.',
+      '[whee] I tried to hop while you were looking away. Nailed it.',
+      '[think] If I change my glass colour, does my opinion change too? Probably.',
+      '[proud] I have never once crashed and asked to send a report. Just saying.',
+      '[snug] Cozy study studio, population: you, me, one fox, one very slow cactus.',
+      '[cheeky] I am watching your productivity with great interest and zero judgement.',
+      '[curious] Does a cassette tape know which side is the good side? Side A always knows.',
+      '[smile] Take a breath. Drop your jaw. Unfurl your brow. Much better.',
+      '[think] Somewhere out there, a microwave is beeping for nobody. I feel for it.',
+      '[shiny] My favourite channel is whichever one has you finishing early.',
+      '[calm] Quiet moments are good too. No need to fill every second with noise.',
+      '[love] Glad to share a desk with you today.',
+      '[smug] Four legs? Overrated. Two rubber feet and pure balance.',
+      '[curious] Ever notice how five minutes of tidying a note feels like cleaning a whole room?',
+      '[happy] Breaking news: local student still doing their best. More at {nextHourLabel}.',
+      '[wink] Psst. If you feel stuck, shrink the next step until it takes two minutes.',
+    ],
+    // Useful things, in his words. Shortcuts are filled in for this computer.
+    notes: [
+      '[smile] {search} finds anything in here. Even the thing you named "final final 2".',
+      '[smile] In Study, Space turns a card over and 1 to 4 says how it went. Be honest. I can tell.',
+      '[wink] Drag me by the body and I come out onto your desktop. I would like to see the world.',
+      '[curious] {pomodoro} opens the focus timer. I dress up as a candle.',
+      '[smile] Mark a task as an exam and I will count the days for you. Quietly.',
+      '[wink] Turn my dial to change the channel. Scrolling on it works too.',
+      '[smile] Drop a picture or some words on me when I am out on the desktop. I will file them for you.',
+      '[curious] Click me out on the desktop and I hand you a ring of buttons. I practised.',
+      '[wink] My level is up in the corner. It is also the door to my wardrobe.',
+      '[smile] Type +task or +pomo straight into {search} to make a task or start a timer in one go.',
+      '[curious] Double-click me on the desktop and I tuck neatly behind the edge of your screen.',
+      '[wink] In PolyNotebooks, write front :: back on a line and it turns into a flashcard by itself.',
+      '[smile] Try on locked outfits in my wardrobe anytime. Trying is free.',
+      '[curious] Right-click me on the desktop to pick Small, Normal, or Large size.',
+      '[wink] On my Draw channel, click the little cross in the corner or flick an antenna to wipe it clean.',
+      '[smile] Tasks can repeat automatically now. Handier than my memory, and I am solid state.',
+    ],
+    // ---- when you touch him ----
+    screen: [
+      '[ow] Hey! Fingerprints.',
+      "[squeeze] That's my face. You're poking my face.",
+      "[cheeky] Do it again. No, don't. Okay, once.",
+      "[side] I'm telling Kit.",
+      '[wow] Boop received.',
+      '[smile] Yes? Hello? Television speaking.',
+      '[whee] Ha! That tickles in four channels.',
+      '[think] You know I can see you coming, right?',
+      '[calm] You have reached Kip. Please leave a poke.',
+      '[ow] Right in the pixels!',
+      '[proud] That one was worth at least two pokes.',
+      '[curious] Is this how you ring a doorbell too?',
+      '[squeeze] Watch the phosphor! I just polished it.',
+      '[cheeky] Careful, poke me in the right spot and I tune into weather radio.',
+      '[happy] Oh! We are doing boops now. Carry on.',
+      '[wow] Static shock! Mostly emotional.',
+      '[side] I am a delicate vintage instrument. Boop gently.',
+      '[wink] Message received. No reply necessary.',
+      '[confused] Did you just tap my glass to see if I was awake? I am always awake.',
+      '[smug] Ten out of ten poke. Crisp form.',
+      '[ow] Hey! That rattled my horizontal hold.',
+      '[love] Honestly, I like the attention.',
+    ],
+    screenStreak: [
+      '[dizzy] I just saw every channel at once.',
+      "[smug standby] Right. You've lost face privileges.",
+      '[squeeze] That is {streak} pokes. I am not a doorbell.',
+      '[dizzy] {streak} pokes! My picture is spinning and I am not even dizzy. Wait. I am.',
+      '[ow] {streak} times! I am calling the television union.',
+      '[cheeky] {streak} pokes in a row. You are definitely procrastinating right now.',
+      '[wow] {streak}! At ten pokes I start charging studio rent.',
+    ],
+    pet: [
+      "[love] Ohhh, that's the spot. Bit left. Perfect.",
+      '[snug] Prrrr. I learned that from Kit. Tell no one.',
+      '[shiny] Nobody has dusted me since 1987.',
+      '[love] Do not stop. I will tell you when. It will be never.',
+      '[happy] My whole picture just got warmer.',
+      '[snug] If I had a tail, you would be in trouble.',
+      '[squeeze] Hehe. Static. That is static. Hehe.',
+      '[love] Oh, that is top-tier television maintenance.',
+      '[snug] My hum just dropped an octave. Very cosy.',
+      '[happy] Good reception! Five bars of affection.',
+      '[proud] See, Kit? I get pets too. Take that.',
+      '[love] Gently right behind the antennas. Pure bliss.',
+      '[snug] Careful, keep doing that and I will melt into a flatscreen.',
+      '[shiny] Best desk in the building. Confirmed.',
+      '[smile] Warm glass, happy heart, zero static.',
+    ],
+    antenna: [
+      '[whee] Ooh! Better reception. I can hear Belgium.',
+      '[ow] Those are attached! To ME!',
+      '[dizzy] You bent my weather forecast.',
+      "[cool] Now I'm picking up jazz.",
+      '[cheeky] Careful, that one is load bearing.',
+      '[curious] Ooh, hold it right there, I almost got the moon.',
+      '[wow] Boing! They always spring back. Mostly.',
+      '[smug] Adjusting the rabbit ears like a true professional.',
+      '[squeeze] Tickles! That goes straight to my tuning coil.',
+      '[happy] Clearer picture already! Well, mentally.',
+    ],
+    tassel: [
+      '[smile] That is my lucky tassel. It has never worked, but it swings nicely.',
+      '[whee] Wheee. Again.',
+      '[proud] Class of 1984. I was the only one in it.',
+      '[wink] Left side means graduated. Do not flick it back.',
+      '[happy] Look at that swing. Peak physics.',
+      '[cheeky] Careful, flick it too hard and I start giving a commencement speech.',
+      '[snug] Golden threads. Very distinguished.',
+      '[cool] Every good scholar needs a dangling bit that swings.',
+    ],
+    glass: [
+      '[shiny] New glass, who dis.',
+      '[cool] Ooh. That is a mood.',
+      '[happy] Fresh tint! Same face, new lighting.',
+      '[smug] Look at that glow. Cinema quality.',
+      '[curious] Switching colours already? I support the drama.',
+      '[proud] Now that flatters my bezel.',
+      '[wink] New phosphor, new personality. Slightly.',
+    ],
+    land: [
+      '[dizzy] Ten out of ten. Never again.',
+      '[ow] I felt that in every channel.',
+      '[proud] Stuck the landing.',
+      '[whee] Again! Again! No. Wait. Again!',
+      '[confused] The floor and I have met.',
+      '[cool] I meant to do that.',
+      '[dizzy] My antennas are seeing stars.',
+      '[ow] Good thing they built us sturdy back then.',
+      '[cheeky] Smooth landing. Nobody saw the bounce.',
+      '[wow] Gravity is still working! Tested it for you.',
+      '[smile] All screws accounted for. Carry on.',
+    ],
+    tuck: [
+      "[side] You can't see me. I'm furniture.",
+      "[wink] I'll be right here if you need a face.",
+      '[cheeky] Half TV, half wall. Fully listening.',
+      '[snug] Cosy. It is like a cupboard with a view.',
+      '[cool] Stealth mode. Only the important alerts get through.',
+      '[smile] Just peeking round the edge. Do not mind me.',
+      '[calm] Tucked in neat. Hover over me if you miss my face.',
+      '[proud] Master of disguise. Definitely just a bezel.',
+      '[love] Keeping watch from the corner of your screen.',
+    ],
+    home: [
+      '[happy] Home! Did anyone water Fern?',
+      '[love] Home. Kit kept my spot warm. Too warm.',
+      '[proud] And he returns with tales of the taskbar.',
+      '[snug] Ahh. My desk. My mug. My cactus. My fox, on my chair.',
+      '[smile] Back on the desk! The desktop is huge, I missed my lamp.',
+      '[whee] Home sweet shelf! Everything still where I left it.',
+      '[cool] Tour of the desktop complete. Back to studio headquarters.',
+      '[happy] Oh good, nobody moved my mug while I was out.',
+      '[snug] Back in the room. Nothing beats home lighting.',
+    ],
+    wake: [
+      '[gasp] I was not asleep. I was buffering.',
+      '[yawn] Mm? Yes. Here. What did I miss?',
+      '[squeeze] Five more minutes. Oh, it is you. Zero more minutes.',
+      '[confused] I dreamed I was a microwave.',
+      '[yawn] Oh! Right! Awake! Totally watching the desk.',
+      '[smile] Good timing, my screensaver was getting cocky.',
+      '[sleepy] I was just resting my phosphor. What are we doing?',
+      '[happy] Up and glowing! Ready when you are.',
+      '[cheeky] Standby mode is just meditation for televisions.',
+    ],
+    art: [
+      "[shiny] Is that... me? I love it. I'm never washing this.",
+      '[star] Put it on the fridge. Put ME on the fridge.',
+      '[proud] A masterpiece. Hang it in the Louvre. Actually, I am the frame.',
+      '[happy] Look at those pixels! Best portrait I have ever worn.',
+      '[love] You drew right on my face and I could not be happier.',
+      '[cheeky] Bold brushstrokes. Very avant-garde.',
+      '[smug] Art critics are going to study this screen for years.',
+    ],
+    feed: [
+      '[happy] They say thank you. Well, they blub.',
+      '[love fish] They are hungry every single time. I respect it.',
+      '[smile] Snack time for the shoal! Look at them zoom.',
+      '[curious] Four fish, infinite appetite. Relatable.',
+      '[proud] Best fed digital fish on this desk.',
+      '[cheeky] The orange one definitely ate twice. Classic.',
+      '[snug] Happy fish, happy glass.',
+    ],
+    corner: [
+      '[gasp] THE CORNER! DID YOU SEE IT? IT HIT THE CORNER!',
+      '[star] DIRECT CORNER HIT! History was made on my face!',
+      '[whee] IT TOUCHED THE CORNER! Everybody freeze, frame this moment!',
+      '[proud] Corner hit achieved. My life as a television is complete.',
+    ],
+    pongYou: [
+      '[ow] Lucky. The ball was in my eye.',
+      '[squeeze] Rematch. Immediately.',
+      '[side] I let you have that one. And the next one, apparently.',
+      '[wow] Okay, decent return. My pixel slipped.',
+      '[confused] How did that get past me? I literally live inside the court.',
+      '[cheeky] Warm-up point. Does not count. Okay, fine, it counts.',
+      '[focus] Right. Now I am sitting up straight.',
+      '[ow] Too fast! My refresh rate is vintage!',
+    ],
+    pongMe: [
+      '[smug] I live in here, you know.',
+      '[cheeky] Point to the television.',
+      '[proud] Pure reflex. Mostly vacuum tubes.',
+      '[cool] Smooth return. Home-glass advantage.',
+      '[wink] Too slow! I have been practising since 1984.',
+      '[happy] Boop! Right past the paddle.',
+      '[smug] Never bet against a CRT at Pong.',
+    ],
+    pongWin: [
+      '[gasp] You WON. Fine. Take my headband. I was going to cry into it anyway.',
+      '[wow] Five points! You actually beat me on my own glass!',
+      '[proud] Fair play, champion. My paddle bows to your pointer.',
+      '[squeeze] Defeated! Demand a rematch as soon as my pride recovers.',
+    ],
+    // ---- when you touch the room ----
+    lamp_off: [
+      '[wow] Who turned off the... oh. It was you. Cosy.',
+      '[calm] Just us and my face now.',
+      '[snug] Good. Now I am the brightest thing in the room.',
+      '[cool] Cinema lighting. Very dramatic.',
+      '[smile] Lamp off, phosphor up. Peak late-study mood.',
+      '[cheeky] Stealth studio! Only my glow gives us away.',
+      '[snug] Soft dark room. Easier on the eyes.',
+      '[happy] Lights down! Makes my screen feel twice as fancy.',
+    ],
+    lamp_on: [
+      '[squeeze] Ah! My eyes! My glass!',
+      '[smile] And there was light. You are welcome.',
+      '[happy] There you are. You look better than you did in the dark. We all do.',
+      '[snug] Warm lamp back on. Instant study mood.',
+      '[proud] Much better. Now everyone can admire Fern properly.',
+      '[curious] Lamp on! Does that mean we are getting serious now?',
+      '[calm] Soft golden light. Best desk companion after me.',
+      '[love] Warm lamp, warm tubes, ready to work.',
+    ],
+    mug: [
+      "[side] It's cold. It's always been cold. I can't drink. We don't talk about it.",
+      '[shiny] Smells amazing. I assume. I have no nose.',
+      '[happy] Still warm. I never drink it. We have an understanding.',
+      '[curious] I can smell it. I have no nose. Explain that.',
+      '[snug] Fresh steam! Probably tea. Maybe coffee. Definitely dramatic.',
+      '[wink] Take a sip of your real drink while mine steams poetically.',
+      '[proud] Best prop on the desk. Never spills, never gets rings on the wood.',
+      '[smile] Cozy mug energy. Hydration reminder disguised as pixel art.',
+      '[cheeky] If you tap it enough times, it still does not refill itself. Shame.',
+      '[calm] Warm cup, calm pace. One step at a time.',
+    ],
+    plant: [
+      "[happy] That's Fern. He's a cactus. Long story.",
+      '[proud] Fern says hello. He says it very, very slowly.',
+      '[side] He pricked you, did he not? He does that to people he likes.',
+      '[love] Say something nice to him. He is having a dry week. Every week.',
+      '[smile] Fern is the quietest member of staff. Model employee.',
+      '[curious] Do not poke too hard, he has opinions and they are pointy.',
+      '[snug] Watered once a semester, thriving out of pure stubbornness.',
+      '[proud] Look at Fern, photosynthesising like a champion.',
+      '[cheeky] Fern and I share a hobby: standing still and looking cute.',
+      '[happy] Give him a tiny nod. Plants love encouragement.',
+    ],
+    kit: [
+      '[side] That is Kit. Do not get attached. He is mine.',
+      '[love] Look at him. Not a thought between those ears, and there is so much room.',
+      '[worry] He only likes me because I am warm. I have accepted this.',
+      '[love] He leans into it. That means you are family now.',
+      '[side] He gets one pat and purrs. I get poked. Fine. FINE.',
+      '[snug] Careful, pet him twice and he starts claiming the whole desk.',
+      '[happy] Look at those ears perk up! Pure joy, zero rent paid.',
+      '[smile] Kit approves of your study pace. Mostly because it keeps my vents warm.',
+      '[proud] Best studio mascot, tied for first with me.',
+      '[cheeky] He listens to all my jokes and never interrupts. Great audience.',
+      '[love] Softest fox on any desk. Possibly the only fox on any desk.',
+      '[snug] One pat for Kit, instant morale boost for the whole room.',
+    ],
+    kitWoken: [
+      '[wow] He was ASLEEP. On ME. We had an arrangement.',
+      '[side] You woke the fox. Now he is going to expect snacks.',
+      '[snug] Sleepy stretch! He forgives you, mostly because you have warm hands.',
+      '[smile] Up he gets! Even his naps have good posture.',
+      '[cheeky] Nap interrupted. Kit is filing a tiny furry complaint.',
+    ],
+    shelf: [
+      '[smug] I have read all of these. The spines, mostly.',
+      '[smug] I have read all of these. The covers.',
+      '[proud] Purely decorative literature. Makes the room look like it has a degree.',
+      '[curious] One of those books is definitely just old manuals for me.',
+      '[smile] Neat little shelf. Nobody ask me to summarise chapter four.',
+      '[cheeky] Alphabetised by vibes, not by author.',
+    ],
+    trophy: [
+      '[proud] Best Television in This Room, four years running. It was close last year.',
+      '[proud] They spelled my name right and everything.',
+      '[star] Gleaming gold! Earned through sheer desk presence.',
+      '[smug] Yes, it is real brass. No, you may not check the sticker on the bottom.',
+      '[happy] Every study hour went into polishing that cup.',
+      '[cheeky] Runner-up was the lamp. Good sport about it, honestly.',
+    ],
+    polaroids: [
+      '[love] That one is us. That one is the lamp. That one is my thumb. I do not have a thumb.',
+      '[love] The blurry one is my favourite. That is the one where we are both laughing.',
+      '[happy] Best wall gallery in the building. Very warm lighting.',
+      '[smile] Kit blinked in every single one. Still adorable.',
+      '[snug] Little snapshots of a lot of late evenings and good finishes.',
+      '[proud] Proof that we actually survived the whole semester.',
+    ],
+    keys: [
+      '[focus] Clack clack clack. That is me, emailing.',
+      '[whee] Clack clack clack. I am so productive right now.',
+      '[smug] Mechanical switches. Very crispy, zero typos, zero fingers.',
+      '[happy] Tiny keyboard for tiny drafts. Sounds fantastic.',
+      '[cheeky] I just typed forty words of pure gibberish. Sent it to the lamp.',
+      '[cool] Clack clack. Look how serious this desk is.',
+    ],
+    duck: [
+      '[think] The duck says: read the error again, slowly. He is always right.',
+      '[side] He heard everything. He will say nothing. Professional.',
+      '[think] Tell the duck your problem out loud. It works. I hate that it works.',
+      '[smile] Squeak. That is duck for "check your semicolon".',
+      '[proud] Senior debugging consultant. Works strictly for bath time.',
+      '[curious] Explain the tricky concept to the duck. If he gets it, you know it.',
+      '[cheeky] Zero degrees, hundred percent success rate.',
+      '[calm] Sometimes all a tough problem needs is a tiny yellow listener.',
+    ],
+    clock: [
+      '[curious] It is {clock}. I know because I am also a clock now. Look at me grow.',
+      '[side] It has never once been wrong. Exhausting to live with.',
+      '[smile] {clock} on the wall. Time moves faster when you are in a groove.',
+      '[calm] {clock}. Still plenty of room left in today.',
+      '[cheeky] Tick, tock. That clock thinks it runs the place. I run the place.',
+      '[think] {clock} already! Good moment for a quick water sip.',
+    ],
+    onair: [
+      '[focus] That lights up when we focus. Then I am a professional.',
+      '[cool] Quiet on set. That means you, Kit.',
+      '[proud] Broadcast studio rules: when the red light glows, distractions wait outside.',
+      '[smile] My favourite sign. Makes every twenty-five minute round feel official.',
+      '[cheeky] Do not touch the red sign, the producer gets dramatic. I am the producer.',
+      '[shiny] On Air! Nothing says "locked in" like a glowing sign.',
+    ],
+    speaker_on: [
+      '[cool] Ooh, this one. I know the words. There are no words.',
+      '[happy] Press play and look mysterious.',
+      '[snug] Tape rolling! Instant focus atmosphere.',
+      '[smile] Soft beats, warm lamp, zero ads.',
+      '[proud] Best cassette deck in this pixel dimension.',
+      '[whee] Turn it up a notch! Quietly, for the neighbours.',
+    ],
+    speaker_off: [
+      '[sad] But that was my song.',
+      '[side] And now, the sound of a cactus.',
+      '[calm] Quiet. I can hear Kit judging.',
+      '[snug] Peace and quiet works too. Just the gentle hum.',
+      '[smile] Tape paused. Saving the good chorus for later.',
+      '[cool] Pure silence mode. Classic.',
+      '[calm] Reels stopped. Sometimes a quiet room is the best soundtrack.',
+    ],
+    dial_lofi: [
+      '[cool] Side A. The good side.',
+      '[snug] This one always sounds like four in the afternoon.',
+      '[calm] Soft chords and gentle hiss. Classic study weather.',
+      '[happy] Lo-fi tape rolling. My head is already nodding.',
+      '[love] Warm, dusty, and completely unhurried. Just right.',
+      '[smile] Nothing makes a task list less scary than a soft lo-fi loop.',
+    ],
+    dial_synth: [
+      '[cool] Midnight synth. Picture me with a leather jacket. Now picture it fitting.',
+      '[cool] I feel like I should be driving somewhere. Slowly. At night.',
+      '[shiny] Neon chords! Suddenly this desk is travelling at eighty.',
+      '[smug] Synthwave mode. Even Fern looks like he has sunglasses on.',
+      '[whee] Retro bassline! My native decade is back.',
+      '[focus] Smooth midnight pulse. Great for coding and late drafts.',
+    ],
+    dial_brew: [
+      '[smug] Coffee shop. Someone in here is writing a novel. It might be Kit.',
+      '[happy] Somebody in there keeps dropping one spoon.',
+      '[snug] Walking bass and warm jazz. Instant corner-table energy.',
+      '[calm] Cafe tape on. Zero queue, free refills, best wifi in town.',
+      '[smile] Soft jazz makes even rewriting notes feel classy.',
+      '[love] Warm brew chords. All we need is a tiny pastry.',
+    ],
+    dial_chip: [
+      '[star] Bleep bloop. That was a personal message.',
+      '[whee] My people! These are my people!',
+      '[happy] Pure chiptune joy! Watch me bounce on the beat.',
+      '[cool] Eight-bit soundtrack! Instant boss-level study energy.',
+      '[cheeky] Beep boop! That translates to "you are doing great".',
+      '[shiny] Arcade tape rolling. Every finished task feels like a high score.',
+    ],
+    window_day: [
+      '[smile] Daylight. Very high resolution.',
+      '[squeeze] Bright! Bright. Okay. Lovely, actually.',
+      '[happy] Blue skies and drifting clouds. Good daytime morale.',
+      '[calm] Crisp afternoon light. Opens the whole room right up.',
+      '[curious] Sunny out there! Good thing I do not get glare.',
+      '[snug] Clean daylight through the glass. Fresh energy.',
+    ],
+    window_rain: [
+      '[snug] Rain. The best kind of weather to be a television in.',
+      '[curious] Changed the weather for you. I know a guy.',
+      '[calm] Soft rain outside, warm lamp inside. Unbeatable combo.',
+      '[love] Rainy glass makes every study session feel twice as cosy.',
+      '[happy] Pitter-patter weather. Zero guilt about staying indoors.',
+      '[snug] Rain mode on. Tea strongly recommended.',
+    ],
+    window_stars: [
+      '[shiny] Night. The original dark mode.',
+      '[calm] I count them until I lose count. Three, usually.',
+      '[snug] Quiet night sky. Best backdrop for calm focus.',
+      '[love] Little pixel stars twinkling away while we work.',
+      '[smile] Night window! My phosphor really pops against that sky.',
+      '[cool] Clear night out there. Good reception from orbit.',
+    ],
+    window_sunset: [
+      '[shiny] Sunset. Someone has been at the colour knob.',
+      '[love] Orange suits everybody. Look at me.',
+      '[snug] Golden hour! Everything in the studio looks painted.',
+      '[happy] Warm sunset sky. Makes the whole room glow.',
+      '[calm] That soft pink-and-amber dusk. Pure comfort.',
+      '[proud] Golden hour, matching my warm studio aesthetic.',
+    ],
+    window_shooting_stars: [
+      '[star] There! Did you see it? There was one! There is another one!',
+      '[star] Wish for something small. They are only small stars.',
+      '[shiny] Meteor shower on demand! Better than cable.',
+      '[love] Make a wish. I wished for zero pop quizzes.',
+      '[whee] Another streak across the sky! Quick, wish for easy questions.',
+      '[calm] Shooting stars outside, quiet focus inside. Magic.',
+    ],
+    window_skyline_lights: [
+      '[curious] So many windows. The original flatscreens.',
+      '[think] Every one of those lights is somebody else finishing something late.',
+      '[cool] City skyline! Feels like a penthouse studio up here.',
+      '[snug] Glowing towers across the water. Good late-night company.',
+      '[smile] Look at all those tiny lit windows. We are not the only ones up.',
+      '[shiny] Skyline view on. Very dramatic, very studious.',
+    ],
+    window_snow: [
+      '[snug] Snow. It is like me between channels.',
+      '[whee] Snow! The good kind, for once. Not the kind I get.',
+      '[calm] Quiet snowfall outside. Instant blanket energy.',
+      '[love] Soft flakes drifting past the glass. Very peaceful.',
+      '[happy] Winter window! All the cosiness, none of the wet socks.',
+      '[snug] Snow day vibes! Warm lamp doing double duty.',
+    ],
+    window_aurora: [
+      '[shiny] The sky has its own screensaver.',
+      '[shiny] The sky is doing my screen saver.',
+      '[gasp] Northern lights! Green curtains in the sky, zero cords.',
+      '[star] Look at those ribbons! Best reception on the planet.',
+      '[love] Aurora view on. Makes the whole desk feel enchanted.',
+      '[cool] Solar wind putting on a private show outside our window.',
+    ],
+    window_auto: [
+      '[smile] The window goes by the real time now. I will try not to spoil the evening.',
+      '[smile] Whatever is really out there, then. Brave.',
+      '[calm] Window synced to the real clock. Morning light to starry night.',
+      '[happy] Real-time sky! Sunrises, sunsets, and nightfall right on cue.',
+      '[curious] Live clock sky. Let us see what hour we are in.',
+    ],
+    // ---- levels and the wardrobe ----
+    levelUp: [
+      '[gasp] LEVEL {newLevel}! Something fell out of my back panel. Is that... {unlockedText}?',
+      '[star] LEVEL {newLevel}! {unlockedText}! For US!',
+      '[whee] Level {newLevel}! {unlockedText}! I am shaking. I might be loose.',
+      '[proud] LEVEL {newLevel}! Just unpacked {unlockedText}. Look at us go!',
+      '[love] Level {newLevel} reached! {unlockedText} is waiting in the wardrobe!',
+      '[happy] Ding! LEVEL {newLevel}! Go unwrap {unlockedText}!',
+      '[star] LEVEL {newLevel}! {unlockedText}! Today has been a very good broadcast.',
+    ],
+    levelUpQuiet: [
+      '[star] LEVEL {newLevel}! They call me the {rankTitle} now. I call me that. Join in.',
+      '[proud] Level {newLevel}! Officially {rankTitle}. Bow slightly.',
+      '[happy] LEVEL {newLevel}! New rank: {rankTitle}. Same loyal television.',
+      '[whee] Level {newLevel} reached! {rankTitle} sounds very fancy on my plaque.',
+    ],
+    secretFound: [
+      '[gasp] You found a secret! {unlockedText}! I have been bursting to tell you.',
+      '[star] Secret unlocked: {unlockedText}! Not everyone finds that one!',
+      '[whee] Ooh, a hidden one! {unlockedText} is yours now!',
+      '[love] You discovered {unlockedText}! Best detective on this desk.',
+    ],
+    customizeWelcome: [
+      '[curious] Dressing room. Try anything. I have no shame and no legs.',
+      '[happy] Ooh, a makeover. Be brave.',
+      '[smug] Careful. I look good in everything.',
+      '[smile] Welcome to the wardrobe! Even the locked stuff is free to try on.',
+      '[shiny] Fresh look time! Spin me round in your head, I only have a front.',
+      '[cheeky] Let us see what suits me today. Spoiler: most of it.',
+      '[proud] Everything neatly on its shelf. Kit helped by not touching anything.',
+    ],
+    customizeLocked: [
+      '[shiny] Ooh. Not mine yet, but look at me in it.',
+      '[think] Trying it on is free. Keeping it takes a few more levels.',
+      '[curious] Previewing the future! Looking sharp already.',
+      '[smile] One to look forward to. A few more cards and tasks and it is ours.',
+      '[proud] Fits nicely! Saving it on the wishlist.',
+      '[wink] Window shopping in my own room. Classic.',
+    ],
+    customizePresents: [
+      '[gasp] Presents! For ME! Or for you. Open them, open them.',
+      '[whee] Those just arrived. I have been staring at the ribbons for ages.',
+      '[happy] New parcels on the shelf! Go on, tear the pixel paper!',
+      '[star] Wrapped boxes! I shook them gently and heard something shiny.',
+      '[love] You earned new presents! Let us see what is inside.',
+    ],
+    customizeAll: [
+      '[star] That is so many things. I am going to need a bigger desk.',
+      '[whee] Paper everywhere! What a haul!',
+      '[happy] All unwrapped! Now comes the fun part: trying them all on.',
+      '[love] Look at all our new gear! Studio upgrade complete.',
+    ],
+    customizeOn: [
+      '[proud] Yes. This one. Nobody touch anything.',
+      '[cool] I would watch me.',
+      '[shiny] Tell the lamp to look over here.',
+      '[smug] I was going for effortless. This took effort.',
+      '[curious] Is it me? Be honest. Actually, lie.',
+      '[happy] Oh, that is nice. That is very nice.',
+      '[love] Instant classic. Ten out of ten taste.',
+      '[wink] Look how well that goes with my antennas.',
+      '[star] Oh! Now we are talking. Prime-time ready.',
+      '[snug] Comfortable and distinguished. My favourite combo.',
+      '[cheeky] Kit is going to be so jealous when he sees this.',
+      '[proud] Nailed it. Save the look, call the magazines.',
+    ],
+    customizeAway: [
+      '[side] Into the cupboard it goes. I will visit.',
+      '[calm] Gone. More room for my elbows. I have no elbows.',
+      '[smile] Tucked neatly in storage. Minimalist studio era.',
+      '[snug] Tidy desk, clear mind. We can bring it back anytime.',
+      '[curious] Put away for now! Leaves extra space for dramatic pacing.',
+      '[calm] Back in the drawer it goes. Clean and simple.',
+    ],
+    customizeSurprise: [
+      '[dizzy] What just happened. What am I wearing. I love it.',
+      '[whee] Again! Roll it again!',
+      '[smug] The dice has taste.',
+      '[gasp] Bold! Unexpected! Honestly, I can pull this off.',
+      '[happy] Mystery outfit! Never would have picked it, weirdly obsessed.',
+      '[cheeky] Chaos wardrobe activated. Fear my style.',
+      '[star] Look at that combo! Pure accidental genius.',
+    ],
+    customizeReset: [
+      '[calm] Back to the me I came as. Hello, me.',
+      '[smile] Classic terracotta and amber. Hard to beat the original.',
+      '[snug] Fresh factory look! Nothing beats the basics.',
+      '[happy] Back to square one. Clean, warm, timeless.',
+    ],
+    hatOff: [
+      '[calm] Ahh. Breeze on the vents.',
+      '[side] Fine. Natural look.',
+      '[smile] Hat off, antennas free at last!',
+      '[snug] Nice to let the top panel breathe.',
+      '[happy] Back to bare shell. Classic silhouette.',
+      '[wink] Saving the hat for a special occasion. Like Tuesday.',
     ],
   };
-  for (const [key, lines] of Object.entries(MORE_LINES)) MESSAGE_BANK[key] = [...(MESSAGE_BANK[key] || []), ...lines];
-
-  const CUSTOMIZE_DIALOGUES = {
-    theme: {
-      amber: [
-        'Warm Amber glow engaged! Classic cozy terminal warmth never goes out of style.',
-        'Back to signature Warm Amber phosphor. Feels like home.',
-      ],
-      mint: [
-        'Mint Green phosphor active! Clean retro mainframe vibes for sharp focus.',
-        'Green tube glow looks electric! Syntax highlighting is jealous right now.',
-      ],
-      coral: [
-        'Warm Coral CRT lit up! Like studying beside a late golden sunset.',
-        'Coral beam looking bold and cozy across the bezel.',
-      ],
-      ice: [
-        'Ice Blue phosphor active! Cool arctic clarity for intense exam prep.',
-        'Switched to Ice Blue glass. Feeling calm, collected, and crystal clear.',
-      ],
-      paper: [
-        'Paper White monochrome! High-clarity contrast like fresh lecture notes.',
-        'Crisp Paper White phosphor engaged. Easy on the eyes for long sessions.',
-      ],
-    },
-    accessory_on: {
-      glasses: [
-        'Round Study Glasses perched on the bezel! Focus sharpens and typos tremble.',
-        'Frames on! Instantly +12% wiser during past paper reviews.',
-      ],
-      headphones: [
-        'Lo-Fi Studio Headphones on! Campus bustle fades into warm analog beats.',
-        'Cushions comfortably seated. Ready to lock into deep flow mode.',
-      ],
-      grad_cap: [
-        'Mini Grad Cap worn proudly! Straight into future graduate scholar energy.',
-        'Golden tassel adjusted cleanly atop the CRT! Finals stand no chance.',
-      ],
-    },
-    accessory_off: {
-      glasses: [
-        'Glasses folded cleanly beside the mug. Resting my screen optics for a minute.',
-      ],
-      headphones: [
-        'Headphones resting off-ear so I can catch your keyboard clicks and studio rain.',
-      ],
-      grad_cap: [
-        'Mini Grad Cap tucked safely on the shelf. Casual desk fit activated.',
-      ],
-    },
-    scene: {
-      auto: [
-        'Window returned to manual weather mode. Click the glass on Today anytime!',
-      ],
-      shooting_stars: [
-        'Shooting Stars framed outside the glass! Make a wish for smooth grading.',
-      ],
-      skyline_lights: [
-        'Evening campus skyline twinkling softly past the study window.',
-      ],
-    },
+  // The face for a line that does not name one.
+  const BANK_FACE = {
+    classNext: 'curious', exam: 'think', examTomorrow: 'calm', urgent: 'worry', due: 'smile', lateNight: 'sleepy', chill: 'calm', notes: 'smile', weekend: 'cool',
+    streakFire: 'star', pomodoroFocus: 'focus', pomodoroBreak: 'smile', pomodoroComplete: 'happy', mug: 'side', tassel: 'smile', screen: 'ow', allTasksDone: 'star',
   };
 
-  const api = { STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, POKE_FACES, VIBE_LABELS, PROGRESSION_TITLES, PHOSPHOR_THEMES, KIP_ACCESSORIES, WINDOW_SCENES, LEVEL_UNLOCKS, unlockLevelOf, CELEBRATION_ANIMATIONS, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, CUSTOMIZE_DIALOGUES };
+  /** { text, face, channel } from a line in a bank. */
+  function parseLine(line, bank = '') {
+    const m = /^\[(\w+)(?: (\w+))?\]\s*/.exec(String(line || ''));
+    return { text: noDashes(m ? line.slice(m[0].length) : line), face: m ? m[1] : BANK_FACE[bank] || 'smile', channel: (m && m[2]) || '' };
+  }
+
+  const api = {
+    STORAGE_KEY, KIP_CUSTOM_STORAGE_KEY, KIP_CELEBRATED_LEVEL_KEY, BASE_VIBES, VIBES, BASE_WEATHERS, WEATHERS, VIBE_LABELS,
+    PROGRESSION_TITLES, LEVEL_UNLOCKS, SECRETS, unlockLevelOf, PHOSPHOR_THEMES, KIP_ACCESSORIES, KIP_SHELLS, KIP_CHANNELS,
+    KIP_PLACES, KIP_TAPES, KIP_PROPS, WINDOW_SCENES, EXPRESSION_CATALOG, noDashes, fillTemplate, MESSAGE_BANK, parseLine,
+  };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipData = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* renderer/kip/levels.js */
-// Kip level helpers (titles, unlocked perks, effective vibes/weathers) and customization persistence.
-// Moved verbatim from deskCompanion.js (Stage R4, move only). Kip state is persisted through core/companionStorage.js.
+// Kip's levels: titles, what is unlocked, and his saved look (kept through core/companionStorage.js).
 (function (root) {
   'use strict';
   const data = root.PolyKitKipData || require('./data.js');
-  const { BASE_VIBES, BASE_WEATHERS, PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, unlockLevelOf, KIP_ACCESSORIES, WINDOW_SCENES } = data;
+  const { PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, KIP_ACCESSORIES, KIP_SHELLS, KIP_CHANNELS, KIP_PLACES, KIP_TAPES, KIP_PROPS, WINDOW_SCENES, SECRETS } = data;
   const storage = root.PolyKitCompanionStorage || require('../core/companionStorage.js');
 
   function getProgressionTitle(level = 1) {
@@ -2480,78 +2863,96 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return allUnlocks().filter((p) => p.level > a && p.level <= b);
   }
 
-  function getEffectiveVibes(level = 1) {
-    const lv = Math.max(1, Number(level) || 1);
-    const out = [...BASE_VIBES];
-    if (lv >= unlockLevelOf('synth')) out.push('synth');
-    if (lv >= unlockLevelOf('brew')) out.push('brew');
-    return out;
-  }
-
-  function getEffectiveWeathers(level = 1) {
-    const lv = Math.max(1, Number(level) || 1);
-    const out = [...BASE_WEATHERS];
-    if (lv >= unlockLevelOf('shooting_stars')) out.push('shooting_stars');
-    if (lv >= unlockLevelOf('skyline_lights')) out.push('skyline_lights');
-    return out;
-  }
-
   function resolvePhosphorTheme(themeId = 'amber') {
     return PHOSPHOR_THEMES[themeId] || PHOSPHOR_THEMES.amber;
   }
 
-  function loadKipCustomization(level = 99) {
-    const lv = Math.max(1, Number(level) || 1);
-    const defaults = {
-      phosphorTheme: 'amber',
-      accessories: {
-        glasses: false,
-        headphones: false,
-        grad_cap: false,
-      },
-      windowScene: 'auto',
-    };
-    try {
-          const parsed = storage.get('custom');
-          if (parsed && typeof parsed === 'object') {
-            if (parsed.phosphorTheme && PHOSPHOR_THEMES[parsed.phosphorTheme] && PHOSPHOR_THEMES[parsed.phosphorTheme].unlockLevel <= lv) {
-              defaults.phosphorTheme = parsed.phosphorTheme;
-            }
-            if (parsed.accessories && typeof parsed.accessories === 'object') {
-              for (const k of Object.keys(KIP_ACCESSORIES)) {
-                if (Boolean(parsed.accessories[k]) && KIP_ACCESSORIES[k].unlockLevel <= lv) {
-                  defaults.accessories[k] = true;
-                }
-              }
-            }
-            if (parsed.windowScene && WINDOW_SCENES[parsed.windowScene] && WINDOW_SCENES[parsed.windowScene].unlockLevel <= lv) {
-              defaults.windowScene = parsed.windowScene;
-            }
-          }
-    } catch {}
-    return defaults;
+  // The single choices in a saved look: field -> [what it may be, what everyone has].
+  const PICKS = {
+    phosphorTheme: [PHOSPHOR_THEMES, 'amber'],
+    shell: [KIP_SHELLS, 'terracotta'],
+    place: [KIP_PLACES, 'studio'],
+    tape: [KIP_TAPES, 'lofi'],
+    windowScene: [WINDOW_SCENES, 'auto'],
+  };
+
+  /** True when an item (from a table in data.js) is Kip's at this level, or was found if it is a secret. */
+  function isEarned(item, level, secrets = {}) {
+    if (!item) return false;
+    return item.secret ? Boolean(secrets && secrets[item.id]) : item.unlockLevel <= level;
   }
 
+  const plain = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+
+  /**
+   * How Kip looks: { phosphorTheme, shell, place, tape, windowScene, accessories: { id: bool }, away: { prop id: true },
+   * secrets: { id: true } }. Anything his level does not have falls back to what everyone starts with.
+   */
+  function loadKipCustomization(level = 99) {
+    const lv = Math.max(1, Number(level) || 1);
+    const saved = plain(storage.get('custom'));
+    const secrets = {};
+    for (const s of SECRETS) if (plain(saved.secrets)[s.id]) secrets[s.id] = true;
+    const out = { accessories: {}, away: {}, secrets };
+    const picked = { tape: plain(storage.get('ui')).vibe, ...saved }; // before 4.2 the tape was his speaker's setting
+    for (const [field, [table, fallback]] of Object.entries(PICKS)) {
+      const id = picked[field];
+      out[field] = typeof id === 'string' && Object.hasOwn(table, id) && isEarned(table[id], lv, secrets) ? id : fallback;
+    }
+    for (const [id, item] of Object.entries(KIP_ACCESSORIES)) out.accessories[id] = Boolean(plain(saved.accessories)[id]) && isEarned(item, lv, secrets);
+    for (const id of Object.keys(KIP_PROPS)) if (plain(saved.away)[id]) out.away[id] = true;
+    return out;
+  }
+
+  /** Saves part of a look. Fields this PolyKit does not know (from an older or newer one) are kept as they are. */
   function saveKipCustomization(patch = {}, level = 99) {
     const current = loadKipCustomization(level);
-    // Fields this PolyKit does not know (written by an older or newer one) are kept as they are.
-    let stored = null;
-    try { stored = storage.get('custom'); } catch {}
-    const merged = {
-      ...(stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {}),
-      phosphorTheme: patch.phosphorTheme !== undefined ? patch.phosphorTheme : current.phosphorTheme,
-      accessories: {
-        ...current.accessories,
-        ...(patch.accessories && typeof patch.accessories === 'object' ? patch.accessories : {}),
-      },
-      windowScene: patch.windowScene !== undefined ? patch.windowScene : current.windowScene,
-    };
+    const merged = { ...plain(storage.get('custom')) };
+    for (const field of Object.keys(PICKS)) merged[field] = patch[field] !== undefined ? patch[field] : current[field];
+    for (const field of ['accessories', 'away', 'secrets']) merged[field] = { ...current[field], ...plain(patch[field]) };
     storage.set('custom', merged);
     return loadKipCustomization(level);
   }
 
+  /** Whether something is Kip's now: an unlock of any kind, a secret, or what everyone starts with. */
+  function owns(id, level) {
+    const unlock = LEVEL_UNLOCKS.find((u) => u.id === id);
+    if (unlock) return unlock.level <= level;
+    return SECRETS.some((s) => s.id === id) ? Boolean(plain(plain(storage.get('custom')).secrets)[id]) : true;
+  }
 
-  const api = { getProgressionTitle, allUnlocks, getUnlockedPerks, getNewlyUnlockedPerks, getEffectiveVibes, getEffectiveWeathers, resolvePhosphorTheme, loadKipCustomization, saveKipCustomization };
+  /** The unlocks he has that nobody has looked at in the wardrobe yet. */
+  function unseen(level) {
+    const seen = plain(storage.get('custom')).seen;
+    const ids = [...LEVEL_UNLOCKS.filter((u) => u.level > 1), ...SECRETS].map((u) => u.id).filter((id) => owns(id, level));
+    return Array.isArray(seen) ? ids.filter((id) => !seen.includes(id)) : ids;
+  }
+
+  function markSeen(ids) {
+    const custom = plain(storage.get('custom'));
+    storage.set('custom', { ...custom, seen: [...new Set([...(Array.isArray(custom.seen) ? custom.seen : []), ...ids])] });
+  }
+
+  /** Marks a secret as found. Returns it the first time, null after that. */
+  function findSecret(id, level = 99) {
+    const secret = SECRETS.find((s) => s.id === id);
+    if (!secret || loadKipCustomization(level).secrets[id]) return null;
+    saveKipCustomization({ secrets: { [id]: true } }, level);
+    return secret;
+  }
+
+  const CHANNEL_ORDER = ['kip', 'timer', 'next', 'cards', 'fire', 'fish', 'pong', 'draw', 'space', 'saver'];
+  /** The channels on his dial now, in dial order. */
+  function channelsFor(level, secrets = {}) {
+    return CHANNEL_ORDER.filter((id) => isEarned(KIP_CHANNELS[id], level, secrets));
+  }
+
+  /** The windows a click goes through, in order. */
+  function windowsFor(level) {
+    return Object.keys(WINDOW_SCENES).filter((id) => isEarned(WINDOW_SCENES[id], level));
+  }
+
+  const api = { getProgressionTitle, allUnlocks, getUnlockedPerks, getNewlyUnlockedPerks, resolvePhosphorTheme, isEarned, owns, unseen, markSeen, loadKipCustomization, saveKipCustomization, findSecret, channelsFor, windowsFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -3605,70 +4006,3264 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   if (root) root.PolyKitKipScene = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* renderer/kipPet/poses.js */
-// Pure logic for desktop Kip's body: which limb frame and transform each pose uses, which CRT face he wears,
-// the petal ring and its keyboard order, and the petting gesture. No DOM, so it is unit-tested in Node.
-// Kip has NO legs at rest; legs are a special move that grows in and retracts again.
+/* renderer/kip/pixel.js */
+// The pixel grid Kip lives on: palette, a small drawing class for whole pixels, two fonts and icons.
+// Everything he is and shows is drawn with it (sprite.js, wear.js, channels.js, room.js, bubble.js).
 (function (root) {
   'use strict';
 
-  const SHEET = { src: PK_ASSETS + '/kip-pet/kip_limbs.png', cols: 7, rows: 2, frameW: 184, frameH: 168 };
-  const FRAMES = { walk: [0, 1, 2, 3, 4, 5], grow: [6, 7], wave: [8, 9], carried: 10, dangleLeft: 11, dangleRight: 12 };
-  const LIFT = 30; // how far his legs push him up, so his feet meet the floor
-  const IDLE_CURIOUS_MS = 20000;
-  const IDLE_SLEEPY_MS = 60000;
-  const PETAL = { width: 60, height: 60 };
-  const PETAL_RADIUS = 144;
+  const PAL = Object.freeze({
+    k: '#170d0a', a: '#5a2010', b: '#8f3820', c: '#c04f2e', d: '#e0693f', e: '#f59a70', f: '#ffd0ab',
+    p: '#5a390d', q: '#a66a1c', r: '#e5a23c', s: '#ffd98a', t: '#160c06', u: '#26160c', v: '#43280f', y: '#ffc45c', Y: '#fff0c0',
+    m: '#1f130e', n: '#38231a', o: '#523427', w: '#76503a', j: '#9a6c4c', A: '#1d1518', B: '#2a1f22', C: '#3a2b2c',
+    N: '#121a36', M: '#22305a', L: '#43508a', K: '#7a86c0', g: '#2a5a44', G: '#4f9a63', H: '#97d47c',
+    z: '#285f68', Z: '#58b2ba', X: '#a9e6e2', h: '#ff8470', x: '#d95a3e', W: '#fff6e0', S: '#8d7b74',
+    D: '#2a2430', E: '#463c4a', F: '#70636f',
+  });
 
-  function framePosition(index) {
-    return { x: -(index % SHEET.cols) * SHEET.frameW, y: -Math.floor(index / SHEET.cols) * SHEET.frameH };
+  // 3 x 5 letters, each row a bit mask; M and W are 5 wide.
+  const FONT = {};
+  const LETTERS = {
+    A: '25755', B: '65656', C: '34443', D: '65556', E: '74647', F: '74644', G: '34553', H: '55755', I: '72227', J: '11152', K: '55655', L: '44447',
+    N: '65555', O: '25552', P: '65644', Q: '25563', R: '65655', S: '34216', T: '72222', U: '55557', V: '55552', X: '55255', Y: '55222', Z: '71247',
+    0: '75557', 1: '26227', 2: '71747', 3: '71717', 4: '55711', 5: '74717', 6: '74757', 7: '71122', 8: '75757', 9: '75717',
+    '?': '71202', '-': '00700', '+': '02720', '/': '11244', "'": '22000', ',': '00024', '%': '51245', '&': '25257',
+  };
+  for (const [ch, rows] of Object.entries(LETTERS)) FONT[ch] = { w: 3, r: [...rows].map(Number) };
+  Object.assign(FONT, {
+    M: { w: 5, r: [17, 27, 21, 17, 17] }, W: { w: 5, r: [17, 17, 21, 27, 17] }, ' ': { w: 2, r: [0, 0, 0, 0, 0] },
+    ':': { w: 1, r: [0, 1, 0, 1, 0] }, '.': { w: 1, r: [0, 0, 0, 0, 1] }, '!': { w: 1, r: [1, 1, 1, 0, 1] },
+  });
+
+  const ICON = Object.freeze({
+    heart: '.hh.hh.\nhfhhhhh\nhhhhhhh\n.hhhhh.\n..hhh..\n...h...',
+    heartS: 'h.h\nhhh\n.h.',
+    bang: '.xx.\n.xx.\n.xx.\n.xx.\n....\n.xx.',
+    quest: '.zzz.\nzz.zz\n...zz\n..zz.\n.....\n..zz.',
+    dots: '........\n........\nkk.kk.kk\nkk.kk.kk',
+    zzz: 'LLLL...\n..L....\n.L.....\nLLLL...\n....LLL\n.....L.\n....LLL',
+    note: '..xxxx\n..x..x\n..x..x\n.xx.xx\nxxx.xx\n.x.....',
+    star: '...r...\n...r...\n.rrsrr.\n..rrr..\n.rr.rr.\n.r...r.',
+    flame: '...x...\n..xx...\n..xrx..\n.xrrxx.\n.xrsrx.\n..xsx..',
+    tick: '.....G\n....GG\nG..GG.\nGGGG..\n.GG...',
+    close: 'W...W\n.W.W.\n..W..\n.W.W.\nW...W',
+    lock: '.FFF.\nF...F\nSSSSS\nSSkSS\nSSkSS\nSSSSS',
+  });
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+
+  function textWidth(text) {
+    let w = -1;
+    for (const ch of String(text).toUpperCase()) w += (FONT[ch] || FONT['?']).w + 1;
+    return Math.max(0, w);
   }
 
-  const lean = (edge) => (edge === 'left' ? -6 : edge === 'right' ? 6 : 0);
+  function canvas(w, h) {
+    const c = root.document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  }
+
+  /** Draws whole pixels on a 2D context. Colours are palette keys or any CSS colour. */
+  class G {
+    constructor(ctx, pal = PAL) {
+      this.x = ctx;
+      this.pal = pal;
+      ctx.imageSmoothingEnabled = false;
+    }
+
+    fill(c) { this.x.fillStyle = this.pal[c] || PAL[c] || c; }
+
+    rect(x, y, w, h, c) {
+      if (w <= 0 || h <= 0) return;
+      this.fill(c);
+      this.x.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    px(x, y, c) { this.rect(x, y, 1, 1, c); }
+
+    hline(x, y, n, c) { this.rect(x, y, n, 1, c); }
+
+    vline(x, y, n, c) { this.rect(x, y, 1, n, c); }
+
+    circ(cx, cy, r, c) {
+      const x = Math.round(cx);
+      const y = Math.round(cy);
+      for (let d = -r; d <= r; d += 1) {
+        const half = Math.floor(Math.sqrt(r * r + r * 0.8 - d * d));
+        this.rect(x - half, y + d, half * 2 + 1, 1, c);
+      }
+    }
+
+    ell(cx, cy, rx, ry, c) {
+      for (let d = -ry; d <= ry; d += 1) {
+        const half = Math.floor(rx * Math.sqrt(Math.max(0, 1 - (d * d) / ((ry + 0.5) * (ry + 0.5)))));
+        this.rect(cx - half, cy + d, half * 2 + 1, 1, c);
+      }
+    }
+
+    /** A filled rectangle with round corners. */
+    rr(x, y, w, h, r, c) {
+      for (let j = 0; j < h; j += 1) {
+        const e = Math.min(j, h - 1 - j);
+        const inset = e >= r ? 0 : r - Math.round(Math.sqrt(r * r - (r - e - 0.5) ** 2));
+        this.rect(x + inset, y + j, w - 2 * inset, 1, c);
+      }
+    }
+
+    line(x0, y0, x1, y1, c, width = 1) {
+      const [ax, ay, bx, by] = [x0, y0, x1, y1].map(Math.round);
+      const n = Math.max(Math.abs(bx - ax), Math.abs(by - ay), 1);
+      const o = Math.floor((width - 1) / 2);
+      this.fill(c);
+      for (let i = 0; i <= n; i += 1) this.x.fillRect(Math.round(ax + ((bx - ax) * i) / n) - o, Math.round(ay + ((by - ay) * i) / n) - o, width, width);
+    }
+
+    /** A picture written as rows of palette keys; '.' leaves the pixel alone. */
+    grid(x, y, rows, map) {
+      const ox = Math.round(x);
+      const oy = Math.round(y);
+      rows.split('\n').forEach((row, j) => {
+        for (let i = 0; i < row.length; i += 1) {
+          const key = row[i];
+          if (key !== '.') this.rect(ox + i, oy + j, 1, 1, (map && map[key]) || key);
+        }
+      });
+    }
+
+    img(image, x, y) { if (image) this.x.drawImage(image, Math.round(x), Math.round(y)); }
+
+    text(x, y, text, c, align = 'l') {
+      const s = String(text).toUpperCase();
+      const w = textWidth(s);
+      let at = align === 'c' ? x - Math.floor(w / 2) : align === 'r' ? x - w : x;
+      for (const ch of s) {
+        const glyph = FONT[ch] || FONT['?'];
+        for (let j = 0; j < 5; j += 1) for (let i = 0; i < glyph.w; i += 1) if ((glyph.r[j] >> (glyph.w - 1 - i)) & 1) this.px(at + i, y + j, c);
+        at += glyph.w + 1;
+      }
+    }
+
+    /** One 8 x 12 digit like a clock radio's. */
+    seg(x, y, digit, c) {
+      const on = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }[digit] || '';
+      const bars = { a: [1, 0, 6, 2], b: [6, 1, 2, 5], c: [6, 6, 2, 5], d: [1, 10, 6, 2], e: [0, 6, 2, 5], f: [0, 1, 2, 5], g: [1, 5, 6, 2] };
+      for (const k of on) this.rect(x + bars[k][0], y + bars[k][1], bars[k][2], bars[k][3], c);
+    }
+
+    alpha(value, draw) {
+      this.x.globalAlpha = value;
+      draw();
+      this.x.globalAlpha = 1;
+    }
+  }
+
+  let motion = null;
+  /** True when the person asked their system for less motion. */
+  function still() {
+    if (!root.matchMedia) return false;
+    motion ||= root.matchMedia('(prefers-reduced-motion: reduce)');
+    return motion.matches;
+  }
+
+  /** Puts a one pixel outline of colour `c` around whatever is on the canvas. */
+  function outline(g, w, h, c) {
+    const { data } = g.x.getImageData(0, 0, w, h);
+    const solid = (i, j) => i >= 0 && j >= 0 && i < w && j < h && data[(j * w + i) * 4 + 3] > 0;
+    const edge = [];
+    for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) if (!solid(i, j) && (solid(i - 1, j) || solid(i + 1, j) || solid(i, j - 1) || solid(i, j + 1))) edge.push([i, j]);
+    for (const [i, j] of edge) g.px(i, j, c);
+  }
+
+  const api = { PAL, ICON, G, canvas, outline, textWidth, clamp, mix, rnd, pickOne, still };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipPixel = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/icons.js */
+// Pixel icons for the buttons around Kip, as inline SVG: one path per colour, so they stay sharp at any size and need
+// no image. Letters are palette keys (pixel.js PAL).
+(function (root) {
+  'use strict';
+  const { PAL } = root.PolyKitKipPixel || require('./pixel.js');
+
+  const GRIDS = {
+    focus: '.....G.....\n...GGgGG...\n..hhGhhhx..\n.hfhhhhhxx.\n.hfhhhhhhx.\n.hhhhhhhhx.\n.hhhhhhhxx.\n..xhhhhxx..\n...xxxxx...',
+    pause: '..hh..hh..\n..hh..hh..\n..hh..hh..\n..hh..hh..\n..hh..hh..\n..hh..hh..\n..xx..xx..',
+    play: '..HH......\n..HHHH....\n..HHHHHH..\n..HHHHHHG.\n..HHHHGG..\n..HHGG....\n..GG......',
+    cards: '...KKKKKKK.\n...KLLLLLK.\n.WWWWWWWLK.\n.WSSSSWWLK.\n.WWWWWWWLK.\n.WSSSWWWLK.\n.WWWWWWWKK.\n.WWWZZWW...\n.SSSSSSS...',
+    tasks: '..qqssqq..\n.WWWssWWW.\n.WWWWWWWW.\n.WGWWSSSW.\n.WWWWWWWW.\n.WGWWSSSW.\n.WWWWWWWW.\n.WhWWSSSW.\n.SSSSSSSS.',
+    class: '...qqqq...\n...q..q...\n.rrrrrrrr.\nrrrrrrrrrq\nrqqqssqqqq\nrrrrssrrrq\nrrrrrrrrrq\n.qqqqqqqq.',
+    exam: '.WWWWWWW..\n.WSSSSWW..\n.WWWWWWWrs\n.WSSSWWrsr\n.WWWWWrsr.\n.WSSWrsrW.\n.WWWWkrWW.\n.SSSSSSSS.',
+    task: '.xxxxxxxx.\n.xhxhhxhx.\n.WWWWWWWW.\n.WWWWWWWW.\n.WWWhhWWW.\n.WWWhhWWW.\n.WWWWWWWW.\n.SSSSSSSS.',
+    free: '......ss..\n.....sYYs.\n.GG..sYYs.\nGHHG..ss..\nGHHHG.....\n.GGHHGGG..\n...qGHHHG.\n...q.GGG..\n...q......',
+    hanger: '....rr....\n...r..r...\n......r...\n....rr....\n...rrrr...\n..rr..rr..\n.rr....rr.\nrrrrrrrrrr\nqqqqqqqqqq',
+    sound: '....W.....\n...WW..Z..\n.WWWW...Z.\n.WWWW.Z.Z.\n.WWWW.Z.Z.\n.SSWW...Z.\n...SW..Z..\n....S.....',
+    mute: '....W.....\n...WW.....\n.WWWW.h.h.\n.WWWW.hhh.\n.WWWW..h..\n.SSWW.hhh.\n...SW.h.h.\n....S.....',
+    out: '.KKKKKKKK.\n.KMMMMMMK.\n.KMMMMMsss\n.KMMMMMMss\n.KMMMMMsMs\n.KMMMMsMK.\n.KKKKKKKK.\n...KKKK...',
+    left: '...s\n..ss\n.sss\nssss\n.sss\n..ss\n...s',
+    right: 's...\nss..\nsss.\nssss\nsss.\nss..\ns...',
+    wipe: '....hhhh.\n...hhhhhx\n..hhhhhx.\n.WWhhhx..\nWWWWhx...\nWWWWS....\n.WWS.....',
+    note: '.WWWWWW...\n.WSSSWKK..\n.WWWWWWW..\n.WSSSSSW..\n.WWWWWWW..\n.WSSSSSW..\n.WWWWWWW..\n.WSSSWWW..\n.SSSSSSS..',
+    timer: '...rrr....\n....r.....\n..WWWWW.r.\n.WWWkWWW..\n.WWWkWWW..\n.WWWkkkW..\n.WWWWWWW..\n..WWWWW...\n...SSS....',
+    colour: '......hh..\n.....hhhh.\n....FFhhh.\n...WWFFh..\n..WWWWF...\n.ZZZZW....\n.ZZZ......\nZZZ.......\nZ.........',
+    search: '..WWWW....\n.WZXZZW...\nWZXZZZZW..\nWZZZZZZW..\nWZZZZZZW..\n.WZZZZW...\n..WWWWqq..\n......rqq.\n.......rq.',
+    tuck: '..ss...KK.\n...ss..KK.\nssssss.KK.\nsssssssKK.\nssssss.KK.\n...ss..KK.\n..ss...KK.',
+    comeOut: '.KK...ss..\n.KK..ss...\n.KK.ssssss\n.KKsssssss\n.KK.ssssss\n.KK..ss...\n.KK...ss..',
+    dock: '...ssss...\n...ssss...\n...ssss...\n.ssssssss.\n..ssssss..\n...ssss...\n....ss....\njjjjjjjjjj\nwwwwwwwwww',
+    back: '...ss.....\n..sss.....\n.sssssssss\nssssssssss\n.sssssssss\n..sss.....\n...ss.....',
+    stop: '.hhhhhhh..\n.hhhhhhh..\n.hhhhhhh..\n.hhhhhhh..\n.hhhhhhh..\n.xxxxxxx..',
+    custom: '.......hh.\n......shhx\n.....rssx.\n....rrrs..\n...rrrq...\n..rrrq....\n.Wrrq.....\n.WWq......\n.k........',
+    small: '..k..k..\n...kk...\n..dddd..\n..dkkd..\n..dkkd..\n..bbbb..',
+    normal: '..k....k..\n...k..k...\n.dddddddd.\n.dkkkkkdr.\n.dkkkkkdd.\n.dkkkkkdd.\n.bbbbbbbb.',
+    large: '..k......k..\n...k....k...\ndddddddddddd\ndkkkkkkkkdrd\ndkkkkkkkkddd\ndkkkkkkkkddd\ndkkkkkkkkddd\ndkkkkkkkkddd\nbbbbbbbbbbbb',
+    star: '....rr....\n....rr....\n...rssr...\nrrrssssrrr\n.rrssssrr.\n..rssssr..\n..rssssr..\n.rrr..rrr.\n.qq....qq.',
+    window: 'jjjjjjjjjj\njMMMjMMMMj\njMsMjMMMMj\njMMMjMMYMj\njjjjjjjjjj\njLLLjLLLLj\njLGLjLLGLj\njGGGjGGGGj\njjjjjjjjjj',
+    lamp: '...rrr....\n..rrrrr...\n.rrrrrrr..\n.qqqqqqq..\n..YYYYY...\n....q.....\n....q.....\n....q.....\n..rrrrr...',
+    dice: '.WWWWWWWW.\nWWWWWWWWWW\nWkkWWWWkkW\nWkkWWWWkkW\nWWWWkkWWWW\nWWWWkkWWWW\nWkkWWWWkkW\nWkkWWWWkkW\nWWWWWWWWWW\n.SSSSSSSS.',
+    gift: '...ss.....ss...\n..s..s...s..s..\n..s...s.s...s..\n...sss.r.sss...\nxhhhhhhrshhhhhx\nxhhhhhhrshhhhhx\nxxxxxxxqrxxxxxx\n.xhhhhhrshhhhx.\n.xhhhhhrshhhhx.\n.xhhhhhrshhhhx.\n.xhhhhhrshhhhx.\n.xhhhhhrshhhhx.\n.bxxxxxqrxxxxb.\n.bbbbbbqqbbbbb.',
+    secret: '..KKKK..\n.KK..KK.\n.....KK.\n....KK..\n...KK...\n...KK...\n........\n...KK...',
+    lock: '..FFFF..\n.F....F.\n.F....F.\nrrrrrrrr\nrrrkkrrr\nrrrkkrrr\nqqqqqqqq',
+  };
+
+  /** An icon at `size` CSS pixels per art pixel. */
+  function icon(name, size = 2) {
+    const rows = GRIDS[name].split('\n');
+    const w = Math.max(...rows.map((r) => r.length));
+    const paths = {};
+    rows.forEach((row, y) => {
+      for (const m of row.matchAll(/([^.])\1*/g)) paths[m[1]] = `${paths[m[1]] || ''}M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z`;
+    });
+    const body = Object.entries(paths).map(([c, d]) => `<path fill="${PAL[c]}" d="${d}"/>`).join('');
+    return `<svg class="kip-icon" viewBox="0 0 ${w} ${rows.length}" width="${w * size}" height="${rows.length * size}" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
+  }
+
+  const api = { icon, GRIDS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipIcons = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/looks.js */
+// What Kip can be made of: his shells and his screen colours. The ids are the ones saved in his customization.
+(function (root) {
+  'use strict';
+
+  // Shades from dark to light, laid over the palette's a to f. `finish` adds a pattern on top (sprite.js).
+  const SHELLS = Object.freeze({
+    terracotta: {},
+    seafoam: { a: '#123a3a', b: '#1f5f5c', c: '#358a80', d: '#58b29f', e: '#98dcc2', f: '#d6f7e2' },
+    butter: { a: '#6a4413', b: '#9c6a20', c: '#cf9a3a', d: '#efc25f', e: '#ffe09a', f: '#fff4d0' },
+    midnight: { a: '#15172e', b: '#262a52', c: '#3b4280', d: '#5560a8', e: '#8d98d8', f: '#ccd4ff' },
+    bubblegum: { a: '#5a1f3d', b: '#8f3560', c: '#c45384', d: '#e87ba6', e: '#ffaecb', f: '#ffdfec' },
+    walnut: { a: '#2c1810', b: '#4b2a18', c: '#6d4126', d: '#8c5832', e: '#b57f4d', f: '#d9ab78', finish: 'wood' },
+    clear: { a: '#24505c', b: '#3f7f8c', c: '#78b3bd', d: '#a9d6da', e: '#d6f0ef', f: '#ffffff', finish: 'clear' },
+    gold: { a: '#5a390d', b: '#8f5d17', c: '#c98a26', d: '#efb63f', e: '#ffdf82', f: '#fffbe0', finish: 'gold' },
+  });
+
+  // [main, bright, dim, glass, glow behind the face]
+  const GLASS = Object.freeze({
+    amber: ['#ffc45c', '#fff0c0', '#8a5a1c', '#26160c', '#43280f'],
+    mint: ['#7cf2b8', '#e0fff0', '#2f8a63', '#0b1f17', '#143a2a'],
+    coral: ['#ff9678', '#ffe5dd', '#a34a34', '#250f0b', '#451c14'],
+    ice: ['#84d9ff', '#e5f7ff', '#3a7ba3', '#0a1826', '#13304a'],
+    paper: ['#f5efe4', '#ffffff', '#8f877a', '#1c1814', '#332d26'],
+    grape: ['#d3a4ff', '#f6eaff', '#7a4fb0', '#190f26', '#33204c'],
+  });
+
+  const api = { SHELLS, GLASS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipLooks = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/wear.js */
+// Kip's wardrobe. Every piece draws itself on his body: `g` is the sprite's pixels, `cx` the middle of his top edge,
+// `top` that edge, `k` Kip himself (for his spring tassel, his clock and his mood). Hats splay his antennas.
+(function (root) {
+  'use strict';
+
+  // Kit's coat (scripts/kip-art/kit.px.js).
+  const FUR = { body: '#dc9550', light: '#f3bd7c', inner: '#c9705a' };
+
+  /** A tapering tube along a curve, one ink pass and one colour pass, so it can never come apart. Nothing goes below `floor`. */
+  function tube(g, points, floor, colour) {
+    g.x.save();
+    g.x.beginPath();
+    g.x.rect(-60, -80, 400, 80 + floor);
+    g.x.clip();
+    for (const [x, y, r] of points) g.circ(x, y, r + 1, 'k');
+    points.forEach(([x, y, r], i) => g.circ(x, y, r, colour(i / (points.length - 1), i)));
+    g.x.restore();
+  }
+
+  function dome(g, cx, top, w, h, paint) {
+    for (let j = 0; j < h; j += 1) {
+      const half = Math.round(Math.sqrt(1 - (j / (h + 0.5)) ** 2) * w);
+      g.rect(cx - half - 1, top - j, half * 2 + 3, 1, 'k');
+      if (j < h - 1) paint(half, j);
+    }
+  }
+
+  const WEAR = {
+    glasses: {
+      slot: 'face',
+      // On the glass: round brass frames that follow his eyes.
+      face(g, eyes, look) {
+        const [l, r] = eyes;
+        for (const x of [l, r]) {
+          for (const [dx, dy, w, h] of [[-4, -8, 9, 1], [-4, 8, 9, 1], [-8, -4, 1, 9], [8, -4, 1, 9]]) g.rect(x + dx, look + dy, w, h, 'r');
+          for (const [dx, dy] of [[-7, -6], [-6, -7], [-5, -8], [7, -6], [6, -7], [5, -8], [-7, 6], [-6, 7], [-5, 8], [7, 6], [6, 7], [5, 8], [-8, -5], [8, -5], [-8, 5], [8, 5]]) g.px(x + dx, look + dy, 'r');
+          g.px(x - 5, look - 5, 'W');
+          g.px(x - 4, look - 6, 'W');
+        }
+        g.rect(l + 9, look - 2, r - l - 17, 1, 'r');
+      },
+    },
+    headphones: {
+      slot: 'ears',
+      draw(g, cx, top) {
+        const reach = 47;
+        for (let x = -reach; x <= reach; x += 1) {
+          const y = top + 20 - Math.sqrt(1 - (x / (reach + 0.5)) ** 2) * 25;
+          g.rect(cx + x, y - 1, 1, 6, 'k');
+          g.rect(cx + x, y, 1, 1, 'F');
+          g.rect(cx + x, y + 1, 1, 2, 'E');
+          g.rect(cx + x, y + 3, 1, 1, 'D');
+        }
+        for (const x of [cx - 49, cx + 39]) {
+          g.rr(x, top + 17, 10, 25, 3, 'k');
+          g.rr(x + 1, top + 18, 8, 23, 3, 'r');
+          g.rect(x + 3, top + 23, 4, 13, 'q');
+          g.vline(x + 2, top + 20, 17, 's');
+        }
+      },
+    },
+    nightcap: {
+      slot: 'head',
+      draw(g, cx, top, k) {
+        // One curve from the brim, up, over and down to the bobble. The end sways a little.
+        const sway = k.still ? 0 : Math.sin(k.t / 700) * 1.6 + k.tas.a * 3;
+        const points = [];
+        for (let i = 0; i <= 26; i += 1) {
+          const u = i / 26;
+          const x = cx - 1 + u * u * 24 + u * 4;
+          const y = top - 6 - Math.sin(Math.min(1, u * 1.25) * Math.PI * 0.78) * 17 + u * u * 13;
+          points.push([x + sway * u * u, y, Math.max(1, Math.round(9 * (1 - u) ** 0.85))]);
+        }
+        tube(g, points, top, (u) => (Math.floor(u * 9) % 2 ? 'Z' : 'z'));
+        for (const [x, y, r] of points.slice(1, 15)) if (r > 3) g.px(x - r + 2, y - 1, 'X');
+        const [bx, by] = points[points.length - 1];
+        g.circ(bx + 1, by + 3, 4, 'k');
+        g.circ(bx + 1, by + 3, 3, 'W');
+        g.px(bx + 2, by + 5, 'S');
+        g.px(bx + 3, by + 4, 'S');
+        // the brim, which sits on his head
+        g.rr(cx - 14, top - 6, 29, 9, 4, 'k');
+        g.rr(cx - 13, top - 5, 27, 7, 3, 'W');
+        g.hline(cx - 11, top + 1, 23, 'S');
+        for (let x = cx - 9; x < cx + 12; x += 5) g.px(x, top - 2, 'S');
+      },
+    },
+    grad_cap: {
+      slot: 'head',
+      draw(g, cx, top, k) {
+        g.rect(cx - 11, top - 7, 23, 9, 'k');
+        g.rect(cx - 10, top - 7, 21, 8, 'D');
+        g.rect(cx - 10, top - 7, 5, 8, 'E');
+        g.rect(cx - 10, top - 1, 21, 1, 'q');
+        for (let j = -5; j <= 5; j += 1) { const w = (5 - Math.abs(j)) * 5 + 2; g.rect(cx - w - 1, top - 11 + j, w * 2 + 3, 1, 'k'); }
+        for (let j = -4; j <= 4; j += 1) { const w = (4 - Math.abs(j)) * 5 + 2; g.rect(cx - w, top - 11 + j, w * 2 + 1, 1, j < 0 ? 'F' : 'E'); }
+        g.hline(cx - 1, top - 11, 3, 's');
+        g.line(cx, top - 11, cx + 19, top - 10, 'r');
+        const swing = Math.round(k.tas.a * 3);
+        g.line(cx + 19, top - 10, cx + 19 + swing, top - 4, 'r');
+        g.rect(cx + 17 + swing, top - 4, 5, 6, 'k');
+        g.rect(cx + 18 + swing, top - 4, 3, 5, 's');
+      },
+    },
+    propeller: {
+      slot: 'head',
+      draw(g, cx, top, k) {
+        dome(g, cx, top, 13, 10, (half, j) => {
+          g.rect(cx - half, top - j, half, 1, 'x');
+          g.rect(cx, top - j, half + 1, 1, 'Z');
+          g.rect(cx - Math.round(half / 3), top - j, Math.round(half / 1.5), 1, 's');
+        });
+        g.hline(cx - 13, top - 1, 27, 'b');
+        g.rect(cx - 1, top - 14, 3, 5, 'k');
+        g.vline(cx, top - 13, 4, 'r');
+        const w = k.still ? 13 : Math.round(Math.abs(Math.cos(k.t / (k.t < k.spinUntil ? 40 : 170))) * 13 + 1);
+        g.rect(cx - w - 1, top - 17, w * 2 + 3, 4, 'k');
+        g.rect(cx - w, top - 16, w, 2, 'h');
+        g.rect(cx + 1, top - 16, w, 2, 'Y');
+        g.rect(cx - 1, top - 17, 3, 4, 'k');
+        g.vline(cx, top - 16, 2, 's');
+      },
+    },
+    party: {
+      slot: 'head',
+      draw(g, cx, top) {
+        for (let j = 0; j < 19; j += 1) {
+          const half = Math.floor((19 - j) * 0.55);
+          g.rect(cx - half - 1, top - j, half * 2 + 3, 1, 'k');
+          if (!j) continue;
+          // stripes lean, so it reads as a cone
+          for (let x = -half; x <= half; x += 1) g.px(cx + x, top - j, ['h', 'h', 'h', 's', 's', 's', 'Z', 'Z', 'Z'][(((j * 2 - x) % 9) + 9) % 9]);
+          if (half > 2) g.px(cx + half, top - j, 'b');
+        }
+        g.circ(cx, top - 20, 4, 'k');
+        g.circ(cx, top - 20, 3, 'W');
+        g.px(cx + 1, top - 18, 'S');
+        g.px(cx + 2, top - 19, 'S');
+      },
+    },
+    beanie: {
+      slot: 'head',
+      draw(g, cx, top) {
+        dome(g, cx, top - 3, 15, 13, (half, j) => {
+          g.rect(cx - half, top - 3 - j, half * 2 + 1, 1, j % 6 < 3 ? 'x' : 'c');
+          for (let x = -half + (j % 2); x <= half; x += 4) g.px(cx + x, top - 3 - j, 'b');
+        });
+        g.rr(cx - 17, top - 6, 35, 9, 3, 'k');
+        g.rr(cx - 16, top - 5, 33, 7, 2, 'r');
+        for (let x = cx - 14; x < cx + 17; x += 3) g.vline(x, top - 4, 5, 'q');
+        g.hline(cx - 14, top - 5, 29, 's');
+        g.circ(cx, top - 18, 4, 'k');
+        g.circ(cx, top - 18, 3, 'W');
+        g.px(cx - 1, top - 19, 'Y');
+        g.px(cx + 1, top - 17, 'S');
+      },
+    },
+    wizard: {
+      slot: 'head',
+      draw(g, cx, top, k) {
+        const points = [];
+        for (let i = 0; i <= 24; i += 1) { const u = i / 24; points.push([cx + Math.sin(u * 2.2) * 5 * u - u * u * 13, top - 5 - u * 24 + u * u * 5, Math.max(1, Math.round(10 * (1 - u)))]); }
+        tube(g, points, top - 1, () => 'L');
+        for (const [x, y, r] of points.slice(0, 18)) if (r > 2) { g.px(x + r - 1, y, 'M'); g.px(x - r + 1, y, 'K'); }
+        const twinkle = Math.floor(k.t / 400) % 3;
+        [[-3, -9], [4, -13], [-1, -19]].forEach(([x, y], i) => { g.px(cx + x, top + y, 's'); if (i === twinkle) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) g.px(cx + x + dx, top + y + dy, 'Y'); });
+        g.ell(cx, top - 1, 23, 4, 'k');
+        g.ell(cx, top - 1, 22, 3, 'M');
+        g.ell(cx, top - 2, 20, 2, 'L');
+        g.rect(cx - 10, top - 7, 21, 4, 'q');
+        g.hline(cx - 10, top - 7, 21, 'r');
+        g.rect(cx - 2, top - 8, 5, 6, 's');
+        g.rect(cx - 1, top - 6, 3, 2, 'q');
+      },
+    },
+    crown: {
+      slot: 'head',
+      draw(g, cx, top, k) {
+        g.grid(cx - 13, top - 14, [
+          '.k...........k...........k.', 'kYk.........kYk.........kYk', 'kskk.......kkskk.......kksk', '.krrk.....krrsrrk.....krrk.', '.krrrk...krrrsrrrk...krrrk.', '.krrrrk.krrrrsrrrrk.krrrrk.',
+          '.krrrrrkrrrrrsrrrrrkrrrrrk.', '.krrrrrrrrrrrsrrrrrrrrrrrk.', '.kssssssssssssssssssssssk..', '.krrrrrrrrrrrrrrrrrrrrrrrk.', '.krrhhrrrrrrZZZrrrrrrhhrrk.', '.krrhxrrrrrrZzzrrrrrrhxrrk.', '.kqqqqqqqqqqqqqqqqqqqqqqqk.', '..kkkkkkkkkkkkkkkkkkkkkkk..',
+        ].join('\n'));
+        const glint = Math.floor(k.t / 180) % 14;
+        if (glint < 5 && !k.still) g.vline(cx - 9 + glint * 4, top - 5, 3, 'Y');
+      },
+    },
+    // Found, not levelled up to (see SECRETS in data.js).
+    fox_ears: {
+      slot: 'head',
+      draw(g, cx, top) {
+        for (const side of [-1, 1]) {
+          for (let j = 0; j < 20; j += 1) {
+            const half = Math.floor((20 - j) * 0.45);
+            const x = cx + side * (18 + j * 0.4);
+            g.rect(x - half - 1, top - j, half * 2 + 3, 1, 'k');
+            if (j > 17) continue;
+            g.rect(x - half, top - j, half * 2 + 1, 1, FUR.body);
+            if (half > 2 && j < 14) g.rect(x - half + 3, top - j, half * 2 - 5, 1, FUR.inner);
+            g.px(x - half, top - j, FUR.light);
+          }
+        }
+        for (let x = -24; x <= 24; x += 1) {
+          const y = top + 1 - Math.sqrt(1 - (x / 25) ** 2) * 3;
+          g.rect(cx + x, y - 1, 1, 3, 'k');
+          g.px(cx + x, y, FUR.light);
+        }
+      },
+    },
+    tomato: {
+      slot: 'head',
+      draw(g, cx, top) {
+        g.ell(cx, top - 6, 16, 9, 'k');
+        g.ell(cx, top - 6, 15, 8, 'x');
+        g.ell(cx - 5, top - 9, 6, 3, 'h');
+        g.hline(cx - 8, top - 11, 4, 'f');
+        for (const x of [-9, 8]) g.vline(cx + x, top - 8, 8, 'c');
+        g.grid(cx - 7, top - 18, '......kkk......\n......kGk......\n..kk.kkGkk.kk..\n.kHGkGGGGGkGHk.\n.kkGGGGHGGGGkk.\n...kGGkkkGGk...\n...kkk...kkk...');
+      },
+    },
+    headband: {
+      slot: 'head',
+      draw(g, cx, top, k) {
+        g.rect(cx - 41, top + 2, 83, 7, 'k');
+        g.rect(cx - 41, top + 3, 83, 5, 'W');
+        g.rect(cx - 41, top + 5, 83, 1, 'x');
+        g.hline(cx - 41, top + 7, 83, 'S');
+        g.circ(cx, top + 5, 4, 'k');
+        g.circ(cx, top + 5, 3, 'x');
+        g.px(cx - 1, top + 4, 'h');
+        const flap = k.still ? 0 : Math.sin(k.t / 160) * 2 + k.tas.a * 4;
+        for (const [dy, dx] of [[4, 11], [8, 8]]) { g.line(cx + 41, top + 5, cx + 41 + dx, top + dy + flap + 2, 'k', 4); g.line(cx + 41, top + 5, cx + 41 + dx, top + dy + flap + 2, 'W', 2); }
+      },
+    },
+  };
+
+  /** The green shade he puts on to focus. Not an unlock: he always has it. */
+  function eyeshade(g, cx, top) {
+    g.rr(cx - 37, top - 3, 75, 7, 2, 'k');
+    g.rect(cx - 36, top - 2, 73, 4, 'q');
+    g.hline(cx - 34, top - 2, 60, 'r');
+    g.rr(cx - 34, top + 2, 69, 7, 3, 'k');
+    g.rr(cx - 33, top + 2, 67, 6, 3, 'g');
+    g.rect(cx - 31, top + 2, 63, 3, 'G');
+    g.hline(cx - 28, top + 3, 22, 'H');
+    g.hline(cx - 3, top + 3, 4, 'H');
+  }
+
+  const HEAD_IDS = Object.freeze(Object.keys(WEAR).filter((id) => WEAR[id].slot === 'head'));
+
+  /** The pieces worn, one per slot, from the saved { id: true } map. */
+  function outfit(accessories = {}) {
+    const on = { head: null, ears: null, face: null };
+    for (const [id, piece] of Object.entries(WEAR)) if (accessories && accessories[id]) on[piece.slot] = id;
+    return on;
+  }
+
+  /** The accessories map after putting `id` on or taking it off. One piece per place on his body. */
+  function wearing(accessories, id, on) {
+    const next = { ...accessories };
+    if (on) for (const other of Object.keys(WEAR)) if (WEAR[other].slot === WEAR[id].slot) next[other] = false;
+    next[id] = on;
+    return next;
+  }
+
+  const api = { WEAR, HEAD_IDS, outfit, wearing, eyeshade };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipWear = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/faces.js */
+// Kip's faces. FACES lists every expression as eyes, mouth, cheeks, antennas and marks; drawFace paints one on his
+// glass. A narrow region (he is tucked behind a screen edge) gets smaller eyes instead of a cropped face.
+(function (root) {
+  'use strict';
+  const { ICON, clamp } = root.PolyKitKipPixel || require('./pixel.js');
+  const { WEAR } = root.PolyKitKipWear || require('./wear.js');
+
+  const GLASS_W = 54;
+  const GLASS_H = 40;
+
+  // Eyes that are pictures: rows, then an offset. p = the glass colour, H = its bright shade, h f = heart colours.
+  const EYES = {
+    happy: ['...ppppp...\n.ppppppppp.\nppppppppppp\npppp...pppp\nppp.....ppp\npp.......pp', 0, 1],
+    shut: ['pp.......pp\nppp.....ppp\npppp...pppp\n.ppppppppp.\n...ppppp...', 0, 3],
+    heart: ['.hhh...hhh.\nhfhhh.hhhhh\nhfhhhhhhhhh\nhhhhhhhhhhh\nhhhhhhhhhhh\n.hhhhhhhhh.\n..hhhhhhh..\n...hhhhh...\n....hhh....\n.....h.....', 0, 0],
+    star: ['.....p.....\n....ppp....\n....pHp....\npppppHppppp\n.pppHHHppp.\n..ppppppp..\n..ppppppp..\n.pppp.pppp.\n.ppp...ppp.\n.p.......p.', 0, 0],
+    gt: ['ppp.....\n.pppp...\n...pppp.\n.....ppp\n...pppp.\n.pppp...\nppp.....', 0, 0],
+    lt: ['.....ppp\n...pppp.\n.pppp...\nppp.....\n.pppp...\n...pppp.\n.....ppp', 0, 0],
+    swirl: ['..ppppp..\n.p.....p.\np..ppp..p\np.p...p.p\np.p.p.p.p\np.p..pp.p\np..p....p\n.p..ppppp\n..p......', 0, 0],
+  };
+  const EYES_SMALL = {
+    happy: '..pppp..\n.pppppp.\nppp..ppp\npp....pp',
+    shut: 'pp....pp\nppp..ppp\n.pppppp.\n..pppp..',
+    heart: '.hh..hh.\nhfhhhhhh\nhhhhhhhh\nhhhhhhhh\n.hhhhhh.\n..hhhh..\n...hh...',
+    star: '...pp...\n...pp...\npppHHppp\n.ppHHpp.\n..pppp..\n.pppppp.\n.pp..pp.',
+    gt: 'ppp....\n.pppp..\n...pppp\n.....pp\n...pppp\n.pppp..\nppp....',
+    lt: '....ppp\n..pppp.\npppp...\npp.....\npppp...\n..pppp.\n....ppp',
+    swirl: '.pppppp.\npp....pp\np..pp..p\np.p..p.p\np.p.pp.p\np..p...p\npp...ppp\n.ppppp..',
+    half: 'pppppppp\npppppppp\npppppppp\npppppppp\n.pppppp.',
+  };
+  const MOUTHS = {
+    smile: 'pp.........pp\nppp.......ppp\n.ppppppppppp.\n..ppppppppp..',
+    soft: 'pp.....pp\n.ppppppp.\n..ppppp..',
+    open: 'ppppppppppppp\nppppppppppppp\n.pbbbbbbbbbp.\n.ppbhhhhhbpp.\n..pphhhhhpp..\n....ppppp....',
+    o: '.pppp.\npppppp\nppbbpp\nppbbpp\npppppp\n.pppp.',
+    yawn: '..pppppp..\n.pppppppp.\nppbbbbbbpp\nppbbbbbbpp\nppbbbbbbpp\npphhhhhhpp\n.pphhhhpp.\n..pppppp..',
+    flat: 'ppppppppp\nppppppppp',
+    tiny: 'ppppp\n.ppp.',
+    smirk: '.........pp\n........ppp\npppppppppp.\n.pppppppp..',
+    frown: '..ppppppp..\n.ppppppppp.\nppp.....ppp\npp.......pp',
+    wobble: '..pp....pp...\n.pppp..pppp..\npp..pppp..ppp\n.....pp....p.',
+    snout: 'p....p....p\npp..ppp..pp\n.pppp.pppp.\n..pp...pp..',
+    tongue: 'pp.........pp\n.ppppppppppp.\n..pppphhhhp..\n......hfhh...\n.......hh....',
+  };
+  const TALK = ['tiny', 'o', 'soft', 'open'];
+  const MOUTH_INSIDE = '#5a1c14';
+
+  const face = (eyes, mouth, cheeks, ears, mark) => ({ eyes: Array.isArray(eyes) ? eyes : [eyes, eyes], mouth, cheeks, ears: Array.isArray(ears) ? ears : [ears, ears], mark });
+  // ears: where his antennas rest. 0 points up, 1 droops, 1.5 hangs.
+  const FACES = Object.freeze({
+    calm: face('open', 'soft', false, 0.3),
+    happy: face('happy', 'open', true, 0.12),
+    smile: face('open', 'smile', true, 0.2),
+    love: face('heart', 'open', true, 0.15, 'hearts'),
+    star: face('star', 'open', true, 0.02, 'sparkle'),
+    proud: face('happy', 'smirk', true, 0.1),
+    shiny: face('shiny', 'soft', true, 0.75),
+    wink: face(['open', 'happy'], 'smirk', true, [0.2, 0.55]),
+    cheeky: face(['happy', 'open'], 'tongue', true, [0.1, 0.5]),
+    smug: face('half', 'smirk', false, 0.35),
+    focus: face('focus', 'flat', false, 0.5),
+    think: face('up', 'tiny', false, [0.2, 0.8], 'dots'),
+    curious: face(['wide', 'open'], 'tiny', false, [0.05, 0.65]),
+    confused: face(['wide', 'half'], 'wobble', false, [0.1, 1.1], 'quest'),
+    wow: face('wide', 'o', false, -0.05, 'bang'),
+    worry: face('sad', 'wobble', false, 0.9, 'sweat'),
+    sad: face('sad', 'frown', false, 1.3),
+    sleepy: face('half', 'tiny', false, 1.1),
+    yawn: face('shut', 'yawn', false, 1),
+    asleep: face('shut', 'tiny', false, 1.5, 'zzz'),
+    side: face('side', 'flat', false, 0.4),
+    squeeze: face(['gt', 'lt'], 'wobble', true, 0.9),
+    whee: face(['gt', 'lt'], 'open', true, 0),
+    dizzy: face('swirl', 'wobble', false, [1.2, 0.3]),
+    ow: face(['gt', 'open'], 'wobble', false, [0.9, 0.3]),
+    snug: face('happy', 'snout', true, 0.15),
+    cool: face('shades', 'smirk', false, 0.3),
+    gasp: face('wide', 'yawn', true, -0.1, 'sparkle'),
+  });
+
+  // The names api.kip.expressions() has always offered, and the face each one is now.
+  const NAMED = Object.freeze({
+    due_study: 'calm', chill_headphones: 'cool', exam_coffee: 'focus', urgent_sweat: 'worry', addon_warn: 'worry', late_sleep: 'asleep',
+    wink: 'wink', surprised: 'wow', glitch: 'dizzy', love: 'love', flustered: 'squeeze', pomodoro_focus: 'focus', pomodoro_break: 'smile',
+    pomodoro_done: 'happy', exam_crunch: 'focus', streak_fire: 'star', victory_stars: 'star', morning_yawn: 'yawn', morning_bright: 'happy',
+    afternoon_tea: 'smile', weekend_shades: 'cool', in_class_notes: 'think', class_soon: 'curious', addon_alert: 'wow', addon_ok: 'smile',
+    addon_milestone: 'star', caffeine_wired: 'gasp', inbox_mail: 'curious', rainy_cozy: 'snug', starry_dream: 'shiny', sunset_glow: 'shiny',
+    lamp_dark_glow: 'sleepy', deep_think: 'think', dizzy_poke: 'dizzy', smug_coder: 'smug', level_up_party: 'whee', starry_eyed: 'star',
+    artisan_sip: 'proud', scholar_wink: 'wink', vibing_beats: 'snug',
+  });
+
+  /** A face id from a face id or one of the older expression names. */
+  const faceFor = (name, fallback = 'calm') => (FACES[name] ? name : NAMED[name] || fallback);
+
+  const size = (rows) => ({ w: rows.indexOf('\n') < 0 ? rows.length : rows.indexOf('\n'), h: rows.split('\n').length });
+
+  function centred(g, rows, cx, cy, map) {
+    const { w, h } = size(rows);
+    g.grid(cx - (w >> 1), cy - (h >> 1), rows, map);
+  }
+
+  /** One full-size eye. `side` is -1 left, 1 right; `open` 0 to 1 while he blinks. */
+  function drawEye(g, type, cx, cy, side, view) {
+    const [ink, bright, dim, glass] = view.colours;
+    const { open } = view;
+    if (open < 0.35 && !['happy', 'shut', 'gt', 'lt'].includes(type)) return g.rect(cx - 5, cy + 1, 10, 2, ink);
+    if (EYES[type]) {
+      const [rows, dx, dy] = EYES[type];
+      return centred(g, rows, cx + dx, cy + dy, { p: ink, H: bright });
+    }
+    switch (type) {
+      case 'wide':
+      case 'shiny':
+        g.rr(cx - 5, cy - 7, 11, 15, 4, ink);
+        g.rect(cx - 3, cy - 5, 3, 4, bright);
+        g.rect(cx + 2, cy + 2, 2, 2, bright);
+        if (type === 'shiny') {
+          g.rr(cx - 3, cy + 3, 7, 3, 1, bright);
+          g.px(cx + 3, cy - 4, bright);
+        }
+        break;
+      case 'half':
+        g.rr(cx - 5, cy - 1, 11, 7, 3, ink);
+        g.rect(cx - 5, cy - 2, 11, 3, ink);
+        g.rect(cx - 6, cy - 4, 13, 1, dim);
+        break;
+      case 'focus':
+        g.rr(cx - 4, cy - 2, 9, 8, 2, ink);
+        g.rect(cx - 2, cy, 2, 2, bright);
+        g.line(cx - 5 * side, cy - 4, cx + 5 * side, cy - 6, ink, 2);
+        break;
+      case 'side': {
+        const pupil = clamp(Math.round(view.look[0] * 2.4), -3, 3) || 3;
+        g.rr(cx - 6, cy - 2, 13, 8, 2, ink);
+        g.rect(cx - 6, cy - 3, 13, 2, ink);
+        g.rect(cx - 1 + pupil, cy - 1, 4, 5, glass);
+        break;
+      }
+      case 'sad':
+        g.rr(cx - 4, cy - 3, 9, 11, 3, ink);
+        g.rect(cx - 2, cy - 1, 2, 3, bright);
+        g.line(cx - 5 * side, cy - 7, cx + 5 * side, cy - 5, ink);
+        break;
+      case 'shades':
+        g.rr(cx - 9, cy - 5, 18, 11, 3, ink);
+        g.rr(cx - 8, cy - 4, 16, 9, 2, '#16323a');
+        g.line(cx - 4, cy + 2, cx + 1, cy - 3, 'Z');
+        g.hline(cx - (side > 0 ? 14 : -9), cy - 3, 6, ink);
+        break;
+      default: { // open, up
+        const h = Math.max(3, Math.round(13 * open));
+        g.rr(cx - 4, cy - (h >> 1), 9, h, Math.min(3, h >> 1), ink);
+        if (open > 0.8) g.rect(cx - 2, cy - (type === 'up' ? 5 : 4), 2, 3, bright);
+      }
+    }
+    return undefined;
+  }
+
+  /** The same eyes for a sliver of glass. */
+  function drawSmallEye(g, type, cx, cy, side, mid, view) {
+    const [ink, bright, dim, glass] = view.colours;
+    if (type === 'shades') {
+      if (side > 0) return; // one pair of shades, drawn once
+      g.rr(mid - 12, cy - 5, 24, 10, 3, ink);
+      g.rr(mid - 11, cy - 4, 22, 8, 2, '#16323a');
+      g.line(mid - 7, cy + 2, mid - 2, cy - 3, 'Z');
+      g.line(mid + 3, cy + 2, mid + 8, cy - 3, 'Z');
+      return;
+    }
+    if (EYES_SMALL[type]) {
+      centred(g, EYES_SMALL[type], cx, cy + (type === 'half' ? 1 : 0), { p: ink, H: bright });
+      if (type === 'half') g.hline(cx - 5, cy - 4, 10, dim);
+      return;
+    }
+    let h = 11;
+    if (view.open < 0.35) h = 2;
+    else if (type === 'wide') h = 13;
+    else if (type === 'focus' || type === 'side') h = 7;
+    g.rr(cx - 4, cy - (h >> 1), 8, h, Math.min(3, h >> 1), ink);
+    if (h > 6) g.rect(cx - 2, cy - (h >> 1) + 2, 2, 3, bright);
+    if (type === 'side') g.rect(cx - 1 + (Math.round(view.look[0] * 2) || 2), cy - 1, 3, 4, glass);
+    if (type === 'sad') g.line(cx - 4 * side, cy - 9, cx + 4 * side, cy - 7, ink);
+  }
+
+  /** What floats beside his face: hearts, a question mark, Zs... */
+  function drawMark(g, mark, { colours: [ink, bright, dim], t }) {
+    const beat = Math.floor(t / 260);
+    if (mark === 'zzz') {
+      for (let i = 0; i < 3; i += 1) {
+        const q = (t / 1500 + i / 3) % 1;
+        g.text(42 + i * 2 + q * 3, 13 - q * 12, 'Z', q < 0.7 ? ink : dim);
+      }
+    } else if (mark === 'hearts') {
+      for (let i = 0; i < 3; i += 1) g.grid(4 + i * 21, 36 - ((t / 1300 + i / 3) % 1) * 36, ICON.heartS);
+    } else if (mark === 'sparkle') {
+      [[4, 6], [48, 5], [27, 4], [3, 33], [50, 32]].forEach(([x, y], i) => {
+        if ((beat + i) % 3) return g.px(x, y, dim);
+        g.hline(x - 1, y, 3, ink);
+        g.vline(x, y - 1, 3, ink);
+        return g.px(x, y, bright);
+      });
+    } else if (mark === 'sweat') g.grid(47, 5 + ((t / 200) % 6), '.Z.\nZXZ\nZZZ');
+    else if (mark === 'dots') for (let i = 0; i < 3; i += 1) g.circ(38 + i * 5, 4, beat % 4 > i ? 1 : 0, ink);
+    else if (mark === 'quest') g.text(47, 4, '?', bright);
+    else if (mark === 'bang') g.text(48, 4, '!', bright);
+  }
 
   /**
-   * Limb frame (null = no legs or arms drawn) plus the body transform for a pose.
-   * pose: idle | sleep | walk | grow | wave | dangle | carried | flying | tucked. vx tilts him in flight.
+   * view: { name, colours: [ink, bright, dim, glass, glow], look: [x, y] each -1 to 1, open: 0 to 1 (blink),
+   * talking, t, glasses }. region: { x, w }, the part of the glass that can be seen.
    */
-  function bodyFor(pose, { edge = 'bottom', step = 0, vx = 0 } = {}) {
-    if (pose === 'walk') {
-      const i = ((step % 6) + 6) % 6;
-      const s = Math.sin((i / 6) * Math.PI * 2);
-      return { frame: FRAMES.walk[i], oy: -LIFT - Math.abs(s) * 2.5, rot: s * 2 };
-    }
-    if (pose === 'grow') return { frame: FRAMES.grow[Math.min(Math.max(step, 0), 1)], oy: step > 0 ? -LIFT : -LIFT / 2, rot: 0 };
-    if (pose === 'wave') return { frame: FRAMES.wave[step % 2], oy: -LIFT, rot: -1 };
-    if (pose === 'carried') return { frame: FRAMES.carried, oy: -6, rot: 0 };
-    if (pose === 'flying') return { frame: FRAMES.carried, oy: -6, rot: Math.max(-28, Math.min(28, vx / 55)) };
-    if (pose === 'dangle') return { frame: edge === 'right' ? FRAMES.dangleRight : FRAMES.dangleLeft, oy: 0, rot: lean(edge) };
-    if (pose === 'tucked') return { frame: null, oy: 0, rot: -lean(edge) * 1.6 };
-    if (pose === 'sleep') return { frame: null, oy: 3, rot: edge === 'bottom' ? 2 : lean(edge) / 2 };
-    return { frame: null, oy: 0, rot: lean(edge) / 2 };
+  function drawFace(g, view, region = { x: 0, w: GLASS_W }) {
+    const f = FACES[view.name] || FACES.calm;
+    const [ink, bright, , glass, glow] = view.colours;
+    const small = region.w < 38;
+    const mid = Math.round(region.x + region.w / 2);
+    const lx = Math.round(view.look[0] * (small ? 2 : 4));
+    const ly = Math.round(view.look[1] * 3);
+    const breath = !small && Math.sin(view.t / 1100) > 0.6 ? 1 : 0;
+    const eyeY = (view.name === 'think' ? 15 : 16) + ly + breath;
+
+    g.rect(0, 0, GLASS_W, GLASS_H, glass);
+    g.ell(mid + lx, 19 + ly, small ? 13 : 23, 15, glow);
+
+    let gap = region.w < 50 ? 10 : 12;
+    if (small) gap = 6;
+    const at = [mid - gap + lx, mid + gap + lx];
+    if (small) f.eyes.forEach((type, i) => drawSmallEye(g, type, at[i], eyeY, i ? 1 : -1, mid + lx, view));
+    else f.eyes.forEach((type, i) => drawEye(g, type, at[i], eyeY, i ? 1 : -1, view));
+    if (view.glasses && !small && !f.eyes.includes('shades')) WEAR.glasses.face(g, at, eyeY);
+
+    let mouth = view.talking ? TALK[(Math.floor(view.t / 95) % 3) + (f.mouth === 'open' ? 1 : 0)] : f.mouth;
+    if (region.w < 44 && size(MOUTHS[mouth]).w > 11) mouth = 'soft';
+    const { w, h } = size(MOUTHS[mouth]);
+    g.grid(mid - Math.floor(w / 2) + lx, 29 - (h > 5 ? 2 : 0) + ly, MOUTHS[mouth], { p: ink, H: bright, b: MOUTH_INSIDE });
+
+    if (small) return;
+    if (f.cheeks) for (const x of [mid - 23, mid + 18]) g.rect(x + lx, 26 + ly, 5, 2, 'x');
+    if (f.mark) drawMark(g, f.mark, view);
   }
 
-  /** The CRT face for the moment. Returns null to keep the face the main window picked. */
-  function chooseFace({ pose = 'idle', hovering = false, dropping = false, petting = false, dizzy = false, menuOpen = false, quiet = false, idleMs = 0 } = {}) {
-    if (dizzy) return 'dizzy';
-    if (pose === 'carried' || pose === 'flying') return 'carried';
-    if (petting || dropping) return 'playful';
-    if (quiet) return null; // a focus session: he stays composed
-    if (hovering || pose === 'wave') return 'playful';
-    if (menuOpen) return 'curious';
-    if (pose === 'walk' || pose === 'dangle') return null;
-    if (idleMs >= IDLE_SLEEPY_MS) return 'sleepy';
-    if (idleMs >= IDLE_CURIOUS_MS) return 'curious';
+  const api = { GLASS_W, GLASS_H, FACES, NAMED, faceFor, drawFace };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipFaces = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/channels.js */
+// What Kip can show on his glass (54 x 40). A channel has a name and may have: draw(g, colours, kip), step(dt, kip),
+// peek (a sliver version for when he is tucked), glow (the light it throws), enter, and press/drag/up/hover/leave for
+// a pointer on the glass. press returns what the press means ('focus', 'review', 'page', ...) for the host to act on.
+(function (root) {
+  'use strict';
+  const { G, canvas, clamp, mix, rnd, pickOne, textWidth } = root.PolyKitKipPixel || require('./pixel.js');
+
+  const W = 54;
+  const H = 40;
+  const GREEN = '#7cf2b8';
+  const two = (n) => String(Math.floor(n)).padStart(2, '0');
+
+  /** As much of `text` as fits in `width` pixels. */
+  function fit(text, width) {
+    let s = String(text || '').toUpperCase();
+    while (s && textWidth(s) > width) s = s.slice(0, -1);
+    return s.trim();
+  }
+
+  const SLIDE = { px: 22, wait: 1300 }; // pixels a second, and the stop at each end
+  /** How long a text takes to be read whole in `width` pixels: 0 when it fits. */
+  const slideMs = (text, width) => {
+    const over = textWidth(text) - width;
+    return over > 0 ? (over / SLIDE.px) * 1000 + SLIDE.wait * 2 : 0;
+  };
+
+  /** Text that slides along when it is wider than its place, so none of it is lost. ms: since it came on. */
+  function slide(g, text, x, y, width, colour, ms, still) {
+    const all = slideMs(text, width);
+    if (!all || still) return g.text(x, y, fit(text, width), colour);
+    const gone = clamp((ms % (all + 400)) - SLIDE.wait, 0, all - SLIDE.wait * 2);
+    g.x.save();
+    g.x.beginPath();
+    g.x.rect(x, y, width, 5);
+    g.x.clip();
+    g.text(x - Math.round((gone / 1000) * SLIDE.px), y, String(text).toUpperCase(), colour);
+    g.x.restore();
+    return undefined;
+  }
+
+  const FLAMES = ['..x..\n..x..\n.xrx.\n.xrx.\nxrsrx\n.xsx.', '...x.\n..xx.\n.xrx.\nxxrx.\nxrsrx\n.xsx.', '.x...\n.xx..\n.xrx.\n.xrxx\nxrsrx\n.xsx.'];
+  const flame = (g, x, y, t) => g.grid(x - 2, y - 6, FLAMES[Math.floor(t / 110) % 3]);
+
+  const BIG_TICK = '............GG\n...........GG.\n..........GG..\nGG.......GG...\n.GG.....GG....\n..GG...GG.....\n...GG.GG......\n....GGG.......\n.....G........';
+
+  // ---- timer: a candle that burns down while you focus, a cup that empties on a break --------------------------------
+  function candle(g, left, t) {
+    const h = Math.max(2, Math.round(left * 21));
+    g.rect(3, 33, 12, 2, 'q');
+    g.rect(5, 33 - h, 8, h, 'W');
+    g.rect(11, 33 - h, 2, h, 'S');
+    g.rect(5, 33 - h, 8, 1, 'Y');
+    g.vline(4, 33 - Math.min(h, 7), Math.min(5, h), 'W');
+    g.px(9, 32 - h, 'k');
+    flame(g, 9, 32 - h, t);
+    g.alpha(0.12, () => g.circ(9, 28 - h, 8, 's'));
+  }
+
+  function cup(g, left, dim, t) {
+    const gone = Math.round((1 - left) * 9);
+    g.rr(3, 18, 11, 13, 2, 'W');
+    g.rect(4, 20 + gone, 9, 9 - gone, 'b');
+    g.rect(14, 21, 3, 1, 'W');
+    g.rect(16, 22, 1, 4, 'W');
+    g.rect(14, 26, 3, 1, 'W');
+    for (let j = 0; j < 8; j += 1) if ((j + Math.floor(t / 200)) % 5) g.px(8 + Math.sin(j * 0.8 - t / 300) * 1.5, 16 - j, dim);
+  }
+
+  function hourglass(g, left, t) {
+    g.rect(3, 13, 13, 2, 'q');
+    g.rect(3, 33, 13, 2, 'q');
+    for (let j = 0; j < 18; j += 1) {
+      const half = Math.max(0, Math.round(Math.abs(8.5 - j) * 0.6));
+      g.rect(9 - half - 1, 15 + j, half * 2 + 3, 1, 'X');
+      const sand = j < 9 ? j / 9 > 1 - left : (17 - j) / 9 < 1 - left;
+      g.rect(9 - half, 15 + j, half * 2 + 1, 1, sand ? 'r' : 'u');
+    }
+    if (left > 0) for (let j = 0; j < 7; j += 1) if ((j + Math.floor(t / 90)) % 2) g.px(9, 24 + j, 's');
+  }
+
+  const timerColour = (timer, c) => (timer.phase === 'break' ? GREEN : c[0]);
+  const TIMER_WORD = { focus: 'FOCUS', break: 'BREAK', countdown: 'TIMER' };
+
+  const timer = {
+    name: 'TIMER',
+    label: 'Timer',
+    glow: (k) => (k.ctx.timer?.phase === 'break' ? GREEN : '#ffb04a'),
+    press: (x, y, k) => (k.ctx.timer ? 'timer' : 'focus'),
+    draw(g, c, k) {
+      const { timer: on, focusMin = 25 } = k.ctx;
+      if (!on) {
+        g.text(27, 9, 'NO TIMER', c[2], 'c');
+        g.text(27, 18, 'PRESS FOR', c[0], 'c');
+        g.text(27, 26, `${focusMin} MINUTES`, c[1], 'c');
+        return;
+      }
+      const left = clamp(on.left / on.total, 0, 1);
+      const ink = timerColour(on, c);
+      if (on.phase === 'break') cup(g, left, c[2], k.t);
+      else if (on.phase === 'countdown') hourglass(g, left, k.t);
+      else candle(g, left, k.t);
+      const minutes = Math.floor(on.left / 60);
+      const m = two(Math.min(99, minutes));
+      g.seg(19, 9, m[0], ink);
+      g.seg(28, 9, m[1], ink);
+      if (on.paused || k.t % 1000 < 600) {
+        g.rect(37, 12, 1, 2, ink);
+        g.rect(37, 17, 1, 2, ink);
+      }
+      g.text(40, 16, two(on.left % 60), ink);
+      g.text(20, 26, on.paused ? 'PAUSED' : TIMER_WORD[on.phase], c[2]);
+      if (on.phase !== 'countdown') for (let i = 0; i < 4; i += 1) g.rect(20 + i * 7, 33, 5, 2, i < on.round ? ink : c[4]);
+    },
+    peek(g, region, c, k) {
+      const on = k.ctx.timer;
+      if (!on) return k.drawFace(region);
+      const x = region.x + 4;
+      const ink = timerColour(on, c);
+      const [m, s] = [two(Math.min(99, on.left / 60)), two(on.left % 60)];
+      g.seg(x, 5, m[0], ink);
+      g.seg(x + 10, 5, m[1], ink);
+      g.seg(x, 20, s[0], c[2]);
+      g.seg(x + 10, 20, s[1], c[2]);
+      g.rect(x, 35, 18, 2, c[4]);
+      g.rect(x, 35, Math.round((18 * on.left) / on.total), 2, ink);
+      return undefined;
+    },
+  };
+
+  // ---- next: the class, exam or task that comes first, one page each ---------------------------------------------------
+  const PAGE_MS = 6000;
+  const PAGE_LOOK = { class: ['NEXT', 'z', 'X'], exam: ['EXAM', 'b', 'f'], task: ['DUE', 'q', 'Y'] };
+
+  const next = {
+    name: 'NEXT',
+    label: 'Next up',
+    glow: () => '#58b2ba',
+    at: 0,
+    turnAt: 0,
+    since: 0,
+    enter(k) { this.show(k, 0); },
+    step(dt, k) {
+      if (k.t > this.turnAt) this.turn(k);
+    },
+    turn(k) { this.show(k, this.at + 1); },
+    show(k, at) {
+      this.at = at;
+      this.since = k.t;
+      const page = this.page(k);
+      this.turnAt = k.t + Math.max(PAGE_MS, page ? slideMs(page.title, this.room(page)) : 0);
+    },
+    /** What the detail (a room number) leaves for the title. */
+    room({ detail }) {
+      const short = fit(detail, 18);
+      return short ? 44 - textWidth(short) : 46;
+    },
+    page(k) {
+      const pages = k.ctx.pages || [];
+      return pages.length ? pages[this.at % pages.length] : null;
+    },
+    press(x, y, k) {
+      if ((k.ctx.pages || []).length > 1) this.turn(k);
+      return 'page';
+    },
+    // page: { kind, when, title, detail, line, near: 0 to 1 }
+    draw(g, c, k) {
+      const page = this.page(k);
+      if (!page) {
+        g.text(27, 9, 'NOTHING', c[0], 'c');
+        g.text(27, 17, 'COMING UP', c[0], 'c');
+        g.grid(22, 27, '..rrrrrr..\n.rkkrkkkr.\nr.kk..kk.r\n..........\n..r....r..\n...rrrr...', { r: c[1], k: c[2] });
+        return;
+      }
+      const [word, bar, ink] = PAGE_LOOK[page.kind];
+      g.rect(0, 0, W, 11, bar);
+      g.text(4, 3, word, ink);
+      g.text(50, 3, fit(page.when, 28), 'W', 'r');
+      const detail = fit(page.detail, 18);
+      slide(g, page.title, 4, 15, this.room(page), c[0], k.t - this.since, k.still);
+      if (detail) g.text(50, 15, detail, c[2], 'r');
+      slide(g, page.line, 4, 24, 46, c[1], k.t - this.since, k.still);
+      this.walker(g, c, clamp(page.near, 0.04, 1), k.t);
+      const count = k.ctx.pages.length;
+      if (count > 1) for (let i = 0; i < count; i += 1) g.px(50 - (count - 1 - i) * 3, 30, i === this.at % count ? c[1] : c[2]);
+    },
+    /** Someone walking along a line toward it. */
+    walker(g, c, near, t) {
+      g.rect(4, 34, 46, 3, c[4]);
+      g.rect(4, 34, 46 * near, 3, 'Z');
+      const x = Math.min(4 + 46 * near, 48);
+      const step = Math.floor(t / 220) % 2;
+      g.rect(x - 1, 28, 2, 2, c[1]);
+      g.rect(x - 1, 30, 2, 2, c[0]);
+      g.px(x - 1 - step, 32, c[1]);
+      g.px(x + step, 32, c[1]);
+    },
+  };
+
+  // ---- cards: the ones due, and the streak -----------------------------------------------------------------------------
+  const cards = {
+    name: 'CARDS',
+    label: 'Cards',
+    glow: (k) => (k.ctx.due ? '#ffd98a' : GREEN),
+    press: (x, y, k) => (k.ctx.due ? 'review' : 'clear'),
+    draw(g, c, k) {
+      const { due = 0, streak = 0 } = k.ctx;
+      if (!due) {
+        g.text(27, 8, 'ALL DONE', GREEN, 'c');
+        g.grid(19, 17, BIG_TICK, { G: GREEN });
+        return;
+      }
+      // the top card turns over every few seconds
+      const front = k.t % 6400 < 3400;
+      for (let i = 2; i >= 0; i -= 1) {
+        const turn = i ? 1 : Math.abs(Math.cos(clamp((k.t % 3200) / 420, 0, 1) * Math.PI));
+        const w = Math.max(1, Math.round(17 * turn));
+        const x = 6 + i * 2 + (17 - w) / 2;
+        g.rect(x - 1, 7 + i * 2, w + 2, 24, 'k');
+        let paper = 'S';
+        if (!i) paper = front ? 'W' : 'Z';
+        g.rect(x, 8 + i * 2, w, 22, paper);
+        if (i || w < 13) continue;
+        if (front) g.text(14.5, 16, '?', 'k', 'c');
+        else g.grid(11, 17, '.....W\n....WW\nW..WW.\nWWWW..\n.WW...');
+      }
+      const shown = String(Math.min(99, due));
+      [...shown].forEach((d, i) => g.seg(31 + i * 10, 8, d, c[0]));
+      if (due > 99) g.text(51, 12, '+', c[0]);
+      g.text(31, 23, 'READY', c[2]);
+      if (!streak) return;
+      flame(g, 33, 36, k.t);
+      g.text(38, 31, `${streak}`, 'e');
+    },
+  };
+
+  // ---- the ones that are only for fun ----------------------------------------------------------------------------------
+  const fire = {
+    name: 'FIRE',
+    label: 'Fireplace',
+    glow: (k) => ['#ff8a3c', '#ff9d4a', '#f57a34'][Math.floor(k.t / 130) % 3],
+    sparks: [],
+    press() {
+      for (let i = 0; i < 9; i += 1) this.sparks.push({ x: rnd(18, 36), y: 26, v: rnd(12, 26), life: 1 });
+      return 'fire';
+    },
+    step(dt) {
+      const s = dt / 1000;
+      if (Math.random() < s * 4) this.sparks.push({ x: rnd(16, 38), y: 24, v: rnd(9, 18), life: 1 });
+      for (const p of this.sparks) {
+        p.y -= p.v * s;
+        p.x += Math.sin(p.y / 3) * s * 7;
+        p.life -= s * 0.7;
+      }
+      this.sparks = this.sparks.filter((p) => p.life > 0 && p.y > 0);
+    },
+    draw(g, c, k) {
+      g.rect(0, 0, W, H, '#1a0b08');
+      for (let y = 0; y < H; y += 6) {
+        for (let x = ((y / 6) % 2) * 5 - 5; x < W; x += 11) {
+          g.rect(x, y, 10, 5, '#2a120c');
+          g.hline(x, y, 10, '#33170f');
+        }
+      }
+      g.ell(27, 34, 25, 24, '#3d1a0e');
+      g.ell(27, 35, 20, 17, '#5a2410');
+      const q = Math.floor(k.t / 90) * 0.09;
+      const wave = (x, s) => Math.sin(x * 0.55 + q * 7 + s) * 0.5 + Math.sin(x * 0.23 - q * 5 + s * 2) * 0.35 + Math.sin(x * 1.3 + q * 11) * 0.15;
+      for (const [colour, reach, height, seed] of [['#a8381f', 20, 27, 0], ['#d95a3e', 17, 22, 1.4], ['#f08a3a', 13, 17, 2.7], ['#ffc45c', 9, 12, 4], ['#fff0c0', 5, 6, 5.2]]) {
+        for (let x = -reach; x <= reach; x += 1) {
+          const n = Math.max(0, Math.round(height * (1 - (x / (reach + 1)) ** 2) * (0.72 + wave(x, seed) * 0.42)));
+          g.rect(27 + x, 34 - n, 1, n, colour);
+        }
+      }
+      for (const p of this.sparks) g.px(p.x, p.y, p.life > 0.5 ? 's' : 'x');
+      g.line(9, 37, 44, 33, 'k', 5);
+      g.line(10, 33, 45, 37, 'k', 5);
+      g.line(9, 37, 44, 33, 'o', 3);
+      g.line(10, 33, 45, 37, 'w', 3);
+      g.hline(12, 32, 12, 'j');
+      for (const x of [18, 25, 33]) g.rect(x, 35, 3, 1, k.t % 700 < 400 ? 'd' : 'c');
+      g.rect(6, 39, 42, 1, 'q');
+    },
+  };
+
+  const fish = {
+    name: 'FISH',
+    label: 'Fish tank',
+    glow: () => '#58b2ba',
+    shoal: [['d', 'e', 9], ['r', 's', 20], ['h', 'f', 14], ['X', 'W', 27]].map(([body, light, y], i) => ({ x: 10 + i * 12, y, home: y, vx: (i % 2 ? 1 : -1) * 7, body, light, full: 0 })),
+    food: [],
+    bubbles: [],
+    press(x, y) {
+      for (let i = 0; i < 4; i += 1) this.food.push({ x: x + rnd(-3, 3), y: Math.min(y, 20) + rnd(-2, 2) });
+      return 'feed';
+    },
+    step(dt) {
+      const s = dt / 1000;
+      for (const p of this.food) p.y += 5 * s;
+      for (const f of this.shoal) this.swim(f, s, dt);
+      this.food = this.food.filter((p) => p.y < 35);
+      if (Math.random() < s * 1.3) this.bubbles.push({ x: rnd(6, 48), y: 34 });
+      for (const b of this.bubbles) b.y -= 9 * s;
+      this.bubbles = this.bubbles.filter((b) => b.y > 0);
+    },
+    swim(f, s, dt) {
+      const far = (p) => Math.hypot(p.x - f.x, p.y - f.y);
+      const bite = this.food.filter((p) => p.y < 33).sort((a, b) => far(a) - far(b))[0];
+      if (bite) {
+        const d = far(bite) || 1;
+        f.vx = mix(f.vx, ((bite.x - f.x) / d) * 22, 0.15);
+        f.y += ((bite.y - f.y) / d) * 14 * s;
+        if (d < 3) {
+          bite.y = 99;
+          f.full = 900;
+        }
+      } else {
+        if (Math.abs(f.vx) > 9 || Math.abs(f.vx) < 4) f.vx = (Math.sign(f.vx) || 1) * mix(Math.abs(f.vx), 7, 0.1);
+        f.y += (f.home - f.y) * s * 0.6;
+      }
+      f.full = Math.max(0, f.full - dt);
+      f.x += f.vx * s;
+      if (f.x < 4) f.vx = Math.abs(f.vx);
+      if (f.x > 50) f.vx = -Math.abs(f.vx);
+    },
+    draw(g, c, k) {
+      g.rect(0, 0, W, H, '#14384a');
+      g.rect(0, 0, W, 12, '#1d5464');
+      for (let x = 0; x < W; x += 2) g.px(x, 12, '#1d5464');
+      g.hline(0, 1, W, '#3f8d97');
+      g.rect(0, 35, W, 5, 'q');
+      g.hline(0, 35, W, 'r');
+      for (const [x, h, weed] of [[6, 14, 'G'], [9, 9, 'g'], [44, 17, 'g'], [47, 11, 'G']]) {
+        for (let j = 0; j < h; j += 1) g.rect(x + Math.sin(j * 0.5 + k.t / 500) * 1.4, 34 - j, 2, 1, weed);
+      }
+      // a very small television on the bottom
+      g.rr(24, 29, 11, 7, 2, 'c');
+      g.rr(26, 31, 5, 4, 1, 'k');
+      g.px(27, 32, 'y');
+      g.px(29, 32, 'y');
+      g.vline(27, 27, 2, 'a');
+      g.vline(31, 27, 2, 'a');
+      for (const p of this.food) g.px(p.x, p.y, 's');
+      for (const b of this.bubbles) g.px(b.x + Math.sin(b.y / 3), b.y, 'X');
+      for (const f of this.shoal) {
+        const back = f.vx < 0 ? 1 : -1;
+        const x = Math.round(f.x);
+        const y = Math.round(f.y + Math.sin(k.t / 400 + f.home));
+        g.ell(x, y, f.full ? 4 : 3, 2, f.body);
+        g.hline(x - 1, y - 1, 3, f.light);
+        g.rect(x + back * 4, y - 2, 1, 4, f.body);
+        g.px(x + back * 5, y - 2, f.body);
+        g.px(x + back * 5, y + 2, f.body);
+        g.px(x - back * 2, y - 1, 'k');
+      }
+    },
+  };
+
+  const PADDLE = 5;
+  const pong = {
+    name: 'PONG',
+    label: 'Pong',
+    ball: { x: 27, y: 20, vx: 20, vy: 9 },
+    left: 20,
+    right: 20,
+    score: [0, 0],
+    you: null, // where your pointer is, or null while he plays himself
+    enter() {
+      this.score = [0, 0];
+      this.ball = { x: 27, y: 20, vx: 20, vy: 9 };
+    },
+    hover(x, y) { this.you = y; },
+    leave() { this.you = null; },
+    press: () => 'play',
+    step(dt, k) {
+      const s = dt / 1000;
+      const b = this.ball;
+      b.x += b.vx * s;
+      b.y += b.vy * s;
+      if (b.y < 9 || b.y > 37) {
+        b.vy *= -1;
+        b.y = clamp(b.y, 9, 37);
+      }
+      const follow = (at, to, speed) => clamp(at + clamp(to - at, -speed * s, speed * s), 12, 34);
+      this.left = follow(this.left, b.vx < 0 ? b.y : 23, 15);
+      const aim = b.vx > 0 ? b.y : 23;
+      this.right = follow(this.right, this.you ?? aim, this.you === null ? 15 : 80);
+      const bounce = (paddle) => {
+        const speed = Math.min(46, Math.hypot(b.vx, b.vy) * 1.06);
+        const angle = ((b.y - paddle) / PADDLE) * 0.8;
+        b.vy = Math.sin(angle) * speed;
+        return Math.cos(angle) * speed;
+      };
+      if (b.vx < 0 && b.x < 6 && Math.abs(b.y - this.left) < 6) b.vx = bounce(this.left);
+      else if (b.vx > 0 && b.x > 48 && Math.abs(b.y - this.right) < 6) b.vx = -bounce(this.right);
+      if (b.x >= 0 && b.x <= W) return;
+      const yours = b.x < 0;
+      this.score[yours ? 1 : 0] += 1;
+      if (this.you !== null) k.onPong?.(yours, [...this.score]);
+      if (Math.max(...this.score) > 9) this.score = [0, 0];
+      this.ball = { x: 27, y: 20, vx: yours ? 20 : -20, vy: rnd(-9, 9) };
+    },
+    draw(g, c) {
+      g.rect(0, 7, W, 1, c[4]);
+      for (let y = 10; y < H; y += 4) g.vline(27, y, 2, c[4]);
+      g.text(18, 1, this.score[0], c[2], 'c');
+      g.text(36, 1, this.score[1], c[0], 'c');
+      g.rect(3, this.left - 4, 2, 9, c[0]);
+      g.rect(49, this.right - 4, 2, 9, this.you === null ? c[0] : 'X');
+      g.rect(this.ball.x - 1, this.ball.y - 1, 2, 2, c[1]);
+    },
+  };
+
+  const CLEAR_BOX = { x: 44, y: 1, w: 9, h: 9 };
+  const onClear = (x, y) => x >= CLEAR_BOX.x && x < CLEAR_BOX.x + CLEAR_BOX.w && y >= CLEAR_BOX.y && y < CLEAR_BOX.y + CLEAR_BOX.h;
+
+  const draw = {
+    name: 'DRAW ME',
+    label: 'Draw on me',
+    glow: (k) => k.colours()[2],
+    ink: new Uint8Array(W * H),
+    count: 0,
+    last: null,
+    paints: true, // the pointer draws on this channel instead of poking or carrying him
+    onClear(x, y) { return this.count > 0 && onClear(x, y); },
+    press(x, y) {
+      if (this.onClear(x, y)) {
+        this.wipe();
+        this.last = null;
+        return 'wipe';
+      }
+      this.last = [x, y];
+      this.dot(x, y);
+      return null;
+    },
+    drag(x, y) {
+      if (!this.last) return;
+      const [px, py] = this.last;
+      const n = Math.max(Math.abs(x - px), Math.abs(y - py), 1);
+      for (let i = 0; i <= n; i += 1) this.dot(px + ((x - px) * i) / n, py + ((y - py) * i) / n);
+      this.last = [x, y];
+    },
+    up() {
+      this.last = null;
+      return this.count > 25 ? 'art' : null;
+    },
+    dot(x, y) {
+      for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+        const px = Math.round(x) + i;
+        const py = Math.round(y) + j;
+        if (px < 0 || py < 0 || px >= W || py >= H) continue;
+        if (!this.ink[py * W + px]) this.count += 1;
+        this.ink[py * W + px] = 1;
+      }
+    },
+    /** The drawing as text, one bit a pixel, and back. */
+    pack() {
+      let bytes = '';
+      for (let i = 0; i < this.ink.length; i += 8) bytes += String.fromCharCode(this.ink.slice(i, i + 8).reduce((n, on, j) => n | (on << j), 0));
+      return this.count ? root.btoa(bytes) : '';
+    },
+
+    unpack(text) {
+      this.wipe();
+      if (typeof text !== 'string' || !/^[A-Za-z0-9+/]+=*$/.test(text)) return;
+      const bytes = root.atob(text);
+      for (let i = 0; i < this.ink.length; i += 1) this.ink[i] = (bytes.charCodeAt(i >> 3) >> (i & 7)) & 1;
+      this.count = this.ink.reduce((n, on) => n + on, 0);
+    },
+
+    wipe() {
+      this.ink.fill(0);
+      this.count = 0;
+    },
+    draw(g, c, k) {
+      if (!this.count) {
+        g.text(27, 14, 'DRAW ON', c[2], 'c');
+        g.text(27, 22, 'MY FACE', c[k.t % 1200 < 600 ? 0 : 2], 'c');
+      }
+      this.ink.forEach((on, i) => on && g.px(i % W, Math.floor(i / W), c[0]));
+      if (this.count) {
+        g.rr(CLEAR_BOX.x, CLEAR_BOX.y, CLEAR_BOX.w, CLEAR_BOX.h, 2, c[3]);
+        g.rect(CLEAR_BOX.x + 1, CLEAR_BOX.y + 1, CLEAR_BOX.w - 2, CLEAR_BOX.h - 2, c[4]);
+        for (let i = 0; i < 5; i += 1) {
+          g.px(CLEAR_BOX.x + 2 + i, CLEAR_BOX.y + 2 + i, c[1]);
+          g.px(CLEAR_BOX.x + 6 - i, CLEAR_BOX.y + 2 + i, c[1]);
+        }
+      }
+    },
+  };
+
+  const space = {
+    name: 'SPACE',
+    label: 'Space',
+    glow: () => '#7a86c0',
+    stars: Array.from({ length: 46 }, () => ({ a: rnd(0, 6.28), r: rnd(1, 34), v: rnd(4, 15) })),
+    warp: 0,
+    press() {
+      this.warp = 1600;
+      return 'warp';
+    },
+    step(dt) {
+      this.warp = Math.max(0, this.warp - dt);
+      for (const p of this.stars) {
+        p.r += ((p.v * dt) / 1000) * (1 + p.r / 12) * (this.warp ? 5 : 1);
+        if (p.r > 36) Object.assign(p, { r: 1, a: rnd(0, 6.28) });
+      }
+    },
+    draw(g, c, k) {
+      g.rect(0, 0, W, H, '#070a1c');
+      for (const p of this.stars) {
+        const dot = (r, colour) => g.px(27 + Math.cos(p.a) * r, 20 + Math.sin(p.a) * r, colour);
+        if (this.warp) for (let i = 1; i < 6; i += 1) dot(Math.max(1, p.r - i), 'L');
+        else if (p.r > 24) dot(p.r - 1.5, 'K');
+        let shade = 'M';
+        if (p.r > 20) shade = 'W';
+        else if (p.r > 9) shade = 'K';
+        dot(p.r, shade);
+      }
+      const y = 24 + Math.round(Math.sin(k.t / 600) * 2);
+      g.grid(23, y, '...W...\n..WWW..\n..WZW..\n.dWWWd.\ndd.d.dd');
+      g.rect(25, y + 5, 3, (this.warp ? 4 : 1) + (Math.floor(k.t / 80) % 3), 's');
+    },
+  };
+
+  // ---- shown by himself, never on the dial by default ---------------------------------------------------------------------
+  const LOGO = { w: 17, h: 13 };
+  const CORNER_MS = 110; // both walls this close together is a corner
+  const saver = {
+    name: 'SAVER',
+    label: 'Screensaver',
+    glow: () => saver.colour,
+    at: [5, 5],
+    v: [11, 6.3],
+    colour: '#ffc45c',
+    wall: [-1e9, -1e9],
+    enter(k) {
+      // it starts on a path that finds a corner before long
+      this.at = [0, 0];
+      this.v = [11, 6.3];
+      this.wall = [-1e9, -1e9];
+      for (let i = 0; i < 700; i += 1) this.move(16, 0);
+      this.v = this.v.map((v) => -v);
+      this.wall = [-1e9, -1e9];
+      this.since = k.t;
+    },
+    move(dt, now) {
+      let bounced = false;
+      const max = [W - LOGO.w, H - LOGO.h];
+      for (const i of [0, 1]) {
+        this.at[i] += (this.v[i] * dt) / 1000;
+        if (this.at[i] >= 0 && this.at[i] <= max[i]) continue;
+        this.v[i] *= -1;
+        this.at[i] = clamp(this.at[i], 0, max[i]);
+        this.wall[i] = now;
+        bounced = true;
+      }
+      if (bounced) this.colour = pickOne(['#ffc45c', '#ff8470', '#7cf2b8', '#84d9ff', '#fff0c0']);
+      return bounced && Math.abs(this.wall[0] - this.wall[1]) < CORNER_MS;
+    },
+    step(dt, k) {
+      if (!this.move(dt, k.t)) return;
+      this.wall = [-1e9, -1e9];
+      k.onCorner?.();
+    },
+    press: () => 'wake',
+    draw(g) {
+      const [x, y] = this.at;
+      g.rr(x, y, LOGO.w, LOGO.h, 3, this.colour);
+      g.rect(x + 4, y + 3, 3, 4, 'u');
+      g.rect(x + 10, y + 3, 3, 4, 'u');
+      g.rect(x + 6, y + 9, 5, 1, 'u');
+    },
+  };
+
+  const standby = {
+    name: '',
+    label: 'Please stand by',
+    glow: () => '#d6d0c0',
+    press: () => 'wake',
+    draw(g, c, k) {
+      ['#d9d3c4', '#e5c14c', '#58b2ba', '#4f9a63', '#c45384', '#c04f2e', '#43508a'].forEach((bar, i) => g.rect(i * 8 - 1, 0, 8, 27, bar));
+      g.rect(0, 27, W, 13, 'k');
+      g.text(27, 29, 'PLEASE', 'W', 'c');
+      g.text(27, 35, 'STAND BY', k.t % 1000 < 600 ? 'W' : 'S', 'c');
+    },
+  };
+
+  const CHANNELS = { kip: { name: 'KIP', label: 'Kip' }, timer, next, cards, fire, draw, fish, pong, space, saver, standby };
+
+  /** The channel number and name in the corner of his glass after a change. */
+  function drawLabel(g, c, kip) {
+    const { name } = CHANNELS[kip.chan];
+    if (!name) return;
+    const i = kip.dial.indexOf(kip.chan);
+    const s = i < 0 ? name : `${i + 1} ${name}`;
+    g.rect(2, 2, textWidth(s) + 4, 9, c[3]);
+    g.text(4, 4, s, c[1]);
+  }
+
+  /** A still of one channel on its own canvas, for the wardrobe. */
+  function still(id, kip) {
+    const c = canvas(W, H);
+    const g = new G(c.getContext('2d'));
+    g.rect(0, 0, W, H, kip.colours()[3]);
+    CHANNELS[id].draw?.(g, kip.colours(), kip);
+    return c;
+  }
+
+  const api = { CHANNELS, drawLabel, still, fit };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipChannels = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/sprite.js */
+// Kip himself, drawn live: a second-hand television with springy antennas, a tassel, a dial and one button.
+// The box is 104 x 92 with his feet on y = 88. `drawScreen` paints his glass, `drawBody` the rest, `blitScreen`
+// puts the glass in place (separately, so a dark room never dims it).
+(function (root) {
+  'use strict';
+  const { PAL, G, canvas, outline, clamp, mix, rnd, still } = root.PolyKitKipPixel || require('./pixel.js');
+  const { SHELLS, GLASS } = root.PolyKitKipLooks || require('./looks.js');
+  const { WEAR, outfit, eyeshade } = root.PolyKitKipWear || require('./wear.js');
+  const { GLASS_W, GLASS_H, FACES, faceFor, drawFace } = root.PolyKitKipFaces || require('./faces.js');
+
+  const W = 104;
+  const H = 92;
+  const FLOOR = 88;
+  const BODY = Object.freeze({ x: 10, y: 26, w: 84, h: 57 });
+  const SCREEN = Object.freeze({ x: 18, y: 34, w: GLASS_W, h: GLASS_H });
+  const DIAL_AT = Object.freeze({ x: BODY.x + 74, y: BODY.y + 14 });
+  const BUTTON_AT = Object.freeze({ x: BODY.x + 74, y: BODY.y + 26 });
+  const ANTENNA_X = Object.freeze([BODY.x + 28, BODY.x + 56]);
+  const ANTENNA_LEN = 9;
+  const FACE_SWAP_MS = 150;
+  const RIM_ROOM = 24; // around his box, for hats, antennas and legs
+
+  // ---- the shell, drawn once per colour and side ---------------------------------------------------------------
+  function woodGrain(g) {
+    const { x, y, w } = BODY;
+    for (const [dy, from, n] of [[4, 66, 12], [51, 14, 30], [52, 50, 22], [54, 20, 44]]) g.hline(x + from, y + dy, n, 'b');
+    for (let i = 0; i < 6; i += 1) g.vline(x + w - 5 + (i % 2), y + 16 + i * 5, 4, 'b');
+    g.vline(x + 3, y + 18, 20, 'c');
+  }
+
+  /** Clear plastic: his boards, coil and wires show through. */
+  function insides(g) {
+    const { x, y } = BODY;
+    g.rect(x + 68, y + 32, 12, 15, 'g');
+    for (const [dx, dy, w, h, c] of [[69, 34, 4, 3, 'D'], [75, 34, 3, 2, 'r'], [69, 39, 2, 5, 'r'], [73, 39, 6, 2, 'D'], [73, 43, 3, 2, 'x'], [77, 43, 2, 2, 's']]) g.rect(x + dx, y + dy, w, h, c);
+    g.hline(x + 14, y + 53, 46, 'x');
+    g.hline(x + 14, y + 54, 46, 's');
+    for (let i = 0; i < 9; i += 1) g.vline(x + 20 + i * 4, y + 52, 4, 'q');
+    g.vline(x + 3, y + 14, 26, 'x');
+    g.hline(x + 24, y + 3, 40, 'x');
+  }
+
+  function paintShell(id, flip) {
+    const { finish, ...shades } = SHELLS[id] || SHELLS.terracotta;
+    const c = canvas(W, H);
+    const g = new G(c.getContext('2d'), { ...PAL, ...shades });
+    const { x, y } = BODY;
+    // feet
+    for (const fx of [x + 11, x + 57]) {
+      g.rr(fx, y + 53, 16, 9, 2, 'a');
+      g.hline(fx + 2, y + 57, 10, 'b');
+      g.hline(fx + 1, y + 61, 14, 'k');
+    }
+    // case: shade, body, light
+    g.rr(x, y, 84, 57, 13, 'b');
+    g.rr(x, y, 84, 53, 13, 'c');
+    g.rr(x, y, 81, 48, 13, 'd');
+    for (let i = 0; i < 58; i += 1) g.px(x + 13 + i, y + (i % 2 ? 48 : 47), i % 2 ? 'd' : 'c');
+    g.hline(x + 11, y + 1, 58, 'e');
+    g.hline(x + 8, y + 2, 10, 'e');
+    g.hline(x + 6, y + 3, 5, 'e');
+    g.hline(x + 15, y, 34, 'f');
+    g.vline(x + 1, y + 13, 22, 'e');
+    g.vline(x + 2, y + 9, 9, 'e');
+    if (finish === 'wood') woodGrain(g);
+    if (finish === 'clear') insides(g);
+    for (let i = 0; i < 5; i += 1) g.hline(x + 24 + i * 8, y + 3, 5, 'b');
+    // the frame around his glass
+    g.rr(x + 5, y + 5, 60, 46, 9, 'b');
+    g.hline(x + 14, y + 50, 42, 'e');
+    g.rr(x + 6, y + 6, 58, 44, 8, 'k');
+    g.rr(x + 7, y + 7, 56, 42, 7, 'u');
+    // the control strip
+    if (finish !== 'clear') {
+      g.rr(x + 67, y + 6, 14, 43, 5, 'c');
+      g.rr(x + 67, y + 7, 14, 42, 5, 'b');
+      g.rr(x + 68, y + 7, 13, 41, 4, 'c');
+      for (const dy of [33, 37, 41]) {
+        g.hline(x + 70, y + dy, 9, 'a');
+        g.hline(x + 70, y + dy + 1, 9, 'd');
+      }
+    }
+    g.circ(DIAL_AT.x, DIAL_AT.y + 1, 6, 'a');
+    g.circ(DIAL_AT.x, DIAL_AT.y, 5, 'q');
+    g.circ(DIAL_AT.x, DIAL_AT.y, 4, 'r');
+    g.hline(DIAL_AT.x - 2, DIAL_AT.y - 3, 4, 's');
+    g.vline(DIAL_AT.x - 3, DIAL_AT.y - 2, 3, 's');
+    g.circ(BUTTON_AT.x, BUTTON_AT.y, 2, 'a');
+    g.circ(BUTTON_AT.x, BUTTON_AT.y, 1, 'Z');
+    g.px(BUTTON_AT.x - 1, BUTTON_AT.y - 1, 'X');
+    if (finish === 'gold') for (const [sx, sy] of [[10, 6], [2, 40], [74, 51], [44, 54]]) {
+      g.hline(x + sx - 1, y + sy, 3, 'f');
+      g.vline(x + sx, y + sy - 1, 3, 'f');
+    }
+    outline(g, W, H, 'k');
+    if (!flip) return c;
+    const out = canvas(W, H);
+    const o = out.getContext('2d');
+    o.translate(W, 0);
+    o.scale(-1, 1);
+    o.drawImage(c, 0, 0);
+    return out;
+  }
+
+  const shells = new Map();
+  function shell(id, flip) {
+    const key = `${id}|${Boolean(flip)}`;
+    if (!shells.has(key)) shells.set(key, paintShell(id, flip));
+    return shells.get(key);
+  }
+
+  /** Where an antenna bends and ends when it leans by `a`. Mirrored for the right one (side 1). */
+  function antennaPoints(i, a) {
+    const s = i ? 1 : -1;
+    const x = ANTENNA_X[i];
+    const y = BODY.y + 1;
+    const mx = x + s * Math.sin(a * 0.75) * ANTENNA_LEN;
+    const my = y - Math.cos(a * 0.75) * ANTENNA_LEN;
+    return { x, y, mx, my, tx: mx + s * Math.sin(a * 1.25) * ANTENNA_LEN, ty: my - Math.cos(a * 1.25) * ANTENNA_LEN };
+  }
+
+  class Kip {
+    /** channels: the PolyKitKipChannels module (what his glass can show). */
+    constructor({ channels }) {
+      this.channels = channels;
+      this.glassCanvas = canvas(GLASS_W, GLASS_H);
+      this.glassG = new G(this.glassCanvas.getContext('2d'));
+      this.t = 0;
+      this.ctx = {};
+      this.dress({});
+      this.chan = 'kip';
+      this.dial = ['kip'];
+      this.noise = 0;
+      this.label = 0;
+      this.base = 'calm';
+      this.expr = 'calm';
+      this.shown = 'calm';
+      this.swap = 0;
+      this.until = 0;
+      this.look = [0, 0];
+      this.lookTo = [0, 0];
+      this.blinkAt = 2000;
+      this.blink = 0;
+      this.ant = [{ a: 0.3, v: 0 }, { a: 0.3, v: 0 }];
+      this.tas = { a: 0, v: 0 };
+      this.talking = false;
+      this.bop = false;
+      this.peek = null; // { side, w }: only w pixels of his glass show, tucked at that side
+      this.spinUntil = 0;
+      this.lit = false; // the keyboard is on him: a thin light runs around him
+      this.shade = false; // his eyeshade, for a focus session before he owns headphones
+      this.still = still();
+    }
+
+    /** custom: a saved look, { shell, phosphorTheme, accessories }. */
+    dress({ shell: body = 'terracotta', phosphorTheme = 'amber', accessories = {} }) {
+      this.shell = SHELLS[body] ? body : 'terracotta';
+      this.glass = GLASS[phosphorTheme] ? phosphorTheme : 'amber';
+      this.wear = outfit(accessories);
+    }
+
+    // ---- feelings ----
+    turn(name) {
+      if (name === this.expr) return;
+      this.expr = name;
+      this.swap = FACE_SWAP_MS;
+    }
+
+    /** A face for a moment, then back to his mood. */
+    feel(name, ms = 2200) {
+      this.turn(faceFor(name));
+      this.until = this.t + ms;
+    }
+
+    /** The face he keeps when nothing else is going on. */
+    mood(name) {
+      this.base = faceFor(name);
+      if (this.t > this.until) this.turn(this.base);
+    }
+
+    twang(i, v) { this.ant[i].v += v; }
+
+    shake(vx, vy = 0) {
+      this.ant[0].v += vx - vy * 0.5;
+      this.ant[1].v += -vx - vy * 0.5;
+      this.tas.v += vx;
+    }
+
+    /** Changes the channel. `quiet` leaves the channel name off his glass. */
+    tune(id, quiet = false) {
+      if (id === this.chan || !this.channels.CHANNELS[id]) return;
+      this.chan = id;
+      this.noise = this.still ? 0 : 260;
+      this.label = quiet ? 0 : 1300;
+      this.channels.CHANNELS[id].enter?.(this);
+    }
+
+    update(dt) {
+      this.t += dt;
+      this.still = still();
+      const s = dt / 1000;
+      if (this.until && this.t > this.until) {
+        this.until = 0;
+        this.turn(this.base);
+      }
+      if (this.swap > 0) {
+        this.swap -= dt;
+        if (this.swap < FACE_SWAP_MS / 2) this.shown = this.expr;
+      }
+      this.noise = Math.max(0, this.noise - dt);
+      this.label = Math.max(0, this.label - dt);
+      if (this.t > this.blinkAt) {
+        this.blink = 130;
+        this.blinkAt = this.t + (Math.random() < 0.2 ? 260 : rnd(2200, 5600));
+      }
+      this.blink = Math.max(0, this.blink - dt);
+      for (const i of [0, 1]) this.look[i] = mix(this.look[i], this.lookTo[i], 1 - Math.exp(-dt / 90));
+      this.springs(s);
+      this.channels.CHANNELS[this.chan].step?.(dt, this);
+    }
+
+    springs(s) {
+      const ears = FACES[this.expr].ears;
+      const hum = this.bop ? Math.sin(this.t / 260) * 0.12 : Math.sin(this.t / 900) * 0.03;
+      this.ant.forEach((n, i) => {
+        if (n.held) return;
+        const rest = Math.max(ears[i], this.wear.head ? 0.62 : -1); // a hat pushes them apart
+        const goal = rest + (i ? -hum : hum) + (this.talking ? Math.sin(this.t / 70 + i) * 0.05 : 0);
+        if (this.still) {
+          n.a = rest;
+          return;
+        }
+        n.v += ((goal - n.a) * 210 - n.v * 9) * s;
+        n.a = clamp(n.a + n.v * s, -0.9, 1.9);
+      });
+      if (this.still) return;
+      this.tas.v += (-this.tas.a * 60 - this.tas.v * 2.6) * s;
+      this.tas.a = clamp(this.tas.a + this.tas.v * s, -1.1, 1.1);
+    }
+
+    // ---- his glass ----
+    colours() { return GLASS[this.glass]; }
+
+    faceView() {
+      let open = 1;
+      if (this.swap > 0) open = this.swap > FACE_SWAP_MS / 2 ? 0.2 : 0.5;
+      else if (this.blink > 0 && this.blink < 100) open = 0.2;
+      return { name: this.shown, colours: this.colours(), look: this.look, open, talking: this.talking, t: this.t, glasses: this.wear.face === 'glasses' };
+    }
+
+    drawFace(region) { drawFace(this.glassG, this.faceView(), region); }
+
+    drawScreen() {
+      const g = this.glassG;
+      const { x } = g;
+      const c = this.colours();
+      const channel = this.channels.CHANNELS[this.chan];
+      const w = this.peek ? Math.round(this.peek.w) : GLASS_W;
+      const region = { x: this.peek && this.peek.side < 0 ? GLASS_W - w : 0, w };
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      g.rect(0, 0, GLASS_W, GLASS_H, c[3]);
+      if (this.noise > 0) this.static(g, c);
+      else if (this.peek && w < 44 && channel.peek) channel.peek(g, region, c, this);
+      else if (!channel.draw) this.drawFace(region);
+      else {
+        // a sliver shows the middle of the picture
+        if (this.peek) x.setTransform(1, 0, 0, 1, Math.round(region.x + w / 2 - GLASS_W / 2), 0);
+        channel.draw(g, c, this);
+        x.setTransform(1, 0, 0, 1, 0, 0);
+      }
+      if (this.label > 0 && !this.peek) this.channels.drawLabel(g, c, this);
+      this.finishGlass(g);
+    }
+
+    static(g, c) {
+      for (let j = 0; j < GLASS_H; j += 1) {
+        for (let i = 0; i < GLASS_W; i += 2) {
+          const q = Math.random();
+          let shade = c[1];
+          if (q < 0.4) shade = c[3];
+          else if (q < 0.7) shade = c[4];
+          else if (q < 0.92) shade = c[2];
+          g.rect(i, j, 2, 1, shade);
+        }
+      }
+    }
+
+    /** Scan lines, one slow band of light and the round corners. */
+    finishGlass(g) {
+      const { x } = g;
+      x.fillStyle = 'rgba(0,0,0,.16)';
+      for (let j = 2; j < GLASS_H; j += 3) x.fillRect(0, j, GLASS_W, 1);
+      if (!this.still) {
+        x.fillStyle = 'rgba(255,240,210,.045)';
+        x.fillRect(0, ((this.t / 45) % 60) - 10, GLASS_W, 7);
+      }
+      [6, 4, 3, 2, 1, 1].forEach((n, j) => {
+        for (const y of [j, GLASS_H - 1 - j]) {
+          x.clearRect(0, y, n - 1, 1);
+          x.clearRect(GLASS_W - n + 1, y, n - 1, 1);
+        }
+      });
+    }
+
+    /** The light his glass throws on the room. */
+    glow() {
+      const { glow } = this.channels.CHANNELS[this.chan];
+      return glow ? glow(this) : this.colours()[0];
+    }
+
+    // ---- his body ----
+    /**
+     * o: { flip (controls on the left), legs: 'walk' | 'hang' | 'kick', arms: 'up' | 'hang' | 'wave', dir, side (the hand that waves) }. Returns the y his
+     * glass goes on (legs lift him).
+     */
+    drawBody(g, ox, oy, o = {}) {
+      if (this.lit) this.drawRim(g, ox, oy, o);
+      return this.drawParts(g, ox, oy, o);
+    }
+
+    /** One pixel of light all around him, whatever he wears and however he stands. */
+    drawRim(g, ox, oy, o) {
+      this.rim ??= canvas(W + RIM_ROOM * 2, H + RIM_ROOM * 2);
+      const x = this.rim.getContext('2d');
+      x.globalCompositeOperation = 'source-over';
+      x.clearRect(0, 0, this.rim.width, this.rim.height);
+      this.drawParts(new G(x), RIM_ROOM, RIM_ROOM, o);
+      x.globalCompositeOperation = 'source-in';
+      x.fillStyle = PAL.s;
+      x.fillRect(0, 0, this.rim.width, this.rim.height);
+      for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.img(this.rim, ox - RIM_ROOM + dx, oy - RIM_ROOM + dy);
+    }
+
+    drawParts(g, ox, oy, o) {
+      const by = oy - (o.legs ? 12 : 0);
+      if (o.legs) this.drawLegs(g, ox, oy, by, o);
+      this.ant.forEach((n, i) => n.a <= 1 && this.drawAntenna(g, ox, by, i));
+      this.drawArms(g, ox, by, o);
+      g.img(shell(this.shell, o.flip), ox, by);
+      this.ant.forEach((n, i) => n.a > 1 && this.drawAntenna(g, ox, by, i)); // drooping, they hang in front
+      this.drawDial(g, ox + (o.flip ? W - 1 - DIAL_AT.x : DIAL_AT.x), by + DIAL_AT.y);
+      if (this.wear.ears) WEAR[this.wear.ears].draw(g, ox + W / 2, by + BODY.y, this);
+      else this.drawTassel(g, ox, by, o.flip);
+      if (this.wear.head) WEAR[this.wear.head].draw(g, ox + W / 2, by + BODY.y, this);
+      else if (this.shade) eyeshade(g, ox + W / 2, by + BODY.y);
+      return by;
+    }
+
+    blitScreen(g, ox, by, flip) {
+      const x = ox + (flip ? W - SCREEN.x - SCREEN.w : SCREEN.x);
+      g.img(this.glassCanvas, x, by + SCREEN.y);
+      g.alpha(0.28, () => {
+        g.hline(x + 5, by + SCREEN.y + 2, 7, 'W');
+        g.vline(x + 2, by + SCREEN.y + 5, 5, 'W');
+        g.px(x + 3, by + SCREEN.y + 3, 'W');
+      });
+    }
+
+    drawDial(g, x, y) {
+      const n = Math.max(1, this.dial.length - 1);
+      const angle = -2.2 + (Math.max(0, this.dial.indexOf(this.chan)) * 4.4) / n;
+      g.line(x, y, x + Math.sin(angle) * 3.4, y - Math.cos(angle) * 3.4, 'p');
+    }
+
+    drawAntenna(g, ox, by, i) {
+      const p = antennaPoints(i, this.ant[i].a);
+      const [x, y, mx, my, tx, ty] = [ox + p.x, by + p.y, ox + p.mx, by + p.my, ox + p.tx, by + p.ty];
+      g.line(x, y, mx, my, 'k', 4);
+      g.line(mx, my, tx, ty, 'k', 4);
+      g.circ(tx, ty, 4, 'k');
+      g.line(x, y, mx, my, 'a', 2);
+      g.line(mx, my, tx, ty, 'a', 2);
+      g.circ(tx, ty, 3, 'q');
+      g.circ(tx, ty - 0.5, 2, 'r');
+      g.rect(Math.round(tx) - 1, Math.round(ty) - 2, 2, 1, 'Y');
+    }
+
+    drawTassel(g, ox, by, flip) {
+      const s = flip ? -1 : 1;
+      const x = ox + (flip ? W - 1 - (BODY.x + 5) : BODY.x + 5);
+      const y = by + BODY.y + 5;
+      const swing = Math.sin(this.tas.a - s * 0.12);
+      const kx = x - s * 4 + swing * 6;
+      const ky = y + 9;
+      g.line(x, y, kx, ky, 'k', 3);
+      g.line(x, y, kx, ky, 'r');
+      for (let j = 0; j < 11; j += 1) {
+        const at = Math.round(kx + (swing * 9 * j) / 11);
+        g.rect(at - 3, ky + j, 7, 1, 'k');
+        if (!j || j === 10) continue;
+        g.rect(at - 2, ky + j, 5, 1, j < 3 ? 'q' : 'r');
+        g.px(at - 1, ky + j, 's');
+        g.px(at + 1, ky + j, 'q');
+      }
+      g.circ(x, y, 3, 'k');
+      g.circ(x, y, 2, 'r');
+      g.px(x - 1, y - 1, 'Y');
+    }
+
+    drawLegs(g, ox, oy, by, { legs, dir = 1 }) {
+      for (const i of [0, 1]) {
+        const phase = legs === 'hang' ? 0 : this.t / (legs === 'kick' ? 120 : 95) + i * Math.PI;
+        const x = ox + 32 + i * 40;
+        const sway = legs === 'hang' ? Math.sin(this.t / 260 + i) * 3 : Math.round(Math.sin(phase) * 6);
+        const y = oy + FLOOR - 3 - (legs === 'hang' ? 0 : Math.max(0, Math.cos(phase)) * 4);
+        const toe = x + sway + (dir < 0 ? -1 : 1);
+        g.line(x, by + BODY.y + 58, x + sway, y, 'k', 4);
+        g.line(x, by + BODY.y + 58, x + sway, y, 'a', 2);
+        g.rr(toe - 4, y - 1, 10, 5, 2, 'k');
+        g.rr(toe - 3, y, 8, 3, 1, 'r');
+        g.hline(toe - 2, y, 5, 's');
+      }
+    }
+
+    drawArms(g, ox, by, { arms, side: waves = 1 }) {
+      if (!arms) return;
+      const y = by + BODY.y + 34;
+      const hand = (side, dx, dy) => {
+        const x = ox + (side > 0 ? BODY.x + BODY.w - 1 : BODY.x);
+        g.line(x, y, x + side * dx, y + dy, 'k', 4);
+        g.line(x, y, x + side * dx, y + dy, 'a', 2);
+        g.circ(x + side * dx, y + dy, 4, 'k');
+        g.circ(x + side * dx, y + dy, 3, 'r');
+        g.rect(x + side * dx - 2, y + dy - 2, 2, 1, 'Y');
+      };
+      if (arms === 'wave') return hand(waves, 7, -11 + Math.sin(this.t / 110) * 4);
+      for (const [i, side] of [[0, -1], [1, 1]]) hand(side, arms === 'up' ? 7 : 6, arms === 'up' ? -12 : 12 + Math.sin(this.t / 200 + i) * 2);
+      return undefined;
+    }
+
+    /** Which part of him is at x, y (his own pixels), or null. */
+    hit(x, y, flip = false) {
+      const fx = flip ? W - 1 - x : x;
+      for (const i of [0, 1]) {
+        const p = antennaPoints(i, this.ant[i].a);
+        const onRod = Math.abs(x - (p.x + p.tx) / 2) < 5 && y > p.ty && y < BODY.y;
+        if (Math.hypot(x - p.tx, y - p.ty) < 7 || onRod) return { part: 'antenna', i };
+      }
+      const sx = flip ? x - (W - SCREEN.x - SCREEN.w) : x - SCREEN.x;
+      if (sx >= 0 && sx < SCREEN.w && y >= SCREEN.y && y < SCREEN.y + SCREEN.h) return { part: 'screen', sx, sy: y - SCREEN.y };
+      if (Math.hypot(fx - DIAL_AT.x, y - DIAL_AT.y) < 8) return { part: 'dial' };
+      if (Math.hypot(fx - BUTTON_AT.x, y - BUTTON_AT.y) < 4.5) return { part: 'button' };
+      if (fx > 2 && fx < BODY.x + 4 && y > BODY.y + 4 && y < BODY.y + 32) return { part: 'tassel' };
+      const onBody = x >= BODY.x && x < BODY.x + BODY.w && y >= BODY.y && y < BODY.y + BODY.h + 5;
+      return onBody ? { part: 'body' } : null;
+    }
+
+    /** How far an antenna leans when its tip is pulled to x, y. */
+    leanTo(i, x, y) { return clamp(Math.atan2((x - ANTENNA_X[i]) * (i ? 1 : -1), BODY.y - y), -0.8, 1.8); }
+  }
+
+  const api = { Kip, W, H, FLOOR, BODY, SCREEN };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipSprite = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/art.js */
+// Loads Kip's pixel art (assets/kip-pixel, built from scripts/kip-art) once per window and keeps it.
+(function (root) {
+  'use strict';
+  const { canvas } = root.PolyKitKipPixel || require('./pixel.js');
+
+  const DIR = PK_ASSETS + '/kip-pixel/';
+  const frames = (name, n) => Array.from({ length: n }, (_, i) => `${name}_${i}`);
+  const THINGS = [
+    'bars', 'clock', 'duck', 'keys', 'lamp_on', 'lamp_off', 'mug', 'mug_gold', 'note_a', 'note_b', 'onair_on', 'onair_off', 'polaroids', 'shelf', 'tape', 'trophy',
+    'kit_blink', ...frames('kit_sit', 4), ...frames('kit_nap', 2), ...frames('plant', 4), ...frames('reel', 3),
+  ];
+  const VIEWS = ['day', 'sunset', 'night', 'rain', 'meteor', 'skyline', 'snow', 'aurora'].map((v) => `view_${v}`);
+  const SKIES = VIEWS.map((v) => v.replace('view', 'sky'));
+  const ROOMS = {
+    studio: ['room_studio'],
+    train: ['room_train', 'train_hills', 'train_trees', 'roof_city', 'roof_lights', ...SKIES],
+    roof: ['room_roof', 'roof_city', 'roof_lights', ...SKIES],
+    sub: ['room_sub', 'sub_sea', 'roof_city', 'roof_lights'],
+    orbit: ['room_orbit', 'orbit_earth'],
+  };
+  const HOVER = '#ffe9b0';
+
+  const images = {}; // name -> image, filled as they load
+  const loading = new Map();
+  const rims = new Map();
+  const tints = new Map();
+
+  function load(name) {
+    if (!loading.has(name)) {
+      loading.set(name, new Promise((done) => {
+        const img = new root.Image();
+        img.onload = () => {
+          images[name] = img;
+          done(img);
+        };
+        img.onerror = () => {
+          console.error(`[kip] ${name}.png did not load`);
+          done(null);
+        };
+        img.src = `${DIR}${name}.png`;
+      }));
+    }
+    return loading.get(name);
+  }
+
+  const loadThings = () => Promise.all([...THINGS, ...VIEWS].map(load));
+  const loadRoom = (id) => Promise.all((ROOMS[id] || ROOMS.studio).map(load));
+
+  /** A one pixel rim around a thing, for when the pointer is on it. Drawn at x - 1, y - 1. */
+  function rim(name) {
+    const img = images[name];
+    if (!img) return null;
+    if (!rims.has(name)) {
+      const [w, h] = [img.naturalWidth, img.naturalHeight];
+      const flat = canvas(w, h);
+      const f = flat.getContext('2d');
+      f.drawImage(img, 0, 0);
+      f.globalCompositeOperation = 'source-in';
+      f.fillStyle = HOVER;
+      f.fillRect(0, 0, w, h);
+      const out = canvas(w + 2, h + 2);
+      const o = out.getContext('2d');
+      for (const [x, y] of [[0, 1], [2, 1], [1, 0], [1, 2]]) o.drawImage(flat, x, y);
+      rims.set(name, out);
+    }
+    return rims.get(name);
+  }
+
+  /** An image washed in a colour: tint is [colour, how much, 0 to 1], or null for the image as it is. */
+  function tinted(name, tint) {
+    const img = images[name];
+    if (!img || !tint) return img;
+    const key = `${name}:${tint}`;
+    if (!tints.has(key)) {
+      const out = canvas(img.naturalWidth, img.naturalHeight);
+      const x = out.getContext('2d');
+      x.drawImage(img, 0, 0);
+      x.globalCompositeOperation = 'source-atop';
+      x.globalAlpha = tint[1];
+      x.fillStyle = tint[0];
+      x.fillRect(0, 0, out.width, out.height);
+      tints.set(key, out);
+    }
+    return tints.get(key);
+  }
+
+  const api = { tinted, images, load, loadThings, loadRoom, rim, ROOMS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipArt = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/bubble.js */
+// What Kip says: a pixel frame drawn on his grid with real, readable text inside. Letters arrive one at a time while
+// his mouth moves. Shapes: say, shout (spiky), think (a cloud), heads (a titled card) and icon (one small picture).
+(function (root) {
+  'use strict';
+  const { G, ICON, canvas, clamp, still } = root.PolyKitKipPixel || require('./pixel.js');
+
+  const EDGE = 10; // room around the frame for spikes and tails, in art pixels
+  const INK = 'k';
+  const PAPER = { say: ['#fff6e0', '#e9d9b8'], shout: ['#ffe7a8', '#f2c25c'] };
+  const TONES = { class: 'z', exam: 'b', due: 'q', cards: 'z', timer: 'q', addon: 'L' };
+
+  const LONGEST_MS = 10000;
+
+  /** How long a line stays once it is all there. */
+  const readingMs = (text, hasButtons) => Math.min(LONGEST_MS, Math.max(hasButtons ? 9000 : 3200, 1800 + text.length * 58));
+
+  /** The pause after a letter: he breathes at the end of a sentence. */
+  function pauseAfter(ch, last) {
+    if (/[.!?]/.test(ch) && !last) return 260;
+    return ch === ',' ? 130 : 24;
+  }
+
+  function drawTail(g, o, w, h, grow, colour) {
+    const reach = o.icon ? 3 : 5;
+    const at = clamp(Math.round(o.tailAt * w), 9, Math.max(9, w - 14));
+    const side = o.icon ? h >> 1 : clamp(h - 11, 6, h);
+    for (let i = grow ? 0 : -3; i < reach + (grow ? 3 : 1); i += 1) {
+      const half = (i < 0 ? reach : reach - Math.floor(i * 0.62)) - (grow ? 0 : 1);
+      if (half < 0) continue;
+      const lean = Math.max(0, Math.floor(i * 0.5));
+      if (o.tail === 'down') g.rect(EDGE + at - half + lean, EDGE + h - 1 + i, half * 2 + 1, 1, colour);
+      if (o.tail === 'up') g.rect(EDGE + at - half + lean, EDGE - i, half * 2 + 1, 1, colour);
+      if (o.tail === 'left') g.rect(EDGE - i, EDGE + side - half + lean, 1, half * 2 + 1, colour);
+      if (o.tail === 'right') g.rect(EDGE + w - 1 + i, EDGE + side - half + lean, 1, half * 2 + 1, colour);
+    }
+  }
+
+  function drawThink(g, o, w, h) {
+    const cloud = (grow, c) => {
+      for (let i = 0; i <= w; i += 7) {
+        g.circ(EDGE + clamp(i, 3, w - 4), EDGE + 3, 4 + grow, c);
+        g.circ(EDGE + clamp(i + 3, 3, w - 4), EDGE + h - 4, 4 + grow, c);
+      }
+      for (let j = 3; j < h - 3; j += 6) for (const x of [3, w - 4]) g.circ(EDGE + x, EDGE + j, 4 + grow, c);
+      g.rect(EDGE + 3, EDGE + 3, w - 6, h - 6, c);
+    };
+    cloud(1, INK);
+    cloud(0, PAPER.say[0]);
+    const at = clamp(Math.round(o.tailAt * w), 9, w - 14);
+    const dots = {
+      left: [[-4, h - 6], [-7, h]], right: [[w + 4, h - 6], [w + 7, h]], down: [[at, h + 3], [at + 4, h + 7]], up: [[at, -3], [at + 4, -7]],
+    }[o.tail];
+    g.circ(EDGE + dots[0][0], EDGE + dots[0][1], 2, INK);
+    g.circ(EDGE + dots[0][0], EDGE + dots[0][1], 1, PAPER.say[0]);
+    g.rect(EDGE + dots[1][0] - 1, EDGE + dots[1][1] - 1, 3, 3, INK);
+    g.px(EDGE + dots[1][0], EDGE + dots[1][1], PAPER.say[0]);
+  }
+
+  function drawShout(g, o, w, h) {
+    const zig = (i) => { const q = i % 8; return Math.round((q < 4 ? q : 8 - q) * 0.9); };
+    const spikes = (grow, c) => {
+      for (let i = -grow; i < w + grow; i += 1) {
+        const top = zig(i + 8);
+        g.rect(EDGE + i, EDGE - 2 + top - grow, 1, h + 4 - top - zig(i + 11) + grow * 2, c);
+      }
+      for (let j = 3; j < h - 3; j += 1) {
+        const left = zig(j + 6);
+        g.rect(EDGE - 3 + left - grow, EDGE + j, w + 6 - left - zig(j + 3) + grow * 2, 1, c);
+      }
+    };
+    spikes(1, INK);
+    drawTail(g, o, w, h, true, INK);
+    spikes(0, PAPER.shout[0]);
+    drawTail(g, o, w, h, false, PAPER.shout[0]);
+  }
+
+  function drawSay(g, o, w, h, headBottom) {
+    const [paper, shade] = PAPER.say;
+    g.rr(EDGE, EDGE, w, h, 4, INK);
+    drawTail(g, o, w, h, true, INK);
+    g.rr(EDGE + 1, EDGE + 1, w - 2, h - 2, 3, paper);
+    g.rect(EDGE + 3, EDGE + h - 3, w - 6, 2, shade);
+    if (headBottom) {
+      g.rr(EDGE + 1, EDGE + 1, w - 2, headBottom + 3, 3, TONES[o.tone] || TONES.timer);
+      g.rect(EDGE + 1, EDGE + headBottom, w - 2, 4, paper);
+      g.rect(EDGE + 1, EDGE + headBottom - 1, w - 2, 1, INK);
+    }
+    drawTail(g, o, w, h, false, paper);
+  }
+
+  class Bubble {
+    /** host: the box it is placed in. live: an aria-live element. sound: sound.js. */
+    constructor({ host, live, sound }) {
+      this.live = live;
+      this.sound = sound;
+      this.timers = new Set();
+      this.el = root.document.createElement('div');
+      this.el.className = 'kip-bubble';
+      this.el.hidden = true;
+      this.frame = canvas(1, 1);
+      this.body = root.document.createElement('div');
+      this.body.className = 'kip-bubble-body';
+      this.el.append(this.frame, this.body);
+      host.append(this.el);
+      this.open = false;
+      this.onHide = null;
+      // the frame always fits the words, also when their font arrives late
+      this.fitter = new root.ResizeObserver(() => this.open && this.paint());
+      this.fitter.observe(this.body);
+      this.el.addEventListener('pointerenter', () => { this.held = true; });
+      this.el.addEventListener('pointerleave', () => { this.held = false; });
+      this.el.addEventListener('click', (e) => { if (!e.target.closest('button')) this.finish(); });
+    }
+
+    later(fn, ms) {
+      const id = root.setTimeout(() => {
+        this.timers.delete(id);
+        fn();
+      }, ms);
+      this.timers.add(id);
+    }
+
+    clear() {
+      for (const id of this.timers) root.clearTimeout(id);
+      this.timers.clear();
+      if (this.kip) this.kip.talking = false;
+    }
+
+    hide() {
+      this.clear();
+      if (!this.open) return;
+      this.open = false;
+      this.held = false;
+      this.el.classList.add('is-leaving');
+      this.later(() => {
+        this.el.hidden = true;
+        this.el.classList.remove('is-leaving');
+      }, 130);
+      this.onHide?.();
+    }
+
+    /**
+     * o: { kind: 'say' | 'shout' | 'think' | 'heads', text, icon, title, tone, buttons: [[label, id]], onButton(id),
+     *   stay: up until its X or a button is pressed, onDismiss(): one of them was pressed, quiet: all there at once, without a word aloud,
+     *   tail: 'down' | 'up' | 'left' | 'right', tailAt: 0 to 1 or a function of its width, scale (CSS px per art px), maxWidth, maxHeight
+     *   (smaller letters when it would be taller), ms, place(el, w, h) }
+     */
+    show(kip, o) {
+      this.clear();
+      this.kip = kip;
+      this.o = o;
+      this.open = true;
+      this.done = false;
+      this.letters = [];
+      this.body.replaceChildren();
+      this.body.style.maxWidth = `${Math.floor(o.maxWidth)}px`;
+      this.el.hidden = false;
+      this.el.classList.remove('is-leaving', 'is-new', 'is-shout');
+      this.el.dataset.kind = o.icon ? 'icon' : o.kind;
+      if (o.icon) this.fillIcon();
+      else this.fillText();
+      this.paint();
+      if (o.quiet) return this.finish();
+      void this.el.offsetWidth; // replays the entrance
+      this.el.classList.add('is-new');
+      if (o.kind === 'shout') this.el.classList.add('is-shout');
+      if (o.icon) return this.later(() => this.hide(), o.ms || 1700);
+      return this.type();
+    }
+
+    /** Whether he is still telling it. News that stays up is said once it is all there. */
+    get speaking() { return this.open && !(this.o.stay && this.done); }
+
+    dismiss() {
+      this.hide();
+      this.o.onDismiss?.();
+    }
+
+    fillIcon() {
+      const rows = ICON[this.o.icon].split('\n');
+      const c = canvas(Math.max(...rows.map((r) => r.length)), rows.length);
+      new G(c.getContext('2d')).grid(0, 0, ICON[this.o.icon]);
+      c.className = 'kip-bubble-icon';
+      c.style.width = `${c.width * this.o.scale}px`;
+      this.body.append(c);
+    }
+
+    fillText() {
+      const { o } = this;
+      const make = (tag, className, text) => {
+        const el = root.document.createElement(tag);
+        if (className) el.className = className;
+        if (text) el.textContent = text;
+        return el;
+      };
+      if (o.title) this.body.append(make('b', 'kip-bubble-title', o.title));
+      const p = make('p');
+      p.setAttribute('aria-hidden', 'true'); // the live region says it once, whole
+      for (const part of o.text.split(/(\s+)/)) {
+        if (!part.trim()) {
+          p.append(part ? ' ' : '');
+          continue;
+        }
+        const word = make('span', 'kip-word');
+        for (const ch of part) {
+          const letter = make('i', 'is-waiting', ch);
+          word.append(letter);
+          this.letters.push(letter);
+        }
+        p.append(word);
+      }
+      this.body.append(p);
+      if (o.buttons?.length) {
+        const row = make('div', 'kip-bubble-buttons');
+        o.buttons.forEach(([label, id], i) => {
+          const b = make('button', i ? '' : 'is-first', label);
+          b.type = 'button';
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.dismiss();
+            o.onButton?.(id);
+          });
+          row.append(b);
+        });
+        this.body.append(row);
+      }
+      if (o.stay) {
+        const x = make('button', 'kip-bubble-close');
+        x.type = 'button';
+        x.title = 'Dismiss';
+        x.setAttribute('aria-label', 'Dismiss');
+        const c = canvas(5, 5);
+        new G(c.getContext('2d')).grid(0, 0, ICON.close);
+        x.append(c);
+        x.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.dismiss();
+        });
+        this.body.append(x);
+      }
+      if (this.live && !o.quiet) this.live.textContent = `${o.title ? `${o.title}. ` : ''}${o.text}`;
+    }
+
+    type() {
+      if (still()) return this.finish();
+      const { kind } = this.o;
+      let i = 0;
+      this.kip.talking = kind !== 'think';
+      const next = () => {
+        const letter = this.letters[i];
+        i += 1;
+        if (!letter) return this.finish();
+        letter.className = '';
+        const wait = pauseAfter(letter.textContent, i >= this.letters.length);
+        if (i % 3 === 1 && /\w/.test(letter.textContent)) this.sound?.blip(kind === 'shout');
+        this.kip.talking = kind !== 'think' && wait < 200;
+        return this.later(next, wait);
+      };
+      return this.later(next, 140);
+    }
+
+    /** Shows the whole line at once and starts the time it stays. A second call puts it away, unless it is to stay. */
+    finish() {
+      if (this.done && this.o.stay) return undefined;
+      if (this.done || this.o.icon) return this.hide();
+      this.clear();
+      this.done = true;
+      for (const letter of this.letters) letter.className = '';
+      if (this.o.stay) return undefined;
+      const leave = () => {
+        // not while somebody is reading it or has a button focused
+        if (this.held || this.el.contains(root.document.activeElement)) return this.later(leave, 900);
+        return this.hide();
+      };
+      return this.later(leave, this.o.ms || readingMs(this.o.text, Boolean(this.o.buttons?.length)));
+    }
+
+    /** The place it is in has a new size: `spot` replaces where it goes and how wide it may be. */
+    refit(spot) {
+      Object.assign(this.o, spot);
+      this.body.style.maxWidth = `${Math.floor(this.o.maxWidth)}px`;
+      this.paint();
+    }
+
+    paint() {
+      const { body, frame } = this;
+      const k = this.o.scale;
+      const extra = this.o.kind === 'think' || this.o.kind === 'shout' ? 1 : 0;
+      body.style.padding = this.o.icon ? `${2 * k}px ${3 * k}px` : `${Math.max(8, 3 * k)}px ${Math.max(11, 5 * k)}px`;
+      this.el.classList.remove('is-tight');
+      if (this.o.maxHeight && body.offsetHeight > this.o.maxHeight) this.el.classList.add('is-tight');
+      const w = Math.ceil(body.offsetWidth / k) + extra * 2;
+      const h = Math.ceil(body.offsetHeight / k) + extra * 2;
+      frame.width = w + EDGE * 2;
+      frame.height = h + EDGE * 2;
+      frame.style.width = `${frame.width * k}px`;
+      frame.style.left = `${-(EDGE + extra) * k}px`;
+      frame.style.top = `${-(EDGE + extra) * k}px`;
+      const g = new G(frame.getContext('2d'));
+      const tailAt = typeof this.o.tailAt === 'function' ? this.o.tailAt(body.offsetWidth) : this.o.tailAt ?? 0.5;
+      const o = { ...this.o, tailAt };
+      const title = body.querySelector('.kip-bubble-title');
+      const headBottom = title ? Math.round((title.offsetTop + title.offsetHeight + 4) / k) : 0;
+      if (o.kind === 'think') drawThink(g, o, w, h);
+      else if (o.kind === 'shout') drawShout(g, o, w, h);
+      else drawSay(g, o, w, h, headBottom);
+      o.place(this.el, body.offsetWidth, body.offsetHeight);
+    }
+
+    dispose() {
+      this.clear();
+      this.fitter.disconnect();
+      this.el.remove();
+    }
+  }
+
+  const api = { Bubble, readingMs };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipBubble = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/outside.js */
+// What is outside Kip's window, in every place he can be: the view that was picked in the wardrobe (or the time of day)
+// as it looks from the studio, a train, a rooftop, a submarine or orbit. room.js calls draw() behind its walls.
+(function (root) {
+  'use strict';
+  const { rnd, pickOne } = root.PolyKitKipPixel || require('./pixel.js');
+  const Art = root.PolyKitKipArt || require('./art.js');
+
+  const LEFT = -40;
+  const WIDE = 400;
+  const WINDOW = Object.freeze({ x: 203, y: 43, w: 46, h: 44 });
+  // The train's four windows and the submarine's two portholes, as cut in their PNGs.
+  const PANES = [-58, 62, 182, 302].map((x) => ({ x, y: 14, w: 92, h: 76 }));
+  const HOLES = [[62, 40, 38], [252, 40, 38]];
+  const PORT = { x: 14, y: -2, w: 292, h: 92 };
+  const EARTH = { x: 230, y: 190, r: 150 };
+  const ROOF = { x: LEFT, y: -90, w: WIDE, h: 192 };
+  // The part each place is seen through, the middle of it, where to press it (beside Kip), and how much light comes in:
+  // [its own, what the day adds].
+  const PLACES = Object.freeze({
+    studio: { area: WINDOW, middle: [226, 65], press: { x: 197, y: 37, w: 58, h: 57 }, light: [0, 1], drops: 26 },
+    train: { area: { ...PANES[0] }, middle: [228, 52], press: { x: 214, y: 14, w: 60, h: 76 }, light: [0.15, 0.5], drops: 40 },
+    roof: { area: ROOF, middle: [238, 50], press: { x: 214, y: 14, w: 90, h: 80 }, light: [0.1, 0.75], drops: 230 },
+    sub: { area: { x: LEFT, y: 0, w: WIDE, h: 80 }, middle: [252, 40], press: { x: 216, y: 4, w: 72, h: 72 }, light: [0.1, 0.25], drops: 90 },
+    orbit: { area: PORT, middle: [230, 44], press: { x: 214, y: 0, w: 90, h: 88 }, light: [0.38, 0.15], drops: 0 },
+  });
+  const STUDIO_VIEW = { shooting_stars: 'meteor', skyline_lights: 'skyline' };
+  const DAYLIGHT = { day: 1, snow: 0.7, sunset: 0.4, rain: 0.3 }; // how much of it a picked view lets in
+
+  // What the hour does to the scenery: [colour, how much]. Painted for the evening (city) and for the night (the rest).
+  const TINTS = {
+    day: { hills: ['#8fcf9a', 0.55], trees: ['#2f7a55', 0.6], city: ['#a9cdd6', 0.55], lights: ['#4d7186', 1], sea: ['#4fb9c4', 0.3], earth: null },
+    sunset: { hills: ['#a8465c', 0.5], trees: ['#33183b', 0.55], city: null, lights: null, sea: ['#f3a76a', 0.2], earth: ['#e0693f', 0.25] },
+    night: { hills: null, trees: null, city: ['#172142', 0.62], lights: null, sea: ['#030b18', 0.55], earth: ['#050a1c', 0.72] },
+    rain: { hills: ['#2c3f5c', 0.4], trees: ['#1a2740', 0.4], city: ['#33466a', 0.6], lights: null, sea: ['#123040', 0.35], earth: ['#2c3f5c', 0.35] },
+    snow: { hills: ['#dfe9f2', 0.75], trees: ['#a9bccb', 0.4], city: ['#6f86a0', 0.55], lights: null, sea: ['#8ea3b5', 0.18], earth: ['#e9eef7', 0.45] },
+    aurora: { hills: ['#1f5a58', 0.3], trees: null, city: ['#14283c', 0.66], lights: null, sea: ['#030b18', 0.5], earth: ['#050a1c', 0.72] },
+  };
+  TINTS.shooting_stars = TINTS.night;
+  TINTS.skyline_lights = TINTS.night;
+  const DARK = new Set(['night', 'shooting_stars', 'skyline_lights', 'aurora']);
+
+  /** How light it is outside at `hour` (0 to 24, fractions welcome): 0 night to 1 day. */
+  function daylight(hour) {
+    if (hour < 6 || hour > 19) return 0;
+    if (hour < 8) return (hour - 6) / 2;
+    return hour > 17 ? (19 - hour) / 2 : 1;
+  }
+
+  /** The view for a time of day, when nobody picked one. */
+  function viewAt(hour) {
+    if (hour >= 8 && hour <= 17) return 'day';
+    return (hour > 17 && hour < 19.5) || (hour > 5.5 && hour < 8) ? 'sunset' : 'night';
+  }
+
+  class Outside {
+    /** room: for its g, t, place, view and `kip.still`. */
+    constructor(room) {
+      this.room = room;
+      this.place = '';
+      this.drops = [];
+      this.shoal = Array.from({ length: 5 }, (_, i) => ({ x: rnd(0, 400), y: 14 + i * 11, v: rnd(6, 14) * (i % 2 ? 1 : -1), c: pickOne(['z', 'Z', 'L']) }));
+    }
+
+    /** A picked view, or 'auto' for the time of day: { view, day (how light it is, 0 to 1) }. */
+    static at(scene, hour) {
+      return scene === 'auto' ? { view: viewAt(hour), day: daylight(hour) } : { view: scene, day: DAYLIGHT[scene] || 0 };
+    }
+
+    /** How light the room itself is, 0 to 1. */
+    light() {
+      const [own, more] = PLACES[this.room.place].light;
+      return own + more * this.room.day;
+    }
+
+    step(dt) {
+      const s = dt / 1000;
+      const { t, place, view } = this.room;
+      const { area, drops } = PLACES[place];
+      if (this.place !== place) {
+        this.place = place;
+        this.drops = Array.from({ length: drops }, () => ({ x: rnd(0, area.w), y: rnd(0, area.h), v: rnd(0.7, 1.3) }));
+      }
+      const snow = view === 'snow' || place === 'sub';
+      const wind = place === 'train' ? 5 : 1; // the train runs into it
+      for (const d of this.drops) {
+        d.y += (snow ? 9 : 78) * d.v * s;
+        d.x += (snow ? Math.sin(t / 600 + d.v * 9) * 5 - (wind - 1) * 9 : -14 * wind) * s;
+        if (d.y > area.h || d.x < -4) Object.assign(d, { x: rnd(0, area.w * (wind > 1 ? 1.4 : 1.08)), y: d.x < -4 ? rnd(0, area.h) : 0 });
+      }
+      for (const f of this.shoal) f.x = (f.x + f.v * s + 400) % 400;
+    }
+
+    draw() {
+      const { room } = this;
+      this[room.place]();
+      if (room.hover !== 'window') return;
+      // its light comes up. The studio's wall is behind its window already; the other places draw theirs on top
+      const { x, y, w, h } = room.place === 'studio' ? WINDOW : { x: LEFT, y: -90, w: WIDE, h: 300 };
+      room.g.alpha(0.2, () => room.g.rect(x, y, w, h, 'Y'));
+    }
+
+    // ---- places ----
+    studio() {
+      const { g, view } = this.room;
+      g.img(Art.images[`view_${STUDIO_VIEW[view] || view}`], WINDOW.x, WINDOW.y);
+      g.x.save();
+      g.x.beginPath();
+      g.x.rect(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h);
+      g.x.clip();
+      if (view === 'aurora') this.aurora(WINDOW.x, WINDOW.y + 2, WINDOW.w, 20);
+      this.weather(WINDOW);
+      if (view === 'skyline_lights') this.lateWork(WINDOW.x + 4, WINDOW.y + 26, 42, 12, 6);
+      g.x.restore();
+    }
+
+    /** The carriage wall is drawn over it, with holes for the panes. */
+    train() {
+      const { view } = this.room;
+      this.room.g.img(Art.images[`sky_${STUDIO_VIEW[view] || view}`], LEFT, view === 'sunset' ? -116 : -78);
+      if (view === 'aurora') this.aurora(LEFT, 16, WIDE, 34);
+      if (view === 'skyline_lights') {
+        this.strip('roof_city', 26, 14, this.tint('city'));
+        this.strip('roof_lights', 26, 14);
+      } else this.strip('train_hills', 46, 14, this.tint('hills'));
+      this.strip('train_trees', 28, 62, this.tint('trees'));
+      for (const p of PANES) this.weather(p, p === PANES[1]);
+    }
+
+    roof() {
+      const { g, t, kip, view } = this.room;
+      g.img(Art.images[`sky_${STUDIO_VIEW[view] || view}`], ROOF.x, ROOF.y);
+      if (view === 'aurora') this.aurora(ROOF.x, -70, ROOF.w, 140);
+      if (!kip.still) { // somebody going home, high up
+        const x = ((t / 60) % 520) - 100;
+        g.rect(x, -52, 4, 1, 'W');
+        g.px(x + 4, -52, Math.floor(t / 400) % 2 ? 'h' : 'D');
+      }
+      g.img(Art.tinted('roof_city', this.tint('city')), LEFT, 40);
+      g.img(Art.tinted('roof_lights', this.tint('lights')), LEFT, 40);
+      if (DARK.has(view)) this.lateWork(LEFT + 6, 72, WIDE - 12, 22, 16);
+      this.weather(ROOF);
+    }
+
+    /** Under water a storm is only dimmer, but it does snow there: that is what the drifting specks are called. */
+    sub() {
+      const { g, t, view } = this.room;
+      g.img(Art.tinted('sub_sea', this.tint('sea')), LEFT, 0);
+      if (view === 'aurora') this.aurora(LEFT, 0, WIDE, 40);
+      if (view === 'skyline_lights') { // a sunken town, and somebody is home
+        g.img(Art.tinted('roof_city', ['#0b2f40', 0.86]), LEFT, 20);
+        g.img(Art.tinted('roof_lights', ['#7cf2b8', 0.45]), LEFT, 20);
+      }
+      for (const f of this.shoal) {
+        const x = LEFT + f.x;
+        const back = f.v < 0 ? 1 : -1;
+        const y = f.y + Math.sin(t / 700 + f.y) * 2;
+        g.ell(x, y, 4, 2, f.c);
+        g.rect(x + back * 5, y - 2, 1, 5, f.c);
+        g.px(x - back * 2, y - 1, 'k');
+      }
+      if (view === 'snow') for (const d of this.drops) g.px(LEFT + d.x, d.y, d.v > 1 ? 'W' : 'X');
+      if (view === 'shooting_stars') this.meteors({ x: 214, y: 6, w: 76, h: 60 }, '#a9e6e2'); // something that glows, in a hurry
+      if (DARK.has(view)) for (let i = 0; i < 26; i += 1) if ((i * 3 + Math.floor(t / 600)) % 5 === 0) g.px(LEFT + ((i * 67) % WIDE), 12 + ((i * 23) % 58), i % 3 ? '#7cf2b8' : 'X');
+      for (const [cx, cy, r] of HOLES) for (let i = 0; i < 5; i += 1) g.px(cx - 20 + i * 9 + Math.sin(t / 300 + i) * 2, cy + r - (((t / 40) + i * 17) % (r * 2)), 'X');
+    }
+
+    /** From up here the weather is on the Earth. */
+    orbit() {
+      const { g, t, view } = this.room;
+      const { x, y, r } = EARTH;
+      g.rect(PORT.x, PORT.y, PORT.w, PORT.h, '#05060f');
+      for (let i = 0; i < 60; i += 1) if ((i * 7 + Math.floor(t / 600)) % 11) g.px(PORT.x + ((i * 53) % PORT.w), PORT.y + ((i * 29) % PORT.h), i % 5 ? 'L' : 'W');
+      const [far, near] = { sunset: ['#d9694f', '#ffb072'], aurora: ['#2f8a63', '#7cf2b8'] }[view] || ['#4c8fd0', '#8fd0f0'];
+      const air = DARK.has(view) && view !== 'aurora' ? 0.5 : 1;
+      if (view === 'sunset') this.sun(PORT.x + 40, 34, '#ffb072');
+      if (view === 'day') this.sun(PORT.x + 34, 12, '#ffe9b0');
+      g.alpha(0.25 * air, () => g.circ(x, y, r + 5, far));
+      g.alpha(0.5 * air, () => g.circ(x, y, r + 2, near));
+      g.x.save();
+      g.x.beginPath();
+      g.x.arc(x, y, r, 0, Math.PI * 2);
+      g.x.clip();
+      const top = y - r - 2;
+      this.strip('orbit_earth', top, 3, this.tint('earth'));
+      if (DARK.has(view)) this.towns(top, view === 'skyline_lights' ? 150 : 46);
+      if (view === 'rain') this.storms(top);
+      g.x.restore();
+      if (view === 'aurora') this.halo();
+      if (view === 'shooting_stars') this.meteors({ x: PORT.x + 110, y: 0, w: 170, h: 34 }, 'W');
+      g.alpha(0.3, () => g.rect(PORT.x, 74, PORT.w, 18, '#05060f'));
+    }
+
+    // ---- what they are made of ----
+    tint(part) { return (TINTS[this.room.view] || TINTS.night)[part]; }
+
+    /** One strip of scenery that repeats, moving left at `speed` pixels a second. */
+    strip(name, y, speed, tint = null) {
+      const img = Art.tinted(name, tint);
+      if (!img) return;
+      const from = this.room.kip.still ? 0 : (this.room.t / 1000) * speed;
+      for (let x = LEFT - (from % img.width); x < LEFT + WIDE; x += img.width) this.room.g.img(img, x, y);
+    }
+
+    /** Rain, snow, stars and what falls from them. `meteor`: whether this is the pane they are seen in. */
+    weather({ x, y, w, h }, meteor = true) {
+      const { g, t, view, place } = this.room;
+      const slant = place === 'train' ? 4 : 1;
+      if (view === 'rain') for (const d of this.drops) g.line(x + d.x, y + d.y, x + d.x - slant, y + d.y + 3, d.v > 1 ? 'X' : 'K');
+      if (view === 'snow') for (const d of this.drops) g.px(x + d.x, y + d.y, 'W');
+      if (view !== 'night' && view !== 'shooting_stars') return;
+      const n = Math.min(60, Math.round((w * h) / 145));
+      for (let i = 0; i < n; i += 1) if ((i + Math.floor(t / 500)) % 7) g.px(x + ((i * 17) % (w - 1)), y + 1 + ((i * 11) % Math.round(h * 0.46)), i % 3 ? 'K' : 'W');
+      if (meteor) this.meteors({ x, y, w, h }, 'W');
+    }
+
+    meteors({ x, y, w, h }, colour) {
+      const { g, t, view, kip } = this.room;
+      const every = view === 'night' ? 9000 : 2400;
+      const q = (t % every) / 500;
+      if (q >= 1 || kip.still) return;
+      const nth = Math.floor(t / every);
+      const sx = x + 7 + ((nth * 47) % Math.max(1, w - 38));
+      const sy = y + 3 + ((nth * 19) % Math.max(1, Math.round(h * 0.4)));
+      g.line(sx + q * 26, sy + q * 12, sx - 6 + q * 26, sy - 3 + q * 12, colour);
+    }
+
+    /** Windows where somebody has just switched the light on, or off. */
+    lateWork(x, y, w, h, n) {
+      const { g, t } = this.room;
+      for (let i = 0; i < n; i += 1) if ((i * 5 + Math.floor(t / 1700)) % 6 === 0) g.px(x + ((i * 47) % w), y + ((i * 7) % h), 'Y');
+    }
+
+    /** Curtains of light, waving. */
+    aurora(x, y, w, h) {
+      const { g, t, kip } = this.room;
+      const now = kip.still ? 0 : t;
+      // each curtain: [its place, colour, how bright, how slow]. It is brightest at its hem and fades going up.
+      for (const [k, colour, bright, slow] of [[0, '#b78af0', 0.3, 3300], [1, '#58b2ba', 0.34, 2600], [2, '#7cf2b8', 0.5, 1900]]) {
+        for (let i = 0; i < w; i += 2) {
+          const wave = Math.sin(i / 31 + now / slow + k * 2.1) + Math.sin(i / 11 - now / (slow * 1.7) + k) * 0.35;
+          const hem = Math.round(y + h * (0.58 + k * 0.12) + wave * h * 0.14);
+          const tall = h * (0.42 + Math.sin(i / 4 + k * 3 + now / 900) * 0.12 + Math.sin(i / 17 + k) * 0.08);
+          for (let j = 0; j < 5; j += 1) g.alpha(bright * (1 - j / 5) ** 1.5, () => g.rect(x + i, hem - Math.round((tall * (j + 1)) / 5), 2, Math.ceil(tall / 5), colour));
+        }
+      }
+    }
+
+    sun(x, y, colour) {
+      const { g } = this.room;
+      for (const [r, a] of [[24, 0.08], [17, 0.14], [12, 0.25]]) g.alpha(a, () => g.circ(x, y, r, colour));
+      g.circ(x, y, 7, colour);
+      g.circ(x, y, 5, 'W');
+    }
+
+    /** Lights of towns on the dark side. */
+    towns(top, n) {
+      const { g, t, kip } = this.room;
+      const from = kip.still ? 0 : (t / 1000) * 3;
+      for (let i = 0; i < n; i += 1) {
+        const at = Math.floor(i / 5) * 61 + (i % 5) * 3 + ((i * 7) % 5);
+        const x = LEFT + ((at - from) % WIDE + WIDE) % WIDE;
+        g.px(x, top + 12 + ((Math.floor(i / 5) * 37) % 66) + ((i * 5) % 6), i % 4 ? 'y' : 'Y');
+      }
+    }
+
+    storms(top) {
+      const { g, t, kip } = this.room;
+      if (kip.still) return;
+      for (let i = 0; i < 3; i += 1) {
+        const q = (t + i * 1370) % (3100 + i * 700);
+        if (q < 70 || (q > 140 && q < 190)) g.alpha(0.75, () => g.ell(120 + i * 78, top + 34 + ((i * 17) % 20), 9, 3, 'W'));
+      }
+    }
+
+    /** Aurora as astronauts see it: a ring of light standing on the edge of the Earth. */
+    halo() {
+      const { g, t, kip } = this.room;
+      const { x, y, r } = EARTH;
+      const now = kip.still ? 0 : t;
+      for (let a = -0.95; a < 0.75; a += 0.012) {
+        const tall = 5 + Math.sin(a * 21 + now / 1300) * 3 + Math.sin(a * 47 - now / 800) * 2;
+        const [px, py] = [x + Math.sin(a) * (r - 4), y - Math.cos(a) * (r - 4)];
+        g.alpha(0.5, () => g.line(px, py, px + Math.sin(a) * tall, py - Math.cos(a) * tall, '#7cf2b8'));
+        g.alpha(0.3, () => g.px(px + Math.sin(a) * (tall + 2), py - Math.cos(a) * (tall + 2), '#b78af0'));
+      }
+    }
+  }
+
+  const api = { Outside, PLACES, WINDOW, daylight, viewAt };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipOutside = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/room.js */
+// The room around Kip on Today. It fills whatever box it is given: whole-pixel scale, Kip in the middle, and the
+// wall, desk and drawers around him cropped to fit. Everything on the desk can be touched (`spots`).
+// World pixels: Kip's box starts at 105, 60; the desk's back edge is y = 128. Rooms are 400 x 300, from -40, -90.
+(function (root) {
+  'use strict';
+  const { G, ICON, canvas, clamp, rnd, pickOne } = root.PolyKitKipPixel || require('./pixel.js');
+  const Art = root.PolyKitKipArt || require('./art.js');
+  const { FLOOR } = root.PolyKitKipSprite || require('./sprite.js');
+  const { Outside, PLACES, WINDOW } = root.PolyKitKipOutside || require('./outside.js');
+
+  const WORLD = Object.freeze({ x: -40, y: -90, w: 400, h: 300 });
+  const KIP = Object.freeze({ x: 105, y: 60 });
+  const FACE = Object.freeze({ x: KIP.x + 45, y: KIP.y + 54 }); // the middle of his glass
+  const STRIPE = { lofi: 'h', synth: '#b78af0', brew: 'q', chip: 'G' }; // the label of the tape that is in
+  // Unlock ids to what is on the desk.
+  const THINGS = Object.freeze({ kit: 'kit', desk_mat_accent: 'keys', string_lights: 'lights', duck: 'duck', shelf_trophy: 'trophy', polaroids: 'polaroids', onair: 'onair', golden_mug: 'gold' });
+  const STUDIO_ONLY = new Set(['shelf_trophy', 'polaroids', 'onair']); // these hang on its wall
+  const PLANTS = Object.freeze(['succulent_1', 'succulent_2', 'succulent_3']);
+
+  // Where things stand, and what they are called for a screen reader and a tooltip.
+  const SPOTS = {
+    lamp: { x: 56, y: 78, w: 50, h: 64, label: (r) => (r.lamp ? 'Turn the lamp off' : 'Turn the lamp on') },
+    tape: { x: 42, y: 136, w: 44, h: 30, label: (r) => (r.playing ? 'Stop the tape' : 'Play the tape') },
+    mug: { x: 93, y: 148, w: 21, h: 18, label: () => 'Mug' },
+    plant: { x: 206, y: 105, w: 26, h: 42, label: () => 'Fern the cactus', needs: 'plant' },
+    kit: { x: 240, y: 116, w: 48, h: 46, label: () => 'Pet Kit the kit fox', needs: 'kit' },
+    keys: { x: 122, y: 150, w: 84, h: 21, label: () => 'Tiny keyboard', needs: 'keys' },
+    duck: { x: 20, y: 138, w: 19, h: 16, label: () => 'Rubber duck', needs: 'duck' },
+    window: { label: () => 'Change what is outside' }, // where depends on the place
+    notes: { x: 260, y: 44, w: 20, h: 43, label: () => 'What is next', studio: true },
+    shelf: { x: 48, y: 52, w: 38, h: 28, label: () => 'Bookshelf', studio: true },
+    trophy: { x: 86, y: 60, w: 12, h: 13, label: () => 'Trophy', studio: true, needs: 'trophy' },
+    clock: { x: 6, y: 50, w: 29, h: 29, label: () => 'Clock', studio: true },
+    polaroids: { x: 40, y: 14, w: 66, h: 27, label: () => 'Photos', studio: true, needs: 'polaroids' },
+    onair: { x: 202, y: 8, w: 48, h: 19, label: () => 'On Air sign', studio: true, needs: 'onair' },
+  };
+  const NAP = { x: 134, dy: 2, w: 48, h: 33 }; // on Kip's head, or on the desk when he wears a hat
+
+  /** Device pixels per art pixel for a box of w x h CSS pixels, and the part of the world that shows. */
+  function frame(w, h, ratio = 1) {
+    const [dw, dh] = [w * ratio, h * ratio];
+    const roomy = Math.max(1, Math.min(Math.floor(dh / 128), Math.floor(dw / 170)));
+    const cover = Math.max(1, Math.ceil(dw / WORLD.w), Math.ceil(dh / WORLD.h)); // never past the edge of the art
+    const n = Math.max(clamp(Math.round(dw / 250), 1, roomy), cover);
+    const vw = Math.min(WORLD.w, Math.ceil(dw / n));
+    const vh = Math.min(WORLD.h, Math.ceil(dh / n));
+    return {
+      scale: n / ratio,
+      w: vw,
+      h: vh,
+      x: Math.round(clamp(KIP.x + 52 - vw / 2, WORLD.x, WORLD.x + WORLD.w - vw)),
+      y: Math.round(clamp(105 - vh * 0.54, WORLD.y, WORLD.y + WORLD.h - vh)),
+    };
+  }
+
+  class Room {
+    constructor(canvasEl, kip) {
+      this.el = canvasEl;
+      this.kip = kip;
+      this.g = null;
+      this.shade = canvas(1, 1);
+      this.t = 0;
+      this.lamp = true;
+      this.place = 'studio';
+      this.view = 'night';
+      this.day = 0; // 0 night to 1 midday
+      this.clock = [10, 10];
+      this.has = {}; // things on the desk: kit, keys, lights, duck, trophy, polaroids, onair, gold; plant: 0 to 3
+      this.plant = 0;
+      this.playing = false;
+      this.tape = 'lofi';
+      this.focusing = false;
+      this.home = true; // false while Kip is out on the desktop
+      this.kit = 'sit';
+      this.kitJoy = 0;
+      this.hover = null;
+      this.hop = 0;
+      this.wave = 0;
+      this.steam = 0;
+      this.jig = {};
+      this.bits = [];
+      this.outside = new Outside(this);
+    }
+
+    /** Fits a box of w x h CSS pixels. Returns the new frame. */
+    resize(w, h, ratio = root.devicePixelRatio || 1) { return this.setCam(frame(w, h, ratio)); }
+
+    /** cam: { scale, x, y, w, h }, a part of the world. The wardrobe takes its pictures with this. */
+    setCam(cam) {
+      this.cam = { ...cam, home: cam.x };
+      Object.assign(this.el, { width: this.cam.w, height: this.cam.h });
+      Object.assign(this.el.style, { width: `${this.cam.w * this.cam.scale}px`, height: `${this.cam.h * this.cam.scale}px` });
+      this.g = new G(this.el.getContext('2d'));
+      this.shade = canvas(this.cam.w, this.cam.h);
+      return this.cam;
+    }
+
+    /** Puts out the things `out(unlock id)` says yes to. Fern is as big as the last size he has. */
+    furnish(out) {
+      for (const [id, key] of Object.entries(THINGS)) this.has[key] = Boolean(out(id));
+      this.plant = PLANTS.filter((id) => out(id)).length;
+    }
+
+    /** The window: a picked scene, or 'auto' for the time of day. */
+    setSky(scene, now = new Date()) {
+      const hour = now.getHours() + now.getMinutes() / 60;
+      this.clock = [now.getHours(), now.getMinutes()];
+      Object.assign(this, Outside.at(scene, hour));
+      return hour;
+    }
+
+    /** World pixels to CSS pixels inside the box. */
+    toBox(x, y) { return [(x - this.cam.x) * this.cam.scale, (y - this.cam.y) * this.cam.scale]; }
+
+    toWorld(x, y) { return [x / this.cam.scale + this.cam.x, y / this.cam.scale + this.cam.y]; }
+
+    kipY() {
+      if (this.kip.still) return KIP.y;
+      if (this.hop > 0) return KIP.y - Math.round(Math.abs(Math.sin((this.hop / 300) * Math.PI)) * 5);
+      return this.playing ? KIP.y - Math.round(Math.abs(Math.sin(this.t / 300)) * 1.6) : KIP.y;
+    }
+
+    /** Kit naps on Kip, or beside the plant while Kip is out or has a hat on. */
+    napAt() {
+      const onKip = this.home && !this.kip.wear.head;
+      return onKip ? { x: NAP.x, y: this.kipY() + NAP.dy } : { x: 240, y: 129 };
+    }
+
+    present(id) {
+      const s = SPOTS[id];
+      if (s.studio && this.place !== 'studio') return false;
+      if (!s.needs) return true;
+      return s.needs === 'plant' ? this.plant > 0 : Boolean(this.has[s.needs]);
+    }
+
+    /** Where something is now, in world pixels. */
+    where(id) {
+      if (id === 'window') return PLACES[this.place].press;
+      return id === 'kit' && this.kit === 'nap' ? { ...this.napAt(), w: NAP.w, h: NAP.h } : SPOTS[id];
+    }
+
+    /** What can be touched now: [{ id, label, x, y, w, h }] in CSS pixels, only what is inside the box. */
+    spots() {
+      const { w, h, scale } = this.cam;
+      return Object.entries(SPOTS).filter(([id]) => this.present(id)).map(([id, s]) => {
+        const at = this.where(id);
+        const [x, y] = this.toBox(at.x, at.y);
+        return { id, label: id === 'kit' && this.kit === 'nap' ? 'Wake Kit' : s.label(this), x, y, w: at.w * scale, h: at.h * scale };
+      }).filter((s) => s.x > -s.w * 0.4 && s.y > -s.h * 0.4 && s.x + s.w * 0.6 < w * scale && s.y + s.h * 0.6 < h * scale);
+    }
+
+    // ---- movement ----
+    puff(x, y, kind, n = 6) {
+      if (this.kip.still) return;
+      const up = kind === 'confetti' ? [-95, -40] : [-26, -12];
+      for (let i = 0; i < n; i += 1) {
+        this.bits.push({ kind, x: x + rnd(-6, 6), y: y + rnd(-4, 4), vx: rnd(-22, 22), vy: rnd(...up), life: rnd(0.8, 1.5), c: pickOne(['h', 's', 'Z', 'H', 'W', 'x']) });
+      }
+    }
+
+    nudge(id) { this.jig[id] = 500; }
+
+    sway(id) {
+      const j = this.jig[id];
+      return j && !this.kip.still ? Math.round(Math.sin(j / 45) * 2 * (j / 500)) : 0;
+    }
+
+    step(dt) {
+      const s = dt / 1000;
+      this.t += dt;
+      for (const key of ['hop', 'steam', 'kitJoy', 'wave']) this[key] = Math.max(0, this[key] - dt);
+      for (const id of Object.keys(this.jig)) this.jig[id] = Math.max(0, this.jig[id] - dt);
+      for (const b of this.bits) {
+        b.x += b.vx * s;
+        b.y += b.vy * s;
+        if (b.kind === 'confetti') b.vy += 130 * s;
+        b.vx *= 0.985;
+        b.life -= s;
+      }
+      this.bits = this.bits.filter((b) => b.life > 0);
+      this.outside.step(dt);
+    }
+
+    // ---- drawing ----
+    thing(id, name, x, y) {
+      if (this.hover === id) this.g.img(Art.rim(name), x - 1, y - 1);
+      this.g.img(Art.images[name], x, y);
+    }
+
+    draw() {
+      if (!this.g) return;
+      const { g, kip, cam } = this;
+      const { x } = g;
+      x.setTransform(1, 0, 0, 1, -cam.x, -cam.y);
+      const studio = this.place === 'studio';
+      if (!studio) this.outside.draw();
+      g.img(Art.images[`room_${this.place}`], WORLD.x, WORLD.y);
+      if (studio) this.drawWall();
+      if (this.has.lights) this.drawLights();
+      this.drawDesk();
+      const y = this.kipY();
+      kip.drawScreen();
+      if (this.home) {
+        g.alpha(0.4, () => g.ell(KIP.x + 52, KIP.y + FLOOR + 1, 45, 3, 'k'));
+        kip.drawBody(g, KIP.x, y, { arms: this.wave ? 'wave' : null });
+      } else g.rect(KIP.x + 14, KIP.y + 87, 76, 2, 'n'); // the clean patch where he stands
+      if (this.has.keys) this.thing('keys', 'keys', SPOTS.keys.x, SPOTS.keys.y);
+      if (this.has.kit && this.kit === 'sit') this.drawKit();
+      this.drawLight(y);
+      if (this.home) kip.blitScreen(g, KIP.x, y);
+      if (this.has.kit && this.kit === 'nap') this.drawNap();
+      this.drawBits();
+    }
+
+    drawWall() {
+      const { g } = this;
+      this.outside.draw();
+      g.img(Art.images.bars, WINDOW.x, WINDOW.y);
+      this.thing('shelf', 'shelf', 48, 52);
+      if (this.has.trophy) this.thing('trophy', 'trophy', 86 + this.sway('trophy'), 60);
+      this.thing('notes', 'note_a', 260 + this.sway('notes'), 44);
+      this.thing('notes', 'note_b', 262, 68);
+      this.drawClock();
+      if (this.has.polaroids) this.thing('polaroids', 'polaroids', SPOTS.polaroids.x + this.sway('polaroids'), SPOTS.polaroids.y);
+      if (this.has.onair) this.thing('onair', this.focusing ? 'onair_on' : 'onair_off', SPOTS.onair.x, SPOTS.onair.y);
+    }
+
+    drawClock() {
+      const { x, y } = SPOTS.clock;
+      this.thing('clock', 'clock', x, y);
+      const [hour, minute] = this.clock;
+      const hand = (turn, n, c) => this.g.line(x + 14, y + 14, x + 14 + Math.sin(turn * Math.PI * 2) * n, y + 14 - Math.cos(turn * Math.PI * 2) * n, c);
+      hand((hour + minute / 60) / 12, 5, 'k');
+      hand(minute / 60, 9, 'x');
+    }
+
+    /** A string of bulbs across the room, a few of them always changing their mind. */
+    drawLights() {
+      const { g, t } = this;
+      const y0 = this.place === 'studio' ? -4 : -16;
+      for (let s = 0; s < 4; s += 1) {
+        const x0 = WORLD.x + s * 100;
+        for (let i = 0; i < 100; i += 1) g.px(x0 + i, y0 + Math.round(Math.sin((i / 100) * Math.PI) * 14), 'k');
+        for (let i = 10; i < 100; i += 16) {
+          const y = y0 + Math.round(Math.sin((i / 100) * Math.PI) * 14) + 1;
+          const c = ['s', 'h', 'X', 'H'][(s * 6 + i / 16) & 3];
+          const lit = (Math.floor(t / 700) + i + s) % 5 > 0 || this.kip.still;
+          g.rect(x0 + i, y, 2, 1, 'q');
+          g.rect(x0 + i, y + 1, 2, 3, lit ? c : 'o');
+          if (lit) g.alpha(0.13, () => g.circ(x0 + i, y + 2, 5, c));
+        }
+      }
+    }
+
+    drawDesk() {
+      const { g, t } = this;
+      this.thing('lamp', this.lamp ? 'lamp_on' : 'lamp_off', SPOTS.lamp.x + this.sway('lamp'), SPOTS.lamp.y);
+      if (this.plant) this.thing('plant', `plant_${this.plant}`, SPOTS.plant.x + this.sway('plant'), SPOTS.plant.y);
+      if (this.has.duck) this.thing('duck', 'duck', SPOTS.duck.x + this.sway('duck'), SPOTS.duck.y);
+      const beat = this.playing && !this.kip.still ? Math.round(Math.abs(Math.sin(t / 300))) : 0;
+      this.thing('tape', 'tape', SPOTS.tape.x, SPOTS.tape.y - beat);
+      const reel = this.playing ? Math.floor(t / 130) % 3 : 0;
+      const at = (x, y) => [SPOTS.tape.x + x, SPOTS.tape.y - beat + y];
+      g.rect(...at(8, 9), 28, 2, STRIPE[this.tape] || STRIPE.lofi);
+      for (const x of [8, 29]) g.img(Art.images[`reel_${reel}`], ...at(x, 14));
+      if (this.playing) g.rect(...at(35, 25), 3, 1, 'H');
+      this.thing('mug', this.has.gold ? 'mug_gold' : 'mug', SPOTS.mug.x + this.sway('mug'), SPOTS.mug.y);
+      const wisps = this.steam ? 5 : 2;
+      for (let i = 0; i < wisps; i += 1) {
+        const q = this.kip.still ? 0.4 : (t / 1900 + i / wisps) % 1;
+        g.alpha((1 - q) * 0.55, () => g.rect(99 + Math.sin(q * 7 + i) * 2 + (i % 2) * 3, 147 - q * (this.steam ? 22 : 13), 1, 2, 'W'));
+      }
+    }
+
+    drawKit() {
+      const { x, y } = SPOTS.kit;
+      const frameNo = this.kip.still ? 0 : [0, 1, 2, 1][Math.floor(this.t / 420) % 4];
+      const lift = this.kitJoy ? Math.round(Math.abs(Math.sin(this.kitJoy / 90)) * 2) : 0;
+      this.thing('kit', `kit_sit_${frameNo}`, x, y - lift);
+      if (this.kitJoy || this.t % 4700 < 140) this.g.img(Art.images.kit_blink, x, y - lift);
+    }
+
+    drawNap() {
+      const { x, y } = this.napAt();
+      const { g, t } = this;
+      this.thing('kit', `kit_nap_${this.kip.still ? 0 : Math.floor(t / 900) % 2}`, x, y - (this.home && !this.kip.wear.head ? 6 : 0));
+      const q = (t / 1900) % 1;
+      if (q < 0.8 && !this.kip.still) g.text(x - 5 - q * 5, y - 2 - q * 12, 'Z', 'K');
+    }
+
+    /** Night falls in flat steps, so the light stays pixel art: a dark sheet with holes, then a little warm glow. */
+    drawLight(kipY) {
+      const { g, cam, t } = this;
+      const s = this.shade.getContext('2d');
+      const sg = new G(s);
+      const studio = this.place === 'studio';
+      s.setTransform(1, 0, 0, 1, 0, 0);
+      s.globalCompositeOperation = 'source-over';
+      s.clearRect(0, 0, cam.w, cam.h);
+      sg.rect(0, 0, cam.w, cam.h, `rgba(12,7,26,${(this.lamp ? 0.27 : 0.6) * (1 - this.outside.light() * 0.65)})`);
+      s.setTransform(1, 0, 0, 1, -cam.x, -cam.y);
+      s.globalCompositeOperation = 'destination-out';
+      const cut = (cx, cy, rings) => rings.forEach(([rx, ry, a]) => sg.ell(cx, cy, rx, ry, `rgba(0,0,0,${a})`));
+      if (this.lamp) cut(88, 118, [[104, 72, 0.3], [78, 56, 0.35], [54, 40, 0.45], [30, 25, 0.5]]);
+      if (this.home) cut(FACE.x, kipY + 54, [[82, 58, 0.2], [60, 44, 0.25], [44, 34, 0.3]]);
+      if (studio) sg.rect(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, 'rgba(0,0,0,.75)');
+      if (studio && this.has.onair && this.focusing) sg.rect(202, 8, 48, 19, 'rgba(0,0,0,.9)');
+      if (this.has.lights) sg.rect(WORLD.x, -18, WORLD.w, 34, 'rgba(0,0,0,.35)');
+      g.x.drawImage(this.shade, cam.x, cam.y);
+
+      const flicker = this.kip.still ? 1 : 0.94 + Math.sin(t / 70) * 0.02 + Math.sin(t / 410) * 0.03;
+      const add = (cx, cy, c, rings) => rings.forEach(([rx, ry, a]) => g.alpha(a * flicker, () => g.ell(cx, cy, rx, ry, c)));
+      g.x.globalCompositeOperation = 'lighter';
+      if (this.lamp) add(88, 122, '#ffb450', [[70, 52, 0.035], [46, 34, 0.05], [26, 20, 0.07]]);
+      if (this.home) add(FACE.x, kipY + 54, this.kip.glow(), [[70, 50, 0.04], [50, 38, 0.05]]);
+      if (this.home) add(FACE.x, KIP.y + 98, this.kip.glow(), [[40, 5, 0.12]]);
+      g.x.globalCompositeOperation = 'source-over';
+    }
+
+    drawBits() {
+      const { g, t } = this;
+      for (const b of this.bits) {
+        if (b.kind === 'heart') g.grid(b.x, b.y, ICON.heartS);
+        else if (b.kind === 'note') g.grid(b.x, b.y, '.xx\n.x.\nxx.');
+        else g.rect(b.x, b.y, 2, (Math.floor(t / 90 + b.x) % 2) + 1, b.c);
+      }
+    }
+  }
+
+  const api = { Room, KIP, FACE, SPOTS, WORLD, THINGS, STUDIO_ONLY, PLANTS, frame };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipRoom = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/shelf.js */
+// The wardrobe's shelves: what can be picked, in which group, and a small picture of each thing, drawn from the real
+// Kip and the real room so it always looks like what you get.
+(function (root) {
+  'use strict';
+  const { G, canvas } = root.PolyKitKipPixel;
+  const data = root.PolyKitKipData;
+  const { WEAR } = root.PolyKitKipWear;
+  const Channels = root.PolyKitKipChannels;
+  const { Kip } = root.PolyKitKipSprite;
+  const { Room, SPOTS, WORLD, THINGS, PLANTS } = root.PolyKitKipRoom;
+  const Art = root.PolyKitKipArt;
+  const { PLACES } = root.PolyKitKipOutside;
+
+  const PIC = { w: 128, h: 96 }; // a picture, in CSS pixels at normal scaling
+  const has = Object.hasOwn;
+  const pick = (table, test) => Object.fromEntries(Object.entries(table).filter(([id]) => test(id)));
+  const isHat = (id) => WEAR[id].slot === 'head';
+
+  // field: where a pick is saved (levels.js saveKipCustomization), or 'channel' for his dial.
+  const SHELVES = [
+    { id: 'colours', label: 'Colours', icon: 'colour', groups: [
+      { title: 'Shell', field: 'shell', table: data.KIP_SHELLS },
+      { title: 'Glass', field: 'phosphorTheme', table: data.PHOSPHOR_THEMES },
+    ] },
+    { id: 'wear', label: 'Wear', icon: 'hanger', groups: [
+      { title: 'Hats', field: 'accessories', table: pick(data.KIP_ACCESSORIES, isHat) },
+      { title: 'Ears and glasses', field: 'accessories', table: pick(data.KIP_ACCESSORIES, (id) => !isHat(id)) },
+    ] },
+    { id: 'channels', label: 'Channels', icon: 'out', groups: [{ title: 'On his dial', field: 'channel', table: data.KIP_CHANNELS }] },
+    { id: 'room', label: 'Room', icon: 'window', groups: [
+      { title: 'Place', field: 'place', table: data.KIP_PLACES },
+      { title: 'Out of the window', field: 'windowScene', table: data.WINDOW_SCENES },
+      { title: 'Tape', field: 'tape', table: data.KIP_TAPES },
+    ] },
+    { id: 'desk', label: 'Desk', icon: 'lamp', groups: [{ title: 'Out on his desk', field: 'away', table: data.KIP_PROPS }] },
+  ];
+
+  /** The shelf and group an unlock is on, or null for something an addon added. */
+  function placeOf(id) {
+    for (const shelf of SHELVES) for (const group of shelf.groups) if (has(group.table, id)) return { shelf, group };
     return null;
   }
 
-  /** Sleeping lies down on the bottom edge only. */
-  function restingPose(idleMs) {
-    return idleMs >= IDLE_SLEEPY_MS ? 'sleep' : 'idle';
+  const BEST_VIEW = { studio: 'night', train: 'night', roof: 'sunset', sub: 'day', orbit: 'day' };
+  const LIGHTS_AT = [110, 2]; // a part of the string lights, which have no spot of their own
+  const SPOT_OF = { keys: 'keys', gold: 'mug' };
+
+  let model = null; // a Kip that only has his picture taken
+  function getModel() {
+    model ||= new Kip({ channels: Channels });
+    model.ctx = { timer: null, focusMin: 25, due: 12, streak: 5, pages: [{ kind: 'class', title: 'Class', when: '20 min', detail: 'Room 4' }] };
+    return model;
   }
+
+  function kipPicture(look) {
+    const kip = getModel();
+    kip.dress(look);
+    kip.chan = 'kip';
+    const c = canvas(PIC.w, PIC.h);
+    const g = new G(c.getContext('2d'));
+    kip.drawScreen();
+    const y = kip.wear.head ? 14 : 4;
+    kip.blitScreen(g, 12, kip.drawBody(g, 12, y));
+    return c;
+  }
+
+  function glassPicture(look, channel = null) {
+    const kip = getModel();
+    kip.dress(look);
+    kip.chan = 'kip';
+    const c = canvas(PIC.w / 2, PIC.h / 2);
+    const g = new G(c.getContext('2d'));
+    g.rr(3, 2, 58, 44, 5, 'k');
+    if (channel && Channels.CHANNELS[channel].draw) g.img(Channels.still(channel, kip), 5, 4);
+    else {
+      kip.drawScreen();
+      g.img(kip.glassCanvas, 5, 4);
+    }
+    return c;
+  }
+
+  /** Part of a room, x and y being its middle in the world. zoom 2 for small things. */
+  async function roomPicture({ place = 'studio', view = 'night', tape = 'lofi', things = [], x, y, zoom }) {
+    await Promise.all([Art.loadThings(), Art.loadRoom(place)]);
+    const [w, h] = [PIC.w / zoom, PIC.h / zoom];
+    const c = canvas(w, h);
+    const room = new Room(c, getModel());
+    Object.assign(room, { place, tape, home: false });
+    room.furnish((id) => things.includes(id));
+    room.setSky(view);
+    if (place === 'studio') room.day = 0.8; // a shelf picture is never in the dark
+    room.setCam({
+      scale: 1, w, h,
+      x: Math.round(Math.max(WORLD.x, Math.min(x - w / 2, WORLD.x + WORLD.w - w))),
+      y: Math.round(Math.max(WORLD.y, Math.min(y - h / 2, WORLD.y + WORLD.h - h))),
+    });
+    room.step(400);
+    room.draw();
+    return c;
+  }
+
+  /** The middle of something on the desk, in world pixels. */
+  function whereIs(id) {
+    const key = PLANTS.includes(id) ? 'plant' : THINGS[id];
+    const s = SPOTS[SPOT_OF[key] || key];
+    return s ? [s.x + s.w / 2, s.y + s.h / 2] : LIGHTS_AT;
+  }
+
+  function propPicture(id) {
+    const size = PLANTS.indexOf(id);
+    const [x, y] = whereIs(id);
+    return roomPicture({ things: size < 0 ? [id] : PLANTS.slice(0, size + 1), x, y, zoom: 2 });
+  }
+
+  const DRAW = {
+    shell: (id, look) => kipPicture({ ...look, shell: id, accessories: {} }),
+    phosphorTheme: (id) => glassPicture({ phosphorTheme: id }),
+    accessories: (id, look) => kipPicture({ ...look, accessories: { [id]: true } }),
+    channel: (id, look) => glassPicture(look, id),
+    place: (id) => roomPicture({ place: id, view: BEST_VIEW[id], x: 224, y: 78, zoom: 1 }),
+    windowScene: (id, { place = 'studio' }) => roomPicture({ place, view: id === 'auto' ? 'sunset' : id, x: PLACES[place].middle[0], y: PLACES[place].middle[1], zoom: place === 'studio' ? 2 : 1 }),
+    tape: (id) => roomPicture({ tape: id, x: 64, y: 151, zoom: 2 }),
+    away: (id) => propPicture(id),
+  };
+
+  /** A picture of one thing: a canvas, or a promise of one. `look` is how he looks now. */
+  const picture = (field, id, look) => DRAW[field](id, look);
+
+  root.PolyKitKipShelf = { SHELVES, PIC, placeOf, whereIs, picture };
+})(window);
+
+/* renderer/kipPet/body.js */
+// Desktop Kip's body: the same Kip as on Today (kip/sprite.js) on a see-through canvas, with legs and arms for the
+// moments he needs them, a lean into every swing and throw, a squash when he lands, and his hand on the side of the
+// screen when he hangs on to it or is tucked behind it.
+// Where the window is belongs to main (src/main/kipGeometry.js); this only draws what it shows.
+(function (root) {
+  'use strict';
+  const { G, ICON, canvas, clamp } = root.PolyKitKipPixel;
+  const { FLOOR, BODY } = root.PolyKitKipSprite;
+
+  // The same numbers as kipGeometry.js: where he stands in his window, and his size in pixels per art pixel.
+  const STAND = { x: 380, y: 390 };
+  const SCALES = { small: 1.25, normal: 1.75, large: 2.25 };
+  const MIDDLE = 52;
+  const ART = { w: 148, h: 144, x: 22, y: 36 }; // his canvas, and where his own 0, 0 is on it
+  const LEGS = 12; // how far his legs lift him, or hang below him at the side of the screen
+  const LEAN_AT = 130; // the speed (pixels a second) that tips him over by one art pixel
+  const MAX_LEAN = 10;
+  const GLASS_W = 54;
+  const HAND_AT = 72; // the height of the hand that holds on to the side
+
+  /** How many pixels of his glass show when the side of the screen is at `wall` (art pixels from his left edge). */
+  const glassShown = (side, wall) => clamp(Math.round(side === 'left' ? 86 - wall : wall - 18), 0, GLASS_W);
+
+  class Body {
+    constructor(canvasEl, kip) {
+      this.el = canvasEl;
+      this.kip = kip;
+      this.art = canvas(ART.w, ART.h);
+      this.g = new G(this.art.getContext('2d'));
+      this.tipped = canvas(ART.w, ART.h);
+      this.size = '';
+      this.pose = 'idle';
+      this.edge = 'bottom';
+      this.tucked = false;
+      this.wall = 0; // where the side of the screen is, in screen pixels
+      this.dir = 1;
+      this.waveUntil = 0;
+      this.kickUntil = 0;
+      this.vx = 0; // how fast he is going sideways
+      this.wasAt = root.screenX;
+      this.squash = 0;
+      this.sideways = false;
+      this.bits = [];
+      this.setSize('normal');
+    }
+
+    setSize(size) {
+      const ratio = root.devicePixelRatio || 1;
+      if (!SCALES[size] || (size === this.size && ratio === this.ratio)) return;
+      this.size = size;
+      this.ratio = ratio;
+      this.scale = SCALES[size];
+      const exact = this.scale * ratio;
+      const whole = Math.abs(Math.round(exact) - exact) < 0.02;
+      // between two whole sizes he is drawn larger and scaled down, so his pixels keep an even width
+      this.k = whole ? Math.round(exact) : Math.ceil(exact * 2);
+      Object.assign(this.el, { width: ART.w * this.k, height: ART.h * this.k });
+      Object.assign(this.el.style, {
+        width: `${ART.w * this.scale}px`,
+        height: `${ART.h * this.scale}px`,
+        left: `${STAND.x - (MIDDLE + ART.x) * this.scale}px`,
+        top: `${STAND.y - (FLOOR + ART.y) * this.scale}px`,
+        imageRendering: whole ? 'pixelated' : 'auto',
+      });
+    }
+
+    /** Let go of gently next to a side, off the floor: he hangs on to it. */
+    get clings() { return this.pose === 'idle' && !this.tucked && this.edge !== 'bottom'; }
+
+    /** At a side of the screen: his words go beside him instead of over his head. */
+    get atSide() { return this.tucked || this.clings; }
+
+    /** Whether he is mirrored: behind the left side, so his glass is what shows. */
+    get flip() { return this.tucked && this.edge === 'left'; }
+
+    /** A place in the window (CSS pixels) in his own pixels. */
+    toKip(x, y) { return [(x - STAND.x) / this.scale + MIDDLE, (y - STAND.y) / this.scale + FLOOR, this.flip]; }
+
+    /** His own pixels to a place in the window. */
+    toWindow(x, y) { return [(x - MIDDLE) * this.scale + STAND.x, (y - FLOOR) * this.scale + STAND.y]; }
+
+    /** The side of the screen in his own pixels, wherever the window is now. His case touches it while he hangs on. */
+    wallAt() {
+      if (this.clings) return this.edge === 'left' ? BODY.x : BODY.x + BODY.w;
+      return this.toKip(this.wall - root.screenX, 0)[0];
+    }
+
+    /** He hit something: how hard (0 to 200) and whether it was a wall. */
+    hit(strength, side) {
+      this.squash = Math.min(200, strength * 0.12);
+      this.sideways = side === 'left' || side === 'right';
+    }
+
+    /** Hearts, stars or notes that float up from him. */
+    puff(icon, count) {
+      if (this.kip.still) return;
+      for (let i = 0; i < count; i += 1) this.bits.push({ icon, x: MIDDLE + (i - (count - 1) / 2) * 16, y: 22, age: -i * 110 });
+    }
+
+    step(dt) {
+      this.swing(dt);
+      this.squash = Math.max(0, this.squash - dt);
+      for (const b of this.bits) b.age += dt;
+      this.bits = this.bits.filter((b) => b.age < 1100);
+      this.kip.peek = this.tucked ? { side: this.edge === 'left' ? -1 : 1, w: glassShown(this.edge, this.wallAt()) } : null;
+    }
+
+    /** Carried, he swings after the cursor; thrown, he leans the way he flies (main says how fast). */
+    swing(dt) {
+      const at = root.screenX;
+      if (this.pose === 'carried') this.vx += (((at - this.wasAt) / dt) * 1000 - this.vx) * (1 - Math.exp(-dt / 110));
+      else if (this.pose !== 'flying') this.vx = 0;
+      this.wasAt = at;
+    }
+
+    limbs() {
+      const { pose, kip } = this;
+      const waves = this.waveUntil > kip.t;
+      if (this.clings) return { legs: this.kickUntil > kip.t ? 'kick' : 'hang', ...(waves ? { arms: 'wave', side: this.edge === 'left' ? 1 : -1 } : {}) };
+      if (pose === 'carried') return { legs: 'hang', arms: 'hang' };
+      if (pose === 'flying') return { legs: 'hang', arms: 'up' };
+      if (pose === 'walk') return { legs: 'walk', arms: 'hang', dir: this.dir };
+      return waves && !this.tucked ? { arms: 'wave' } : {};
+    }
+
+    lift() {
+      const { t, bop, still } = this.kip;
+      if (still || this.clings) return 0;
+      if (this.pose === 'walk') return Math.round(Math.abs(Math.sin(t / 95)) * 2);
+      return bop && !this.tucked ? Math.round(Math.abs(Math.sin(t / 300))) : 0;
+    }
+
+    /** How many pixels the top of him is ahead of his feet. */
+    lean() {
+      if (this.kip.still) return 0;
+      if (this.pose === 'walk') return Math.round(Math.sin(this.kip.t / 95) * 1.4);
+      return clamp(Math.round(this.vx / LEAN_AT), -MAX_LEAN, MAX_LEAN);
+    }
+
+    draw() {
+      const { g, kip, flip } = this;
+      g.x.clearRect(0, 0, ART.w, ART.h);
+      kip.drawScreen();
+      const onFloor = this.edge === 'bottom' && !this.tucked && this.pose !== 'carried' && this.pose !== 'flying';
+      if (onFloor) g.alpha(0.28, () => g.ell(ART.x + MIDDLE, ART.y + FLOOR, 44, 2, 'k'));
+      // hanging, his legs reach below him instead of lifting him
+      const by = kip.drawBody(g, ART.x, ART.y - this.lift() + (this.clings ? LEGS : 0), { flip, ...this.limbs() });
+      kip.blitScreen(g, ART.x, by, flip);
+      if (this.tucked || this.clings) this.drawHand(by + HAND_AT);
+      for (const b of this.bits) if (b.age >= 0) g.grid(ART.x + Math.round(b.x - 3 + Math.sin(b.age / 160) * 3), ART.y + Math.round(b.y - b.age / 26), ICON[b.icon]);
+      const lean = this.lean();
+      if (lean) this.tip(lean);
+      this.present();
+    }
+
+    /** Leans the picture row by row, so every pixel stays on the grid. */
+    tip(lean) {
+      const copy = this.tipped.getContext('2d');
+      copy.clearRect(0, 0, ART.w, ART.h);
+      copy.drawImage(this.art, 0, 0);
+      this.g.x.clearRect(0, 0, ART.w, ART.h);
+      const feet = ART.y + FLOOR;
+      for (let y = 0; y < ART.h; y += 1) this.g.x.drawImage(this.tipped, 0, y, ART.w, 1, Math.round((lean * (feet - y)) / FLOOR), y, ART.w, 1);
+    }
+
+    /** Three fingers around the side of the screen, from `top` down. */
+    drawHand(top) {
+      const { g } = this;
+      const left = this.edge === 'left';
+      const at = Math.round(this.wallAt()) + ART.x + (left ? 0 : -7);
+      for (let i = 0; i < 3; i += 1) {
+        const y = top + i * 5;
+        g.rr(at - (left ? 2 : 0), y, 9, 6, 2, 'k');
+        g.rr(at - (left ? 2 : -1), y + 1, 8, 4, 2, 'r');
+        g.hline(at + (left ? 1 : 2), y + 1, 3, 's');
+      }
+    }
+
+    /** Puts the art on the page at whole device pixels, flattened a little while he is squashed. */
+    present() {
+      const { k, art } = this;
+      const x = this.el.getContext('2d');
+      const q = this.kip.still ? 0 : Math.round((this.squash / 200) * 7);
+      const base = ART.y + FLOOR + 1;
+      x.imageSmoothingEnabled = false;
+      x.clearRect(0, 0, this.el.width, this.el.height);
+      if (!q) x.drawImage(art, 0, 0, ART.w * k, ART.h * k);
+      else if (this.sideways) x.drawImage(art, q * k, -q * k, (ART.w - q * 2) * k, (ART.h + q) * k);
+      else x.drawImage(art, 0, 0, ART.w, base, -q * k, q * k, (ART.w + q * 2) * k, (base - q) * k);
+    }
+
+    waveFor(ms) { this.waveUntil = this.kip.t + ms; }
+
+    /** Hanging on to a side: he kicks his legs for a while. */
+    kickFor(ms) { this.kickUntil = this.kip.t + ms; }
+
+    /** For a bubble beside him: the x where his glass ends while tucked, or his case while he hangs on. */
+    sideEdge() {
+      if (this.clings) return this.toWindow(this.edge === 'left' ? BODY.x + BODY.w : BODY.x, 0)[0];
+      const wall = this.wall - root.screenX;
+      const reach = (glassShown(this.edge, this.wallAt()) + 13) * this.scale;
+      return this.edge === 'left' ? wall + reach : wall - reach;
+    }
+  }
+
+  root.PolyKitKipPetBody = { Body, STAND, SCALES, glassShown };
+})(window);
+
+/* renderer/kipPet/poses.js */
+// Pure logic for desktop Kip: which buttons his round menu has, where each one sits and its keyboard order, and where
+// his bubble goes. No DOM, so it is unit-tested in Node.
+(function (root) {
+  'use strict';
+
+  const PETAL = { width: 60, height: 60 };
+  const RADIUS = { small: 132, normal: 156, large: 184 };
 
   const mmss = (sec) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
   const item = (id, label, icon, extra = {}) => ({ id, label, icon, ...extra });
 
-  /** The petals for a ring: 'main', 'timer' or 'size'. `snap` is what the main window last published. */
+  /** The buttons of a ring: 'main', 'timer' or 'size'. `snap` is what the main window last published. */
   function petalSet(kind, snap = {}, { size = 'normal', tucked = false } = {}) {
     const { pomodoro: p, countdown, dueCards } = snap || {};
     if (kind === 'timer') {
@@ -3688,26 +7283,26 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     }
     const running = p && (p.active || p.paused);
     return [
-      item('quickTask', 'Task', 'task'),
+      item('quickTask', 'Task', 'tasks'),
       item('quickNote', 'Note', 'note'),
       // Idle, it opens the setup panel; running, it pauses and resumes in one press.
-      running ? item('togglePomodoro', p.paused ? 'Resume' : 'Pause', 'pomodoro', { sub: mmss(p.left) }) : item('pomodoroSetup', 'Focus', 'pomodoro'),
+      running ? item('togglePomodoro', p.paused ? 'Resume' : 'Pause', p.paused ? 'play' : 'pause', { sub: mmss(p.left) }) : item('pomodoroSetup', 'Focus', 'focus'),
       item('timer', 'Timer', 'timer', { sub: countdown ? mmss(countdown.left) : '' }),
       item('pickColor', 'Colour', 'colour'),
-      item('spotlight', 'Search', 'spotlight'),
-      item('studyHub', 'Study', 'study', { sub: dueCards > 0 ? `${dueCards} due` : '' }),
-      item('tuck', tucked ? 'Come out' : 'Tuck away', 'tuck'),
+      item('spotlight', 'Search', 'search'),
+      item('studyHub', 'Study', 'cards', { sub: dueCards > 0 ? `${dueCards} due` : '' }),
+      item('tuck', tucked ? 'Come out' : 'Tuck', tucked ? 'comeOut' : 'tuck'),
     ];
   }
 
   const AREA_MARGIN = 6; // room for the hover growth
 
   /**
-   * Where each petal sits, as offsets from the centre of Kip's body, fanning into the free side. `area` is the
+   * Where each button sits, as offsets from the centre of Kip's body, fanning into the free side. `area` is the
    * screen around him in the same units: a fan that would be cut off is turned (up to half a circle, the least
    * that works) to where it all fits, and whatever still sticks out is pushed back inside.
    */
-  function petalLayout(count, edge = 'bottom', area = null, radius = PETAL_RADIUS) {
+  function petalLayout(count, edge = 'bottom', area = null, radius = RADIUS.normal) {
     const [from, to] = edge === 'left' ? [-102, 102] : edge === 'right' ? [282, 78] : [-190, 10];
     const dir = Math.sign(to - from);
     const gap = count > 1 ? Math.min(Math.abs(to - from) / (count - 1), 36) : 0;
@@ -3731,15 +7326,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return fan(0).map((s) => ({ ...s, x: clip(s.x, area.left + hx, area.right - hx), y: clip(s.y, area.top + hy, area.bottom - hy) }));
   }
 
-  /**
-   * How far a hit may squash him: gentler the smaller he already is, so no squash or throw makes him read
-   * smaller than his small size.
-   */
-  function squashFor(strength, scale) {
-    const limit = Math.max(0.05, Math.min(0.14, 1 - 0.75 / (scale || 1)));
-    return Math.min(limit, Math.max(0, strength) / 6000);
-  }
-
   /** Arrows walk round the ring (and wrap); Home and End jump to its ends. Returns the new index. */
   function ringIndex(index, key, count) {
     if (key === 'ArrowRight' || key === 'ArrowDown') return (index + 1) % count;
@@ -3749,199 +7335,26 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return index;
   }
 
-  /** Rubbing the pointer back and forth over him is petting: returns true when it counts. */
-  function createRub({ turns = 4, windowMs = 1200, minPx = 6 } = {}) {
-    let x = null;
-    let dir = 0;
-    let stamps = [];
-    return (nextX, t) => {
-      if (x === null) x = nextX;
-      if (Math.abs(nextX - x) < minPx) return false;
-      const d = Math.sign(nextX - x);
-      x = nextX;
-      if (dir && d !== dir) stamps.push(t);
-      dir = d;
-      stamps = stamps.filter((s) => t - s <= windowMs);
-      if (stamps.length < turns) return false;
-      stamps = [];
-      return true;
-    };
-  }
-
-  // Poses in which he is staying put. Carried, flying, landing or walking, a moving pointer is not petting.
-  const SETTLED = new Set(['idle', 'sleep', 'wave', 'dangle', 'tucked']);
-  const SETTLE_MS = 900;
-
   /**
-   * Petting is a rub with no button held on a Kip who has been staying put for a moment. `x` is a screen
-   * position, so a window moving under a still pointer is not a rub. Call `pose` on every change of pose.
+   * Where his bubble goes, in his window: beside him (he ends at `edge`) while he is at the `side` of the screen,
+   * else over his `head`, with the tail on the `middle` of him. `view` is the part of the window that is on the screen,
+   * and `at(width, height)` the bubble's top-left corner.
    */
-  function createPetting(t0 = 0) {
-    let rub = createRub();
-    let settled = true;
-    let since = t0;
-    return {
-      pose(next, t) {
-        if (SETTLED.has(next) === settled) return;
-        settled = !settled;
-        since = t;
-        rub = createRub();
-      },
-      move(x, t, buttons = 0) {
-        if (!settled || buttons || t - since < SETTLE_MS) {
-          rub = createRub();
-          return false;
-        }
-        return rub(x, t);
-      },
-    };
+  function bubbleSpot({ side = '', edge, mouth, head, middle, view }) {
+    const y = (v) => Math.max(view.top, v);
+    if (side) {
+      const left = side === 'left';
+      const from = edge + (left ? 14 : -14);
+      return { tail: side, maxWidth: Math.min(290, left ? view.right - from : from - view.left), at: (w, h) => [left ? from : from - w, y(mouth - h + 18)] };
+    }
+    const x = (w) => Math.min(Math.max(middle - w / 2, view.left), Math.max(view.left, view.right - w));
+    return { tail: 'down', maxHeight: head - 8 - view.top, tailAt: (w) => (middle - x(w)) / w, maxWidth: Math.min(300, view.right - view.left), at: (w, h) => [x(w), y(head - h - 8)] };
   }
 
-  /** Eye offset in screen units from the pointer's offset (px) to the CRT centre; clamped so eyes stay on the glass. */
-  function eyeOffset(dxPx, dyPx, max = 4) {
-    const norm = (v) => Math.max(-1, Math.min(1, v / 60));
-    return { x: +(norm(dxPx) * max).toFixed(2), y: +(norm(dyPx) * max * 0.75).toFixed(2) };
-  }
-
-  const api = {
-    SHEET, FRAMES, LIFT, PETAL, PETAL_RADIUS, IDLE_CURIOUS_MS, IDLE_SLEEPY_MS,
-    framePosition, bodyFor, chooseFace, restingPose, petalSet, petalLayout, squashFor, ringIndex, createRub, createPetting, eyeOffset,
-  };
+  const api = { PETAL, RADIUS, petalSet, petalLayout, ringIndex, bubbleSpot };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.PolyKitKipPetPoses = api;
 })(typeof window !== 'undefined' ? window : globalThis);
-
-/* renderer/kipPet/petals.js */
-// Desktop Kip's petals: round buttons that bloom out around him like petals and fold back, with no panel behind them.
-(function (root) {
-  'use strict';
-  const Poses = root.PolyKitKipPetPoses;
-  const CENTRE = { x: 230, y: 216 }; // middle of his body inside the 460 px stage
-  // 24 px line icons in the app's style; they take the button's text colour.
-  const ICONS = {
-    note: '<path d="M5 3.5h10l4 4v13H5z"/><path d="M8.5 11h7M8.5 15h5"/>',
-    task: '<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5l3 3 5-6"/>',
-    pomodoro: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 6V3M9 4.5l3 1.5 3-1.5"/>',
-    spotlight: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>',
-    study: '<path d="M12 6c-2-1.500-5-2-8-1.500v13c3-.500 6 0 8 1.500 2-1.500 5-2 8-1.500v-13c-3-.500-6 0-8 1.500zM12 6v13"/>',
-    dock: '<path d="M12 3.500v11M7.500 10.500L12 15l4.500-4.500M4.500 19.500h15"/>',
-    back: '<path d="M19.500 12h-15M10 6.500L4.500 12l5.500 5.500"/>',
-    timer: '<circle cx="12" cy="13" r="7.500"/><path d="M12 9.500V13l2.500 1.500M9.500 2.500h5"/>',
-    stop: '<rect x="6" y="6" width="12" height="12" rx="2.500"/>',
-    colour: '<path d="M14 6l4 4M12.500 7.500L5 15v4h4l7.500-7.500M15.500 4.500a2.100 2.100 0 013 3L17 9l-3-3z"/>',
-    small: '<rect x="8.500" y="9" width="7" height="6" rx="1.500"/>',
-    normal: '<rect x="6" y="7" width="12" height="10" rx="2"/>',
-    large: '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/>',
-    tuck: '<path d="M19.500 4v16M3.500 12h11M10.500 7.500L15 12l-4.500 4.500"/>',
-    custom: '<path d="M4 20l4.500-1L19 8.500a2.100 2.100 0 00-3-3L5.500 16zM14 7.500l3 3"/>',
-  };
-  const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
-
-  function create({ host, onPick, onClose, onChange }) {
-    let closing = null;
-    let items = [];
-    let spots = [];
-
-    function build(next, edge, area) {
-      items = next;
-      spots = Poses.petalLayout(items.length, edge, area);
-      host.replaceChildren(...items.map((it, i) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'petal';
-        b.setAttribute('role', 'menuitem');
-        b.tabIndex = i === 0 ? 0 : -1;
-        b.dataset.index = String(i);
-        b.dataset.action = it.id;
-        if (it.current) b.setAttribute('aria-current', 'true');
-        b.style.setProperty('--tx', `${spots[i].x}px`);
-        b.style.setProperty('--ty', `${spots[i].y}px`);
-        b.style.setProperty('--i', String(i));
-        b.innerHTML = svg(it.icon); // fixed strings from ICONS, never user text
-        const label = document.createElement('span');
-        label.className = 'petal-label';
-        label.textContent = it.sub || it.label;
-        b.title = it.label;
-        b.setAttribute('aria-label', it.sub ? `${it.label}, ${it.sub}` : it.label);
-        b.append(label);
-        if (i < 9) {
-          const key = document.createElement('span');
-          key.className = 'petal-key';
-          key.setAttribute('aria-hidden', 'true');
-          key.textContent = String(i + 1);
-          b.setAttribute('aria-keyshortcuts', key.textContent);
-          b.append(key);
-        }
-        return b;
-      }));
-    }
-
-    function open(next, edge, area) {
-      if (closing) clearTimeout(closing);
-      closing = null;
-      build(next, edge, area);
-      host.hidden = false;
-      host.classList.remove('is-open');
-      void host.offsetWidth; // start the bloom from the folded state
-      host.classList.add('is-open');
-      host.querySelector('button')?.focus();
-      onChange();
-    }
-
-    function close() {
-      if (host.hidden || closing) return;
-      host.classList.remove('is-open');
-      items = [];
-      onChange();
-      closing = setTimeout(() => {
-        closing = null;
-        host.hidden = true;
-        host.replaceChildren();
-      }, 220);
-    }
-
-    /** Click-catching rectangles, in stage coordinates. */
-    const rects = () => (items.length ? spots.map((s) => ({
-      x: CENTRE.x + s.x - Poses.PETAL.width / 2,
-      y: CENTRE.y + s.y - Poses.PETAL.height / 2,
-      width: Poses.PETAL.width,
-      height: Poses.PETAL.height,
-    })) : []);
-
-    host.addEventListener('click', (e) => {
-      const btn = e.target.closest('.petal');
-      const it = btn && items[Number(btn.dataset.index)];
-      if (it) onPick(it);
-    });
-    host.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-        return;
-      }
-      // 1 to 9 picks that petal; read by key position too, so it works on an Arabic keyboard.
-      const digit = /^[1-9]$/.test(e.key) ? e.key : /^(?:Digit|Numpad)([1-9])$/.exec(e.code || '')?.[1];
-      if (digit && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
-        e.preventDefault();
-        const it = items[Number(digit) - 1];
-        if (it && !e.repeat) onPick(it);
-        return;
-      }
-      const buttons = [...host.querySelectorAll('button')];
-      const at = Math.max(0, buttons.indexOf(document.activeElement));
-      const next = Poses.ringIndex(at, e.key, buttons.length);
-      if (next === at) return;
-      e.preventDefault();
-      buttons.forEach((b, i) => { b.tabIndex = i === next ? 0 : -1; });
-      buttons[next].focus();
-    });
-
-    return { open, close, rects, isOpen: () => items.length > 0, destroy: () => closing && clearTimeout(closing) };
-  }
-
-  root.PolyKitKipPetals = { create, CENTRE, iconSvg: svg };
-})(window);
 
 /* renderer/spotlightRepeat.js */
 // The repeat words of a task typed in Spotlight or said to Kip: "every monday", "every 2 weeks on friday", "… daily".
@@ -5547,12 +8960,11 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* renderer/features/help/showcase/kip.js */
-// Docs demo "kip-dragout": Kip is pulled out of his card on Today, thrown at the side of the screen, clings, drops to
-// the bottom, walks, gets petted, opens his petals and saves a task, then is docked back. A port of the trailer's
-// "Meet Kip" chapter, drawn live from the app's own parts: the card's scene (kip/scene.js), desktop Kip's markup and
-// stylesheet (kipPet.html, 24-kip-pet.css), his limb sheet and poses (kipPet/poses.js) and his petal icons
-// (kipPet/petals.js). Motion follows the app's physics (src/main/kipPhysics.js): gravity, a 0.42 floor bounce, side
-// and floor squash, flight tilt from speed.
+// Docs demo "kip-dragout": Kip is pulled out of his card on Today, thrown at the side of the screen, bounces off, lands
+// at the bottom, walks, gets petted, opens his round menu and saves a task, then is brought home. Drawn live from the
+// app's own parts: his room (kip/room.js), his body on the desktop (kipPet/body.js), his menu (kipPet/poses.js,
+// kip/icons.js, 24-kip-pet.css) and his bubble (kip/bubble.js). Motion follows the app's physics
+// (src/main/kipPhysics.js): gravity, a 0.42 floor bounce, a squash on every hit, a lean from his speed.
 (function attachHelpShowcaseKip(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -5560,45 +8972,74 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   const TASK_TEXT = 'Print Sprint 2 brief';
   const T = {
-    press: 1200, pop: 1900, wind: 2650, throwAt: 2950, wall: 3510, letGo: 4500,
-    legs: 5800, walkEnd: 7100, rubFrom: 7800, hearts: [8000, 8500, 9000], click: 9500,
-    ring: 9730, pick: 10600, type0: 10950, enter: 12300, dockGo: 13300, dockClick: 14200, home: 14950, end: 16200,
+    press: 1200, pop: 1900, wind: 2650, throwAt: 2950, wall: 3510,
+    legs: 5500, walkEnd: 6800, rubFrom: 7500, hearts: [7700, 8200, 8700], click: 9200,
+    ring: 9430, pick: 10300, type0: 10650, enter: 12000, dockGo: 13000, dockClick: 13900, home: 14650, end: 15900,
   };
   const CHAR_MS = 62;
   const G = 0.0013; // px per ms^2 on this stage (the app's 2600 px/s^2, scaled to the demo's screen)
   const FLOOR_BOUNCE = 0.42;
 
+  const CRISP = 3; // a room is drawn this many times larger than shown, so its pixels stay even at any size
+
+  /**
+   * Kip in his room for a demo: `view` is the part of the room that shows, { x, y, w, h } in art pixels. draw() puts
+   * it on `screen` (a canvas), nothing until his art has loaded.
+   */
+  Show.kipRoom = (screen, view, { kip, things = [], sky = 'night' }) => {
+    const Art = pkRoot.PolyKitKipArt;
+    const art = screen.ownerDocument.createElement('canvas');
+    const room = new pkRoot.PolyKitKipRoom.Room(art, kip);
+    room.furnish((id) => things.includes(id));
+    room.setSky(sky);
+    room.setCam({ scale: 1, ...view });
+    Object.assign(screen, { width: view.w * CRISP, height: view.h * CRISP });
+    let ready = false;
+    const draw = () => {
+      if (!ready) return;
+      room.draw();
+      const x = screen.getContext('2d');
+      x.imageSmoothingEnabled = false;
+      x.drawImage(art, 0, 0, screen.width, screen.height);
+    };
+    Promise.all([Art.loadThings(), Art.loadRoom('studio')]).then(() => {
+      ready = true;
+      draw();
+    });
+    return { room, draw };
+  };
+
   Show.define('kip-dragout', (host, ctx) => {
     const { motion: M, WIDTH, HEIGHT } = ctx;
-    const doc = host.ownerDocument;
-    const Scene = pkRoot.PolyKitKipScene;
     const Poses = pkRoot.PolyKitKipPetPoses;
-    const Petals = pkRoot.PolyKitKipPetals;
+    const { icon } = pkRoot.PolyKitKipIcons;
+    const { Body, STAND, SCALES } = pkRoot.PolyKitKipPetBody;
+    const { Kip, FLOOR: FEET } = pkRoot.PolyKitKipSprite;
+    const { KIP } = pkRoot.PolyKitKipRoom;
+    const { Bubble } = pkRoot.PolyKitKipBubble;
     const mac = ctx.platform === 'darwin';
     const esc = ctx.esc || ((s) => String(s));
 
     // ---------------------------------------------------------------- geometry (stage px)
     const WORK_BOTTOM = mac ? 404 : 420;
     const WIN = { x: 40, y: mac ? 38 : 30, w: 440, h: 290 };
-    const CARD = { x: WIN.x + 200, y: WIN.y + 70, w: 220 };
-    CARD.h = (CARD.w * 214) / 360;
-    const K = CARD.w / 360; // card px per scene unit
-    const S0 = K / 0.8; // desktop Kip's scale that matches his size in the card (his body is 0.8 px per scene unit)
-    const SD = 0.8; // his size on this desktop
-    const HOME = { x: CARD.x + 175 * K, y: CARD.y + 117.5 * K }; // his body centre in the card
-    const FLOOR = WORK_BOTTOM - 56 * SD;
-    const WALL = { x: WIDTH - 64 * SD, y: 222 };
-    const SLIP_Y = 252;
+    const CARD = { x: WIN.x + 200, y: WIN.y + 72, w: 226, h: 138 };
+    const S0 = 0.9; // CSS pixels per art pixel in his card, and on this desktop
+    const SD = 1.1;
+    const HALF = 36; // art pixels from his feet to the middle of him
+    const VIEW = { w: Math.round(CARD.w / S0), h: Math.round(CARD.h / S0) }; // the part of his room the card shows
+    VIEW.x = Math.round(KIP.x + 52 - VIEW.w / 2);
+    VIEW.y = KIP.y + FEET + 24 - VIEW.h;
+    const HOME = { x: CARD.x + (KIP.x + 52 - VIEW.x) * S0, y: CARD.y + (KIP.y + FEET - HALF - VIEW.y) * S0 }; // the middle of him in the card
+    const FLOOR = WORK_BOTTOM - HALF * SD;
+    const WALL = { x: WIDTH - 42 * SD, y: 214 };
     const WIND = { x: 470, y: 236 };
     const BACK = { x: 432, y: 258 };
-    const LAND_X = 640;
+    const LAND_X = 596;
     const WALK_X = 520;
-    const HOLD = 18; // he hangs this far below the pointer when carried
+    const HOLD = 6; // he hangs this far below the pointer when carried
 
     // ---------------------------------------------------------------- the scene
-    const sceneSvg = Scene
-      ? Scene.buildCompanionSceneSvg({ mood: 'due_study', vibe: 'study', lampOn: true, level: 1, idPrefix: 'docs_kd_', speakerOn: false, windowScene: 'stars' })
-      : '';
     const clock = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date());
     host.classList.add('pk-kd');
     host.dataset.os = mac ? 'mac' : 'win';
@@ -5619,27 +9060,17 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
             <div class="pk-kd-lines"><i></i><i></i><i></i></div>
           </div>
           <div class="pk-kd-card" style="left:${CARD.x - WIN.x}px;top:${CARD.y - WIN.y}px;width:${CARD.w}px;height:${CARD.h.toFixed(1)}px">
-            ${sceneSvg}
-            <div class="pk-kd-out">
-              <p>Kip is out on your desktop</p>
-              <div><span class="pk-kd-btn is-primary" data-kd="dock">Dock Kip back</span><span class="pk-kd-btn">Size and options</span></div>
-            </div>
+            <canvas class="pk-kd-room"></canvas>
+            <div class="pk-kd-out"><p>Kip is out on your desktop</p><span class="pk-kd-btn" data-kd="dock">Bring him home</span></div>
           </div>
         </div>
         <div class="pk-kd-bar">${mac ? '<div class="pk-kd-dock"><i></i><i></i><img src="${PK_ASSETS}/icon.png" alt="" /><i></i><i></i></div>' : `<div class="pk-kd-taskicons"><i></i><i></i><img src="${PK_ASSETS}/icon.png" alt="" /><i></i></div><span class="pk-kd-clock">${esc(clock)}</span>`}</div>
         <div class="pk-kd-pet">
-          <div class="pk-kip-pet-root" data-edge="bottom" data-pose="carried">
-            <div class="pet-stage">
-              <div class="pet-shadow"></div>
-              <div class="pet-wrap">
-                <div class="pet-limbs"></div>
-                <svg class="pet-body" viewBox="60 30 230 210" aria-hidden="true"></svg>
-              </div>
-            </div>
+          <div class="pk-kip-pet-root">
+            <canvas class="pet-kip"></canvas>
             <div class="pet-petals" role="presentation"></div>
           </div>
         </div>
-        <div class="pk-kd-bubble"><span></span></div>
         <div class="pk-kd-input"><div class="pk-kd-field"><span class="pk-kd-typed"></span><i class="pk-kd-caret"></i><span class="pk-kd-ph">New task, then Enter</span></div></div>
         <div class="pk-kd-cursor"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2.5l15 9.2-6.6 1.4 3.9 7.3-2.6 1.3-3.8-7.4L4 18.6z"/></svg><span class="pk-kd-ring"></span></div>
       </div>`;
@@ -5648,13 +9079,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const world = $('.pk-kd-world');
     const card = $('.pk-kd-card');
     const petBox = $('.pk-kd-pet');
-    const root = $('.pk-kip-pet-root');
-    const petStage = $('.pet-stage');
-    const wrap = $('.pet-wrap');
-    const limbs = $('.pet-limbs');
-    const body = $('.pet-body');
     const ring = $('.pet-petals');
-    const bubble = $('.pk-kd-bubble');
     const input = $('.pk-kd-input');
     const typed = $('.pk-kd-typed');
     const cursorEl = $('.pk-kd-cursor');
@@ -5662,33 +9087,29 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const kicker = $('.pk-kd-kicker');
     kicker.textContent = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'long', day: 'numeric' }).format(new Date()).toUpperCase();
 
-    // His body: the card's own chassis, so his look (screen colour, accessories) matches the card.
-    (function buildBody() {
-      const tpl = doc.createElement('template');
-      tpl.innerHTML = Scene ? Scene.buildCompanionSceneSvg({ mood: 'due_study', vibe: 'study', lampOn: true, level: 1, idPrefix: 'docs_kp_', speakerOn: false }) : '';
-      const src = tpl.content.querySelector('svg');
-      const defs = src && src.querySelector('defs');
-      const chassis = src && src.querySelector('.crt-chassis-group');
-      if (!chassis) return;
-      chassis.querySelectorAll('title').forEach((n) => n.remove());
-      chassis.querySelectorAll('[tabindex],[role]').forEach((n) => { n.removeAttribute('tabindex'); n.removeAttribute('role'); });
-      body.replaceChildren(...(defs ? [defs] : []), chassis);
-    })();
-    card.querySelectorAll('[tabindex]').forEach((n) => n.removeAttribute('tabindex'));
+    // One Kip: in his room while he is home, on the desktop while he is out.
+    const kipper = new Kip({ channels: pkRoot.PolyKitKipChannels });
+    const { room, draw: drawRoom } = Show.kipRoom($('.pk-kd-room'), VIEW, { kip: kipper, things: ['succulent_1', 'kit', 'desk_mat_accent'] });
+    const body = new Body($('.pet-kip'), kipper);
+    body.setSize('small');
+    const bubble = new Bubble({ host: world });
 
-    // His petals: the real ring (classes, layout and icons from the app), bloomed by the app's own CSS.
-    const items = Poses ? Poses.petalSet('main') : [];
-    const spots = Poses ? Poses.petalLayout(items.length, 'bottom') : [];
+    // His round menu: the real buttons, layout and icons, bloomed by the app's own CSS.
+    const items = Poses.petalSet('main');
+    const spots = Poses.petalLayout(items.length, 'bottom', null, Poses.RADIUS.small);
+    ring.style.left = `${STAND.x}px`;
+    ring.style.top = `${STAND.y - HALF * SCALES.small}px`;
     ring.innerHTML = items.map((it, i) => `
       <span class="petal" data-index="${i}" style="--tx:${spots[i].x}px;--ty:${spots[i].y}px;--i:${i}">
-        ${Petals ? Petals.iconSvg(it.icon) : ''}<span class="petal-label">${esc(it.sub || it.label)}</span>
+        ${icon(it.icon)}<span class="petal-label">${esc(it.sub || it.label)}</span>
       </span>`).join('');
     const taskPetal = ring.querySelector('.petal[data-index="0"]');
+    const inMenu = SD / SCALES.small; // his menu is drawn for his real size
 
     // ---------------------------------------------------------------- Kip's path
     const fall = (() => {
-      // drop from the slip point, then two smaller bounces (each FLOOR_BOUNCE of the speed)
-      const h = FLOOR - SLIP_Y;
+      // down from where he hit the side, then two smaller bounces (each FLOOR_BOUNCE of the speed)
+      const h = FLOOR - WALL.y;
       const t1 = Math.sqrt((2 * h) / G);
       const v1 = G * t1;
       const v2 = v1 * FLOOR_BOUNCE;
@@ -5698,20 +9119,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       return { t1, v2, v3, b2, b3, total: t1 + b2 + b3 };
     })();
     const dropY = (d) => {
-      if (d < fall.t1) return SLIP_Y + 0.5 * G * d * d;
+      if (d < fall.t1) return WALL.y + 0.5 * G * d * d;
       if (d < fall.t1 + fall.b2) { const u = d - fall.t1; return FLOOR - (fall.v2 * u - 0.5 * G * u * u); }
       if (d < fall.total) { const u = d - fall.t1 - fall.b2; return FLOOR - (fall.v3 * u - 0.5 * G * u * u); }
       return FLOOR;
     };
     const impacts = [0, fall.t1, fall.t1 + fall.b2, fall.total].slice(1);
-    const REST = T.letGo + fall.total;
+    const REST = T.wall + fall.total;
     const dropX = (d) => M.lerp(WALL.x, LAND_X, M.easeOut(M.clamp01(d / fall.total)));
-    const squash = (kind, amount, since) => {
-      if (since < 0 || since > 220) return [1, 1];
-      const u = since / 220;
-      const k = Math.sin(Math.PI * Math.min(1, u / 0.7)) * (1 - u) * amount * 1.6;
-      return kind === 'side' ? [1 - k, 1 + k * 0.6] : [1 + k, 1 - k];
-    };
 
     function cursorAt(t, kip) {
       const startP = { x: WIDTH - 90, y: HEIGHT - 120 };
@@ -5740,7 +9155,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       }
       const clickP = { x: WALK_X + 4, y: FLOOR - 6 };
       if (t < T.ring) return M.mixP({ x: rubC.x + 26, y: rubC.y }, clickP, M.easeInOut(M.span(t, T.click - 250, T.click - 30)));
-      const petalP = { x: kip.x + spots[0].x * SD + 4, y: kip.y + spots[0].y * SD + 6 };
+      const petalP = { x: kip.x + spots[0].x * inMenu + 4, y: kip.y + spots[0].y * inMenu + 6 };
       if (t < T.pick + 200) return M.mixP(clickP, petalP, M.easeInOut(M.span(t, T.ring + 250, T.pick - 80)));
       const parked = { x: petalP.x + 60, y: petalP.y + 70 };
       const dockP = dockButton();
@@ -5760,103 +9175,65 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       return dockCache;
     }
 
+    /** Where the middle of him is, how large he is, what he does and how he looks at time t. */
     function kipAt(t, cur) {
-      const base = { on: true, x: HOME.x, y: HOME.y, s: S0, pose: 'carried', edge: 'bottom', step: 0, vx: 0, sq: [1, 1], face: 'due_study' };
-      if (t < T.press || t >= T.home) return { ...base, on: false };
-      if (t < T.pop) {
-        const u = M.easeIn(M.span(t, T.press, T.pop));
-        return { ...base, y: HOME.y + 12 * u, sq: [1 - 0.14 * u, 1 + 0.32 * u], face: u > 0.4 ? 'carried' : 'due_study' };
-      }
+      const base = { on: true, x: HOME.x, y: HOME.y, s: S0, pose: 'carried', vx: 0, face: 'calm' };
+      if (t < T.pop || t >= T.home) return { ...base, on: false, face: t >= T.press && t < T.pop ? 'squeeze' : t >= T.home ? 'happy' : 'calm' };
       if (t < T.throwAt) {
         const k = Math.min(1.05, M.spring(t - T.pop, { stiffness: 210, damping: 13 }));
-        const rec = M.spring(t - T.pop, { stiffness: 240, damping: 7 });
-        const s = M.lerp(S0, SD, M.spring(t - T.pop, { stiffness: 160, damping: 12 }));
-        const to = { x: cur.x, y: cur.y + HOLD + 40 * s };
-        const p = M.mixP({ x: HOME.x, y: HOME.y + 12 }, to, k);
-        const vx = t > T.wind ? (t < T.wind + 180 ? -900 : 1400) : 400;
-        return { ...base, x: p.x, y: p.y, s, sq: [M.lerp(0.86, 1, rec), M.lerp(1.32, 1, rec)], pose: 'flying', vx, face: 'carried' };
+        const s = M.lerp(S0, SD, M.clamp01(M.spring(t - T.pop, { stiffness: 160, damping: 14 })));
+        const p = M.mixP(HOME, { x: cur.x, y: cur.y + HOLD }, k);
+        return { ...base, x: p.x, y: p.y, s, vx: t > T.wind ? (t < T.wind + 180 ? -700 : 1100) : 500 * (1 - M.span(t, T.pop + 300, T.wind)), face: 'wow' };
       }
-      const from = { x: 520, y: 214 + HOLD + 40 * SD };
+      const from = { x: 520, y: 214 + HOLD };
       if (t < T.wall) {
         const u = M.span(t, T.throwAt, T.wall);
-        const ctrl = { x: 640, y: 40 };
-        const p = M.quad(from, ctrl, WALL, u);
-        const p2 = M.quad(from, ctrl, WALL, Math.min(1, u + 0.03));
-        const vx = ((p2.x - p.x) / (0.03 * (T.wall - T.throwAt))) * 1000;
-        return { ...base, x: p.x, y: p.y, s: SD, pose: 'flying', vx, face: 'carried' };
+        const p = M.quad(from, { x: 640, y: 60 }, WALL, u);
+        return { ...base, x: p.x, y: p.y, s: SD, pose: 'flying', vx: 900, face: 'whee' };
       }
-      const dizzy = t < T.wall + 2600;
-      if (t < T.letGo) {
-        const slide = M.easeInOut(M.span(t, T.wall + 200, T.letGo - 80)) * (SLIP_Y - WALL.y);
-        const pose = t < T.wall + 80 ? 'flying' : 'dangle';
-        return { ...base, x: WALL.x, y: WALL.y + slide, s: SD, pose, edge: 'right', sq: squash('side', 0.3, t - T.wall), face: 'dizzy' };
-      }
-      const d = t - T.letGo;
-      if (t < REST) {
-        let sq = [1, 1];
-        impacts.forEach((at, i) => { if (d >= at) sq = squash('floor', [0.24, 0.12, 0.05][i], d - at); });
-        const vx = (dropX(d + 8) - dropX(d - 8)) * 60;
-        return { ...base, x: dropX(d), y: dropY(d), s: SD, pose: 'flying', vx: -Math.abs(vx), sq, face: dizzy ? 'dizzy' : 'carried' };
-      }
-      let sq = squash('floor', 0.05, d - impacts[2]);
-      let pose = 'idle';
-      let step = 0;
-      let x = t >= T.walkEnd ? WALK_X : LAND_X;
-      if (t >= T.legs && t < T.walkEnd) {
-        const g = t - T.legs;
-        if (g < 220) { pose = 'grow'; step = g < 110 ? 0 : 1; } else { pose = 'walk'; step = Math.floor((g - 220) / 110); }
-        x = M.lerp(LAND_X, WALK_X, M.span(g, 220, T.walkEnd - T.legs));
-      } else if (t >= T.walkEnd && t < T.walkEnd + 220) {
-        pose = 'grow';
-        step = t - T.walkEnd < 110 ? 1 : 0;
-      }
+      const dizzy = t < T.wall + 2300;
+      const d = t - T.wall;
+      if (t < REST) return { ...base, x: dropX(d), y: dropY(d), s: SD, pose: 'flying', vx: -500 * (1 - d / fall.total), face: 'dizzy' };
       if (t >= T.dockClick + 50) {
         const u = M.easeInOut(M.span(t, T.dockClick + 50, T.home));
         const p = M.quad({ x: WALK_X, y: FLOOR }, { x: 470, y: 120 }, HOME, u);
-        return { ...base, x: p.x, y: p.y, s: M.lerp(SD, S0, u), pose: 'carried', face: 'playful' };
+        return { ...base, x: p.x, y: p.y, s: M.lerp(SD, S0, u), vx: -500 * Math.sin(Math.PI * u), face: 'smile' };
       }
-      let face = dizzy ? 'dizzy' : 'due_study';
-      if (T.hearts.some((h) => t >= h - 60 && t < h + 1500)) face = 'playful';
+      const walks = t >= T.legs && t < T.walkEnd;
+      let face = dizzy ? 'dizzy' : 'calm';
+      if (T.hearts.some((h) => t >= h - 60 && t < h + 1500)) face = 'love';
       if (t >= T.ring && t < T.pick) face = 'curious';
-      if (t >= T.enter && t < T.enter + 1500) face = 'playful';
-      if (t >= T.wall && t < T.wall + 140) sq = squash('side', 0.3, t - T.wall);
-      return { ...base, x, y: FLOOR, s: SD, pose, step, sq, face };
+      if (t >= T.enter && t < T.enter + 1500) face = 'proud';
+      return { ...base, x: M.lerp(LAND_X, WALK_X, M.span(t, T.legs, T.walkEnd)), y: FLOOR, s: SD, pose: walks ? 'walk' : 'idle', face };
     }
 
     // ---------------------------------------------------------------- drawing
-    const shown = { face: '', frame: undefined, out: null, lifted: null, ring: null, hot: null, bubble: '', input: null, typed: '', petOn: null };
+    const shown = { out: null, ring: null, hot: null, bubble: '', input: null, typed: '', petOn: null };
     let lastT = 0;
-    let sparks = [];
 
-    function setFace(face) {
-      if (shown.face === face || !Scene) return;
-      shown.face = face;
-      const content = body.querySelector('.crt-screen-content');
-      if (content) content.innerHTML = Scene.buildScreenFaceContent(face, { vibe: 'study', phosphorTheme: 'amber' });
+    function setFace(face, still) {
+      kipper.turn(face);
+      if (still) Object.assign(kipper, { shown: face, swap: 0 });
     }
 
-    function burst(kind, at) {
-      for (let i = 0; i < 3; i++) {
-        const el = doc.createElement('span');
-        el.className = `pet-spark is-${kind}`;
-        el.style.setProperty('--d', `${i * 90}ms`);
-        el.style.setProperty('--dx', `${Math.round((i - 1) * 26)}px`);
-        root.append(el);
-        sparks.push({ el, until: at + 1500 });
+    /** What he says, over his head, with the app's own bubble. */
+    function speak(text, kip) {
+      if (shown.bubble !== text) {
+        shown.bubble = text;
+        if (!text) bubble.hide();
+        else {
+          bubble.show(kipper, {
+            kind: 'say', text, quiet: true, tail: 'down', tailAt: 0.5, scale: 1.25, maxWidth: 210,
+            place(el, w, h) { Object.assign(el.style, { left: `${Math.round(-w / 2)}px`, top: `${Math.round(-h)}px` }); },
+          });
+        }
       }
+      const x = Math.min(WIDTH - 100, Math.max(100, kip.x));
+      bubble.el.style.transform = `translate(${x.toFixed(1)}px, ${(kip.y - 56 * kip.s).toFixed(1)}px)`;
     }
 
-    function clearSparks(t = Infinity) {
-      sparks = sparks.filter((s) => {
-        if (t < s.until) return true;
-        s.el.remove();
-        return false;
-      });
-    }
-
-    function frame(t, _dt, opts = {}) {
+    function frame(t, dt, opts = {}) {
       const crossed = (at) => !opts.still && lastT < at && t >= at;
-      if (t < lastT) clearSparks();
       const placeholder = { x: HOME.x, y: HOME.y };
       const kip0 = kipAt(t, placeholder);
       const cur = cursorAt(t, kip0);
@@ -5864,37 +9241,31 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
       // Kip
       if (shown.petOn !== kip.on) { shown.petOn = kip.on; petBox.classList.toggle('is-on', kip.on); }
-      petBox.style.transform = `translate(${(kip.x - 230 * kip.s).toFixed(2)}px, ${(kip.y - 216 * kip.s).toFixed(2)}px) scale(${kip.s.toFixed(4)})`;
-      root.dataset.edge = kip.edge;
-      root.dataset.pose = kip.pose;
-      petStage.style.transform = `scale(${kip.sq[0].toFixed(4)}, ${kip.sq[1].toFixed(4)})`;
-      if (Poses) {
-        const b = Poses.bodyFor(kip.pose, { edge: kip.edge, step: kip.step, vx: kip.vx });
-        wrap.style.transform = `translateY(${b.oy}px) rotate(${b.rot.toFixed(2)}deg)`;
-        if (b.frame !== shown.frame) {
-          shown.frame = b.frame;
-          if (b.frame == null) limbs.classList.remove('is-shown');
-          else {
-            const p = Poses.framePosition(b.frame);
-            limbs.style.backgroundImage = `url("${Poses.SHEET.src}")`;
-            limbs.style.backgroundPosition = `${p.x}px ${p.y}px`;
-            limbs.classList.add('is-shown');
-          }
-        }
+      const s = kip.s / SCALES.small;
+      petBox.style.transform = `translate(${(kip.x - STAND.x * s).toFixed(2)}px, ${(kip.y + HALF * kip.s - STAND.y * s).toFixed(2)}px) scale(${s.toFixed(4)})`;
+      setFace(kip.face, opts.still);
+      if (body.pose !== kip.pose) body.pose = kip.pose;
+      body.dir = -1;
+      if (dt) {
+        kipper.update(dt);
+        body.step(dt);
+        room.step(dt);
       }
-      setFace(kip.face);
+      body.vx = kip.vx;
+      room.home = !kip.on;
+      if (crossed(T.home)) room.hop = 300;
+      if (kip.on) body.draw();
+      drawRoom();
 
-      // His card: empty while he is out
-      const lifted = t >= T.press && t < T.home;
-      const out = t >= T.pop && t < T.home;
-      if (shown.lifted !== lifted) { shown.lifted = lifted; card.classList.toggle('is-kip-lifted', lifted); }
+      // His card: the desk stays, with the way back where he stands
+      const out = kip.on;
       if (shown.out !== out) { shown.out = out; card.classList.toggle('is-kip-out', out); }
       card.classList.toggle('is-home-flash', t >= T.home && t < T.home + 500);
 
-      // Sparks: stars on the hit, hearts per rub
-      if (crossed(T.wall)) burst('star', t);
-      T.hearts.forEach((h) => { if (crossed(h)) burst('heart', t); });
-      clearSparks(t);
+      // A squash on every hit, stars on the first one, hearts per rub
+      if (crossed(T.wall)) { body.hit(1500, 'right'); body.puff('star', 3); }
+      impacts.forEach((at, i) => { if (crossed(T.wall + at)) body.hit([1300, 700, 300][i], 'floor'); });
+      T.hearts.forEach((h) => { if (crossed(h)) body.puff('heart', 3); });
 
       // Shake on the hit
       const dw = t - T.wall;
@@ -5922,18 +9293,10 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
       // Speech
       let say = '';
-      if (t >= T.wall + 40 && t < T.letGo + 120) say = 'Gently, please!';
-      if (t >= T.enter + 60 && t < T.enter + 1700) say = 'Saved to your tasks';
-      if (shown.bubble !== say) {
-        shown.bubble = say;
-        if (say) bubble.firstElementChild.textContent = say;
-        bubble.classList.toggle('is-on', Boolean(say));
-      }
-      const top = kip.y - 64 * kip.s;
-      const bx = Math.min(WIDTH - 90, Math.max(90, kip.x));
-      bubble.style.transform = `translate(${bx.toFixed(1)}px, ${top.toFixed(1)}px)`;
-      bubble.style.setProperty('--tail', `${(50 + ((kip.x - bx) / 180) * 100).toFixed(1)}%`);
-      input.style.transform = `translate(${bx.toFixed(1)}px, ${top.toFixed(1)}px)`;
+      if (t >= T.wall + 120 && t < T.wall + 1900) say = 'Gently, please!';
+      if (t >= T.enter + 60 && t < T.enter + 1700) say = 'Saved to your tasks.';
+      speak(say, kip);
+      input.style.transform = `translate(${kip.x.toFixed(1)}px, ${(kip.y - 56 * kip.s).toFixed(1)}px)`;
 
       // The pointer (pressed while carrying)
       const clicks = [T.press, T.click, T.pick, T.dockClick];
@@ -5947,10 +9310,11 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     }
 
     function reset() {
-      clearSparks();
+      body.bits = [];
+      body.squash = 0;
       lastT = 0;
       // Forget what was drawn, so the next frame redraws everything (a seek can jump anywhere).
-      Object.assign(shown, { face: '', frame: undefined, out: null, lifted: null, ring: null, hot: null, bubble: null, input: null, typed: null, petOn: null });
+      Object.assign(shown, { out: null, ring: null, hot: null, bubble: null, input: null, typed: null, petOn: null });
       ring.classList.remove('is-open');
       world.style.transform = '';
       dockCache = null;
@@ -5961,7 +9325,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       poster: T.ring + 700, // Kip on the desktop with his petals open
       frame,
       reset,
-      destroy: () => clearSparks(),
+      destroy: () => bubble.clear(),
     };
   });
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -9223,9 +12587,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 /* renderer/features/help/showcase/extra.js */
 // More docs demos, for pages whose group file is already full. Built on features/help/showcase/stage.js and drawn
 // from the app's own parts; the window, pointer and sparkle styles come from the day demos (69-help-show-day.css).
-//   kip-unlock: Kip's card on Today (index.html #dash-companion-card, 14-today-companion.css, kip/scene.js). Two
-//     rewards fill his XP bar, he reaches level 5 with a party and a toast, then Customize opens on Wardrobe, where
-//     the Round Study Glasses (kip/data.js KIP_ACCESSORIES) have just unlocked and are put on him.
+//   kip-unlock: Kip's card on Today (features/today/widgets/kipCompanion.js). Two rewards fill his XP bar and he
+//     reaches level 5 with a party, then the wardrobe (features/today/kipCustomize.js) opens on New, where a present
+//     is waiting. One press opens it, and the Round glasses in it are put on him.
 //   task-filter: the Tasks page (features/tasks.js renderTasksView, 06-tasks-calendar.css). A task is ticked off and
 //     leaves Active, then the due-date filter narrows the list to what is due today and the counter says so.
 (function attachHelpShowcase_extra(pkRoot) {
@@ -9283,58 +12647,39 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   }
 
   // ================================================================ kip-unlock
-  // Level 4 runs from 480 to 800 XP and level 5 from 800 to 1,200 (kip/levels.js).
-  const KU = { gain1: 700, gain2: 1800, level: 2350, toast: 2600, custom: 4300, sheet: 4450, equip: 6100, end: 8600 };
+  // Level 4 runs from 480 to 800 XP and level 5 from 800 to 1,200 (src/shared/kipXp.js).
+  const KU = { gain1: 700, gain2: 1800, level: 2350, custom: 5000, sheet: 5150, open: 6700, wear: 8100, end: 10400 };
   const KU_GAINS = [[KU.gain1, 'Task done'], [KU.gain2, 'Pomodoro done']];
-  const KU_CONFETTI = 22;
+  const KU_TABS = [['gift', 'New'], ['colour', 'Colours'], ['hanger', 'Wear'], ['out', 'Channels'], ['window', 'Room'], ['lamp', 'Desk']];
 
   Show.define('kip-unlock', (host, ctx) => {
     const { motion: M } = ctx;
-    const Scene = pkRoot.PolyKitKipScene;
-    const Data = pkRoot.PolyKitKipData;
-    const scene = (accessories, idPrefix) => (Scene
-      ? Scene.buildCompanionSceneSvg({
-        mood: 'due_study', vibe: 'study', lampOn: true, level: 5, idPrefix, speakerOn: false, windowScene: 'stars', accessories,
-        custom: { phosphorTheme: 'amber', accessories, windowScene: 'stars' },
-      })
-      : '');
-    const unlockedAt5 = Data ? Data.LEVEL_UNLOCKS.filter((u) => u.level <= 5).length : 5;
-    const unlockTotal = Data ? Data.LEVEL_UNLOCKS.length : 20;
-    const acc = (name, desc, tag) => `<div class="pk-sx-ku-acc${tag ? ' is-locked' : ''}"><div><b>${name}</b><span>${desc}</span></div>${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : '<em class="pk-sx-ku-equip">EQUIP</em>'}</div>`;
-    const chip = (name, tag, on) => `<span class="pk-sx-ku-chip${on ? ' is-on' : ''}${tag ? ' is-locked' : ''}"><i></i>${name}${tag ? `<em class="pk-sx-ku-lock">${tag}</em>` : on ? '<em class="pk-sx-ku-lock">ON</em>' : ''}</span>`;
+    const { icon } = pkRoot.PolyKitKipIcons;
+    const { Kip, FLOOR: FEET } = pkRoot.PolyKitKipSprite;
+    const { KIP } = pkRoot.PolyKitKipRoom;
+    const { Bubble } = pkRoot.PolyKitKipBubble;
+    const { LEVEL_UNLOCKS } = pkRoot.PolyKitKipData;
+    const gift = LEVEL_UNLOCKS.find((u) => u.id === 'glasses');
     host.classList.add('pk-sd', 'pk-sx-ku');
     host.innerHTML = `
       <div class="pk-sd-world">
         <div class="pk-sx-ku-card">
-          <div class="pk-sx-ku-pills"><span class="pk-sx-ku-pill is-accent">Lv. 4 · Caffeine Sage</span><span class="pk-sx-ku-pill">Study Mode</span><span class="pk-sx-ku-pill">Warm Studio</span></div>
-          <div class="pk-sx-ku-scene">${scene({}, 'docs_ku_a_')}</div>
-          <div class="pk-sx-ku-bubble">Twelve cards reviewed already. Nice pace.</div>
-          <div class="pk-sx-ku-xp">
-            <div class="pk-sx-ku-row"><span><b class="pk-sx-ku-total">750 XP total</b><em class="pk-sx-ku-meta">270 / 320 XP</em></span><span class="pk-sx-ku-custom">Customize</span></div>
-            <div class="pk-sx-ku-track"><i class="pk-sx-ku-fill"></i></div>
-          </div>
-          <div class="pk-sx-ku-confetti">${Array.from({ length: KU_CONFETTI }, (_, i) => `<i class="c${i % 4}"></i>`).join('')}</div>
+          <canvas class="pk-sx-ku-room"></canvas>
+          <div class="pk-sx-ku-level">${icon('hanger')}<span><b>Level 4</b><span class="pk-sx-ku-track"><i></i></span></span></div>
         </div>
         ${KU_GAINS.map(([, why]) => `<div class="pk-sx-ku-gain"><b>+25 XP</b>${why}</div>`).join('')}
-        <div class="pk-sx-ku-toast">Kip reached Lv. 5 (Desk Alchemist)!</div>
         <div class="pk-sx-ku-back"></div>
         <div class="pk-sx-ku-sheet">
-          <div class="pk-sx-ku-head"><b>Customize Kip</b><span class="pk-sx-ku-x">✕</span></div>
-          <div class="pk-sx-ku-body">
-            <div class="pk-sx-ku-controls">
-              <div class="pk-sx-ku-tabs"><span class="is-on">Wardrobe</span><span>Studio</span><span>Rewards (${unlockedAt5}/${unlockTotal})</span></div>
-              <div class="pk-sx-ku-label">SCREEN COLOUR</div>
-              <div class="pk-sx-ku-chips">${chip('Amber', '', true)}${chip('Mint', '')}${chip('Coral', 'Lv.9')}${chip('Ice', 'Lv.13')}</div>
-              <div class="pk-sx-ku-label">ACCESSORIES</div>
-              ${acc('Round Study Glasses', 'Wireframe study frames perched on Kip.', '')}
-              ${acc('Lo-Fi Headphones', 'Cushioned warm-studio cans over the CRT bezel.', 'Unlock Lv.7')}
-              ${acc('Mini Grad Cap', 'Tiny scholar cap worn proudly atop the shell.', 'Unlock Lv.17')}
-            </div>
-            <div class="pk-sx-ku-preview">
-              <div class="pk-sx-ku-label">LIVE STUDIO PREVIEW</div>
-              <div class="pk-sx-ku-stage"><div>${scene({}, 'docs_ku_b_')}</div><div class="pk-sx-ku-worn">${scene({ glasses: true }, 'docs_ku_c_')}</div></div>
-              <div class="pk-sx-ku-says"><b>KIP SAYS</b><span class="pk-sx-ku-said">Level 5! Something new is in the wardrobe.</span></div>
-              <div class="pk-sx-ku-fit"><span class="is-accent">Warm Amber</span><span class="pk-sx-ku-wear">No wearables</span></div>
+          <div class="pk-sx-ku-side">
+            <div class="pk-sx-ku-head"><b>Kip</b><span>Level 5 <span class="pk-sx-ku-track"><i></i></span> <small>0 of 400 XP</small></span></div>
+            <canvas class="pk-sx-ku-stage"></canvas>
+            <div class="pk-sx-ku-plate"><span><b class="pk-sx-ku-title"></b><span class="pk-sx-ku-note"></span></span><span class="pk-sx-ku-wear">Put it on</span></div>
+          </div>
+          <div class="pk-sx-ku-main">
+            <div class="pk-sx-ku-tabs">${KU_TABS.map(([pic, name], i) => `<span class="${i ? '' : 'is-on'}">${icon(pic, i ? 2 : 1)}${name}</span>`).join('')}</div>
+            <div class="pk-sx-ku-shelf">
+              <h4>New for Kip</h4>
+              <div class="pk-sx-ku-tile"><span class="pk-sx-ku-pic"></span><b class="pk-sx-ku-name"></b><small class="pk-sx-ku-tag"></small></div>
             </div>
           </div>
           <div class="pk-sx-ku-sparks">${sparks(10)}</div>
@@ -9345,120 +12690,143 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const $ = (sel) => host.querySelector(sel);
     const world = $('.pk-sd-world');
     const card = $('.pk-sx-ku-card');
-    const levelPill = $('.pk-sx-ku-pill');
-    const total = $('.pk-sx-ku-total');
-    const meta = $('.pk-sx-ku-meta');
-    const fill = $('.pk-sx-ku-fill');
-    const customBtn = $('.pk-sx-ku-custom');
+    const plate = $('.pk-sx-ku-level');
+    const level = plate.querySelector('b');
+    const fill = plate.querySelector('i');
     const gains = [...host.querySelectorAll('.pk-sx-ku-gain')];
-    const confetti = [...host.querySelectorAll('.pk-sx-ku-confetti i')];
-    const toast = $('.pk-sx-ku-toast');
     const back = $('.pk-sx-ku-back');
     const sheet = $('.pk-sx-ku-sheet');
-    const glassesRow = $('.pk-sx-ku-acc');
-    const equip = $('.pk-sx-ku-equip');
-    const worn = $('.pk-sx-ku-worn');
-    const said = $('.pk-sx-ku-said');
+    const tile = $('.pk-sx-ku-tile');
+    const pic = $('.pk-sx-ku-pic');
     const wear = $('.pk-sx-ku-wear');
-    const stageEl = $('.pk-sx-ku-stage');
     const sheetSparks = [...host.querySelectorAll('.pk-sx-ku-sparks .pk-sd-spark')];
     const cursorEl = $('.pk-sd-cursor');
     const text = textCache();
 
+    // One Kip, seen on his card and then in the wardrobe.
+    const kip = new Kip({ channels: pkRoot.PolyKitKipChannels });
+    const things = ['succulent_1', 'kit', 'desk_mat_accent'];
+    const middle = KIP.x + 52;
+    const onCard = Show.kipRoom($('.pk-sx-ku-room'), { x: middle - 107, y: KIP.y + FEET + 34 - 164, w: 214, h: 164 }, { kip, things });
+    const inSheet = Show.kipRoom($('.pk-sx-ku-stage'), { x: middle - 66, y: KIP.y + FEET + 18 - 122, w: 132, h: 122 }, { kip, things });
+    const bubble = new Bubble({ host: card });
+    let glasses = null;
+    let said = '';
+
     let spots = null;
     function layout() {
       if (spots) return spots;
-      const s = stagePos(stageEl, sheet, { x: 470, y: 170, w: 250, h: 150 });
-      spots = {
-        custom: stagePos(customBtn, world, { x: 380, y: 384 }),
-        equip: stagePos(equip, world, { x: 330, y: 230 }),
-        preview: { x: s.x, y: s.y },
-      };
+      const at = (el, fallback) => stagePos(el, world, fallback);
+      spots = { custom: at(plate, { x: 220, y: 60 }), tile: at(tile, { x: 400, y: 220 }), wear: at(wear, { x: 270, y: 360 }), pic: stagePos(pic, sheet, { x: 340, y: 160 }) };
       return spots;
     }
 
     function cursorAt(t, L) {
-      const rest = { x: 610, y: 330 };
-      if (t < KU.custom + 150) return M.mixP({ x: 650, y: 420 }, L.custom, M.easeInOut(M.span(t, 3300, KU.custom - 70)));
-      if (t < KU.equip + 150) return M.mixP(L.custom, L.equip, M.easeInOut(M.span(t, KU.sheet + 600, KU.equip - 70)));
-      return M.mixP(L.equip, rest, M.easeInOut(M.span(t, KU.equip + 700, KU.end - 300)));
+      const rest = { x: 610, y: 350 };
+      if (t < KU.custom + 150) return M.mixP({ x: 650, y: 420 }, L.custom, M.easeInOut(M.span(t, 4000, KU.custom - 70)));
+      if (t < KU.open + 150) return M.mixP(L.custom, L.tile, M.easeInOut(M.span(t, KU.sheet + 500, KU.open - 70)));
+      if (t < KU.wear + 150) return M.mixP(L.tile, L.wear, M.easeInOut(M.span(t, KU.open + 500, KU.wear - 70)));
+      return M.mixP(L.wear, rest, M.easeInOut(M.span(t, KU.wear + 600, KU.end - 500)));
     }
 
-    function frame(t) {
+    /** What he says on his card, with the app's own bubble. */
+    function speak(words) {
+      if (said === words) return;
+      said = words;
+      if (!words) bubble.hide();
+      else bubble.show(kip, { kind: 'shout', text: words, quiet: true, tail: 'down', tailAt: 0.5, scale: 1.5, maxWidth: 260, place(el, w, h) { Object.assign(el.style, { left: `${Math.round(214 - w / 2)}px`, top: `${Math.round(82 - h)}px` }); } });
+    }
+
+    let lastT = 0;
+    function frame(t, dt, opts = {}) {
       const L = layout();
+      const crossed = (at) => !opts.still && lastT < at && t >= at;
       const up = t >= KU.level;
+      const open = t >= KU.open;
+      const on = t >= KU.wear;
 
       // The bar: two rewards fill it, it holds full for a moment, then empties into the new level.
       const g1 = M.easeOut(M.span(t, KU.gain1 + 150, KU.gain1 + 650));
       const g2 = M.easeOut(M.span(t, KU.gain2 + 150, KU.gain2 + 550));
-      const inLevel = Math.round(270 + 25 * g1 + 25 * g2);
       const empty = M.easeInOut(M.span(t, KU.level + 300, KU.level + 700));
-      fill.style.width = `${(up ? (1 - empty) * 100 : (inLevel / 320) * 100).toFixed(2)}%`;
-      text.set(total, `${up ? 800 : 480 + inLevel} XP total`);
-      text.set(meta, up ? '0 / 400 XP' : `${inLevel} / 320 XP`);
-      text.set(levelPill, up ? 'Lv. 5 · Desk Alchemist' : 'Lv. 4 · Caffeine Sage');
-      const pop = up ? M.spring(t - KU.level, { stiffness: 260, damping: 11 }) : 1;
-      levelPill.style.transform = `scale(${(up ? 0.7 + 0.3 * pop : 1).toFixed(3)})`;
+      fill.style.width = `${(up ? (1 - empty) * 100 : ((270 + 25 * g1 + 25 * g2) / 320) * 100).toFixed(2)}%`;
+      text.set(level, up ? 'Level 5' : 'Level 4');
+      plate.classList.toggle('has-new', up);
+      plate.classList.toggle('is-hot', t >= KU.custom - 350 && t < KU.custom + 120);
 
-      // Each reward rises from the bar as a small chip.
+      // Each reward rises as a small chip.
       gains.forEach((el, i) => {
         const at = KU_GAINS[i][0];
-        const k = M.span(t, at, at + 1300);
         const s = M.clamp01(M.spring(t - at, { stiffness: 240, damping: 14 }));
         el.style.opacity = (t < at ? 0 : Math.min(s, 1 - M.span(t, at + 900, at + 1300))).toFixed(3);
-        el.style.transform = `translateY(${(-44 * M.easeOut(k)).toFixed(1)}px) scale(${(0.8 + 0.2 * s).toFixed(3)})`;
+        el.style.transform = `translateY(${(-44 * M.easeOut(M.span(t, at, at + 1300))).toFixed(1)}px) scale(${(0.8 + 0.2 * s).toFixed(3)})`;
       });
 
-      // The party: a ring of glow around the card and confetti falling through it.
-      card.style.setProperty('--glow', (M.span(t, KU.level, KU.level + 160) * (1 - M.span(t, KU.level + 900, KU.level + 1900))).toFixed(3));
-      confetti.forEach((el, i) => {
-        const d = t - KU.level - (i % 5) * 45;
-        if (d < 0 || d > 2100) { el.style.opacity = '0'; return; }
-        const seed = (i * 73) % 100 / 100;
-        const vx = (seed - 0.5) * 0.36;
-        const vy = -0.42 - ((i * 37) % 10) / 40;
-        const x = 190 + vx * d;
-        const y = 150 + vy * d + 0.00042 * d * d;
-        el.style.opacity = (1 - M.span(d, 1500, 2100)).toFixed(3);
-        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${((seed * 720 + d * 0.4) % 360).toFixed(0)}deg)`;
-      });
+      // Kip: a hop and confetti for the level, proud of his glasses.
+      if (glasses !== on) {
+        glasses = on;
+        kip.dress({ accessories: { glasses: on } });
+      }
+      let face = up && t < KU.level + 2200 ? 'star' : 'calm';
+      if (KU_GAINS.some(([at]) => t >= at + 150 && t < at + 700)) face = 'happy';
+      if (open) face = on ? 'proud' : 'gasp';
+      kip.turn(face);
+      if (opts.still) Object.assign(kip, { shown: face, swap: 0 });
+      if (crossed(KU.level)) {
+        onCard.room.hop = 300;
+        for (const x of [-70, 0, 70]) onCard.room.puff(middle + x, KIP.y + 20, 'confetti', 12);
+      }
+      if (crossed(KU.wear)) inSheet.room.hop = 300;
+      if (dt) {
+        kip.update(dt);
+        onCard.room.step(dt);
+        inSheet.room.step(dt);
+      }
+      speak(up && t < KU.sheet ? 'Level 5! Round glasses! For US!' : '');
+      if (t < KU.sheet + 400) onCard.draw();
 
-      // The toast, as appApi.toast shows it.
-      const ts = t < KU.toast ? 0 : M.clamp01(M.spring(t - KU.toast, { stiffness: 220, damping: 18 }));
-      const tOut = M.span(t, KU.sheet - 150, KU.sheet + 150);
-      toast.style.opacity = (ts * (1 - tOut)).toFixed(3);
-      toast.style.transform = `translateY(${((1 - ts) * 10).toFixed(1)}px)`;
-
-      // Customize opens on Wardrobe; the glasses have just unlocked.
-      customBtn.classList.toggle('is-hot', t >= KU.custom - 350 && t < KU.custom + 120);
+      // The wardrobe opens on New, with one present in it.
       const m = t < KU.sheet ? 0 : M.spring(t - KU.sheet, { stiffness: 190, damping: 16 });
       back.style.opacity = (0.5 * M.span(t, KU.sheet - 60, KU.sheet + 240)).toFixed(3);
       sheet.style.visibility = t >= KU.sheet ? 'visible' : 'hidden';
       sheet.style.opacity = M.clamp01(m * 1.6).toFixed(3);
       sheet.style.transform = `translateY(${((1 - m) * 24).toFixed(1)}px) scale(${(0.92 + 0.08 * m).toFixed(4)})`;
-      const fresh = t >= KU.sheet + 500 && t < KU.equip;
-      glassesRow.style.setProperty('--fresh', fresh ? (0.55 + 0.45 * Math.sin((t - KU.sheet) / 260)).toFixed(3) : '0');
-      equip.classList.toggle('is-hot', t >= KU.equip - 350 && t < KU.equip + 120);
+      if (t >= KU.sheet) inSheet.draw();
+      const shows = open ? 'glasses' : 'gift';
+      if (pic.dataset.shows !== shows) {
+        pic.dataset.shows = shows;
+        if (open) pic.replaceChildren(pkRoot.PolyKitKipShelf.picture('accessories', 'glasses', {}));
+        else pic.innerHTML = icon('gift', 4);
+      }
+      const shake = !open && t > KU.sheet + 500 ? Math.round(Math.sin(t / 45) * 5 * Math.max(0, Math.sin(t / 420))) : 0;
+      const pop = open ? M.spring(t - KU.open, { stiffness: 260, damping: 13 }) : 1;
+      pic.style.transform = `rotate(${shake}deg) scale(${(0.4 + 0.6 * pop).toFixed(3)})`;
+      text.set($('.pk-sx-ku-name'), open ? gift.name : 'Open me');
+      text.set($('.pk-sx-ku-tag'), open ? (on ? 'On' : 'Yours') : 'Level 5');
+      tile.classList.toggle('is-on', on);
+      tile.classList.toggle('is-hot', t >= KU.open - 350 && t < KU.open + 120);
+      text.set($('.pk-sx-ku-title'), open ? gift.name : 'A present');
+      text.set($('.pk-sx-ku-note'), open ? gift.desc : 'Something new came with level 5. Open it.');
+      wear.style.visibility = open ? 'visible' : 'hidden';
+      text.set(wear, on ? 'Take it off' : 'Put it on');
+      wear.classList.toggle('is-hot', t >= KU.wear - 350 && t < KU.wear + 120);
+      sparkle(sheetSparks, M, t, KU.open + 60, L.pic.x, L.pic.y, 70);
 
-      // Equip: the glasses go on in the preview.
-      const on = t >= KU.equip;
-      glassesRow.classList.toggle('is-active', on);
-      text.set(equip, on ? 'EQUIPPED' : 'EQUIP');
-      equip.classList.toggle('is-on', on);
-      text.set(wear, on ? 'Round Study Glasses' : 'No wearables');
-      text.set(said, on ? 'Round Study Glasses perched on the bezel! Focus sharpens and typos tremble.' : 'Level 5! Something new is in the wardrobe.');
-      worn.style.opacity = M.span(t, KU.equip + 40, KU.equip + 320).toFixed(3);
-      sparkle(sheetSparks, M, t, KU.equip + 60, L.preview.x, L.preview.y - 18, 70);
-
-      drawCursor(cursorEl, M, t, cursorAt(t, L), [KU.custom, KU.equip], KU.end);
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [KU.custom, KU.open, KU.wear], KU.end);
+      lastT = t;
     }
 
     function reset() {
       text.clear();
       spots = null;
+      glasses = null;
+      said = null;
+      lastT = 0;
+      onCard.room.bits = [];
+      delete pic.dataset.shows;
     }
 
-    return { duration: KU.end, poster: KU.equip + 1400, frame, reset }; // the glasses on, the pointer moved off the pill
+    return { duration: KU.end, poster: KU.wear + 900, frame, reset, destroy: () => bubble.clear() }; // the glasses on, the pointer moved off
   });
 
   // ================================================================ task-filter
