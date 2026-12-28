@@ -109,7 +109,7 @@
     calculated(card, vars) {
       const result = card.formula ? widgets().evaluateFormula(card.formula, vars) : NaN;
       if (!Number.isFinite(result)) return TYPES.numerical(card);
-      const value = Number(result.toFixed(6));
+      const value = widgets().roundAnswer(result, 6);
       return TYPES.numerical({ ...card, numericAnswer: value });
     },
 

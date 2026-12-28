@@ -15,6 +15,7 @@ const { VALID_TYPES, normalizeQuestionType, isAddonQuestionType } = require('./s
 const { cardFingerprint, mergeIntoExistingCard } = require('./study/questionTypes/dedup');
 const { percentZones } = require('./study/pixelZones');
 const { cardWeight, examMarks } = require('../shared/questionTypes');
+const { numberFromText } = require('../shared/answerCheck');
 const { ContentAddressedMedia, MEDIA_ID_RE } = require('./contentAddressedMedia');
 
 const VALID_DECK_PRIORITIES = new Set(['exam', 'studying', 'maintaining', 'paused']);
@@ -34,7 +35,7 @@ function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
             ? {
                 vars: it.calcInstance.vars && typeof it.calcInstance.vars === 'object' ? { ...it.calcInstance.vars } : {},
                 renderedPrompt: String(it.calcInstance.renderedPrompt || ''),
-                expected: Number.isFinite(Number(it.calcInstance.expected)) ? Number(it.calcInstance.expected) : null,
+                expected: Number.isFinite(it.calcInstance.expected) ? it.calcInstance.expected : null,
                 tolerance: Number.isFinite(Number(it.calcInstance.tolerance)) ? Math.abs(Number(it.calcInstance.tolerance)) : 0.01,
                 unit: String(it.calcInstance.unit || ''),
                 formula: String(it.calcInstance.formula || ''),
@@ -341,16 +342,16 @@ function normalizeCard(raw = {}) {
   const promptHtml = String(raw.promptHtml ?? raw.prompt_html ?? '').trim();
   let answerText = String(raw.answer_text ?? raw.answerText ?? raw.back ?? raw.answer ?? '').trim();
   const explanation = String(raw.explanation || '').trim();
-  let options = Array.isArray(raw.options)
-    ? raw.options.map((o) => String(o || '').trim()).filter(Boolean)
-    : [];
+  const rawOptions = Array.isArray(raw.options) ? raw.options.map((o) => String(o ?? '').trim()) : [];
+  let options = rawOptions.filter(Boolean);
   if (type === 'truefalse' && !options.length) {
     options = ['True', 'False'];
   }
   const correctIndices = Array.isArray(raw.correct_indices ?? raw.correctIndices)
     ? (raw.correct_indices ?? raw.correctIndices)
         .map((i) => Number(i))
-        .filter((n) => Number.isInteger(n) && n >= 0 && n < options.length)
+        .filter((n) => Number.isInteger(n) && (rawOptions.length ? rawOptions[n] : options[n]))
+        .map((n) => n - rawOptions.slice(0, n).filter((o) => !o).length) // empty options are left out, so the ones after them move up
     : [];
   if (type === 'truefalse' && !correctIndices.length && answerText) {
     const tfLow = answerText.trim().toLowerCase();
@@ -381,8 +382,8 @@ function normalizeCard(raw = {}) {
   const parsedNumeric =
     numericRaw !== undefined && numericRaw !== null && String(numericRaw).trim() !== '' && Number.isFinite(Number(numericRaw))
       ? Number(numericRaw)
-      : (type === 'numerical' || type === 'calculated') && answerText && Number.isFinite(Number(answerText.replace(/[^\d.eE+-]/g, '')))
-        ? Number(answerText.replace(/[^\d.eE+-]/g, ''))
+      : (type === 'numerical' || type === 'calculated') && Number.isFinite(numberFromText(answerText))
+        ? numberFromText(answerText)
         : null;
   const tolRaw = Number(raw.tolerance ?? 0);
   const tolerance = Number.isFinite(tolRaw) && tolRaw >= 0 ? tolRaw : 0;

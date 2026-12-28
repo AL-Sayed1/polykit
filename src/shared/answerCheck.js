@@ -65,29 +65,30 @@
       return left;
     }
     function parseTerm() {
-      let left = parsePow();
+      let left = parseUnary();
       while (peek() && (peek().t === '*' || peek().t === '/')) {
         const op = consume().t;
-        const right = parsePow();
+        const right = parseUnary();
         left = op === '*' ? left * right : (right === 0 ? NaN : left / right);
       }
       return left;
     }
-    function parsePow() {
-      const base = parseUnary();
-      if (peek() && peek().t === '^') {
-        consume();
-        return Math.pow(base, parsePow());
-      }
-      return base;
-    }
+    // A power binds tighter than the minus before it: -2^2 is -4. The one after it is part of the power: 2^-1.
     function parseUnary() {
       if (peek() && (peek().t === '+' || peek().t === '-')) {
         const op = consume().t;
         const v = parseUnary();
         return op === '-' ? -v : v;
       }
-      return parsePrimary();
+      return parsePow();
+    }
+    function parsePow() {
+      const base = parsePrimary();
+      if (peek() && peek().t === '^') {
+        consume();
+        return Math.pow(base, parseUnary());
+      }
+      return base;
     }
     function parsePrimary() {
       const tok = peek();
@@ -126,14 +127,48 @@
     return pos === tokens.length ? out : NaN;
   }
 
+  const RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const NUMBER = /^([+-]?)\s*([1-9]\d{0,2}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d*)?|\.\d+)(?:e([+-]?\d+)|\s*[×x*·]\s*10\s*\^\s*\(?([+-]?\d+)\)?)?/i;
+
+  /**
+   * The number a text starts with, as people write one: -4, +5, .5, 1,000, 3,14, 6.02e23, 6.02 × 10^23 or 10²³.
+   * → { value, rest } with what follows it (the unit), or null.
+   */
+  function readNumber(text) {
+    const str = String(text ?? '').trim().replace(/[−–]/g, '-')
+      .replace(/([×x*·]\s*10)([⁺⁻]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+)/i, (_, ten, power) => `${ten}^${[...power].map((c) => (c === '⁻' ? '-' : c === '⁺' ? '' : RAISED.indexOf(c))).join('')}`);
+    const m = NUMBER.exec(str);
+    if (!m) return null;
+    const digits = /,\d{3}(?:,|\.|$)/.test(m[2]) && /^[1-9]/.test(m[2]) ? m[2].replace(/,/g, '') : m[2].replace(',', '.');
+    const value = Number(`${m[1]}${digits}e${m[3] ?? m[4] ?? 0}`);
+    return Number.isFinite(value) ? { value, rest: str.slice(m[0].length).trim() } : null;
+  }
+
+  /** The number an answer written as text gives: a sum (1/2), a number with its unit, or the only number in it. NaN when unclear. */
+  function numberFromText(text) {
+    const str = String(text ?? '').split('=').pop().trim();
+    const sum = evaluateFormula(str);
+    if (Number.isFinite(sum)) return sum;
+    const first = readNumber(str);
+    if (first && !/^[\d.,/^*+-]|\s\d/.test(first.rest)) return first.value;
+    const all = str.match(/[+-]?\d[\d.,]*/g) || [];
+    return all.length === 1 ? readNumber(all[0])?.value ?? NaN : NaN;
+  }
+
+  /** A worked-out answer to show: 4 decimals, or 4 digits when it is too small for those (1.6e-19, never 0). */
+  function roundAnswer(value, decimals = 4) {
+    return Number(value && Math.abs(value) < 10 ** (2 - decimals) ? value.toPrecision(4) : value.toFixed(decimals));
+  }
+
   function checkNumericInput(rawInput, expected, tolerance = 0.01, expectedUnit = '') {
     const str = String(rawInput ?? '').trim();
     if (!str || !Number.isFinite(Number(expected))) return { ok: false, parsed: NaN, unitOk: true };
-    const m = str.match(/^(-?\d+(?:\.\d+)?)\s*(.*)$/);
-    if (!m) return { ok: false, parsed: NaN, unitOk: true };
-    const val = Number(m[1]);
-    const typedUnit = (m[2] || '').trim().toLowerCase();
+    const typed = readNumber(str);
+    const typedUnit = (typed?.rest || '').toLowerCase();
     const reqUnit = String(expectedUnit || '').trim().toLowerCase();
+    // 1/2, 5-6 and 1.2.3 are not the number they start with.
+    if (!typed || (typedUnit !== reqUnit && /^[\d.,/^*+-]/.test(typedUnit))) return { ok: false, parsed: NaN, unitOk: true };
+    const val = typed.value;
     const unitOk = !reqUnit || !typedUnit || typedUnit === reqUnit;
     const tol = Math.max(0, Number.isFinite(Number(tolerance)) ? Number(tolerance) : 0.01);
     const numOk = Math.abs(val - Number(expected)) <= tol + 1e-9;
@@ -271,8 +306,22 @@
   /** Indexes of the right options. A card without correctIndices names them in its answer text. */
   function getCorrectOptions(card) {
     if (card?.correctIndices?.length) return new Set(card.correctIndices);
-    const answer = textOf(card?.answerText).toLowerCase();
-    return new Set(answer ? getOptions(card).map((o, i) => (answer.includes(String(o).toLowerCase()) ? i : -1)).filter((i) => i >= 0) : []);
+    let answer = textOf(card?.answerText).toLowerCase();
+    const options = getOptions(card).map((o, index) => ({ index, text: textOf(o).toLowerCase() })).filter((o) => o.text);
+    const same = options.filter((o) => o.text === answer);
+    if (same.length) return new Set(same.map((o) => o.index));
+    // Longest first, each taken out of the answer once found, so "10" is not also "1".
+    const isWord = (c) => Boolean(c) && /[\p{L}\p{N}]/u.test(c);
+    const named = [];
+    for (const { index, text } of options.sort((a, b) => b.text.length - a.text.length)) {
+      for (let at = answer.indexOf(text); at >= 0; at = answer.indexOf(text, at + 1)) {
+        if ((isWord(text[0]) && isWord(answer[at - 1])) || (isWord(text.at(-1)) && isWord(answer[at + text.length]))) continue;
+        answer = `${answer.slice(0, at)}\n${answer.slice(at + text.length)}`;
+        named.push(index);
+        break;
+      }
+    }
+    return new Set(named.sort((a, b) => a - b));
   }
 
   function getAcceptedAnswers(card) {
@@ -280,8 +329,14 @@
     return accepted.length ? accepted : [card?.answerText].filter(Boolean);
   }
 
+  /** The card's own number, or NaN: a card whose answer is not known yet keeps null, which is not 0. */
+  function getSetNumber(card) {
+    return textOf(card?.numericAnswer) ? Number(card.numericAnswer) : NaN;
+  }
+
   function getExpectedNumber(card) {
-    return Number.isFinite(Number(card?.numericAnswer)) ? Number(card.numericAnswer) : evaluateFormula(card?.answerText || '');
+    const set = getSetNumber(card);
+    return Number.isFinite(set) ? set : numberFromText(card?.answerText);
   }
 
   /** The blanks of a cloze, gap select or drag-the-words card that have an answer: [{ index, matches(typed) }]. */
@@ -291,7 +346,7 @@
       index,
       matches(typed) {
         if (card.type !== 'cloze') return textOf(typed) === blank.answer;
-        if (blank.kind === 'numerical') return checkNumericInput(typed, Number(blank.answer), blank.tolerance ?? 0.01).ok;
+        if (blank.kind === 'numerical') return checkNumericInput(typed, numberFromText(blank.answer), blank.tolerance ?? 0.01).ok;
         return checkTextMatch(typed, blank.acceptedAnswers?.length ? blank.acceptedAnswers : [blank.answer], Boolean(blank.caseSensitive));
       },
     }));
@@ -342,7 +397,7 @@
       truefalse: () => getCorrectOptions(card).size > 0,
       shortanswer: () => getAcceptedAnswers(card).length > 0,
       numerical: () => Number.isFinite(getExpectedNumber(card)),
-      calculated: () => Boolean(card.formula) || Number.isFinite(Number(card.numericAnswer)),
+      calculated: () => Boolean(card.formula) || Number.isFinite(getSetNumber(card)),
       match: () => (card.pairs || []).some((p) => p.match),
       cloze: () => getBlanks(card).length > 0,
       gapselect: () => getBlanks(card).length > 0,
@@ -427,6 +482,9 @@
 
   const api = {
     evaluateFormula,
+    readNumber,
+    numberFromText,
+    roundAnswer,
     checkNumericInput,
     checkTextMatch,
     parseZoneGeometry,
@@ -438,6 +496,7 @@
     getOptions,
     getCorrectOptions,
     getAcceptedAnswers,
+    getSetNumber,
     getExpectedNumber,
     markOrder,
     findNearMiss,

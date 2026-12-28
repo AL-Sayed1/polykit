@@ -312,13 +312,7 @@
       window.PolyKitStudyWidgets?.hydrateMedia?.(stage);
       const selected = new Set();
       const evaluateMcq = () => {
-        let correctSet = new Set(card.correctIndices || []);
-        if (!correctSet.size && card.answerText) {
-          const lowerAns = card.answerText.toLowerCase();
-          opts.forEach((o, i) => {
-            if (lowerAns.includes(String(o).toLowerCase())) correctSet.add(i);
-          });
-        }
+        const correctSet = window.PolyKitAnswerCheck.getCorrectOptions(card);
         const fb = $('study-q-feedback');
         fb?.classList.remove('hidden');
         $('study-practice-reveal-wrap')?.classList.add('hidden');

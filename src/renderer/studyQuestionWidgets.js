@@ -5,7 +5,7 @@
 
   const QuestionTypes = global.PolyKitQuestionTypes || (typeof module !== 'undefined' && module.exports ? require('../shared/questionTypes') : null);
   const Answers = global.PolyKitAnswerCheck || (typeof module !== 'undefined' && module.exports ? require('../shared/answerCheck') : null);
-  const { evaluateFormula, checkNumericInput, checkTextMatch, parseZoneGeometry, hitTestZone, getCanonicalDragItems, getCanonicalImageZones, getCanonicalMarkers, getCanonicalMarkerZones, getOptions, getCorrectOptions, markOrder, scoreAnswer } = Answers;
+  const { evaluateFormula, numberFromText, roundAnswer, checkNumericInput, checkTextMatch, parseZoneGeometry, hitTestZone, getCanonicalDragItems, getCanonicalImageZones, getCanonicalMarkers, getCanonicalMarkerZones, getOptions, getCorrectOptions, getExpectedNumber, markOrder, scoreAnswer } = Answers;
   // Cloned so addon question types can append labels without mutating the shared registry.
   const QTYPE_LABELS = { ...(QuestionTypes?.QTYPE_LABELS || {}) };
 
@@ -345,10 +345,9 @@
     let expected = NaN;
     if (card.formula && vars.length) {
       expected = evaluateFormula(card.formula, varMap);
-    } else if (Number.isFinite(Number(card.numericAnswer))) {
-      expected = Number(card.numericAnswer);
-    } else if (card.formula) {
-      expected = evaluateFormula(card.formula, varMap);
+    } else {
+      expected = getExpectedNumber(card);
+      if (!Number.isFinite(expected) && card.formula) expected = evaluateFormula(card.formula, varMap);
     }
     const tol = Number.isFinite(Number(card.tolerance)) ? Math.abs(Number(card.tolerance)) : 0.01;
     const inst = {
@@ -812,7 +811,7 @@
     if (typeof handler !== 'function') throw new TypeError('registerQuestionType needs a handler function');
     for (const t of [].concat(types)) QUESTION_TYPE_HANDLERS.set(String(t), handler);
   }
-  const QUESTION_TYPE_DEPS = Object.freeze({ esc, hydrateMedia, checkTextMatch, checkNumericInput, evaluateFormula });
+  const QUESTION_TYPE_DEPS = Object.freeze({ esc, hydrateMedia, checkTextMatch, checkNumericInput, getExpectedNumber });
   // Card-editor extras per plugin type (K2): { populate(card|null), render(host, deps), collect(out) -> card | { error } }.
   const MODAL_EXTRAS = new Map();
   const registerModalExtras = (type, ext) => MODAL_EXTRAS.set(String(type), ext);
@@ -1097,7 +1096,7 @@
         const unit = inst.unit || card.unit || '';
         const substitutedHeader = substituteCalcVars(headerHtml, inst.vars);
         const dynHeader = (card.prompt && inst.renderedPrompt && inst.renderedPrompt !== card.prompt && !substitutedHeader.includes(inst.renderedPrompt)
-          ? substitutedHeader.replace(esc(card.prompt), esc(inst.renderedPrompt))
+          ? substitutedHeader.replace(esc(card.prompt), () => esc(inst.renderedPrompt))
           : substitutedHeader) +
           (varEntries.length ? `<div class="wrap-flex" style="gap:6px;">${varEntries.map(([k, v]) => `<span class="pill pill-accent mono">${esc(k)} = ${v}</span>`).join('')}</div>` : '');
         if (isReview) {
@@ -1163,8 +1162,13 @@
           const fb = stage.querySelector('#study-q-feedback');
           fb?.classList.remove('hidden');
           stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
+          if (!Number.isFinite(inst.expected)) {
+            if (fb) fb.innerHTML = `<strong>Answer:</strong> ${esc(card.answerText || 'Ungraded attempt')}`;
+            revealPracticeCard?.(card, 3, { answer: val, calc: inst });
+            return;
+          }
           const res = checkNumericInput(val, inst.expected, inst.tolerance, inst.unit);
-          const expectedStr = Number.isFinite(inst.expected) ? `${Number(inst.expected.toFixed(4))}${inst.unit ? ` ${inst.unit}` : ''}` : (card.answerText || '—');
+          const expectedStr = Number.isFinite(inst.expected) ? `${roundAnswer(inst.expected)}${inst.unit ? ` ${inst.unit}` : ''}` : (card.answerText || '—');
           const formulaNote = inst.formula && inst.formula !== String(inst.expected) ? ` <span class="mono" style="opacity:0.75;">[${esc(inst.formula)}]</span>` : '';
           if (fb) {
             fb.innerHTML = `<strong>${checked && val ? (res.ok ? '✓ Correct!' : '✗ Expected:') : 'Answer:'}</strong> ${esc(expectedStr)}${formulaNote}${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
@@ -1201,7 +1205,7 @@
             let statusCls = '';
             if (isReview && item.answer) {
               const ok = type === 'cloze' && item.kind === 'numerical'
-                ? checkNumericInput(curVal, Number(item.answer), item.tolerance ?? 0.01).ok
+                ? checkNumericInput(curVal, numberFromText(item.answer), item.tolerance ?? 0.01).ok
                 : checkTextMatch(curVal, Array.isArray(item.acceptedAnswers) && item.acceptedAnswers.length ? item.acceptedAnswers : [item.answer], Boolean(item.caseSensitive));
               statusCls = ok ? 'is-correct' : 'is-wrong';
             }
@@ -1225,7 +1229,7 @@
             let statusCls = '';
             if (isReview && b.answer) {
               const ok = type === 'cloze' && b.kind === 'numerical'
-                ? checkNumericInput(curVal, Number(b.answer), b.tolerance ?? 0.01).ok
+                ? checkNumericInput(curVal, numberFromText(b.answer), b.tolerance ?? 0.01).ok
                 : checkTextMatch(curVal, Array.isArray(b.acceptedAnswers) && b.acceptedAnswers.length ? b.acceptedAnswers : [b.answer], Boolean(b.caseSensitive));
               statusCls = ok ? 'is-correct' : 'is-wrong';
             }
@@ -1274,7 +1278,7 @@
           let ok = false;
           if (item && item.answer) {
             if (type === 'cloze' && item.kind === 'numerical') {
-              ok = checkNumericInput(ans, Number(item.answer), item.tolerance ?? 0.01).ok;
+              ok = checkNumericInput(ans, numberFromText(item.answer), item.tolerance ?? 0.01).ok;
             } else if (type === 'cloze') {
               const keys = Array.isArray(item.acceptedAnswers) && item.acceptedAnswers.length ? item.acceptedAnswers : [item.answer];
               ok = checkTextMatch(ans, keys, Boolean(item.caseSensitive));
@@ -1981,7 +1985,7 @@
     const hooked = addonTypes()?.grade(card, userAns, examSelfGrades.get(card.id));
     if (hooked) return hooked;
     if (t === 'numerical') {
-      const expected = Number.isFinite(Number(card.numericAnswer)) ? Number(card.numericAnswer) : evaluateFormula(card.answerText || '');
+      const expected = getExpectedNumber(card);
       const userText = String(userAns ?? '').trim() || 'No answer entered';
       const correctText = Number.isFinite(expected) ? `${expected}${card.unit ? ` ${card.unit}` : ''} (±${card.tolerance ?? 0.01})` : (card.answerText || '—');
       if (!Number.isFinite(expected)) {
@@ -1996,8 +2000,12 @@
       const userText = String(userAns ?? '').trim() || 'No answer entered';
       const varSummary = Object.entries(inst.vars || {}).map(([k, v]) => `${k}=${v}`).join(', ');
       const correctText = Number.isFinite(inst.expected)
-        ? `${Number(inst.expected.toFixed(4))}${inst.unit ? ` ${inst.unit}` : ''}${inst.formula ? ` [${inst.formula}]` : ''}${varSummary ? ` (${varSummary})` : ''}`
+        ? `${roundAnswer(inst.expected)}${inst.unit ? ` ${inst.unit}` : ''}${inst.formula ? ` [${inst.formula}]` : ''}${varSummary ? ` (${varSummary})` : ''}`
         : (card.answerText || '—');
+      if (!Number.isFinite(inst.expected)) {
+        const manual = examSelfGrades.get(card.id);
+        return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText, calcInstance: inst };
+      }
       return { kind: scoreAnswer(card, userAns, { calc: inst }).correct ? 'correct' : 'wrong', userText, correctText, calcInstance: inst };
     }
     if (t === 'cloze') {
@@ -2732,6 +2740,7 @@
     shouldShowSeparatePrompt,
     openImageZoomLightbox,
     evaluateFormula,
+    roundAnswer,
     instantiateCalculated,
     resolveMediaUrl,
     hydrateMedia,

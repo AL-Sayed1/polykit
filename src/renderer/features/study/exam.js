@@ -487,13 +487,7 @@
     const userAns = state.examAnswers.get(card.id);
     if (card.type === 'mcq' || card.type === 'truefalse') {
       const opts = card.type === 'truefalse' && !(card.options || []).length ? ['True', 'False'] : (card.options || []);
-      let correctSet = new Set(card.correctIndices || []);
-      if (!correctSet.size && card.answerText) {
-        const lowerAns = card.answerText.toLowerCase();
-        opts.forEach((o, i) => {
-          if (lowerAns.includes(String(o).toLowerCase())) correctSet.add(i);
-        });
-      }
+      const correctSet = window.PolyKitAnswerCheck.getCorrectOptions(card);
       const userArr = Array.isArray(userAns) ? userAns : [];
       const userText = userArr.map((i) => opts[i]).filter(Boolean).join(', ') || 'No answer selected';
       const correctText = card.answerText || [...correctSet].map((i) => opts[i]).join(', ');

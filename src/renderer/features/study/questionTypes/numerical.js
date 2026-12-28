@@ -10,11 +10,11 @@
     const { stage, card, type, headerHtml, examAnswers, userAns, updateExamProgress, helpers } = q;
     const { isPractice, isExam, isReview } = q;
     const { recordSessionAccuracy, revealPracticeCard } = helpers || {};
-    const { esc, hydrateMedia, evaluateFormula, checkNumericInput } = deps;
+    const { esc, hydrateMedia, getExpectedNumber, checkNumericInput } = deps;
   const unitHint = card.unit ? `<span class="mono pill pill-neutral">Unit: ${esc(card.unit)}</span>` : '';
   if (isReview) {
     const val = String(userAns ?? '').trim();
-    const expected = Number.isFinite(Number(card.numericAnswer)) ? Number(card.numericAnswer) : evaluateFormula(card.answerText || '');
+    const expected = getExpectedNumber(card);
     const hasKey = Number.isFinite(expected);
     const ok = hasKey && checkNumericInput(val, expected, card.tolerance ?? 0.01, card.unit).ok;
     const cls = hasKey ? (ok ? 'is-correct' : 'is-wrong') : '';
@@ -62,7 +62,7 @@
     const fb = stage.querySelector('#study-q-feedback');
     fb?.classList.remove('hidden');
     stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
-    const expected = Number.isFinite(Number(card.numericAnswer)) ? Number(card.numericAnswer) : evaluateFormula(card.answerText || '');
+    const expected = getExpectedNumber(card);
     if (!Number.isFinite(expected)) {
       if (fb) fb.innerHTML = `<strong>Answer:</strong> ${esc(card.answerText || 'Ungraded attempt')}`;
       revealPracticeCard?.(card, 3, { answer: val });
