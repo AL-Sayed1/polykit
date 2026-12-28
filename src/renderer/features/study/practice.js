@@ -54,17 +54,7 @@
       return;
     }
     bar.classList.remove('hidden');
-    bar.innerHTML = previewList
-      .map((p) => {
-        const isSug = suggestedRating !== null && Number(p.rating) === Number(suggestedRating);
-        return `
-          <button type="button" class="study-fsrs-rate-btn ${isSug ? 'is-suggested' : ''}" data-rating="${Number(p.rating)}">
-            <div style="font-weight:800; font-size:13px;">${esc(p.label)} <span class="mono" style="opacity:0.65;">[${Number(p.rating)}]</span></div>
-            <div class="mono" style="font-size:11px; color:var(--text-secondary); margin-top:2px;">${esc(p.intervalLabel || '')}</div>
-          </button>
-        `;
-      })
-      .join('');
+    bar.innerHTML = pkRoot.PolyKitQuestionPanel.ratingBarHtml(previewList, suggestedRating);
     bar.querySelectorAll('.study-fsrs-rate-btn').forEach((btn) => {
       btn.addEventListener('click', () => commitPracticeRating(Number(btn.dataset.rating)));
     });
@@ -228,13 +218,6 @@
     const srcQuiz = card.source?.quizName ? `${card.source.quizName}${card.source.attemptNumber ? ` (Att #${card.source.attemptNumber})` : ''}` : '';
     const deckBadge = state.studyScope !== 'deck' && card.deckTitle ? `<span class="pill pill-accent mono">${esc(card.courseCode || 'GEN')} · ${esc(card.deckTitle)}</span>` : '';
 
-    const showPromptBlock = window.PolyKitStudyWidgets?.shouldShowSeparatePrompt
-      ? window.PolyKitStudyWidgets.shouldShowSeparatePrompt(card)
-      : true;
-    const promptBlockHtml = showPromptBlock
-      ? (window.PolyKitStudyWidgets?.renderCardPromptHtml?.(card) || `<div class="study-prompt-text">${esc(card.prompt)}</div>`)
-      : '';
-
     const headerHtml = `
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <div class="wrap-flex" style="gap:6px;">
@@ -250,8 +233,7 @@
           ${pkRoot.PolyKitAddonSurfaces?.actionItems('card', [card.id]).length ? `<button type="button" class="btn btn-ghost btn-xs" id="btn-arena-more" data-card-id="${esc(card.id)}" aria-label="More question actions">⋯</button>` : ''}
         </div>
       </div>
-      ${promptBlockHtml}
-      ${window.PolyKitStudyWidgets?.renderPromptMediaTag?.(card) || ''}
+      ${pkRoot.PolyKitQuestionPanel.promptHtml(card)}
     `;
 
     const recordSessionAccuracy = (isRight) => {

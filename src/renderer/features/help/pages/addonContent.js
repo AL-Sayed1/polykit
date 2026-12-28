@@ -98,8 +98,8 @@
       title: 'Notes, menus, files and links',
       kicker: 'Developer guide',
       icon: 'puzzle',
-      summary: 'Draw inside notes, add to menus and question types, import and export files, preview file types, and open polykit:// links.',
-      keywords: ['block', 'chart', 'action', 'menu', 'suggestion', 'editor', 'question', 'import', 'export', 'viewer', 'navigate', 'deep link', 'polykit://', 'example'],
+      summary: 'Draw inside notes, ask Study Hub cards, add to menus and question types, import and export files, preview file types, and open polykit:// links.',
+      keywords: ['quiz', 'game', 'review', 'block', 'chart', 'action', 'menu', 'suggestion', 'editor', 'question', 'import', 'export', 'viewer', 'navigate', 'deep link', 'polykit://', 'example'],
       related: ['addon-places', 'addon-content', 'addon-app-api'],
       sections: [
         {
@@ -133,6 +133,25 @@
           title: 'Adding to PolyKit\'s question types',
           blocks: [
             ['p', '`api.study.extendType(\'flashcard\', …)` adds a panel under the question, fields in the editor saved in the card\'s `ext`, and blocks on paper. Grading and what PolyKit draws stay as they are. For a new kind of question, use `registerQuestionType`.'],
+          ],
+        },
+        {
+          id: 'ask',
+          title: 'Asking cards in your own page',
+          blocks: [
+            ['p', 'A game, a focus page or a warm-up can ask the person\'s own cards. PolyKit\'s scheduler says which card is next, PolyKit\'s question panel asks it, and PolyKit saves the review. Your addon gets the result.'],
+            ['code', 'app.js', "async function ask({ deckId, cardId }) {\n  const rated = Promise.withResolvers();\n  const panel = await api.study.mountQuestion(host, { deckId, cardId, onRated: rated.resolve });\n  panel.focus();\n  const result = await rated.promise;  // { score, tag, marking, rating, … }\n  panel.close();\n  return result;\n}\n\nconst { cards } = await api.study.queue({ limit: 10 });\nfor (const card of cards) lightRoom(await ask(card));"],
+            ['facts', [
+              ['score', '0 to 1. Blanks, rows, zones and steps count one by one, and wrong picks take away from right ones.'],
+              ['tag', 'What went wrong: `skipped`, `missed`, `partly`, `order`, or `scale` for the right digits with the wrong power of ten. `typo` is one letter off, when the person says it was a typo.'],
+              ['marking', '`self` means only the person could judge it, as with flashcards and essays. Do not reward it more than an answer PolyKit marked.'],
+            ]],
+            ['list', [
+              'Ask the cards in the order you get them. Letting people skip the hard ones undoes the scheduling.',
+              'Leave reading and writing free of clocks. Let time pass in your page only between questions.',
+              '`api.study.queue` keeps to the daily limits. With `due: false` it gives every card, for practice when nothing is due.',
+            ]],
+            ['note', 'Needs PolyKit 4.3.1: set `"polykit": ">=4.3.1"`, or check that `api.study.mountQuestion` exists.'],
           ],
         },
         {

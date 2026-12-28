@@ -1028,6 +1028,38 @@ Since PolyKit 3.1.0.
 
 Example: guide/addon-extend.md
 
+### `api.study.queue`
+
+```ts
+queue(opts?: StudyQueueOptions): Promise<StudyQueue>;
+```
+
+The Study Hub cards to ask now, in the order PolyKit's scheduler wants them.
+
+Since PolyKit 4.3.1.
+
+The scheduler decides which cards and in what order, within the person's daily limits: ask them in that order, so a hard card cannot be avoided. marking says who marks the answer: 'auto' (PolyKit), 'self' (the person, as with flashcards and essays) or 'addon' (the addon the question type belongs to). available counts the cards behind limit; left is what the daily limits still allow. due: false gives every card of the decks, for practice when nothing is due. Without deckIds, paused decks are left out.
+
+Throws: study.queue: deckIds is a list of at least one id; leave it out for all of them | study.queue: limit is a whole number from 1 to 500
+
+Example: guide/addon-extend.md#ask
+
+### `api.study.mountQuestion`
+
+```ts
+mountQuestion(host: HTMLElement, opts: { deckId: string; cardId: string; onAnswer?: (result: QuestionResult) => void; onRated?: (result: QuestionResult & { rating: 1 | 2 | 3 | 4 }) => void }): Promise<QuestionPanel>;
+```
+
+Asks one card inside your own element with PolyKit's question panel, for every question type.
+
+Since PolyKit 4.3.1.
+
+PolyKit draws the question, marks the answer and shows the rating bar. onAnswer runs when the answer is on screen, onRated once after the person rated the card and PolyKit saved the review. Let onRated decide anything that counts: a flashcard has no score before it. While the panel has the focus it keeps plain keys (Space shows the answer, 1 to 4 and Enter rate), so a game behind it gets none; Escape still reaches api.stage. Never put a clock on it, and close it with close() when your page closes.
+
+Throws: study.mountQuestion needs the element to show the question in | study.mountQuestion needs { deckId, cardId }, as api.study.queue gives them | study.mountQuestion: there is no card "<cardId>" in deck "<deckId>"
+
+Example: guide/addon-extend.md#ask
+
 ### `api.study.extendType`
 
 ```ts

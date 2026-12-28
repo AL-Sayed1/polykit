@@ -19,6 +19,7 @@
     const { PLACES } = pkRoot.PolyKitKipOutside;
     const { icon } = pkRoot.PolyKitKipIcons;
     const { Stage } = pkRoot.PolyKitKipStage;
+    const WindowShown = pkRoot.PolyKitWindowShown;
 
     const SINGLE = ['shell', 'phosphorTheme', 'place', 'windowScene', 'tape']; // fields with one choice at a time
     const FERN = PLANTS[0]; // he is put away under one id, whatever his size
@@ -99,6 +100,13 @@
       Art.loadRoom(place).then(() => { if (s?.place === place) room.place = place; });
     }
 
+    /** Takes out the tape that is being tried. */
+    function stopTape() {
+      if (s.pick?.field !== 'tape') return;
+      s.pick = null;
+      refresh();
+    }
+
     const say = (line) => Voice.kipSays('', { line });
 
     const ACT = {
@@ -126,10 +134,10 @@
         live: $('kw-live'),
         sound: pkRoot.PolyKitKipSound.create(),
         channels: Channels,
-        seen: () => Boolean(s) && !doc.hidden,
+        seen: () => Boolean(s) && WindowShown.isShown(),
         life: { has: () => false, busy: () => stage.bubble.open || Boolean(touch.press), late: () => false },
       });
-      const { kip, room, sound } = stage;
+      const { kip, room, sound, bubble } = stage;
       const touch = new pkRoot.PolyKitKipTouch.Touch({
         el: hit,
         kip,
@@ -143,9 +151,13 @@
         glasses: () => Object.keys(Data.PHOSPHOR_THEMES).filter(owns),
         dial: () => kip.dial,
       });
-      doc.addEventListener('visibilitychange', () => stage.wake());
+      WindowShown.onChange((shown) => {
+        if (shown) return stage.wake();
+        bubble.hide();
+        return s && stopTape();
+      });
       Voice.setKipStage('wardrobe', {
-        visible: () => Boolean(s) && Boolean(room.cam) && !doc.hidden,
+        visible: () => Boolean(s) && Boolean(room.cam) && WindowShown.isShown(),
         busy: () => stage.bubble.open || Boolean(touch.press),
         show: (words) => stage.say(words, onBubbleButton),
       });
@@ -589,7 +601,7 @@
       Voice.kipUi({ sound: stage.sound.on });
       Card.kipDressed();
       paintSound();
-      dressStage();
+      if (!stage.sound.on) stopTape();
       stage.sound.chirp();
     });
     on('kip-customize-sheet', 'click', (e) => {

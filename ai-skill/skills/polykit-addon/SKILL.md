@@ -7,7 +7,7 @@ description: Build, test and pack PolyKit addons (.pkaddon files) for the PolyKi
 
 PolyKit is an LMS-agnostic Electron desktop app for students (tasks, timetable, calendar, notes, flashcards, focus timer, addons and an MCP server for AI assistants). LMS platforms ship as addons, and a person may have any of them installed, or none: run `installed` to see what theirs offer. An addon is a folder with an `addon.json`, packed into one `.pkaddon` file that people install in Settings > Addons. Always scope addon CSS strictly under `#view-<id>` or unique widget prefixes so styles never leak into core views or Spotlight.
 
-This skill describes the PolyKit **4.3.0** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.3.0"`, the first PolyKit with every hook listed here.
+This skill describes the PolyKit **4.3.1** addon API (references/api.json `polykit`). Addons it starts ask for `">=4.3.1"`, the first PolyKit with every hook listed here.
 
 ## You decide how to build it
 
@@ -106,6 +106,7 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | Help pages or open Help | `api.help.addPages`, `api.help.open` (app) | help-format.md |
 | A campus sign-in preset or SSO method | `api.capabilities.get('lms.loginProviders')?.register(...)` (app) + `api.secrets` / `api.log.redact` (main) | guide/addon-login.md |
 | Read the person's decks and cards | `api.study.decks()`, `api.study.deck(id)` (main), `opts.study.decks()`, `opts.study.deck(id)` (mcp) | api-main.md, api-mcp.md |
+| Ask the person's own cards in your page or game, with marks and saved reviews | `api.study.queue`, then `api.study.mountQuestion` (app); never draw or mark PolyKit's cards yourself | guide/addon-extend.md#ask |
 | A Study Hub question type or quiz importer | Declare in `addon.json` `questionTypes` + `api.study.registerQuestionType` (app) + `api.study.addImportSource` / `api.study.registerQuestionParser` (main) | manifest.md, api-app.md, guide/addon-fit.md#questions |
 | The shared timetable | `api.sharedData.update('schedule', …)` (main), `api.schedule.get/set` (app) | guide/addon-mcp.md, guide/addon-fit.md#together |
 | Refresh with PolyKit's sync | `api.sync.register` (app) | api-app.md |
@@ -161,7 +162,7 @@ guide/addon-coverage.md lists every part of PolyKit: supported, refused (with wh
 - Node built-ins work in the main and MCP modules (`require('fs')`, …).
 - npm packages: add a `package.json` with `dependencies`, run `npm install` in the addon folder, and `require` them from the main or MCP module. `pkaddon pack` includes the installed production dependencies (not devDependencies). Prefer pure-JavaScript packages: native modules (`.node` files) only work if built for PolyKit's Electron version on each platform, so avoid them.
 - App scripts get no `require`. Bundle a browser library into one classic script yourself (for example with esbuild `--format=iife`), or copy a UMD build into the addon and list it before your own script.
-- Packages count toward the limits: 20 MB packed, 60 MB unpacked, 2000 files.
+- Packages count toward the limits: 50 MB packed, 150 MB unpacked, 2000 files. Over 20 MB packed or 60 MB unpacked needs `"polykit": ">=4.3.1"`: older versions refuse it.
 
 ## Other addons
 

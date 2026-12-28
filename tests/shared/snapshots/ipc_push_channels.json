@@ -31,6 +31,7 @@
   "vault:progress",
   "vault:updated",
   "window:fullscreenChanged",
+  "window:shownChanged",
   "window:wordAdded",
   "window:zoomChanged"
 ]

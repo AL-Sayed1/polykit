@@ -288,6 +288,21 @@
   transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease, box-shadow 0.12s ease;
 }
 
+.study-fsrs-rate-label {
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.study-fsrs-rate-key {
+  opacity: 0.65;
+}
+
+.study-fsrs-rate-when {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 .study-fsrs-rate-btn:hover {
   transform: translateY(-1px);
 }

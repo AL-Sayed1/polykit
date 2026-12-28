@@ -15,7 +15,7 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Study decks | `api.decks.onChange` | `api.decks.create` | `api.decks.update` | `api.content.addAction` |
 | Cards and questions | `api.cards.onChange` | `api.cards.create` | `api.cards.update` | `api.content.addAction` |
 | Tasks | `api.tasks.onChange` | `api.tasks.create` | `api.tasks.update` | `api.tasks.addAction` |
-| Reviews and exam attempts | Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read | `api.reviews.append` | No: history is append-only | Not yet |
+| Reviews and exam attempts | Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read | `api.reviews.append` | No: history is append-only | `api.study.mountQuestion` |
 | Attachments (pictures, files, audio) | Partly: `api.attachments.read`, reads one you know of; there are no change events | `api.attachments.add` | No: files are stored by their content, so a changed file is a new attachment | Not yet |
 | Documents in the reader | Not yet | `api.documents.open` | No: highlights belong to the person; a page can cite them with its text | `api.documents.open` |
 | Calendar events | Partly: `api.calendar.events`, imported files and fetched feeds; no change events | No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task | No: imported calendars are read-only copies of their source | Not yet |

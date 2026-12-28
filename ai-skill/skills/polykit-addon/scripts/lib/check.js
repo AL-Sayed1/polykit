@@ -71,6 +71,13 @@ const CHECKS = {
   PK091: { severity: 'error', title: 'An API member newer than the addon.json "polykit" range', docs: 'references/manifest.md' },
 };
 
+/** PolyKit before 4.3.1 took smaller addons, so a larger one has to ask for 4.3.1. */
+const OLD_LIMITS = Object.freeze({ until: '4.3.1', packageMb: 20, unpackedMb: 60 });
+const allowsOldLimits = (polykit) => {
+  const min = /^>=\s*(\d+\.\d+\.\d+)/.exec(String(polykit || ''))?.[1];
+  return !min || Pkg.compareVersions(min, OLD_LIMITS.until) < 0;
+};
+
 const KNOWN_FIELDS = Object.keys(MANIFEST_SCHEMA.properties);
 const SHORTCUT_FIELDS = Object.keys(MANIFEST_SCHEMA.properties.shortcuts.items.properties);
 const HANDLER_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
@@ -834,8 +841,10 @@ function check(dir) {
     total += size;
     if (size > 5 * 1024 * 1024) r.add('PK071', { file: rel, message: `${rel} is ${(size / 1048576).toFixed(1)} MB.`, fix: 'Large files slow every install. Compress it or load it from the web in your main module.' });
   }
-  if (files.length > 2000) r.add('PK070', { message: `The addon has ${files.length} files; PolyKit accepts 2000.`, fix: 'Bundle npm dependencies (for example with esbuild) or drop unused files.' });
-  if (total > 60 * 1024 * 1024) r.add('PK070', { message: `The addon is ${(total / 1048576).toFixed(1)} MB unpacked; PolyKit accepts 60 MB.`, fix: 'Remove large files or bundle dependencies.' });
+  if (files.length > Pkg.MAX_FILES) r.add('PK070', { message: `The addon has ${files.length} files; PolyKit accepts ${Pkg.MAX_FILES}.`, fix: 'Bundle npm dependencies (for example with esbuild) or drop unused files.' });
+  const mb = total / 1048576;
+  if (total > Pkg.MAX_UNPACKED_BYTES) r.add('PK070', { message: `The addon is ${mb.toFixed(1)} MB unpacked; PolyKit accepts ${Pkg.MANIFEST_LIMITS.maxUnpackedMb} MB.`, fix: 'Remove large files or bundle dependencies.' });
+  else if (mb > OLD_LIMITS.unpackedMb && allowsOldLimits(man.raw.polykit)) r.add('PK070', { message: `The addon is ${mb.toFixed(1)} MB unpacked; PolyKit before ${OLD_LIMITS.until} accepts ${OLD_LIMITS.unpackedMb} MB.`, fix: `In addon.json: "polykit": ">=${OLD_LIMITS.until}", or make it smaller.` });
   const named = [man.files.logo, man.files.main, man.files.mcp, ...man.files.scripts, ...man.files.styles, ...Object.values(man.files.windows).flatMap((w) => [...w.scripts, ...w.styles])].filter(Boolean);
   const packed = new Set(files);
   for (const rel of named) {
@@ -876,4 +885,4 @@ function format(result, { color = false } = {}) {
   return lines.join('\n');
 }
 
-module.exports = { CHECKS, check, format, packFiles, KNOWN_FIELDS };
+module.exports = { CHECKS, check, format, packFiles, KNOWN_FIELDS, OLD_LIMITS, allowsOldLimits };

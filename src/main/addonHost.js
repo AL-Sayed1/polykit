@@ -28,6 +28,7 @@ const { writeJsonAtomic, writeFileAtomic } = require('../services/storage/atomic
 
 const { ADDON_PRIVILEGE } = require('./assetProtocol');
 const { createTodoStore } = require('../services/todoStore');
+const StudyQueue = require('../shared/studyQueue');
 const shortcutRegistry = require('../shared/shortcuts');
 const { normalizeClassSchedule } = require('../shared/classSchedule');
 const { createAddonContent } = require('./addonContent');
@@ -570,6 +571,8 @@ function createAddonHost({
         /** The person's decks (summaries) and one deck with its cards, read-only. */
         decks: () => readDecks(() => store.getUserDataDir(), studyDeckStore),
         deck: (deckId) => readDeck(() => store.getUserDataDir(), deckId, studyDeckStore),
+        /** The cards the scheduler wants now, in its order, within the daily limits (shared/studyQueue.js). */
+        queue: (opts) => StudyQueue.shape(deckStoreFor(() => store.getUserDataDir(), studyDeckStore).buildStudyQueue(StudyQueue.toStoreOptions(opts)), opts),
         /** Registers a generic assessment/question-bank importer for Study Hub. */
         addImportSource(def = {}) {
           const sid = String(def.id || '').trim();

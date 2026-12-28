@@ -14,8 +14,8 @@
   const LICENSE = 'GPL-3.0-only';
   const DEFAULT_MCP_PORT = 7799;
   const ADDON_LIMITS = Object.freeze({
-    maxPackageMb: 20,
-    maxUnpackedMb: 60,
+    maxPackageMb: 50,
+    maxUnpackedMb: 150,
     maxFiles: 2000,
     maxShortcuts: 30,
     maxNotifications: 10,

@@ -278,7 +278,7 @@ async function cmdTest(args) {
 }
 
 function packDir(dir, out) {
-  const { check, format, packFiles } = lib('check');
+  const { check, format, packFiles, OLD_LIMITS, allowsOldLimits } = lib('check');
   const res = check(dir);
   if (!res.ok) { say(format(res)); return { error: 'The check found errors, so nothing was packed.' }; }
   const { buildPackage, parsePackage } = lib('addonPackage');
@@ -286,6 +286,10 @@ function packDir(dir, out) {
   const buf = buildPackage(dir, { include: ['addon.json', ...files] });
   parsePackage(buf, { appVersion: lib('catalog').API.polykit }); // the exact check PolyKit runs on install
   const m = res.manifest;
+  const mb = buf.length / 1048576;
+  if (mb > OLD_LIMITS.packageMb && allowsOldLimits(m.polykit)) {
+    return { error: `The packed addon is ${mb.toFixed(1)} MB. PolyKit before ${OLD_LIMITS.until} accepts ${OLD_LIMITS.packageMb} MB, so set "polykit": ">=${OLD_LIMITS.until}" in addon.json or make it smaller.` };
+  }
   const target = path.resolve(out || path.join(dir, 'dist', `${m.id}-${m.version}.pkaddon`));
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, buf);

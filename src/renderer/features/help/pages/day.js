@@ -222,6 +222,7 @@
           blocks: [
             ['p', 'Almost everything around him does something when you click it: the lamp, the tape player, the mug, the plant, the window. So does he: bend an antenna, flick his tassel, or press the small button on his front to change the colour of his screen. Then go and find the rest yourself.'],
             ['p', 'His sounds start switched off. The speaker button at the top of his card turns them on.'],
+            ['p', 'Press the tape player for music, and press it again to stop. The music also stops when you open another page, minimize or close PolyKit, or turn his sounds off.'],
             ['tip', 'The room has a few secrets. The {ui:Levels} shelf in his wardrobe has a hint for each one.', 'Look around'],
           ],
         },

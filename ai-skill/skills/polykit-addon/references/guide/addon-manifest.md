@@ -15,7 +15,7 @@ Every field of addon.json, how a .pkaddon file is built, the limits PolyKit chec
 | `description` | No | One or two sentences, shown in Settings. Up to 300 characters. |
 | `author` | No | Your name or team, up to 100 characters. |
 | `homepage` | No | An `https://` link for your addon. |
-| `polykit` | No | The oldest PolyKit it works with, like `>=4.3.0`. Older versions refuse to install it. |
+| `polykit` | No | The oldest PolyKit it works with, like `>=4.3.1`. Older versions refuse to install it. |
 | `main` | No | A `.js` file run in the main process. See guide/addon-main-api.md. |
 | `renderer.scripts` | No | `.js` files loaded into the window, in this order. See guide/addon-app-api.md. |
 | `renderer.styles` | No | `.css` files loaded into the window. |
@@ -58,8 +58,8 @@ A `.pkaddon` file is gzip-compressed JSON, so anyone can open one and read what 
 
 Text files (`.js`, `.cjs`, `.mjs`, `.json`, `.css`, `.html`, `.md`, `.txt`, `.svg`) are stored as UTF-8 and everything else as base64. You can build the file with any tool that writes this shape, but `scripts/pack-addon.js` is the easy way.
 
-- **Package:** 20 MB
-- **Unpacked:** 60 MB
+- **Package:** 50 MB
+- **Unpacked:** 150 MB
 - **Files:** 2,000
 
 PolyKit checks a package twice: when you pick it in Settings, and again when it unpacks it at start-up. A file that fails either check is never unpacked, and Settings says why.

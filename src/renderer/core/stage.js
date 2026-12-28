@@ -115,6 +115,7 @@
     function onKey(e) {
       if (e.key !== 'Escape' || e.defaultPrevented) return;
       if (!stage.contains(e.target) && e.target !== doc.body) return;
+      if (doc.getElementById('study-image-zoom-modal')) return; // a question's picture is open over the stage: Escape closes that first
       // The owner kept it open: the key goes on to the owner's own handlers (a game pauses).
       if (tell(opts.onDismiss, 'escape') === false) return;
       e.preventDefault();

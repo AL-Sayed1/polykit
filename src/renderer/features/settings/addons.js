@@ -3,7 +3,7 @@
 (function attachPolyKitSettingsAddons(pkRoot) {
   'use strict';
 
-  const MAX_BYTES = 20 * 1024 * 1024;
+  const maxMb = () => pkRoot.PolyKitProjectMeta.ADDON_LIMITS.maxPackageMb;
   let appCtx = null;
   let wired = false;
   let needsRestart = false;
@@ -116,7 +116,7 @@
   async function install(file) {
     if (!file) return;
     if (!/\.pkaddon$/i.test(file.name || '')) return toast('Pick a .pkaddon file');
-    if (file.size > MAX_BYTES) return toast('That file is larger than 20 MB');
+    if (file.size > maxMb() * 1024 * 1024) return toast(`That file is larger than ${maxMb()} MB`);
     const bytes = new Uint8Array(await file.arrayBuffer());
     const about = await api()?.describe(bytes).catch((err) => ({ success: false, message: err?.message }));
     if (!about?.success) return toast(about?.message || 'That file is not a PolyKit addon');

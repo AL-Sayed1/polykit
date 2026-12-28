@@ -3,7 +3,7 @@
 const os = require('os');
 
 function register(ctx) {
-  const { ipcMain, session, shell, getMainWindow } = ctx;
+  const { ipcMain, session, shell, getMainWindow, isMainWindowShown } = ctx;
 
   // Window & Shell
   ipcMain.handle('window:minimize', () => getMainWindow()?.minimize());
@@ -12,6 +12,7 @@ function register(ctx) {
     if (getMainWindow().isMaximized()) getMainWindow().unmaximize();
     else getMainWindow().maximize();
   });
+  ipcMain.handle('window:isShown', () => isMainWindowShown());
   // A deck or a stage that fills the screen gives the window back as it found it: one the person had in full screen
   // already stays there. One entry per view that asked, since a stage can open over a deck: did it change the window?
   const entered = [];

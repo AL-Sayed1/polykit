@@ -811,6 +811,43 @@
           widgets.registerFullQuestionType({ ...def, type, label: cleanText(def.label, 60) || def.name });
           return type;
         },
+        /**
+         * The cards PolyKit's scheduler wants now, in its order, within the person's daily limits (shared/studyQueue.js).
+         * opts: { deckIds?, types?, due? (false: every card), limit? }.
+         */
+        async queue(opts = {}) {
+          const Queue = pkRoot.PolyKitStudyQueue;
+          const res = await pkRoot.polykit.study.buildQueue(Queue.toStoreOptions(opts));
+          if (!res?.success) throw new Error(res?.message || 'study.queue: the queue could not be read');
+          return Queue.shape(res.queue, opts);
+        },
+        /**
+         * Asks one card in host, with PolyKit's own question panel (core/questionPanel.js): the answer fields,
+         * the marking, the rating bar and the saved review. Resolves to { element, result(), focus(), close() }.
+         */
+        async mountQuestion(host, { deckId, cardId, onAnswer, onRated } = {}) {
+          if (!host?.ownerDocument || typeof host.appendChild !== 'function') throw new Error('study.mountQuestion needs the element to show the question in');
+          if (typeof deckId !== 'string' || !deckId || typeof cardId !== 'string' || !cardId) throw new Error('study.mountQuestion needs { deckId, cardId }, as api.study.queue gives them');
+          for (const [name, fn] of Object.entries({ onAnswer, onRated })) {
+            if (fn !== undefined && typeof fn !== 'function') throw new Error(`study.mountQuestion: ${name} is a function`);
+          }
+          const study = pkRoot.polykit.study;
+          const [deckRes, previewRes] = await Promise.all([study.getDeck(deckId), study.previewReview(deckId, cardId)]);
+          const card = deckRes?.deck?.cards?.find((c) => c.id === cardId);
+          if (!card) throw new Error(`study.mountQuestion: there is no card "${cardId}" in deck "${deckId}"`);
+          if (!previewRes?.success) throw new Error(previewRes?.message || 'study.mountQuestion: the card could not be scheduled');
+          const panel = pkRoot.PolyKitQuestionPanel.mount(host, {
+            card,
+            deckId,
+            deckTitle: deckRes.deck.title,
+            preview: previewRes.preview,
+            save: (rating) => study.reviewCard(deckId, cardId, rating),
+            onAnswer,
+            onRated,
+          });
+          cleanups.push(panel.close);
+          return panel;
+        },
         /** Registers an assessment/question-bank importer entry in Study Hub. */
         addImportSource(def = {}) {
           if (typeof def.open !== 'function') throw new Error('study.addImportSource needs open(ctx)');

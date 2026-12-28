@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./styles/53-timetable.css" />
   <link rel="stylesheet" href="./styles/54-notebook.css" /><link rel="stylesheet" href="./styles/55-study-ribbon.css" /><link rel="stylesheet" href="./styles/56-study-overview.css" /><link rel="stylesheet" href="./styles/57-notebook-materials.css" /><link rel="stylesheet" href="./styles/58-mcp-hub.css" /><link rel="stylesheet" href="./styles/59-study-side.css" /><link rel="stylesheet" href="./styles/60-pk-menu.css" /><link rel="stylesheet" href="./styles/61-notebook-editor.css" /><link rel="stylesheet" href="./styles/62-pomodoro-widget.css" /><link rel="stylesheet" href="./styles/63-notebook-links.css" /><link rel="stylesheet" href="./styles/64-shortcuts.css" /><link rel="stylesheet" href="./styles/65-settings.css" />
   <link rel="stylesheet" href="./styles/66-help-docs.css" /><link rel="stylesheet" href="./styles/67-help-blocks.css" /><link rel="stylesheet" href="./styles/68-help-showcase.css" />
-  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" />
+  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" />
   <link rel="stylesheet" href="./styles/90-overflow.css" />
 </head>
 <body>
@@ -2149,7 +2149,7 @@
   <!-- Script order (Stage 8): shared/* → core/* → existing modules → features/* → app.js -->
   <script src="../shared/escape.js"></script>
   <script src="../shared/projectMeta.js"></script>
-  <script src="../shared/questionTypes.js"></script>
+  <script src="../shared/questionTypes.js"></script><script src="../shared/answerCheck.js"></script><script src="../shared/studyQueue.js"></script>
   <script src="../shared/mcpCatalog.js"></script>
   <script src="../shared/views.js"></script>
   <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script><script src="../shared/dueDate.js"></script><script src="../shared/kipXp.js"></script>
@@ -2165,10 +2165,10 @@
   <script src="./core/menu.js"></script><script src="./core/icons.js"></script>
   <script src="./core/timers.js"></script>
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
-  <script src="./core/companionStorage.js"></script>
+  <script src="./core/companionStorage.js"></script><script src="./core/windowShown.js"></script>
   <script src="./core/viewRegistry.js"></script>
   <script src="./core/features.js"></script><script src="./core/splitSidebar.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/sidebarLinks.js"></script><script src="./core/tooltips.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/syncButtons.js"></script>
-<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/addons.js"></script>
+<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/questionPanel.js"></script><script src="./core/addons.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>

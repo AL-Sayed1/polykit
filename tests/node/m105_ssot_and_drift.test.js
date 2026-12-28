@@ -71,6 +71,13 @@ test('projectMeta, questionTypes, mcpCatalog, addonPackage, and README stay in s
   assert.equal(Meta.ADDON_LIMITS.maxShortcuts, addonPkg.MANIFEST_LIMITS.maxShortcuts);
   assert.equal(Meta.ADDON_LIMITS.maxNotifications, addonPkg.MANIFEST_LIMITS.maxNotifications);
 
+  // The file-manager thumbnailers run outside the app, so they repeat the package limit.
+  const bytes = addonPkg.MAX_PACKAGE_BYTES;
+  assert.equal(require('../../src/shared/fileTypes').FILE_TYPES.find((t) => t.ext === 'pkaddon').maxBytes, bytes);
+  for (const file of ['src/services/pkaddonIcon.js', 'src/main/thumbnailCli.js', 'build/win-installer/thumbs/PkaddonThumbnail.cs', 'build/mac-thumbnail/ThumbnailProvider.swift']) {
+    assert.ok(read(file).includes(`${bytes / 1024 / 1024} * 1024 * 1024`), `${file} accepts packages up to ${bytes / 1024 / 1024} MB`);
+  }
+
   assert.deepEqual([...QT.VALID_TYPES].sort(), [...CARD_TYPES].sort());
   const readme = read('README.md');
   assert.ok(readme.includes(`${QT.QUESTION_TYPE_COUNT} question types`), `README.md mentions ${QT.QUESTION_TYPE_COUNT} question types`);

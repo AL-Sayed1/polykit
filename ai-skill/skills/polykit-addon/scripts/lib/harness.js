@@ -24,6 +24,8 @@ const Catalog = require('./catalog');
 const { normalizeManifest, validateAddonCardData } = require('./addonPackage');
 const ClassSchedule = require('./shared/classSchedule');
 const AddonStorage = require('./shared/addonStorage');
+const AnswerCheck = require('./shared/answerCheck');
+const StudyQueue = require('./shared/studyQueue');
 const { contentMembers } = require('./content');
 const { AsyncLocalStorage } = require('async_hooks');
 const KIP = () => require('./shared/kipData');
@@ -454,6 +456,7 @@ function mainApi(h, opts) {
       },
       decks: () => deckSummaries(h.deckList),
       deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null),
+      queue: (opts) => sampleQueue(h, opts),
       addImportSource(def = {}) {
         if (typeof def.importSelection !== 'function') throw new AddonApiError('study.addImportSource needs importSelection(payload)');
         return () => {};
@@ -696,6 +699,66 @@ function deckSummaries(decks) {
   }));
 }
 
+/** api.study.queue over the sample decks: every card is new until it is rated, and 20 new cards a day are allowed. */
+function sampleQueue(h, opts) {
+  let store;
+  try { store = StudyQueue.toStoreOptions(opts); } catch (err) { throw new AddonApiError(err.message); }
+  const matching = h.deckList
+    .filter((d) => (store.scope === 'all' ? d.priority !== 'paused' : store.deckIds.includes(d.id)))
+    .flatMap((d) => (d.cards || []).map((c) => ({ ...c, deckId: d.id, deckTitle: d.title, courseCode: d.courseCode || 'GENERAL', fsrsStatus: h.ratedCards.has(c.id) ? 'scheduled' : 'new' })))
+    .filter((c) => !store.cardTypes.length || store.cardTypes.includes(c.type));
+  const fresh = matching.filter((c) => c.fsrsStatus === 'new');
+  const left = Math.max(0, 20 - h.ratedCards.size);
+  return StudyQueue.shape({
+    items: store.mode === 'all' ? matching : fresh.slice(0, left),
+    totalMatching: matching.length, dueCount: 0, newCount: fresh.length, limits: { remainingNew: left, remainingRev: 200 },
+  }, opts);
+}
+
+/**
+ * api.study.mountQuestion's stand-in: the prompt, Show Answer and the four ratings as buttons. PolyKit's own marking
+ * scores what a test gives h.app.questions.at(-1).answer(value), in the shape Exam Mode saves it (option indexes for
+ * mcq, text, a map of blanks, the list of steps).
+ */
+function mountSampleQuestion(h, host, { deckId, cardId, onAnswer, onRated } = {}) {
+  if (!host?.ownerDocument || typeof host.appendChild !== 'function') throw new AddonApiError('study.mountQuestion needs the element to show the question in');
+  if (typeof deckId !== 'string' || !deckId || typeof cardId !== 'string' || !cardId) throw new AddonApiError('study.mountQuestion needs { deckId, cardId }, as api.study.queue gives them');
+  for (const [name, fn] of Object.entries({ onAnswer, onRated })) {
+    if (fn !== undefined && typeof fn !== 'function') throw new AddonApiError(`study.mountQuestion: ${name} is a function`);
+  }
+  const card = h.deckList.find((d) => d.id === deckId)?.cards?.find((c) => c.id === cardId);
+  if (!card) throw new AddonApiError(`study.mountQuestion: there is no card "${cardId}" in deck "${deckId}"`);
+  const doc = host.ownerDocument;
+  const element = doc.createElement('section');
+  element.className = 'study-question-panel';
+  element.innerHTML = `<div class="study-prompt-text">${escHtml(card.prompt)}</div><button type="button" id="btn-practice-reveal">Show Answer</button>`
+    + [1, 2, 3, 4].map((n) => `<button type="button" class="study-fsrs-rate-btn hidden" data-rating="${n}">${n}</button>`).join('');
+  host.appendChild(element);
+  let result = null;
+  const rec = { deckId, cardId, card: clone(card), rating: null, closed: false };
+  const tell = (name, fn, value) => (typeof fn === 'function' ? h.call(`study.mountQuestion ${name}`, () => fn(clone(value))) : undefined);
+  rec.answer = (value) => {
+    if (rec.closed || result) return;
+    const { near, ...marked } = AnswerCheck.scoreAnswer(card, value);
+    result = { type: card.type, ...marked };
+    element.querySelectorAll('.study-fsrs-rate-btn').forEach((b) => b.classList.remove('hidden'));
+    tell('onAnswer', onAnswer, result);
+  };
+  rec.rate = (rating) => {
+    if (rec.closed || !result || rec.rating !== null) return;
+    if (![1, 2, 3, 4].includes(rating)) throw new AddonApiError(`h.app.questions: rate(n) takes 1 to 4 (got ${JSON.stringify(rating)})`);
+    rec.rating = rating;
+    h.ratedCards.add(cardId);
+    if (result.score === null) result = { ...result, score: rating === 1 ? 0 : 1, correct: rating !== 1, tag: rating === 1 ? 'missed' : '' };
+    tell('onRated', onRated, { ...result, rating });
+  };
+  element.querySelector('#btn-practice-reveal').addEventListener('click', () => rec.answer(undefined));
+  element.querySelectorAll('.study-fsrs-rate-btn').forEach((b) => b.addEventListener('click', () => rec.rate(Number(b.dataset.rating))));
+  rec.panel = Object.freeze({ element, result: () => clone(result), focus: () => {}, close: () => { rec.closed = true; element.remove(); } });
+  h.app.questions.push(rec);
+  return rec.panel;
+}
+
 /** Tasks shaped like PolyKit's todos.json, around SAMPLE_NOW (2026-09-07). */
 function sampleTasks() {
   const base = { notes: '', dueTime: '', courseCode: '', priority: 'normal', isExam: false, assignmentId: null, linkedDeckIds: [], createdAt: '2026-09-01T08:00:00.000Z', updatedAt: '2026-09-01T08:00:00.000Z' };
@@ -802,6 +865,7 @@ function appWindow(h, opts) {
     overlays: [],
     stage: null, // the open stage: { def, element, full, closed }
     stages: [], // every stage opened
+    questions: [], // every card asked with api.study.mountQuestion: { deckId, cardId, card, panel, answer(value), rate(n), rating, closed }
     pomodoroActions: [],
     topbarButtons: [], // api.topbar.addButton: { id, key, def, hidden, removed }
     pomodoroListeners: [],
@@ -1200,6 +1264,8 @@ function appWindow(h, opts) {
         if (typeof def.open !== 'function') throw new AddonApiError('study.addImportSource needs open(ctx)');
         return () => {};
       },
+      queue: async (opts) => sampleQueue(h, opts),
+      mountQuestion: async (host, opts) => mountSampleQuestion(h, host, opts),
     },
     spotlight: {
       open(query = '') { h.app.spotlightQuery = String(query); },
@@ -1665,6 +1731,7 @@ async function loadAddon(dir, opts = {}) {
     clock: createClock(),
     taskList: clone(opts.tasks || sampleTasks()),
     deckList: clone(opts.decks || sampleDecks()),
+    ratedCards: new Set(), // cards rated in api.study.mountQuestion
     app: null,
     windows: {},
     mcp: null,

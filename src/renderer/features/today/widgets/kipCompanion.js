@@ -17,6 +17,7 @@
     const { Stage } = pkRoot.PolyKitKipStage;
     const { icon } = pkRoot.PolyKitKipIcons;
     const { shortWait } = pkRoot.PolyKitKipDay;
+    const WindowShown = pkRoot.PolyKitWindowShown;
 
     const YANK_PX = 10;
     const PETS_FOR_EARS = 10;
@@ -303,7 +304,7 @@
     }
 
     // ---- the loop -----------------------------------------------------------------------------------------------------
-    const seen = () => Boolean(c && c.inView && c.w.shown && !pkRoot.document.hidden);
+    const seen = () => Boolean(c && c.inView && c.w.shown && WindowShown.isShown());
 
     /** Each drawn frame: Kit falls asleep when nobody pets him. */
     function onStep() {
@@ -340,6 +341,7 @@
         c.sound.on = !c.sound.on;
         Voice.kipUi({ sound: c.sound.on });
         paintSound();
+        if (!c.sound.on) hushKip();
         c.sound.chirp();
       });
       const spots = $('kip-spots');
@@ -442,7 +444,11 @@
       });
       view.observe(scene);
       w.signal.addEventListener('abort', () => view.disconnect());
-      pkRoot.document.addEventListener('visibilitychange', () => stage.wake(), { signal: w.signal });
+      WindowShown.onChange((shown) => {
+        if (!shown) return leave();
+        renderDeskCompanionCard();
+        return stage.wake();
+      }, { signal: w.signal });
       pkRoot.document.addEventListener('polykit:pomodoro', () => c && renderDeskCompanionCard(), { signal: w.signal });
       w.shown = state.view === 'dashboard';
       if (w.shown) startTick(w);
@@ -494,7 +500,7 @@
       onHide(w) {
         w.shown = false;
         stopTick(w);
-        c?.bubble.hide();
+        leave();
       },
     });
     TODAY_WIDGETS.mount('kip-companion');
@@ -508,9 +514,15 @@
       renderDeskCompanionCard();
     }
 
-    /** Stops the tape while the wardrobe is open, where tapes can be tried. */
+    /** Stops the tape: nobody can see its button any more, or the wardrobe is open, where tapes can be tried. */
     function hushKip() {
       if (c?.room.playing) playTape(false);
+    }
+
+    /** Today is gone from sight (another page, or the window minimized or closed), so he goes quiet. */
+    function leave() {
+      c?.bubble.hide();
+      hushKip();
     }
 
     return { renderDeskCompanionCard, setKipOut, kipDressed, hushKip };

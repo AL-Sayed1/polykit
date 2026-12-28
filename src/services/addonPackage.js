@@ -36,8 +36,8 @@ const FORMAT = 'polykit-addon';
 const FORMAT_VERSION = 1;
 const ADDON_ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 const FILE_PATH_RE = /^(?!.*\.\.)(?!\/)[A-Za-z0-9._\-/ ]{1,200}$/;
-const MAX_PACKAGE_BYTES = 20 * 1024 * 1024; // compressed
-const MAX_UNPACKED_BYTES = 60 * 1024 * 1024;
+const MAX_PACKAGE_BYTES = 50 * 1024 * 1024; // compressed
+const MAX_UNPACKED_BYTES = 150 * 1024 * 1024;
 const MAX_FILES = 2000;
 const TEXT_EXT = new Set(['.js', '.cjs', '.mjs', '.json', '.css', '.html', '.md', '.txt', '.svg']);
 const VERSION_RE = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
@@ -468,7 +468,7 @@ function normalizeManifest(raw) {
 /** Reads a .pkaddon buffer → { manifest, files: Map<rel, Buffer> }. */
 function parsePackage(buffer, { appVersion = '0.0.0', platform = null } = {}) {
   if (!Buffer.isBuffer(buffer) || buffer.length === 0) fail('The file is empty.');
-  if (buffer.length > MAX_PACKAGE_BYTES) fail('The addon file is larger than 20 MB.');
+  if (buffer.length > MAX_PACKAGE_BYTES) fail(`The addon file is larger than ${MANIFEST_LIMITS.maxPackageMb} MB.`);
   let json;
   try {
     json = JSON.parse(zlib.gunzipSync(buffer, { maxOutputLength: MAX_UNPACKED_BYTES * 2 }).toString('utf8'));
@@ -491,7 +491,7 @@ function parsePackage(buffer, { appVersion = '0.0.0', platform = null } = {}) {
     if (!entry || typeof entry.data !== 'string') fail(`${rel} has no content.`);
     const buf = entry.encoding === 'base64' ? Buffer.from(entry.data, 'base64') : Buffer.from(entry.data, 'utf8');
     total += buf.length;
-    if (total > MAX_UNPACKED_BYTES) fail('The addon is larger than 60 MB unpacked.');
+    if (total > MAX_UNPACKED_BYTES) fail(`The addon is larger than ${MANIFEST_LIMITS.maxUnpackedMb} MB unpacked.`);
     files.set(rel, buf);
   }
   const windowFiles = Object.values(manifest.windows || {}).flatMap((w) => [...w.scripts, ...w.styles]);

@@ -297,7 +297,7 @@
     const modalOpen = Array.from(document.querySelectorAll('.sheet-backdrop')).some(
       (el) => !el.classList.contains('hidden')
     );
-    return modalOpen || Boolean(document.getElementById('study-image-zoom-modal'));
+    return modalOpen || Boolean(document.getElementById('study-image-zoom-modal')) || Boolean(pkRoot.PolyKitStage?.isOpen());
   }
 
   function focusCurrentViewSearch() {

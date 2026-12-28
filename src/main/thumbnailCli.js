@@ -9,7 +9,7 @@ const beside = path.join(__dirname, 'pkaddonIcon.js');
 const { thumbnail } = require(fs.existsSync(beside) ? beside : '../services/pkaddonIcon');
 
 function run([input, output, size], assets = __dirname) {
-  if (!input || !output || fs.statSync(input).size > 20 * 1024 * 1024) return false;
+  if (!input || !output || fs.statSync(input).size > 50 * 1024 * 1024) return false;
   const png = thumbnail(fs.readFileSync(input), {
     frame: fs.readFileSync(path.join(assets, 'pkaddon-frame.png')),
     layout: JSON.parse(fs.readFileSync(path.join(assets, 'pkaddon-frame.json'), 'utf8')),

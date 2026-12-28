@@ -923,7 +923,7 @@
   // study:changed push (R3): an MCP tool edited the shared deck store. Mark the hub stale and, if it is visible,
   // reload it (debounced so a burst of MCP edits causes a single refresh).
   let studyChangedTimer = null;
-  polykit?.study?.onChanged?.(() => {
+  const studyChanged = () => {
     state.studyNeedsRefresh = true;
     if (state.view !== 'study') return;
     if ($('study-section-practice')?.classList.contains('hidden')) return;
@@ -931,6 +931,12 @@
     studyChangedTimer = setTimeout(() => {
       loadStudyHub().catch(() => {});
     }, 400);
+  };
+  polykit?.study?.onChanged?.(studyChanged);
+  // A card rated in a question panel an addon mounted, which is outside this page's own queue.
+  pkRoot.PolyKitQuestionPanel?.onReviewed(() => {
+    refreshHubStatsOnly();
+    studyChanged();
   });
 
   return {

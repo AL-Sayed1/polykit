@@ -6,7 +6,7 @@ import QuickLookThumbnailing
 @objc(ThumbnailProvider)
 final class ThumbnailProvider: QLThumbnailProvider {
     private struct Failed: Error {}
-    private static let maxPackageBytes = 20 * 1024 * 1024
+    private static let maxPackageBytes = 50 * 1024 * 1024
     private static let maxJsonBytes = 120 * 1024 * 1024
     private static let maxLogoBytes = 256 * 1024
 

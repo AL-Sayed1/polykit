@@ -6,7 +6,8 @@
 // Linux thumbnailer runs a copy of it outside the app.
 const zlib = require('zlib');
 
-const MAX_PACKAGE_BYTES = 20 * 1024 * 1024;
+const MAX_PACKAGE_BYTES = 50 * 1024 * 1024;
+// Below what PolyKit unpacks, so a file manager never loads hundreds of MB for one picture; past it the type's icon shows.
 const MAX_JSON_BYTES = 120 * 1024 * 1024;
 const MAX_LOGO_BYTES = 256 * 1024;
 const SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');

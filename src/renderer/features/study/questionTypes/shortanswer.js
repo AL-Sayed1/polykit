@@ -56,7 +56,7 @@
     stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
     if (!keyList.length) {
       if (fb) fb.innerHTML = `<strong>Answer key not yet revealed by Moodle (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
-      revealPracticeCard?.(card, 3);
+      revealPracticeCard?.(card, 3, { answer: rawVal });
       return;
     }
     const match = Boolean(checked && rawVal && checkTextMatch(rawVal, keyList, Boolean(card.caseSensitive)));
@@ -64,7 +64,7 @@
       fb.innerHTML = `<strong>${checked ? (match ? '✓ Matched!' : '✗ Compare Answer:') : 'Answer:'}</strong> ${esc(card.answerText || keyList.join(' / '))}${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
     }
     if (checked && rawVal) recordSessionAccuracy?.(match);
-    revealPracticeCard?.(card, checked && rawVal ? (match ? 3 : 1) : 3);
+    revealPracticeCard?.(card, checked && rawVal ? (match ? 3 : 1) : 3, { answer: checked ? rawVal : '' });
   };
   stage.querySelector('#study-short-input')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); showShortResult(true); }

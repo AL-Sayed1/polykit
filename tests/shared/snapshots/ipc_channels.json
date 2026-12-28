@@ -228,6 +228,7 @@
   "window:close",
   "window:forgetWord",
   "window:getZoom",
+  "window:isShown",
   "window:maximize",
   "window:minimize",
   "window:setFullscreen",

@@ -65,7 +65,7 @@
     const expected = Number.isFinite(Number(card.numericAnswer)) ? Number(card.numericAnswer) : evaluateFormula(card.answerText || '');
     if (!Number.isFinite(expected)) {
       if (fb) fb.innerHTML = `<strong>Answer:</strong> ${esc(card.answerText || 'Ungraded attempt')}`;
-      revealPracticeCard?.(card, 3);
+      revealPracticeCard?.(card, 3, { answer: val });
       return;
     }
     const tol = Number.isFinite(Number(card.tolerance)) ? Number(card.tolerance) : 0.01;
@@ -75,7 +75,7 @@
       fb.innerHTML = `<strong>${checked && val ? (res.ok ? '✓ Correct!' : '✗ Incorrect — Expected:') : 'Expected:'}</strong> ${expected}${esc(unitLabel)} <span class="mono" style="opacity:0.75;">(±${tol})</span>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
     }
     if (checked && val) recordSessionAccuracy?.(res.ok);
-    revealPracticeCard?.(card, checked && val ? (res.ok ? 3 : 1) : 3);
+    revealPracticeCard?.(card, checked && val ? (res.ok ? 3 : 1) : 3, { answer: checked ? val : '' });
   };
   stage.querySelector('#study-num-input')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { e.preventDefault(); evalNum(true); }

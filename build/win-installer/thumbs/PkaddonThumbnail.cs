@@ -32,7 +32,7 @@ namespace PolyKit
     [ComVisible(true), Guid("7C1B7E52-4B55-4B0E-9F0B-1E1B5A2C9D41"), ClassInterface(ClassInterfaceType.None), ProgId("PolyKit.PkaddonThumbnail")]
     public class PkaddonThumbnail : IInitializeWithStream, IThumbnailProvider
     {
-        private const int MaxPackageBytes = 20 * 1024 * 1024;
+        private const int MaxPackageBytes = 50 * 1024 * 1024;
         private const int MaxJsonBytes = 120 * 1024 * 1024;
         private const int MaxLogoBytes = 256 * 1024;
         private const int WtsatArgb = 2;

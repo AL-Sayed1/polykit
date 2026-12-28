@@ -515,8 +515,10 @@ interface QuestionRenderContext {
    * Practice: PolyKit never calls grade here, so check the answer yourself. When the person checks an answer, call
    * helpers.recordSessionAccuracy(right) once, then helpers.revealPracticeCard(card, right ? 3 : 1) to show the rating
    * bar (3 suggests Good, 1 suggests Again). For "show answer" without checking, call revealPracticeCard(card, 3) only.
+   * With several parts, pass { score } (0 to 1) as well: where a question is asked by api.study.mountQuestion, a partly
+   * right answer then counts for its share (PolyKit 4.3.1 and later).
    */
-  helpers: { recordSessionAccuracy?: (correct: boolean) => void; revealPracticeCard?: (card: any, suggestedRating: 1 | 3) => void; [key: string]: unknown };
+  helpers: { recordSessionAccuracy?: (correct: boolean) => void; revealPracticeCard?: (card: any, suggestedRating: 1 | 3, detail?: { score?: number }) => void; [key: string]: unknown };
   [key: string]: unknown;
 }
 
@@ -589,6 +591,56 @@ interface Deck {
   tags: string[];
   priority: DeckSummary['priority'];
   cards: Array<{ id: string; type: string; prompt: string; answerText: string; explanation: string; acceptedAnswers?: string[]; options?: string[]; correctIndices?: number[]; data?: any; [key: string]: unknown }>;
+}
+
+interface StudyQueueOptions {
+  /** Only these decks. Leave it out for every deck that is not paused. */
+  deckIds?: string[];
+  /** Only these question types, like ['mcq', 'shortanswer']. */
+  types?: string[];
+  /** false: every card of the decks, due or not (default true). */
+  due?: boolean;
+  /** 1 to 500 cards (default 100). */
+  limit?: number;
+}
+
+/** What to ask now, as api.study.queue() gives it: which cards, never when they are scheduled. */
+interface StudyQueue {
+  cards: Array<{ deckId: string; deckTitle: string; courseCode: string; cardId: string; type: string; status: 'new' | 'learning' | 'due' | 'scheduled'; marking: 'auto' | 'self' | 'addon' }>;
+  /** Cards the queue has, before limit. */
+  available: number;
+  /** Cards that match deckIds and types, due or not. */
+  total: number;
+  due: number;
+  new: number;
+  /** What the person's daily limits still allow today. */
+  left: { new: number; reviews: number };
+}
+
+interface QuestionResult {
+  type: string;
+  /** Who marked it: PolyKit ('auto') or the person ('self'). Treat self-marked answers as what they are: the person's word. */
+  marking: 'auto' | 'self';
+  /** false when the person only had the answer shown. */
+  answered: boolean;
+  /** 0 to 1. null in onAnswer while only the person can say. */
+  score: number | null;
+  /** true only when all of it is right. */
+  correct: boolean | null;
+  /** The parts behind the score: blanks, rows, zones, steps, or right and wrong picks. null when there are none. */
+  parts: { right: number; wrong: number; total: number } | null;
+  /** '' when right. typo: one letter off, and the person said so. scale: right digits, wrong power of ten (often a unit slip). order: right steps, wrong order. */
+  tag: '' | 'skipped' | 'missed' | 'partly' | 'typo' | 'scale' | 'order';
+}
+
+interface QuestionPanel {
+  readonly element: HTMLElement;
+  /** The result so far, or null before the answer is shown. */
+  result(): QuestionResult | null;
+  /** Puts the keyboard in the question: its first field, or the panel. */
+  focus(): void;
+  /** Removes the panel. A card that was not rated is not reviewed. */
+  close(): void;
 }
 
 interface SpotlightResult { label: string; sub?: string; badge?: string; searchText?: string; action: () => void }
@@ -932,6 +984,7 @@ MAIN.push(
   NEW('api.log.redact', 'redact(secret: string): void;', 'Registers a literal secret value (6+ chars) with PolyKit\'s rotating log redactor so it never appears in main.log.'),
   NEW('api.study.addImportSource', 'addImportSource(def: { id: string; label?: string; description?: string; listCourses?: () => Promise<any[]>; listAssessments?: (courseId: string) => Promise<any[]>; importSelection: (payload: any) => Promise<any> }): () => void;', 'Registers a generic assessment/question-bank importer for Study Hub.'),
   NEW('api.study.registerQuestionParser', 'registerQuestionParser(format: string, qtype: string, parser: (ctx: any) => any): () => void;', 'Registers a question parser for any import format (such as moodle, qti or canvas).'),
+  NEW('api.study.queue', 'queue(opts?: StudyQueueOptions): StudyQueue;', 'The Study Hub cards to ask now, in the order PolyKit\'s scheduler wants them.', { since: '4.3.1', details: "The scheduler decides which cards and in what order, within the person's daily limits: ask them in that order, so a hard card cannot be avoided. marking says who marks the answer: 'auto' (PolyKit), 'self' (the person, as with flashcards and essays) or 'addon' (the addon the question type belongs to). available counts the cards behind limit; left is what the daily limits still allow. due: false gives every card of the decks, for practice when nothing is due. Without deckIds, paused decks are left out.", throws: 'study.queue: deckIds is a list of at least one id; leave it out for all of them | study.queue: limit is a whole number from 1 to 500', guide: 'guide/addon-extend.md#ask' }),
   NEW('api.study.getQuestionParser', 'getQuestionParser(format: string, qtype: string): ((ctx: any) => any) | null;', 'Returns the parser an addon registered with registerQuestionParser for this format and question type, or null. An LMS importer asks before parsing a question itself.'),
   NEW('api.fileSources.register', 'register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;', 'Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.'),
   NEW('api.fileSources.list', 'list(): Array<{ id: string; addonId: string; label: string }>;', 'Lists active remote course-file sources.'),
@@ -960,6 +1013,8 @@ APP.push(
   NEW('api.documents.open', 'open(file: DocumentFile): Promise<boolean>;', "Opens a course file in PolyKit's document reader, where the person can highlight it and cite it in their notes. False when it is not a document or could not be opened.", { since: '4.1.0', details: 'The file comes through your file source (api.fileSources.register in main): from the offline vault or the download cache when it is there, else downloaded. sourceId defaults to your addon id. beside: true shows it next to the open note, false over the whole window; left out, PolyKit chooses. Check that api.documents exists if your addon supports older versions.', throws: "documents.open needs name, the file's name | documents.open needs fileurl, the file's http or https address" }),
   NEW('api.navigate.open', "open(target: { kind: 'page' | 'journal' | 'notebook' | 'deck' | 'card' | 'task' | 'view'; id: string; anchor?: string }): Promise<boolean>;", 'Goes to a note, day, notebook, deck, card, task or page. False when there is no such thing.', { details: 'journal: id is the date. card: id is the deck id and anchor the card id. page: anchor is a block id.' }),
   NEW('api.study.onSession', "onSession(event: 'start' | 'end', fn: (session: { mode: 'practice' | 'exam'; scope: string; deckId: string | null; cards: number; startedAt: string; endedAt?: string }) => void): () => void;", 'Runs fn when a study session starts, and when it ends (another starts, the person leaves the Study Hub, or PolyKit closes).'),
+  NEW('api.study.queue', 'queue(opts?: StudyQueueOptions): Promise<StudyQueue>;', 'The Study Hub cards to ask now, in the order PolyKit\'s scheduler wants them.', { since: '4.3.1', details: "The scheduler decides which cards and in what order, within the person's daily limits: ask them in that order, so a hard card cannot be avoided. marking says who marks the answer: 'auto' (PolyKit), 'self' (the person, as with flashcards and essays) or 'addon' (the addon the question type belongs to). available counts the cards behind limit; left is what the daily limits still allow. due: false gives every card of the decks, for practice when nothing is due. Without deckIds, paused decks are left out.", throws: 'study.queue: deckIds is a list of at least one id; leave it out for all of them | study.queue: limit is a whole number from 1 to 500', guide: 'guide/addon-extend.md#ask' }),
+  NEW('api.study.mountQuestion', 'mountQuestion(host: HTMLElement, opts: { deckId: string; cardId: string; onAnswer?: (result: QuestionResult) => void; onRated?: (result: QuestionResult & { rating: 1 | 2 | 3 | 4 }) => void }): Promise<QuestionPanel>;', 'Asks one card inside your own element with PolyKit\'s question panel, for every question type.', { since: '4.3.1', details: "PolyKit draws the question, marks the answer and shows the rating bar. onAnswer runs when the answer is on screen, onRated once after the person rated the card and PolyKit saved the review. Let onRated decide anything that counts: a flashcard has no score before it. While the panel has the focus it keeps plain keys (Space shows the answer, 1 to 4 and Enter rate), so a game behind it gets none; Escape still reaches api.stage. Never put a clock on it, and close it with close() when your page closes.", throws: 'study.mountQuestion needs the element to show the question in | study.mountQuestion needs { deckId, cardId }, as api.study.queue gives them | study.mountQuestion: there is no card "<cardId>" in deck "<deckId>"', guide: 'guide/addon-extend.md#ask' }),
   NEW('api.study.extendType', 'extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: \'practice\' | \'exam\' | \'review\' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;', "Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.", { throws: 'study.extendType: "<type>" is not one of PolyKit\'s question types' }),
   NEW('api.study.addImportSource', 'addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;', 'Registers an assessment/question-bank importer entry in Study Hub.'),
   NEW('api.app.on', "on(event: 'ready' | 'quit', fn: () => void): () => void;", 'ready: every addon has started (runs at once if they already have). quit: the window is closing.'),

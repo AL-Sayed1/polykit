@@ -4,6 +4,8 @@
   'use strict';
 
   const QuestionTypes = global.PolyKitQuestionTypes || (typeof module !== 'undefined' && module.exports ? require('../shared/questionTypes') : null);
+  const Answers = global.PolyKitAnswerCheck || (typeof module !== 'undefined' && module.exports ? require('../shared/answerCheck') : null);
+  const { evaluateFormula, checkNumericInput, checkTextMatch, parseZoneGeometry, hitTestZone, getCanonicalDragItems, getCanonicalImageZones, getCanonicalMarkers, getCanonicalMarkerZones, getOptions, getCorrectOptions, markOrder, scoreAnswer } = Answers;
   // Cloned so addon question types can append labels without mutating the shared registry.
   const QTYPE_LABELS = { ...(QuestionTypes?.QTYPE_LABELS || {}) };
 
@@ -321,129 +323,6 @@
   // =========================================================================
   // SAFE CALCULATED FORMULA EVALUATOR & CHECKERS
   // =========================================================================
-  function evaluateFormula(expr, varMap = {}) {
-    let raw = String(expr ?? '').trim();
-    if (!raw) return NaN;
-    if (/^\s*-?\d+(?:\.\d+)?\s*$/.test(raw)) return Number(raw);
-    const normalizedVars = {};
-    for (const [k, v] of Object.entries(varMap || {})) {
-      const cleanKey = String(k || '').replace(/^\{|\}$/g, '').trim().toLowerCase();
-      if (cleanKey && Number.isFinite(Number(v))) normalizedVars[cleanKey] = Number(v);
-    }
-    raw = raw.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => {
-      const lower = String(name).toLowerCase();
-      const val = Object.prototype.hasOwnProperty.call(normalizedVars, lower) ? normalizedVars[lower] : NaN;
-      return Number.isFinite(val) ? `(${val})` : 'NaN';
-    });
-    const tokens = [];
-    let i = 0;
-    while (i < raw.length) {
-      const ch = raw[i];
-      if (/\s/.test(ch)) { i += 1; continue; }
-      if (/[0-9.]/.test(ch)) {
-        let num = '';
-        while (i < raw.length && /[0-9.eE+-]/.test(raw[i])) {
-          if ((raw[i] === '+' || raw[i] === '-') && !/[eE]/.test(raw[i - 1] || '')) break;
-          num += raw[i];
-          i += 1;
-        }
-        tokens.push({ t: 'num', v: Number(num) });
-        continue;
-      }
-      if (/[A-Za-z_]/.test(ch)) {
-        let id = '';
-        while (i < raw.length && /[A-Za-z0-9_]/.test(raw[i])) { id += raw[i]; i += 1; }
-        tokens.push({ t: 'id', v: id.toLowerCase() });
-        continue;
-      }
-      if ('+-*/^(),'.includes(ch)) {
-        tokens.push({ t: ch, v: ch });
-        i += 1;
-        continue;
-      }
-      return NaN;
-    }
-
-    let pos = 0;
-    const peek = () => tokens[pos] || null;
-    const consume = () => tokens[pos++];
-    const FNS = {
-      abs: Math.abs, sqrt: Math.sqrt, round: Math.round, floor: Math.floor, ceil: Math.ceil,
-      sin: Math.sin, cos: Math.cos, tan: Math.tan, log: Math.log10 || Math.log, ln: Math.log,
-      exp: Math.exp, pow: Math.pow, min: Math.min, max: Math.max,
-    };
-
-    function parseExpr() {
-      let left = parseTerm();
-      while (peek() && (peek().t === '+' || peek().t === '-')) {
-        const op = consume().t;
-        const right = parseTerm();
-        left = op === '+' ? left + right : left - right;
-      }
-      return left;
-    }
-    function parseTerm() {
-      let left = parsePow();
-      while (peek() && (peek().t === '*' || peek().t === '/')) {
-        const op = consume().t;
-        const right = parsePow();
-        left = op === '*' ? left * right : (right === 0 ? NaN : left / right);
-      }
-      return left;
-    }
-    function parsePow() {
-      const base = parseUnary();
-      if (peek() && peek().t === '^') {
-        consume();
-        return Math.pow(base, parsePow());
-      }
-      return base;
-    }
-    function parseUnary() {
-      if (peek() && (peek().t === '+' || peek().t === '-')) {
-        const op = consume().t;
-        const v = parseUnary();
-        return op === '-' ? -v : v;
-      }
-      return parsePrimary();
-    }
-    function parsePrimary() {
-      const tok = peek();
-      if (!tok) return NaN;
-      if (tok.t === 'num') { consume(); return tok.v; }
-      if (tok.t === 'id') {
-        consume();
-        if (tok.v === 'pi') return Math.PI;
-        if (tok.v === 'e') return Math.E;
-        if (tok.v === 'nan') return NaN;
-        if (Object.prototype.hasOwnProperty.call(normalizedVars, tok.v)) return normalizedVars[tok.v];
-        if (peek() && peek().t === '(' && FNS[tok.v]) {
-          consume();
-          const args = [];
-          if (peek() && peek().t !== ')') {
-            args.push(parseExpr());
-            while (peek() && peek().t === ',') { consume(); args.push(parseExpr()); }
-          }
-          if (!peek() || peek().t !== ')') return NaN;
-          consume();
-          return FNS[tok.v](...args);
-        }
-        return NaN;
-      }
-      if (tok.t === '(') {
-        consume();
-        const val = parseExpr();
-        if (!peek() || peek().t !== ')') return NaN;
-        consume();
-        return val;
-      }
-      return NaN;
-    }
-
-    const out = parseExpr();
-    return pos === tokens.length ? out : NaN;
-  }
-
   function instantiateCalculated(card, forceNew = false, existingInst = null) {
     if (!forceNew && existingInst && typeof existingInst === 'object' && existingInst.vars) {
       card._calcInstance = existingInst;
@@ -482,97 +361,6 @@
     };
     card._calcInstance = inst;
     return inst;
-  }
-
-  function checkNumericInput(rawInput, expected, tolerance = 0.01, expectedUnit = '') {
-    const str = String(rawInput ?? '').trim();
-    if (!str || !Number.isFinite(Number(expected))) return { ok: false, parsed: NaN, unitOk: true };
-    const m = str.match(/^(-?\d+(?:\.\d+)?)\s*(.*)$/);
-    if (!m) return { ok: false, parsed: NaN, unitOk: true };
-    const val = Number(m[1]);
-    const typedUnit = (m[2] || '').trim().toLowerCase();
-    const reqUnit = String(expectedUnit || '').trim().toLowerCase();
-    const unitOk = !reqUnit || !typedUnit || typedUnit === reqUnit;
-    const tol = Math.max(0, Number.isFinite(Number(tolerance)) ? Number(tolerance) : 0.01);
-    const numOk = Math.abs(val - Number(expected)) <= tol + 1e-9;
-    return { ok: numOk && unitOk, parsed: val, unitOk };
-  }
-
-  function checkTextMatch(rawInput, acceptedList, caseSensitive = false) {
-    const raw = String(rawInput ?? '').trim();
-    if (!raw) return false;
-    const val = caseSensitive ? raw : raw.toLowerCase();
-    return (acceptedList || []).some((k) => {
-      const target = String(k ?? '').trim();
-      if (!target) return false;
-      return (caseSensitive ? target : target.toLowerCase()) === val;
-    });
-  }
-
-  // Canonical dropzone geometry parser supporting `coords` strings + `x`/`y` % fields
-  function parseZoneGeometry(zone) {
-    if (!zone) return { shape: 'circle', cx: 50, cy: 50, r: 7 };
-    const rawShape = String(zone.shape || 'circle').toLowerCase();
-    const shape = rawShape === 'rectangle' ? 'rect' : rawShape;
-    const rawC = String(zone.coords || '').trim();
-    const fallbackX = Number.isFinite(Number(zone.x)) ? Number(zone.x) : 50;
-    const fallbackY = Number.isFinite(Number(zone.y)) ? Number(zone.y) : 50;
-
-    if (shape === 'rect') {
-      if (rawC.includes(';')) {
-        const [p0, p1] = rawC.split(';');
-        const [x, y] = (p0 || '').split(',').map(Number);
-        const [w, h] = (p1 || '').split(',').map(Number);
-        if ([x, y, w, h].every(Number.isFinite)) return { shape: 'rect', x, y, w, h };
-      }
-      return { shape: 'rect', x: fallbackX, y: fallbackY, w: Number(zone.w ?? 14), h: Number(zone.h ?? 10) };
-    }
-
-    if (shape === 'polygon') {
-      const pts = rawC.split(';').map((pair) => {
-        const [px, py] = pair.split(',').map(Number);
-        return Number.isFinite(px) && Number.isFinite(py) ? [px, py] : null;
-      }).filter(Boolean);
-      if (pts.length >= 3) return { shape: 'polygon', points: pts };
-    }
-
-    if (rawC.includes(';')) {
-      const [p0, rStr] = rawC.split(';');
-      const [cx, cy] = (p0 || '').split(',').map(Number);
-      const r = Number(rStr);
-      if (Number.isFinite(cx) && Number.isFinite(cy)) {
-        return { shape: 'circle', cx, cy, r: Number.isFinite(r) && r > 0 ? r : 7 };
-      }
-    } else if (rawC) {
-      const nums = rawC.split(',').map(Number).filter(Number.isFinite);
-      if (nums.length >= 2) {
-        return { shape: 'circle', cx: nums[0], cy: nums[1], r: nums[2] && nums[2] > 0 ? nums[2] : 7 };
-      }
-    }
-    return { shape: 'circle', cx: fallbackX, cy: fallbackY, r: Number(zone.r ?? 7) };
-  }
-
-  function pointInPolygon(px, py, pts) {
-    if (!Array.isArray(pts) || pts.length < 3) return false;
-    let inside = false;
-    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-      const xi = Number(pts[i][0]), yi = Number(pts[i][1]);
-      const xj = Number(pts[j][0]), yj = Number(pts[j][1]);
-      const intersect = ((yi > py) !== (yj > py)) && (px < ((xj - xi) * (py - yi)) / ((yj - yi) || 1e-9) + xi);
-      if (intersect) inside = !inside;
-    }
-    return inside;
-  }
-
-  function hitTestZone(px, py, zone) {
-    const geom = parseZoneGeometry(zone);
-    if (geom.shape === 'rect') {
-      return px >= geom.x && px <= geom.x + geom.w && py >= geom.y && py <= geom.y + geom.h;
-    }
-    if (geom.shape === 'polygon') {
-      return pointInPolygon(px, py, geom.points);
-    }
-    return Math.hypot(px - geom.cx, py - geom.cy) <= geom.r;
   }
 
   function renderZonesSvg(zones, highlightIdx = -1) {
@@ -966,47 +754,6 @@
     return [];
   }
 
-  function getCanonicalDragItems(card) {
-    return (Array.isArray(card?.dragItems) ? card.dragItems : []).map((it, idx) => ({
-      id: String(it?.id || `item_${idx + 1}`),
-      text: String(it?.text ?? it?.label ?? `Item ${idx + 1}`).trim(),
-      group: Number(it?.group || 1),
-      infinite: Boolean(it?.infinite),
-      image: it?.image || '',
-    }));
-  }
-
-  function getCanonicalImageZones(card) {
-    return (Array.isArray(card?.dropzones) ? card.dropzones : []).map((z, idx) => ({
-      id: String(z?.id || `zone_${idx + 1}`),
-      label: String(z?.label || `Zone ${idx + 1}`).trim(),
-      x: Number.isFinite(Number(z?.x)) ? Number(z.x) : 50,
-      y: Number.isFinite(Number(z?.y)) ? Number(z.y) : 50,
-      group: Number(z?.group || 1),
-      correctItemId: String(z?.correctItemId ?? '').trim(),
-    }));
-  }
-
-  function getCanonicalMarkers(card) {
-    return (Array.isArray(card?.markers) ? card.markers : []).map((m, idx) => ({
-      id: String(m?.id || `marker_${idx + 1}`),
-      label: String(m?.label ?? `Marker ${idx + 1}`).trim(),
-      count: Number.isFinite(Number(m?.count)) ? Number(m.count) : 0,
-    }));
-  }
-
-  function getCanonicalMarkerZones(card) {
-    return (Array.isArray(card?.dropzones) ? card.dropzones : []).map((z, idx) => ({
-      id: String(z?.id || `zone_${idx + 1}`),
-      label: String(z?.label || `Zone ${idx + 1}`).trim(),
-      x: Number.isFinite(Number(z?.x)) ? Number(z.x) : 50,
-      y: Number.isFinite(Number(z?.y)) ? Number(z.y) : 50,
-      markerId: String(z?.markerId ?? '').trim(),
-      shape: z?.shape || 'circle',
-      coords: String(z?.coords || ''),
-    }));
-  }
-
   function splitTemplateTokens(templateStr) {
     const str = String(templateStr || '');
     const parts = [];
@@ -1122,14 +869,10 @@
 
     // 2. MCQ & TRUE/FALSE
     if (type === 'mcq' || type === 'truefalse') {
-      const opts = type === 'truefalse' && !(card.options || []).length ? ['True', 'False'] : (card.options || []);
+      const opts = getOptions(card);
       const multi = Boolean(card.multiSelect) || (card.correctIndices || []).length > 1;
       if (isReview) {
-        let corrSet = new Set(card.correctIndices || []);
-        if (!corrSet.size && card.answerText) {
-          const low = card.answerText.toLowerCase();
-          opts.forEach((o, i) => { if (low.includes(String(o).toLowerCase())) corrSet.add(i); });
-        }
+        const corrSet = getCorrectOptions(card);
         const userSet = new Set(Array.isArray(userAns) ? userAns : []);
         stage.innerHTML = `
           ${headerHtml}
@@ -1203,20 +946,15 @@
       }
 
       const evaluateMcq = () => {
-        let correctSet = new Set(card.correctIndices || []);
-        if (!correctSet.size && card.answerText) {
-          const lowerAns = card.answerText.toLowerCase();
-          opts.forEach((o, i) => {
-            if (lowerAns.includes(String(o).toLowerCase())) correctSet.add(i);
-          });
-        }
+        const correctSet = getCorrectOptions(card);
+        const detail = { answer: [...saved] };
         const fb = stage.querySelector('#study-q-feedback');
         fb?.classList.remove('hidden');
         stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
         if (!correctSet.size) {
           stage.querySelectorAll('.study-mcq-opt').forEach((b) => b.classList.remove('is-correct', 'is-wrong'));
           if (fb) fb.innerHTML = `<strong>The answer key is not out yet (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
-          revealPracticeCard?.(card, 3);
+          revealPracticeCard?.(card, 3, detail);
           return;
         }
         stage.querySelectorAll('.study-mcq-opt').forEach((b) => {
@@ -1225,13 +963,13 @@
           if (correctSet.has(idx)) b.classList.add('is-correct');
           else if (saved.has(idx)) b.classList.add('is-wrong');
         });
-        const isCorrect = saved.size > 0 && saved.size === correctSet.size && [...saved].every((x) => correctSet.has(x));
+        const isCorrect = scoreAnswer(card, detail.answer).correct;
         if (fb) {
           const ansStr = card.answerText || [...correctSet].map((i) => opts[i]).join(', ');
           fb.innerHTML = `<strong>${saved.size ? (isCorrect ? '✓ Correct!' : '✗ Incorrect — Answer:') : 'Answer Key:'}</strong> ${esc(ansStr)}${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
         }
         if (saved.size > 0) recordSessionAccuracy?.(isCorrect);
-        revealPracticeCard?.(card, saved.size > 0 ? (isCorrect ? 3 : 1) : 3);
+        revealPracticeCard?.(card, saved.size > 0 ? (isCorrect ? 3 : 1) : 3, detail);
       };
 
       stage.querySelectorAll('.study-mcq-opt').forEach((btn) => {
@@ -1314,9 +1052,10 @@
         const fb = stage.querySelector('#study-q-feedback');
         fb?.classList.remove('hidden');
         stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
+        const detail = { answer: Object.fromEntries([...stage.querySelectorAll('.study-match-select')].map((sel) => [sel.dataset.pairIdx, sel.value])) };
         if (!hasMatchKey) {
           if (fb) fb.innerHTML = `<strong>The answer key is not out yet (ungraded attempt).</strong>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
-          revealPracticeCard?.(card, 3);
+          revealPracticeCard?.(card, 3, detail);
           return;
         }
         let right = 0;
@@ -1334,7 +1073,7 @@
             `<div style="margin-top:4px; color:var(--text-secondary); white-space:pre-wrap;">${esc(pairs.map((p) => `${p.prompt} → ${p.match}`).join('\n'))}</div>`;
         }
         recordSessionAccuracy?.(allRight);
-        revealPracticeCard?.(card, allRight ? 3 : 1);
+        revealPracticeCard?.(card, allRight ? 3 : 1, detail);
       };
       stage.querySelectorAll('.study-match-select').forEach((sel) => {
         sel.addEventListener('change', () => {
@@ -1431,7 +1170,7 @@
             fb.innerHTML = `<strong>${checked && val ? (res.ok ? '✓ Correct!' : '✗ Expected:') : 'Answer:'}</strong> ${esc(expectedStr)}${formulaNote}${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
           }
           if (checked && val) recordSessionAccuracy?.(res.ok);
-          revealPracticeCard?.(card, checked && val ? (res.ok ? 3 : 1) : 3);
+          revealPracticeCard?.(card, checked && val ? (res.ok ? 3 : 1) : 3, { answer: checked ? val : '', calc: inst });
         };
         stage.querySelector('#study-calc-input')?.addEventListener('keydown', (e) => {
           if (e.key === 'Enter') { e.preventDefault(); evalCalc(true); }
@@ -1526,10 +1265,12 @@
       const evalBlanks = () => {
         let right = 0;
         const summary = [];
+        const answer = {};
         stage.querySelectorAll('[data-blank-idx]').forEach((el) => {
           const idx = Number(el.dataset.blankIdx);
           const item = byIdx.get(idx);
           const ans = String(el.value || '').trim();
+          answer[idx] = ans;
           let ok = false;
           if (item && item.answer) {
             if (type === 'cloze' && item.kind === 'numerical') {
@@ -1557,7 +1298,7 @@
           fb.innerHTML = `<strong>${totalB ? `${right} / ${totalB} correct.` : 'Answers:'}</strong><div style="margin-top:4px; color:var(--text-secondary);">${esc(summary.join(' · ') || card.answerText)}</div>${card.explanation ? `<div style="margin-top:4px; color:var(--text-secondary);">${esc(card.explanation)}</div>` : ''}`;
         }
         if (totalB > 0) recordSessionAccuracy?.(allOk);
-        revealPracticeCard?.(card, totalB > 0 ? (allOk ? 3 : 1) : 3);
+        revealPracticeCard?.(card, totalB > 0 ? (allOk ? 3 : 1) : 3, { answer });
       };
       stage.querySelector('#btn-study-check-cloze')?.addEventListener('click', evalBlanks);
       stage.querySelector('#btn-practice-reveal')?.addEventListener('click', evalBlanks);
@@ -1723,7 +1464,7 @@
             stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
             if (fb) fb.innerHTML = `<strong>${totalG ? `${right} / ${totalG} placed correctly.` : 'Answers:'}</strong><div style="margin-top:4px; color:var(--text-secondary);">${esc(summary.join(' · '))}</div>`;
             if (totalG > 0) recordSessionAccuracy?.(allOk);
-            revealPracticeCard?.(card, totalG > 0 ? (allOk ? 3 : 1) : 3);
+            revealPracticeCard?.(card, totalG > 0 ? (allOk ? 3 : 1) : 3, { answer: Object.fromEntries([...placed].map(([idx, ch]) => [idx, ch.text])) });
           };
           stage.querySelector('#btn-study-check-ddwtos')?.addEventListener('click', showResult);
           stage.querySelector('#btn-practice-reveal')?.addEventListener('click', showResult);
@@ -1754,6 +1495,7 @@
       }
       let graded = isReview;
       let dragIdx = null;
+      let moved = false; // "Show Correct Order" without moving anything is not an answer
 
       const renderOrder = () => {
         stage.innerHTML = `
@@ -1789,6 +1531,7 @@
         if (isReview) return;
 
         const saveOrder = () => {
+          moved = true;
           if (isExam) {
             examAnswers?.set(card.id, current.slice());
             updateExamProgress?.();
@@ -1812,30 +1555,31 @@
           row.addEventListener('drop', (e) => {
             e.preventDefault();
             if (dragIdx === null || dragIdx === idx || graded) return;
-            const moved = current.splice(dragIdx, 1)[0];
-            current.splice(idx, 0, moved);
+            current.splice(idx, 0, current.splice(dragIdx, 1)[0]);
             dragIdx = null;
             saveOrder();
           });
         });
 
         if (isPractice) {
-          const showOrderResult = () => {
+          const showOrderResult = (checked) => {
             graded = true;
             renderOrder();
-            const right = current.filter((item, i) => item === targetOrder[i]).length;
-            const allOk = targetOrder.length > 0 && right === targetOrder.length;
+            const marks = markOrder(card, current);
+            const right = marks.filter(Boolean).length;
+            const allOk = marks.length > 0 && right === marks.length;
+            const counted = card.gradingMode === 'relative' && targetOrder.length > 1 ? 'steps follow the right one' : 'positions exact';
             const fb = stage.querySelector('#study-q-feedback');
             fb?.classList.remove('hidden');
             stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
             if (fb) {
-              fb.innerHTML = `<strong>${card.answerKnown !== false ? `${right} / ${targetOrder.length} positions exact.` : 'Order Key:'}</strong><ol style="margin:6px 0 0 18px; padding:0; color:var(--text-secondary);">${targetOrder.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
+              fb.innerHTML = `<strong>${card.answerKnown !== false ? `${right} / ${marks.length} ${counted}.` : 'Order Key:'}</strong><ol style="margin:6px 0 0 18px; padding:0; color:var(--text-secondary);">${targetOrder.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>`;
             }
             if (card.answerKnown !== false) recordSessionAccuracy?.(allOk);
-            revealPracticeCard?.(card, card.answerKnown !== false ? (allOk ? 3 : 1) : 3);
+            revealPracticeCard?.(card, card.answerKnown !== false ? (allOk ? 3 : 1) : 3, { answer: checked || moved ? current.slice() : [] });
           };
-          stage.querySelector('#btn-study-check-order')?.addEventListener('click', showOrderResult);
-          stage.querySelector('#btn-practice-reveal')?.addEventListener('click', showOrderResult);
+          stage.querySelector('#btn-study-check-order')?.addEventListener('click', () => showOrderResult(true));
+          stage.querySelector('#btn-practice-reveal')?.addEventListener('click', () => showOrderResult(false));
         }
       };
       renderOrder();
@@ -2052,7 +1796,7 @@
             stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
             if (fb) fb.innerHTML = `<strong>${keyZones.length ? `${right} / ${keyZones.length} zones matched.` : 'Answer Key:'}</strong>`;
             if (keyZones.length > 0) recordSessionAccuracy?.(allOk);
-            revealPracticeCard?.(card, keyZones.length > 0 ? (allOk ? 3 : 1) : 3);
+            revealPracticeCard?.(card, keyZones.length > 0 ? (allOk ? 3 : 1) : 3, { answer: Object.fromEntries(placements) });
           };
           stage.querySelector('#btn-study-check-ddimg')?.addEventListener('click', showResult);
           stage.querySelector('#btn-practice-reveal')?.addEventListener('click', showResult);
@@ -2190,14 +1934,14 @@
             stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
             if (!zones.length) {
               if (fb) fb.innerHTML = `<strong>Self-check marker placement (${placedPins.length} pins placed).</strong><div style="margin-top:4px; color:var(--text-secondary);">${esc(card.answerText || card.explanation || 'Compare your pin locations against the study notes.')}</div>`;
-              revealPracticeCard?.(card, 3);
+              revealPracticeCard?.(card, 3, { answer: placedPins });
               return;
             }
             const matchedZones = zones.filter((z) => placedPins.some((p) => (!z.markerId || z.markerId === p.markerId) && hitTestZone(p.x, p.y, z))).length;
             const allOk = matchedZones === zones.length;
             if (fb) fb.innerHTML = `<strong>${matchedZones} / ${zones.length} target zones hit.</strong><div style="margin-top:4px; color:var(--text-secondary); white-space:pre-wrap;">${esc(card.answerText || '')}</div>`;
             recordSessionAccuracy?.(allOk);
-            revealPracticeCard?.(card, allOk ? 3 : 1);
+            revealPracticeCard?.(card, allOk ? 3 : 1, { answer: placedPins });
           };
           stage.querySelector('#btn-study-check-marker')?.addEventListener('click', showResult);
           stage.querySelector('#btn-practice-reveal')?.addEventListener('click', showResult);
@@ -2244,8 +1988,7 @@
         const manual = examSelfGrades.get(card.id);
         return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText };
       }
-      const res = checkNumericInput(userAns, expected, card.tolerance ?? 0.01, card.unit);
-      return { kind: res.ok ? 'correct' : 'wrong', userText, correctText };
+      return { kind: scoreAnswer(card, userAns).correct ? 'correct' : 'wrong', userText, correctText };
     }
     if (t === 'calculated') {
       const storedInst = calcInstances && typeof calcInstances.get === 'function' ? calcInstances.get(card.id) : null;
@@ -2255,8 +1998,7 @@
       const correctText = Number.isFinite(inst.expected)
         ? `${Number(inst.expected.toFixed(4))}${inst.unit ? ` ${inst.unit}` : ''}${inst.formula ? ` [${inst.formula}]` : ''}${varSummary ? ` (${varSummary})` : ''}`
         : (card.answerText || '—');
-      const res = checkNumericInput(userAns, inst.expected, inst.tolerance, inst.unit);
-      return { kind: res.ok ? 'correct' : 'wrong', userText, correctText, calcInstance: inst };
+      return { kind: scoreAnswer(card, userAns, { calc: inst }).correct ? 'correct' : 'wrong', userText, correctText, calcInstance: inst };
     }
     if (t === 'cloze') {
       const blanks = Array.isArray(card.blanks) ? card.blanks : [];
@@ -2268,13 +2010,7 @@
         const manual = examSelfGrades.get(card.id);
         return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText };
       }
-      const ok = keyed.every((b) => {
-        const val = String(userMap[b.index] || '').trim();
-        if (b.kind === 'numerical') return checkNumericInput(val, Number(b.answer), b.tolerance ?? 0.01).ok;
-        const keys = Array.isArray(b.acceptedAnswers) && b.acceptedAnswers.length ? b.acceptedAnswers : [b.answer];
-        return checkTextMatch(val, keys, Boolean(b.caseSensitive));
-      });
-      return { kind: ok ? 'correct' : 'wrong', userText, correctText };
+      return { kind: scoreAnswer(card, userMap).correct ? 'correct' : 'wrong', userText, correctText };
     }
     if (t === 'gapselect' || t === 'ddwtos') {
       const gaps = Array.isArray(card.gaps) ? card.gaps : [];
@@ -2286,8 +2022,7 @@
         const manual = examSelfGrades.get(card.id);
         return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText };
       }
-      const ok = keyed.every((g) => String(userMap[g.index] || '').trim() === g.answer);
-      return { kind: ok ? 'correct' : 'wrong', userText, correctText };
+      return { kind: scoreAnswer(card, userMap).correct ? 'correct' : 'wrong', userText, correctText };
     }
     if (t === 'ordering') {
       const orig = Array.isArray(card.items) ? card.items : [];
@@ -2298,8 +2033,7 @@
         const manual = examSelfGrades.get(card.id);
         return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText };
       }
-      const ok = cur.length === orig.length && cur.every((x, i) => x === orig[i]);
-      return { kind: ok ? 'correct' : 'wrong', userText, correctText };
+      return { kind: cur.length === orig.length && scoreAnswer(card, cur).correct ? 'correct' : 'wrong', userText, correctText };
     }
     if (t === 'ddimageortext') {
       const zones = getCanonicalImageZones(card);
@@ -2313,8 +2047,7 @@
         const manual = examSelfGrades.get(card.id);
         return { kind: manual === undefined ? 'ungraded' : manual ? 'correct' : 'wrong', userText, correctText };
       }
-      const ok = keyed.every((z) => userMap[z.id] === z.correctItemId);
-      return { kind: ok ? 'correct' : 'wrong', userText, correctText };
+      return { kind: scoreAnswer(card, userMap).correct ? 'correct' : 'wrong', userText, correctText };
     }
     if (t === 'ddmarker') {
       const zones = getCanonicalMarkerZones(card);
@@ -2325,8 +2058,7 @@
         const manual = examSelfGrades.get(card.id);
         return { kind: manual === undefined ? 'self' : manual ? 'correct' : 'wrong', userText, correctText };
       }
-      const ok = zones.every((z) => pins.some((p) => (!z.markerId || z.markerId === p.markerId) && hitTestZone(p.x, p.y, z)));
-      return { kind: ok ? 'correct' : 'wrong', userText, correctText };
+      return { kind: scoreAnswer(card, pins).correct ? 'correct' : 'wrong', userText, correctText };
     }
     return null;
   }

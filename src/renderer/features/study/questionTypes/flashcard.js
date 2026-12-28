@@ -74,7 +74,7 @@
       fb.textContent = `${card.answerText || ''}${card.explanation ? `\n\nFeedback: ${card.explanation}` : ''}`.trim() || (card.answerImage ? '' : 'Open-ended response.');
     }
     stage.querySelector('#study-practice-reveal-wrap')?.classList.add('hidden');
-    revealPracticeCard?.(card, 3);
+    revealPracticeCard?.(card, 3, { answer: stage.querySelector('#study-essay-draft')?.value || '' });
   });
   return true;
   });

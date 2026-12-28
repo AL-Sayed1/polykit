@@ -89,7 +89,7 @@
                 "Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read",
                 "`api.reviews.append`",
                 "No: history is append-only",
-                "Not yet"
+                "`api.study.mountQuestion`"
               ],
               [
                 "Attachments (pictures, files, audio)",

@@ -81,6 +81,7 @@ const { createShortcutService } = require('./shortcutService');
 const { createShortcutRouter } = require('./shortcutRouter');
 const { registerAllIpc } = require('./ipc');
 const { installNavigationGuards, installRendererDiagnostics, installEditMenu } = require('./window');
+const { watchShown } = require('./windowShown');
 const { pathToFileURL } = require('url');
 const { APP_ID } = require('../services/osIntegration');
 const { createMainContext } = require('./context');
@@ -478,6 +479,8 @@ function ensureTopbarManager() {
   return topbarManager;
 }
 
+let mainShown = null; // watchShown of the window there is now
+
 function createWindow({ hidden = false } = {}) {
   const isMac = process.platform === 'darwin';
   const cfg = store.loadConfig();
@@ -513,6 +516,13 @@ function createWindow({ hidden = false } = {}) {
       backgroundThrottling: false,
     },
   }));
+
+  const shownWatch = watchShown(getMainWindow(), {
+    hidden,
+    appHidden: () => isMac && Boolean(app.isHidden?.()),
+    onChange: (shown) => withMainContents((contents) => contents.send('window:shownChanged', shown)),
+  });
+  mainShown = shownWatch;
 
   const appIndexPath = path.join(__dirname, '..', 'renderer', 'index.html');
   installNavigationGuards(getMainWindow(), { appIndexUrl: pathToFileURL(appIndexPath).href, shell, log });
@@ -558,11 +568,11 @@ function createWindow({ hidden = false } = {}) {
         if (win?.isFullScreen?.()) {
           // macOS leaves a black Space behind if the window is hidden before the full-screen exit finishes.
           hideAfterFullScreen = process.platform === 'darwin';
-          if (hideAfterFullScreen) win.once('leave-full-screen', () => win.hide());
+          if (hideAfterFullScreen) win.once('leave-full-screen', () => shownWatch.hide());
           win.setFullScreen(false);
         }
       } catch {}
-      if (!isQuitting && !hideAfterFullScreen) win?.hide?.();
+      if (!isQuitting && !hideAfterFullScreen) shownWatch.hide();
       if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
         syncEmbeddedMcpServer().catch(() => {});
       }
@@ -578,6 +588,7 @@ function createWindow({ hidden = false } = {}) {
   getMainWindow().on('closed', () => {
     deepLinks?.pageGone();
     setMainWindow(null);
+    mainShown = null;
     kipPet.mainClosed(); // Kip keeps his saved spot and returns on the next launch
   });
 
@@ -642,6 +653,7 @@ function registerIpc() {
     restartApp,
     todoStore,
     log,
+    isMainWindowShown: () => Boolean(mainShown?.shown()),
     onHandlerError: (channel, err) => log.error('ipc', channel, err),
     getMainWindow,
     getTopbarManager: () => topbarManager,

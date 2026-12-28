@@ -7,7 +7,7 @@
 // gives; src/main/addonHost.js then stages it like a picked file.
 const crypto = require('crypto');
 const { REPO } = require('../shared/projectMeta');
-const { satisfiesPolykitVersion } = require('./addonPackage');
+const { satisfiesPolykitVersion, MAX_PACKAGE_BYTES, MANIFEST_LIMITS } = require('./addonPackage');
 const { compareVersions } = require('./updates');
 
 /** `autoUpdate` is for sources a person will be able to switch on; nothing updates by itself today. */
@@ -20,7 +20,6 @@ const OFFICIAL_SOURCE = Object.freeze({
 });
 
 const FORMAT = 1;
-const MAX_BYTES = 20 * 1024 * 1024;
 const MAX_CATALOG_BYTES = 8 * 1024 * 1024;
 const MAX_LOGO_CHARS = 400 * 1024;
 const MAX_REPOSITORIES = 30;
@@ -41,7 +40,7 @@ function bestVersion(versions, appVersion) {
       sha256: text(v?.sha256, 64).toLowerCase(),
       size: Number(v?.size) || 0,
     }))
-    .filter((v) => v.version && v.url && /^[0-9a-f]{64}$/.test(v.sha256) && v.size <= MAX_BYTES && satisfiesPolykitVersion(v.polykit, appVersion))
+    .filter((v) => v.version && v.url && /^[0-9a-f]{64}$/.test(v.sha256) && v.size <= MAX_PACKAGE_BYTES && satisfiesPolykitVersion(v.polykit, appVersion))
     .sort((a, b) => compareVersions(b.version, a.version))[0] || null;
 }
 
@@ -145,7 +144,7 @@ function createAddonSources({ appVersion = '0.0.0', sources = [OFFICIAL_SOURCE],
     const { name } = entry.listing;
     const res = await get(entry.file.url, `Could not download ${name}. Check your connection and try again.`);
     const bytes = Buffer.from(await res.arrayBuffer());
-    if (bytes.length > MAX_BYTES) throw new Error(`${name} is larger than 20 MB.`);
+    if (bytes.length > MAX_PACKAGE_BYTES) throw new Error(`${name} is larger than ${MANIFEST_LIMITS.maxPackageMb} MB.`);
     if (crypto.createHash('sha256').update(bytes).digest('hex') !== entry.file.sha256) {
       throw new Error(`The download of ${name} does not match the addon list. Try again later.`);
     }

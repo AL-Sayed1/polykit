@@ -75,7 +75,7 @@
           "observe": "partial:api.reviews.onChange|review history; a new exam attempt is announced but cannot be read",
           "add": "supported:api.reviews.append",
           "change": "refused:history is append-only",
-          "act": "missing"
+          "act": "supported:api.study.mountQuestion"
         },
         {
           "id": "attachment",
