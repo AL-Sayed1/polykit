@@ -95,7 +95,7 @@
     return {
       vars: inst.vars && typeof inst.vars === 'object' ? { ...inst.vars } : {},
       renderedPrompt: String(inst.renderedPrompt || ''),
-      expected: Number.isFinite(Number(inst.expected)) ? Number(inst.expected) : NaN,
+      expected: Number.isFinite(inst.expected) ? inst.expected : NaN,
       tolerance: Number.isFinite(Number(inst.tolerance)) ? Math.abs(Number(inst.tolerance)) : 0.01,
       unit: String(inst.unit || ''),
       formula: String(inst.formula || ''),
