@@ -239,7 +239,7 @@ Building on a Mac also needs the Xcode Command Line Tools (`xcode-select --insta
 
 On an Intel Mac, `npm run build:mac` already makes an Intel build. Builds are not notarized or signed with a paid certificate, so macOS and Windows will show the warnings described in [Install](#-install).
 
-**Sign Mac builds with one stable certificate (free, do it once).** Without it each Mac build gets a new ad-hoc signature, so after every update macOS asks for your Keychain password ("PolyKit wants to use your confidential information stored in Chromium Safe Storage"). On the Mac you build on, run:
+**Sign Mac builds with one stable certificate (free, do it once).** Without it each Mac build gets a new ad-hoc signature, so after an update macOS asks for your Keychain password as soon as an addon needs a password it saved ("PolyKit wants to use your confidential information stored in ... Safe Storage"). On the Mac you build on, run:
 
 ```bash
 bash scripts/mac-signing-setup.sh
