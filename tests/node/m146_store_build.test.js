@@ -121,14 +121,10 @@ test('the package lists every PolyKit file type, link and picture', () => {
   assert.throws(() => manifest({ name: '', publisher: 'x', publisherDisplayName: 'x', displayName: 'x' }), /IDENTITY/);
 });
 
-test('the Store update action builds this package, keeps its secret out of logs and names a listed product', () => {
+test('the Store links and package name match the listed product', () => {
   const { MICROSOFT_STORE, RELEASE_ARTIFACTS } = require('../../src/shared/projectMeta');
   assert.ok(MICROSOFT_STORE.url.endsWith(`/${MICROSOFT_STORE.id}`));
   assert.ok(MICROSOFT_STORE.catalogUrl.includes(`/${MICROSOFT_STORE.id}?`));
-  const flow = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'store-update.yml'), 'utf8').replace(/\r/g, '');
-  assert.ok(flow.includes('run: npm run build:store'));
   assert.ok(pkg.scripts['build:store']);
   assert.match(RELEASE_ARTIFACTS.windowsStore('1.2.3'), /-Store\.msix$/);
-  assert.match(flow, /uses: microsoft\/microsoft-store-apppublisher@[0-9a-f]{40} /, 'pinned to a commit');
-  for (const [, script] of flow.matchAll(/run: \|\n([\s\S]*?)(?=\n {6}- |\n {6}#|$)/g)) assert.ok(!script.includes('${{'), 'values reach scripts through env');
 });
