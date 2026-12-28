@@ -255,7 +255,7 @@ api.pomodoro.onChange(sync);
       </section>
       <section class="pk-doc-sec" id="kip" data-sec="kip">
         <h2>Kip: level, looks, XP and rewards</h2>
-        <p>Your addon can read Kip&#39;s level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on the Levels shelf of his wardrobe and add a choice to it.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }
+        <p>Your addon can read Kip&#39;s level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on the Levels shelf of his wardrobe, add a choice to it, and give him things to wear and to put in his room.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const { level } = api.kip.progress();             // { level, rankTitle, xp, levelXp, nextLevelXp }
 const look = api.kip.appearance();                  // { phosphorTheme, accessories, windowScene, shell, place, tape }
 document.getElementById(&#39;myaddon-kip&#39;).innerHTML = api.kip.sceneSvg({ mood: &#39;pomodoro_done&#39;, vibe: &#39;lofi&#39; }); // a drawing of Kip at his desk
 
@@ -276,7 +276,22 @@ api.kip.addChoice({
 
 // After a finished routine:
 api.kip.awardXp(20, { reason: &#39;Stretch routine&#39; });  // 1 to 1000; a level-up celebrates on Today
-api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP from your addon counts toward Kip&#39;s level like PolyKit&#39;s own and is removed with the addon. Rewards are listed with Kip&#39;s own in level order; unlock what they name yourself with <code>kip.progress().level</code>.</p>
+api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP from your addon counts toward Kip&#39;s level like PolyKit&#39;s own and is removed with the addon. Rewards are listed with Kip&#39;s own in level order; unlock what they name yourself with <code>kip.progress().level</code>.</p><p><code>api.kip.addCosmetics</code> puts things into his wardrobe beside his own: he tries them on there, new ones wait as presents, and what he wears is on him on the desktop too. Give each a <code>spot</code>: <code>head</code>, <code>ears</code> and <code>face</code> are worn, <code>desk</code> and <code>garland</code> go into his room on Today. In each spot he has one at a time.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const sprig = {
+  width: 7, height: 6,
+  colors: { k: &#39;#170d0a&#39;, g: &#39;#8ccf63&#39;, d: &#39;#4c8a44&#39; },   // one character for each colour; &quot;.&quot; is an empty pixel
+  frames: [
+    &#39;.kk.kk.\nkggkggk\nkgdkdgk\n.kdddk.\n..kdk..\n..kdk..&#39;,
+    &#39;kk..kk.\nggkkggk\nkgdkdgk\n.kdddk.\n..kdk..\n..kdk..&#39;,
+  ],
+  ms: 700,                                                 // how long each frame stays
+};
+const cosmetics = api.kip.addCosmetics([
+  { id: &#39;sprig&#39;, spot: &#39;head&#39;, name: &#39;Sprig&#39;, description: &#39;It grew while you rested.&#39;, line: &#39;I am a plant now.&#39;,
+    picture: sprig, unlock: { hint: &#39;Finish a stretch.&#39;, when: () =&gt; api.storage.get(&#39;stretched&#39;, false) } },
+  { id: &#39;pot&#39;, spot: &#39;desk&#39;, name: &#39;Potted Sprig&#39;, label: &#39;Water the sprig&#39;, puff: &#39;heart&#39;,
+    picture: sprig, unlock: { level: 4 }, onPress: () =&gt; api.kip.say(&#39;It likes you.&#39;) },
+]);
+// cosmetics.update(&#39;pot&#39;, { name: &#39;Taller Sprig&#39;, picture: taller }) changes one; cosmetics.remove() takes them all back.</code></pre></figure><p>A picture is data, so there is no drawing code to write and nothing to load: rows of colour keys, painted by PolyKit pixel for pixel like the rest of Kip. The largest are 80 x 44 for <code>head</code>, 112 x 60 for <code>ears</code>, 54 x 40 for <code>face</code>, 48 x 48 for <code>desk</code> and 100 x 28 for <code>garland</code>, with up to 32 colours and 24 frames. <code>loop</code>, <code>night</code> and <code>pressed</code> name the frames to play all day, from 10 pm to 6 am, and for a moment after a press. With less motion, only the first frame of each shows.</p><p>Without <code>unlock</code> a piece is his at once. A <code>level</code> lists it with his own rewards, and a <code>hint</code> shows as a secret until <code>when()</code> returns true; PolyKit asks again whenever his card on Today is drawn. When the addon is off, Kip takes its things off and remembers them, so never change an <code>id</code>.</p>
       </section>
       
         <section class="pk-doc-related" aria-label="Related pages">
@@ -303,7 +318,7 @@ api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP fro
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.2/PolyKit-4.3.2-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.2/PolyKit-4.3.2-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.2/PolyKit-4.3.2-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Official addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -311,7 +326,7 @@ api.kip.say(&#39;Nice stretch. Back to it!&#39;);</code></pre></figure><p>XP fro
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.1</p>
+      <p>Version 4.3.2</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>

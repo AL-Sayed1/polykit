@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>What&#39;s new in PolyKit</title>
-  <meta name="description" content="Every change in PolyKit 4.3.1 and the releases before it." />
+  <meta name="description" content="Every change in PolyKit 4.3.2 and the releases before it." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,7 +14,7 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/whats-new.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="What&#39;s new in PolyKit" />
-  <meta property="og:description" content="Every change in PolyKit 4.3.1 and the releases before it." />
+  <meta property="og:description" content="Every change in PolyKit 4.3.2 and the releases before it." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -53,19 +53,49 @@
   <section class="news-head">
     <div class="wrap">
       <h1 class="h-display">Every change, release by release</h1>
-      <p class="lead">PolyKit 4.3.1 is the latest version. Here is what each release brought, newest first.</p>
+      <p class="lead">PolyKit 4.3.2 is the latest version. Here is what each release brought, newest first.</p>
       <div class="hero-actions">
-        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 4.3.1</a>
+        <a class="btn-pill btn-pill-primary" href="./#download">Download PolyKit 4.3.2</a>
         <a target="_blank" rel="noopener" class="btn-pill" href="https://github.com/AL-Sayed1/polykit/releases/latest">Every release on GitHub</a>
       </div>
     </div>
   </section>
   <div class="wrap news-list">
-      <article class="release is-latest" id="v4.3.1">
+      <article class="release is-latest" id="v4.3.2">
+        <aside class="release-meta">
+          <h2 class="release-version"><span>PolyKit</span> 4.3.2</h2>
+          <time datetime="2026-12-28T23:18:05Z">28 December 2026</time>
+          <span class="release-badge">Latest</span>
+          <a target="_blank" rel="noopener" class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v4.3.2">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </aside>
+        <div class="release-body">
+          <p class="release-lead">On a Mac, quitting PolyKit now really ends it. Calendars you subscribe to show every repeating event, Study Hub marks numbers the way you write them, and addons can bring hats, glasses and desk things for Kip.</p>
+          <div class="release-parts">
+            <section class="release-part">
+              <h3>Kip</h3>
+              <ul><li><strong>More to wear and to put up.</strong> An addon can add pieces for his head, his ears and his face, a garland for his room and something for his desk. They show in <strong>Kip&#39;s Wardrobe</strong>, with the name of the addon that brought them.</li><li><strong>Some have to be won.</strong> A piece can say what it takes, and it is wrapped as a present until you get there.</li><li><strong>They live with him.</strong> A piece can move, look different at night and answer when you click it. What Kip wears he also wears on your desktop.</li><li><strong>They come and go with the addon.</strong> Remove it and Kip takes its things off. Install it again and he has them back on, unless you dressed him differently in the meantime.</li><li><strong>He only talks when you are there.</strong> On Today and in his wardrobe Kip speaks only while PolyKit is the window you are using and you can see him. Look away and he stops. What he wanted to tell you waits.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Closing PolyKit</h3>
+              <ul><li><strong>On a Mac, quitting quits.</strong> Command+Q and <strong>Quit</strong> in the Dock used to take PolyKit out of the Dock and leave it running, and only its menu bar item could stop it. Now every way of quitting ends it, and nothing stays behind.</li><li><strong>Closing the window keeps it running where you can see it.</strong> On a Mac its icon stays in the Dock: click it to open the window again, or right-click it to quit. On Windows it waits in the system tray, as before. With <strong>Keep Running in Background</strong> off, closing the window now ends PolyKit on a Mac too.</li><li><strong>Games stop when you leave.</strong> Closing the window closes a game or anything else that fills it, sound included. In the background PolyKit only keeps what it is there for: a quick start, notifications and the MCP server.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>Fixed</h3>
+              <ul><li><strong>Repeating events in your calendars.</strong> A weekly class or meeting from a Google, Outlook or Apple feed showed only once. Now it is on every one of its days, and dates that were moved or cancelled are followed. Import a <code>.ics</code> file again to see its repeating events.</li><li><strong>Events at the right time.</strong> Times written for another time zone, as Outlook does it, are shown in yours.</li><li><strong>Events that last several days</strong> are on each of those days in Calendar.</li><li><strong>Upcoming Calendar</strong> on the Tasks page starts from now. It used to list events of the past month first.</li><li><strong>Numbers in Study Hub.</strong> <code>.5</code>, <code>+5</code>, <code>1,000</code>, <code>3,14</code> and <code>6.02 × 10^23</code> are read as you mean them, and <code>1/2</code> is no longer taken for 1. An answer such as <code>9.8 m/s2</code> or <code>1/2</code> in an imported card becomes the right number.</li><li><strong>Questions without an answer key</strong> are for you to mark. A number question whose answer Canvas or Moodle keeps hidden was marked as if the answer were 0.</li><li><strong>Multiple choice.</strong> When only the answer&#39;s text is known, <code>10</code> no longer counts <code>1</code> as right too, and an empty option in an imported card no longer moves the right answer to the next one.</li><li><strong>Formulas</strong> with a minus in front of a power, such as <code>-x^2</code>, give the right sign, and very small results are shown instead of 0.</li><li><strong>No password question when PolyKit opens on a Mac.</strong> After an update macOS could ask for your login password before PolyKit showed a window. It only asks now when an addon needs a password you saved.</li><li><strong>A blank window</strong> after PolyKit had been in the background for a long time loads again by itself.</li><li>A due date with a year typed wrong no longer breaks <strong>Repeat</strong> in a task.</li></ul>
+            </section>
+            <section class="release-part">
+              <h3>For addon developers</h3>
+              <ul><li>New: <code>api.kip.addCosmetics([...])</code> for the spots <code>head</code>, <code>ears</code>, <code>face</code>, <code>desk</code> and <code>garland</code>. A picture is rows of colour keys, with frames for movement, night and a click. Set <code>&quot;polykit&quot;: &quot;&gt;=4.3.2&quot;</code> to use it.</li><li>It returns <code>{ update(id, patch), remove() }</code>, so a piece can change while it is on show.</li><li>A stage now closes when the person closes PolyKit&#39;s window, with <code>onClose(&#39;window&#39;)</code>.</li><li>Everything that worked in 4.3.1 works unchanged. The Help guide and the <code>polykit-addon</code> AI skill cover the new hook, with sizes and examples.</li></ul>
+<p>Happy studying!</p>
+            </section>
+          </div>
+        </div>
+      </article>
+      <article class="release" id="v4.3.1">
         <aside class="release-meta">
           <h2 class="release-version"><span>PolyKit</span> 4.3.1</h2>
           <time datetime="2026-12-28T07:52:52Z">28 December 2026</time>
-          <span class="release-badge">Latest</span>
+          
           <a target="_blank" rel="noopener" class="release-link" href="https://github.com/AL-Sayed1/polykit/releases/tag/v4.3.1">Release on GitHub <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
         </aside>
         <div class="release-body">
@@ -497,7 +527,7 @@
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.2/PolyKit-4.3.2-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.2/PolyKit-4.3.2-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.2/PolyKit-4.3.2-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="docs/">Docs</a><a href="docs/setup.html">Set up your accounts</a><a href="addons.html">Official addons</a><a href="docs/addon-guide.html">Build an addon</a><a href="whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -505,7 +535,7 @@
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.1</p>
+      <p>Version 4.3.2</p>
     </div>
   </footer>
   <script src="assets/site.js" defer></script>
