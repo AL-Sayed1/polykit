@@ -57,10 +57,14 @@ const LIBREOFFICE_PATHS = {
 };
 
 const run = (file, args, options) => new Promise((resolve, reject) => {
-  execFile(file, args, { timeout: TIMEOUT_MS, windowsHide: true, maxBuffer: 1024 * 1024, ...options }, (err, _out, stderr) => {
+  const child = execFile(file, args, { timeout: TIMEOUT_MS, windowsHide: true, maxBuffer: 1024 * 1024, ...options }, (err, _out, stderr) => {
+    process.removeListener('exit', stop);
     if (err) reject(new Error(String(stderr || err.message).trim().split('\n')[0].slice(0, 200)));
     else resolve();
   });
+  // Quitting PolyKit ends it too. Not on Windows: there the script has to stay, to close the Office it opened.
+  const stop = () => { if (process.platform !== 'win32') child.kill(); };
+  process.once('exit', stop);
 });
 
 const isPdf = (file) => {

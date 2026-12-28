@@ -205,7 +205,7 @@
           blocks: [
             ['p', 'Under **Web Links**, the sidebar opens your favorite web portals in your normal browser — including any links added by connected addons (such as **Moodle Web**, **Canvas Web**, or **Registration Portal**). The section hides itself automatically when empty, and you can add, edit, reorder, or remove links from Today\'s {ui:Customize} mode. PolyKit does not sign in there for you.'],
             ['p', 'The account card at the bottom shows your active name, initials, and a connection chip for each addon that signs in somewhere. Click any chip to sign in, or to manage it once you are connected.'],
-            ['p', 'With {ui:Keep Running in Background} on, which it is to start with, closing the window keeps PolyKit running. {os:Find it again in the system tray, whose menu also has **Pomodoro Timer**, **Refresh** and **Quit PolyKit**.|Turn on **Menu Bar Item** in Settings to see your next class or deadline in the menu bar, and use **Quit** in that menu to close PolyKit fully.}'],
+            ['p', 'With {ui:Keep Running in Background} on, which it is to start with, closing the window keeps PolyKit running. {os:Find it again in the system tray, whose menu also has **Pomodoro Timer**, **Refresh** and **Quit PolyKit**.|Click its Dock icon to open the window again. Quitting, from its own menu, the Dock or the menu bar, closes PolyKit fully. Turn on **Menu Bar Item** in Settings to see your next class or deadline in the menu bar.}'],
             ['open', 'settings', 'Open Settings'],
           ],
         },

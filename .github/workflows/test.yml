@@ -64,9 +64,13 @@ jobs:
           if-no-files-found: ignore
 
   macos:
-    name: macOS (unit)
-    runs-on: macos-latest
-    timeout-minutes: 20
+    name: macOS (unit + closing and quitting, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, xcode-27] # xcode-27 is the runner with macOS 27
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -86,10 +90,21 @@ jobs:
       - name: Unit & service tests
         run: npm test
 
+      - name: Build the app
+        run: |
+          node scripts/build-mac-native.js
+          node node_modules/electron-builder/cli.js --mac --dir --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Test closing the window and quitting
+        run: node build/test-mac-quit.js
+        timeout-minutes: 10
+
       - name: Upload logs on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-logs-macos
+          name: test-logs-macos-${{ matrix.os }}
           path: npm-debug.log
           if-no-files-found: ignore

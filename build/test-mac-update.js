@@ -10,29 +10,19 @@ const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync, spawn, spawnSync } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
+const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit } = require('./mac-app-driver');
 const { resolveMacIdentity } = require('./mac-identity');
 
 const INSTALLED = '/Applications/PolyKit.app';
 const PROGRAM = `${INSTALLED}/Contents/MacOS/PolyKit`;
 const PORT = 9378;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const run = (file, ...args) => execFileSync(file, args, { encoding: 'utf8' }).trim();
+const BUNDLE_ID = 'app.polykit.desktop';
+const SHIP_IT = `${BUNDLE_ID}.ShipIt`;
 const plistValue = (app, key) => run('plutil', '-extract', key, 'raw', '-o', '-', `${app}/Contents/Info.plist`);
-
-async function until(what, fn, ms) {
-  for (const end = Date.now() + ms; Date.now() < end; await sleep(300)) {
-    const value = await fn();
-    if (value) return value;
-  }
-  throw new Error(`Timed out: ${what}`);
-}
-
-const pids = () => (spawnSync('pgrep', ['-f', `^${PROGRAM}`], { encoding: 'utf8' }).stdout || '').split('\n').filter(Boolean).map(Number);
-async function stopPolyKit() {
-  for (const pid of pids()) process.kill(pid, 'SIGKILL');
-  await until('PolyKit to stop', () => !pids().length, 10000);
-}
+const pids = () => pidsUnder(PROGRAM);
+const stopPolyKit = () => killAll(PROGRAM);
+const inPolyKit = (expression) => inWindow(PORT, expression);
 
 /** A copy of the build with other Info.plist values, signed again, as a release's update .zip. */
 function makeUpdate(work, source, name, values, identity) {
@@ -62,30 +52,6 @@ function releaseServer(zip, digest) {
   return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server)));
 }
 
-/** Runs code in PolyKit's window. */
-async function inWindow(expression) {
-  const page = await until('the PolyKit window', async () => {
-    const list = await fetch(`http://127.0.0.1:${PORT}/json`).then((r) => r.json()).catch(() => []);
-    return list.find((t) => /renderer\/index\.html/.test(t.url));
-  }, 60000);
-  const ws = new WebSocket(page.webSocketDebuggerUrl);
-  await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
-  try {
-    return await new Promise((resolve, reject) => {
-      ws.onmessage = ({ data }) => {
-        const { result, error } = JSON.parse(data);
-        if (error) reject(new Error(error.message));
-        else if (result.exceptionDetails) reject(new Error(JSON.stringify(result.exceptionDetails)));
-        else resolve(result.result.value);
-      };
-      ws.onclose = () => resolve(undefined); // PolyKit quit to update
-      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
-    });
-  } finally {
-    ws.close();
-  }
-}
-
 async function scenario(title, { source, zip, digest }, check) {
   console.log(`\n[update test] ${title}`);
   await stopPolyKit();
@@ -97,9 +63,8 @@ async function scenario(title, { source, zip, digest }, check) {
   const env = { ...process.env, POLYKIT_DATA_DIR: dataDir, POLYKIT_ADDONS: 'off', POLYKIT_UPDATE_FEED: `http://127.0.0.1:${server.address().port}/releases`, POLYKIT_UPDATE_FIRST_MS: '3600000' };
   const child = spawn(PROGRAM, [`--remote-debugging-port=${PORT}`], { env, stdio: 'ignore' });
   try {
-    // While the page loads, the window answers with an error or not at all.
-    await until('PolyKit to load', () => inWindow('document.readyState === "complete" && Boolean(window.polykit?.updates)').catch(() => false), 60000);
-    const status = await inWindow('window.polykit.updates.check()');
+    await loaded(PORT);
+    const status = await inPolyKit('window.polykit.updates.check()');
     console.log('  after the check:', JSON.stringify({ mode: status.mode, status: status.status, installable: status.installable, needs: status.latest?.needs, error: status.error }));
     assert.equal(status.mode, 'mac');
     await check({ status, child, dataDir, version: () => plistValue(INSTALLED, 'CFBundleShortVersionString') });
@@ -107,7 +72,7 @@ async function scenario(title, { source, zip, digest }, check) {
   } catch (err) {
     const log = path.join(dataDir, 'logs', 'main.log');
     if (fs.existsSync(log)) console.log(fs.readFileSync(log, 'utf8').slice(-3000));
-    const shipIt = path.join(os.homedir(), 'Library/Caches/app.polykit.desktop.ShipIt/ShipIt_stderr.log');
+    const shipIt = path.join(os.homedir(), `Library/Caches/${SHIP_IT}/ShipIt_stderr.log`);
     if (fs.existsSync(shipIt)) console.log(fs.readFileSync(shipIt, 'utf8').slice(-3000));
     throw err;
   } finally {
@@ -134,7 +99,7 @@ async function main() {
 
   await scenario('a new version replaces the installed one and opens', { source, zip: good }, async ({ status, child, dataDir, version }) => {
     assert.equal(status.status, 'ready');
-    const res = await inWindow(install);
+    const res = await inPolyKit(install);
     assert.notEqual(res?.success, false, res?.message);
     await until('the new version to be in place', () => fs.existsSync(`${INSTALLED}/Contents/Info.plist`) && version() === '99.0.0', 120000);
     const pid = await until('the new version to open', () => pids().find((p) => p !== child.pid), 60000);
@@ -142,11 +107,17 @@ async function main() {
     run('codesign', '--verify', '--deep', '--strict', INSTALLED);
     assert.notEqual(spawnSync('xattr', ['-p', 'com.apple.quarantine', INSTALLED]).status, 0, 'macOS would ask about the new version again');
     assert.equal(fs.readdirSync(path.join(dataDir, 'backups', 'updates')).length, 1);
+    // Squirrel's installer must not be left behind either: macOS 27 would say the app is still running.
+    await sleep(8000); // Squirrel opened it without the debugging port, so there is no page to ask
+    askToQuit(pid);
+    await until('the new version to quit', () => !pids().length, 15000);
+    console.log(`  after quitting: ${spawnSync('launchctl', ['list', SHIP_IT], { encoding: 'utf8' }).stdout.replace(/\s+/g, ' ') || 'no installer job'}`);
+    await until('macOS to let go of the app', () => !appRecord(BUNDLE_ID), 15000);
   });
 
   await scenario('an app signed by someone else is refused', { source, zip: makeUpdate(work, source, 'stranger', newer, '-') }, async ({ status, child, version }) => {
     assert.equal(status.status, 'ready');
-    const res = await inWindow(install);
+    const res = await inPolyKit(install);
     console.log('  answer:', res?.message);
     assert.equal(res?.success, false);
     assert.deepEqual([version(), pids().includes(child.pid)], [current, true]);

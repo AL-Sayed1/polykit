@@ -264,7 +264,7 @@ test('Main/Packaging macOS alert metadata, background lifecycle & notifier:send 
   const mainSrc = readSourceGroup('main');
   const windowClosedBlock = mainSrc.match(/app\.on\('window-all-closed'[\s\S]*?\}\);/);
   assert.ok(windowClosedBlock);
-  assert.equal(windowClosedBlock[0].indexOf("process.platform !== 'darwin'") < windowClosedBlock[0].indexOf('notifier.stop()'), true);
+  assert.equal(windowClosedBlock[0].indexOf("endsWithLastWindow(") < windowClosedBlock[0].indexOf('notifier.stop()'), true);
 
   const tmp = makeTempDir('polykit-m10-ipc-');
   const prevDataDir = process.env.POLYKIT_DATA_DIR;
@@ -409,7 +409,7 @@ test('Windows & macOS background close-to-tray config, main process behavior & O
     assert.equal(html.includes('id="set-arcade-fullscreen"'), false);
     assert.equal(appJs.includes('syncBackgroundSettingRow'), true);
     assert.equal(appJs.includes("const supported = !plat || plat === 'win32' || plat === 'darwin';"), true);
-    assert.equal(appJs.includes('only Quit in its menu bar menu stops it'), true);
+    assert.equal(appJs.includes('from the Dock to stop it'), true);
     assert.equal(appJs.includes('polykit_pomodoro_runtime_v1'), true);
     assert.equal(appJs.includes('savePomodoroRuntimeState'), true);
     assert.equal(appJs.includes('restorePomodoroRuntimeState'), true);

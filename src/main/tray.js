@@ -1,6 +1,7 @@
 'use strict';
 
-// Background keep-alive on close (Windows tray; macOS hides the window, Dock reopens it). Moved verbatim from main.js (R3); Electron objects are injected.
+// Closing the window keeps PolyKit running: Windows hides it to the system tray, macOS keeps its Dock icon, which opens
+// it again. Quitting always ends PolyKit, whichever way it is asked. Electron objects are injected.
 const fs = require('fs');
 const path = require('path');
 const { createTopbarActions, buildTopbarMenuTemplate } = require('./topbar');
@@ -10,24 +11,11 @@ function shouldMinimizeToTrayOnClose(cfg, platform = process.platform) {
 }
 
 /**
- * macOS: whether quitting should leave PolyKit running. It needs the menu bar item, whose Quit is then the way to
- * end it.
+ * Whether PolyKit ends when its last window is gone. With background running on, closing only hides the window; only
+ * macOS then keeps an app that has no window left.
  */
-function quitKeepsRunning(cfg, platform = process.platform, env = process.env) {
-  if (env.POLYKIT_SMOKE_MODE === '1' || env.POLYKIT_E2E === '1') return false;
-  return platform === 'darwin' && cfg?.topbar?.enabled !== false && shouldMinimizeToTrayOnClose(cfg, platform);
-}
-
-/** Instead of quitting: close the windows and leave the Dock, keep running. */
-function quitToMenuBar({ app, win, kipPanel }) {
-  kipPanel?.close();
-  const open = win && !win.isDestroyed?.();
-  const fullScreen = open && Boolean(win.isFullScreen?.());
-  if (open) win.close(); // the close handler hides it, as the red button does
-  const leaveDock = () => app.dock?.hide?.();
-  // Leaving the Dock in the middle of a full-screen exit strands the window.
-  if (fullScreen) win.once('leave-full-screen', leaveDock);
-  else leaveDock();
+function endsWithLastWindow(cfg, platform = process.platform) {
+  return platform !== 'darwin' || !shouldMinimizeToTrayOnClose(cfg, platform);
 }
 
 function createTray({
@@ -100,4 +88,4 @@ function createTray({
   return { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray };
 }
 
-module.exports = { createTray, shouldMinimizeToTrayOnClose, quitKeepsRunning, quitToMenuBar };
+module.exports = { createTray, shouldMinimizeToTrayOnClose, endsWithLastWindow };

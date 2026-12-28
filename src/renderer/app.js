@@ -212,10 +212,10 @@
     if (autostartDesc) autostartDesc.textContent = `Launch PolyKit automatically when you log in to ${IS_MAC ? 'macOS' : polykit?.platform === 'linux' ? 'your Linux desktop' : 'Windows'}.`;
     const bgDesc = $('settings-bg-desc');
     if (bgDesc) {
-      const where = IS_MAC
-        ? 'running when you close or quit it (with the menu bar item on, only Quit in its menu bar menu stops it)'
-        : 'running in the Windows system tray when closing the window';
-      bgDesc.textContent = `Keep PolyKit ${where} so timers, MCP, and notifications continue working.`;
+      const [where, quit] = IS_MAC
+        ? ['Dock', 'Quit PolyKit with ⌘Q or from the Dock to stop it.']
+        : ['Windows system tray', 'Quit PolyKit from its tray icon to stop it.'];
+      bgDesc.textContent = `Closing the window keeps PolyKit running in the ${where}, so timers, MCP and notifications go on working. ${quit}`;
     }
     const vaultOpenBtn = $('btn-set-vault-open-dir');
     if (vaultOpenBtn) {

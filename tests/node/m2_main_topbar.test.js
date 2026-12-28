@@ -80,7 +80,7 @@ test('topbar.js formats titles, builds menus, and guards non-darwin platforms', 
   }
 });
 
-test('macOS: any quit leaves PolyKit in the menu bar while it keeps running in the background', () => {
+test('the macOS app menu quits with the system\'s own command, as the Dock does', () => {
   const tmp = makeTempDir();
   const harness = createElectronMockHarness({ dataDir: tmp, platform: 'darwin' });
   try {
@@ -88,28 +88,6 @@ test('macOS: any quit leaves PolyKit in the menu bar while it keeps running in t
     const appMenu = topbar.buildApplicationMenuTemplate({})[0].submenu;
     assert.equal(appMenu.some((x) => x.role === 'quit'), true);
     assert.equal(appMenu.some((x) => /Cmd\+Q/.test(x.accelerator || '')), false, 'no key is handled on its own');
-
-    const { quitKeepsRunning } = require('../../src/main/tray');
-    assert.equal(quitKeepsRunning({}, 'darwin', {}), true);
-    assert.equal(quitKeepsRunning({ close_to_tray: false }, 'darwin', {}), false);
-    assert.equal(quitKeepsRunning({ topbar: { enabled: false } }, 'darwin', {}), false, 'no menu bar item to stop it from');
-    assert.equal(quitKeepsRunning({}, 'win32', {}), false);
-    assert.equal(quitKeepsRunning({}, 'darwin', { POLYKIT_E2E: '1' }), false);
-    const main = fs.readFileSync(path.join(__dirname, '../../src/main/main.js'), 'utf8');
-    assert.match(main, /if \(!isQuitting && quitKeepsRunning\(store\.loadConfig\(\)\)\) \{\s*e\.preventDefault\(\);/);
-    assert.match(main, /powerMonitor\?\.on\?\.\('shutdown'/);
-
-    const { quitToMenuBar } = require('../../src/main/tray');
-    const calls = [];
-    let leave = null;
-    const app = { dock: { hide: () => calls.push('dock') } };
-    const win = (full) => ({ isFullScreen: () => full, close: () => calls.push('close'), once: (_, fn) => { leave = fn; } });
-    quitToMenuBar({ app, win: win(false), kipPanel: { close: () => calls.push('panel') } });
-    assert.deepEqual(calls.splice(0), ['panel', 'close', 'dock']);
-    quitToMenuBar({ app, win: win(true) });
-    assert.deepEqual(calls, ['close'], 'the Dock icon stays until full screen has ended');
-    leave();
-    assert.deepEqual(calls, ['close', 'dock']);
   } finally {
     harness.restore();
     fs.rmSync(tmp, { recursive: true, force: true });

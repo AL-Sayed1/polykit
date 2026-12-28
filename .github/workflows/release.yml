@@ -166,6 +166,10 @@ jobs:
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
 
+      - name: Test closing the window and quitting
+        run: node build/test-mac-quit.js
+        timeout-minutes: 10
+
       - name: Test that this build can update itself
         run: node build/test-mac-update.js
         timeout-minutes: 15

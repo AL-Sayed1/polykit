@@ -18,7 +18,6 @@ const {
   desktopCapturer,
   clipboard,
   globalShortcut,
-  powerMonitor,
   net,
   autoUpdater,
 } = require('electron');
@@ -94,7 +93,7 @@ const { ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden } = require('./startup'
 if (process.argv.includes(ADDONS_OFF_FLAG)) process.env.POLYKIT_ADDONS = 'off';
 const { createEmbeddedMcp, buildMcpRemoteJson, buildUnifiedAgentPrompt, getIdeConfigPaths } = require('./mcpEmbedded');
 const { createNotifications } = require('./notifications');
-const { createTray, shouldMinimizeToTrayOnClose, quitKeepsRunning, quitToMenuBar } = require('./tray');
+const { createTray, shouldMinimizeToTrayOnClose, endsWithLastWindow } = require('./tray');
 const { createAppSettings, normalizeTheme, redactSecret } = require('./appSettings');
 const { createVaultSync } = require('./vaultSync');
 const { installFrameGuards } = require('./frameGuards');
@@ -284,7 +283,6 @@ const notifier = new DeadlineNotifier(null, {
 alertNotifier = notifier;
 
 function focusMainWindow() {
-  app?.dock?.show?.(); // gone after quitting to the menu bar
   let win = getMainWindow();
   if (!win || win.isDestroyed?.()) {
     createWindow();
@@ -774,10 +772,6 @@ if (app && typeof app.whenReady === 'function') {
     createWindow({ hidden });
     windowStarted = true;
     kipPet.restore();
-    // Logging out, restarting and shutting down must never be held up.
-    powerMonitor?.on?.('shutdown', () => {
-      isQuitting = true;
-    });
     shortcutService.start();
 
     startVaultAutoSync();
@@ -814,13 +808,9 @@ if (app && typeof app.on === 'function') {
     }
     focusMainWindow();
   });
-  app.on('before-quit', (e) => {
-    // Command+Q, the Dock and the app menu all arrive here. Only the menu bar's Quit has set isQuitting.
-    if (!isQuitting && quitKeepsRunning(store.loadConfig())) {
-      e.preventDefault();
-      quitToMenuBar({ app, win: getMainWindow(), kipPanel });
-      return;
-    }
+  app.on('before-quit', () => {
+    // Command+Q, the Dock, the app menu, the menu bar and signing out all arrive here. It is never refused: a process
+    // that outlives its Dock icon can only be found again in the menu bar.
     isQuitting = true;
     kipPet.destroy();
     colorPicker.destroy();
@@ -846,13 +836,12 @@ if (app && typeof app.on === 'function') {
     addonHost.deactivateAll().catch(() => {}).finally(() => setImmediate(() => app.quit()));
   });
   app.on('window-all-closed', () => {
-    if (process.platform !== 'darwin') {
-      notifier.stop();
-      stopEmbeddedMcpServer().catch(() => {});
-      topbarManager?.destroy?.();
-      destroyWindowsTray();
-      app.quit();
-    }
+    if (!endsWithLastWindow(store.loadConfig())) return;
+    notifier.stop();
+    stopEmbeddedMcpServer().catch(() => {});
+    topbarManager?.destroy?.();
+    destroyWindowsTray();
+    app.quit();
   });
 }
 

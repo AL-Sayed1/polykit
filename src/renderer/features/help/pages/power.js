@@ -366,7 +366,7 @@
         ['showme', 'settings-theme', 'Show me the theme choices'],
         ['table', ['Setting', 'What it does'], [
           ['**Start PolyKit Automatically**', 'Opens PolyKit when you log in. Off on a new computer: Today asks once whether you want it.'],
-          ['**Keep Running in Background**', '{os:Closing the window keeps PolyKit in the system tray.|Closing the window keeps PolyKit running. With the menu bar item on, even quitting keeps it running, and only Quit in its menu bar menu stops it.} Timers, notifications and the AI server keep working. On by default.'],
+          ['**Keep Running in Background**', '{os:Closing the window keeps PolyKit in the system tray.|Closing the window keeps PolyKit running, with its icon in the Dock.} Timers, notifications and the AI server keep working until you {os:pick **Quit PolyKit** in the tray menu|quit PolyKit, from its menu or its Dock icon}. On by default.'],
           ['**Menu Bar Item**', '{os:Only on macOS.|Shows PolyKit and your next class or deadline in the menu bar.}'],
           ['**Open PolyKit To**', 'The page you see at start-up: Today, another page, or the one you left open.'],
           ['**Start Hidden at Login**', 'Starts without opening the window. Shown when automatic start and background running are both on.'],

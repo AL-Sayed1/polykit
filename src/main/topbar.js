@@ -232,7 +232,7 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
       { type: 'separator' }
     );
   }
-  // The system's own quit, whatever asks for it; main.js decides whether PolyKit keeps running.
+  // The system's own quit, as the Dock's.
   appSubmenu.push({ role: 'quit', label: 'Quit PolyKit' });
 
   return [
