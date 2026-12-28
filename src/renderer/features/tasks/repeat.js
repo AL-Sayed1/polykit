@@ -34,7 +34,7 @@
     function choose(id) {
       const chosen = CHOICES.find((c) => c[0] === id)?.[2];
       if (!chosen) return stop();
-      if (!date.value) date.value = today();
+      if (!Repeat.normalize({ unit: 'week' }, date.value)) date.value = today(); // none yet, or a year nobody means
       ownDays = id === 'weekdays';
       rule = Repeat.normalize({ ...chosen, until: rule?.until }, date.value);
       moveDate();
@@ -67,7 +67,7 @@
             ${CHOICES.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
             <option value="never">Never</option>
           </select></label>
-          <label data-rep="end"><span class="field-label">Until</span><input type="date" class="input" data-rep="until" /></label>
+          <label data-rep="end"><span class="field-label">Until</span><input type="date" max="9999-12-31" class="input" data-rep="until" /></label>
           <button type="button" class="pk-quiet-link" data-rep="add-end">+ End date</button>
         </div>
         <div class="pk-tt-days" role="group" aria-label="Repeats on"></div>`;

@@ -431,7 +431,7 @@
               <div class="task-row">
                 <form class="task-edit-form" data-t-edit-form="${esc(t.id)}">
                   <input type="text" class="input task-edit-full" data-edit-field="title" value="${esc(t.title)}" placeholder="Task title" required />
-                  <input type="date" class="input" data-edit-field="dueDate" value="${esc(t.dueDate || '')}" title="Due Date" />
+                  <input type="date" max="9999-12-31" class="input" data-edit-field="dueDate" value="${esc(t.dueDate || '')}" title="Due Date" />
                   <input type="time" class="input" data-edit-field="dueTime" value="${esc(t.dueTime || '')}" title="Due Time" />
                   <input type="text" class="input mono" data-edit-field="courseCode" value="${esc(t.courseCode || '')}" placeholder="IT6011" list="task-course-suggestions" title="Course code" />
                   <select class="select" data-edit-field="priority" title="Priority">

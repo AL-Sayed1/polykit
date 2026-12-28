@@ -115,8 +115,8 @@
             <p class="pk-ttw-hint">After you save, edit a class to choose its weeks.</p>`)}
           ${part('term', 'Term dates', 'No classes before the first day or after the last.', `
             <div class="pk-ttw-pair">
-              <label><span class="field-label">First day</span><input type="date" class="input" data-ttw="termStart" /></label>
-              <label><span class="field-label">Last day</span><input type="date" class="input" data-ttw="termEnd" /></label>
+              <label><span class="field-label">First day</span><input type="date" max="9999-12-31" class="input" data-ttw="termStart" /></label>
+              <label><span class="field-label">Last day</span><input type="date" max="9999-12-31" class="input" data-ttw="termEnd" /></label>
             </div>`)}
           ${part('holidays', 'Holidays', 'Days without classes or class alerts.', `
             <div class="pk-ttw-inside" data-ttw="list"></div>
@@ -207,8 +207,8 @@
     const row = doc().createElement('div');
     row.className = 'pk-ttw-holiday';
     row.innerHTML = `
-      <input type="date" class="input" data-ttw="from" aria-label="First day" title="First day" />
-      <input type="date" class="input" data-ttw="to" aria-label="Last day" title="Last day" />
+      <input type="date" max="9999-12-31" class="input" data-ttw="from" aria-label="First day" title="First day" />
+      <input type="date" max="9999-12-31" class="input" data-ttw="to" aria-label="Last day" title="Last day" />
       <input type="text" class="input" data-ttw="name" maxlength="60" placeholder="Name" aria-label="Name" />
       <button type="button" class="btn btn-ghost btn-xs pk-tt-remove" title="Remove this holiday" aria-label="Remove this holiday">✕</button>
       <label class="pk-ttw-pause"><input type="checkbox" /> The weeks pause too, and carry on afterwards</label>`;
