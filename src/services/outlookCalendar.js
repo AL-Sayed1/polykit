@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { APP_VERSION } = require('./appVersion');
 const Repeat = require('../shared/repeat');
+const { parseIcsEvents } = require('./icsReader');
 
 const USER_AGENT = `PolyKit/${APP_VERSION}`;
 
@@ -16,14 +17,6 @@ function escapeIcsText(val) {
     .replace(/\r\n|\r|\n/g, '\\n')
     .replace(/;/g, '\\;')
     .replace(/,/g, '\\,');
-}
-
-function unescapeIcsText(val) {
-  return String(val || '')
-    .replace(/\\n/gi, '\n')
-    .replace(/\\,/g, ',')
-    .replace(/\\;/g, ';')
-    .replace(/\\\\/g, '\\');
 }
 
 function pad2(n) {
@@ -78,17 +71,20 @@ function resolveEventTimes(event = {}) {
   return { start, end, allDay };
 }
 
+/** Lines of up to 75 bytes, as calendars expect them, never split inside a letter or an emoji. */
 function foldIcsLine(line) {
-  const s = String(line || '');
-  if (s.length <= 74) return s;
-  const chunks = [];
-  chunks.push(s.slice(0, 74));
-  let i = 74;
-  while (i < s.length) {
-    chunks.push(` ${s.slice(i, i + 73)}`);
-    i += 73;
+  let out = '';
+  let bytes = 0;
+  for (const char of String(line || '')) {
+    const size = Buffer.byteLength(char);
+    if (bytes + size > 75) {
+      out += '\r\n ';
+      bytes = 1;
+    }
+    out += char;
+    bytes += size;
   }
-  return chunks.join('\r\n');
+  return out;
 }
 
 /** `repeat`: a repeating task is written with its rule. Otherwise every task is one event, on its own date. */
@@ -219,99 +215,6 @@ async function openIcsInOutlookDesktop(icsContent, filename, { userDataDir, shel
   }
 
   return { success: true, filePath };
-}
-
-function parseIcsDateValue(rawVal) {
-  const val = String(rawVal || '').trim();
-  if (!val) return null;
-  // Format: YYYYMMDDTHHMMSSZ
-  let m = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
-  if (m) {
-    return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]));
-  }
-  // Format: YYYYMMDDTHHMMSS (floating/local)
-  m = val.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})$/);
-  if (m) {
-    return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]);
-  }
-  // Format: YYYYMMDD (all-day)
-  m = val.match(/^(\d{4})(\d{2})(\d{2})$/);
-  if (m) {
-    return new Date(+m[1], +m[2] - 1, +m[3], 0, 0, 0);
-  }
-  const d = new Date(val);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-function parseIcsEvents(icsText, { daysAhead = 30, daysBack = 1, now = new Date() } = {}) {
-  const unfolded = String(icsText || '')
-    .replace(/\r\n/g, '\n')
-    .replace(/\n[ \t]/g, '');
-  const lines = unfolded.split('\n');
-
-  const events = [];
-  let cur = null;
-  let inAlarm = false;
-
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
-    if (!line) continue;
-    if (line === 'BEGIN:VALARM') {
-      inAlarm = true;
-      continue;
-    }
-    if (line === 'END:VALARM') {
-      inAlarm = false;
-      continue;
-    }
-    if (inAlarm) continue;
-
-    if (line === 'BEGIN:VEVENT') {
-      cur = { uid: '', title: '', start: null, end: null, allDay: false, location: '', description: '' };
-      continue;
-    }
-    if (line === 'END:VEVENT') {
-      if (cur && cur.title && cur.start) {
-        events.push(cur);
-      }
-      cur = null;
-      continue;
-    }
-    if (!cur) continue;
-
-    const colon = line.indexOf(':');
-    if (colon <= 0) continue;
-    const keyPart = line.slice(0, colon);
-    const value = line.slice(colon + 1);
-    const propName = keyPart.split(';')[0].toUpperCase();
-
-    if (propName === 'UID') cur.uid = value;
-    else if (propName === 'SUMMARY') cur.title = unescapeIcsText(value);
-    else if (propName === 'LOCATION') cur.location = unescapeIcsText(value);
-    else if (propName === 'DESCRIPTION') cur.description = unescapeIcsText(value);
-    else if (propName === 'DTSTART') {
-      cur.start = parseIcsDateValue(value);
-      cur.allDay = /^\d{8}$/.test(value.trim());
-    } else if (propName === 'DTEND') {
-      cur.end = parseIcsDateValue(value);
-    }
-  }
-
-  const startFloor = new Date(now.getTime() - daysBack * 24 * 3600 * 1000);
-  const horizon = new Date(now.getTime() + daysAhead * 24 * 3600 * 1000);
-
-  return events
-    .filter((e) => e.start && e.start >= startFloor && e.start <= horizon)
-    .sort((a, b) => a.start.getTime() - b.start.getTime())
-    .map((e) => ({
-      uid: e.uid,
-      title: e.title,
-      startIso: e.start.toISOString(),
-      endIso: e.end ? e.end.toISOString() : null,
-      allDay: e.allDay,
-      location: e.location,
-      description: e.description.slice(0, 280),
-    }));
 }
 
 async function fetchOutlookFeedEvents(

@@ -93,3 +93,16 @@ test('only macOS with background running on outlives its last window', () => {
   assert.equal(endsWithLastWindow({}, 'win32'), true);
   assert.equal(endsWithLastWindow({}, 'linux'), true);
 });
+
+test('starting PolyKit, its window and its settings never open the Keychain', () => withApp({ platform: 'darwin' }, async ({ harness, win }) => {
+  // After an update macOS can ask for the login password first, and PolyKit then has no window and cannot be quit.
+  assert.ok(win);
+  let asked = 0;
+  harness.electronMock.safeStorage.isEncryptionAvailable = () => { asked += 1; return true; };
+  const { createConfigStore } = require('../../src/services/configStore');
+  const store = createConfigStore({ dataDir: process.env.POLYKIT_DATA_DIR });
+  store.saveConfig({ theme: 'dark' });
+  store.loadConfig();
+  for (const channel of ['settings:get', 'settings:save']) await harness.ipcHandlers.get(channel)({}, {});
+  assert.equal(asked, 0);
+}));

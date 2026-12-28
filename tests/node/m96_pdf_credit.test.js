@@ -11,7 +11,7 @@ const madeWith = require('../../src/shared/madeWith');
 
 function store() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-pdf-credit-'));
-  return configStore.createConfigStore({ dataDir: dir, safeStorage: null });
+  return configStore.createConfigStore({ dataDir: dir });
 }
 
 test('The PDF credit is on by default and can be turned off and on again', () => {

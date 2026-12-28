@@ -98,7 +98,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F01-02: loadConfig returns clean default schema with empty credentials when no file exists', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const cfg = store.loadConfig();
         validators.assertValidConfig(cfg);
         assert.equal('moodle' in cfg, false, 'sign-ins belong to the addon that makes them');
@@ -114,7 +114,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F01-03: saveConfig merges partial updates without clobbering sibling keys and sets 0o600 on POSIX', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         store.saveConfig({
           theme: 'light',
           notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [24, 6] },
@@ -140,7 +140,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F01-04: clearCredentials selectively wipes one addon or all while preserving theme and notifier', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         store.saveConfig({
           theme: 'light',
           notifier: { enabled: false, interval_minutes: 60, thresholds_hours: [12, 3] },
@@ -171,7 +171,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F01-05: getDefaultDownloadsDir and getNotifiedPath resolve strictly inside getUserDataDir', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const userData = path.resolve(store.getUserDataDir());
         const dlDir = path.resolve(store.getDefaultDownloadsDir());
         const notified = path.resolve(store.getNotifiedPath());
@@ -217,7 +217,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F02-03: default config generated in fresh POLYKIT_DATA_DIR contains zero prefilled credentials', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const def = store.getDefaultConfig();
         assertNoForbiddenPersonalData(def, 'defaultConfig');
         assert.equal(def.mcp.token, '');
@@ -241,7 +241,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F02-05: fresh ConfigStore and DeadlineNotifier create zero files in repo root', async () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const notifier = new DeadlineNotifier(null, { statePath: store.getNotifiedPath(), config: store.loadConfig() });
         await notifier.checkOnce(false);
         env.assertNoNewRepoArtifacts();
@@ -334,7 +334,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
     it('T1-F09-06: DeadlineNotifier hands custom thresholds_hours to addon sources, deduplicates notified.json, and fires notifyFn', async () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const config = store.saveConfig({ notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [72, 12, 3] } });
         const fired = [];
         const notifier = new DeadlineNotifier(null, {

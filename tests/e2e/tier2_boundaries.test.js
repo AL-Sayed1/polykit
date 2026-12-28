@@ -62,7 +62,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       const env = createHermeticEnv();
       try {
         fs.writeFileSync(env.configPath, '{broken-json:::[1,2', 'utf8');
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const cfg = store.loadConfig();
         validators.assertValidConfig(cfg);
         assert.deepEqual(cfg.addons, {});
@@ -75,7 +75,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       const env = createHermeticEnv();
       try {
         const nestedCfg = path.join(env.tempRoot, 'deep', 'nested', 'dir', 'cfg.json');
-        const store = configStore.createConfigStore({ configPath: nestedCfg, safeStorage: null });
+        const store = configStore.createConfigStore({ configPath: nestedCfg });
         const saved = store.saveConfig({ theme: 'light' });
         assert.equal(saved.theme, 'light');
         assert.ok(fs.existsSync(nestedCfg));
@@ -94,7 +94,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
         });
         assert.equal(resolved, path.resolve(customFile));
 
-        const store = configStore.createConfigStore({ configPath: customFile, safeStorage: null });
+        const store = configStore.createConfigStore({ configPath: customFile });
         store.saveConfig({ addons: { 'campus-portal': { last_term: '202601' } } });
         assert.ok(fs.existsSync(customFile));
         assert.equal(store.loadConfig().addons['campus-portal'].last_term, '202601');
@@ -107,7 +107,8 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       const env = createHermeticEnv();
       try {
         const unavailableSafe = { isEncryptionAvailable: () => false };
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: unavailableSafe });
+        assert.equal(configStore.decryptSecret(configStore.encryptSecret('synthetic-secret', unavailableSafe), unavailableSafe), 'synthetic-secret');
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const saved = store.saveConfig({ mcp: { token: 'synthetic-mcp-token' } });
         assert.equal(saved.mcp.token, 'synthetic-mcp-token');
         const reloaded = store.loadConfig();
@@ -120,7 +121,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
     it('T2-F01-05: clearCredentials with invalid target rejects cleanly without wiping credentials', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         store.saveConfig({
           mcp: { token: 'synthetic-mcp-token' },
           addons: { 'campus-portal': { secrets: { password: STUDENT.password } } },
@@ -245,7 +246,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
     it('T2-F09-04: DeadlineNotifier clamps interval_minutes below 15 up to >= 15 minutes', () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const notifier = new DeadlineNotifier(null, {
           config: store.loadConfig(),
           saveConfig: (config) => store.saveConfig(config),
@@ -264,7 +265,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
     it('T2-F09-05: DeadlineNotifier skips overdue and completed tasks', async () => {
       const env = createHermeticEnv();
       try {
-        const store = configStore.createConfigStore({ dataDir: env.dataDir, safeStorage: null });
+        const store = configStore.createConfigStore({ dataDir: env.dataDir });
         const config = store.saveConfig({ notifier: { enabled: true, interval_minutes: 30, thresholds_hours: [100] } });
         const { createTodoStore } = require('../../src/services/todoStore');
         const todoStore = createTodoStore({ dataDir: env.dataDir });

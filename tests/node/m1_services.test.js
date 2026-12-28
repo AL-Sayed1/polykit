@@ -93,8 +93,8 @@ test('configStore handles defaults, safeStorage encryption, non-clobbering merge
   const tmp = makeTempDir('polykit-cfg-');
   try {
     const mockSafe = createMockSafeStorage();
-    const electronStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: mockSafe });
-    const nodeStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const electronStore = configStore.createConfigStore({ dataDir: tmp });
+    const nodeStore = configStore.createConfigStore({ dataDir: tmp });
 
     // Default config contains zero personal credentials
     const def = electronStore.loadConfig();

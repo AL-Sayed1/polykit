@@ -21,7 +21,7 @@ function makeTempDir(prefix = 'polykit-m8-') {
 test('StudyDeckStore v2.0.2: deck priorities, paused exclusion, exam pacing, merge/delete & bulk card actions', () => {
   const tmp = makeTempDir();
   try {
-    const cfg = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const cfg = configStore.createConfigStore({ dataDir: tmp });
     cfg.saveConfig({ study: { daily_new_limit: 4, daily_review_limit: 100 } });
 
     const todoStore = createTodoStore({ configStore: cfg });
@@ -178,7 +178,7 @@ test('StudyDeckStore v2.0.2: deck priorities, paused exclusion, exam pacing, mer
 test('todoStore persists isExam & deduplicated linkedDeckIds cleanly', () => {
   const tmp = makeTempDir();
   try {
-    const cfg = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const cfg = configStore.createConfigStore({ dataDir: tmp });
     const todoStore = createTodoStore({ configStore: cfg });
 
     const { todo: created } = todoStore.createTodo({
@@ -210,7 +210,7 @@ test('todoStore persists isExam & deduplicated linkedDeckIds cleanly', () => {
 test('configStore + DeadlineNotifier desktopMode defaults & per-category push notifications', async () => {
   const tmp = makeTempDir();
   try {
-    const cfgStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const cfgStore = configStore.createConfigStore({ dataDir: tmp });
     const def = cfgStore.loadConfig();
     assert.equal(def.autostart, false);
     assert.equal(def.close_to_tray, true);

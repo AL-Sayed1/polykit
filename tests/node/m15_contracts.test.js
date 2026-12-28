@@ -204,7 +204,7 @@ test('Embedded MCP write (HTTP) makes main send study:changed to the main window
   const prev = process.env.POLYKIT_DATA_DIR;
   process.env.POLYKIT_DATA_DIR = dir;
   configStore
-    .createConfigStore({ dataDir: dir, safeStorage: null })
+    .createConfigStore({ dataDir: dir })
     .saveConfig({ mcp: { enabled: true, port, token: 'pk_test_push_token_123456' } });
   const harness = createElectronMockHarness({ dataDir: dir, platform: 'darwin', singleInstanceLock: true });
   let mainMod = null;

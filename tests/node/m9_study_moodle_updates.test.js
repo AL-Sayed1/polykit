@@ -21,7 +21,7 @@ test('StudyDeckStore removes description type and preserves promptHtml/templateH
   const tmp1 = makeTempDir('polykit-m9-st1-');
   const tmp2 = makeTempDir('polykit-m9-st2-');
   try {
-    const cfg1 = configStore.createConfigStore({ dataDir: tmp1, safeStorage: null });
+    const cfg1 = configStore.createConfigStore({ dataDir: tmp1 });
     const store1 = new StudyDeckStore({ dataDir: tmp1, configStore: cfg1 });
     const deck = store1.createDeck({
       title: 'Rich HTML Deck',
@@ -52,7 +52,7 @@ test('StudyDeckStore removes description type and preserves promptHtml/templateH
 
     // Export & import preserves promptHtml and templateHtml
     const exported = store1.exportDeck(deck.id);
-    const cfg2 = configStore.createConfigStore({ dataDir: tmp2, safeStorage: null });
+    const cfg2 = configStore.createConfigStore({ dataDir: tmp2 });
     const store2 = new StudyDeckStore({ dataDir: tmp2, configStore: cfg2 });
     const imported = store2.importDeck(exported);
     assert.equal(imported.cards[0].promptHtml, '<p><strong>Sequence Diagram</strong></p>');

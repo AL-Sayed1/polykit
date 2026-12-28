@@ -293,7 +293,7 @@ test('Main/Packaging macOS alert metadata, background lifecycle & notifier:send 
 test('configStore persists and clamps Pomodoro settings cleanly without clobbering autostart or study', () => {
   const tmp = makeTempDir('polykit-pomo-cfg-');
   try {
-    const store = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const store = configStore.createConfigStore({ dataDir: tmp });
     const def = store.loadConfig();
     assert.equal(def.pomodoro.focus_minutes, 25);
     assert.equal(def.pomodoro.short_break_minutes, 5);
@@ -473,7 +473,7 @@ test('Windows single-instance fast restore, unthrottled background ticking & liv
   // 2. Primary background instance hides on close, keeps MCP AI server live, and restores instantly on second-instance
   const freePort = await getFreePort();
   process.env.POLYKIT_DATA_DIR = tmp2;
-  const store = configStore.createConfigStore({ dataDir: tmp2, safeStorage: null });
+  const store = configStore.createConfigStore({ dataDir: tmp2 });
   store.saveConfig({
     close_to_tray: true,
     mcp: { enabled: true, port: freePort, token: 'pk_test_bg_token_123456' },

@@ -17,7 +17,7 @@ function makeTempDir(prefix = 'polykit-study-') {
 test('configStore persists study & FSRS config across unrelated partial saves', () => {
   const tmp = makeTempDir();
   try {
-    const store = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const store = configStore.createConfigStore({ dataDir: tmp });
     const customWeights = [
       0.4, 0.6, 2.4, 5.8, 4.93, 0.94, 0.86, 0.01, 1.49, 0.14, 0.94,
       2.18, 0.05, 0.34, 1.26, 0.29, 2.61, 0.5, 0.6, 0.7, 0.8,
@@ -84,7 +84,7 @@ test('configStore persists study & FSRS config across unrelated partial saves', 
 test('StudyDeckStore FSRS scheduling, review logs, daily limits, and resetCardFsrs', () => {
   const tmp = makeTempDir();
   try {
-    const cfgStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const cfgStore = configStore.createConfigStore({ dataDir: tmp });
     cfgStore.saveConfig({
       study: {
         fsrs: { request_retention: 0.92, enable_fuzz: false, enable_short_term: true },
@@ -151,7 +151,7 @@ test('StudyDeckStore FSRS scheduling, review logs, daily limits, and resetCardFs
 test('StudyDeckStore resolves all, course, tag, decks, single/deck scopes and cardTypes cleanly', () => {
   const tmp = makeTempDir();
   try {
-    const cfgStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const cfgStore = configStore.createConfigStore({ dataDir: tmp });
     const deckStore = new StudyDeckStore({ dataDir: tmp, configStore: cfgStore });
 
     const d1 = deckStore.createDeck({
@@ -192,7 +192,7 @@ test('StudyDeckStore resolves all, course, tag, decks, single/deck scopes and ca
 test('StudyDeckStore mergeQuizQuestions targets existing decks, deduplicates, enriches ungraded cards, and updates meta', () => {
   const tmp = makeTempDir();
   try {
-    const cfgStore = configStore.createConfigStore({ dataDir: tmp, safeStorage: null });
+    const cfgStore = configStore.createConfigStore({ dataDir: tmp });
     const deckStore = new StudyDeckStore({ dataDir: tmp, configStore: cfgStore });
 
     const existing = deckStore.createDeck({

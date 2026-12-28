@@ -17,7 +17,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-maint-'));
 
 test('a full reset puts options back and leaves sign-ins, addons, MCP and folders alone', () => {
   const dir = tmp();
-  const store = createConfigStore({ dataDir: dir, safeStorage: null });
+  const store = createConfigStore({ dataDir: dir });
   store.saveConfig({
     theme: 'light', autostart: true, start_view: 'tasks', start_hidden: true, pdf_credit: false,
     mcp: { port: 9001 },
@@ -28,7 +28,7 @@ test('a full reset puts options back and leaves sign-ins, addons, MCP and folder
   });
   const before = store.loadConfig();
   const saved = store.saveConfig(resetPartial('all', store.getDefaultConfig()));
-  const defaults = createConfigStore({ dataDir: tmp(), safeStorage: null }).saveConfig({}); // as written back, so normalized
+  const defaults = createConfigStore({ dataDir: tmp() }).saveConfig({}); // as written back, so normalized
   // Saving sorts the alert hours, so compare them as a set.
   for (const cfg of [saved, defaults]) cfg.notifier.thresholds_hours.sort((a, b) => a - b);
   for (const key of ['theme', 'autostart', 'start_view', 'start_hidden', 'pdf_credit', 'study', 'notifier', 'pomodoro']) {
@@ -41,7 +41,7 @@ test('a full reset puts options back and leaves sign-ins, addons, MCP and folder
 });
 
 test('a section reset touches that section only, and an unknown one is refused', () => {
-  const defaults = createConfigStore({ dataDir: tmp(), safeStorage: null }).getDefaultConfig();
+  const defaults = createConfigStore({ dataDir: tmp() }).getDefaultConfig();
   assert.deepEqual(Object.keys(resetPartial('appearance', defaults)), ['theme']);
   assert.deepEqual(Object.keys(resetPartial('study', defaults)), ['study']);
   for (const scope of ['', 'moodle', 'constructor', '__proto__']) assert.equal(resetPartial(scope, defaults), null, scope);
@@ -77,7 +77,7 @@ test('an addon switched off stays installed but is not loaded after a restart', 
     id: 'demo', name: 'Demo', version: '1.0.0', description: 'Synthetic', polykit: '>=3.0.0', mcp: 'mcp.js',
   }));
   const start = () => {
-    const host = createAddonHost({ store: createConfigStore({ dataDir: dir, safeStorage: null }), appVersion: '3.0.2', env: {}, log: () => {} });
+    const host = createAddonHost({ store: createConfigStore({ dataDir: dir }), appVersion: '3.0.2', env: {}, log: () => {} });
     host.loadAll();
     return host;
   };

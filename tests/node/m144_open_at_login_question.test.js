@@ -13,7 +13,7 @@ function withFile(content, run) {
   const file = path.join(dir, 'config.json');
   try {
     if (content !== null) fs.writeFileSync(file, content);
-    run(createConfigStore({ dataDir: dir, configPath: file, safeStorage: null }), () => JSON.parse(fs.readFileSync(file, 'utf8')));
+    run(createConfigStore({ dataDir: dir, configPath: file }), () => JSON.parse(fs.readFileSync(file, 'utf8')));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

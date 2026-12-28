@@ -479,7 +479,7 @@ function writeConfigFile(configPath, payload) {
   writeJsonAtomic(resolved, payload, { mode: 0o600, pretty: true });
 }
 
-function createConfigStore({ configPath = null, dataDir = null, safeStorage = undefined } = {}) {
+function createConfigStore({ configPath = null, dataDir = null } = {}) {
   const fixedConfigPath = configPath
     ? path.resolve(configPath)
     : dataDir
@@ -515,29 +515,26 @@ function createConfigStore({ configPath = null, dataDir = null, safeStorage = un
 
     loadConfig(opts = {}) {
       const targetPath = opts.configPath ? path.resolve(opts.configPath) : store.getConfigPath();
-      const ss = resolveSafeStorage(opts.safeStorage !== undefined ? opts.safeStorage : safeStorage);
-      // Hot-path cache: only re-read / re-decrypt when the file on disk changed (mtime, ctime, size, inode),
-      // so writes from another process (stdio MCP) are still observed.
+      // Hot-path cache: only re-read when the file on disk changed (mtime, ctime, size, inode), so writes from another
+      // process (stdio MCP) are still observed. Never touches safeStorage: on macOS that opens the Keychain, and after an
+      // update macOS may ask for the login password first, with PolyKit stuck and no window until it is answered.
       let signature = null;
       try {
         const st = fs.statSync(targetPath);
-        signature = `${st.mtimeMs}:${st.ctimeMs}:${st.size}:${st.ino}:${canEncryptWithSafeStorage(ss) ? 1 : 0}`;
+        signature = `${st.mtimeMs}:${st.ctimeMs}:${st.size}:${st.ino}`;
       } catch {
         signature = null; // missing file: defaults are cheap, never cached
       }
       const cached = signature ? configCache.get(targetPath) : null;
       if (cached && cached.signature === signature) return structuredClone(cached.value);
       const raw = readRawJson(targetPath);
-      const normalized = normalizeRawConfig(raw);
-      const value = normalized;
+      const value = normalizeRawConfig(raw);
       if (signature) configCache.set(targetPath, { signature, value: structuredClone(value) });
       return value;
     },
 
     saveConfig(partialOrFull = {}, opts = {}) {
       const targetPath = opts.configPath ? path.resolve(opts.configPath) : store.getConfigPath();
-      const ss = resolveSafeStorage(opts.safeStorage !== undefined ? opts.safeStorage : safeStorage);
-      const canEncrypt = canEncryptWithSafeStorage(ss);
       return withLock(targetPath, () => {
         const existingDisk = normalizeRawConfig(readRawJson(targetPath));
       const incoming = partialOrFull && typeof partialOrFull === 'object' ? partialOrFull : {};

@@ -142,7 +142,7 @@ test('StudyDeckStore supports all 14 Moodle question types, aliases, media store
   fs.writeFileSync(imgFile, Buffer.from(TINY_PNG_B64, 'base64'));
 
   try {
-    const cfg1 = configStore.createConfigStore({ dataDir: tmp1, safeStorage: null });
+    const cfg1 = configStore.createConfigStore({ dataDir: tmp1 });
     const store1 = new StudyDeckStore({ dataDir: tmp1, configStore: cfg1 });
 
     // Create deck with all 14 canonical types + image attachments
@@ -212,7 +212,7 @@ test('StudyDeckStore supports all 14 Moodle question types, aliases, media store
     assert.equal(exported.version, 2);
     assert.ok(Object.keys(exported.media).length >= 1);
 
-    const cfg2 = configStore.createConfigStore({ dataDir: tmp2, safeStorage: null });
+    const cfg2 = configStore.createConfigStore({ dataDir: tmp2 });
     const store2 = new StudyDeckStore({ dataDir: tmp2, configStore: cfg2 });
     const imported = store2.importDeck(exported);
     assert.equal(imported.cards.length, 14);

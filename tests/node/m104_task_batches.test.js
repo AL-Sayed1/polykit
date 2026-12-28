@@ -12,7 +12,7 @@ const { createTodoStore } = require('../../src/services/todoStore');
 
 function store() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-batch-'));
-  const todos = createTodoStore({ configStore: createConfigStore({ dataDir: dir, safeStorage: null }) });
+  const todos = createTodoStore({ configStore: createConfigStore({ dataDir: dir }) });
   for (const title of ['four', 'three', 'two', 'one']) todos.createTodo({ title, isExam: title === 'two', linkedDeckIds: title === 'two' ? ['d1'] : [] });
   return { dir, todos };
 }
