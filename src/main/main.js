@@ -79,7 +79,7 @@ const { createGlobalShortcutManager } = require('./globalShortcuts');
 const { createShortcutService } = require('./shortcutService');
 const { createShortcutRouter } = require('./shortcutRouter');
 const { registerAllIpc } = require('./ipc');
-const { installNavigationGuards, installRendererDiagnostics, installEditMenu } = require('./window');
+const { installNavigationGuards, installRendererDiagnostics, installCrashRecovery, installEditMenu } = require('./window');
 const { watchShown } = require('./windowShown');
 const { pathToFileURL } = require('url');
 const { APP_ID } = require('../services/osIntegration');
@@ -526,6 +526,7 @@ function createWindow({ hidden = false } = {}) {
   const appIndexPath = path.join(__dirname, '..', 'renderer', 'index.html');
   installNavigationGuards(getMainWindow(), { appIndexUrl: pathToFileURL(appIndexPath).href, shell, log });
   installRendererDiagnostics(getMainWindow(), { log });
+  installCrashRecovery(getMainWindow(), { log });
   installEditMenu(getMainWindow(), { Menu, session: session?.defaultSession });
   const mainContents = getMainWindow().webContents;
   mainContents.setWebRTCIPHandlingPolicy?.('disable_non_proxied_udp'); // PolyKit uses no WebRTC

@@ -460,7 +460,8 @@
    */
   function scoreAnswer(card, answer, { calc = null } = {}) {
     const answered = Array.isArray(answer) ? answer.length > 0 : isMap(answer) ? Object.values(answer).some((v) => textOf(v)) : Boolean(textOf(answer));
-    if (getMarking(card) !== 'auto') return { marking: 'self', answered, score: null, correct: null, parts: null, tag: '' };
+    const noResult = card?.type === 'calculated' && !Number.isFinite(calc?.expected); // a formula that gives no number
+    if (getMarking(card) !== 'auto' || noResult) return { marking: 'self', answered, score: null, correct: null, parts: null, tag: '' };
     const mark = {
       mcq: () => MARKERS.choice(card, answer),
       truefalse: () => MARKERS.choice(card, answer),

@@ -55,6 +55,24 @@ function installRendererDiagnostics(win, { log } = {}) {
   wc.on?.('preload-error', (_event, preloadPath, error) => log.error('renderer', `preload-error ${preloadPath}`, error));
 }
 
+/**
+ * Loads the page again when its process dies, which can happen while PolyKit waits in the background: without this the
+ * window comes back blank until PolyKit is restarted. A page that dies again within a minute, twice, is left alone.
+ */
+function installCrashRecovery(win, { log, now = Date.now } = {}) {
+  const wc = win?.webContents;
+  let recent = [];
+  wc?.on?.('render-process-gone', (_event, details) => {
+    if (details?.reason === 'clean-exit' || win.isDestroyed?.()) return;
+    recent = recent.filter((at) => now() - at < 60000);
+    if (recent.length >= 2) return;
+    recent.push(now());
+    log?.warn('window', 'Loading the page again after its process ended');
+    // From a later turn: Chromium is still taking the old process down.
+    setTimeout(() => { if (!win.isDestroyed?.()) wc.reload(); }, 200);
+  });
+}
+
 const MAX_SUGGESTIONS = 5;
 
 /** What a right click in a text field offers: corrections for a marked word first, then the usual edit commands. */
@@ -92,4 +110,4 @@ function installEditMenu(win, { Menu, session } = {}) {
   });
 }
 
-module.exports = { installNavigationGuards, installRendererDiagnostics, installEditMenu, editMenuItems, stripHash };
+module.exports = { installNavigationGuards, installRendererDiagnostics, installCrashRecovery, installEditMenu, editMenuItems, stripHash };

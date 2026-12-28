@@ -106,3 +106,22 @@ test('starting PolyKit, its window and its settings never open the Keychain', ()
   for (const channel of ['settings:get', 'settings:save']) await harness.ipcHandlers.get(channel)({}, {});
   assert.equal(asked, 0);
 }));
+
+test('a page whose process died in the background is loaded again, but not over and over', async () => {
+  const { installCrashRecovery } = require('../../src/main/window');
+  const on = {};
+  let reloads = 0;
+  let clock = 0;
+  installCrashRecovery({ isDestroyed: () => false, webContents: { on: (name, fn) => { on[name] = fn; }, reload: () => { reloads += 1; } } }, { now: () => clock });
+  const die = async (reason) => {
+    on['render-process-gone']({}, { reason });
+    await new Promise((r) => setTimeout(r, 230));
+  };
+  await die('clean-exit');
+  assert.equal(reloads, 0, 'closed on purpose');
+  for (let i = 0; i < 4; i += 1) await die('crashed');
+  assert.equal(reloads, 2);
+  clock = 120000;
+  await die('oom');
+  assert.equal(reloads, 3);
+});

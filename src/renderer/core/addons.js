@@ -845,8 +845,13 @@
             onAnswer,
             onRated,
           });
-          cleanups.push(panel.close);
-          return panel;
+          // A game asks hundreds: a closed panel is forgotten, not kept until the addon stops.
+          const close = () => {
+            drop(cleanups, close);
+            panel.close();
+          };
+          cleanups.push(close);
+          return Object.freeze({ ...panel, close });
         },
         /** Registers an assessment/question-bank importer entry in Study Hub. */
         addImportSource(def = {}) {
