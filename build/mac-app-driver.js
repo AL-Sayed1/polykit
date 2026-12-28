@@ -68,4 +68,13 @@ function appRecord(bundleId) {
 /** Asks the app to quit as its Dock menu does. */
 const askToQuit = (pid) => run('osascript', '-l', 'JavaScript', '-e', `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${Number(pid)}).terminate`);
 
-module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit };
+/** Why a process does not end: what its main thread waits for, and the windows on the screen. */
+function describeStuck(pid) {
+  const text = (file, ...args) => spawnSync(file, args, { encoding: 'utf8', maxBuffer: 1 << 28 }).stdout || '';
+  const thread = text('sample', String(pid), '1', '-mayDie').split('\n').filter((line) => line.trim());
+  const start = thread.findIndex((line) => line.startsWith('Call graph'));
+  const windows = text('osascript', '-l', 'JavaScript', '-e', `ObjC.import('CoreGraphics'); JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0))).map((w) => w.kCGWindowOwnerName + ' ' + w.kCGWindowOwnerPID))`);
+  return [text('ps', '-o', 'pid,ppid,stat,etime,command', '-p', String(pid)), `windows: ${windows}`, ...thread.slice(start, start + 60)].join('\n');
+}
+
+module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit, describeStuck };

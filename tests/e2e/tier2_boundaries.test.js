@@ -664,7 +664,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
       const wf = readFileSafe('.github/workflows/build-macos.yml');
       assert.match(wf, /^on:/m);
       assert.match(wf, /^jobs:/m);
-      assert.match(wf, /runs-on:\s*macos-latest/);
+      assert.match(wf, /os:\s*\[macos-latest\b/);
       assertNoForbiddenPersonalData(wf, 'build-macos.yml');
     });
   });

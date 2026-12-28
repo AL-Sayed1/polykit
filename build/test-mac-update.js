@@ -11,7 +11,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
-const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit } = require('./mac-app-driver');
+const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit, describeStuck } = require('./mac-app-driver');
 const { resolveMacIdentity } = require('./mac-identity');
 
 const INSTALLED = '/Applications/PolyKit.app';
@@ -109,8 +109,11 @@ async function main() {
     assert.equal(fs.readdirSync(path.join(dataDir, 'backups', 'updates')).length, 1);
     // Squirrel's installer must not be left behind either: macOS 27 would say the app is still running.
     await sleep(8000); // Squirrel opened it without the debugging port, so there is no page to ask
-    askToQuit(pid);
-    await until('the new version to quit', () => !pids().length, 15000);
+    console.log(`  asked ${pid} to quit: ${askToQuit(pid)}`);
+    await until('the new version to quit', () => !pids().length, 15000).catch((err) => {
+      for (const running of pids()) console.log(describeStuck(running));
+      throw err;
+    });
     console.log(`  after quitting: ${spawnSync('launchctl', ['list', SHIP_IT], { encoding: 'utf8' }).stdout.replace(/\s+/g, ' ') || 'no installer job'}`);
     await until('macOS to let go of the app', () => !appRecord(BUNDLE_ID), 15000);
   });

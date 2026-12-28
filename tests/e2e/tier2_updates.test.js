@@ -232,8 +232,8 @@ describe('Tier 2: automatic update checks', () => {
           await sleep(300);
           const pick = async (selector) => {
             document.querySelector('[data-official-filter]').click();
-            await sleep(50);
             const option = document.querySelector(selector);
+            await until(() => option.offsetParent);
             const text = option.offsetParent ? option.innerText.replace(/\\s+/g, ' ').trim() : 'hidden';
             option.click();
             await sleep(50);
