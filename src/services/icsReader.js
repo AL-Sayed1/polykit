@@ -272,10 +272,10 @@ function parseIcsEvents(icsText, { daysAhead = 30, daysBack = 1, now = new Date(
     const length = e.end ? toInstant(e.end.wall, e.end.zone, zones) - toInstant(wall, zone, zones) : e.duration;
     for (const w of new Set(repeats ? [...walls, ...e.dates] : walls)) {
       const at = toInstant(w, zone, zones);
-      if (at < from || at > to) continue;
       if (skipped.some((s) => s.at === at || (s.day !== null && s.day === Math.floor(w / DAY_MS) * DAY_MS))) continue;
       // Days, not hours: an all-day event that crosses a clock change still ends at midnight.
       const end = length === null ? null : dateOnly ? toInstant(w + Math.round(length / DAY_MS) * DAY_MS, zone, zones) : at + length;
+      if (at > to || (at < from && !(end > from))) continue; // one that has begun and goes on stays
       out.push({
         uid: e.uid,
         title: e.title,

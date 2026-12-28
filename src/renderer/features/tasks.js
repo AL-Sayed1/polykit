@@ -12,6 +12,7 @@
   const $ = appApi.$;
   const state = appApi.state;
   const Due = pkRoot.PolyKitDueDate || require('../../shared/dueDate');
+  const Events = pkRoot.PolyKitCalendarEvents || require('../../shared/calendarEvents');
   // app.js functions (late-bound, hoisted)
   function courseColor() { return appApi.courseColor.apply(this, arguments); }
   function esc() { return appApi.esc.apply(this, arguments); }
@@ -653,11 +654,13 @@
       box.innerHTML = `<div style="font-size: 12px; color: var(--text-tertiary);">Add an Outlook or Google Calendar .ics feed in Calendar, or import a file, to see upcoming events here.</div>`;
       return;
     }
-    if (!state.calendarEvents.length) {
+    // The feeds go back a month for the Calendar page; only what is still to come belongs here.
+    const events = Events.upcoming(state.calendarEvents);
+    if (!events.length) {
       box.innerHTML = `<div style="font-size: 12px; color: var(--text-tertiary);">No upcoming events found in the next 30 days.</div>`;
       return;
     }
-    box.innerHTML = state.calendarEvents
+    box.innerHTML = events
       .slice(0, 14)
       .map((ev) => {
         const dt = new Date(ev.startIso);

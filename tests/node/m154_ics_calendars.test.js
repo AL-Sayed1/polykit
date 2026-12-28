@@ -72,3 +72,26 @@ test('a long title in the .ics PolyKit writes keeps its letters and emoji whole'
   assert.ok(ics.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
   assert.equal(parseIcsEvents(bytes.toString('utf8'), { now: NOW })[0].title, title);
 });
+
+test('an all-day event is on each of its days, and only events still to come are upcoming', () => {
+  const { daysOf, upcoming } = require('../../src/shared/calendarEvents');
+  const iso = (...ymd) => new Date(...ymd).toISOString();
+  const [from, to] = [new Date(2027, 0, 1).getTime(), new Date(2027, 0, 31, 23, 59).getTime()];
+  const holiday = { title: 'Holiday', allDay: true, startIso: iso(2026, 11, 30), endIso: iso(2027, 0, 3) };
+  assert.deepEqual(daysOf(holiday, from, to), ['2027-01-01', '2027-01-02']);
+  assert.deepEqual(daysOf({ allDay: true, startIso: iso(2027, 0, 5) }, from, to), ['2027-01-05'], 'without an end it is one day');
+  assert.deepEqual(daysOf({ allDay: true, startIso: iso(2026, 11, 5), endIso: iso(2026, 11, 6) }, from, to), []);
+  assert.deepEqual(daysOf({ startIso: iso(2027, 0, 5, 22), endIso: iso(2027, 0, 6, 2) }, from, to), ['2027-01-05']);
+  assert.deepEqual(daysOf({ startIso: 'soon' }, from, to), []);
+  const now = new Date(2027, 0, 2, 12).getTime();
+  const past = { title: 'Past', startIso: iso(2026, 11, 20, 9), endIso: iso(2026, 11, 20, 10) };
+  const running = { title: 'Now', startIso: iso(2027, 0, 2, 11), endIso: iso(2027, 0, 2, 13) };
+  const next = { title: 'Next', startIso: iso(2027, 0, 4, 9) };
+  const far = { title: 'Far', startIso: iso(2027, 5, 4, 9) };
+  assert.deepEqual(upcoming([far, next, past, running, holiday], { now }).map((e) => e.title), ['Holiday', 'Now', 'Next']);
+});
+
+test('a holiday that has begun is still read from the feed', () => {
+  assert.equal(read([['UID:h', 'SUMMARY:Break', 'DTSTART;VALUE=DATE:20261220', 'DTEND;VALUE=DATE:20270110']]).length, 1);
+  assert.equal(read([['UID:h', 'SUMMARY:Over', 'DTSTART;VALUE=DATE:20261201', 'DTEND;VALUE=DATE:20261205']]).length, 0);
+});

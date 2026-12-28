@@ -114,13 +114,12 @@
       for (const ev of state.calendarEvents || []) {
         if (ev.subscriptionId && disabledSubs.has(ev.subscriptionId)) continue;
         const dt = new Date(ev.startIso);
-        const ms = dt.getTime();
-        if (Number.isNaN(ms) || ms < startMs || ms > endMs) continue;
+        if (Number.isNaN(dt.getTime())) continue;
         const hh = String(dt.getHours()).padStart(2, '0');
         const mm = String(dt.getMinutes()).padStart(2, '0');
-        items.push({
+        for (const day of pkRoot.PolyKitCalendarEvents.daysOf(ev, startMs, endMs)) items.push({
           type: 'ics',
-          dateKey: toLocalDateKey(dt),
+          dateKey: day,
           sortTime: ev.allDay ? '00:00' : `${hh}:${mm}`,
           timeLabel: ev.allDay ? 'All day' : `${hh}:${mm}`,
           title: ev.title,
