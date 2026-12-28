@@ -319,7 +319,7 @@
               [
                 "Kip",
                 "`api.kip.progress`",
-                "`api.kip.addLines`",
+                "`api.kip.addCosmetics`",
                 "`api.kip.addChoice`",
                 "Partly: `api.kip.say`, on his Today card only"
               ],

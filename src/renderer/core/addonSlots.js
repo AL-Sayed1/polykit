@@ -258,6 +258,31 @@
     return def;
   }
 
+  const kipExtras = () => global.PolyKitKipExtras || (typeof require === 'function' ? require('../kip/extras.js') : null);
+
+  /** Adds pieces to Kip's wardrobe, all of them or none. */
+  function addKipCosmetics(defs) {
+    const added = [];
+    try {
+      for (const def of defs) added.push(kipExtras().add(def));
+    } catch (err) {
+      added.forEach((piece) => kipExtras().remove(piece));
+      throw err;
+    }
+    changed('kipCosmetics');
+    return added;
+  }
+
+  function updateKipCosmetic(piece, patch) {
+    kipExtras().update(piece, patch);
+    changed('kipCosmetics');
+  }
+
+  function removeKipCosmetics(pieces) {
+    pieces.forEach((piece) => kipExtras().remove(piece));
+    changed('kipCosmetics');
+  }
+
   function addSurfaceAction(def) {
     if (!SURFACES.includes(def.surface)) throw new Error(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
     if (surfaceActions.some((a) => a.key === def.key)) throw new Error(`Surface "${def.surface}" already has an action called "${def.key}"`);
@@ -544,6 +569,9 @@
     kipUnlocks: () => kipUnlocks.slice(),
     addKipChoice,
     kipChoices: () => kipChoices.slice(),
+    addKipCosmetics,
+    updateKipCosmetic,
+    removeKipCosmetics,
     SURFACES,
     addSurfaceAction,
     removeSurfaceAction,
@@ -600,6 +628,8 @@
       strip(pomodoroActions);
       strip(kipUnlocks);
       strip(kipChoices);
+      const extras = kipExtras();
+      extras?.all().filter((p) => p.addonId === addonId).forEach((p) => extras.remove(p));
       strip(surfaceActions);
       strip(hubTabs);
       strip(accountProviders);

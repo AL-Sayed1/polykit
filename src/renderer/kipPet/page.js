@@ -385,6 +385,7 @@
       const first = !S.snap;
       S.snap = snap;
       if (snap.theme === 'light' || snap.theme === 'dark') document.documentElement.dataset.theme = snap.theme;
+      window.PolyKitKipExtras.show(snap.pieces || []);
       kip.dress(snap.custom || {});
       kip.dial = snap.dial || ['kip'];
       kip.shade = Boolean(snap.shade);

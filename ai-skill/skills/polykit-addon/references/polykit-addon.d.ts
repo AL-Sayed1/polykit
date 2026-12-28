@@ -198,6 +198,57 @@ interface KipSignalDef {
   when: () => boolean | { priority?: 'alert' | 'calm'; expression?: string; label?: string; pillTone?: string; lines?: string[] } | null | undefined;
 }
 
+/** A picture for Kip as data: PolyKit checks it and paints it. One pixel is one of Kip's own. */
+interface KipPicture {
+  /** Whole pixels. The most depends on the spot: head 80 x 44, ears 112 x 60, face 54 x 40, desk 48 x 48, garland 100 x 28. */
+  width: number;
+  height: number;
+  /** Up to 32 colours: one character for each, and what it is, as in { k: '#170d0a' }. "." is always an empty pixel. */
+  colors: { [key: string]: string };
+  /** Up to 24 frames: each is as many rows as height says, of as many colour keys as width says, with a line break between rows. */
+  frames: string[];
+  /** Which frames play over and over, by number (up to 64). Default: all of them in order. With less motion, only the first shows. */
+  loop?: number[];
+  /** The same for the night, 10 pm to 6 am (room pieces). */
+  night?: number[];
+  /** The same for a moment after it was pressed ("desk"). */
+  pressed?: number[];
+  /** How long each frame stays, 60 to 4000 ms. Default 420. */
+  ms?: number;
+}
+
+/** One thing for Kip's wardrobe. */
+interface KipCosmeticDef {
+  /** Lower-case letters, digits and dashes. Never change it: what Kip has on is remembered by it. */
+  id: string;
+  /** head, ears and face are worn, one of each at a time. desk and garland are for his room, with one thing from an addon in each. */
+  spot: 'head' | 'ears' | 'face' | 'desk' | 'garland';
+  name: string;
+  /** One sentence under its name in the wardrobe. Your addon's name follows it. */
+  description?: string;
+  /** What Kip says when it goes on for the first time. A face in brackets first picks one, as in "[proud] A hat!". */
+  line?: string;
+  /** What pressing it does, for screen readers and its tooltip ("desk"). Default: its name. */
+  label?: string;
+  /** How far it comes down over the top of his head, in pixels. Default 2 for head, 42 for ears. */
+  overlap?: number;
+  /** Without it, Kip has the piece at once. A level lists it with his own rewards; a hint shows as a secret until when() is true. */
+  unlock?: { level: number } | { hint: string; when: () => boolean };
+  /** What flies up when it is pressed ("desk"). */
+  puff?: 'heart' | 'note' | 'confetti';
+  /** It was pressed in his room ("desk"). */
+  onPress?: () => void;
+  picture: KipPicture;
+}
+
+/** What api.kip.addCosmetics gives back. */
+interface KipCosmetics {
+  /** Changes one of them, by its id. */
+  update(id: string, patch: { name?: string; description?: string; line?: string; label?: string; picture?: KipPicture }): void;
+  /** Takes them all back. What Kip has on is remembered, for when they return. */
+  remove(): void;
+}
+
 /** api.stage.open(): one layer over the whole window, for a game, a focus mode or a slideshow. */
 interface StageDef {
   /** What the stage is, for screen readers. */
@@ -208,8 +259,8 @@ interface StageDef {
   className?: string;
   /** Open it filling the screen (the window goes full screen too). */
   fullScreen?: boolean;
-  /** After it closed: 'closed' (you called close), 'escape', 'outside' (a click beside it) or 'replaced' (another stage opened). */
-  onClose?: (reason: 'closed' | 'escape' | 'outside' | 'replaced') => void;
+  /** After it closed: 'closed' (you called close), 'escape', 'outside' (a click beside it), 'replaced' (another stage opened) or 'window' (the person closed PolyKit's window). */
+  onClose?: (reason: 'closed' | 'escape' | 'outside' | 'replaced' | 'window') => void;
   /** Escape or a click beside it: return false to keep it open (for example, pause a game instead). */
   onDismiss?: (reason: 'escape' | 'outside') => boolean | void;
   /** The stage started or stopped filling the screen, including when the person left full screen with the system's own key. */
@@ -1559,7 +1610,7 @@ interface AppApi {
     /**
      * Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.
      * Since PolyKit 3.1.0.
-     * Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it.
+     * Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it, and so does closing PolyKit's window, though PolyKit stays in the tray (onClose('window')): stop your sounds and save there.
      * Throws: This PolyKit has no stage | stage.open needs a label (what the stage is, for screen readers)
      * See references/guide/addon-places.md#stage
      */
@@ -1902,6 +1953,14 @@ interface AppApi {
      * See references/guide/addon-places.md#kip
      */
     addChoice(def: KipChoiceDef): () => void;
+    /**
+     * Adds things to Kip's wardrobe: hats, ears and glasses he wears, and things for his desk and garlands for his room.
+     * Since PolyKit 4.3.2.
+     * Up to 24 from one addon. Each has a picture in the wardrobe, can be tried on before it is earned, and new ones wait there as presents. What he wears is on him on the desktop too; room pieces are only in his room on Today. Pictures are data, so PolyKit paints them; there is no drawing code. With the addon off Kip takes its things off, and puts them back on when it returns.
+     * Throws: kip.addCosmetics needs a list of pieces | An addon can add 24 Kip cosmetics at most | Kip already has a piece called "<addon>:<id>" | Kip cosmetic "<id>": <what is wrong with it> | Kip has no cosmetic "<id>" from this call
+     * See references/guide/addon-places.md#kip
+     */
+    addCosmetics(list: KipCosmeticDef[]): KipCosmetics;
   };
   readonly mcp: {
     /**

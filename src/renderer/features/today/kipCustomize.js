@@ -13,8 +13,9 @@
     const Art = pkRoot.PolyKitKipArt;
     const Channels = pkRoot.PolyKitKipChannels;
     const { startOf } = pkRoot.PolyKitKipXp;
-    const { WEAR, wearing } = pkRoot.PolyKitKipWear;
-    const { SHELVES, PIC, placeOf, whereIs, picture } = pkRoot.PolyKitKipShelf;
+    const { slotOf, wearIds, wearing } = pkRoot.PolyKitKipWear;
+    const Extras = pkRoot.PolyKitKipExtras;
+    const { SHELVES, PIC, tableOf: bothOf, placeOf, whereIs, picture } = pkRoot.PolyKitKipShelf;
     const { KIP, SPOTS, PLANTS, STUDIO_ONLY } = pkRoot.PolyKitKipRoom;
     const { PLACES } = pkRoot.PolyKitKipOutside;
     const { icon } = pkRoot.PolyKitKipIcons;
@@ -25,9 +26,12 @@
     const FERN = PLANTS[0]; // he is put away under one id, whatever his size
     const TABLES = {
       shell: Data.KIP_SHELLS, phosphorTheme: Data.PHOSPHOR_THEMES, place: Data.KIP_PLACES, windowScene: Data.WINDOW_SCENES, tape: Data.KIP_TAPES,
-      accessories: Data.KIP_ACCESSORIES, channel: Data.KIP_CHANNELS, away: Data.KIP_PROPS,
+      channel: Data.KIP_CHANNELS,
     };
-    const INFO = new Map([...Data.LEVEL_UNLOCKS, ...Data.SECRETS].map((u) => [u.id, u]));
+    const nameOf = (field, id) => (TABLES[field] || bothOf(field))[id].name;
+    const UNLOCKS = new Map([...Data.LEVEL_UNLOCKS, ...Data.SECRETS].map((u) => [u.id, u]));
+    /** What is said about a thing, or nothing for what everyone starts with. */
+    const infoOf = (id) => UNLOCKS.get(id) || Extras.info(id);
 
     let s = null; // everything that lives while the wardrobe is open
     let stage = null; // made the first time it opens
@@ -87,7 +91,12 @@
       kip.dial = Levels.channelsFor(s.lv, s.custom.secrets);
       kip.ctx = Voice.kipChannels();
       kip.tune(pick?.field === 'channel' ? pick.id : 'kip');
-      room.furnish((id) => (pick?.trying && pick.field === 'away' && awayKey(id) === awayKey(pick.id) ? PLANTS.indexOf(id) <= PLANTS.indexOf(pick.id) : owns(id) && !s.custom.away[awayKey(id)]));
+      const tried = pick?.trying && pick.field === 'away' ? pick.id : null;
+      const spot = Extras.get(tried)?.spot; // what an addon has there steps aside for the one that is tried
+      room.furnish((id) => {
+        if (tried && awayKey(id) === awayKey(tried)) return PLANTS.indexOf(id) <= PLANTS.indexOf(tried);
+        return owns(id) && !s.custom.away[awayKey(id)] && !(spot && Extras.get(id)?.spot === spot);
+      });
       room.setSky(now.windowScene);
       room.tape = now.tape;
       room.playing = pick?.field === 'tape';
@@ -157,7 +166,7 @@
         return s && stopTape();
       });
       Voice.setKipStage('wardrobe', {
-        visible: () => Boolean(s) && Boolean(room.cam) && WindowShown.isShown(),
+        visible: () => Boolean(s) && Boolean(room.cam) && WindowShown.isWatched(scene),
         busy: () => stage.bubble.open || Boolean(touch.press),
         show: (words) => stage.say(words, onBubbleButton),
       });
@@ -182,7 +191,7 @@
 
     /** His line about something the first time it goes on, a happy face after that. */
     function reactTo(id) {
-      const line = INFO.get(id)?.line;
+      const line = infoOf(id)?.line;
       if (line && !s.said.has(id)) {
         s.said.add(id);
         return say(line);
@@ -196,7 +205,9 @@
         save({ accessories: wearing(s.custom.accessories, id, !on) });
         if (on) return Voice.kipReact('hatOff');
       } else if (field === 'away') {
-        save({ away: { [awayKey(id)]: on } });
+        const spot = Extras.get(id)?.spot;
+        const others = on || !spot ? [] : Extras.inRoom().filter((p) => p.spot === spot && p.id !== id).map((p) => [p.id, true]);
+        save({ away: { ...Object.fromEntries(others), [awayKey(id)]: on } });
         if (on) return Voice.kipReact('customizeAway');
       } else if (field !== 'channel' && !on) save({ [field]: id });
       stage.kip.shake(3, 1);
@@ -205,7 +216,7 @@
 
     /** A thing on a shelf was pressed. */
     function choose(field, id) {
-      const secret = Boolean(INFO.get(id)?.hint);
+      const secret = Boolean(infoOf(id)?.hint);
       const mine = owns(id);
       const wasTrying = s.pick?.trying && s.pick.field === field && s.pick.id === id;
       s.pick = { field, id, trying: !mine && !secret && !wasTrying };
@@ -229,12 +240,11 @@
     function openPresent(id) {
       const { group } = placeOf(id);
       unwrap(id);
-      s.said.add(id);
       s.pick = { field: group.field, id, trying: true };
       refresh();
       fillTile(tileOf(id));
       stage.party(22);
-      say(INFO.get(id).line);
+      reactTo(id);
     }
 
     function openAll() {
@@ -260,11 +270,13 @@
       Voice.kipSays(bank);
     }
 
+    const nothingOn = () => Object.fromEntries(wearIds().map((id) => [id, false]));
+
     function surprise() {
       const pick = (field) => any(Object.keys(TABLES[field]).filter(owns));
-      const slotsOf = (slot) => [null, ...Object.keys(WEAR).filter((id) => WEAR[id].slot === slot && owns(id))];
-      let accessories = Object.fromEntries(Object.keys(WEAR).map((id) => [id, false]));
-      for (const slot of new Set(Object.values(WEAR).map((w) => w.slot))) {
+      const slotsOf = (slot) => [null, ...wearIds().filter((id) => slotOf(id) === slot && owns(id))];
+      let accessories = nothingOn();
+      for (const slot of new Set(wearIds().map(slotOf))) {
         const id = any(slotsOf(slot));
         if (id) accessories = wearing(accessories, id, true);
       }
@@ -272,7 +284,7 @@
     }
 
     function reset() {
-      const accessories = Object.fromEntries(Object.keys(WEAR).map((id) => [id, false]));
+      const accessories = nothingOn();
       changeAll({ shell: 'terracotta', phosphorTheme: 'amber', place: 'studio', windowScene: 'auto', tape: 'lofi', accessories }, 'As he came', 'Everything is off and back on its shelf. His desk is as you left it.', 'customizeReset');
     }
 
@@ -305,8 +317,8 @@
         return { title: `Next: ${next.name}`, note: next.desc, level: next.level, button: placeOf(next.id) && [wordsOf(placeOf(next.id).group.field)[1], () => choose(placeOf(next.id).group.field, next.id)] };
       }
       const { field, id } = pick;
-      const info = INFO.get(id);
-      const title = TABLES[field][id].name;
+      const info = infoOf(id);
+      const title = nameOf(field, id);
       if (!owns(id)) return info.hint ? { title: 'A secret', note: info.hint } : { title, note: info.desc, level: info.level, button: [wordsOf(field)[0], () => choose(field, id)] };
       const note = info?.desc || 'He has had this one since the start.';
       if (field === 'channel') return { title, note: `${note} Turn his dial to find it.` };
@@ -328,7 +340,7 @@
     const tileOf = (id) => $('kip-customize-body').querySelector(`[data-id="${id}"]`);
 
     function tile(field, id, name) {
-      const info = INFO.get(id);
+      const info = infoOf(id);
       const node = el('button', 'kw-tile', { type: 'button' }, el('span', 'kw-pic'), el('b', 'kw-name', { textContent: name }), el('span', 'kw-tag'));
       Object.assign(node.dataset, { field, id });
       if (info) node.title = info.hint && !owns(id) ? info.hint : info.desc;
@@ -340,7 +352,8 @@
       const { field, id } = node.dataset;
       const wrapped = node.classList.contains('is-present') && !s.opened.has(id);
       const mine = owns(id);
-      const secret = !mine && Boolean(INFO.get(id)?.hint);
+      const info = infoOf(id);
+      const secret = !mine && Boolean(info?.hint);
       const on = mine && !wrapped && isOn(field, id);
       const trying = Boolean(s.pick?.trying && s.pick.field === field && s.pick.id === id);
       node.classList.toggle('is-wrapped', wrapped);
@@ -350,15 +363,15 @@
       node.classList.toggle('is-trying', trying);
       node.classList.toggle('is-picked', s.pick?.field === field && s.pick.id === id);
       node.setAttribute('aria-pressed', String(on));
-      const name = TABLES[field][id].name;
+      const name = nameOf(field, id);
       let label = secret ? 'Secret' : name;
       if (wrapped) label = 'Open me';
       node.querySelector('.kw-name').textContent = label;
       const tag = node.querySelector('.kw-tag');
       let text = '';
-      if (wrapped) text = INFO.get(id).hint ? 'You found it' : `Level ${INFO.get(id).level}`;
+      if (wrapped) text = info.hint ? 'You found it' : `Level ${info.level}`;
       else if (trying && !mine) text = field === 'accessories' ? 'Trying it on' : 'Just looking';
-      else if (!mine) text = secret ? 'Look for it' : `Level ${INFO.get(id).level}`;
+      else if (!mine) text = secret ? 'Look for it' : `Level ${info.level}`;
       else if (on && field === 'accessories') text = 'Wearing it';
       else if (field === 'away') text = on ? 'Out' : 'Put away';
       else if (on) text = field === 'channel' ? 'On his dial' : 'In use';
@@ -373,7 +386,7 @@
     const NEEDS_LOOK = { shell: ['phosphorTheme'], accessories: ['shell', 'phosphorTheme'], channel: ['phosphorTheme'], windowScene: ['place'] };
 
     async function drawPicture(field, id) {
-      const key = [field, id, ...(NEEDS_LOOK[field] || []).map((f) => s.custom[f])].join('|');
+      const key = [field, id, Extras.get(id)?.version, ...(NEEDS_LOOK[field] || []).map((f) => s.custom[f])].join('|');
       if (!pictures.has(key)) pictures.set(key, await picture(field, id, s.custom));
       return pictures.get(key);
     }
@@ -482,11 +495,12 @@
       const all = Levels.allUnlocks();
       const coming = all.filter((u) => u.level > s.lv);
       const earned = all.filter((u) => u.category === 'addon' && u.level <= s.lv);
-      const found = Data.SECRETS.filter((u) => owns(u.id)).length;
-      const hints = Data.SECRETS.filter((u) => !owns(u.id)).map((u) => el('div', 'kw-row', {}, el('span', 'kw-row-level', { textContent: '?' }), el('span', 'kw-row-pic', {}, svg('secret', 3)), el('span', 'kw-row-text', {}, el('b', '', { textContent: 'A secret' }), el('span', '', { textContent: u.hint }))));
+      const secrets = [...Data.SECRETS, ...Extras.all().filter((p) => p.unlock?.hint).map((p) => infoOf(p.id))];
+      const found = secrets.filter((u) => owns(u.id)).length;
+      const hints = secrets.filter((u) => !owns(u.id)).map((u) => el('div', 'kw-row', {}, el('span', 'kw-row-level', { textContent: '?' }), el('span', 'kw-row-pic', {}, svg('secret', 3)), el('span', 'kw-row-text', {}, el('b', '', { textContent: 'A secret' }), el('span', '', { textContent: u.hint }))));
       return [
         ...(coming.length ? [group('Still to come', el('div', 'kw-rows', {}, ...coming.map(row)))] : []),
-        ...(hints.length ? [group(`Secrets, ${found} of ${Data.SECRETS.length} found`, el('div', 'kw-rows', {}, ...hints))] : []),
+        ...(hints.length ? [group(`Secrets, ${found} of ${secrets.length} found`, el('div', 'kw-rows', {}, ...hints))] : []),
         ...(earned.length ? [group('Yours, from addons', el('div', 'kw-rows', {}, ...earned.map(row)))] : []),
       ];
     }
@@ -627,6 +641,14 @@
       const next = tabs[(tabs.findIndex((t) => t.dataset.shelf === s.shelf) + step + tabs.length) % tabs.length];
       s.pick = null;
       showShelf(next.dataset.shelf);
+    });
+
+    // An addon added, changed or took back a piece while the wardrobe is open.
+    slots()?.onChange?.((what) => {
+      if (!s || !['kipCosmetics', 'rollback'].includes(what)) return;
+      s.pick = null;
+      s.presents = s.presents.filter((id) => placeOf(id));
+      reload();
     });
 
     return { openKipCustomizeModal, closeKipCustomizeModal };

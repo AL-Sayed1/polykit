@@ -4,6 +4,7 @@
   const data = root.PolyKitKipData || require('./data.js');
   const { PROGRESSION_TITLES, PHOSPHOR_THEMES, LEVEL_UNLOCKS, KIP_ACCESSORIES, KIP_SHELLS, KIP_CHANNELS, KIP_PLACES, KIP_TAPES, KIP_PROPS, WINDOW_SCENES, SECRETS } = data;
   const storage = root.PolyKitCompanionStorage || require('../core/companionStorage.js');
+  const extras = () => root.PolyKitKipExtras || require('./extras.js'); // what addons add to his wardrobe (loaded after this file)
 
   function getProgressionTitle(level = 1) {
     const lv = Math.max(1, Number(level) || 1);
@@ -14,9 +15,9 @@
     return best;
   }
 
-  /** Every level reward: PolyKit's own, then those addons add (api.kip.addUnlocks), in level order. */
+  /** Every level reward: PolyKit's own, then those addons add (api.kip.addUnlocks and addCosmetics), in level order. */
   function allUnlocks() {
-    const extra = root.PolyKitAddonSlots?.kipUnlocks?.() || [];
+    const extra = [...(root.PolyKitAddonSlots?.kipUnlocks?.() || []), ...extras().all().filter((p) => p.unlock?.level).map((p) => extras().info(p.id))];
     if (!extra.length) return LEVEL_UNLOCKS;
     return [...LEVEL_UNLOCKS, ...extra].map((u, i) => [u, i]).sort((a, b) => a[0].level - b[0].level || a[1] - b[1]).map(([u]) => u);
   }
@@ -49,6 +50,7 @@
   /** True when an item (from a table in data.js) is Kip's at this level, or was found if it is a secret. */
   function isEarned(item, level, secrets = {}) {
     if (!item) return false;
+    if (item.earned) return item.earned(level); // an addon's (extras.js)
     return item.secret ? Boolean(secrets && secrets[item.id]) : item.unlockLevel <= level;
   }
 
@@ -69,23 +71,40 @@
       const id = picked[field];
       out[field] = typeof id === 'string' && Object.hasOwn(table, id) && isEarned(table[id], lv, secrets) ? id : fallback;
     }
-    for (const [id, item] of Object.entries(KIP_ACCESSORIES)) out.accessories[id] = Boolean(plain(saved.accessories)[id]) && isEarned(item, lv, secrets);
+    const { table, isRoom, inRoom, earned } = extras();
+    for (const [id, item] of Object.entries({ ...KIP_ACCESSORIES, ...table((p) => !isRoom(p)) })) out.accessories[id] = Boolean(plain(saved.accessories)[id]) && isEarned(item, lv, secrets);
     for (const id of Object.keys(KIP_PROPS)) if (plain(saved.away)[id]) out.away[id] = true;
+    // One of an addon's things stands in each spot: the first that nobody put away.
+    const taken = new Set();
+    for (const piece of inRoom()) {
+      if (!earned(piece, lv)) continue;
+      if (plain(saved.away)[piece.id] || taken.has(piece.spot)) out.away[piece.id] = true;
+      else taken.add(piece.spot);
+    }
     return out;
   }
+
+  /** What was picked of addons that are off now. */
+  const missing = (map) => Object.fromEntries(Object.entries(map).filter(([id]) => id.includes(':') && !extras().get(id)));
 
   /** Saves part of a look. Fields this PolyKit does not know (from an older or newer one) are kept as they are. */
   function saveKipCustomization(patch = {}, level = 99) {
     const current = loadKipCustomization(level);
     const merged = { ...plain(storage.get('custom')) };
     for (const field of Object.keys(PICKS)) merged[field] = patch[field] !== undefined ? patch[field] : current[field];
-    for (const field of ['accessories', 'away', 'secrets']) merged[field] = { ...current[field], ...plain(patch[field]) };
+    for (const field of ['accessories', 'away', 'secrets']) merged[field] = { ...missing(plain(merged[field])), ...current[field], ...plain(patch[field]) };
+    // What an addon's worn piece is on is kept with it, so a hat picked while the addon was off wins over its hat.
+    const { slotOf } = root.PolyKitKipWear || require('./wear.js');
+    const worn = merged.accessories;
+    const used = Object.keys(worn).filter((id) => worn[id] && slotOf(id)).map(slotOf);
+    for (const id of Object.keys(worn)) if (id.includes(':') && worn[id]) worn[id] = slotOf(id) || (used.includes(worn[id]) ? false : worn[id]);
     storage.set('custom', merged);
     return loadKipCustomization(level);
   }
 
   /** Whether something is Kip's now: an unlock of any kind, a secret, or what everyone starts with. */
   function owns(id, level) {
+    if (id.includes(':')) return Boolean(extras().get(id)) && extras().earned(extras().get(id), level);
     const unlock = LEVEL_UNLOCKS.find((u) => u.id === id);
     if (unlock) return unlock.level <= level;
     return SECRETS.some((s) => s.id === id) ? Boolean(plain(plain(storage.get('custom')).secrets)[id]) : true;
@@ -94,7 +113,7 @@
   /** The unlocks he has that nobody has looked at in the wardrobe yet. */
   function unseen(level) {
     const seen = plain(storage.get('custom')).seen;
-    const ids = [...LEVEL_UNLOCKS.filter((u) => u.level > 1), ...SECRETS].map((u) => u.id).filter((id) => owns(id, level));
+    const ids = [...LEVEL_UNLOCKS.filter((u) => u.level > 1), ...SECRETS, ...extras().all().filter((p) => p.unlock)].map((u) => u.id).filter((id) => owns(id, level));
     return Array.isArray(seen) ? ids.filter((id) => !seen.includes(id)) : ids;
   }
 

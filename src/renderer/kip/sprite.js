@@ -5,7 +5,7 @@
   'use strict';
   const { PAL, G, canvas, outline, clamp, mix, rnd, still } = root.PolyKitKipPixel || require('./pixel.js');
   const { SHELLS, GLASS } = root.PolyKitKipLooks || require('./looks.js');
-  const { WEAR, outfit, eyeshade } = root.PolyKitKipWear || require('./wear.js');
+  const { pieceOf, outfit, eyeshade } = root.PolyKitKipWear || require('./wear.js');
   const { GLASS_W, GLASS_H, FACES, faceFor, drawFace } = root.PolyKitKipFaces || require('./faces.js');
 
   const W = 104;
@@ -245,7 +245,7 @@
       let open = 1;
       if (this.swap > 0) open = this.swap > FACE_SWAP_MS / 2 ? 0.2 : 0.5;
       else if (this.blink > 0 && this.blink < 100) open = 0.2;
-      return { name: this.shown, colours: this.colours(), look: this.look, open, talking: this.talking, t: this.t, glasses: this.wear.face === 'glasses' };
+      return { name: this.shown, colours: this.colours(), look: this.look, open, talking: this.talking, t: this.t, glasses: pieceOf(this.wear.face), still: this.still };
     }
 
     drawFace(region) { drawFace(this.glassG, this.faceView(), region); }
@@ -339,9 +339,9 @@
       g.img(shell(this.shell, o.flip), ox, by);
       this.ant.forEach((n, i) => n.a > 1 && this.drawAntenna(g, ox, by, i)); // drooping, they hang in front
       this.drawDial(g, ox + (o.flip ? W - 1 - DIAL_AT.x : DIAL_AT.x), by + DIAL_AT.y);
-      if (this.wear.ears) WEAR[this.wear.ears].draw(g, ox + W / 2, by + BODY.y, this);
+      if (this.wear.ears) pieceOf(this.wear.ears)?.draw(g, ox + W / 2, by + BODY.y, this);
       else this.drawTassel(g, ox, by, o.flip);
-      if (this.wear.head) WEAR[this.wear.head].draw(g, ox + W / 2, by + BODY.y, this);
+      if (this.wear.head) pieceOf(this.wear.head)?.draw(g, ox + W / 2, by + BODY.y, this);
       else if (this.shade) eyeshade(g, ox + W / 2, by + BODY.y);
       return by;
     }

@@ -30,6 +30,7 @@
   "updates:status",
   "vault:progress",
   "vault:updated",
+  "window:closedToTray",
   "window:fullscreenChanged",
   "window:shownChanged",
   "window:wordAdded",

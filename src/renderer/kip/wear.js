@@ -2,6 +2,7 @@
 // `top` that edge, `k` Kip himself (for his spring tassel, his clock and his mood). Hats splay his antennas.
 (function (root) {
   'use strict';
+  const Extras = root.PolyKitKipExtras || require('./extras.js');
 
   // Kit's coat (scripts/kip-art/kit.px.js).
   const FUR = { body: '#dc9550', light: '#f3bd7c', inner: '#c9705a' };
@@ -245,24 +246,33 @@
     g.hline(cx - 3, top + 3, 4, 'H');
   }
 
+  /** A piece by its id: his own, or one an addon added (extras.js). */
+  const pieceOf = (id) => WEAR[id] || Extras.get(id)?.worn || null;
+
+  /** Where on his body a piece goes, or '' for one that is not here. */
+  const slotOf = (id) => pieceOf(id)?.slot || '';
+
+  /** Every piece he could wear, his own first. */
+  const wearIds = () => [...Object.keys(WEAR), ...Extras.all().filter((p) => p.worn).map((p) => p.id)];
+
   const HEAD_IDS = Object.freeze(Object.keys(WEAR).filter((id) => WEAR[id].slot === 'head'));
 
   /** The pieces worn, one per slot, from the saved { id: true } map. */
   function outfit(accessories = {}) {
     const on = { head: null, ears: null, face: null };
-    for (const [id, piece] of Object.entries(WEAR)) if (accessories && accessories[id]) on[piece.slot] = id;
+    for (const id of wearIds()) if (accessories && accessories[id]) on[pieceOf(id).slot] = id;
     return on;
   }
 
   /** The accessories map after putting `id` on or taking it off. One piece per place on his body. */
   function wearing(accessories, id, on) {
     const next = { ...accessories };
-    if (on) for (const other of Object.keys(WEAR)) if (WEAR[other].slot === WEAR[id].slot) next[other] = false;
+    if (on) for (const other of wearIds()) if (pieceOf(other).slot === pieceOf(id).slot) next[other] = false;
     next[id] = on;
     return next;
   }
 
-  const api = { WEAR, HEAD_IDS, outfit, wearing, eyeshade };
+  const api = { WEAR, HEAD_IDS, pieceOf, slotOf, wearIds, outfit, wearing, eyeshade };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PolyKitKipWear = api;
 })(typeof window !== 'undefined' ? window : globalThis);

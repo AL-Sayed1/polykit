@@ -1219,6 +1219,10 @@
                   "Lists rewards on the Levels shelf of Kip's wardrobe and adds a choice to its Wear or Room shelf."
                 ],
                 [
+                  "`api.kip.addCosmetics(list)`",
+                  "Gives Kip hats, ears and glasses to wear and things for his desk and room, as pixel pictures in plain data. See [[addon-places#kip]]."
+                ],
+                [
                   "`api.stage.open(def)`",
                   "Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See [[addon-places#stage]]."
                 ],

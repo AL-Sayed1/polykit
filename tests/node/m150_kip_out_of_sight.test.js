@@ -88,6 +88,46 @@ test('the page hears every change, and a change beats an older first answer', as
   assert.deepEqual(heard, [false, true]);
 });
 
+test('closing the window to the tray is quitting: the page hears of it, and minimizing is something else', async () => {
+  const win = fakeWindow();
+  let closed = 0;
+  const watch = watchShown(win, { onChange() {}, onClosed: () => { closed += 1; } });
+  win.minimize();
+  win.restore();
+  assert.equal(closed, 0);
+  watch.hide();
+  assert.equal(closed, 1);
+  let push;
+  const page = create({ isShown: async () => true, onShownChanged() {}, onClosedToTray: (fn) => { push = fn; } });
+  const heard = [];
+  page.onClosed(() => heard.push('closed'));
+  push();
+  assert.deepEqual(heard, ['closed']);
+});
+
+test('he is watched only in a window with the focus, in view, and with nothing over him', async () => {
+  let push;
+  const page = { focus: true, over: null };
+  const card = { isConnected: true, getBoundingClientRect: () => ({ left: 100, top: 100, width: 300, height: 200 }), contains: (n) => n === card };
+  const doc = { hasFocus: () => page.focus, elementFromPoint: (x, y) => (y > 700 ? null : page.over || card) };
+  const shown = create({ isShown: async () => true, onShownChanged: (fn) => { push = fn; } }, doc);
+  assert.equal(shown.isWatched(card), true);
+  page.focus = false;
+  assert.equal(shown.isWatched(card), false, 'another window has the focus');
+  page.focus = true;
+  page.over = {};
+  assert.equal(shown.isWatched(card), false, 'a game or a sheet lies over him');
+  page.over = null;
+  card.getBoundingClientRect = () => ({ left: 100, top: 600, width: 300, height: 200 });
+  assert.equal(shown.isWatched(card), false, 'half of him is below the edge');
+  card.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 });
+  assert.equal(shown.isWatched(card), false, 'another page is open');
+  card.getBoundingClientRect = () => ({ left: 100, top: 100, width: 300, height: 200 });
+  push(false);
+  assert.equal(shown.isWatched(card), false, 'minimized');
+  assert.equal(shown.isWatched(null), false);
+});
+
 test('nothing of Kip in the main window trusts document.hidden', () => {
   for (const file of ['widgets/kipCompanion.js', 'kipCustomize.js', 'kipVoice.js']) {
     const code = fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'features', 'today', file), 'utf8');

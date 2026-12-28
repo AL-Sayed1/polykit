@@ -45,6 +45,7 @@
       return {
         theme: page.dataset.theme === 'light' ? 'light' : 'dark',
         custom,
+        pieces: pkRoot.PolyKitKipExtras.pack(custom.accessories), // what he wears of an addon's, as data
         dial: Levels.channelsFor(level, secrets),
         glasses: Object.keys(PHOSPHOR_THEMES).filter((id) => Levels.owns(id, level)),
         mood: Voice.kipMood(),

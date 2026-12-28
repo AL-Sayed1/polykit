@@ -223,7 +223,7 @@ A button goes right after the control `after` names; several after the same cont
 <a id="kip"></a>
 ## Kip: level, looks, XP and rewards
 
-Your addon can read Kip's level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on the Levels shelf of his wardrobe and add a choice to it.
+Your addon can read Kip's level and looks, draw him at his desk, give him XP for real effort, make him say something, list rewards on the Levels shelf of his wardrobe, add a choice to it, and give him things to wear and to put in his room.
 
 `app.js`:
 
@@ -253,3 +253,30 @@ api.kip.say('Nice stretch. Back to it!');
 ```
 
 XP from your addon counts toward Kip's level like PolyKit's own and is removed with the addon. Rewards are listed with Kip's own in level order; unlock what they name yourself with `kip.progress().level`.
+
+`api.kip.addCosmetics` puts things into his wardrobe beside his own: he tries them on there, new ones wait as presents, and what he wears is on him on the desktop too. Give each a `spot`: `head`, `ears` and `face` are worn, `desk` and `garland` go into his room on Today. In each spot he has one at a time.
+
+`app.js`:
+
+```js
+const sprig = {
+  width: 7, height: 6,
+  colors: { k: '#170d0a', g: '#8ccf63', d: '#4c8a44' },   // one character for each colour; "." is an empty pixel
+  frames: [
+    '.kk.kk.\nkggkggk\nkgdkdgk\n.kdddk.\n..kdk..\n..kdk..',
+    'kk..kk.\nggkkggk\nkgdkdgk\n.kdddk.\n..kdk..\n..kdk..',
+  ],
+  ms: 700,                                                 // how long each frame stays
+};
+const cosmetics = api.kip.addCosmetics([
+  { id: 'sprig', spot: 'head', name: 'Sprig', description: 'It grew while you rested.', line: 'I am a plant now.',
+    picture: sprig, unlock: { hint: 'Finish a stretch.', when: () => api.storage.get('stretched', false) } },
+  { id: 'pot', spot: 'desk', name: 'Potted Sprig', label: 'Water the sprig', puff: 'heart',
+    picture: sprig, unlock: { level: 4 }, onPress: () => api.kip.say('It likes you.') },
+]);
+// cosmetics.update('pot', { name: 'Taller Sprig', picture: taller }) changes one; cosmetics.remove() takes them all back.
+```
+
+A picture is data, so there is no drawing code to write and nothing to load: rows of colour keys, painted by PolyKit pixel for pixel like the rest of Kip. The largest are 80 x 44 for `head`, 112 x 60 for `ears`, 54 x 40 for `face`, 48 x 48 for `desk` and 100 x 28 for `garland`, with up to 32 colours and 24 frames. `loop`, `night` and `pressed` name the frames to play all day, from 10 pm to 6 am, and for a moment after a press. With less motion, only the first frame of each shows.
+
+Without `unlock` a piece is his at once. A `level` lists it with his own rewards, and a `hint` shows as a secret until `when()` returns true; PolyKit asks again whenever his card on Today is drawn. When the addon is off, Kip takes its things off and remembers them, so never change an `id`.

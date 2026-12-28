@@ -55,7 +55,7 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Backups | No: backups can hold passwords and tokens | `api.backup.create` | `api.backup.stage` | No: only the person applies a restore |
 | Notifications | Not yet | `api.notify` | No: the person's notification settings win | Not yet |
 | Start, quit and sign-out | Partly: `api.app.on`, window scripts only, ready and quit; no sleep, online or sign-in events | Partly: `api.onSignOut`, runs on Clear All Credentials or provider sign-out | No: an addon cannot stop PolyKit closing | No: PolyKit decides when it starts and stops |
-| Kip | `api.kip.progress` | `api.kip.addLines` | `api.kip.addChoice` | Partly: `api.kip.say`, on his Today card only |
+| Kip | `api.kip.progress` | `api.kip.addCosmetics` | `api.kip.addChoice` | Partly: `api.kip.say`, on his Today card only |
 | Other addons | Partly: `api.sharedData.read`, what another addon shared; there are no change events | Not yet | No: there is no hook for it, though addons share one process and one window, so install only addons you trust | Not yet |
 
 <a id="later"></a>

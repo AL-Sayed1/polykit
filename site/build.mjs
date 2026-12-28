@@ -90,7 +90,7 @@ const APP_JS = [
   'renderer/core/icons.js', 'renderer/core/shortcutState.js', 'renderer/core/companionStorage.js',
   'renderer/kip/data.js', 'renderer/kip/levels.js', 'renderer/kip/screenFace.js', 'renderer/kip/petFaces.js',
   'renderer/kip/pomodoroScreen.js', 'renderer/kip/scene.js',
-  'renderer/kip/pixel.js', 'renderer/kip/icons.js', 'renderer/kip/looks.js', 'renderer/kip/wear.js', 'renderer/kip/faces.js',
+  'renderer/kip/pixel.js', 'renderer/kip/icons.js', 'renderer/kip/looks.js', 'renderer/kip/extras.js', 'renderer/kip/wear.js', 'renderer/kip/faces.js',
   'renderer/kip/channels.js', 'renderer/kip/sprite.js', 'renderer/kip/art.js', 'renderer/kip/bubble.js', 'renderer/kip/outside.js',
   'renderer/kip/room.js', 'renderer/kip/shelf.js', 'renderer/kipPet/body.js',
   'renderer/kipPet/poses.js', 'renderer/kipPet/petals.js',

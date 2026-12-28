@@ -4,17 +4,24 @@
   'use strict';
   const { G, canvas } = root.PolyKitKipPixel;
   const data = root.PolyKitKipData;
-  const { WEAR } = root.PolyKitKipWear;
+  const { slotOf } = root.PolyKitKipWear;
+  const Extras = root.PolyKitKipExtras;
   const Channels = root.PolyKitKipChannels;
   const { Kip } = root.PolyKitKipSprite;
-  const { Room, SPOTS, WORLD, THINGS, PLANTS } = root.PolyKitKipRoom;
+  const { Room, SPOTS, WORLD, THINGS, PLANTS, placeOfPiece } = root.PolyKitKipRoom;
   const Art = root.PolyKitKipArt;
   const { PLACES } = root.PolyKitKipOutside;
 
   const PIC = { w: 128, h: 96 }; // a picture, in CSS pixels at normal scaling
   const has = Object.hasOwn;
   const pick = (table, test) => Object.fromEntries(Object.entries(table).filter(([id]) => test(id)));
-  const isHat = (id) => WEAR[id].slot === 'head';
+  const isHat = (id) => slotOf(id) === 'head';
+
+  /** His own things and what addons added, for the two shelves that take both. */
+  function tableOf(field) {
+    if (field === 'accessories') return { ...data.KIP_ACCESSORIES, ...Extras.table((p) => !Extras.isRoom(p)) };
+    return { ...data.KIP_PROPS, ...Extras.table(Extras.isRoom) };
+  }
 
   // field: where a pick is saved (levels.js saveKipCustomization), or 'channel' for his dial.
   const SHELVES = [
@@ -23,8 +30,8 @@
       { title: 'Glass', field: 'phosphorTheme', table: data.PHOSPHOR_THEMES },
     ] },
     { id: 'wear', label: 'Wear', icon: 'hanger', groups: [
-      { title: 'Hats', field: 'accessories', table: pick(data.KIP_ACCESSORIES, isHat) },
-      { title: 'Ears and glasses', field: 'accessories', table: pick(data.KIP_ACCESSORIES, (id) => !isHat(id)) },
+      { title: 'Hats', field: 'accessories', get table() { return pick(tableOf('accessories'), isHat); } },
+      { title: 'Ears and glasses', field: 'accessories', get table() { return pick(tableOf('accessories'), (id) => !isHat(id)); } },
     ] },
     { id: 'channels', label: 'Channels', icon: 'out', groups: [{ title: 'On his dial', field: 'channel', table: data.KIP_CHANNELS }] },
     { id: 'room', label: 'Room', icon: 'window', groups: [
@@ -32,7 +39,7 @@
       { title: 'Out of the window', field: 'windowScene', table: data.WINDOW_SCENES },
       { title: 'Tape', field: 'tape', table: data.KIP_TAPES },
     ] },
-    { id: 'desk', label: 'Desk', icon: 'lamp', groups: [{ title: 'Out on his desk', field: 'away', table: data.KIP_PROPS }] },
+    { id: 'desk', label: 'Desk', icon: 'lamp', groups: [{ title: 'Out on his desk', field: 'away', get table() { return tableOf('away'); } }] },
   ];
 
   /** The shelf and group an unlock is on, or null for something an addon added. */
@@ -101,6 +108,11 @@
 
   /** The middle of something on the desk, in world pixels. */
   function whereIs(id) {
+    const piece = Extras.get(id);
+    if (piece) {
+      const at = placeOfPiece(piece);
+      return at ? [at.x + at.w / 2, at.y + at.h / 2] : LIGHTS_AT;
+    }
     const key = PLANTS.includes(id) ? 'plant' : THINGS[id];
     const s = SPOTS[SPOT_OF[key] || key];
     return s ? [s.x + s.w / 2, s.y + s.h / 2] : LIGHTS_AT;
@@ -126,5 +138,5 @@
   /** A picture of one thing: a canvas, or a promise of one. `look` is how he looks now. */
   const picture = (field, id, look) => DRAW[field](id, look);
 
-  root.PolyKitKipShelf = { SHELVES, PIC, placeOf, whereIs, picture };
+  root.PolyKitKipShelf = { SHELVES, PIC, tableOf, placeOf, whereIs, picture };
 })(window);

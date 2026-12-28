@@ -3,7 +3,6 @@
 (function (root) {
   'use strict';
   const { ICON, clamp } = root.PolyKitKipPixel || require('./pixel.js');
-  const { WEAR } = root.PolyKitKipWear || require('./wear.js');
 
   const GLASS_W = 54;
   const GLASS_H = 40;
@@ -207,7 +206,7 @@
 
   /**
    * view: { name, colours: [ink, bright, dim, glass, glow], look: [x, y] each -1 to 1, open: 0 to 1 (blink),
-   * talking, t, glasses }. region: { x, w }, the part of the glass that can be seen.
+   * talking, t, still, glasses: what he wears on his face (wear.js), or null }. region: { x, w }, the part of the glass that can be seen.
    */
   function drawFace(g, view, region = { x: 0, w: GLASS_W }) {
     const f = FACES[view.name] || FACES.calm;
@@ -227,7 +226,7 @@
     const at = [mid - gap + lx, mid + gap + lx];
     if (small) f.eyes.forEach((type, i) => drawSmallEye(g, type, at[i], eyeY, i ? 1 : -1, mid + lx, view));
     else f.eyes.forEach((type, i) => drawEye(g, type, at[i], eyeY, i ? 1 : -1, view));
-    if (view.glasses && !small && !f.eyes.includes('shades')) WEAR.glasses.face(g, at, eyeY);
+    if (view.glasses && !small && !f.eyes.includes('shades')) view.glasses.face(g, at, eyeY, view);
 
     let mouth = view.talking ? TALK[(Math.floor(view.t / 95) % 3) + (f.mouth === 'open' ? 1 : 0)] : f.mouth;
     if (region.w < 44 && size(MOUTHS[mouth]).w > 11) mouth = 'soft';

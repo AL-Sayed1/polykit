@@ -485,6 +485,12 @@ PolyKitAddons.register('breaks', (api) => {
   api.kip.addUnlocks([{ id: 'hard', level: 6, name: 'Hard Stretches' }]);
   let mat = 'plain';
   api.kip.addChoice({ id: 'mat', title: 'Mat', options: [{ id: 'plain', label: 'Plain' }, { id: 'gold', label: 'Gold', level: 10 }], value: () => mat, choose: (id) => { mat = id; } });
+  const dot = { width: 2, height: 1, colors: { r: '#FF0000' }, frames: ['r.', '.r'] };
+  const mine = api.kip.addCosmetics([{ id: 'dot', spot: 'desk', name: 'Dot', picture: dot, unlock: { hint: 'Stretch once.', when: () => seen.length > 0 }, onPress: () => api.kip.say('Dot.') }]);
+  mine.update('dot', { name: 'Big Dot \u2014 red' });
+  for (const wrong of [{ id: 'dot', spot: 'head', name: 'Again', picture: dot }, { id: 'wide', spot: 'face', name: 'Wide', picture: { ...dot, width: 3 } }]) {
+    try { api.kip.addCosmetics([wrong]); } catch (err) { api.toast(err.message); }
+  }
   const top = api.topbar.addButton({ id: 'stretch', label: 'Stretch With Kip', text: 'Stretch', after: 'pomodoro', tone: 'green', hidden: true, onClick: () => api.toast('top clicked') });
   api.pomodoro.onChange((now) => top.setHidden(!now.focusCompleted));
   try { api.topbar.addButton({ id: 'bad', label: 'Bad', after: 'window', onClick() {} }); } catch (err) { api.toast(err.message); }
@@ -521,11 +527,15 @@ PolyKitAddons.register('breaks', (api) => {
     assert.equal(h.app.state.pomodoro.phase, 'focus');
     assert.equal(h.app.kipUnlocks[0].level, 6);
     assert.equal(h.app.kipChoices[0].key, 'breaks:mat');
+    assert.deepEqual(h.app.kipCosmetics.map((p) => [p.id, p.name, p.picture.colors.r]), [['breaks:dot', 'Big Dot, red', '#ff0000']]);
+    assert.ok(h.app.toasts.includes('Kip already has a piece called "breaks:dot"'));
+    assert.ok(h.app.toasts.includes('Kip cosmetic "wide": frame 0, row 0 has 2 pixels, not 3'));
     const res = await h.smoke();
     assert.ok(res.ok, JSON.stringify(res.problems));
     assert.ok(res.steps.some((s) => s.name === 'pomodoro action stretch: run' && s.ok));
     assert.ok(res.steps.some((s) => s.name === 'stage: click every button, then Escape' && s.ok), JSON.stringify(res.steps.map((s) => s.name)));
     assert.ok(res.steps.some((s) => s.name === 'Kip choice mat: pick each option' && s.ok));
+    assert.ok(res.steps.some((s) => s.name === 'Kip cosmetic breaks:dot: ask if it is earned, press it' && s.ok));
     assert.equal(h.problems.filter((p) => p.level === 'warning').length, 0, JSON.stringify(h.problems));
   } finally {
     await h.close();

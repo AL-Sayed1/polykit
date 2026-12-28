@@ -228,6 +228,30 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.stageClosed = demo.stageClosed;
         out.focusBack = !document.querySelector('.pk-stage');
         out.unlock = window.PolyKitKipLevels?.allUnlocks?.().some((u) => u.name === 'Demo Stretch Mat');
+        // Kip's wardrobe: the addon's plant stands on his desk and can be pressed, that brings the flags, and its hat goes on.
+        demo.api.views.show('dashboard');
+        await sleep(600);
+        const pot = document.querySelector('#kip-spots button[data-id="hooks-demo:pot"]');
+        out.pot = pot?.getAttribute('aria-label') || '';
+        pot?.click();
+        out.watered = demo.watered;
+        $('btn-kip-customize').click();
+        await sleep(400);
+        const shelf = async (id) => { $('kw-tab-' + id).click(); await sleep(250); return (name) => document.querySelector('#kip-customize-body [data-id="hooks-demo:' + name + '"]'); };
+        out.flagsArePresent = Boolean((await shelf('presents'))('flags'));
+        const wear = await shelf('wear');
+        wear('sprout').click();
+        await sleep(250);
+        out.sproutOn = wear('sprout').getAttribute('aria-pressed');
+        out.sproutKept = window.PolyKitCompanionStorage.get('custom').accessories['hooks-demo:sprout'];
+        out.plate = $('kip-customize-sheet').textContent.includes('It grew on him. From ');
+        demo.cosmetics.update('sprout', { name: 'Demo Tree' });
+        await sleep(250);
+        out.renamed = (await shelf('wear'))('sprout').textContent.includes('Demo Tree');
+        demo.cosmetics.remove();
+        await sleep(250);
+        out.takenBack = !(await shelf('wear'))('sprout') && !document.querySelector('#kip-spots button[data-id="hooks-demo:pot"]');
+        $('btn-kip-custom-close').click();
         out.xp = demo.api.kip.awardXp(10);
         out.progress = demo.api.kip.progress().xp > 0;
 
@@ -342,6 +366,8 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.pomoWhole, 1, 'the Pomodoro button is never split');
       assert.equal(out.topSize[0], out.topSize[1], 'the same height as the built-in buttons');
       assert.ok(out.topKeys.length > 0, 'the hover card shows the shortcut keys');
+      assert.deepEqual([out.pot, out.watered, out.flagsArePresent], ['Water the demo pot', 1, true], "an addon's thing on Kip's desk");
+      assert.deepEqual([out.sproutOn, out.sproutKept, out.plate, out.renamed, out.takenBack], ['true', 'head', true, true, true], "an addon's hat in his wardrobe");
       assert.equal(out.topTitle, 'Demo Stretch');
       assert.equal(out.sheetAction, 'Demo Stretch');
       assert.equal(out.stageOpen, true);

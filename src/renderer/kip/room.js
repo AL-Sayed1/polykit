@@ -6,6 +6,7 @@
   const { G, ICON, canvas, clamp, rnd, pickOne } = root.PolyKitKipPixel || require('./pixel.js');
   const Art = root.PolyKitKipArt || require('./art.js');
   const { FLOOR } = root.PolyKitKipSprite || require('./sprite.js');
+  const Extras = root.PolyKitKipExtras || require('./extras.js');
   const { Outside, PLACES, WINDOW } = root.PolyKitKipOutside || require('./outside.js');
 
   const WORLD = Object.freeze({ x: -40, y: -90, w: 400, h: 300 });
@@ -34,7 +35,14 @@
     polaroids: { x: 40, y: 14, w: 66, h: 27, label: () => 'Photos', studio: true, needs: 'polaroids' },
     onair: { x: 202, y: 8, w: 48, h: 19, label: () => 'On Air sign', studio: true, needs: 'onair' },
   };
+  // An addon's thing on the desk (extras.js): its middle, and the line it stands on. A garland runs from wall to wall.
+  const DESK = { x: 224, floor: 169 };
   const NAP = { x: 134, dy: 2, w: 48, h: 33 }; // on Kip's head, or on the desk when he wears a hat
+
+  /** Where an addon's thing is, in world pixels, or null for a garland. */
+  function placeOfPiece({ spot, picture: { width: w, height: h } }) {
+    return spot === 'desk' ? { x: DESK.x - Math.floor(w / 2), y: DESK.floor - h, w, h } : null;
+  }
 
   /** Device pixels per art pixel for a box of w x h CSS pixels, and the part of the world that shows. */
   function frame(w, h, ratio = 1) {
@@ -67,6 +75,8 @@
       this.clock = [10, 10];
       this.has = {}; // things on the desk: kit, keys, lights, duck, trophy, polaroids, onair, gold; plant: 0 to 3
       this.plant = 0;
+      this.pieces = []; // what addons put in his room, one in each spot
+      this.joy = {}; // pieces that were just pressed: how long they still show it
       this.playing = false;
       this.tape = 'lofi';
       this.focusing = false;
@@ -99,6 +109,7 @@
     furnish(out) {
       for (const [id, key] of Object.entries(THINGS)) this.has[key] = Boolean(out(id));
       this.plant = PLANTS.filter((id) => out(id)).length;
+      this.pieces = Extras.inRoom().filter((p) => out(p.id)).filter((p, i, all) => all.findIndex((q) => q.spot === p.spot) === i);
     }
 
     /** The window: a picked scene, or 'auto' for the time of day. */
@@ -142,10 +153,11 @@
     /** What can be touched now: [{ id, label, x, y, w, h }] in CSS pixels, only what is inside the box. */
     spots() {
       const { w, h, scale } = this.cam;
-      return Object.entries(SPOTS).filter(([id]) => this.present(id)).map(([id, s]) => {
-        const at = this.where(id);
+      const own = Object.entries(SPOTS).filter(([id]) => this.present(id)).map(([id, s]) => ({ id, at: this.where(id), label: id === 'kit' && this.kit === 'nap' ? 'Wake Kit' : s.label(this) }));
+      const added = this.pieces.filter(placeOfPiece).map((p) => ({ id: p.id, at: placeOfPiece(p), label: p.label || p.name }));
+      return [...own, ...added].map(({ id, at, label }) => {
         const [x, y] = this.toBox(at.x, at.y);
-        return { id, label: id === 'kit' && this.kit === 'nap' ? 'Wake Kit' : s.label(this), x, y, w: at.w * scale, h: at.h * scale };
+        return { id, label, x, y, w: at.w * scale, h: at.h * scale };
       }).filter((s) => s.x > -s.w * 0.4 && s.y > -s.h * 0.4 && s.x + s.w * 0.6 < w * scale && s.y + s.h * 0.6 < h * scale);
     }
 
@@ -156,6 +168,14 @@
       for (let i = 0; i < n; i += 1) {
         this.bits.push({ kind, x: x + rnd(-6, 6), y: y + rnd(-4, 4), vx: rnd(-22, 22), vy: rnd(...up), life: rnd(0.8, 1.5), c: pickOne(['h', 's', 'Z', 'H', 'W', 'x']) });
       }
+    }
+
+    /** An addon's thing was pressed: it shows it, and may let something fly up. */
+    press(piece) {
+      this.nudge(piece.id);
+      this.joy[piece.id] = Extras.JOY_MS;
+      const at = placeOfPiece(piece);
+      if (piece.puff) this.puff(at.x + at.w / 2, at.y + 4, piece.puff, piece.puff === 'confetti' ? 10 : 3);
     }
 
     nudge(id) { this.jig[id] = 500; }
@@ -169,7 +189,7 @@
       const s = dt / 1000;
       this.t += dt;
       for (const key of ['hop', 'steam', 'kitJoy', 'wave']) this[key] = Math.max(0, this[key] - dt);
-      for (const id of Object.keys(this.jig)) this.jig[id] = Math.max(0, this.jig[id] - dt);
+      for (const left of [this.jig, this.joy]) for (const id of Object.keys(left)) left[id] = Math.max(0, left[id] - dt);
       for (const b of this.bits) {
         b.x += b.vx * s;
         b.y += b.vy * s;
@@ -197,6 +217,7 @@
       g.img(Art.images[`room_${this.place}`], WORLD.x, WORLD.y);
       if (studio) this.drawWall();
       if (this.has.lights) this.drawLights();
+      this.drawPiece('garland');
       this.drawDesk();
       const y = this.kipY();
       kip.drawScreen();
@@ -206,6 +227,7 @@
       } else g.rect(KIP.x + 14, KIP.y + 87, 76, 2, 'n'); // the clean patch where he stands
       if (this.has.keys) this.thing('keys', 'keys', SPOTS.keys.x, SPOTS.keys.y);
       if (this.has.kit && this.kit === 'sit') this.drawKit();
+      this.drawPiece('desk');
       this.drawLight(y);
       if (this.home) kip.blitScreen(g, KIP.x, y);
       if (this.has.kit && this.kit === 'nap') this.drawNap();
@@ -223,6 +245,24 @@
       this.drawClock();
       if (this.has.polaroids) this.thing('polaroids', 'polaroids', SPOTS.polaroids.x + this.sway('polaroids'), SPOTS.polaroids.y);
       if (this.has.onair) this.thing('onair', this.focusing ? 'onair_on' : 'onair_off', SPOTS.onair.x, SPOTS.onair.y);
+    }
+
+    /** What an addon put in this spot. */
+    drawPiece(spot) {
+      const piece = this.pieces.find((p) => p.spot === spot);
+      if (!piece) return;
+      const [hour] = this.clock;
+      const now = { t: this.t, still: this.kip.still, night: hour >= 22 || hour < 6, joy: this.joy[piece.id] || 0 };
+      const img = Extras.imageOf(piece, now);
+      const at = placeOfPiece(piece);
+      if (!at) {
+        const y = Math.max((this.place === 'studio' ? -5 : -17) + (this.has.lights ? 12 : 0), this.cam.y); // a low card shows it whole
+        for (let x = WORLD.x; x < WORLD.x + WORLD.w; x += piece.picture.width) this.g.img(img, x, y);
+        return;
+      }
+      const x = at.x + this.sway(piece.id);
+      if (this.hover === piece.id) this.g.img(Extras.rimOf(piece, now), x - 1, at.y - 1);
+      this.g.img(img, x, at.y);
     }
 
     drawClock() {
@@ -305,7 +345,7 @@
       if (this.home) cut(FACE.x, kipY + 54, [[82, 58, 0.2], [60, 44, 0.25], [44, 34, 0.3]]);
       if (studio) sg.rect(WINDOW.x, WINDOW.y, WINDOW.w, WINDOW.h, 'rgba(0,0,0,.75)');
       if (studio && this.has.onair && this.focusing) sg.rect(202, 8, 48, 19, 'rgba(0,0,0,.9)');
-      if (this.has.lights) sg.rect(WORLD.x, -18, WORLD.w, 34, 'rgba(0,0,0,.35)');
+      if (this.has.lights || this.pieces.some((p) => p.spot === 'garland')) sg.rect(WORLD.x, -18, WORLD.w, 34, 'rgba(0,0,0,.35)');
       g.x.drawImage(this.shade, cam.x, cam.y);
 
       const flicker = this.kip.still ? 1 : 0.94 + Math.sin(t / 70) * 0.02 + Math.sin(t / 410) * 0.03;
@@ -327,7 +367,7 @@
     }
   }
 
-  const api = { Room, KIP, FACE, SPOTS, WORLD, THINGS, STUDIO_ONLY, PLANTS, frame };
+  const api = { Room, KIP, FACE, SPOTS, WORLD, THINGS, STUDIO_ONLY, PLANTS, frame, placeOfPiece };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PolyKitKipRoom = api;
 })(typeof window !== 'undefined' ? window : globalThis);

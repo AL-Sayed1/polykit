@@ -44,4 +44,12 @@ PolyKitAddons.register('hooks-demo', (api) => {
   api.kip.addUnlocks([{ id: 'stretch', level: 3, name: 'Demo Stretch Mat', description: 'From the demo.' }]);
   let mat = 'plain';
   api.kip.addChoice({ id: 'mat', tab: 'studio', title: 'Demo Mat', options: [{ id: 'plain', label: 'Plain Mat' }, { id: 'gold', label: 'Gold Mat', level: 40 }], value: () => mat, choose: (id) => { mat = id; } });
+  // Things for Kip's wardrobe, as pictures in plain data: a hat, a plant he waters and flags for his ceiling.
+  const sprout = (colors) => ({ width: 5, height: 5, colors, ms: 200, frames: ['gg.gg\nggggg\n.ggg.\n..g..\n..g..', '.g.g.\nggggg\nggggg\n..g..\n..g..'] });
+  window.__hooksDemo.watered = 0;
+  window.__hooksDemo.cosmetics = api.kip.addCosmetics([
+    { id: 'sprout', spot: 'head', name: 'Demo Sprout', description: 'It grew on him.', line: 'I am a plant now.', picture: sprout({ g: '#8ccf63' }) },
+    { id: 'pot', spot: 'desk', name: 'Demo Pot', label: 'Water the demo pot', puff: 'heart', picture: sprout({ g: '#3fb6a8' }), onPress: () => { window.__hooksDemo.watered += 1; } },
+    { id: 'flags', spot: 'garland', name: 'Demo Flags', picture: { width: 8, height: 4, colors: { r: '#e2585e', s: '#fff6e0' }, frames: ['ssssssss\n.rrrr...\n..rr....\n........'] }, unlock: { hint: 'Water the demo pot.', when: () => window.__hooksDemo.watered > 0 } },
+  ]);
 });

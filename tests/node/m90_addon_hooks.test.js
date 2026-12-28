@@ -982,9 +982,13 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     <div id="pomo-card"><span data-pomo-actions-host></span></div>`;
   const fullScreenCalls = [];
   let fsListener = null;
+  let closeWindow;
+  let leavePage;
   const win = {
     document: doc,
     CustomEvent,
+    PolyKitWindowShown: { onClosed: (fn) => { closeWindow = fn; } },
+    addEventListener: (type, fn) => { if (type === 'pagehide') leavePage = fn; },
     console: { log() {}, warn() {}, error() {}, info() {} },
     setTimeout, clearTimeout, setInterval, clearInterval, Promise, URL, Date, Math, JSON, Object, Array,
     PolyKitKipScene: { buildCompanionSceneSvg: (o) => `<svg data-mood="${o.mood}" data-vibe="${o.vibe}" data-level="${o.level}" data-prefix="${o.idPrefix}"></svg>` },
@@ -1021,7 +1025,8 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
     for (const bad of [{}, { label: 'x' }]) {
       try { api.stage.open(bad); } catch (err) { out.stageErr = err.message; }
     }
-    const stage = api.stage.open({ label: 'Stretch', html: '<button id="breaks-done">Done</button>', onDismiss: () => out.allowDismiss, onClose: (r) => { stageClosed = r; } });
+    out.openStage = () => api.stage.open({ label: 'Stretch', html: '<button id="breaks-done">Done</button>', onDismiss: () => out.allowDismiss, onClose: (r) => { stageClosed = r; } });
+    const stage = out.openStage();
     out.stage = stage;
     out.key = api.pomodoro.addAction({ id: 'stretch', label: 'Stretch With Kip', when: (t) => t.focusCompleted, run: () => { ran += 1; } });
     api.pomodoro.addAction({ id: 'breathe', label: 'Breathe', run() {} });
@@ -1085,6 +1090,20 @@ test('renderer api: the stage, Pomodoro break actions, topbar buttons, and Kip p
   assert.equal(out.stage.isOpen(), false);
   assert.equal(stageClosed, 'escape');
   assert.equal(doc.body.classList.contains('pk-stage-open'), false);
+
+  // Closing PolyKit's window is quitting, though it stays in the tray: the stage closes, whatever its owner thinks of it.
+  out.allowDismiss = false;
+  out.openStage();
+  const game = out.openStage();
+  assert.equal(stageClosed, 'replaced');
+  closeWindow();
+  assert.equal(game.isOpen(), false);
+  assert.equal(stageClosed, 'window');
+  // A full quit (the tray's Quit, Alt+F4 or Command+Q with nothing kept running) takes the page with it: told as well.
+  stageClosed = '';
+  out.openStage();
+  leavePage();
+  assert.equal(stageClosed, 'window');
 
   // Pomodoro actions: each shows while its when(timer) says so (by default in any break), in the sheet and on the
   // Today card. Core puts none of them in the top bar and never splits the Pomodoro button.

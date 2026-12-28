@@ -5,9 +5,10 @@
 
 /**
  * `hidden`: it starts hidden. `appHidden()`: the whole app is hidden (⌘H). `onChange(shown)`: it came or went.
+ * `onClosed()`: the person closed it to the tray, which for them is quitting.
  * macOS also says 'hide' for a window that others only cover, so a hide of our own goes through `hide()`.
  */
-function watchShown(win, { hidden = false, appHidden = () => false, onChange } = {}) {
+function watchShown(win, { hidden = false, appHidden = () => false, onChange, onClosed = () => {} } = {}) {
   let away = hidden;
   const shown = () => !away && !win.isMinimized() && !appHidden();
   let last = !hidden;
@@ -30,6 +31,7 @@ function watchShown(win, { hidden = false, appHidden = () => false, onChange } =
       away = true;
       win.hide();
       check();
+      onClosed();
     },
   };
 }

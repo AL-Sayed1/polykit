@@ -29,6 +29,7 @@ const StudyQueue = require('./shared/studyQueue');
 const { contentMembers } = require('./content');
 const { AsyncLocalStorage } = require('async_hooks');
 const KIP = () => require('./shared/kipData');
+const KIP_EXTRAS = () => require('./shared/kipExtras');
 const { SKILL_DIR, shortcuts: Shortcuts } = require('./paths');
 
 const REF = (f) => path.join(SKILL_DIR, 'references', f);
@@ -871,6 +872,7 @@ function appWindow(h, opts) {
     pomodoroListeners: [],
     kipUnlocks: [],
     kipChoices: [],
+    kipCosmetics: [], // what addCosmetics added, checked as PolyKit does
     kipXp: 0, // XP this addon gave Kip (api.kip.awardXp)
     kipSaid: [],
     kipLevel: Math.max(1, Math.min(50, Number(opts.kipLevel) || 1)),
@@ -1403,6 +1405,35 @@ function appWindow(h, opts) {
         const key = `${m.id}:${ownIds(def.id, 'Choice')}`;
         if (app.kipChoices.some((c) => c.key === key)) throw new AddonApiError(`Kip's Customize already has a choice called "${key}"`);
         return keep(app.kipChoices, { ...def, key, options });
+      },
+      addCosmetics(list) {
+        const { LIMITS, checkPiece, checkPatch } = KIP_EXTRAS();
+        if (!Array.isArray(list) || !list.length) throw new AddonApiError('kip.addCosmetics needs a list of pieces');
+        if (app.kipCosmetics.length + list.length > LIMITS.pieces) throw new AddonApiError(`An addon can add ${LIMITS.pieces} Kip cosmetics at most`);
+        const refuse = (fn) => {
+          try {
+            return fn();
+          } catch (err) {
+            throw new AddonApiError(err.message);
+          }
+        };
+        const pieces = list.map((def) => {
+          optionKeys(h, 'api.kip.addCosmetics', 'KipCosmeticDef', def);
+          if (def?.picture) optionKeys(h, 'api.kip.addCosmetics', 'KipPicture', def.picture);
+          return refuse(() => checkPiece(def, { addonId: m.id, from: m.name, tidy: KIP().noDashes }));
+        });
+        const ids = [...app.kipCosmetics, ...pieces].map((p) => p.id);
+        const twice = ids.find((id, i) => ids.indexOf(id) !== i);
+        if (twice) throw new AddonApiError(`Kip already has a piece called "${twice}"`);
+        const offs = pieces.map((p) => keep(app.kipCosmetics, p));
+        return Object.freeze({
+          update(pid, patch = {}) {
+            const piece = pieces.find((p) => p.id === `${m.id}:${pid}` && app.kipCosmetics.includes(p));
+            if (!piece) throw new AddonApiError(`Kip has no cosmetic "${pid}" from this call`);
+            Object.assign(piece, refuse(() => checkPatch(piece, patch, KIP().noDashes)));
+          },
+          remove() { offs.splice(0).forEach((off) => off()); },
+        });
       },
     },
     mcp: {
@@ -2131,6 +2162,10 @@ async function loadAddon(dir, opts = {}) {
       for (const c of app.kipChoices) await step(`Kip choice ${c.id}: pick each option`, () => {
         for (const o of c.options) c.choose(o.id);
         c.value();
+      });
+      for (const p of app.kipCosmetics) await step(`Kip cosmetic ${p.id}: ask if it is earned, press it`, () => {
+        KIP_EXTRAS().earned(p, app.kipLevel);
+        p.onPress?.();
       });
       if (app.hydrateHooks.length || app.syncHooks.length) await step('sync: run', () => h.runSync(true));
       for (const [type, def] of app.questionTypes) await step(`question type ${type}: render`, () => checkQuestion(h, type, def, manifest));

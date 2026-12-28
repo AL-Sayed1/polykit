@@ -717,6 +717,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.kip.addCosmetics": {
+      "ts": "addCosmetics(list: KipCosmeticDef[]): KipCosmetics;",
+      "stability": "stable",
+      "since": "4.3.2"
+    },
     "api.kip.addLines": {
       "ts": "addLines(bank: string, lines: string[]): void;",
       "stability": "stable",

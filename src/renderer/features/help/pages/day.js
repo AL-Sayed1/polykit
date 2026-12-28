@@ -348,6 +348,7 @@
               ['Desk', 'The things on his desk, and Kit the kit fox. Put away what you do not want out.'],
               ['Levels', 'What every level brings, and hints for the secrets.'],
             ]],
+            ['p', 'Addons can bring things for him too. They are on the same shelves, and each one says which addon it is from. If you turn that addon off, Kip puts its things away until it is back.'],
             ['p', 'You can try on things he has not earned yet. They show the level they come with, and go back when you pick something else.'],
             ['p', 'He starts in the studio and can move to a night train, a rooftop, a submarine or orbit. {ui:Out of the window} works in all of them, and each place shows the same weather its own way. Clicking the window in his room changes it too.'],
             ['tip', 'His look follows him onto your desktop.'],

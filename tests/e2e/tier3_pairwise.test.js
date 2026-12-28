@@ -1407,6 +1407,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
             });
           }
           // His bubble wraps a long line at any size and zoom: nothing sticks out.
+          // He speaks only to somebody who can see him, and nobody looks at a test's hidden window: this one is watched.
+          window.PolyKitWindowShown.isWatched = () => true;
           const bubble = kipScene.querySelector('.kip-bubble');
           const bubbleFaults = [];
           let bubblesSeen = 0;

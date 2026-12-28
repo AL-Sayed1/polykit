@@ -521,6 +521,7 @@ function createWindow({ hidden = false } = {}) {
     hidden,
     appHidden: () => isMac && Boolean(app.isHidden?.()),
     onChange: (shown) => withMainContents((contents) => contents.send('window:shownChanged', shown)),
+    onClosed: () => withMainContents((contents) => contents.send('window:closedToTray')),
   });
   mainShown = shownWatch;
 

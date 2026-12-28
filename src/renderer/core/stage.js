@@ -7,6 +7,12 @@
   'use strict';
 
   let current = null;
+  let closeCurrent = null; // its close(reason): the handle's own close() always says 'closed'
+  // Closing PolyKit's window is quitting, though it stays in the tray: a game does not play on in there.
+  // A full quit takes the page away, so its owner is told first and can still save.
+  const quit = () => { if (current) closeCurrent('window'); };
+  global.PolyKitWindowShown?.onClosed(quit);
+  global.addEventListener?.('pagehide', quit);
 
   /**
    * Opens a stage. opts: { owner, label, content: Node, className?, fullScreen?, onClose?(reason),
@@ -15,7 +21,7 @@
   function open(opts = {}) {
     const doc = global.document;
     if (!doc?.body) return null;
-    current?.close('replaced');
+    if (current) closeCurrent('replaced');
     const polykit = global.polykit;
     const stage = doc.createElement('div');
     stage.className = 'pk-stage';
@@ -135,6 +141,7 @@
       isOpen: () => !closed,
     });
     current = handle;
+    closeCurrent = close;
     doc.body.classList.add('pk-stage-open');
     // Inside the overlay slot when the page has one, so an addon's removal takes its stage with it.
     (doc.getElementById('addon-overlays-slot') || doc.body).appendChild(stage);

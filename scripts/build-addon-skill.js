@@ -316,6 +316,7 @@ function vendored() {
     'scripts/lib/shared/platform.js': copy('src/shared/platform.js'),
     'scripts/lib/shared/views.js': copy('src/shared/views.js'),
     'scripts/lib/shared/kipData.js': copy('src/renderer/kip/data.js'),
+    'scripts/lib/shared/kipExtras.js': copy('src/renderer/kip/extras.js'),
     'scripts/lib/shared/classSchedule.js': copy('src/shared/classSchedule.js'),
     'scripts/lib/shared/repeat.js': copy('src/shared/repeat.js'),
     'scripts/lib/shared/cardProgress.js': copy('src/shared/cardProgress.js'),

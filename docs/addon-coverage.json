@@ -365,7 +365,7 @@
             "kipPet"
           ],
           "observe": "supported:api.kip.progress",
-          "add": "supported:api.kip.addLines",
+          "add": "supported:api.kip.addCosmetics",
           "change": "supported:api.kip.addChoice",
           "act": "partial:api.kip.say|on his Today card only"
         },

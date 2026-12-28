@@ -274,7 +274,7 @@ Opens a stage: one layer over the whole window, over a dimmed page or filling th
 
 Since PolyKit 3.1.0.
 
-Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it.
+Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it, and so does closing PolyKit's window, though PolyKit stays in the tray (onClose('window')): stop your sounds and save there.
 
 Throws: This PolyKit has no stage | stage.open needs a label (what the stage is, for screen readers)
 
@@ -827,6 +827,22 @@ Since PolyKit 3.1.0.
 Options above Kip's level show locked with their level. Save the choice yourself in choose() (api.storage) and return it from value().
 
 Throws: kip.addChoice needs value() and choose(id) | kip.addChoice: tab must be 'wardrobe' or 'studio' | kip.addChoice needs at least two options | Choice id must be lower-case letters, digits and dashes | Kip's Customize already has a choice called "<key>"
+
+Example: guide/addon-places.md#kip
+
+### `api.kip.addCosmetics`
+
+```ts
+addCosmetics(list: KipCosmeticDef[]): KipCosmetics;
+```
+
+Adds things to Kip's wardrobe: hats, ears and glasses he wears, and things for his desk and garlands for his room.
+
+Since PolyKit 4.3.2.
+
+Up to 24 from one addon. Each has a picture in the wardrobe, can be tried on before it is earned, and new ones wait there as presents. What he wears is on him on the desktop too; room pieces are only in his room on Today. Pictures are data, so PolyKit paints them; there is no drawing code. With the addon off Kip takes its things off, and puts them back on when it returns.
+
+Throws: kip.addCosmetics needs a list of pieces | An addon can add 24 Kip cosmetics at most | Kip already has a piece called "<addon>:<id>" | Kip cosmetic "<id>": <what is wrong with it> | Kip has no cosmetic "<id>" from this call
 
 Example: guide/addon-places.md#kip
 

@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('polykit', {
     setFullscreen: (enabled) => ipcRenderer.invoke('window:setFullscreen', Boolean(enabled)),
     isShown: () => ipcRenderer.invoke('window:isShown'),
     onShownChanged: (cb) => subscribe('window:shownChanged', cb),
+    onClosedToTray: (cb) => subscribe('window:closedToTray', cb),
     onFullscreenChanged: (cb) => subscribe('window:fullscreenChanged', cb),
     getZoom: () => ipcRenderer.invoke('window:getZoom'),
     setZoom: (factor) => ipcRenderer.invoke('window:setZoom', factor),

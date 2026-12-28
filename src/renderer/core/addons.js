@@ -1282,6 +1282,30 @@
             choose: def.choose,
           }));
         },
+        /**
+         * Adds things to Kip's wardrobe: hats, ears and glasses he wears, and things for his desk and room.
+         * list: [{ id, spot: 'head'|'ears'|'face'|'desk'|'garland', name, description, line?, label?, overlap?,
+         * unlock?: { level } | { hint, when() }, puff?, onPress?, picture: { width, height, colors, frames, ... } }].
+         * Pictures are data (kip/extras.js checks and paints them). Kip takes them off with the addon and puts them back
+         * on when it returns. Returns { update(id, patch), remove() }.
+         */
+        addCosmetics(list) {
+          const { LIMITS, all, checkPiece, checkPatch } = pkRoot.PolyKitKipExtras;
+          const slots = pkRoot.PolyKitAddonSlots;
+          const tidy = pkRoot.PolyKitKipData.noDashes;
+          if (!Array.isArray(list) || !list.length) throw new Error('kip.addCosmetics needs a list of pieces');
+          if (all().filter((p) => p.addonId === id).length + list.length > LIMITS.pieces) throw new Error(`An addon can add ${LIMITS.pieces} Kip cosmetics at most`);
+          const pieces = slots.addKipCosmetics(list.map((def) => checkPiece(def, { addonId: id, from: addon.name, tidy })));
+          return Object.freeze({
+            /** Changes the name, description, line, label or picture of one of them. */
+            update(pid, patch = {}) {
+              const piece = pieces.find((p) => p.id === `${id}:${pid}`);
+              if (!piece) throw new Error(`Kip has no cosmetic "${pid}" from this call`);
+              slots.updateKipCosmetic(piece, checkPatch(piece, patch, tidy));
+            },
+            remove: () => slots.removeKipCosmetics(pieces.splice(0)),
+          });
+        },
       },
 
       /** AI Integration & MCP page: list your addon's MCP tools alongside PolyKit's built-in ones. */

@@ -130,6 +130,7 @@ api.spotlight.addProvider((q) => {
 | `api.kip.addLines(bank, lines)` / `.addSignal(def)` | Adds speech lines and context-aware alert/calm signals (`addon_alert`, `addon_warn`, `addon_ok`, `addon_milestone`) to Kip on Today. |
 | `api.kip.progress()` / `.appearance()` / `.sceneSvg(opts)` / `.awardXp(n, { reason })` / `.say(text)` | Reads Kip's level and looks, draws him at his desk, gives him XP for real effort (removed with the addon), and makes him speak, on Today or on the desktop. See guide/addon-places.md#kip. |
 | `api.kip.addUnlocks(list)` / `.addChoice(def)` | Lists rewards on the Levels shelf of Kip's wardrobe and adds a choice to its Wear or Room shelf. |
+| `api.kip.addCosmetics(list)` | Gives Kip hats, ears and glasses to wear and things for his desk and room, as pixel pictures in plain data. See guide/addon-places.md#kip. |
 | `api.stage.open(def)` | Opens one layer over the whole window, over a dimmed page or filling the screen, for a game, a focus mode or a slideshow. See guide/addon-places.md#stage. |
 | `api.pomodoro.state()` / `.onChange(fn)` / `.addAction(def)` | Reads the Pomodoro timer, hears its changes, and offers something to do in a break a finished focus session earned. See guide/addon-places.md#pomodoro. |
 | `api.topbar.addButton(def)` | Adds your own button to the top bar, beside Search, Pomodoro and Sync, with the built-in buttons' look and hover card. You decide when it shows. See guide/addon-places.md#topbar. |

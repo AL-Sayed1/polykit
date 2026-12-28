@@ -13,6 +13,7 @@
     const Levels = pkRoot.PolyKitKipLevels;
     const Art = pkRoot.PolyKitKipArt;
     const Channels = pkRoot.PolyKitKipChannels;
+    const Extras = pkRoot.PolyKitKipExtras;
     const { KIP, FACE } = pkRoot.PolyKitKipRoom;
     const { Stage } = pkRoot.PolyKitKipStage;
     const { icon } = pkRoot.PolyKitKipIcons;
@@ -121,6 +122,14 @@
       },
       onair: () => react('onair'),
     };
+
+    /** An addon's thing on his desk was pressed. */
+    function usePiece(piece) {
+      c.room.press(piece);
+      if (piece.puff === 'heart') c.sound.coo();
+      else c.sound.click();
+      piece.onPress?.();
+    }
 
     function playTape(on) {
       c.room.playing = on;
@@ -265,8 +274,9 @@
       const badge = $('btn-kip-customize');
       badge.title = `${p.rankTitle}, ${p.inLevelXp} of ${p.span} XP to level ${p.level + 1}. Open the wardrobe`;
       badge.classList.toggle('has-new', Levels.unseen(p.level).length > 0);
-      if (p.level !== c.level) {
-        c.level = p.level;
+      const pieces = Extras.stamp(p.level); // an addon's piece may have been earned since
+      if (p.level !== c.level || pieces !== c.pieces) {
+        Object.assign(c, { level: p.level, pieces });
         dress();
       }
     }
@@ -306,6 +316,11 @@
     // ---- the loop -----------------------------------------------------------------------------------------------------
     const seen = () => Boolean(c && c.inView && c.w.shown && WindowShown.isShown());
 
+    /** Whether he may speak: only to somebody who has PolyKit in front of them and his room in sight. */
+    const watched = () => seen() && WindowShown.isWatched($('kip-scene'));
+    /** What he was just saying ends when they look away. News that stands there silently may stay. */
+    const stopTalking = () => { if (c?.bubble.speaking && !watched()) c.bubble.hide(); };
+
     /** Each drawn frame: Kit falls asleep when nobody pets him. */
     function onStep() {
       if (c.kip.t - c.kitSeen > KIT_NAPS_AFTER || (c.late && c.kip.t - c.kitSeen > 60000)) c.room.kit = 'nap';
@@ -313,6 +328,7 @@
 
     /** Once a second: the numbers on the drawers and his timer. */
     function tick() {
+      stopTalking();
       if (!seen()) return;
       c.kip.ctx.timer = Voice.kipTimer();
       setTime();
@@ -350,7 +366,9 @@
         const id = spotOf(e);
         if (!id) return;
         c.life.touched();
-        USE[id]();
+        const piece = Extras.get(id);
+        if (piece) usePiece(piece);
+        else USE[id]();
         layoutSpots();
       }, { signal });
       for (const type of ['pointerover', 'focusin']) spots.addEventListener(type, (e) => { c.room.hover = spotOf(e); }, { signal });
@@ -395,7 +413,7 @@
         },
       });
       const { kip, room, bubble, life } = stage;
-      c = { root, w, stage, kip, room, scene, sound, bubble, life, custom: null, place: '', level: 0, pets: 0, kitSeen: 0, running: false, settled: false, inView: true, late: false };
+      c = { root, w, stage, kip, room, scene, sound, bubble, life, custom: null, place: '', level: 0, pieces: '', pets: 0, kitSeen: 0, running: false, settled: false, inView: true, late: false };
       room.home = !out;
       c.touch = new pkRoot.PolyKitKipTouch.Touch({
         el: $('kip-touch'),
@@ -425,7 +443,7 @@
         return touched('pongMe');
       };
       Voice.setKipStage('card', {
-        visible: () => seen() && !out && Boolean(c.room.cam),
+        visible: () => !out && watched() && Boolean(c.room.cam),
         busy: () => c.bubble.speaking || Boolean(c.touch.press),
         held: () => (c.bubble.open && c.bubble.o.stay ? c.bubble.o.text : ''),
         release: () => c.bubble.hide(),
@@ -449,6 +467,7 @@
         renderDeskCompanionCard();
         return stage.wake();
       }, { signal: w.signal });
+      pkRoot.addEventListener('blur', stopTalking, { signal: w.signal });
       pkRoot.document.addEventListener('polykit:pomodoro', () => c && renderDeskCompanionCard(), { signal: w.signal });
       w.shown = state.view === 'dashboard';
       if (w.shown) startTick(w);
@@ -504,6 +523,13 @@
       },
     });
     TODAY_WIDGETS.mount('kip-companion');
+
+    // What an addon adds to his wardrobe, changes or takes back shows at once.
+    pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
+      if (!['kipCosmetics', 'rollback'].includes(what)) return;
+      kipDressed();
+      pkRoot.PolyKitKipPetBridge?.publish();
+    });
 
     /** The wardrobe changed something: put it on now. */
     function kipDressed() {
