@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Notes, menus, files and links · PolyKit Docs</title>
-  <meta name="description" content="Draw inside notes, add to menus and question types, import and export files, preview file types, and open polykit:// links." />
+  <meta name="description" content="Draw inside notes, ask Study Hub cards, add to menus and question types, import and export files, preview file types, and open polykit:// links." />
   <meta name="color-scheme" content="dark light" />
   <meta name="theme-color" content="#141210" />
   <link rel="icon" href="/polykit/favicon.ico" sizes="48x48" />
@@ -14,7 +14,7 @@
   <link rel="canonical" href="https://al-sayed1.github.io/polykit/docs/addon-extend.html" />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Notes, menus, files and links · PolyKit Docs" />
-  <meta property="og:description" content="Draw inside notes, add to menus and question types, import and export files, preview file types, and open polykit:// links." />
+  <meta property="og:description" content="Draw inside notes, ask Study Hub cards, add to menus and question types, import and export files, preview file types, and open polykit:// links." />
   <meta property="og:image" content="https://al-sayed1.github.io/polykit/assets/img/og.png" />
   <meta name="twitter:card" content="summary_large_image" />
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
@@ -124,7 +124,7 @@
       <header class="pk-doc-head">
         <div class="pk-doc-kicker">Build addons · Developer guide</div>
         <h1 class="pk-doc-title">Notes, menus, files and links</h1>
-        <p class="pk-doc-lead">Draw inside notes, add to menus and question types, import and export files, preview file types, and open polykit:// links.</p>
+        <p class="pk-doc-lead">Draw inside notes, ask Study Hub cards, add to menus and question types, import and export files, preview file types, and open polykit:// links.</p>
         
       </header>
       
@@ -152,6 +152,20 @@ else openMyOwnPreview(file);</code></pre></figure><p>The file comes through the 
       <section class="pk-doc-sec" id="questions" data-sec="questions">
         <h2>Adding to PolyKit&#39;s question types</h2>
         <p><code>api.study.extendType(&#39;flashcard&#39;, …)</code> adds a panel under the question, fields in the editor saved in the card&#39;s <code>ext</code>, and blocks on paper. Grading and what PolyKit draws stay as they are. For a new kind of question, use <code>registerQuestionType</code>.</p>
+      </section>
+      <section class="pk-doc-sec" id="ask" data-sec="ask">
+        <h2>Asking cards in your own page</h2>
+        <p>A game, a focus page or a warm-up can ask the person&#39;s own cards. PolyKit&#39;s scheduler says which card is next, PolyKit&#39;s question panel asks it, and PolyKit saves the review. Your addon gets the result.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>async function ask({ deckId, cardId }) {
+  const rated = Promise.withResolvers();
+  const panel = await api.study.mountQuestion(host, { deckId, cardId, onRated: rated.resolve });
+  panel.focus();
+  const result = await rated.promise;  // { score, tag, marking, rating, … }
+  panel.close();
+  return result;
+}
+
+const { cards } = await api.study.queue({ limit: 10 });
+for (const card of cards) lightRoom(await ask(card));</code></pre></figure><dl class="pk-doc-facts"><div><dt>score</dt><dd>0 to 1. Blanks, rows, zones and steps count one by one, and wrong picks take away from right ones.</dd></div><div><dt>tag</dt><dd>What went wrong: <code>skipped</code>, <code>missed</code>, <code>partly</code>, <code>order</code>, or <code>scale</code> for the right digits with the wrong power of ten. <code>typo</code> is one letter off, when the person says it was a typo.</dd></div><div><dt>marking</dt><dd><code>self</code> means only the person could judge it, as with flashcards and essays. Do not reward it more than an answer PolyKit marked.</dd></div></dl><ul class="pk-doc-list"><li>Ask the cards in the order you get them. Letting people skip the hard ones undoes the scheduling.</li><li>Leave reading and writing free of clocks. Let time pass in your page only between questions.</li><li><code>api.study.queue</code> keeps to the daily limits. With <code>due: false</code> it gives every card, for practice when nothing is due.</li></ul><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>Needs PolyKit 4.3.1: set <code>&quot;polykit&quot;: &quot;&gt;=4.3.1&quot;</code>, or check that <code>api.study.mountQuestion</code> exists.</p></div></aside>
       </section>
       <section class="pk-doc-sec" id="files" data-sec="files">
         <h2>Import, export and preview</h2>
@@ -192,7 +206,7 @@ else openMyOwnPreview(file);</code></pre></figure><p>The file comes through the 
         <a href="addon-lms-data.html" class="pk-doc-pager-link is-prev"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12h-15M10 6.5L4.5 12l5.5 5.5"/></svg> Previous</span><strong>LMS &amp; coursework data</strong></a>
         <a href="addon-windows.html" class="pk-doc-pager-link is-next"><span>Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></span><strong>Kip windows</strong></a>
       </nav></article>
-        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#blocks" class="pk-docs-toc-link" data-toc="blocks">Something drawn inside a note</a><a href="#actions" class="pk-docs-toc-link" data-toc="actions">Menus</a><a href="#documents" class="pk-docs-toc-link" data-toc="documents">Opening course files</a><a href="#questions" class="pk-docs-toc-link" data-toc="questions">Adding to PolyKit&#39;s question types</a><a href="#files" class="pk-docs-toc-link" data-toc="files">Import, export and preview</a><a href="#links" class="pk-docs-toc-link" data-toc="links">polykit:// links</a><a href="#others" class="pk-docs-toc-link" data-toc="others">Working with other addons</a><a href="#examples" class="pk-docs-toc-link" data-toc="examples">Examples to read</a></aside>
+        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#blocks" class="pk-docs-toc-link" data-toc="blocks">Something drawn inside a note</a><a href="#actions" class="pk-docs-toc-link" data-toc="actions">Menus</a><a href="#documents" class="pk-docs-toc-link" data-toc="documents">Opening course files</a><a href="#questions" class="pk-docs-toc-link" data-toc="questions">Adding to PolyKit&#39;s question types</a><a href="#ask" class="pk-docs-toc-link" data-toc="ask">Asking cards in your own page</a><a href="#files" class="pk-docs-toc-link" data-toc="files">Import, export and preview</a><a href="#links" class="pk-docs-toc-link" data-toc="links">polykit:// links</a><a href="#others" class="pk-docs-toc-link" data-toc="others">Working with other addons</a><a href="#examples" class="pk-docs-toc-link" data-toc="examples">Examples to read</a></aside>
       </div>
     </section>
   </main>
@@ -204,7 +218,7 @@ else openMyOwnPreview(file);</code></pre></figure><p>The file comes through the 
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.0/PolyKit-4.3.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.0/PolyKit-4.3.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.0/PolyKit-4.3.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.1/PolyKit-4.3.1-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Official addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -212,7 +226,7 @@ else openMyOwnPreview(file);</code></pre></figure><p>The file comes through the 
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.0</p>
+      <p>Version 4.3.1</p>
     </div>
   </footer>
   <script src="../assets/site.js" defer></script>
