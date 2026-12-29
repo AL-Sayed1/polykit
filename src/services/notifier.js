@@ -3,7 +3,11 @@ const path = require('path');
 const { getNotifiedPath, normalizeThresholds } = require('./configStore');
 const { writeJsonAtomic } = require('./storage/atomicJson');
 const { normalizeAddonCategories } = require('./addonNotifyCategories');
+const Plan = require('../shared/taskPlan');
+const Due = require('../shared/dueDate');
 const NOTIFIED_TTL_SEC = 60 * 24 * 60 * 60;
+// A reminder whose time passed while PolyKit was closed or the computer slept is still said, up to this long after.
+const LATE_REMINDER_MS = 12 * 60 * 60 * 1000;
 
 function parseHhMmToMinutes(raw) {
   const s = String(raw || '').trim();
@@ -40,6 +44,7 @@ class DeadlineNotifier {
     this.timer = null;
     this._initTimer = null;
     this._localTimer = null;
+    this._reminderTimer = null;
     this.state = this._loadState();
   }
 
@@ -197,11 +202,41 @@ class DeadlineNotifier {
   _emitNotification(key, title, body, nowSec, sendNotification, triggered, extra = {}) {
     if (this.state[key]) return false;
     if (sendNotification && typeof this.notifyFn === 'function') {
-      this.notifyFn(title, body);
+      this.notifyFn(title, body, extra.todo_id ? { task: extra.todo_id } : {});
     }
     this.state[key] = Math.floor(nowSec);
     triggered.push({ key, title, body, ...extra });
     return true;
+  }
+
+  /**
+   * The reminders the person set on their tasks, at the minute they asked for. Each is said once. They asked for these
+   * one by one, so only alerts being off altogether keeps them quiet, not the switch for deadline alerts.
+   */
+  checkTaskReminders(sendNotification = true, nowInput = Date.now()) {
+    const cfg = (this._getConfig().notifier) || {};
+    if (cfg.enabled === false || !this.todoStore) return [];
+    const now = Number(nowInput);
+    let todos = [];
+    try {
+      todos = this.todoStore.listTodos() || [];
+    } catch {
+      return []; // an unreadable tasks file is reported where it is opened
+    }
+    const triggered = [];
+    for (const task of todos) {
+      if (task.completed || !task.reminders?.length) continue;
+      const ripe = Plan.reminderTimes(task).filter((r) => r.ms <= now && r.ms > now - LATE_REMINDER_MS && !this.state[`remind:${task.id}:${r.at}`]);
+      if (!ripe.length) continue;
+      const due = task.dueDate ? `Due ${Due.label(task, now).replace(/^T(oday|omorrow)/, 't$1')}` : '';
+      const last = ripe.at(-1); // several missed ones of the same task are one message
+      for (const r of ripe) this.state[`remind:${task.id}:${r.at}`] = Math.floor(now / 1000);
+      const body = [task.courseCode, due, now - last.ms > 5 * 60000 ? `You asked for ${last.at.slice(11)}` : ''].filter(Boolean).join(' · ') || 'You asked to be reminded.';
+      if (sendNotification && typeof this.notifyFn === 'function') this.notifyFn(task.title, body, { task: task.id });
+      triggered.push({ key: `remind:${task.id}:${last.at}`, title: task.title, body, category: 'reminder', todo_id: task.id });
+    }
+    if (triggered.length) this._saveState(now / 1000);
+    return triggered;
   }
 
   checkLocalAlerts(sendNotification = true, nowInput = new Date()) {
@@ -347,15 +382,30 @@ class DeadlineNotifier {
       }, 5 * 60 * 1000);
       this._localTimer.unref?.();
     }
+    if (this.todoStore) this._armReminders();
+  }
+
+  /** Looks just after each full minute, so a reminder for 19:00 comes at 19:00. */
+  _armReminders() {
+    this._reminderTimer = setTimeout(() => {
+      try {
+        this.checkTaskReminders(true);
+      } finally {
+        this._armReminders();
+      }
+    }, 60250 - (Date.now() % 60000));
+    this._reminderTimer.unref?.();
   }
 
   stop() {
     if (this._initTimer) clearTimeout(this._initTimer);
     if (this.timer) clearInterval(this.timer);
     if (this._localTimer) clearInterval(this._localTimer);
+    if (this._reminderTimer) clearTimeout(this._reminderTimer);
     this._initTimer = null;
     this.timer = null;
     this._localTimer = null;
+    this._reminderTimer = null;
   }
 }
 

@@ -33,8 +33,12 @@
   }
 
   const plain = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
-  /** Whether a task is a copy of a coursework item ({ id, title, due } with `due` in ms): the same work, not one more. */
+  /** Whether a task is a coursework item ({ id, title, due (ms), provider?, kind? }): the same work, not one more. */
   function isCopyOf(task, item) {
+    if (task?.coursework) {
+      const { id, provider, kind } = task.coursework;
+      return id === String(item.id) && (!item.provider || item.provider === provider) && (!item.kind || item.kind === kind);
+    }
     if (task?.assignmentId && String(task.assignmentId) === String(item.id)) return true;
     const day = new Date(Number(item.due));
     return Boolean(plain(task?.title)) && plain(task.title) === plain(item.title) && new Date(at(task)).toDateString() === day.toDateString();

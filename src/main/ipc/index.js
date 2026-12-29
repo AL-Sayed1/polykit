@@ -6,6 +6,7 @@ const settings = require('./settings');
 const theme = require('./theme');
 const files = require('./files');
 const tasks = require('./tasks');
+const taskFiles = require('./taskFiles');
 const calendars = require('./calendars');
 const mcp = require('./mcp');
 const schedule = require('./schedule');
@@ -82,6 +83,7 @@ function registerAllIpc(ctx) {
   theme.register(scoped);
   files.register(scoped);
   tasks.register(scoped);
+  taskFiles.register(scoped);
   calendars.register(scoped);
   mcp.register(scoped);
   schedule.register(scoped);

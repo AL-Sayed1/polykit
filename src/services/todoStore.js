@@ -8,6 +8,7 @@ const { createChangeJournal } = require('./content/journal');
 const { diffTasks } = require('./content/diff');
 const { cleanExt, setExt } = require('./content/ext');
 const Repeat = require('../shared/repeat');
+const Plan = require('../shared/taskPlan');
 
 const MAX_STEPS = 50;
 const MAX_STEP_LENGTH = 200;
@@ -61,6 +62,26 @@ function stepsOf(value) {
   if (steps.length > MAX_STEPS) throw new Error(`A checklist can have up to ${MAX_STEPS} lines.`);
   return steps;
 }
+
+/** The day to do a task ('YYYY-MM-DD'), or ''. Something that is no day throws. */
+function planOf(value) {
+  if (!value) return '';
+  const plan = Plan.day(value);
+  if (!plan) throw new Error('planDate must be a day, YYYY-MM-DD.');
+  return plan;
+}
+
+/** The task of one piece of coursework has the same id on every computer, so two copies of PolyKit never make two. */
+const idForCoursework = (ref) => `todo_cw_${crypto.createHash('sha1').update(Plan.courseworkKey(ref)).digest('hex').slice(0, 12)}`;
+
+/** When it was finished: as given, or now. */
+const finishedAt = (value, now) => (Number.isNaN(Date.parse(value)) ? now : new Date(value).toISOString());
+
+/** Sets a field that is only there when it says something. */
+const put = (task, key, value) => {
+  if (value && (!Array.isArray(value) || value.length)) task[key] = value;
+  else delete task[key];
+};
 
 function localToday() {
   const d = new Date();
@@ -274,6 +295,7 @@ function createTodoStore(opts = {}) {
     const dueDate = todo.repeat ? Repeat.nextFrom(todo.dueDate, todo.repeat, localToday()) : null;
     if (!dueDate) return { done: todo, next: null };
     const { repeat, ...rest } = todo;
+    const following = Plan.forNext(todo, dueDate);
     const seriesId = todo.seriesId || `series_${crypto.randomBytes(6).toString('hex')}`;
     const next = {
       id: `todo_${crypto.randomBytes(6).toString('hex')}`,
@@ -290,6 +312,7 @@ function createTodoStore(opts = {}) {
       repeat,
       seriesId,
       ...(todo.steps?.length ? { steps: todo.steps.map((s) => ({ ...s, done: false })) } : {}),
+      ...following,
       googleEventId: null,
       googleSyncedAt: null,
       outlookEventId: null,
@@ -318,20 +341,11 @@ function createTodoStore(opts = {}) {
   }
 
   /** `keep` ({ id, createdAt, completed, seriesId, nextId }): the task is one from another copy of PolyKit and keeps those. */
-  function createTodo({
-    title,
-    notes = '',
-    dueDate = '',
-    dueTime = '',
-    courseCode = '',
-    priority = 'normal',
-    assignmentId = null,
-    isExam = false,
-    linkedDeckIds = [],
-    repeat = null,
-    steps = [],
-    ext,
-  } = {}, keep = {}) {
+  function createTodo(spec = {}, keep = {}) {
+    const {
+      title, notes = '', dueDate = '', dueTime = '', courseCode = '', priority = 'normal', assignmentId = null, isExam = false,
+      linkedDeckIds = [], repeat = null, steps = [], planDate = '', reminders = [], links = [], coursework = null, completedAt, ext,
+    } = spec || {};
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) {
       throw new Error('Task title is required.');
@@ -343,8 +357,19 @@ function createTodoStore(opts = {}) {
       : [];
     const rule = repeatOf(repeat, dueDate);
     const cleanSteps = stepsOf(steps);
+    const cleanReminders = Plan.reminders(reminders);
+    const cleanLinks = Plan.links(links);
+    const plan = planOf(planDate);
+    const work = Plan.coursework(coursework);
+    if (work && !keep.id) {
+      // That piece of coursework has its task already: what was given is added to it.
+      const same = state.todos.find((t) => Plan.courseworkKey(t.coursework) === Plan.courseworkKey(work));
+      const added = Object.fromEntries(['notes', 'planDate', 'reminders', 'links', 'steps', 'priority', 'isExam', 'linkedDeckIds', 'completed'].filter((k) => spec[k] !== undefined).map((k) => [k, spec[k]]));
+      if (same) return Object.keys(added).length ? updateTodo(same.id, added) : { todo: same, todos: state.todos };
+    }
+    const done = Boolean(keep.completed || (work && spec.completed));
     const todo = {
-      id: keep.id || `todo_${crypto.randomBytes(6).toString('hex')}`,
+      id: keep.id || (work && !state.todos.some((t) => t.id === idForCoursework(work)) ? idForCoursework(work) : '') || `todo_${crypto.randomBytes(6).toString('hex')}`,
       title: cleanTitle,
       notes: String(notes || '').trim(),
       dueDate: String(dueDate || '').trim(),
@@ -354,7 +379,12 @@ function createTodoStore(opts = {}) {
       assignmentId: assignmentId ? Number(assignmentId) : null,
       isExam: Boolean(isExam),
       linkedDeckIds: cleanDeckIds,
-      completed: Boolean(keep.completed),
+      completed: done,
+      ...(done ? { completedAt: finishedAt(completedAt, now) } : {}),
+      ...(plan ? { planDate: plan } : {}),
+      ...(cleanReminders.length ? { reminders: cleanReminders } : {}),
+      ...(cleanLinks.length ? { links: cleanLinks } : {}),
+      ...(work ? { coursework: work } : {}),
       ...(rule ? { repeat: rule } : {}),
       ...(keep.seriesId ? { seriesId: keep.seriesId } : {}),
       ...(keep.nextId ? { nextId: keep.nextId } : {}),
@@ -408,12 +438,18 @@ function createTodoStore(opts = {}) {
       if (steps.length) next.steps = steps;
       else delete next.steps;
     }
+    if (patch.planDate !== undefined) put(next, 'planDate', planOf(patch.planDate));
+    if (patch.reminders !== undefined) put(next, 'reminders', Plan.reminders(patch.reminders));
+    if (patch.links !== undefined) put(next, 'links', Plan.links(patch.links));
+    if (patch.coursework !== undefined) put(next, 'coursework', Plan.coursework(patch.coursework));
     if (patch.repeat !== undefined || (next.repeat && patch.dueDate !== undefined)) {
       const rule = repeatOf(patch.repeat !== undefined ? patch.repeat : next.repeat, next.dueDate);
       if (rule) next.repeat = rule;
       else delete next.repeat;
     }
     if (patch.completed !== undefined) next.completed = Boolean(patch.completed);
+    if (next.completed && (!cur.completed || patch.completedAt)) next.completedAt = finishedAt(patch.completedAt, new Date().toISOString());
+    if (!next.completed) delete next.completedAt;
     if (patch.ext !== undefined) {
       // Each entry given replaces that addon's; null removes it. A value that does not fit throws.
       let ext = cur.ext;
@@ -476,7 +512,7 @@ function createTodoStore(opts = {}) {
     for (const entry of previous) {
       const { done, next } = handOver(state, entry.todo, now);
       entry.nextId = next?.id;
-      state.todos[state.todos.findIndex((t) => t.id === done.id)] = { ...done, completed: true, updatedAt: now };
+      state.todos[state.todos.findIndex((t) => t.id === done.id)] = { ...done, completed: true, completedAt: now, updatedAt: now };
     }
     if (previous.length) save(state);
     return { previous, todos: state.todos };
@@ -492,8 +528,8 @@ function createTodoStore(opts = {}) {
       const found = state.todos.find((t) => t.id === todo.id);
       const back = nextId ? takeBack(state, found || todo, nextId) : found || todo;
       if (found) {
-        const current = back;
-        state.todos[state.todos.findIndex((t) => t.id === todo.id)] = { ...current, completed: todo.completed, updatedAt: todo.updatedAt, rev: (current.rev || 0) + 1 };
+        const { completedAt, ...current } = back;
+        state.todos[state.todos.findIndex((t) => t.id === todo.id)] = { ...current, completed: todo.completed, ...(todo.completed && completedAt ? { completedAt } : {}), updatedAt: todo.updatedAt, rev: (current.rev || 0) + 1 };
       } else state.todos.splice(Math.min(index, state.todos.length), 0, back);
     }
     save(state, { exact: true });
