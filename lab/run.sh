@@ -25,8 +25,8 @@ click() { osascript -e 'tell application "System Events" to tell process "Dock" 
 sleep 1
 open -a $A --env LAB_TRAY=$LAB_TRAY; sleep 6; rec open; shot 1open
 osascript -e 'tell application "System Events" to tell process "NotificationCenter" to get entire contents of windows' 2>&1 | cut -c1-900
-for c in 1 2 3; do
-  echo "===== cycle $c"; quit; sleep 6; rec quit$c; menu $c; shot quit$c; sleep 2; click; sleep 1; shot reopening$c; sleep 4; rec reopened$c; shot reopened$c
+for c in 1 2; do
+  echo "===== cycle $c"; quit; sleep 0.3; shot quittingA$c; shot quittingB$c; sleep 6; rec quit$c; menu $c; shot quit$c; sleep 2; click; sleep 0.4; shot reopeningA$c; shot reopeningB$c; sleep 5; rec reopened$c; shot reopened$c
 done
 quit; sleep 6; rec quit-last; echo "== stop"; menu Stop "Stop Running in Background"; sleep 6; rec stopped; shot stopped
 kill $L; echo "== app log"; cat /tmp/lab-app.log; echo "== system log"; cut -c1-300 out/$N-log.txt | tail -90; show

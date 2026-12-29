@@ -17,13 +17,13 @@ let win; let tray; let stopping = false;
 const show = () => { if (!win) { win = new BrowserWindow({ width: 500, height: 300, x: 200, y: 200 }); win.loadURL('data:text/html,<h1>lab</h1>'); win.on('closed', () => { win = null; }); } win.show(); app.focus({ steal: true }); };
 app.on('activate', (_e, v) => { log('activate', v); if (!bg) return show();
   const b = process.execPath.replace(/\/Contents\/MacOS\/.*/, '');
-  spawn('/usr/bin/open', ['-n', '-a', b, '--env', `LAB_TRAY=${process.env.LAB_TRAY}`, '--args', `--after=${process.pid}`], { stdio: 'ignore' }).on('exit', (c) => { log('open', c); app.quit(); }); });
+  spawn('/bin/sh', ['-c', 'while kill -0 "$1" 2>/dev/null; do sleep 0.05; done; shift; exec /usr/bin/open "$@"', 'sh', String(process.pid), '-a', b, '--env', `LAB_TRAY=${process.env.LAB_TRAY}`, '--args', '--again'], { stdio: 'ignore', detached: true }).unref(); app.quit(); });
 app.on('window-all-closed', () => log('window-all-closed'));
 app.on('before-quit', (e) => {
   log('before-quit');
   if (bg || stopping) return;
   e.preventDefault(); stopping = true; win?.hide(); app.releaseSingleInstanceLock();
-  const c = spawn(process.execPath, ['--background'], { detached: true, stdio: ['pipe', 'pipe', 'ignore'], env: process.env });
+  const c = spawn(process.execPath.replace(/[^/]+$/, 'PolyLab Background'), ['--background'], { detached: true, stdio: ['pipe', 'pipe', 'ignore'], env: process.env });
   const s = Date.now(); c.stdout.once('data', () => { log('child here after', Date.now() - s); app.exit(0); });
 });
 app.on('will-quit', () => log('will-quit'));
