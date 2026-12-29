@@ -41,7 +41,8 @@
     const res = await polykit.tasks.togglePin(state.pinnedIds.find((pin) => pinKey(pin) === key) ?? key);
     if (res?.success) {
       state.pinnedIds = res.pinnedAssignmentIds || [];
-      toast(res.pinned ? 'Assignment pinned to Today' : 'Assignment unpinned');
+      if (res.pinned) appCtx.features.todayBento.pinned();
+      else toast('Assignment unpinned');
       renderDashboard();
       for (const { impl } of pkRoot.PolyKitAddonSlots?.listCapabilities?.('coursework-hub') || []) impl.refreshView?.();
     }
@@ -78,20 +79,9 @@
     return { sched: state.classSchedule, stats };
   }
 
-  // Cards only coursework from an addon can fill. Without one they would be blank boxes, so they wait for it.
-  const COURSEWORK_CARDS = ['deadlines', 'coursework-updates', 'announcements'];
-  function showCourseworkCards() {
-    const none = !pkRoot.PolyKitAddonSlots?.courseworkProviders?.().length;
-    for (const id of COURSEWORK_CARDS) TODAY_WIDGETS.get(id)?.root?.(document)?.classList.toggle('hidden', none);
-  }
-  pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
-    if (what === 'courseworkProviders' || what === 'rollback') showCourseworkCards();
-  });
-
   /** Re-renders every mounted Today widget (features/today/widgets/*) in registry order. */
   function renderDashboard() {
     TODAY_WIDGETS.updateAll(buildDashboardData());
-    showCourseworkCards();
     wireDynamicTriggers();
   }
 

@@ -31,7 +31,10 @@
         const handle = doc.createElement('span');
         handle.className = 'pk-bento-resize';
         handle.title = 'Drag to resize';
-        overlay.append(title, actions, handle);
+        const bar = doc.createElement('div');
+        bar.className = 'pk-bento-edit-bar';
+        bar.append(title, actions);
+        overlay.append(bar, handle);
         cell.appendChild(overlay);
         bind(overlay, cell);
       }

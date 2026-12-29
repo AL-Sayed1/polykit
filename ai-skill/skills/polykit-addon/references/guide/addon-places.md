@@ -94,7 +94,7 @@ Assignments and quizzes from your coursework provider are in Tasks, the Calendar
 <a id="today"></a>
 ## Cards on Today
 
-Today cards use the same registry as PolyKit's own, so they can be added, moved, resized and removed in **Customize** like any other. See the example in guide/addon-app-api.md. With `autoAdd`, the card is placed on Today the first time your addon runs; leave `autoAdd` off (shelf-only) for LMS-specific widgets such as **Moodle Quick Chat** or **Canvas Grades / Inbox / Planner**, and pass `formerIds` when migrating a saved card id. `autoAdd: { x, y, shareWith: 'quick-tasks' }` slides your card into the top of that card's space, wherever the person put it. `category` and `preview` pick the card's shelf group and the little picture on its shelf tile.
+Today cards use the same registry as PolyKit's own, so they can be added, moved, resized and removed in **Customize** like any other. See the example in guide/addon-app-api.md. With `autoAdd`, the card is placed on Today the first time your addon runs; leave `autoAdd` off (shelf-only) for LMS-specific widgets such as **Moodle Quick Chat** or **Canvas Grades / Inbox / Planner**, and pass `formerIds` when migrating a saved card id. `autoAdd: { x, y, shareWith: 'quick-tasks' }` slides your card into the top of that card's space, wherever the person put it, or into the first free spot when that card has no room to share. A card is always drawn at the size it was given, so an empty one says what will be there. `category` and `preview` pick the card's shelf group and the little picture on its shelf tile.
 
 `app.js`:
 

@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./styles/53-timetable.css" />
   <link rel="stylesheet" href="./styles/54-notebook.css" /><link rel="stylesheet" href="./styles/55-study-ribbon.css" /><link rel="stylesheet" href="./styles/56-study-overview.css" /><link rel="stylesheet" href="./styles/57-notebook-materials.css" /><link rel="stylesheet" href="./styles/58-mcp-hub.css" /><link rel="stylesheet" href="./styles/59-study-side.css" /><link rel="stylesheet" href="./styles/60-pk-menu.css" /><link rel="stylesheet" href="./styles/61-notebook-editor.css" /><link rel="stylesheet" href="./styles/62-pomodoro-widget.css" /><link rel="stylesheet" href="./styles/63-notebook-links.css" /><link rel="stylesheet" href="./styles/64-shortcuts.css" /><link rel="stylesheet" href="./styles/65-settings.css" />
   <link rel="stylesheet" href="./styles/66-help-docs.css" /><link rel="stylesheet" href="./styles/67-help-blocks.css" /><link rel="stylesheet" href="./styles/68-help-showcase.css" />
-  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" /><link rel="stylesheet" href="./styles/86-addon-store.css" /><link rel="stylesheet" href="./styles/87-tasks.css" /><link rel="stylesheet" href="./styles/88-task-panel.css" />
+  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" /><link rel="stylesheet" href="./styles/86-addon-store.css" /><link rel="stylesheet" href="./styles/87-tasks.css" /><link rel="stylesheet" href="./styles/88-task-panel.css" /><link rel="stylesheet" href="./styles/89-today-cards.css" />
   <link rel="stylesheet" href="./styles/90-overflow.css" />
 </head>
 <body>
@@ -267,8 +267,8 @@
             </div>
           </div>
 
-          <!-- Pinned Assignments Strip (auto-hidden if 0 pinned) -->
-          <div class="pinned-strip hidden" id="dash-pinned-strip">
+          <!-- Pinned Assignments Strip -->
+          <div class="pinned-strip" id="dash-pinned-strip">
             <div class="section-heading ix-7">
               <span>Pinned Assignments</span>
             </div>
@@ -281,6 +281,8 @@
             <div class="card" id="dash-university-schedule">
               <div class="section-heading">
                 <span>Class Timetable <span class="pk-tt-now" id="dash-sched-week"></span></span>
+                <span class="pk-tt-next" id="dash-sched-next" hidden></span>
+                <button type="button" class="btn btn-ghost btn-xs pk-tt-open" id="btn-dash-timetable-large" title="Show the whole week large" aria-label="Show the whole week large" hidden><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg></button>
                 <details class="pk-tt-menu" id="dash-sched-menu">
                   <summary class="btn btn-ghost btn-xs" aria-label="Timetable options">•••</summary>
                   <div class="pk-tt-menu-list">
@@ -351,7 +353,7 @@
             <div class="card">
               <div class="section-heading">
                 <span>Quick Tasks</span>
-                <button class="btn btn-ghost btn-sm" data-jump="tasks">Open All →</button>
+                <button class="btn btn-ghost btn-xs" data-jump="tasks">Open All →</button>
               </div>
               <form id="dash-todo-form" class="pk-quick is-small">
                 <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
@@ -2029,7 +2031,7 @@
   <script src="./spotlightFilters.js"></script>
   <script src="./spotlightRepeat.js"></script><script src="./taskWhen.js"></script><script src="./taskKind.js"></script><script src="./spotlightParser.js"></script><script src="./taskWords.js"></script>
   <!-- features:begin -->
-  <script src="./features/today/widgetRegistry.js"></script>
+  <script src="./features/today/widgetRegistry.js"></script><script src="./features/today/cardParts.js"></script>
   <script src="./features/help/icons.js"></script>
   <script src="./features/help/pages/start.js"></script><script src="./features/help/pages/day.js"></script><script src="./features/help/pages/study.js"></script><script src="./features/help/pages/notebooks.js"></script><script src="./features/help/pages/reader.js"></script><script src="./features/help/pages/coursework.js"></script><script src="./features/help/pages/power.js"></script><script src="./features/help/pages/trust.js"></script><script src="./features/help/pages/addons.js"></script><script src="./features/help/pages/addonHooks.js"></script><script src="./features/help/pages/addonContent.js"></script><script src="./features/help/pages/addonCoverage.js"></script>
   <script src="./features/help/showcase/stage.js"></script><script src="./features/help/showcase/kip.js"></script><script src="./features/help/showcase/day.js"></script><script src="./features/help/showcase/study.js"></script><script src="./features/help/showcase/notebooks.js"></script><script src="./features/help/showcase/reader.js"></script><script src="./features/help/showcase/coursework.js"></script><script src="./features/help/showcase/power.js"></script><script src="./features/help/showcase/extra.js"></script><script src="./features/help/sandbox.js"></script><script src="./features/help/sandboxes/basics.js"></script>
@@ -2074,6 +2076,7 @@
   <script src="./features/today/widgets/starred.js"></script>
   <script src="./features/today/widgets/courseLinks.js"></script>
   <script src="./features/today/widgets/iframe.js"></script><script src="./features/today/widgets/pomodoro.js"></script><script src="./features/today/widgets/studyHub.js"></script>
+  <script src="./features/today/widgets/myDay.js"></script><script src="./features/today/widgets/weekAhead.js"></script><script src="./features/today/widgets/nextExam.js"></script><script src="./features/today/widgets/quickReview.js"></script><script src="./features/today/widgets/recentNotes.js"></script>
   <script src="./features/today/widgets/custom/bridge.js"></script>
   <script src="./features/today/widgets/custom/watchdog.js"></script>
   <script src="./features/today/widgets/custom/consent.js"></script>
@@ -2082,7 +2085,7 @@
   <script src="./features/today/bento/persistence.js"></script>
   <script src="./features/today/bento/editMode.js"></script>
   <script src="./features/today/bento/drag.js"></script><script src="./features/today/bento/dock.js"></script>
-  <script src="./features/today/bento/grid.js"></script>
+  <script src="./features/today/bento/courseCards.js"></script><script src="./features/today/bento/grid.js"></script>
   <!-- features:end -->
   <script src="./app.js"></script>
 </body>

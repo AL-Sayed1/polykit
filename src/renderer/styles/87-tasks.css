@@ -121,14 +121,20 @@ button.pk-said:hover svg:last-child { opacity: 1; }
 
 /* ---- Quick Tasks on Today ---- */
 #dash-todo-form { margin-bottom: 8px; }
-.pk-dash-none { padding: 14px 0; color: var(--text-tertiary); font-size: 12.5px; text-align: center; }
+#dash-todo-list { position: relative; margin: 0 -6px; display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: auto; }
+#dash-todo-list > * { flex: none; }
+#dash-todo-list > .pk-card-empty { flex: 1; }
+/* The lowest card keeps the line to type in, and a task to a line. */
+@container (max-height: 180px) {
+  #dash-todo-list :is(.pk-card-empty, .task-due) { display: none; }
+}
 .pk-dash-task { display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 9px; cursor: pointer; }
 .pk-dash-task:hover { background: var(--bg-hover); }
 .pk-dash-task .task-check { margin-top: 1px; border-radius: 99px; }
 .pk-dash-task .task-title { flex: 1; min-width: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--text-primary); font: 500 13px/1.45 var(--font-sans); text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .pk-dash-task .task-due { display: block; overflow: hidden; font-size: 11.5px; text-align: start; text-overflow: ellipsis; }
 .pk-dash-task.is-leaving .task-title { color: var(--text-tertiary); text-decoration: line-through; }
-.pk-dash-more { padding: 6px; }
+.pk-dash-more { align-self: flex-start; padding: 6px; }
 
 .pk-day-events { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px; }
 .pk-day-event { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; }

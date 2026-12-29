@@ -37,7 +37,16 @@ class DashboardLayoutStore {
     this.changes = createChangeJournal({ dataDir });
   }
 
-  /** { layout, revision, isDefault }. Unreadable JSON throws StoreReadError; an invalid layout is backed up. */
+  /**
+   * Once, before anything else is saved: a new person's first page is PolyKit's default, and somebody who used PolyKit
+   * before without arranging Today keeps the page they know, which was never written down until now.
+   */
+  begin({ newPerson = false } = {}) {
+    if (fs.existsSync(this.file)) return;
+    revisioned.write(this.file, newPerson ? bento.defaultLayout() : bento.formerDefaultLayout(), { expectedRevision: null });
+  }
+
+  /** { layout, revision, isDefault }: isDefault while the page is PolyKit's own arrangement. Unreadable JSON throws StoreReadError; an invalid layout is backed up. */
   get() {
     const { data, revision } = revisioned.read(this.file);
     if (revision === null) return { layout: bento.defaultLayout(), revision, isDefault: true };
@@ -48,7 +57,7 @@ class DashboardLayoutStore {
       fs.copyFileSync(this.file, this.file.replace(/\.json$/, `.corrupt-${revision.slice(0, 12)}.json`));
       return { layout: bento.defaultLayout(), revision, isDefault: true };
     }
-    return { layout: checked.layout, revision, isDefault: false };
+    return { layout: checked.layout, revision, isDefault: bento.isUntouched(checked.layout) };
   }
 
   save(layout, { expectedRevision } = {}) {
@@ -57,12 +66,14 @@ class DashboardLayoutStore {
     const before = revisioned.revisionOf(this.file);
     const { revision } = revisioned.write(this.file, checked.layout, { expectedRevision });
     if (revision !== before) this._note(revision);
-    return { layout: checked.layout, revision, isDefault: false };
+    return { layout: checked.layout, revision, isDefault: bento.isUntouched(checked.layout) };
   }
 
-  /** Removes the saved layout; the default arrangement applies again. */
+  /** The default arrangement again. */
   reset() {
-    if (revisioned.remove(this.file)) this._note(null);
+    const before = this.get();
+    revisioned.write(this.file, bento.defaultLayout());
+    if (!before.isDefault) this._note(null);
     return this.get();
   }
 

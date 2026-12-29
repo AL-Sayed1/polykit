@@ -19,16 +19,21 @@
     "greeting",
     "kip-companion",
     "milestones",
+    "my-day",
+    "next-exam",
     "pinned-strip",
     "pomodoro-timer",
+    "quick-review",
     "quick-tasks",
+    "recent-notes",
     "spotlight-hero",
     "starred",
     "stat-cards",
     "sticky-note",
     "study-hub",
     "timetable",
-    "web-page"
+    "web-page",
+    "week-ahead"
   ],
   "helpPages": [
     "addon-app-api",

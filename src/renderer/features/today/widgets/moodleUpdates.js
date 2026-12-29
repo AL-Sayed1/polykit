@@ -35,12 +35,8 @@
         timeupdated_formatted: u.updatedAt ? new Date(u.updatedAt * 1000).toLocaleDateString() : '',
       }));
     const list = providerUpdates;
-    if (!(slots?.courseworkProviders?.().length || 0) && !list.length) {
-      box.innerHTML = `<div style="color: var(--text-tertiary);">Connect a coursework addon to see newly uploaded slides, posted grades, and recent course activity.</div>`;
-      return;
-    }
     if (!list.length) {
-      box.innerHTML = `<div style="color: var(--text-tertiary); padding: 8px 0;">You're all caught up — no new coursework changes since your last check.</div>`;
+      box.innerHTML = pkRoot.PolyKitTodayCardParts.courseEmptyHtml('New files and changes', 'Nothing new in your courses since you last looked.');
       return;
     }
     box.innerHTML = list

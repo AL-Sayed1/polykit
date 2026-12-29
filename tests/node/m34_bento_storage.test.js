@@ -110,25 +110,10 @@ test('note store caps size and rejects ids that are not plain instance ids', () 
   for (const id of ['../up', 'a/b', 'A', '']) assert.throws(() => store.read(id), /Invalid note id/);
 });
 
-// Widgets that start on the shelf instead of the board. Stat Cards waits there until someone adds it.
-const SHELF_ONLY = ['stat-cards'];
-
-test('default layout plus the fixed widgets covers every built-in Today widget', () => {
-  const widgets = path.join(REPO_ROOT, 'src', 'renderer', 'features', 'today', 'widgets');
-  const singletons = fs.readdirSync(widgets).filter((f) => f.endsWith('.js'))
-    .map((f) => fs.readFileSync(path.join(widgets, f), 'utf8'))
-    .filter((src) => !src.includes('multiple: true'))
-    .map((src) => src.match(/registerWidget\(\{\s+id: '([a-z-]+)'/)[1]);
-  const onBoard = grid.defaultLayout().breakpoints.lg.map((it) => it.widget);
-  for (const id of SHELF_ONLY) assert.ok(!onBoard.includes(id), `${id} starts on the shelf, not the board`);
-  const covered = [...onBoard, ...grid.FIXED_WIDGETS, ...SHELF_ONLY];
-  assert.deepEqual(covered.sort(), singletons.sort());
-});
-
 const overlaps = (items) => items.some((a) => items.some((b) => grid.collides(a, b)));
 
 test('grid engine: moving and resizing never overlap or leave the columns', () => {
-  const lg = grid.defaultLayout().breakpoints.lg;
+  const lg = grid.formerDefaultLayout().breakpoints.lg;
   assert.equal(overlaps(lg), false);
   const moved = grid.moveItem(lg, 'announcements', { x: 99, y: 0 }, 12);
   const ann = moved.find((it) => it.i === 'announcements');
@@ -183,18 +168,4 @@ test('a saved card that changed id keeps its place under the new one', () => {
   const [old] = read([{ ...card('moodle-updates', 0), h: 1 }], { version: 0 });
   assert.equal(old.widget, 'coursework-updates');
   assert.ok(old.h > 1);
-});
-
-test('a card takes the space of a hidden one beside it, and the saved layout is not touched', () => {
-  const lg = grid.defaultLayout().breakpoints.lg;
-  const saved = JSON.stringify(lg);
-  const coursework = new Set(['coursework-updates', 'deadlines', 'announcements']);
-  const drawn = grid.withoutHidden(lg, (it) => coursework.has(it.widget));
-  const kip = drawn.find((it) => it.widget === 'kip-companion');
-  assert.deepEqual([kip.x, kip.w], [0, 12]);
-  assert.equal(drawn.some((it) => coursework.has(it.widget)), false);
-  const table = drawn.find((it) => it.widget === 'timetable');
-  assert.deepEqual([table.x, table.w], [0, 8], 'cards next to a shown card keep their size');
-  assert.equal(JSON.stringify(lg), saved);
-  assert.deepEqual(grid.withoutHidden(lg, () => false), lg);
 });

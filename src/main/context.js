@@ -2,6 +2,7 @@
 
 // Main-process service singletons + main-window ownership. Moved from main.js module scope (R3).
 // `electron` objects are injected; this module never requires 'electron'.
+const fs = require('fs');
 const path = require('path');
 const { createConfigStore } = require('../services/configStore');
 const { createTodoStore } = require('../services/todoStore');
@@ -21,6 +22,7 @@ function createMainContext({ app } = {}) {
   const ROOT_DIR = path.resolve(__dirname, '..', '..');
 
   const store = createConfigStore();
+  const newPerson = !fs.existsSync(store.getConfigPath()); // PolyKit saves its settings at every start
   const todoStore = createTodoStore({ configStore: store });
   const studyDeckStore = new StudyDeckStore({
     dataDir: store.getUserDataDir(),
@@ -44,6 +46,11 @@ function createMainContext({ app } = {}) {
   const notebookCardSync = createNotebookCardSync({ notebookStore, studyDeckStore });
 
   const log = createLogger({ dir: path.join(store.getUserDataDir(), 'logs') });
+  try {
+    dashboardLayoutStore.begin({ newPerson });
+  } catch (err) {
+    log.warn('today', 'The first Today page could not be saved', err?.message || err);
+  }
   try {
     const bootCfg = store.loadConfig();
     registerSecret(bootCfg.mcp?.token);

@@ -36,7 +36,7 @@
   let announced = null; // custom widget ids already reported to the user
   const opening = new Set(); // shared widgets being added right now: no "ready to add" toast for them
   let aiWidgets = [];
-  let relayoutQueued = false;
+  let started = false; // init() has read the page and every addon has been loaded
   const cells = new Map(); // instance id -> { cell, root, item, observer }
   // The sidebar's pages are arranged here too: move them in the sidebar, re-add removed ones from the dock.
   const pages = pkRoot.PolyKitSidebarPages?.get(view?.ownerDocument);
@@ -51,6 +51,9 @@
     },
   });
 
+  const slots = () => pkRoot.PolyKitAddonSlots;
+  /** The cards on the page, wherever the window puts them. */
+  const cards = () => Grid.layoutForBreakpoint(layout, 'lg');
   const isCustom = (item) => item.widget.startsWith('custom:');
   const typeOf = (item) => (isCustom(item) ? 'ai-widget' : item.widget);
   const specOf = (item) => registry.get(typeOf(item));
@@ -124,23 +127,23 @@
     (over) => dock?.element.classList.toggle('is-page-drop', over),
   );
 
-  function scheduleRelayout() {
-    if (relayoutQueued) return;
-    relayoutQueued = true;
-    pkRoot.requestAnimationFrame(() => {
-      relayoutQueued = false;
-      place(board.items());
-    });
-  }
-
-  function isEmpty(entry) {
-    return entry.root.classList.contains('hidden');
-  }
-
-  /** What to draw: hidden cards give up their space. Every other card has the size it was given, also an empty one. */
-  function visibleItems(items) {
-    const drawn = Grid.withoutHidden(items.filter((it) => cells.has(it.i)), (it) => isEmpty(cells.get(it.i)));
-    return Grid.compact(drawn, Grid.COLS[bp]);
+  /**
+   * A card always keeps its place and size. One that hides its own content (an addon's may, until it has something to
+   * show) says so there instead of leaving a hole.
+   */
+  function showNone(entry) {
+    const none = entry.root.classList.contains('hidden');
+    let note = entry.cell.querySelector(':scope > .pk-bento-none');
+    if (!none) {
+      note?.remove();
+      return;
+    }
+    if (!note) {
+      note = pkRoot.document.createElement('div');
+      note.className = 'card pk-bento-none';
+      entry.root.after(note);
+    }
+    note.innerHTML = `<div class="section-heading"><span>${appCtx.esc(titleOf(entry.item))}</span></div>${pkRoot.PolyKitTodayCardParts.emptyHtml('Nothing to show right now.')}`;
   }
 
   const reducedMotion = () => pkRoot.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -152,9 +155,7 @@
       : null;
     gridEl.style.setProperty('--pk-cols', String(Grid.COLS[bp]));
     gridEl.dataset.bp = bp;
-    // While arranging, every card stands at its saved place and size.
-    const shown = editing ? items : visibleItems(items);
-    const positions = new Map(shown.map((it) => [it.i, it]));
+    const positions = new Map(items.map((it) => [it.i, it]));
     for (const [id, entry] of cells) {
       const pos = positions.get(id);
       entry.cell.classList.toggle('hidden', !pos);
@@ -187,10 +188,11 @@
     cell.dataset.widget = item.widget;
     cell.appendChild(root);
     gridEl.appendChild(cell);
-    const observer = new MutationObserver(scheduleRelayout);
-    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
-    const entry = { cell, root, item, observer, configKey: JSON.stringify(configOf(item)) };
+    const entry = { cell, root, item, configKey: JSON.stringify(configOf(item)) };
+    entry.observer = new MutationObserver(() => showNone(entry));
+    entry.observer.observe(root, { attributes: true, attributeFilter: ['class'] });
     cells.set(item.i, entry);
+    showNone(entry);
     if (spec.multiple) registry.mount(spec.id, root, { instanceId: item.i, config: configOf(item) });
     else if (!registry.isMounted(spec.id)) registry.mount(spec.id);
     if (editing) editMode.decorate(cell, item);
@@ -243,7 +245,7 @@
 
   function syncAiReadyBadge() {
     if (!aiReadyBtn) return;
-    const present = new Set(layout.breakpoints.lg.map((it) => it.widget));
+    const present = new Set(cards().map((it) => it.widget));
     const unplaced = aiWidgets.filter((w) => !present.has(`custom:${w.id}`));
     aiReadyBtn.classList.toggle('hidden', !unplaced.length || editing);
     if (unplaced.length) {
@@ -262,7 +264,7 @@
   }
 
   async function removeWidget(id) {
-    const item = layout.breakpoints.lg.find((it) => it.i === id);
+    const item = cards().find((it) => it.i === id);
     if (!item) return;
     const spec = specOf(item);
     if (spec?.confirmRemove && !(await spec.confirmRemove(item, appCtx))) return;
@@ -271,7 +273,7 @@
   }
 
   async function configureWidget(id) {
-    const item = layout.breakpoints.lg.find((it) => it.i === id);
+    const item = cards().find((it) => it.i === id);
     const spec = item && specOf(item);
     if (!spec?.configure) return;
     const config = await spec.configure(item.config || {}, appCtx);
@@ -280,7 +282,7 @@
     for (const [key, items] of Object.entries(layout.breakpoints)) {
       breakpoints[key] = items.map((it) => (it.i === id ? { ...it, config } : it));
     }
-    update({ ...layout, breakpoints });
+    update(Grid.takeOver({ ...layout, breakpoints }));
     refreshData();
   }
 
@@ -302,7 +304,7 @@
   }
 
   function catalogEntries() {
-    const present = new Set(layout.breakpoints.lg.map((it) => it.widget));
+    const present = new Set(cards().map((it) => it.widget));
     const removedPages = (pages?.removed() || []).map((p) => ({
       key: `${PAGE_KEY}${p.id}`,
       title: p.title,
@@ -358,7 +360,7 @@
     if (config) item.config = config;
     let next = Grid.addItem(layout, item);
     if (next === layout) {
-      if (!layout.breakpoints.lg.some((it) => it.i === i)) toast('The page is full. Remove a card first.');
+      if (!cards().some((it) => it.i === i)) toast('The page is full. Remove a card first.');
       return;
     }
     // `lg` holds every card; a dropped card also takes its place in the arrangement on screen.
@@ -383,7 +385,7 @@
   // classmate sent comes back through Customize or by dropping it on Today. Shared AI widgets arrive
   // unapproved and Web pages go through their settings, so the person opening it always decides.
   async function shareWidget(id) {
-    const item = layout.breakpoints.lg.find((it) => it.i === id);
+    const item = cards().find((it) => it.i === id);
     if (!item) return;
     const res = isCustom(item)
       ? await polykit.dashboard.exportWidget({ id: item.widget.slice('custom:'.length) })
@@ -506,6 +508,7 @@
       /* storage off: addon cards stay off the reset layout */
     }
     placeAutoWidgets();
+    courseCards.follow();
     await syncAiWidgets();
     render();
     refreshData();
@@ -521,7 +524,9 @@
     } catch {
       seen = new Set();
     }
-    let next = layout;
+    // What an addon adds by itself is not the person's change: the page stays what it was otherwise.
+    const { base, away, before, ...plain } = layout;
+    let next = plain;
     let changed = false;
     // A card registered with formerIds takes over saved cards that still use one of its old ids.
     for (const spec of registry.list()) {
@@ -565,17 +570,60 @@
     } catch {
       /* storage full: the card is simply offered again next time */
     }
-    if (next !== layout) {
-      layout = next;
+    if (next !== plain) {
+      layout = { ...next, ...(base ? { base } : {}), ...(away ? { away } : {}), ...(before ? { before } : {}) };
       persistence.save(layout);
     }
+  }
+
+  /**
+   * A page from PolyKit 4.4.0 or before did not draw the cards that had nothing to show: course cards without a course
+   * addon, pins without one. They are put away once, so the page looks as it did and from now on is what it says.
+   */
+  async function settlePage() {
+    if (layout.exact) return;
+    const pins = (await polykit?.tasks?.getState?.().catch(() => null))?.pinnedAssignmentIds || [];
+    const courses = hasCourses();
+    if (courses) courseCards.know(true); // these people have had the course cards, or took them off
+    layout = Grid.settle(layout, (it) => (Grid.COURSE_WIDGETS.includes(it.widget) && !courses) || (it.widget === 'pinned-strip' && !(courses && pins.length)));
+    persistence.save(layout);
+  }
+
+  const hasCourses = () => Boolean(slots()?.courseworkProviders?.().length);
+  const courseCards = pkRoot.PolyKitBentoCourseCards.create({
+    host: gridEl,
+    grid: Grid,
+    hasCourses,
+    layout: () => layout,
+    save(next) {
+      layout = next;
+      persistence.save(layout);
+      render();
+      refreshData();
+    },
+    refresh: refreshData,
+    reveal: (widget) => gridEl.querySelector(`.pk-bento-cell[data-widget="${widget}"]`)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }),
+  });
+
+  /** Says that an assignment was pinned, and where: a page without a card for pins offers one. */
+  function pinned() {
+    if (Grid.isAway(layout, 'pinned-strip')) {
+      layout = { ...layout, away: layout.away.filter((id) => id !== 'pinned-strip') };
+      persistence.save(layout);
+      render();
+    }
+    if (cards().some((it) => ['pinned-strip', 'starred'].includes(it.widget))) toast('Assignment pinned to Today');
+    else toast('Assignment pinned', { actionLabel: 'Show on Today', onAction: () => addWidget('pinned-strip') });
   }
 
   async function init() {
     const saved = await persistence.load();
     if (saved) layout = saved;
+    await settlePage();
     placeAutoWidgets();
     render();
+    started = true;
+    courseCards.follow();
     await syncAiWidgets();
   }
 
@@ -583,8 +631,12 @@
   function addonsChanged() {
     placeAutoWidgets();
     render();
+    courseCards.follow();
     if (editing) dock?.update(catalogEntries());
   }
+  slots()?.onChange?.((what) => {
+    if (started && (what === 'courseworkProviders' || what === 'rollback')) courseCards.follow();
+  });
 
   $('btn-bento-edit')?.addEventListener('click', () => setEditing(!editing));
   aiReadyBtn?.addEventListener('click', () => enterEdit('ai'));
@@ -613,11 +665,10 @@
   });
   pages?.onChange(() => { if (editing) dock?.update(catalogEntries()); });
 
-  if (gridEl) render();
-
   return {
     init,
     addonsChanged,
+    pinned,
     addWidget,
     removeWidget,
     setEditing,

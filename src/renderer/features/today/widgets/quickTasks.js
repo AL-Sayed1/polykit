@@ -8,7 +8,7 @@
   const factory = pkRegistry.define('todayQuickTasks', function createTodayQuickTasksFeature(appCtx) {
   const appApi = appCtx.api;
   const { $, TODAY_WIDGETS } = appApi;
-  const SHOWN = 5;
+  const MOST = 25;
   const tasks = () => appCtx.features.tasks;
   function esc() { return appApi.esc.apply(this, arguments); }
 
@@ -22,25 +22,36 @@
     const Plan = pkRoot.PolyKitTaskPlan;
     const open = tasks().model.all().filter((t) => !t.completed);
     const next = Plan.sections(open).flatMap((s) => s.tasks);
-    const active = next.slice(0, SHOWN);
-    if (!active.length) {
-      box.innerHTML = '<p class="pk-dash-none">Nothing to do right now.</p>';
+    if (!next.length) {
+      box.innerHTML = pkRoot.PolyKitTodayCardParts.emptyHtml('Nothing to do right now. Type a task above, with its day if it has one.');
       return;
     }
     const today = open.filter((t) => Plan.isForToday(t)).length;
-    box.innerHTML = active.map((t) => {
+    const row = (t) => {
       const when = pkRoot.PolyKitTaskRows.whenOf(t);
       const sub = [t.courseCode, when.main, when.sub].filter(Boolean).join(' · ');
       return `
-        <div class="pk-dash-task" data-task-id="${esc(t.id)}">
+        <div class="pk-dash-task" data-task-id="${esc(t.id)}"${t.coursework ? '' : ' draggable="true"'}>
           <input type="checkbox" class="task-check" data-t-toggle="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" />
           <button type="button" class="task-title" data-t-open="${esc(t.id)}">${esc(t.title)}${sub ? `<small class="task-due${when.late ? ' is-overdue' : ''}">${esc(sub)}</small>` : ''}</button>
         </div>`;
-    }).join('') + (next.length > SHOWN ? `<button type="button" class="pk-quiet-link pk-dash-more" data-dash-all>${next.length - SHOWN} more${today > SHOWN ? `, ${today} for today in all` : ''}</button>` : '');
+    };
+    const draw = (n) => {
+      box.innerHTML = next.slice(0, n).map(row).join('') + (next.length > n ? `<button type="button" class="pk-quiet-link pk-dash-more" data-dash-all>${next.length - n} more${today > n ? `, ${today} for today in all` : ''}</button>` : '');
+    };
+    draw(Math.min(next.length, MOST));
+    // As many as the card has room for; the rest are one press away.
+    const room = box.clientHeight;
+    if (!room || box.scrollHeight <= room) return;
+    const bottoms = [...box.querySelectorAll('.pk-dash-task')].map((el) => el.offsetTop + el.offsetHeight);
+    const more = box.querySelector('.pk-dash-more')?.offsetHeight || 30;
+    draw(Math.max(1, bottoms.filter((bottom) => bottom + more <= room).length));
   }
 
   function mountQuickTasksWidget(root, w) {
     const { model, rowApi, openTaskDraftSheet, openTask } = tasks();
+    pkRoot.PolyKitTaskDrag.from($('dash-todo-list')); // onto a day in Week Ahead
+    pkRoot.PolyKitTodayCardParts.onResize(root, renderDashboardTodos, w.signal);
     pkRoot.PolyKitTaskRows.wire($('dash-todo-list'), rowApi, { signal: w.signal });
     $('dash-todo-list').addEventListener('click', (e) => {
       if (e.target.closest('[data-dash-all]')) appApi.switchView('tasks');
@@ -67,6 +78,7 @@
     defaultSize: { w: 4, h: 7 },
     minSize: { w: 3, h: 3 },
     root: (doc) => doc.getElementById('dash-todo-list')?.closest('.card') || null,
+    fill: true,
     mount: mountQuickTasksWidget,
     update: () => renderDashboardTodos(),
   });

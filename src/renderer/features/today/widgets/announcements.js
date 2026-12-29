@@ -48,7 +48,7 @@
         `
           )
           .join('')
-      : `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">No recent announcements.</div>`;
+      : pkRoot.PolyKitTodayCardParts.courseEmptyHtml('Announcements', 'No announcements lately.');
     box.querySelectorAll('[data-cw-provider]').forEach((row) => {
       row.addEventListener('click', () => {
         slots?.courseworkOpenItem?.({ providerId: row.dataset.cwProvider, kind: 'announcements', id: row.dataset.cwId });
