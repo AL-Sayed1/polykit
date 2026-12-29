@@ -50,6 +50,9 @@ api.coursework.registerProvider({
   capabilities: ['courses', 'assignments', 'quizzes', 'grades'],
   getData: (kind) => cache[kind] || [],
   openItem: () => api.views.show('my-lms'),
+  // Whose work it is and how new, so tasks stay right on two computers (PolyKit 4.4.0)
+  account: () => (auth.authenticated ? { site: auth.baseUrl, user: auth.userId } : null),
+  syncedAt: () => cache.syncedAt,
 });
 
 api.accounts.register({

@@ -177,7 +177,7 @@
     const add = (label, run, extra = {}) => items.push({ label, run, ...extra });
     const course = task.coursework ? api.model.providerLabel(task.coursework.provider) : '';
     add('Open', () => api.open(task.id, { focus: true }));
-    if (course) add(`Open in ${course}`, () => api.model.openCoursework(task.coursework));
+    if (course && api.model.placeOf(task.coursework) === 'here') add(`Open in ${course}`, () => api.model.openCoursework(task.coursework));
     if (!task.completed) {
       items.push({ divider: true });
       if (task.planDate !== today) add('Do it today', () => api.plan([task.id], today));
@@ -195,7 +195,7 @@
     if (task.dueDate) add('Send to your calendar app', () => api.sendOut(task.id));
     if (!task.coursework) add('Duplicate', () => api.duplicate(task));
     if (api.select) add('Select several', () => api.select(task.id));
-    if (task.coursework) {
+    if (!api.model.isOwn(task)) {
       if (!task.virtual) add('Remove my changes', () => api.remove([task.id]), { danger: true });
     } else add('Delete', () => api.remove([task.id]), { danger: true });
     while (items.at(-1)?.divider) items.pop();

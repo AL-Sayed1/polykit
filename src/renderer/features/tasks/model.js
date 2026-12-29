@@ -34,7 +34,7 @@
     /** The task of one assignment or quiz ({ provider, kind, id }), or null when no course has it. */
     function findWork({ provider, kind, id }) {
       const it = Coursework.itemOf(work(), { provider, kind, id: String(id) });
-      return it ? all().find((t) => t.coursework && Plan.courseworkKey(t.coursework) === Plan.courseworkKey(it)) || Coursework.asTask(it) : null;
+      return it ? Coursework.taskOf(all(), it) || Coursework.asTask(it) : null;
     }
 
     const forToday = () => all().filter((t) => Plan.isForToday(t));
@@ -175,11 +175,24 @@
       return following;
     }
 
+    /**
+     * Where the coursework of a task is: 'here', 'other' (another account of that addon, on another computer) or 'away'
+     * (nobody is signed in to it on this computer, or its addon is not here).
+     */
+    function placeOf({ provider, account = '' }) {
+      const now = slots()?.courseworkAccount?.(provider);
+      if (now === undefined || now === null) return account ? 'away' : 'here';
+      if (!account || now === account) return 'here';
+      return now ? 'other' : 'away';
+    }
+    /** A task the person can delete: their own, or course work that this computer's courses would not bring back. */
+    const isOwn = (task) => !task.virtual && (!task.coursework || placeOf(task.coursework) !== 'here');
+
     /** Opens the course's own page of a task's coursework. */
     const openCoursework = ({ provider, kind, id }) => slots()?.courseworkOpenItem?.({ providerId: provider, kind, id });
     const providerLabel = (id) => (slots()?.courseworkProviders?.() || []).find((p) => p.id === id)?.label || 'your course';
 
-    return { all, find, findWork, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, openCoursework, providerLabel };
+    return { all, find, findWork, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, placeOf, isOwn, openCoursework, providerLabel };
   }
 
   pkRoot.PolyKitTaskModel = { create };

@@ -38,7 +38,7 @@
           color: 'var(--accent)',
           completed: Boolean(t.completed),
           notes: t.notes || '',
-          ...(t.coursework ? { providerId: t.coursework.provider, itemKind: t.coursework.kind, itemId: t.coursework.id } : {}),
+          ...(t.coursework ? { providerId: t.coursework.provider, itemKind: t.coursework.kind, itemId: t.coursework.id, work: t.coursework } : {}),
         };
         if (due && due >= from && due <= to) {
           out.push({ ...base, dateKey: due, sortTime: t.dueTime || '23:59', endTime: '', allDay: !t.dueTime, timeLabel: t.dueTime || 'All day' });
@@ -132,6 +132,7 @@
           providerId: it.providerId || '',
           itemKind: kind,
           itemId: it.id,
+          account: it.account || '',
           dateKey: day,
           sortTime: time,
           endTime: '',
@@ -152,8 +153,8 @@
     /** A piece of coursework is one thing: where its task shows, the course's own entry does not. */
     function withoutCopies(items) {
       const shown = items.filter((it) => it.todoId);
-      return items.filter((it) => it.todoId || !it.itemKind || !shown.some((t) => (t.itemId
-        ? t.itemId === String(it.itemId) && t.providerId === it.providerId && t.itemKind === it.itemKind
+      return items.filter((it) => it.todoId || !it.itemKind || !shown.some((t) => (t.work
+        ? Due.isCopyOf({ coursework: t.work, completed: t.completed }, { id: it.itemId, provider: it.providerId, kind: it.itemKind, account: it.account, title: it.title })
         : t.dateKey === it.dateKey && Due.isCopyOf({ title: t.title, dueDate: t.dateKey }, { id: it.itemId, title: it.title, due: new Date(`${it.dateKey}T00:00:00`).getTime() }))));
     }
 

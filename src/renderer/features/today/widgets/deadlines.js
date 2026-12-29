@@ -26,7 +26,7 @@
     // What Quick Tasks beside it shows already is not shown twice.
     const quick = $('dash-todo-list');
     const inQuick = quick?.offsetParent ? [...quick.querySelectorAll('[data-task-id]')].map((el) => appCtx.features.tasks.model.find(el.dataset.taskId)).filter((t) => t?.coursework) : [];
-    const isTask = (list, { item, kind }) => list.some((t) => pkRoot.PolyKitDueDate.isCopyOf(t, { id: item.id, provider: item.providerId, kind }));
+    const isTask = (list, { item, kind, due }) => list.some((t) => pkRoot.PolyKitDueDate.isCopyOf(t, { id: item.id, provider: item.providerId, kind, account: item.account, title: item.title, due: due * 1000 }));
     const open = slots?.openDeadlines?.(Date.now(), appCtx.features.tasks.model.all()) || [];
     const upHtml = open.filter((d) => !isTask(inQuick, d)).slice(0, 10).map(({ item, kind, due }) => {
       const quiz = kind === 'assessments';

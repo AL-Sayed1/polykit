@@ -5,9 +5,13 @@ const { writeJsonAtomic } = require('./storage/atomicJson');
 const { normalizeAddonCategories } = require('./addonNotifyCategories');
 const Plan = require('../shared/taskPlan');
 const Due = require('../shared/dueDate');
+const { run: runAs } = require('./content/context');
 const NOTIFIED_TTL_SEC = 60 * 24 * 60 * 60;
 // A reminder whose time passed while PolyKit was closed or the computer slept is still said, up to this long after.
 const LATE_REMINDER_MS = 12 * 60 * 60 * 1000;
+// A missed one waits this long after PolyKit started or the computer woke, so a sync can say it was given elsewhere.
+const SETTLE_MS = 3 * 60 * 1000;
+const MISSED_MS = 5 * 60 * 1000;
 
 function parseHhMmToMinutes(raw) {
   const s = String(raw || '').trim();
@@ -211,9 +215,11 @@ class DeadlineNotifier {
 
   /**
    * The reminders the person set on their tasks, at the minute they asked for. Each is said once. They asked for these
-   * one by one, so only alerts being off altogether keeps them quiet, not the switch for deadline alerts.
+   * one by one, so only alerts being off altogether keeps them quiet, not the switch for deadline alerts. The moment is
+   * kept in the task too: what one computer gave, another that syncs with it does not give again. `settling`: missed ones
+   * wait.
    */
-  checkTaskReminders(sendNotification = true, nowInput = Date.now()) {
+  checkTaskReminders(sendNotification = true, nowInput = Date.now(), { settling = false } = {}) {
     const cfg = (this._getConfig().notifier) || {};
     if (cfg.enabled === false || !this.todoStore) return [];
     const now = Number(nowInput);
@@ -226,13 +232,18 @@ class DeadlineNotifier {
     const triggered = [];
     for (const task of todos) {
       if (task.completed || !task.reminders?.length) continue;
-      const ripe = Plan.reminderTimes(task).filter((r) => r.ms <= now && r.ms > now - LATE_REMINDER_MS && !this.state[`remind:${task.id}:${r.at}`]);
+      const ripe = Plan.reminderTimes(task).filter((r) => r.ms <= now && r.ms > now - (settling ? 2 * 60000 : LATE_REMINDER_MS) && r.at > (task.reminded || '') && !this.state[`remind:${task.id}:${r.at}`]);
       if (!ripe.length) continue;
       const due = task.dueDate ? `Due ${Due.label(task, now).replace(/^T(oday|omorrow)/, 't$1')}` : '';
       const last = ripe.at(-1); // several missed ones of the same task are one message
       for (const r of ripe) this.state[`remind:${task.id}:${r.at}`] = Math.floor(now / 1000);
-      const body = [task.courseCode, due, now - last.ms > 5 * 60000 ? `You asked for ${last.at.slice(11)}` : ''].filter(Boolean).join(' · ') || 'You asked to be reminded.';
+      const body = [task.courseCode, due, now - last.ms > MISSED_MS ? `You asked for ${last.at.slice(11)}` : ''].filter(Boolean).join(' · ') || 'You asked to be reminded.';
       if (sendNotification && typeof this.notifyFn === 'function') this.notifyFn(task.title, body, { task: task.id });
+      try {
+        runAs({ origin: 'reminder' }, () => this.todoStore.updateTodo?.(task.id, { reminded: last.at }));
+      } catch {
+        // the reminder was given; that it is not noted in the task only matters to another computer
+      }
       triggered.push({ key: `remind:${task.id}:${last.at}`, title: task.title, body, category: 'reminder', todo_id: task.id });
     }
     if (triggered.length) this._saveState(now / 1000);
@@ -382,14 +393,20 @@ class DeadlineNotifier {
       }, 5 * 60 * 1000);
       this._localTimer.unref?.();
     }
-    if (this.todoStore) this._armReminders();
+    if (this.todoStore) {
+      this._settledAt = Date.now() + SETTLE_MS;
+      this._armReminders();
+    }
   }
 
   /** Looks just after each full minute, so a reminder for 19:00 comes at 19:00. */
   _armReminders() {
+    const armed = Date.now();
     this._reminderTimer = setTimeout(() => {
+      const now = Date.now();
+      if (now - armed > 2.5 * 60000) this._settledAt = now + SETTLE_MS; // the computer slept
       try {
-        this.checkTaskReminders(true);
+        this.checkTaskReminders(true, now, { settling: now < this._settledAt });
       } finally {
         this._armReminders();
       }

@@ -4,7 +4,10 @@
 //   planDate    'YYYY-MM-DD', the day to do it. The due date stays what it is.
 //   reminders   [{ at: 'YYYY-MM-DDTHH:MM' } | { daysBefore: 0-30, time: 'HH:MM' }]; the second kind follows the due date.
 //   links       [{ kind: 'page', id, title } | { kind: 'web', url, title } | a file as in shared/noteMaterials.js]
-//   coursework  { provider, kind: 'assignments' | 'assessments', id, title, due (seconds), status }: the course's own item.
+//   coursework  { provider, kind: 'assignments' | 'assessments', id, title, due (seconds), status, account?, asOf? }: the
+//               course's own item. `account` says whose it is (courseworkSchema.accountKey), since the same number is other
+//               work at another school; `asOf` (seconds) is how new what it says is.
+//   reminded    'YYYY-MM-DDTHH:MM', the last reminder that was given, so another computer does not give it again.
 //   completedAt when it was finished (ISO).
 (function (root) {
   'use strict';
@@ -19,6 +22,7 @@
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
   const AT_RE = /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d$/;
+  const ACCOUNT_RE = /^[a-z0-9]{1,16}(\.[a-z0-9]{1,16})?$/;
   const PROVIDER_RE = /^[a-z][a-z0-9-]{0,39}$/;
 
   const pad = (n) => String(n).padStart(2, '0');
@@ -124,6 +128,9 @@
     return due ? `${addDays(due, -reminder.daysBefore)}T${reminder.time}` : '';
   }
 
+  /** The moment of the last reminder given, or ''. */
+  const reminded = (value) => (AT_RE.test(String(value || '')) ? String(value) : '');
+
   /** [{ reminder, at, ms }] of a task, soonest first. */
   function reminderTimes(task) {
     return (task?.reminders || [])
@@ -200,6 +207,8 @@
       throw new Error('coursework must be { provider, kind: "assignments" or "assessments", id }.');
     }
     const due = Math.floor(Number(value.due) || 0);
+    const account = ACCOUNT_RE.test(String(value.account || '')) ? String(value.account) : '';
+    const asOf = Math.floor(Number(value.asOf) || 0);
     return {
       provider,
       kind,
@@ -207,10 +216,12 @@
       title: String(value.title || '').replace(/\s+/g, ' ').trim().slice(0, 200),
       due: due > 0 ? due : 0,
       status: /^[a-z]{1,24}$/.test(String(value.status || '')) ? String(value.status) : 'unknown',
+      ...(account ? { account } : {}),
+      ...(asOf > 0 ? { asOf } : {}),
     };
   }
 
-  const courseworkKey = (ref) => (ref ? `${ref.provider}:${ref.kind}:${ref.id}` : '');
+  const courseworkKey = (ref) => (ref ? `${ref.provider}:${ref.account ? `${ref.account}:` : ''}${ref.kind}:${ref.id}` : '');
 
   /* ------------------------------------------------------------ repeating */
 
@@ -228,7 +239,7 @@
 
   const api = Object.freeze({
     MAX_REMINDERS, MAX_LINKS, SECTIONS, day, dayOf, timeOf, addDays, daysBetween, workDay, sectionOf, sections, compare, isForToday,
-    reminders, reminderAt, reminderTimes, reminderChoices, link, linkKey, links, coursework, courseworkKey, forNext,
+    reminders, reminderAt, reminded, reminderTimes, reminderChoices, link, linkKey, links, coursework, courseworkKey, forNext,
   });
   root.PolyKitTaskPlan = api;
   if (node) module.exports = api;

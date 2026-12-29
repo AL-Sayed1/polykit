@@ -680,7 +680,7 @@
             [
               "code",
               "app.js",
-              "api.coursework.registerProvider({\n  id: 'my-lms',\n  label: 'My LMS',\n  capabilities: ['courses', 'assignments', 'quizzes', 'grades'],\n  getData: (kind) => cache[kind] || [],\n  openItem: () => api.views.show('my-lms'),\n});\n\napi.accounts.register({\n  id: 'my-lms',\n  label: 'My LMS',\n  isConnected: () => Boolean(auth.authenticated),\n  openConnect: () => openConnectSheet(),\n  signOut: () => api.invoke('logout'),\n});"
+              "api.coursework.registerProvider({\n  id: 'my-lms',\n  label: 'My LMS',\n  capabilities: ['courses', 'assignments', 'quizzes', 'grades'],\n  getData: (kind) => cache[kind] || [],\n  openItem: () => api.views.show('my-lms'),\n  // Whose work it is and how new, so tasks stay right on two computers (PolyKit 4.4.0)\n  account: () => (auth.authenticated ? { site: auth.baseUrl, user: auth.userId } : null),\n  syncedAt: () => cache.syncedAt,\n});\n\napi.accounts.register({\n  id: 'my-lms',\n  label: 'My LMS',\n  isConnected: () => Boolean(auth.authenticated),\n  openConnect: () => openConnectSheet(),\n  signOut: () => api.invoke('logout'),\n});"
             ]
           ]
         }

@@ -29,7 +29,9 @@
 .pk-tp-said { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -8px; color: var(--text-secondary); font-size: 12.5px; }
 .pk-tp-said[hidden] { display: none; }
 .pk-tp-work { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 0; border-radius: 11px; background: var(--ai-soft); color: var(--text-primary); text-align: start; cursor: pointer; }
-.pk-tp-work:hover { box-shadow: inset 0 0 0 1px var(--ai); }
+.pk-tp-work.is-away { background: var(--bg-segment); cursor: default; }
+.pk-tp-work.is-away .pk-icon { color: var(--text-tertiary); }
+.pk-tp-work:not(.is-away):hover { box-shadow: inset 0 0 0 1px var(--ai); }
 .pk-tp-work span { flex: 1; min-width: 0; }
 .pk-tp-work b { display: block; font-size: 13px; font-weight: 600; }
 .pk-tp-work small { color: var(--text-secondary); font-size: 12px; }

@@ -344,7 +344,7 @@ function createTodoStore(opts = {}) {
   function createTodo(spec = {}, keep = {}) {
     const {
       title, notes = '', dueDate = '', dueTime = '', courseCode = '', priority = 'normal', assignmentId = null, isExam = false,
-      linkedDeckIds = [], repeat = null, steps = [], planDate = '', reminders = [], links = [], coursework = null, completedAt, ext,
+      linkedDeckIds = [], repeat = null, steps = [], planDate = '', reminders = [], links = [], coursework = null, completedAt, reminded, ext,
     } = spec || {};
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) {
@@ -363,7 +363,8 @@ function createTodoStore(opts = {}) {
     const work = Plan.coursework(coursework);
     if (work && !keep.id) {
       // That piece of coursework has its task already: what was given is added to it.
-      const same = state.todos.find((t) => Plan.courseworkKey(t.coursework) === Plan.courseworkKey(work));
+      const like = work.account ? [] : state.todos.filter((t) => t.coursework && ['provider', 'kind', 'id'].every((k) => t.coursework[k] === work[k]));
+      const same = state.todos.find((t) => Plan.courseworkKey(t.coursework) === Plan.courseworkKey(work)) || (like.length === 1 ? like[0] : null);
       const added = Object.fromEntries(['notes', 'planDate', 'reminders', 'links', 'steps', 'priority', 'isExam', 'linkedDeckIds', 'completed'].filter((k) => spec[k] !== undefined).map((k) => [k, spec[k]]));
       if (same) return Object.keys(added).length ? updateTodo(same.id, added) : { todo: same, todos: state.todos };
     }
@@ -385,6 +386,7 @@ function createTodoStore(opts = {}) {
       ...(cleanReminders.length ? { reminders: cleanReminders } : {}),
       ...(cleanLinks.length ? { links: cleanLinks } : {}),
       ...(work ? { coursework: work } : {}),
+      ...(Plan.reminded(reminded) ? { reminded: Plan.reminded(reminded) } : {}),
       ...(rule ? { repeat: rule } : {}),
       ...(keep.seriesId ? { seriesId: keep.seriesId } : {}),
       ...(keep.nextId ? { nextId: keep.nextId } : {}),
@@ -442,6 +444,7 @@ function createTodoStore(opts = {}) {
     if (patch.reminders !== undefined) put(next, 'reminders', Plan.reminders(patch.reminders));
     if (patch.links !== undefined) put(next, 'links', Plan.links(patch.links));
     if (patch.coursework !== undefined) put(next, 'coursework', Plan.coursework(patch.coursework));
+    if (patch.reminded !== undefined) put(next, 'reminded', Plan.reminded(patch.reminded));
     if (patch.repeat !== undefined || (next.repeat && patch.dueDate !== undefined)) {
       const rule = repeatOf(patch.repeat !== undefined ? patch.repeat : next.repeat, next.dueDate);
       if (rule) next.repeat = rule;

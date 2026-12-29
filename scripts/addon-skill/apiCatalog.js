@@ -503,9 +503,11 @@ interface Task {
   reminders?: TaskReminder[];
   links?: TaskLink[];
   /** The assignment or quiz it stands for. PolyKit makes such a task by itself when the person adds something to one, and keeps its due date and status in step. */
-  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string };
+  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string; account?: string; asOf?: number };
   /** When it was finished (ISO). */
   completedAt?: string;
+  /** The moment of the last reminder PolyKit gave for it, 'YYYY-MM-DDTHH:MM'. */
+  reminded?: string;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -1118,7 +1120,7 @@ APP.push(
   NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.'),
   NEW('api.hub.addTab', 'addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;', 'Adds a tab to the generic Coursework Hub shared across LMS and campus addons.'),
   NEW('api.hub.show', 'show(tab: string): void;', 'Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.'),
-  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { details: "Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
+  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void; account?: () => { site: string; user: string | number } | null; syncedAt?: () => string | number }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { details: "From PolyKit 4.4.0, account() says whose work getData gives: the site's address and the person's id there, or null when nobody is signed in. PolyKit keeps only a short code made from them with a task, so a task that comes from the person's other computer, with another account or at another school, is never mistaken for the work here. syncedAt() is when your data was read (ISO, or epoch): older data then never undoes what another computer heard since. Older versions ignore both. Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
   NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
   NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),
   NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.', { details: 'May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card\'s Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.' }),

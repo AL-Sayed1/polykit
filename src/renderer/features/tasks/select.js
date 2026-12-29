@@ -143,7 +143,7 @@
     }
 
     /** Coursework comes from the course: it cannot be deleted here, only what was added to it. */
-    const isOwn = (t) => !t.virtual && !t.coursework;
+    const { isOwn } = model;
 
     // One question at a time, whatever is pressed again meanwhile.
     let asking = false;
@@ -166,7 +166,7 @@
         return;
       }
       const one = items.length === 1;
-      const work = single && Boolean(items[0].coursework);
+      const work = single && !isOwn(items[0]);
       const repeating = items.filter((t) => t.repeat && !t.completed).length;
       const exams = items.filter((t) => t.linkedDeckIds?.length).length;
       const left = wanted.length - items.length;

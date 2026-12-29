@@ -54,7 +54,7 @@ interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks
 
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
-/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
+/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync', 'reminder' or 'system'. */
 interface ChangeRecord {
   epoch: string;
   seq: number;

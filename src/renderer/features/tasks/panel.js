@@ -95,6 +95,13 @@
         if (now.virtual) task = { ...task, ...now };
         return;
       }
+      if (now && (now.rev || 0) === rev + 1 && now.reminded !== task.reminded) {
+        // Its reminder was just given: nothing the person sees changed, so what they are typing goes on.
+        Object.assign(task, { rev: now.rev, reminded: now.reminded });
+        rev = now.rev;
+        if (Object.keys(pending).length) flush();
+        return;
+      }
       const typed = Object.keys(pending).length > 0;
       if (now && !typed) {
         task = structuredClone(now);
@@ -253,6 +260,13 @@
     const provider = () => (task.coursework ? model.providerLabel(task.coursework.provider) : '');
     const STATUS = { submitted: 'Handed in', graded: 'Graded', draft: 'Draft saved, not handed in', overdue: 'Not handed in, late', pending: 'Not handed in yet' };
 
+    function workHtml(work) {
+      const place = model.placeOf(work);
+      const says = place === 'here' ? STATUS[work.status] || 'Follows the course' : place === 'other' ? `From another ${provider()} account` : 'Its course isn’t connected on this computer';
+      const inside = `${icon(work.kind === 'assessments' ? 'question' : 'page', 16)}<span><b>${work.kind === 'assessments' ? 'Quiz' : 'Assignment'} in ${esc(provider())}</b><small>${esc(says)}</small></span>`;
+      return place === 'here' ? `<button type="button" class="pk-tp-work" data-tp="work">${inside}${icon('external', 14)}</button>` : `<div class="pk-tp-work is-away">${inside}</div>`;
+    }
+
     function draw() {
       root.setAttribute('aria-label', isNew ? 'New task' : task.title);
       root.classList.toggle('is-new', isNew);
@@ -270,7 +284,7 @@
         <div class="pk-tp-body">
           <textarea class="pk-tp-title" data-tp-title dir="auto" rows="1" maxlength="500" placeholder="${isNew ? 'What do you need to do?' : 'Title'}" aria-label="Title" spellcheck="true"></textarea>
           <div class="pk-tp-said" hidden></div>
-          ${work ? `<button type="button" class="pk-tp-work" data-tp="work">${icon(work.kind === 'assessments' ? 'question' : 'page', 16)}<span><b>${work.kind === 'assessments' ? 'Quiz' : 'Assignment'} in ${esc(provider())}</b><small>${esc(STATUS[work.status] || 'Follows the course')}</small></span>${icon('external', 14)}</button>` : ''}
+          ${work ? workHtml(work) : ''}
           <div class="pk-tp-fields"></div>
           <div class="pk-tp-extras"></div>
           <label class="pk-tp-label">Notes<textarea class="pk-tp-notes" data-tp-notes dir="auto" rows="3" placeholder="Anything worth remembering"></textarea></label>
@@ -279,7 +293,7 @@
         </div>
         <footer class="pk-tp-foot">${isNew
     ? '<button type="button" class="btn" data-tp="cancel">Cancel</button><button type="button" class="btn btn-primary" data-tp="add">Add Task</button>'
-    : `<small>${task.createdAt ? `Added ${esc(inWords(Plan.dayOf(task.createdAt)))}` : 'From your course'}</small>${work ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-tp="delete">${icon('trash', 15)}Delete</button>`}`}
+    : `<small>${task.createdAt ? `Added ${esc(inWords(Plan.dayOf(task.createdAt)))}` : 'From your course'}</small>${!model.isOwn(task) ? '' : `<button type="button" class="btn btn-ghost btn-sm" data-tp="delete">${icon('trash', 15)}Delete</button>`}`}
         </footer>`;
       const title = q('[data-tp-title]');
       const notes = q('[data-tp-notes]');

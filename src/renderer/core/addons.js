@@ -984,6 +984,8 @@
             capabilities,
             getData: def.getData,
             openItem: typeof def.openItem === 'function' ? def.openItem : null,
+            account: typeof def.account === 'function' ? def.account : null,
+            syncedAt: typeof def.syncedAt === 'function' ? def.syncedAt : null,
           });
           cleanups.push(off);
           return off;

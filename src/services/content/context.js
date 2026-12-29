@@ -2,7 +2,7 @@
 
 // Who is writing right now. The stores don't take an origin argument, so the caller wraps the write:
 // run({ origin: 'addon:<id>' }, () => store.createTodo(...)). Origins: user | mcp | addon:<id> | import |
-// notes-sync | system. `checked` is true only for a write that went through the beforeSave checks first; the desktop
+// notes-sync | reminder | system. `checked` is true only for a write that went through the beforeSave checks first; the desktop
 // app checks the others once they are saved.
 const { AsyncLocalStorage } = require('async_hooks');
 

@@ -94,11 +94,11 @@
     const list = [];
     const add = (kind, item, due) => {
       if (!isOpen(item) || !due) return;
-      list.push({ key: `${item.providerId || 'lms'}:${kind}:${item.id || item.title}`, title: named(item.title), full: item.title, at: due * 1000, timed: true, item: { providerId: item.providerId, kind, id: item.id, courseId: item.courseId } });
+      list.push({ key: `${item.providerId || 'lms'}:${kind}:${item.id || item.title}`, title: named(item.title), full: item.title, at: due * 1000, timed: true, item: { providerId: item.providerId, kind, id: item.id, courseId: item.courseId }, account: item.account });
     };
     for (const a of coursework.assignments || []) add('assignments', a, a.dueAt);
     for (const q of coursework.assessments || []) add('assessments', q, q.closeAt);
-    const copies = list.map((d) => ({ id: d.item.id, title: d.full, due: d.at, kind: d.item.kind, provider: d.item.providerId }));
+    const copies = list.map((d) => ({ id: d.item.id, title: d.full, due: d.at, kind: d.item.kind, provider: d.item.providerId, account: d.account }));
     const ticked = todos.filter((t) => t.completed && t.coursework);
     for (const t of todos) {
       if (t.completed || t.isExam || !t.dueDate || copies.some((c) => DueDate().isCopyOf(t, c))) continue;
@@ -106,9 +106,9 @@
     }
     return list
       .filter((d) => d.title && d.at > now && d.at - now <= 7 * DAY)
-      .filter((d) => !d.item || !ticked.some((t) => DueDate().isCopyOf(t, { id: d.item.id, kind: d.item.kind, provider: d.item.providerId })))
+      .filter((d) => !d.item || !ticked.some((t) => DueDate().isCopyOf(t, { id: d.item.id, kind: d.item.kind, provider: d.item.providerId, account: d.account, title: d.full, due: d.at })))
       .sort((a, b) => a.at - b.at)
-      .map((d) => ({ ...d, when: sayWhen(d.at, now, d.timed) }));
+      .map(({ account: _account, ...d }) => ({ ...d, when: sayWhen(d.at, now, d.timed) }));
   }
 
   /** The pages of his NEXT channel: the class, exam and deadline that come first. */

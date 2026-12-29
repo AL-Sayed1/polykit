@@ -487,9 +487,11 @@ interface Task {
   reminders?: TaskReminder[];
   links?: TaskLink[];
   /** The assignment or quiz it stands for. PolyKit makes such a task by itself when the person adds something to one, and keeps its due date and status in step. */
-  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string };
+  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string; account?: string; asOf?: number };
   /** When it was finished (ISO). */
   completedAt?: string;
+  /** The moment of the last reminder PolyKit gave for it, 'YYYY-MM-DDTHH:MM'. */
+  reminded?: string;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -767,7 +769,7 @@ interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks
 
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
-/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
+/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync', 'reminder' or 'system'. */
 interface ChangeRecord {
   epoch: string;
   seq: number;
@@ -2375,10 +2377,10 @@ interface AppApi {
     /**
      * Registers a normalized LMS/coursework data provider namespaced by providerId.
      * Since PolyKit 3.1.0.
-     * Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders.
+     * From PolyKit 4.4.0, account() says whose work getData gives: the site's address and the person's id there, or null when nobody is signed in. PolyKit keeps only a short code made from them with a task, so a task that comes from the person's other computer, with another account or at another school, is never mistaken for the work here. syncedAt() is when your data was read (ISO, or epoch): older data then never undoes what another computer heard since. Older versions ignore both. Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders.
      * See references/guide/addon-extend.md
      */
-    registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;
+    registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void; account?: () => { site: string; user: string | number } | null; syncedAt?: () => string | number }): () => void;
     /**
      * Lists active coursework data providers.
      * Since PolyKit 3.1.0.

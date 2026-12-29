@@ -48,6 +48,8 @@ From PolyKit 4.4.0 a task also has `planDate` (the day to do it, apart from the 
 
 Coursework from a provider is listed in Tasks by itself. It becomes a saved task only when the person adds something to it or finishes it, and from then on PolyKit keeps its due date and status in step with the course.
 
+The person may use another account, or another school, on another computer. Give `account()` and `syncedAt()` to `api.coursework.registerProvider`, and a task from there stays as it is instead of following the wrong work.
+
 <a id="ext"></a>
 ## Your own data on their items
 
