@@ -41,7 +41,7 @@ const mcpAnswers = () => fetch(`http://127.0.0.1:${MCP_PORT}/health`, { signal: 
 
 let dataDir = '';
 const env = () => ({ ...process.env, POLYKIT_DATA_DIR: dataDir, POLYKIT_UPDATE_FIRST_MS: '3600000' });
-const start = (file, ...args) => spawn(file, args, { detached: true, stdio: 'ignore', env: env() }).unref();
+const start = (file, ...args) => spawn(file, args, { detached: true, stdio: 'ignore', env: env() }).on('error', (err) => console.log(`  ${err.message}`)).unref();
 const debugPort = () => {
   try {
     return Number(fs.readFileSync(path.join(dataDir, 'DevToolsActivePort'), 'utf8').split('\n')[0]);
@@ -80,7 +80,8 @@ async function assertInTray(pid) {
 async function install(setup) {
   start(setup, '--elevated-install', '--dir', HOME, '--desktop', '0', '--startmenu', '1');
   await until('Setup to finish', () => desk('press', 'Done') === 'pressed', 180000);
-  assert.ok(fs.existsSync(EXE));
+  await until('its window to close', () => !ps('Get-Process *Setup* | ForEach-Object Id'), 10000);
+  assert.ok(fs.existsSync(EXE), 'PolyKit.exe');
 }
 
 const scenarios = {

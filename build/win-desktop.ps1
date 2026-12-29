@@ -70,7 +70,7 @@ switch ($What) {
     if ($Value -eq 'quit') { [Windows.Forms.SendKeys]::SendWait('{UP}'); Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait('{ENTER}') }
   }
   'press' { # a button in Setup's window
-    $button = Find-Named $root $Value | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button } | Select-Object -First 1
+    $button = Find-Named $root $Value | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 } | Select-Object -First 1
     if ($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'pressed' } else { 'not there' }
   }
   'shot' {
