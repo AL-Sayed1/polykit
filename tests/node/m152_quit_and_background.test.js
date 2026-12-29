@@ -20,10 +20,8 @@ const BUNDLE = '/Applications/PolyKit.app';
 /** A Mac with PolyKit installed, for createBackground: what it starts lands in `started`. */
 function installed(options = {}) {
   const started = [];
-  const copies = [];
   return {
     started,
-    copies,
     options: {
       platform: 'darwin',
       systemVersion: '27.0',
@@ -37,7 +35,6 @@ function installed(options = {}) {
       spawn: (file, args) => {
         const copy = Object.assign(new EventEmitter(), { unref() {}, stdio: [null, null, null, new EventEmitter()] });
         started.push([file, ...args]);
-        copies.push(copy);
         if (args.includes('--background')) setImmediate(() => copy.stdio[3].emit('data', '.'));
         return copy;
       },
@@ -167,7 +164,7 @@ test('macOS: the background copy opens the app afresh, with what it was asked fo
     const mac = installed({ argv });
     let opened = null;
     await withApp({ platform: 'darwin', mac }, async (it) => {
-      assert.deepEqual(mac.started, [['/bin/cat']]);
+      assert.deepEqual(mac.started, []);
       await ask(it);
       await settle();
       assert.equal(it.harness.quitCount, 1);
@@ -205,11 +202,16 @@ test('macOS: the background copy opens the app afresh, with what it was asked fo
 
 test('macOS: "Stop Running in Background" in the Dock ends the copy', async () => {
   const mac = installed({ argv: ['PolyKit', '--background'] });
-  await withApp({ platform: 'darwin', mac }, ({ harness, quit }) => {
-    mac.copies[0].emit('exit', null, 'SIGTERM'); // macOS kills the helpers, not the copy itself
+  await withApp({ platform: 'darwin', mac }, ({ harness, win, quit }) => {
+    win.destroy = () => { win.closed = true; };
+    harness.emitAppEvent('child-process-gone', {}, { type: 'GPU', reason: 'crashed', exitCode: 5 });
+    harness.emitAppEvent('child-process-gone', {}, { type: 'GPU', reason: 'killed', exitCode: 9 });
+    assert.equal(harness.quitCount, 0, 'a crash is not a wish to stop');
+    for (const type of ['Utility', 'GPU']) harness.emitAppEvent('child-process-gone', {}, { type, reason: 'killed', exitCode: 15 }); // macOS ends the helpers, not the copy itself
+    assert.equal(win.closed, true);
     assert.equal(harness.quitCount, 1);
     assert.equal(quit(), true);
-    assert.equal(mac.started.length, 1);
+    assert.deepEqual(mac.started, []);
   });
 });
 

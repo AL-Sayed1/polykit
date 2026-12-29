@@ -8,7 +8,7 @@
 //              that end before it touches the data folder or asks to be the only PolyKit.
 //   Opening    From the Dock, a notification, the menu bar, a file or a link, the copy ends and macOS opens PolyKit
 //              afresh. It cannot turn into the app itself: the Dock only follows apps that macOS opened.
-//   Stopping   From the Dock, macOS kills the copy's helper processes but not the copy, so one helper is there to notice.
+//   Stopping   From the Dock, macOS ends the copy's helper processes but not the copy, which takes that as its own end.
 //
 // build/mac-background marks the copy as one that never enters the Dock. Development builds lack it, so there ⌘Q ends PolyKit.
 
@@ -19,6 +19,7 @@ const { ADDONS_OFF_FLAG, BACKGROUND_FLAG, NEXT_FLAG, relaunchArgs } = require('.
 
 const LIBRARY = 'libPolyKitBackground.dylib';
 const ON_DISK_IMAGE = /^\/Volumes\/|\/AppTranslocation\//; // opened from the download: staying on would keep it from being ejected
+const SIGTERM = 15;
 const PIPE = 3; // between the app that quits and the copy it leaves
 // What the background copy may ask of the app it opens: the messages the menu bar and Kip's panel send the page.
 const PASSED_ON = ['topbar:navigate', 'topbar:refresh', 'topbar:pomodoro', 'shortcuts:run', 'updates:check'];
@@ -27,6 +28,7 @@ const OPEN_AFTER = 'i=0; while kill -0 "$1" 2>/dev/null; do i=$((i+1)); [ $i -gt
 
 function createBackground({
   app,
+  BrowserWindow = null,
   systemPreferences = null,
   platform = process.platform,
   systemVersion = process.getSystemVersion?.() || '',
@@ -45,6 +47,7 @@ function createBackground({
   const active = available && argv.includes(BACKGROUND_FLAG);
   let ending = active; // a quit that ends PolyKit for good; asked of the background copy, every quit does
   let poweringOffAt = 0;
+  let stopping = false;
   let reopening = null; // the background copy is on its way out, and what the app it opens is to do
 
   /** First thing at start, before the data folder and the single-instance lock. */
@@ -61,9 +64,18 @@ function createBackground({
     }
     waitForParent();
     app.on('activate', () => comeBack());
-    const helper = spawn('/bin/cat', [], { stdio: ['pipe', 'ignore', 'ignore'] });
-    helper.on?.('error', () => {});
-    helper.on?.('exit', () => quit()); // on its own it only ends with this copy
+    app.on('child-process-gone', (_event, { reason, exitCode } = {}) => {
+      if (reason === 'killed' && exitCode === SIGTERM) stop();
+    });
+  }
+
+  /** The page's process is gone or going, so its window cannot be asked to close. */
+  function stop() {
+    if (stopping) return;
+    stopping = true;
+    for (const win of BrowserWindow?.getAllWindows?.() || []) win.destroy();
+    quit();
+    setTimeout(() => app.exit(0), 6000).unref?.(); // addons get three seconds
   }
 
   const quit = () => (app.isReady?.() === false ? app.whenReady().then(() => app.quit()) : app.quit());

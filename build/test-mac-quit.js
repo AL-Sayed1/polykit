@@ -185,7 +185,7 @@ const scenarios = {
 
   'a restart from Settings opens one PolyKit, which quits to the background like any other': async () => {
     let { pid } = await open();
-    await inPolyKit('void window.polykit.app.restart()').catch(() => {});
+    await inPolyKit('void window.polykit.settings.restart()');
     pid = await assertOpen(pid);
     askToQuit(pid);
     await assertInBackground(pid);

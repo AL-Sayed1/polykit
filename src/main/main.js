@@ -24,7 +24,7 @@ const {
 } = require('electron');
 
 // Quitting on a Mac leaves PolyKit in the background; that copy waits here until the app has ended.
-const background = require('./background').createBackground({ app, systemPreferences });
+const background = require('./background').createBackground({ app, BrowserWindow, systemPreferences });
 background.begin();
 
 const { isStoreBuild, prepareStoreData, snapshotAfterStoreUpdate } = require('./storeBuild');
