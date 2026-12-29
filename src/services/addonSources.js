@@ -6,7 +6,7 @@
 // versions this PolyKit can run are offered, and a download must match the SHA-256 its list gives.
 const crypto = require('crypto');
 const { REPO } = require('../shared/projectMeta');
-const { CATEGORIES, place } = require('../shared/addonCategories');
+const { CATEGORIES, place, repeats } = require('../shared/addonCategories');
 const { satisfiesPolykitVersion, MAX_PACKAGE_BYTES, MANIFEST_LIMITS } = require('./addonPackage');
 const { compareVersions } = require('./updates');
 
@@ -118,7 +118,7 @@ function entryOf(raw, repository, appVersion) {
     id,
     name,
     category,
-    tags: tagList([...texts(raw?.tags, LISTING.tags, LISTING.tag), ...texts([tag], 1, LISTING.tag)]).filter((t) => t.toLowerCase() !== category.toLowerCase()),
+    tags: tagList([...texts(raw?.tags, LISTING.tags, LISTING.tag), ...texts([tag], 1, LISTING.tag)]).filter((t) => !repeats(t)),
     summary: text(raw?.summary),
     description: texts(raw?.description, LISTING.paragraphs, LISTING.paragraph),
     pictures: (Array.isArray(raw?.pictures) ? raw.pictures : [])

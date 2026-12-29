@@ -8,14 +8,18 @@
   /** In the order the store shows them. */
   const CATEGORIES = Object.freeze(['Courses', 'Study tools', 'Question types', 'Themes', OTHER]);
 
+  /** Whether a tag only says one of the categories again, however it is written: "courses", "Theme", "study-tools". */
+  const plain = (word) => String(word || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '');
+  const repeats = (tag) => CATEGORIES.some((c) => plain(c) === plain(tag));
+
   /** Where an addon belongs: { category, tag }, `tag` being its own word when that is not a category here. */
   function place(name) {
     const word = String(name || '').trim();
-    const known = CATEGORIES.find((c) => c.toLowerCase() === word.toLowerCase());
+    const known = CATEGORIES.find((c) => plain(c) === plain(word));
     return { category: known || OTHER, tag: known ? '' : word };
   }
 
-  const api = { CATEGORIES, OTHER, place };
+  const api = { CATEGORIES, OTHER, place, repeats };
   global.PolyKitAddonCategories = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
