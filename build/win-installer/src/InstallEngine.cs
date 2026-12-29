@@ -28,8 +28,29 @@ namespace PolyKitInstaller
     {
         public delegate void ProgressCallback(int percent, string statusText);
 
-        public static void KillRunningPolyKit()
+        // From this version on, `PolyKit.exe --quit` has the PolyKit that is running save, close its connections and end,
+        // with its window open or in the tray. An older one would only come to the front.
+        private static readonly Version QUITS_WHEN_ASKED = new Version(4, 3, 3);
+
+        private static void AskPolyKitToQuit(string installDir)
         {
+            try
+            {
+                string exe = System.IO.Path.Combine(installDir ?? "", "PolyKit.exe");
+                if (Process.GetProcessesByName("PolyKit").Length == 0 || !File.Exists(exe)) return;
+                FileVersionInfo info = FileVersionInfo.GetVersionInfo(exe);
+                if (new Version(info.FileMajorPart, info.FileMinorPart, info.FileBuildPart) < QUITS_WHEN_ASKED) return;
+                ProcessStartInfo psi = new ProcessStartInfo(exe, "--quit");
+                psi.UseShellExecute = false;
+                Process.Start(psi).Dispose();
+                for (int i = 0; i < 80 && Process.GetProcessesByName("PolyKit").Length > 0; i++) Thread.Sleep(100);
+            }
+            catch { }
+        }
+
+        public static void KillRunningPolyKit(string installDir)
+        {
+            AskPolyKitToQuit(installDir);
             try
             {
                 Process[] procs = Process.GetProcessesByName("PolyKit");
@@ -101,7 +122,7 @@ namespace PolyKitInstaller
             try
             {
                 report(4, "Closing any open PolyKit windows...");
-                KillRunningPolyKit();
+                KillRunningPolyKit(installDir);
 
                 report(8, "Preparing upgrade & extraction engine...");
                 LockedFiles.MoveAside(installDir);
@@ -261,7 +282,7 @@ namespace PolyKitInstaller
         public static void PerformUninstallCore(string installDir, bool systemWide, bool removeUserData, ProgressCallback report)
         {
             report(10, "Closing running PolyKit processes...");
-            KillRunningPolyKit();
+            KillRunningPolyKit(installDir);
 
             report(30, "Removing shortcuts...");
             string[] desktopCandidates = new string[]

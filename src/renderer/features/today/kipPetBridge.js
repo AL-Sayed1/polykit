@@ -70,8 +70,18 @@
       pet.publish(snap);
     }
 
+    /** PolyKit lost the focus: whatever he was telling by himself ends, and news comes back up with the focus. */
+    function hush() {
+      if (!speech || speech.asked) return;
+      speech = null;
+      speakingUntil = 0;
+      publish();
+    }
+    pkRoot.addEventListener('blur', () => { if (!doc.hasFocus()) hush(); }); // not when the focus went to a frame in the page
+
     Voice.setKipStage('desktop', {
       visible: () => popped,
+      listening: () => doc.hasFocus(),
       tucked: () => tucked,
       busy: () => Date.now() < speakingUntil,
       show(words) {

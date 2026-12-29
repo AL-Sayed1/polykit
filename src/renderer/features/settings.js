@@ -656,11 +656,9 @@
     toast(
       enabled
         ? IS_MAC
-          ? (state.settings?.topbar?.enabled !== false
-            ? 'Closing the window keeps PolyKit running in the menu bar'
-            : 'Closing the window keeps PolyKit running — reopen it from the Dock')
+          ? 'PolyKit stays in the background when you close or quit it'
           : 'Closing the window will keep PolyKit running in the Windows tray'
-        : 'Closing the window will exit PolyKit completely'
+        : IS_MAC ? 'Closing or quitting PolyKit ends it completely' : 'Closing the window will exit PolyKit completely'
     );
   });
 

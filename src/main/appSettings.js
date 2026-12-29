@@ -29,8 +29,9 @@ function createAppSettings({ app, nativeTheme, store, rootDir, readSharedSnapsho
     return normalized;
   }
 
-  function applyAutostartSetting(enabled) {
+  function applyAutostartSetting(enabled, { atStart = false } = {}) {
     const res = applyAutostart(Boolean(enabled), {
+      atStart,
       app,
       platform: process.platform,
       execPath: process.execPath,

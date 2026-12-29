@@ -968,7 +968,7 @@ const APP = [
     throws: 'kip.awardXp takes 1 to 1000 points',
     guide: 'guide/addon-places.md#kip',
   }),
-  M('api.kip.say', 'say(text: string, opts?: { seconds?: number }): void;', 'Kip says this now, on his Today card or on the desktop, for 2 to 15 seconds (default 7).', { details: 'Up to 220 characters; dashes are turned into commas, as in all of his lines. Start with a face in brackets to pick one, as in "[proud] Done!". Nothing happens while nobody can see him.' }),
+  M('api.kip.say', 'say(text: string, opts?: { seconds?: number }): void;', 'Kip says this now, on his Today card or on the desktop, for 2 to 15 seconds (default 7).', { details: 'Up to 220 characters; dashes are turned into commas, as in all of his lines. Start with a face in brackets to pick one, as in "[proud] Done!". Nothing happens while nobody can see him, or while PolyKit is not in focus.' }),
   M('api.kip.addUnlocks', 'addUnlocks(list: KipUnlockDef[]): () => void;', "Adds rewards to the Levels shelf of Kip's wardrobe and to his level-up lines. Returns a function that removes it.", {
     details: 'Up to 30. They are listed with his own rewards in level order. Unlock what they name yourself, with kip.progress().level.',
     throws: 'kip.addUnlocks needs a list of rewards | A Kip reward needs a level from 2 to 50 | A Kip reward needs a name | Kip already has a reward called "<key>"',

@@ -53,10 +53,11 @@ function createBackground({
   /** First thing at start, before the data folder and the single-instance lock. */
   function begin() {
     if (!available) return;
-    onSignal('SIGTERM', () => { // asked to end by the system or a script, not by the person
+    // Asked to end by the system or a script, not by the person. Once ready, or Chromium's own handler replaces this one.
+    app.whenReady().then(() => onSignal('SIGTERM', () => {
       ending = true;
       quit();
-    });
+    }));
     if (!active) {
       // Logging out, restarting and shutting down leave nothing behind. The person can still cancel them.
       systemPreferences?.subscribeWorkspaceNotification?.('NSWorkspaceWillPowerOffNotification', () => { poweringOffAt = now(); });

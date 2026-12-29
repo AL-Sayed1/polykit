@@ -1934,7 +1934,7 @@ interface AppApi {
     /**
      * Kip says this now, on his Today card or on the desktop, for 2 to 15 seconds (default 7).
      * Since PolyKit 3.1.0.
-     * Up to 220 characters; dashes are turned into commas, as in all of his lines. Start with a face in brackets to pick one, as in "[proud] Done!". Nothing happens while nobody can see him.
+     * Up to 220 characters; dashes are turned into commas, as in all of his lines. Start with a face in brackets to pick one, as in "[proud] Done!". Nothing happens while nobody can see him, or while PolyKit is not in focus.
      */
     say(text: string, opts?: { seconds?: number }): void;
     /**

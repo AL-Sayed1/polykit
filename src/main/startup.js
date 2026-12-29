@@ -7,6 +7,7 @@ const { typeOf } = require('./openFiles');
 const AT_LOGIN_FLAG = '--at-login';
 const ADDONS_OFF_FLAG = '--addons-off';
 const BACKGROUND_FLAG = '--background'; // the copy that quitting leaves on a Mac (background.js)
+const QUIT_FLAG = '--quit'; // ends the PolyKit that is running, as Setup does before it replaces or removes it
 const NEXT_FLAG = '--next='; // what that copy asks of the app it opens
 
 /**
@@ -29,4 +30,4 @@ function shouldStartHidden({ config, argv = process.argv, loginItem = null, env 
   return argv.includes(AT_LOGIN_FLAG) || Boolean(platform === 'darwin' && loginItem?.wasOpenedAtLogin);
 }
 
-module.exports = { AT_LOGIN_FLAG, ADDONS_OFF_FLAG, BACKGROUND_FLAG, NEXT_FLAG, relaunchArgs, shouldStartHidden };
+module.exports = { AT_LOGIN_FLAG, ADDONS_OFF_FLAG, BACKGROUND_FLAG, NEXT_FLAG, QUIT_FLAG, relaunchArgs, shouldStartHidden };

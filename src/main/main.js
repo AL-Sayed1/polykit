@@ -50,7 +50,8 @@ const shouldEnforceSingleInstance =
   Boolean(app && typeof app.requestSingleInstanceLock === 'function') &&
   process.env.POLYKIT_SMOKE_MODE !== '1';
 const gotSingleInstanceLock = shouldEnforceSingleInstance ? app.requestSingleInstanceLock() : true;
-if (!gotSingleInstanceLock) {
+const { ADDONS_OFF_FLAG, QUIT_FLAG, relaunchArgs, shouldStartHidden } = require('./startup');
+if (!gotSingleInstanceLock || process.argv.includes(QUIT_FLAG)) {
   if (app && typeof app.quit === 'function') app.quit();
   module.exports = { gotSingleInstanceLock: false };
   return;
@@ -95,7 +96,6 @@ const { applyPendingImport } = require('../services/backupService');
 const { getUserDataDir } = require('../services/configStore');
 const { createSharedData } = require('./sharedData');
 const { createAddonHost } = require('./addonHost');
-const { ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden } = require('./startup');
 // "Restart with addons off": set before anything reads it, so addons stay off everywhere in this run.
 if (process.argv.includes(ADDONS_OFF_FLAG)) process.env.POLYKIT_ADDONS = 'off';
 const { createEmbeddedMcp, buildMcpRemoteJson, buildUnifiedAgentPrompt, getIdeConfigPaths } = require('./mcpEmbedded');
@@ -159,6 +159,7 @@ const mcpActivityWatch = createMcpActivityWatch({
     if (opens.includes('study') && win && !win.isDestroyed?.()) win.webContents?.send('study:changed', { action: 'mcp' });
     for (const id of refs) notifyNotebookChanged({ kind: 'content', id });
     if (win && !win.isDestroyed?.()) win.webContents?.send('mcp:activity'); // the AI Integration feed rereads
+    if (!win?.isFocused?.()) return; // Kip does not speak up while PolyKit is not in front
     kipPet.say(more ? `${text} Plus ${more} more change${more === 1 ? '' : 's'}.` : text, open ? { kind: open } : null, { title: 'PolyKit' });
   },
 });
@@ -210,6 +211,13 @@ let windowStarted = false; // a link may only open the window after start-up has
 deepLinks = createDeepLinks({ dataDir: store.getUserDataDir(), handlerFor: (id) => addonHost.linkHandler(id), starting: () => addonsStarting, log });
 for (const url of linksAtStart) deepLinks.add(url);
 linksAtStart = [];
+/** Ends PolyKit for good, also where quitting leaves it in the background. */
+function quitFully() {
+  isQuitting = true;
+  background.endOnQuit();
+  app.quit();
+}
+
 function restartApp({ addonsOff = false } = {}) {
   isQuitting = true;
   background.endOnQuit();
@@ -447,7 +455,7 @@ function handleTopbarAction(action, payload) {
   }
 }
 
-const { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray } = createTray({
+const { ensureWindowsTray, refreshWindowsTray, destroyWindowsTray, tellInBackground } = createTray({
   app,
   Tray,
   Menu,
@@ -562,6 +570,8 @@ function createWindow({ hidden = false } = {}) {
   });
   getMainWindow().loadFile(appIndexPath);
 
+  // Windows signs out or shuts down, or an installer needs PolyKit closed (Restart Manager): never a reason to wait in the tray.
+  getMainWindow().on('session-end', () => quitFully());
   getMainWindow().on('enter-full-screen', () => {
     getMainWindow()?.webContents?.send('window:fullscreenChanged', true);
   });
@@ -593,6 +603,10 @@ function createWindow({ hidden = false } = {}) {
         }
       } catch {}
       if (!isQuitting && !hideAfterFullScreen) shownWatch.hide();
+      if (process.platform === 'win32' && !cfg.told_background) {
+        store.saveConfig({ told_background: true });
+        tellInBackground();
+      }
       if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
         syncEmbeddedMcpServer().catch(() => {});
       }
@@ -780,7 +794,7 @@ if (app && typeof app.whenReady === 'function') {
       process.env.POLYKIT_SMOKE_MODE === '1' ||
       (!app?.isPackaged && Boolean(process.env.POLYKIT_DATA_DIR));
     if (initCfg.autostart !== undefined && !skipAutoInitOsRegistration) {
-      applyAutostartSetting(Boolean(initCfg.autostart));
+      applyAutostartSetting(Boolean(initCfg.autostart), { atStart: true });
     }
     if (process.platform === 'win32' && shouldMinimizeToTrayOnClose(initCfg, process.platform) && process.env.POLYKIT_SMOKE_MODE !== '1') {
       ensureWindowsTray();
@@ -821,6 +835,7 @@ if (app && typeof app.whenReady === 'function') {
 
 if (app && typeof app.on === 'function') {
   app.on('second-instance', (_event, argv, workingDirectory) => {
+    if (argv?.includes(QUIT_FLAG)) return quitFully();
     // A double-clicked file while PolyKit is running arrives in the second copy's command line.
     const files = require('./openFiles').filesFromArgv(argv || [], workingDirectory);
     if (background.active) return background.comeBack([...files, ...linksFromArgv(argv || [])]);
