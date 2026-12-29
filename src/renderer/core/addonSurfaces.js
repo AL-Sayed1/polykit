@@ -60,9 +60,9 @@
     };
   }
 
-  /** Menu entries for one kind of thing: [{ label, run }]. */
-  function actionItems(kind, ids, text) {
-    const context = () => ({ kind, ids: [...ids].map(String), ...(text === undefined ? {} : { text: String(text) }) });
+  /** Menu entries for one kind of thing: [{ label, run }]. For selected words: their text, and where they are on screen. */
+  function actionItems(kind, ids, text, at) {
+    const context = () => ({ kind, ids: [...ids].map(String), ...(text === undefined ? {} : { text: String(text) }), ...(at ? { at: at() } : {}) });
     return actions
       .filter((a) => a.on.includes(kind) && (!a.when || safely(a.addonId, 'when', () => a.when(context()))))
       .map((a) => ({ label: a.label, run: () => safely(a.addonId, `action "${a.label}"`, () => a.run(context())) }));

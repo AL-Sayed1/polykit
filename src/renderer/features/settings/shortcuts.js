@@ -332,7 +332,7 @@
       edit.pending = '';
       edit.error = '';
       if (!MODIFIER_KEYS.includes(e.key)) {
-        const check = Shortcuts.validate(Shortcuts.eventToAccelerator(e, platform), platform);
+        const check = Shortcuts.validate(Shortcuts.eventToAccelerator(e, platform), platform, edit.target === 'global' ? null : Shortcuts.getAction(edit.id));
         if (check.ok) edit.pending = check.accelerator;
         else edit.error = check.reason;
       }

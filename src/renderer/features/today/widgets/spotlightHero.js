@@ -49,7 +49,7 @@
     return `<button type="button" class="spotlight-open" data-jump-assign="${esc(item.id)}"${from} title="${label}" aria-label="${label}">${OPEN_ICON}</button>`;
   };
 
-  const lmsConnected = () => (pkRoot.PolyKitAddonSlots?.accountProviders?.() || []).some((p) => {
+  const lmsConnected = () => (pkRoot.PolyKitAddonSlots?.courseAccounts?.() || []).some((p) => {
     try { return Boolean(p.isConnected?.()); } catch { return false; }
   });
 

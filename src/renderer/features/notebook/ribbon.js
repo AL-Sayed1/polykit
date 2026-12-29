@@ -454,7 +454,6 @@
       ribbon().querySelectorAll('[data-surface-host="study.ribbon.study"]').forEach((host) => {
         pkRoot.PolyKitSurfaceActions?.bindHost?.(host, 'study.ribbon.study', () => ({
           style: 'ribbon-big',
-          data: { state: appCtx.state },
         }));
       });
       pkRoot.PolyKitAddonSlots?.onChange?.((what) => {

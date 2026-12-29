@@ -69,6 +69,22 @@ describe('Tier 3: addon extension points in the real app', () => {
         demo.api.views.show('settings');
         await sleep(600);
         out.settingsRow = Boolean($('set-sec-calendar')?.querySelector('.settings-row[data-addon="hooks-demo"] #hooks-demo-toggle'));
+        {
+          const { page } = demo;
+          const tabs = () => [...document.querySelectorAll('.pk-set-nav .pk-set-tab')].map((b) => b.textContent);
+          const options = () => [...$('settings-section-picker').options].map((o) => o.textContent);
+          const at = () => document.querySelector('.pk-set-tab.is-active')?.textContent;
+          const own = { tabs: tabs().slice(-2), same: tabs().join() === options().join(), second: demo.secondPage, before: at() };
+          demo.api.settings.reveal(page.querySelector('#hooks-demo-nights'));
+          own.revealed = [at(), $('settings-section-picker').selectedOptions[0].textContent, page.offsetParent !== null, page.querySelector('h2').textContent];
+          own.holds = [...page.children].map((el) => el.id || el.className);
+          const type = (text) => { $('settings-search-input').value = text; $('settings-search-input').dispatchEvent(new Event('input')); };
+          type('nightly');
+          own.found = [...document.querySelectorAll('.pk-set-section:not(.pk-set-miss)')].map((s) => s.dataset.title);
+          type('');
+          out.ownPage = own;
+          document.querySelector('.pk-set-tab').click();
+        }
         out.themeCard = Boolean(document.querySelector('#settings-theme-cards [data-addon-theme="hooks-demo:harbour"]'));
         await window.PolyKitThemes.use('hooks-demo:harbour');
         out.themeAccent = document.documentElement.style.getPropertyValue('--accent').trim();
@@ -185,6 +201,27 @@ describe('Tier 3: addon extension points in the real app', () => {
         btn?.click();
         await sleep(200);
         out.taskRuns = demo.taskRuns;
+        const tools = [...document.querySelectorAll('[data-surface-host="tasks.toolbar"] button')];
+        out.toolbar = tools.map((b) => b.textContent.trim());
+        tools[0]?.click();
+        tools.at(-1)?.click();
+        await sleep(100);
+        [...document.querySelectorAll('.pk-menu [role="menuitem"]')].at(-1)?.click();
+        out.toolbarRuns = demo.surface;
+        press('n', 'KeyN', {});
+        await sleep(20);
+        const elsewhere = demo.nexts;
+        demo.api.views.show('hooks-demo');
+        await sleep(200);
+        press('n', 'KeyN', {});
+        await sleep(20);
+        out.pageKey = [elsewhere, demo.nexts];
+        demo.api.views.show('tasks');
+        const panel = demo.api.ui.popover({ anchor: $('btn-tasks-new'), label: 'Demo panel', html: '<button type="button" id="hooks-demo-panel-btn">Hi</button>' });
+        const under = panel.root.getBoundingClientRect().top >= $('btn-tasks-new').getBoundingClientRect().bottom;
+        const focused = document.activeElement?.id;
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        out.popover = [under, focused, panel.root.isConnected];
 
         // Today: figures in Stat Cards, after PolyKit's own, and a button on Up Next.
         out.statLabels = [...($('dash-stats-grid')?.querySelectorAll('.stat-label') || [])].map((n) => n.textContent);
@@ -319,6 +356,11 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.match(out.shortcutsText, /Open Hooks Demo/);
 
       assert.equal(out.settingsRow, true);
+      assert.deepEqual(out.ownPage, {
+        tabs: ['About', 'Demo Drive'], same: true, second: 'This addon has its page in Settings already', before: 'Accounts',
+        revealed: ['Demo Drive', 'Demo Drive', true, 'Demo Drive'], holds: ['pk-set-heading', 'hooks-demo-lead', 'card ix-16', 'settings-group'],
+        found: ['Demo Drive'],
+      });
       assert.equal(out.themeCard, true);
       assert.equal(out.themeAccent, '#3fb6a8');
       assert.equal(out.themeAttr, 'hooks-demo:harbour');
@@ -352,6 +394,10 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.equal(out.taskButton, true);
       assert.deepEqual(out.taskOpened, [true, true, false]);
       assert.deepEqual(out.taskRuns, ['Demo task']);
+      assert.deepEqual(out.toolbar, ['Demo 1', 'Demo 2', 'From your addons']);
+      assert.deepEqual(out.toolbarRuns, [[1, 0], [4, 0]]);
+      assert.deepEqual(out.pageKey, [0, 1], 'a plain key works on the addon\'s own page only');
+      assert.deepEqual(out.popover, [true, 'hooks-demo-panel-btn', false]);
 
       assert.deepEqual(out.statLabels, ['Classes', 'Due within 48h', 'Due This Week', 'Demo GPA', 'Demo classes']);
       assert.deepEqual(out.renamedCard, [['hooks-demo-card', 'hooks-demo-card', 4, 5]], 'formerIds moved the saved card and kept its size');

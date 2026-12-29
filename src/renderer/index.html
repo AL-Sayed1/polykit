@@ -246,7 +246,7 @@
                 <h1 class="dash-title" id="dash-greeting">Good morning</h1>
               </div>
             </div>
-            <div class="wrap-flex"></div>
+            <div class="wrap-flex"><span class="pk-surface-tools" data-surface-host="dashboard.toolbar" data-surface-style="button" data-surface-size="sm" data-surface-max="3"></span></div>
           </div>
 
           <!-- Non-blocking connection prompts (populated by addons) -->
@@ -398,6 +398,7 @@
                 </label>
                 <button type="button" class="btn btn-sm pk-filter-btn" id="btn-tasks-filter"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><span class="pk-filter-count" hidden></span></button>
                 <button type="button" class="btn btn-sm pk-icon-btn" id="btn-tasks-more" aria-label="More for tasks" title="More"><svg class="pk-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+                <span class="pk-surface-tools" data-surface-host="tasks.toolbar" data-surface-style="button" data-surface-size="sm" data-surface-max="3"></span>
                 <button type="button" class="btn btn-primary btn-sm pk-add-btn" id="btn-tasks-new" data-title-tpl="A new task, filled in by hand ({KBD:Mod+Shift+N})"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add task</span></button>
               </div>
             </header>
@@ -618,8 +619,8 @@
         <!-- =============================================================== -->
         <section id="view-settings" class="view hidden pk-settings">
           <section class="pk-set-section" id="set-sec-accounts" data-title="Accounts">
-          <div id="set-accounts-providers"></div>
-          <div class="card ix-16" id="set-accounts-empty">
+          <div id="set-accounts-providers" data-place="accounts.sign-ins"></div>
+          <div class="card ix-16" id="set-accounts-empty" data-place="accounts.connect">
             <div class="section-heading ix-7">
               <span>Connected Accounts</span>
             </div>
@@ -632,7 +633,7 @@
           <section class="pk-set-section" id="set-sec-general" data-title="General">
           <h3 class="pk-set-sub">App</h3>
           <div class="settings-group">
-            <div class="settings-row" id="settings-updates-row">
+            <div class="settings-row" id="settings-updates-row" data-place="general.updates">
               <div>
                 <div class="ix-85">Updates</div>
                 <div class="ix-4" id="settings-updates-desc">PolyKit looks for new versions on its GitHub releases page.</div>
@@ -644,7 +645,7 @@
                 <button type="button" class="btn btn-sm btn-primary" id="btn-update-action" hidden>Restart to Update</button>
               </div>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-place="general.start-automatically">
               <div>
                 <div class="ix-85" data-keywords="startup boot login autostart">Start PolyKit Automatically</div>
                 <div class="ix-4" id="settings-autostart-desc">Launch PolyKit when you log in.</div>
@@ -655,21 +656,21 @@
               </label>
               <button type="button" class="btn btn-sm hidden" id="btn-startup-apps">Open Windows Settings</button>
             </div>
-            <div class="settings-row" id="settings-start-hidden-row">
+            <div class="settings-row" id="settings-start-hidden-row" data-place="general.start-hidden">
               <div>
                 <div class="ix-85" data-keywords="startup boot login hidden minimized background">Start Hidden at Login</div>
                 <div class="ix-4">When PolyKit starts by itself, keep the window closed until you open it.</div>
               </div>
               <label class="row-flex ix-109"><input type="checkbox" class="toggle-switch" id="set-start-hidden" aria-label="Start Hidden at Login" /><span class="pk-switch-state"></span></label>
             </div>
-            <div class="settings-row" id="settings-start-view-row">
+            <div class="settings-row" id="settings-start-view-row" data-place="general.start-page">
               <div>
                 <div class="ix-85" data-keywords="startup home default page">Open PolyKit To</div>
                 <div class="ix-4">The page you see when PolyKit starts.</div>
               </div>
               <select class="select ix-109" id="set-start-view" aria-label="Open PolyKit to"></select>
             </div>
-            <div class="settings-row" id="settings-win-bg-row">
+            <div class="settings-row" id="settings-win-bg-row" data-place="general.background">
               <div>
                 <div class="ix-85" data-keywords="close quit tray minimize">Keep Running in Background</div>
                 <div class="ix-4" id="settings-bg-desc">Closing the window keeps timers, MCP and notifications working.</div>
@@ -679,7 +680,7 @@
                 <span id="set-close-to-tray-label">On</span>
               </label>
             </div>
-            <div class="settings-row" id="settings-topbar-row">
+            <div class="settings-row" id="settings-topbar-row" data-place="general.menu-bar">
               <div>
                 <div class="ix-85">Menu Bar Item</div>
                 <div class="ix-4">Show PolyKit and your next class or deadline in the macOS menu bar.</div>
@@ -692,7 +693,7 @@
           </div>
           <h3 class="pk-set-sub">Extras</h3>
           <div class="settings-group">
-            <div class="settings-row" id="settings-pdf-credit-row">
+            <div class="settings-row" id="settings-pdf-credit-row" data-place="general.pdf-credit">
               <div>
                 <div class="ix-85">Credit PolyKit in PDFs</div>
                 <div class="ix-4">Exported notes and decks end with a small "Made with PolyKit" line.</div>
@@ -702,13 +703,13 @@
                 <span id="set-pdf-credit-label">On</span>
               </label>
             </div>
-            <div class="settings-row" id="settings-shortcuts-card"></div>
+            <div class="settings-row" id="settings-shortcuts-card" data-place="general.shortcuts"></div>
           </div>
           <div class="pk-set-foot"><button type="button" class="btn btn-sm" data-reset="general">Restore Defaults</button></div>
           </section>
           <section class="pk-set-section" id="set-sec-appearance" data-title="Appearance">
           <div class="settings-group">
-            <div class="settings-row">
+            <div class="settings-row" data-place="appearance.theme">
               <div>
                 <div class="ix-85" data-keywords="dark mode light mode colour color">Appearance Theme</div>
                 <div class="ix-4">Light, dark, or match your system.</div>
@@ -745,7 +746,7 @@
                 </button>
               </div>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-place="appearance.zoom">
               <div>
                 <div class="ix-85" data-keywords="font text size bigger smaller scale">Interface Zoom</div>
                 <div class="ix-4" id="settings-zoom-desc">Scale the whole workspace from 70% to 150%.</div>
@@ -761,7 +762,7 @@
           <div class="pk-set-foot"><button type="button" class="btn btn-sm" data-reset="appearance">Restore Defaults</button></div>
           </section>
           <section class="pk-set-section" id="set-sec-notifications" data-title="Notifications">
-          <div class="card ix-16" id="settings-notifications-card">
+          <div class="card ix-16" id="settings-notifications-card" data-place="notifications.alerts">
             <div class="ix-111">
               <div>
                 <div class="section-heading ix-112"><span>Desktop Notifications</span></div>
@@ -824,7 +825,7 @@
           <div class="pk-set-foot"><button type="button" class="btn btn-sm" data-reset="notifications">Restore Defaults</button></div>
           </section>
           <section class="pk-set-section" id="set-sec-study" data-title="Study">
-          <div class="card ix-16" id="settings-study-card">
+          <div class="card ix-16" id="settings-study-card" data-place="study.reviews">
             <div class="section-heading ix-7">
               <span>Study &amp; Spaced Repetition</span>
               <span class="pill pill-accent mono" id="set-fsrs-badge">Target 90% Memory</span>
@@ -927,7 +928,7 @@
           </div>
           </section>
           <section class="pk-set-section" id="set-sec-calendar" data-title="Calendar">
-          <div class="card ix-16 pk-tt-card" id="set-timetable-card">
+          <div class="card ix-16 pk-tt-card" id="set-timetable-card" data-place="calendar.timetable">
             <div class="section-heading ix-7">
               <span>Class Timetable</span>
               <span class="pill pill-neutral" id="set-timetable-badge">Not set up</span>
@@ -969,7 +970,7 @@
               </label>
             </div>
           </div>
-          <div class="card ix-16" id="set-feeds-card">
+          <div class="card ix-16" id="set-feeds-card" data-place="calendar.feeds">
             <div class="section-heading ix-7">
               <span>Calendar Sync &amp; Export</span>
               <span class="pill pill-neutral" id="set-outlook-feed-badge">No feed</span>
@@ -1019,7 +1020,7 @@
           </div>
           </section>
           <section class="pk-set-section" id="set-sec-addons" data-title="Addons">
-          <div class="card ix-16" id="set-addons-card">
+          <div class="card ix-16" id="set-addons-card" data-place="addons.installed">
             <div class="section-heading ix-7">
               <span>Addons</span>
               <span class="pill pill-neutral" id="set-addons-badge">None installed</span>
@@ -1050,7 +1051,7 @@
           <div id="addon-settings-slot" class="ix-16"></div>
           </section>
           <section class="pk-set-section" id="set-sec-data" data-title="Storage &amp; Data">
-          <div class="card ix-16" id="settings-offline-card">
+          <div class="card ix-16" id="settings-offline-card" data-place="data.offline">
             <div class="ix-111">
               <div>
                 <div class="section-heading ix-112"><span>Offline Course Storage &amp; Spotlight Index</span></div>
@@ -1081,7 +1082,7 @@
             </div>
           </div>
           <div class="settings-group">
-            <div class="settings-row">
+            <div class="settings-row" data-place="data.sign-ins">
               <div>
                 <div class="ix-85">Local Data &amp; Saved Sign-ins</div>
                 <div class="mono ix-4" id="set-paths-label">Loading paths...</div>
@@ -1090,21 +1091,21 @@
             </div>
           </div>
           <div class="settings-group">
-            <div class="settings-row">
+            <div class="settings-row" data-place="data.export">
               <div>
                 <div class="ix-85" data-keywords="backup transfer move computer save">Export Data</div>
                 <div class="ix-4">Everything in one file: settings, tasks, decks, notebooks, Today and addons.</div>
               </div>
               <button type="button" class="btn btn-sm" id="btn-set-export">Export…</button>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-place="data.import">
               <div>
                 <div class="ix-85" data-keywords="backup restore transfer move computer">Import Data</div>
                 <div class="ix-4">Replaces what is here with a backup. PolyKit restarts to finish.</div>
               </div>
               <button type="button" class="btn btn-sm" id="btn-set-import">Import…</button>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-place="data.reset">
               <div>
                 <div class="ix-85" data-keywords="reset restore defaults">Reset All Settings</div>
                 <div class="ix-4">Puts every option back. Your sign-ins, tasks, decks and notebooks stay.</div>
@@ -1116,20 +1117,20 @@
 
           <section class="pk-set-section" id="set-sec-about" data-title="About">
           <div class="settings-group">
-            <div class="settings-row">
+            <div class="settings-row" data-place="about.version">
               <div>
                 <div class="ix-85">PolyKit</div>
                 <div class="ix-4">Version <span class="mono" id="set-about-version"></span></div>
               </div>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-place="about.folder">
               <div>
                 <div class="ix-85" data-keywords="folder files data location">Data Folder</div>
                 <div class="ix-4">Where PolyKit keeps your tasks, decks, notebooks and settings.</div>
               </div>
               <button type="button" class="btn btn-sm" id="btn-set-show-data">Show Folder</button>
             </div>
-            <div class="settings-row">
+            <div class="settings-row" data-place="about.restart">
               <div>
                 <div class="ix-85" data-keywords="relaunch safe mode troubleshoot addons">Restart</div>
                 <div class="ix-4">Restart with addons off if one of them is causing trouble.</div>
@@ -2006,7 +2007,7 @@
   <script src="./core/companionStorage.js"></script><script src="./core/windowShown.js"></script>
   <script src="./core/viewRegistry.js"></script>
   <script src="./core/features.js"></script><script src="./core/splitSidebar.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/sidebarLinks.js"></script><script src="./core/tooltips.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/syncButtons.js"></script>
-<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/questionPanel.js"></script><script src="./core/addons.js"></script><script src="./core/addonChanges.js"></script>
+<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/questionPanel.js"></script><script src="./core/places.js"></script><script src="./core/addons.js"></script><script src="./core/addonChanges.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>

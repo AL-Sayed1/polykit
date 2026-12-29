@@ -9,6 +9,12 @@ PolyKitAddons.register('hooks-demo', (api) => {
   });
   api.shortcuts.on('ping', () => { window.__hooksDemo.pings += 1; });
   api.settings.addRow({ section: 'calendar', title: 'Demo setting', description: 'A row in Calendar settings.', html: '<input type="checkbox" class="toggle-switch" id="hooks-demo-toggle" />' });
+  // An entry of its own in the list of Settings, with a card and a row drawn like PolyKit's.
+  const page = api.settings.addPage({ title: 'Demo Drive', html: '<p id="hooks-demo-lead">Lead</p>' });
+  api.settings.addSection({ section: 'own', title: 'Demo copies', html: '<p>Nightly copies</p>' });
+  api.settings.addRow({ section: 'own', title: 'Demo nights', html: '<input type="checkbox" class="toggle-switch" id="hooks-demo-nights" />' });
+  window.__hooksDemo.page = page;
+  try { api.settings.addPage({ title: 'Second' }); } catch (err) { window.__hooksDemo.secondPage = err.message; }
   window.__hooksDemo.theme = api.themes.register({ id: 'harbour', label: 'Harbour', base: 'dark', vars: { '--accent': '#3fb6a8', 'color': 'red' }, swatch: { background: '#0e1a1f', text: '#3fb6a8' } });
   api.help.addPages([{ id: 'hooks-demo-page', after: 'tasks', title: 'Hooks Demo', icon: 'puzzle', summary: 'A demo page.',
     sections: [{ id: 'a', title: 'A', blocks: [['p', 'Demo.'], ['showme', 'hooks-demo:go', 'Show me']] }] }]);
@@ -42,6 +48,12 @@ PolyKitAddons.register('hooks-demo', (api) => {
     icon: '<svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>', onClick: openStretch });
   api.pomodoro.onChange((now) => top.setHidden(!now.focusCompleted));
   api.kip.addUnlocks([{ id: 'stretch', level: 3, name: 'Demo Stretch Mat', description: 'From the demo.' }]);
+  // Buttons on PolyKit's pages (more than the toolbar shows), a small panel, and a plain key on the addon's own page.
+  window.__hooksDemo.surface = [];
+  for (const n of [1, 2, 3, 4]) api.surfaces.addAction({ surface: 'tasks.toolbar', id: `tool-${n}`, label: `Demo ${n}`, order: n, run: (...args) => window.__hooksDemo.surface.push([n, args.length]) });
+  window.__hooksDemo.top = top;
+  window.__hooksDemo.nexts = 0;
+  api.shortcuts.on('next', () => { window.__hooksDemo.nexts += 1; });
   let mat = 'plain';
   api.kip.addChoice({ id: 'mat', tab: 'studio', title: 'Demo Mat', options: [{ id: 'plain', label: 'Plain Mat' }, { id: 'gold', label: 'Gold Mat', level: 40 }], value: () => mat, choose: (id) => { mat = id; } });
   // Things for Kip's wardrobe, as pictures in plain data: a hat, a plant he waters and flags for his ceiling.

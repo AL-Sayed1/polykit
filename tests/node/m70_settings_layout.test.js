@@ -47,7 +47,7 @@ function run(platform) {
     el.querySelectorAll = () => [];
     return el;
   };
-  const sections = ['Accounts', 'General'].map((title) => Object.assign(element('section'), { dataset: { title } }));
+  const sections = ['Accounts', 'General'].map((title) => Object.assign(element('section'), { id: `set-sec-${title.toLowerCase()}`, dataset: { title } }));
   const page = Object.assign(element('div'), { ownerDocument: { createElement: element }, querySelectorAll: (q) => (q === '.pk-set-section' ? sections : []) });
   const topbar = element('div');
   factory({ polykit: { platform }, $: (id) => (id === 'view-settings' ? page : id === 'settings-topbar-row' ? topbar : null) });
@@ -68,7 +68,7 @@ test('each section gets a heading, a list entry and a dropdown option, and one s
   assert.deepEqual(shown(), [true, false]);
   nav.children[1].listeners.click();
   assert.deepEqual(shown(), [false, true]);
-  picker.value = '0';
+  picker.value = 'set-sec-accounts';
   picker.listeners.change();
   assert.deepEqual(shown(), [true, false]);
 });
@@ -85,4 +85,18 @@ test('the clear button empties the search', () => {
 
 test('the menu bar row is offered on macOS only', () => {
   assert.deepEqual(['darwin', 'win32', 'linux'].map((p) => run(p).topbar.classList.contains('hidden')), [false, true, true]);
+});
+
+test('every card and row of PolyKit in Settings has a name addons can stand next to', () => {
+  const { SETTINGS_PLACES, SETTINGS_SECTIONS } = require('../../src/shared/projectMeta');
+  const names = [...view.matchAll(/data-place="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...names].sort(), Object.keys(SETTINGS_PLACES).sort(), 'index.html and SETTINGS_PLACES name the same places, each once');
+  // A new card or row needs one too: add data-place in index.html and what it is to SETTINGS_PLACES.
+  const unnamed = [...view.matchAll(/<div class="(?:card|settings-row)[ "][^>]*>/g)].map((m) => m[0]).filter((tag) => !tag.includes('data-place='));
+  assert.deepEqual(unnamed, []);
+  for (const part of view.split('<section class="pk-set-section"').slice(1)) {
+    const section = part.match(/id="set-sec-([^"]+)"/)[1];
+    assert.ok(SETTINGS_SECTIONS.includes(section));
+    for (const m of part.matchAll(/data-place="([^".]+)\./g)) assert.equal(m[1], section, 'a name starts with its section');
+  }
 });

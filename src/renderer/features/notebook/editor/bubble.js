@@ -85,7 +85,15 @@
       function actions() {
         const { from, to } = view.state.selection;
         const pageId = appCtx.features.notebookPage?.current?.()?.id;
-        return pageId ? pkRoot.PolyKitAddonSurfaces?.actionItems('selection', [pageId], view.state.doc.textBetween(from, to, '\n')) || [] : [];
+        return pageId ? pkRoot.PolyKitAddonSurfaces?.actionItems('selection', [pageId], view.state.doc.textBetween(from, to, '\n'), () => selectedBox(from, to)) || [] : [];
+      }
+
+      function selectedBox(from, to) {
+        const start = view.coordsAtPos(from);
+        const end = view.coordsAtPos(to, -1);
+        // Over more than one line, the text column.
+        const column = Math.abs(start.top - end.top) < 2 ? { left: Math.min(start.left, end.left), right: Math.max(start.right, end.right) } : view.dom.getBoundingClientRect();
+        return { left: column.left, top: start.top, right: column.right, bottom: end.bottom };
       }
 
       function update() {
@@ -107,22 +115,13 @@
         const sendBtn = bar.querySelector('[data-bubble="send"]');
         if (sendBtn) sendBtn.disabled = !appCtx.features.notebookPage?.current?.();
 
-        const start = view.coordsAtPos(from);
-        const end = view.coordsAtPos(to, -1);
+        const box = selectedBox(from, to);
         const bounds = scroller(view.dom).getBoundingClientRect();
-        if (end.bottom < bounds.top || start.top > bounds.bottom) {
+        if (box.bottom < bounds.top || box.top > bounds.bottom) {
           bar.classList.add('hidden');
           return;
         }
-        // Over more than one line, centre on the text column.
-        const column = view.dom.getBoundingClientRect();
-        const oneLine = Math.abs(start.top - end.top) < 2;
-        const rect = {
-          top: Math.max(start.top, bounds.top),
-          bottom: Math.min(end.bottom, bounds.bottom),
-          left: oneLine ? Math.min(start.left, end.left) : column.left,
-          right: oneLine ? Math.max(start.right, end.right) : column.right,
-        };
+        const rect = { ...box, top: Math.max(box.top, bounds.top), bottom: Math.min(box.bottom, bounds.bottom) };
         const added = bar.querySelector('[data-bubble="addon-more"]');
         added?.parentElement.classList.toggle('hidden', !actions().length);
         bar.classList.remove('hidden');

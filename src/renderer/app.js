@@ -961,7 +961,8 @@
       document.querySelectorAll('[data-surface-host]').forEach((host) => {
         window.PolyKitSurfaceActions.bindHost(host, host.dataset.surfaceHost, () => ({
           style: host.dataset.surfaceStyle || 'create',
-          data: { state },
+          size: host.dataset.surfaceSize || '',
+          max: Number(host.dataset.surfaceMax) || Infinity,
         }));
       });
     }

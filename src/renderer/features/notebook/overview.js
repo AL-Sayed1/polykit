@@ -216,7 +216,6 @@
       if (emptyHost && pkRoot.PolyKitSurfaceActions?.renderInto) {
         pkRoot.PolyKitSurfaceActions.renderInto(emptyHost, 'study.overview.empty', {
           style: 'button',
-          data: { state: appCtx.state },
         });
       }
     }

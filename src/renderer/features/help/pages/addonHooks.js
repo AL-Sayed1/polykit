@@ -5,6 +5,7 @@
 (function attachHelpPagesAddonHooks(pkRoot) {
   'use strict';
   const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
+  const { SETTINGS_PLACES } = pkRoot.PolyKitProjectMeta || require('../../../../shared/projectMeta.js');
 
   Docs.addPages([
     {
@@ -202,7 +203,38 @@
             ],
             [
               "p",
-              "Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card (`position: 'start'` puts it first), `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens."
+              "Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card, `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens."
+            ],
+            [
+              "p",
+              "Rows and cards go to the end of the section unless you say where: `position: 'start'` puts a card first, and `before` or `after` puts a card or a row right beside one of PolyKit's, by its name."
+            ],
+            [
+              "code",
+              "app.js",
+              "api.settings.addSection({ section: 'calendar', after: 'calendar.timetable', title: 'Room maps', html });\napi.settings.addRow({ section: 'data', before: 'data.reset', title: 'Backup Drive', html });"
+            ],
+            [
+              "p",
+              "That is a wish, so your addon never breaks on it: when PolyKit has nothing by that name, the part goes to the end of its section and the console says so. When several addons pick the same spot, they stand in the order of their addon ids, the same after every start. PolyKit's own cards and rows cannot be moved or hidden."
+            ],
+            [
+              "table",
+              ["Name", "What it is"],
+              Object.entries(SETTINGS_PLACES).map(([name, what]) => [`\`${name}\``, what])
+            ],
+            [
+              "p",
+              "Is there more to set than one card holds? `api.settings.addPage()` gives your addon an entry of its own in the list of Settings and returns the page. Fill it with rows and cards by giving them `section: 'own'`. The pages of all addons stand together at the end of the list, under **From your addons**, sorted by name, so the list stays easy to read however many there are."
+            ],
+            [
+              "code",
+              "app.js",
+              "const page = api.settings.addPage({ title: 'Backup Drive' }); // your addon's name when you leave the title out\napi.settings.addRow({ section: 'own', title: 'Every night', html: '<input type=\"checkbox\" class=\"toggle-switch\" aria-label=\"Every night\" />' });\n// api.settings.reveal(page) opens it."
+            ],
+            [
+              "p",
+              "If what you do in `onShow` fails, PolyKit says so in one line on your page or card, and the rest of Settings carries on."
             ],
             [
               "p",
@@ -319,8 +351,56 @@
       ],
       "sections": [
         {
+          "id": "surfaces",
+          "title": "Buttons on PolyKit's pages",
+          "blocks": [
+            [
+              "p",
+              "`api.surfaces.addAction` puts a button of yours beside PolyKit's own. `run` gets nothing: read what you need with the api."
+            ],
+            [
+              "code",
+              "app.js",
+              "api.surfaces.addAction({\n  surface: 'tasks.toolbar',\n  id: 'print-week',\n  label: 'Print week',\n  run: () => printWeek(api.tasks.list()),\n});"
+            ],
+            [
+              "facts",
+              [
+                [
+                  "tasks.toolbar",
+                  "On top of Tasks, beside Add task. (PolyKit 4.4)"
+                ],
+                [
+                  "dashboard.toolbar",
+                  "On top of Today, beside Customize. (PolyKit 4.4)"
+                ],
+                [
+                  "study.sidebar.create",
+                  "Under Create in the Study Hub sidebar."
+                ],
+                [
+                  "study.ribbon.study",
+                  "The Study tab of the ribbon."
+                ],
+                [
+                  "study.overview.empty",
+                  "Study Hub, while there is nothing in it."
+                ],
+                [
+                  "study.decks.empty",
+                  "The decks list, while there are none."
+                ]
+              ]
+            ],
+            [
+              "p",
+              "The toolbars have room for three. When addons bring more, the first two show, in `order`, and a menu holds the rest. For something people need on every page, use `api.topbar.addButton`."
+            ]
+          ]
+        },
+        {
           "id": "moodle-tabs",
-          "title": "Coursework Hub tabs & host surfaces",
+          "title": "Coursework Hub tabs",
           "blocks": [
             [
               "p",
@@ -334,15 +414,6 @@
               "code",
               "app.js",
               "const panel = api.hub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any hub tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.hub.show('files');  // opens the Coursework Hub that shows your tab"
-            ],
-            [
-              "p",
-              "To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:"
-            ],
-            [
-              "code",
-              "app.js",
-              "api.surfaces.addAction({\n  surface: 'study.sidebar.create',\n  id: 'pull-quiz',\n  label: 'Pull Quiz',\n  tone: 'primary',\n  run: () => openQuizImporter(),\n});\napi.surfaces.list(); // lists every available host surface"
             ]
           ]
         },
@@ -594,7 +665,7 @@
                 ],
                 [
                   "`api.notifier.addSource({ id, check })`",
-                  "Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier."
+                  "Lets PolyKit ask for alerts every 15 to 45 minutes: return `[{ key, title, body?, onClick? }]`. `id` is one of your manifest `notifications`. For an exact time, keep your own timer and call `api.notify`."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -657,7 +728,7 @@
                 ],
                 [
                   "`api.surfaces.addAction(def)` / `.list()`",
-                  "Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`)."
+                  "Puts a button on top of Tasks or Today, or in the Study Hub. See [[addon-places#surfaces]]."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -672,8 +743,8 @@
                   "Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons."
                 ],
                 [
-                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
-                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
+                  "`api.ui.sheet(opts)` / `api.ui.popover(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
+                  "Opens sheets, small panels under a button or selected words, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
                 ]
               ]
             ],

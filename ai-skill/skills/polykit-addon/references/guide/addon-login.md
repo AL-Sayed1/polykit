@@ -7,7 +7,7 @@ Give your addon its own account card and sign-in window, single sign-on included
 <a id="card"></a>
 ## Your account card
 
-`api.accounts.register` adds a card under Settings → **Accounts** and feeds the Account card in the sidebar.
+`api.accounts.register` adds a card under Settings → **Accounts** and feeds the Account card in the sidebar. It is for any kind of account: a course site, a club, a cloud drive. When it brings the person's courses and your addon has no `api.coursework.registerProvider`, add `courses: true`, so Today asks to connect it. (PolyKit 4.4)
 
 `app.js`:
 

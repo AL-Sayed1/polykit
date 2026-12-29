@@ -11,7 +11,8 @@
   "shortcuts": [
     { "name": "open", "label": "Open Hooks Demo", "keys": "Mod+Shift+Y", "view": "hooks-demo" },
     { "name": "clash", "label": "Clashing shortcut", "keys": "Mod+K" },
-    { "name": "ping", "label": "Ping", "keys": "Mod+Alt+Shift+P" }
+    { "name": "ping", "label": "Ping", "keys": "Mod+Alt+Shift+P" },
+    { "name": "next", "label": "Next", "keys": "N", "when": "hooks-demo" }
   ],
   "notifications": [
     { "id": "alerts", "label": "Demo alerts", "description": "From the hooks demo" },

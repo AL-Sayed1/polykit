@@ -131,7 +131,7 @@ function createShortcutService({ store, manager, platform = process.platform, on
       if (!shortcuts.getAction(id)) return { success: false, message: 'Unknown shortcut.' };
       if (typeof accelerator !== 'string') return { success: false, message: 'accelerator must be a string.' };
       if (accelerator === '') return assign(id, '', false);
-      const check = shortcuts.validate(accelerator, platform);
+      const check = shortcuts.validate(accelerator, platform, shortcuts.getAction(id));
       if (!check.ok) return { success: false, message: check.reason };
       return assign(id, check.accelerator, replace === true);
     },

@@ -79,11 +79,15 @@
   display: none;
   width: 100%;
 }
+/* It stays in view beside a long section, so a list longer than the window (many addons) scrolls by itself. */
 .pk-settings .pk-set-nav {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  max-height: calc(100vh - 150px);
+  overflow-y: auto;
 }
+.pk-settings .pk-set-tab { flex-shrink: 0; }
 .pk-settings .pk-set-tab {
   border: 0;
   border-radius: 8px;
@@ -103,6 +107,30 @@
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 600;
+}
+.pk-settings .pk-set-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-hairline);
+  padding-top: 10px;
+}
+.pk-settings .pk-set-group-name {
+  padding: 0 10px 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+/* An addon's page with nothing on it (its addon is still busy, or forgot). */
+.pk-settings .pk-set-section[data-addon]:has(> .pk-set-heading:only-child)::after {
+  content: 'There is nothing to set here right now.';
+}
+.pk-settings .pk-set-section[data-addon]:has(> .pk-set-heading:only-child)::after,
+.pk-settings .pk-set-failed {
+  margin: 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 .pk-settings .pk-set-content {
   display: flex;

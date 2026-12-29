@@ -85,7 +85,58 @@ const row = api.settings.addRow({
 row.querySelector('#myuni-rooms').addEventListener('change', (e) => api.invoke('settings:rooms', e.target.checked));
 ```
 
-Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card (`position: 'start'` puts it first), `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens.
+Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card, `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens.
+
+Rows and cards go to the end of the section unless you say where: `position: 'start'` puts a card first, and `before` or `after` puts a card or a row right beside one of PolyKit's, by its name.
+
+`app.js`:
+
+```js
+api.settings.addSection({ section: 'calendar', after: 'calendar.timetable', title: 'Room maps', html });
+api.settings.addRow({ section: 'data', before: 'data.reset', title: 'Backup Drive', html });
+```
+
+That is a wish, so your addon never breaks on it: when PolyKit has nothing by that name, the part goes to the end of its section and the console says so. When several addons pick the same spot, they stand in the order of their addon ids, the same after every start. PolyKit's own cards and rows cannot be moved or hidden.
+
+| Name | What it is |
+| --- | --- |
+| `accounts.sign-ins` | the sign-ins addons bring |
+| `accounts.connect` | Connected Accounts, shown while there are none |
+| `general.updates` | Updates |
+| `general.start-automatically` | Start PolyKit Automatically |
+| `general.start-hidden` | Start Hidden at Login |
+| `general.start-page` | Open PolyKit To |
+| `general.background` | Keep Running in Background |
+| `general.menu-bar` | Menu Bar Item, on a Mac |
+| `general.pdf-credit` | Credit PolyKit in PDFs |
+| `general.shortcuts` | Keyboard Shortcuts |
+| `appearance.theme` | Appearance Theme |
+| `appearance.zoom` | Interface Zoom |
+| `notifications.alerts` | Desktop Notifications |
+| `study.reviews` | Study & Spaced Repetition |
+| `calendar.timetable` | Class Timetable |
+| `calendar.feeds` | Calendar Sync & Export |
+| `addons.installed` | Addons |
+| `data.offline` | Offline Course Storage & Spotlight Index |
+| `data.sign-ins` | Local Data & Saved Sign-ins |
+| `data.export` | Export Data |
+| `data.import` | Import Data |
+| `data.reset` | Reset All Settings |
+| `about.version` | PolyKit and its version |
+| `about.folder` | Data Folder |
+| `about.restart` | Restart |
+
+Is there more to set than one card holds? `api.settings.addPage()` gives your addon an entry of its own in the list of Settings and returns the page. Fill it with rows and cards by giving them `section: 'own'`. The pages of all addons stand together at the end of the list, under **From your addons**, sorted by name, so the list stays easy to read however many there are.
+
+`app.js`:
+
+```js
+const page = api.settings.addPage({ title: 'Backup Drive' }); // your addon's name when you leave the title out
+api.settings.addRow({ section: 'own', title: 'Every night', html: '<input type="checkbox" class="toggle-switch" aria-label="Every night" />' });
+// api.settings.reveal(page) opens it.
+```
+
+If what you do in `onShow` fails, PolyKit says so in one line on your page or card, and the rest of Settings carries on.
 
 A theme becomes a card in Settings → **Appearance**. It reaches every PolyKit window, the desktop Kip included. When your addon is removed, people who used it go back to PolyKit's own theme.
 

@@ -143,8 +143,19 @@
           id: 'actions',
           title: 'Menus',
           blocks: [
-            ['p', '`api.content.addAction` adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your `run` gets the kind, the ids and, for a selection, the words. Read and change the things through the content API.'],
+            ['p', '`api.content.addAction` adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your `run` gets the kind, the ids and, for a selection, the words and where they are on screen. Read and change the things through the content API.'],
             ['p', '`api.navigate.open({ kind, id, anchor })` goes to a note, day, notebook, deck, card, task or page, and resolves to `false` when it is not there.'],
+          ],
+        },
+        {
+          id: 'ask-something',
+          title: 'Small panels and questions',
+          blocks: [
+            ['p', '`api.ui.popover` opens a small panel under a button, a card or selected words. PolyKit keeps it inside the window and closes it on Escape or a press elsewhere, and a second press on the same button closes it too.'],
+            ['code', 'app.js', "api.content.addAction({\n  id: 'look-up',\n  label: 'Look up',\n  on: ['selection'],\n  run({ text, at }) {\n    const panel = api.ui.popover({ anchor: at, label: 'Meaning', html: '<p class=\"my-word\"></p>' });\n    panel.root.querySelector('.my-word').textContent = meaningOf(text);\n  },\n});\n\n// Under your own button on top of the window\nconst sounds = api.topbar.addButton({ id: 'sounds', label: 'Sounds', text: 'Sounds', onClick: () => api.ui.popover({ anchor: sounds.element, label: 'Sounds', html }) });"],
+            ['p', '`api.ui.sheet` opens a sheet over the page and gives back the `value` of the button pressed, or `null` when the person closed it. A `value` function runs first, and keeps the sheet open by returning `undefined`.'],
+            ['code', 'app.js', "const name = await api.ui.sheet({\n  title: 'New board',\n  html: '<input class=\"input my-board-name\" aria-label=\"Name\">',\n  buttons: [\n    { label: 'Cancel', value: null },\n    { label: 'Create', primary: true, value: () => document.querySelector('.my-board-name').value.trim() || undefined },\n  ],\n});\nif (name) createBoard(name);"],
+            ['note', '`api.ui.popover` needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that it exists.'],
           ],
         },
         {

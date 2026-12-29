@@ -35,13 +35,14 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK026 | warning | A shortcut without "view" that no script handles | references/shortcuts.md |
 | PK029 | error | api.study.registerQuestionType names a question type addon.json does not declare | references/manifest.md |
 | PK033 | warning | addon.json declares a question type that no app script registers | references/manifest.md |
-| PK028 | error | Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$) | references/api-app.md |
+| PK028 | error | Uses PolyKit internals that addons cannot reach (api.state, api.polykit, api.$) | references/api-app.md |
 | PK030 | warning | A shortcut's default keys are taken, so it will start without keys | references/shortcuts.md |
 | PK031 | error | A shortcut's keys can never be used | references/shortcuts.md |
 | PK032 | error | A shortcut points at a built-in id that does not exist | references/shortcuts.md |
 | PK040 | error | An id clashes with a built-in PolyKit id | SKILL.md |
 | PK041 | warning | A view, Today card or Help page id without your addon id as prefix | SKILL.md |
 | PK042 | error | Unknown Settings section | references/api-app.md |
+| PK043 | warning | Unknown spot in Settings (before, after) | references/guide/addon-fit.md |
 | PK044 | error | The same id is registered twice | SKILL.md |
 | PK050 | error | Inline event handler or <script> in HTML (they never run) | references/api-app.md |
 | PK051 | warning | Network access from a window script (blocked; use your main module) | references/api-app.md |

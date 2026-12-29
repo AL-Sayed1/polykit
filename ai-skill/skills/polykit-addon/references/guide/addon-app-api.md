@@ -64,7 +64,7 @@ api.storage.set('courses', courses);
 | `onShow()`, `onHide()` | Called when the page opens or closes. Pass these directly to `api.views.add` instead of internal view registries. |
 | `lazyLoad()` | Called the first time the page opens, for work you would rather not do at start-up. |
 
-`api.views.show(id)` opens any page, yours or PolyKit's (`dashboard`, `tasks`, `calendar`, `study`, `ide`, `settings`, `help`). Use `layout: 'full'` on `api.views.add` for full-bleed split-view hubs, and strictly scope all addon CSS under `#view-<id>` or a unique widget prefix so styles never leak into core or Spotlight.
+`api.views.show(id)` opens any page, yours or PolyKit's (`dashboard`, `tasks`, `calendar`, `study`, `ide`, `settings`, `help`). With `layout: 'full'`, a page gets the whole area and scrolls itself, as a board or a map needs. Your ids are your own: when another addon has a page or a card with the same id, both stay, and yours goes by `<addon id>-<id>` on the page. So write your CSS for classes that start with your addon id, not for `#view-<id>`, and your styles never touch PolyKit or another addon.
 
 `api.overlays.add(html)` adds sheets, drawers and menus at the end of the page and returns their container. Use `api.ui.confirm({ title, text, confirmLabel?, cancelLabel?, danger? })` for themed confirmation sheets (resolves `true` or `false`). PolyKit's own classes (`card`, `btn`, `btn-primary`, `input`, `select`, `pill`, `section-heading`, `hidden`) work inside your views and cards, and follow the light and dark themes.
 
@@ -96,17 +96,17 @@ api.widgets.register({
 
 | Member | What it does |
 | --- | --- |
-| `api.settings.addSection({ title, html, section?, position? })` | Adds a card under Settings → **Addons** (or another section with `section`, at `start` or `end`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections (`accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about`, `addons`). See guide/addon-fit.md. |
+| `api.settings.addSection({ title, html, section?, position? })` | Adds a card under Settings → **Addons** (or another section with `section`, at `start` or `end`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections (`accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about`, `addons`). For an addon with a lot to set, `api.settings.addPage({ title?, html? })` gives it its own entry in the list of Settings. `before` and `after` put a row or card beside a named one of PolyKit's. See guide/addon-fit.md. |
 | `api.updates.status()` / `.check()` / `.onStatus(fn)` | The same update checker as in your main module, for the page: show your own notice when `status` becomes `available`, or check before something that needs a newer PolyKit. Returns an unsubscribe function from `onStatus`. |
 | `api.help.addPages([page, …])` / `.open(pageId, sectionId?)` | Adds Help pages in the same format as PolyKit's own (`src/shared/helpDocs.js`), or opens a Help page programmatically. They go under **Addons** unless you set `group` or place them with `after` or `before`. Page ids must be unique, so prefix them with your id. See guide/addon-fit.md. |
 | `api.spotlight.addProvider(fn)` / `.addScope(def)` / `.addCourseProvider(fn)` | `addProvider` adds free-form Spotlight results (`[{ label, sub?, badge?, searchText?, action }]`). `addScope` registers a scoped prefix (e.g. `course`, `assign`, `quiz`), and `addCourseProvider` supplies course entries. |
 | `api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()` | Publishes normalized courses, assignments, assessments, grades, announcements, materials and messages to Today, Calendar, Study Hub and Kip. See guide/addon-lms-data.md. |
 | `api.accounts.register(def)` / `.list()` | Adds an account card under Settings → **Accounts** with connect and sign-out actions. Supply optional `getUser()` returning `{ displayName?, fullname?, name?, username?, avatarUrl? }` to populate the sidebar Account card and Today greeting. |
 | `api.hub.addTab(def)` / `.show(tab)` | Adds a tab to the active Coursework Hub addon (whoever provides `coursework-hub`). See guide/addon-places.md. |
-| `api.surfaces.addAction(def)` / `.list()` | Injects buttons into host UI surfaces such as `study.sidebar.create`, `study.ribbon.study`, `study.overview.empty` and `study.decks.empty`. |
+| `api.surfaces.addAction(def)` / `.list()` | Puts a button on top of Tasks or Today, or in the Study Hub. The places are in guide/addon-places.md#surfaces. |
 | `api.study.addImportSource(def)` | Registers a quiz/assessment import source in Study Hub. |
 | `api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)` | Publishes or consumes renderer capabilities such as `coursework-hub`. `when(name, fn)` runs for every provider, now and later; `list(name)` gives those there now. See guide/addon-login.md. |
-| `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires a shared resizable/collapsible split-view sidebar (`syncGroup`). |
+| `api.ui.sheet(opts)` / `api.ui.popover(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens sheets, small panels under a button or selected words, guarded submission confirmations and sanitized document viewers, or wires a shared resizable/collapsible split-view sidebar (`syncGroup`). |
 
 `app.js`:
 

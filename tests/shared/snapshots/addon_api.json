@@ -1132,13 +1132,18 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.settings.addPage": {
+      "ts": "addPage(opts?: { title?: string; html?: string }): HTMLElement;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.settings.addRow": {
       "ts": "addRow(opts: SettingsRowOptions): HTMLElement;",
       "stability": "stable",
       "since": "3.0.0"
     },
     "api.settings.addSection": {
-      "ts": "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;",
+      "ts": "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end'; before?: SettingsPlace; after?: SettingsPlace }): HTMLElement;",
       "stability": "stable",
       "since": "3.0.0"
     },
@@ -1441,6 +1446,11 @@
       "ts": "openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.ui.popover": {
+      "ts": "popover(opts: PopoverOptions): { readonly root: HTMLElement; close(): void } | null;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.ui.sheet": {
       "ts": "sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;",

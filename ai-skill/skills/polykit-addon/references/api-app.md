@@ -156,7 +156,7 @@ Adds a page with a button in the sidebar, after PolyKit's own pages. People can 
 
 Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.
 
-Throws: View id must be lower-case letters, digits and dashes | A view called "<id>" already exists
+Throws: View id must be lower-case letters, digits and dashes | A view called "<id>" already exists (you added it twice)
 
 Example: guide/addon-app-api.md#views
 
@@ -520,7 +520,7 @@ addRow(opts: SettingsRowOptions): HTMLElement;
 
 Adds a row inside one of PolyKit's own Settings sections, laid out like its neighbours. Returns the row.
 
-section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. A checkbox toggle: <input type="checkbox" class="toggle-switch" id="<id>-x" aria-label="..." />.
+section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. before or after puts it beside a named card or row (since 4.4.0, see the guide) instead of at the end; it is a wish: with an unknown name it goes to the end of the section and the console says so. Addons at one spot stand in the order of their ids. A checkbox toggle: <input type="checkbox" class="toggle-switch" id="<id>-x" aria-label="..." />.
 
 Throws: Settings has no section "<name>". Use one of: ...
 
@@ -529,10 +529,30 @@ Example: guide/addon-fit.md#settings
 ### `api.settings.addSection`
 
 ```ts
-addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;
+addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end'; before?: SettingsPlace; after?: SettingsPlace }): HTMLElement;
 ```
 
-Adds a card to Settings > Addons (or another section, at start or end). Returns the card.
+Adds a card to Settings > Addons (or another section, at start or end, or beside one of its cards). Returns the card.
+
+before and after work as in api.settings.addRow; beside a row means beside the group the row is in. Give section too when your addon also runs on PolyKit before 4.4, which only knows that.
+
+Example: guide/addon-fit.md#settings
+
+### `api.settings.addPage`
+
+```ts
+addPage(opts?: { title?: string; html?: string }): HTMLElement;
+```
+
+Gives your addon an entry of its own in the list of Settings and returns its page.
+
+Since PolyKit 4.4.0.
+
+For an addon with more to set than one card holds; most need only addRow or addSection. One page each. title is your addon's name when left out. The pages of all addons stand in one group under PolyKit's sections, sorted by title. Fill it with html, or with addRow and addSection and section: 'own'. Search finds what is on it, api.settings.reveal(page) opens it, and it goes when the addon goes.
+
+Throws: This addon has its page in Settings already
+
+Example: guide/addon-fit.md#settings
 
 ### `api.settings.reveal`
 
@@ -946,7 +966,7 @@ Adds an entry to the menus of notes, notebooks, decks, the open question, task r
 
 Since PolyKit 3.1.0.
 
-ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.
+ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note, text the selected words and at where they are on screen (PolyKit 4.4), which api.ui.popover takes as its anchor.
 
 Throws: content.addAction: on is one or more of page, notebook, deck, card, task, selection
 
@@ -1138,13 +1158,30 @@ Example: guide/addon-extend.md
 
 ```ts
 sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;
+sheet(opts: SheetOptions): Promise<any>;
 ```
 
-Opens a themed modal sheet using PolyKitSheet.
+Opens a sheet over the page with your text, markup and buttons, and gives back the value of the button pressed, or null when it was closed.
 
 Since PolyKit 3.1.0.
 
-Example: guide/addon-extend.md
+Example: guide/addon-extend.md#ask-something
+
+### `api.ui.popover`
+
+```ts
+popover(opts: PopoverOptions): { readonly root: HTMLElement; close(): void } | null;
+```
+
+Opens a small panel under a button, a card or selected words.
+
+Since PolyKit 4.4.0.
+
+PolyKit places it inside the window and closes it on Escape, a press outside or when your addon goes. Only one is open at a time. Calling it again for the element it is already open under closes it and gives null, so a button needs no state of its own. root is the panel, with your html inside.
+
+Throws: ui.popover needs an anchor: an element, or { left, top, right, bottom } | ui.popover needs a label (what the panel is, for screen readers)
+
+Example: guide/addon-extend.md#ask-something
 
 ### `api.ui.confirmSubmission`
 
@@ -1178,7 +1215,7 @@ Example: guide/addon-extend.md
 list(): string[];
 ```
 
-Lists the named host surface slots where addons can inject actions.
+The places in PolyKit that take a button of yours.
 
 Since PolyKit 3.1.0.
 
@@ -1188,13 +1225,18 @@ Example: guide/addon-extend.md
 
 ```ts
 addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;
+addAction(def: SurfaceActionDef): () => void;
 ```
 
-Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.
+Adds a button to one of the places in api.surfaces.list(), like the toolbar of Tasks or Today.
 
 Since PolyKit 3.1.0.
 
-Example: guide/addon-extend.md
+study.sidebar.create: under Create in the Study Hub sidebar. study.overview.empty and study.decks.empty: while there is nothing there yet. study.ribbon.study: the Study tab of the ribbon. dashboard.toolbar and tasks.toolbar: beside the buttons on top of Today and Tasks (PolyKit 4.4). run() and when() get nothing: read what you need with the api.
+
+Throws: Unknown surface "<name>" | surfaces.addAction needs run()
+
+Example: guide/addon-places.md#surfaces
 
 ## api.hub
 
@@ -1269,13 +1311,14 @@ Example: guide/addon-extend.md
 
 ```ts
 register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;
+register(def: AccountDef): () => void;
 ```
 
-Registers an account provider shown in Settings -> Accounts.
+Adds an account of any kind (a course site, a club, a cloud drive) to Settings → Accounts.
 
 Since PolyKit 3.1.0.
 
-May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.
+getUser populates the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.
 
 Example: guide/addon-extend.md
 

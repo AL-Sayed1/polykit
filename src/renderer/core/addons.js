@@ -144,8 +144,51 @@
   // ------------------------------------------------------------------ the per-addon API
 
   const SETTINGS_SECTIONS = pkRoot.PolyKitProjectMeta?.SETTINGS_SECTIONS || [];
-  function builtInSection(section) {
+  /** The named part of Settings (SETTINGS_PLACES) `before` or `after` points at: { target, side }. An unknown name gives null. */
+  function besideInSettings({ before, after }, addonId) {
+    if (before === undefined && after === undefined) return null;
+    const side = before === undefined ? 'after' : 'before';
+    const name = String((side === 'before' ? before : after) || '');
+    const target = [...(el('view-settings')?.querySelectorAll('[data-place]') || [])].find((node) => node.dataset.place === name && !node.closest('[data-addon]'));
+    if (!target) console.warn(`[addon ${addonId}] Settings has nothing called "${name}", so this goes to the end of its section.`);
+    return target ? { target, side } : null;
+  }
+  /** The section a card or row belongs to when its spot is not known: the one named, or the first word of the spot. */
+  function sectionOf({ section, before, after }) {
+    const word = String(before || after || '').split('.')[0];
+    return section ?? (SETTINGS_SECTIONS.includes(word) ? word : 'addons');
+  }
+
+  const ownPageId = (addonId) => `set-sec-addon-${addonId}`;
+  function settingsPage(addonId, title) {
+    const page = doc().createElement('section');
+    page.className = 'pk-set-section';
+    page.id = ownPageId(addonId);
+    page.dataset.addon = addonId;
+    page.dataset.title = cleanText(title, 40);
+    return page;
+  }
+  /** One plain line where an addon's settings are, saying what went wrong with them. No text takes it away. */
+  function settingsFailed(addonId, text) {
+    const part = (kind) => doc()?.querySelector?.(`#view-settings ${kind}[data-addon="${addonId}"]`);
+    const host = el(ownPageId(addonId)) || part('.card') || part('.settings-row')?.firstElementChild;
+    host?.querySelector('.pk-set-failed')?.remove();
+    if (!host || !text) return;
+    const line = doc().createElement('p');
+    line.className = 'pk-set-failed';
+    line.setAttribute('role', 'status');
+    line.textContent = text;
+    if (host.firstElementChild) host.firstElementChild.after(line);
+    else host.appendChild(line);
+  }
+  /** The element of a section of Settings by its name; 'own' is the page the addon added with addPage. */
+  function settingsSection(section, addonId) {
     const name = String(section || '');
+    if (name === 'own') {
+      const page = el(ownPageId(addonId));
+      if (!page) throw new Error('section "own" is the page from api.settings.addPage: add that first');
+      return page;
+    }
     if (!SETTINGS_SECTIONS.includes(name)) throw new Error(`Settings has no section "${name}". Use one of: ${SETTINGS_SECTIONS.join(', ')}`);
     const host = el(`set-sec-${name}`);
     if (!host) throw new Error(`The ${name} section of Settings is not on the page`);
@@ -205,6 +248,30 @@
             wide: Boolean(wide),
             buttons: Array.isArray(buttons) && buttons.length ? buttons : [{ label: 'Close', value: null, primary: true }],
           });
+        },
+        /**
+         * Opens a small panel under something: { anchor (an element, or a box { left, top, right, bottom } like a selection
+         * action's `at`), label, html, onClose? }. Returns { root, close() }, or null when a second call for the same
+         * element closed it. Escape and a press outside close it.
+         */
+        popover({ anchor, label, html = '', onClose } = {}) {
+          const isBox = anchor && [anchor.left, anchor.top, anchor.right, anchor.bottom].every(Number.isFinite);
+          if (!isBox && typeof anchor?.getBoundingClientRect !== 'function') throw new Error('ui.popover needs an anchor: an element, or { left, top, right, bottom }');
+          const name = cleanText(label, 80);
+          if (!name) throw new Error('ui.popover needs a label (what the panel is, for screen readers)');
+          const opened = pkRoot.PolyKitPopover.open({
+            anchor,
+            label: name,
+            className: 'pk-addon-popover',
+            build: (panel) => panel.append(fromHtml(html)),
+            onClose: () => {
+              if (typeof onClose !== 'function') return;
+              try { onClose(); } catch (err) { console.warn(`[addons] ${id}: popover onClose failed`, err); }
+            },
+          });
+          if (!opened) return null;
+          cleanups.push(() => opened.close(false));
+          return Object.freeze({ root: opened.panel, close: () => opened.close(true) });
         },
         /** Guarded confirmation for irreversible actions (e.g. assignment submission). Requires explicit user click. */
         async confirmSubmission({ title = 'Confirm submission', summary = '', warning = 'This cannot be undone.', confirmLabel = 'Submit' } = {}) {
@@ -277,8 +344,11 @@
          * badgeId?, spotlight?: [{ label }], onShow?, onHide?, lazyLoad? }
          */
         add(def) {
-          const viewId = ownIds(def?.id, 'View');
+          const wanted = ownIds(def?.id, 'View');
+          // Another addon's page, or one PolyKit got since, may have this id. Both pages stay.
+          const viewId = VIEWS.has(wanted) && VIEWS.get(wanted).addon !== id ? `${id}-${wanted}` : wanted;
           if (VIEWS.has(viewId)) throw new Error(`A view called "${viewId}" already exists`);
+          if (viewId !== wanted) pkRoot.PolyKitAddonSlots.nameView(id, wanted, viewId);
           const title = cleanText(def.title, 60) || viewId;
           const section = doc().createElement('section');
           section.id = `view-${viewId}`;
@@ -321,9 +391,8 @@
             spotlight: Array.isArray(def.spotlight)
               ? def.spotlight.map((s) => ({ label: cleanText(s.label, 60), run: typeof s.run === 'function' ? s.run : null }))
               : [{ label: title }],
-            onShow: def.onShow,
-            onHide: def.onHide,
-            lazyLoad: def.lazyLoad,
+            // The page's own hooks run without PolyKit's app object, which is not part of the API.
+            ...Object.fromEntries(['onShow', 'onHide', 'lazyLoad'].filter((hook) => typeof def[hook] === 'function').map((hook) => [hook, () => def[hook]()])),
           });
           cleanups.push(() => {
             section.remove();
@@ -332,7 +401,7 @@
           });
           return section;
         },
-        show: (viewId) => appApi.switchView(viewId),
+        show: (viewId) => appApi.switchView(pkRoot.PolyKitAddonSlots.viewFor(id, viewId)),
       },
 
       /**
@@ -548,6 +617,7 @@
           cleanups.push(() => handle.remove());
           return Object.freeze({
             id: buttonId,
+            element: handle.element,
             setHidden: (on) => handle.setHidden(on),
             isHidden: () => handle.isHidden(),
             update: (next) => handle.update(next),
@@ -567,11 +637,15 @@
          */
         register(spec, { autoAdd = false, formerIds = [] } = {}) {
           const def = { ...spec };
+          // Two addons may call their card the same: both cards stay, and the later one goes by "<addon id>-<id>".
+          const full = `${id}-${def.id}`;
+          const holder = appApi.TODAY_WIDGETS.get?.(def.id);
+          if (holder && holder.addon !== id) def.id = full;
           // Ids this card used before: Today moves a saved card with one of them over to the new id.
           const former = (Array.isArray(formerIds) ? formerIds : [])
             .filter((f) => typeof f === 'string' && /^[a-z][a-z0-9-]*$/.test(f) && f !== def.id)
             .slice(0, 5);
-          if (former.length) def.formerIds = former;
+          def.formerIds = [...former, def.id === full ? String(spec?.id) : full];
           if (def.html && !def.root && !def.create) {
             const holder = doc().createElement('div');
             holder.appendChild(fromHtml(def.html));
@@ -637,7 +711,7 @@
             addonId: id,
             label: cleanText(def.label, 30) || def.id,
             title: cleanText(def.title || '', 120),
-            view,
+            view: view && pkRoot.PolyKitAddonSlots.viewFor(id, view),
             run: view ? null : def.run,
           }), () => api.render());
         },
@@ -682,7 +756,7 @@
          */
         addShowMe(name, { view = null, section = null, selector, label } = {}) {
           const full = `${id}:${name}`;
-          pkRoot.PolyKitHelpShowMe.add(full, { view, section, selector, label });
+          pkRoot.PolyKitHelpShowMe.add(full, { view: view && pkRoot.PolyKitAddonSlots.viewFor(id, view), section, selector, label });
           return full;
         },
         /** Registers an animated Help showcase demo for ['showcase', '<addonId>:<name>'] blocks. Returns its full id. */
@@ -720,17 +794,12 @@
         /**
          * Adds a row to one of PolyKit's own Settings sections, laid out like the rows around it: a title and
          * description on the left, your controls (html) on the right. section: 'accounts', 'calendar', 'appearance',
-         * 'general', 'notifications', 'study', 'data' or 'addons'. Returns the row element.
+         * 'general', 'notifications', 'study', 'data' or 'addons'. `before` or `after` puts it beside a named card or row
+         * (SETTINGS_PLACES) instead of at the end. Returns the row element.
          */
-        addRow({ section = 'addons', title, description = '', html = '' } = {}) {
-          const host = builtInSection(section);
-          let group = host.querySelector(`.settings-group[data-addon="${id}"]`);
-          if (!group) {
-            group = doc().createElement('div');
-            group.className = 'settings-group';
-            group.dataset.addon = id;
-            host.appendChild(group);
-          }
+        addRow({ section, title, description = '', html = '', before, after } = {}) {
+          const host = settingsSection(sectionOf({ section, before, after }), id);
+          const spot = besideInSettings({ before, after }, id);
           const row = doc().createElement('div');
           row.className = 'settings-row';
           row.dataset.addon = id;
@@ -749,11 +818,26 @@
           controls.className = 'wrap-flex';
           controls.appendChild(fromHtml(html));
           row.append(text, controls);
+          if (spot?.target.closest('.settings-group')) return pkRoot.PolyKitPlaces.beside(row, spot.target, spot.side);
+          const placed = spot ? `${spot.side} ${pkRoot.PolyKitPlaces.nameOf(spot.target)}` : 'end';
+          let group = [...(spot ? spot.target.parentElement : host).querySelectorAll(`.settings-group[data-addon="${id}"]`)].find((g) => g.dataset.placed === placed);
+          if (!group) {
+            group = doc().createElement('div');
+            group.className = 'settings-group';
+            group.dataset.addon = id;
+            if (spot) pkRoot.PolyKitPlaces.beside(group, spot.target, spot.side);
+            else pkRoot.PolyKitPlaces.last(group, host);
+          }
           group.appendChild(row);
           return row;
         },
-        /** Adds a card to Settings → Addons, or to another section with `section`. position: 'start' | 'end'. Returns the card element. */
-        addSection({ title, html, section = 'addons', position = 'end' } = {}) {
+        /**
+         * Adds a card to Settings → Addons, or to another section with `section`. position: 'start' | 'end', or `before` or
+         * `after` a named card or row: beside a row means beside the group it is in. Returns the card element.
+         */
+        addSection({ title, html, section, position = 'end', before, after } = {}) {
+          const spot = besideInSettings({ before, after }, id);
+          const inSection = sectionOf({ section, before, after });
           const card = doc().createElement('div');
           card.className = 'card ix-16';
           card.dataset.addon = id;
@@ -764,15 +848,27 @@
           head.appendChild(span);
           card.appendChild(head);
           card.appendChild(fromHtml(html));
-          const host = section === 'addons' ? el('addon-settings-slot') : builtInSection(section);
-          if (host) {
+          const host = inSection === 'addons' ? el('addon-settings-slot') : settingsSection(inSection, id);
+          if (spot) pkRoot.PolyKitPlaces.beside(card, spot.target.closest('.settings-group') || spot.target, spot.side);
+          else if (host) {
             // "start" is the top of the section, under its heading.
-            const heading = position === 'start' ? host.querySelector(':scope > .pk-set-heading') : null;
-            if (heading) heading.after(card);
-            else if (position === 'start') host.prepend(card);
-            else host.appendChild(card);
+            if (position === 'start') pkRoot.PolyKitPlaces.first(card, host, host.querySelector(':scope > .pk-set-heading'));
+            else pkRoot.PolyKitPlaces.last(card, host);
           }
           return card;
+        },
+        /**
+         * Gives this addon an entry of its own in the list of Settings, and returns its page: fill it with `html`, or with
+         * addRow and addSection and section: 'own'. For an addon with more to set than a card holds; one each. The pages
+         * of addons stand together under PolyKit's sections, sorted by name. It is searched like them and goes with the addon.
+         */
+        addPage({ title, html = '' } = {}) {
+          if (el(ownPageId(id))) throw new Error('This addon has its page in Settings already');
+          const page = settingsPage(id, title || addon.name);
+          page.appendChild(fromHtml(html));
+          pkRoot.PolyKitSettingsLayout.addPage(page);
+          cleanups.push(() => pkRoot.PolyKitSettingsLayout.removePage(page));
+          return page;
         },
         /** Opens Settings at a card or row: switches to its section, opens collapsed blocks around it and scrolls. */
         reveal(element) {
@@ -782,7 +878,7 @@
         /** Runs fn whenever Settings is opened or refreshed. */
         onShow(fn) {
           if (typeof fn !== 'function') throw new Error('settings.onShow needs a function');
-          pkRoot.PolyKitAddonSlots.addSettingsOnShow(id, fn);
+          pkRoot.PolyKitAddonSlots.addSettingsOnShow(id, fn, (err) => settingsFailed(id, err && `${addon.name} could not load these settings.`));
         },
       },
 
@@ -920,7 +1016,7 @@
         addAction(def = {}) {
           const surface = String(def.surface || '');
           const aid = ownIds(def.id, 'Surface action');
-          if (typeof def.run !== 'function') throw new Error('surfaces.addAction needs run(ctx)');
+          if (typeof def.run !== 'function') throw new Error('surfaces.addAction needs run()');
           if (def.icon !== undefined && !pkRoot.PolyKitTopbarButtons?.iconNode?.(def.icon)) {
             throw new Error('surfaces.addAction: icon must be svg markup (up to 4000 characters)');
           }
@@ -937,6 +1033,7 @@
             when: typeof def.when === 'function' ? def.when : null,
             run: def.run,
           });
+          if (pkRoot.PolyKitAddonSlots.RETIRED_SURFACES.includes(surface)) addNotice(id, `PolyKit has no place called "${surface}" any more, so the button "${label}" shows nowhere.`);
           return remover(entry);
         },
       },
@@ -993,7 +1090,7 @@
         providers: () => pkRoot.PolyKitAddonSlots.courseworkProviders().map(({ id: pid, addonId, label, capabilities }) => ({ id: pid, addonId, label, capabilities })),
         list: (kind, ctx) => pkRoot.PolyKitAddonSlots.courseworkData(String(kind || ''), ctx),
       },
-      /** Unified Settings -> Accounts provider registry. */
+      /** Accounts of any kind in Settings → Accounts. `courses` says whether it brings courses (addonSlots.courseAccounts). */
       accounts: {
         register(def = {}) {
           const aid = ownIds(def.id || id, 'Account');
@@ -1003,6 +1100,7 @@
             id: aid,
             label: cleanText(def.label || addon.name, 60) || addon.name,
             description: cleanText(def.description || '', 200),
+            courses: typeof def.courses === 'boolean' ? def.courses : undefined,
             isConnected: typeof def.isConnected === 'function' ? def.isConnected : () => false,
             statusLabel: typeof def.statusLabel === 'function' ? def.statusLabel : null,
             getUser: typeof def.getUser === 'function' ? def.getUser : null,
@@ -1423,7 +1521,7 @@
       canOpen: (file) => surfaces.canReadDocument(file),
       open: (file) => surfaces.openDocument(id, file),
     };
-    api.navigate = { open: (target) => surfaces.open(target) };
+    api.navigate = { open: (target) => surfaces.open(target?.kind === 'view' ? { ...target, id: pkRoot.PolyKitAddonSlots.viewFor(id, target.id) } : target) };
     api.app = { on: (event, fn) => undoable(surfaces.onApp(id, event, fn)) };
     api.views.addViewer = (def) => undoable(surfaces.addViewer(id, def));
     api.study.onSession = (event, fn) => undoable(surfaces.onSession(id, event, fn));
@@ -1498,9 +1596,17 @@
       await withTimeout(init(createApi(entry)), INIT_TIMEOUT_MS, 'starting');
       entry.status = 'active';
     } catch (err) {
+      const page = el(ownPageId(addon.id));
       rollbackAddon(addon.id, entry);
       entry.status = 'failed';
       entry.error = err?.message || String(err);
+      // Its page stays in the list, so whoever looks for it reads why it is empty.
+      if (page) {
+        const left = settingsPage(addon.id, page.dataset.title);
+        pkRoot.PolyKitSettingsLayout.addPage(left);
+        entry.cleanups = [() => pkRoot.PolyKitSettingsLayout.removePage(left)];
+        settingsFailed(addon.id, `${entry.name} could not start, so its settings are not here. Addons can tell you more.`);
+      }
       console.error(`[addons] ${addon.id}:`, err);
       appCtx.api.toast?.(`Addon "${entry.name}" could not start: ${entry.error}`);
     }
@@ -1641,8 +1747,9 @@
       Promise.resolve()
         .then(() => fn())
         .catch((err) => console.error(`[addons] ${action.addonId} shortcut ${action.name}:`, err));
-    } else if (action.view && appCtx?.views?.has?.(action.view)) {
-      appCtx.api.switchView(action.view);
+    } else if (action.view) {
+      const view = pkRoot.PolyKitAddonSlots.viewFor(action.addonId, action.view);
+      if (appCtx?.views?.has?.(view)) appCtx.api.switchView(view);
     }
     return true;
   }

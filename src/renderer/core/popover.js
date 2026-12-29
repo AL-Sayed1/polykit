@@ -7,8 +7,15 @@
   let current = null;
   const close = () => current?.close(false);
 
-  /** open({ anchor, label, className, build(panel, { close, reposition }), onClose }) → { panel, close, reposition }, or null when it toggled off. */
-  function open({ anchor, label, className = '', build, onClose = null }) {
+  /** Something that is no element, like selected words, stands in for a button: the panel goes under its box. */
+  function boxAnchor(box) {
+    const back = global.document.activeElement;
+    return { isConnected: true, contains: () => false, setAttribute() {}, getBoundingClientRect: () => box, focus: (options) => back?.focus?.(options) };
+  }
+
+  /** open({ anchor (an element or a box { left, top, right, bottom }), label, className, build(panel, { close, reposition }), onClose }) → { panel, close, reposition }, or null when it toggled off. */
+  function open({ anchor: given, label, className = '', build, onClose = null }) {
+    const anchor = typeof given.getBoundingClientRect === 'function' ? given : boxAnchor(given);
     const toggled = current?.anchor === anchor;
     close();
     global.PolyKitMenu?.close();
@@ -43,7 +50,10 @@
       if (!inside(e.target) && !anchor.contains(e.target)) shut(false);
     };
     const onScroll = (e) => {
-      if (!panel.contains(e.target)) reposition();
+      if (panel.contains(e.target)) return;
+      // A box does not move with the page.
+      if (anchor === given) reposition();
+      else shut(false);
     };
     const onKey = (e) => {
       if (e.key === 'Escape') {

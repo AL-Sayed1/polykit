@@ -186,7 +186,7 @@ class DeadlineNotifier {
    * switched off. With `once` (a short key) it is sent only once per key, like PolyKit's own reminders.
    * Returns true when the alert went out.
    */
-  sendFromAddon({ addonId, category = '', defaultOn = true, once = '', title, body } = {}) {
+  sendFromAddon({ addonId, category = '', defaultOn = true, once = '', title, body, onClick } = {}) {
     const cfg = (this._getConfig().notifier) || {};
     if (cfg.enabled === false) return false;
     if (category) {
@@ -199,17 +199,18 @@ class DeadlineNotifier {
       this.state[key] = Math.floor(Date.now() / 1000);
       this._saveState();
     }
-    if (typeof this.notifyFn === 'function') this.notifyFn(String(title || ''), String(body || ''));
+    if (typeof this.notifyFn === 'function') this.notifyFn(String(title || ''), String(body || ''), { onClick });
     return true;
   }
 
   _emitNotification(key, title, body, nowSec, sendNotification, triggered, extra = {}) {
     if (this.state[key]) return false;
     if (sendNotification && typeof this.notifyFn === 'function') {
-      this.notifyFn(title, body, extra.todo_id ? { task: extra.todo_id } : {});
+      this.notifyFn(title, body, { task: extra.todo_id, onClick: extra.onClick });
     }
     this.state[key] = Math.floor(nowSec);
-    triggered.push({ key, title, body, ...extra });
+    const { onClick, ...about } = extra;
+    triggered.push({ key, title, body, ...about });
     return true;
   }
 
@@ -359,7 +360,7 @@ class DeadlineNotifier {
           nowSec,
           sendNotification,
           triggered,
-          { category: source.key, addonId: source.addonId }
+          { category: source.key, addonId: source.addonId, onClick: alert.onClick }
         );
       }
     }
