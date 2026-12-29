@@ -184,6 +184,58 @@ Deletes a file inside api.dataDir if it exists.
 
 Since PolyKit 3.0.3.
 
+## api.cache
+
+### `api.cache.dir`
+
+```ts
+readonly dir: string;
+```
+
+A folder for what you can fetch or work out again: <PolyKit data>/addon-cache/<id>.
+
+Since PolyKit 4.4.0.
+
+It stays on this computer: no backup and no other computer gets it. Removing the addon deletes it. It is not created for you.
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.cache.readJson`
+
+```ts
+readJson<T = Json>(file: string, fallback?: T): T;
+```
+
+Reads a JSON file inside api.cache.dir, returning fallback when missing or unreadable.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.cache.writeJson`
+
+```ts
+writeJson(file: string, value: Json): boolean;
+```
+
+Atomically writes JSON to a file inside api.cache.dir.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.cache.deleteFile`
+
+```ts
+deleteFile(file: string): boolean;
+```
+
+Deletes a file inside api.cache.dir if it exists.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-extend.md#two-computers
+
 ## api.html
 
 ### `api.html.parse`

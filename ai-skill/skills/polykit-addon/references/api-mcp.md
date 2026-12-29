@@ -82,6 +82,18 @@ Deletes a file in your addon's data directory if it exists.
 
 Since PolyKit 3.0.3.
 
+## opts
+
+### `opts.cache`
+
+```ts
+cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };
+```
+
+The same folder as api.cache in main, for what can be fetched again.
+
+Since PolyKit 4.4.0.
+
 ## opts.polykit
 
 ### `opts.polykit.list`

@@ -137,6 +137,39 @@
           "since": "3.0.3"
         },
         {
+          "path": "api.cache.dir",
+          "ts": "readonly dir: string;",
+          "summary": "A folder for what you can fetch or work out again: <PolyKit data>/addon-cache/<id>.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "It stays on this computer: no backup and no other computer gets it. Removing the addon deletes it. It is not created for you.",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.cache.readJson",
+          "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
+          "summary": "Reads a JSON file inside api.cache.dir, returning fallback when missing or unreadable.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.cache.writeJson",
+          "ts": "writeJson(file: string, value: Json): boolean;",
+          "summary": "Atomically writes JSON to a file inside api.cache.dir.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.cache.deleteFile",
+          "ts": "deleteFile(file: string): boolean;",
+          "summary": "Deletes a file inside api.cache.dir if it exists.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
           "path": "api.html.parse",
           "ts": "parse(html: string): any;",
           "summary": "Parses an HTML string with PolyKit's bundled cheerio and returns a $ selector function.",
@@ -2601,6 +2634,13 @@
           "summary": "Deletes a file in your addon's data directory if it exists.",
           "stability": "stable",
           "since": "3.0.3"
+        },
+        {
+          "path": "opts.cache",
+          "ts": "cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };",
+          "summary": "The same folder as api.cache in main, for what can be fetched again.",
+          "stability": "stable",
+          "since": "4.4.0"
         },
         {
           "path": "opts.polykit.list",

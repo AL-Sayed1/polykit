@@ -889,6 +889,33 @@ interface MainApi {
      */
     deleteFile(file: string): boolean;
   };
+  readonly cache: {
+    /**
+     * A folder for what you can fetch or work out again: <PolyKit data>/addon-cache/<id>.
+     * Since PolyKit 4.4.0.
+     * It stays on this computer: no backup and no other computer gets it. Removing the addon deletes it. It is not created for you.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    readonly dir: string;
+    /**
+     * Reads a JSON file inside api.cache.dir, returning fallback when missing or unreadable.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    readJson<T = Json>(file: string, fallback?: T): T;
+    /**
+     * Atomically writes JSON to a file inside api.cache.dir.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    writeJson(file: string, value: Json): boolean;
+    /**
+     * Deletes a file inside api.cache.dir if it exists.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    deleteFile(file: string): boolean;
+  };
   readonly html: {
     /**
      * Parses an HTML string with PolyKit's bundled cheerio and returns a $ selector function.
@@ -2764,6 +2791,11 @@ interface McpRegisterOptions {
    * Your addon id and name.
    */
   addon: { id: string; name: string };
+  /**
+   * The same folder as api.cache in main, for what can be fetched again.
+   * Since PolyKit 4.4.0.
+   */
+  cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };
   /**
    * Adds a tool with strict input checking.
    * shape: zod fields (unknown keys are rejected). With actions, an 'action' enum field is added and each action's parameters are checked. run returns a JSON-able object; a thrown error or { error } reaches the AI as JSON.

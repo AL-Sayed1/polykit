@@ -337,6 +337,8 @@ function mainApi(h, opts) {
   const secrets = { ...(opts.secrets || {}) };
   let shared = clone(opts.sharedData || null);
   const signOut = [];
+  h.cache = cacheFolder(h);
+
   const api = {
     id: m.id,
     manifest: clone(m),
@@ -396,6 +398,7 @@ function mainApi(h, opts) {
         return true;
       },
     },
+    cache: h.cache,
     html: {
       parse(markup) {
         try { return require('cheerio').load(String(markup || '')); } catch {
@@ -631,6 +634,22 @@ function mainApi(h, opts) {
     },
   };
   return strict(api, 'main', 'api', { frozen: false });
+}
+
+/** api.cache: beside the data folder, for what can be fetched again. */
+function cacheFolder(h) {
+  const dir = path.join(path.dirname(path.dirname(h.dataDir)), 'addon-cache', path.basename(h.dataDir));
+  const inside = (file) => {
+    const abs = path.resolve(dir, ...String(file || '').replace(/\\/g, '/').split('/'));
+    if (!abs.startsWith(dir + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
+    return abs;
+  };
+  return {
+    dir,
+    readJson(file, fallback = null) { try { return JSON.parse(fs.readFileSync(inside(file), 'utf8')); } catch { return fallback; } },
+    writeJson(file, value) { const abs = inside(file); fs.mkdirSync(path.dirname(abs), { recursive: true }); fs.writeFileSync(abs, JSON.stringify(value)); return true; },
+    deleteFile(file) { fs.rmSync(inside(file), { force: true }); return true; },
+  };
 }
 
 function electronStub(h) {
@@ -1706,7 +1725,7 @@ function mcpRun(h) {
       }
     },
   };
-  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations, downloadManager: null, offlineVault: null };
+  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, cache: cacheFolder(h), polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations, downloadManager: null, offlineVault: null };
   addContent(given, contentMembers(h, m.id, 'mcp', { ...contentOptions(h), guard }));
   const opts = strict(given, 'mcp', 'opts');
   try {

@@ -402,6 +402,13 @@ test('saved data brought to an addon goes in place when the addon is not looking
   const file = (id) => path.join(w.dataDir, 'addon-data', id, 'save.json');
   const read = (id) => JSON.parse(fs.readFileSync(file(id), 'utf8'));
 
+  // What can be fetched again stays apart from what is saved, and goes with the addon.
+  const cached = path.join(w.dataDir, 'addon-cache', 'plain', 'list.json');
+  globalThis.pkData.plain.api.cache.writeJson('list.json', [1]);
+  assert.deepEqual([JSON.parse(fs.readFileSync(cached, 'utf8')), globalThis.pkData.plain.api.cache.readJson('list.json'), globalThis.pkData.plain.api.cache.readJson('none.json', 7)], [[1], [1], 7]);
+  assert.throws(() => globalThis.pkData.plain.api.cache.writeJson('../../config.json', {}), /path/i);
+  assert.equal(require('../../src/services/backupService').safePath('addon-cache/plain/list.json'), false);
+
   // One that can stop: at once, and it starts with the new data.
   globalThis.pkData.plain.api.secrets.set('token', 'abc');
   assert.equal(await addons.putData('plain', { files: { 'save.json': { bytes: bytes({ n: 1 }), was: null } }, settings: { goal: { value: 5, was: null } } }), 'now');

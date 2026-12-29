@@ -65,6 +65,26 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.cache.deleteFile": {
+      "ts": "deleteFile(file: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.cache.dir": {
+      "ts": "readonly dir: string;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.cache.readJson": {
+      "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.cache.writeJson": {
+      "ts": "writeJson(file: string, value: Json): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.calendar.events": {
       "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
       "stability": "stable",
@@ -1540,6 +1560,11 @@
       "ts": "read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.cache": {
+      "ts": "cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.calendar.events": {
       "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",

@@ -127,6 +127,17 @@ function deleteAddonDataFile(dataDir, relFile) {
   return true;
 }
 
+/** api.cache: things an addon can fetch again. It stays on this computer, in no backup and on no other computer. */
+function addonCache(userDataDir, id) {
+  const dir = path.join(userDataDir, 'addon-cache', id);
+  return {
+    dir,
+    readJson: (file, fallback = null) => readAddonDataJson(dir, file, fallback),
+    writeJson: (file, value) => writeAddonDataJson(dir, file, value),
+    deleteFile: (file) => deleteAddonDataFile(dir, file),
+  };
+}
+
 /**
  * Folders linked for development by the addon skill's `pkaddon dev` (<userData>/addons/.dev.json:
  * { links: [{ dir }] }). A linked folder is loaded in place of an installed addon with the same id, so its
@@ -281,7 +292,7 @@ function createAddonHost({
   function deleteAddon(id) {
     fs.rmSync(path.join(addonsDir, id), { recursive: true, force: true });
     fs.rmSync(stagedFile(id), { force: true });
-    fs.rmSync(path.join(store.getUserDataDir(), 'addon-data', id), { recursive: true, force: true });
+    for (const folder of ['addon-data', 'addon-cache']) fs.rmSync(path.join(store.getUserDataDir(), folder, id), { recursive: true, force: true });
     arrivals.forget(id);
     try {
       sharedData?.clearAddonSections?.(id);
@@ -564,6 +575,7 @@ function createAddonHost({
           return off;
         },
       },
+      cache: addonCache(store.getUserDataDir(), id),
       /** HTML parser backed by PolyKit's bundled cheerio, so addons never need to bundle or probe for cheerio. */
       html: {
         parse(markup) {
@@ -1638,4 +1650,4 @@ function listAddonQuestionTypes(userDataDir, opts = {}) {
   return out;
 }
 
-module.exports = { createAddonHost, listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, ADDON_SCHEME, ADDON_PRIVILEGE };
+module.exports = { createAddonHost, listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, addonCache, ADDON_SCHEME, ADDON_PRIVILEGE };

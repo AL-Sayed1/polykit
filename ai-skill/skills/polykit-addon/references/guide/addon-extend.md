@@ -102,6 +102,7 @@ In the main module, `api.content.addImporter` and `addExporter` add entries to t
 People can carry what your addon saves to their other computers, for example with PolyKit Sync. You need to do nothing: your data folder, `api.settings` and `api.storage` are copied as they are, and saved sign-ins (`api.secrets`) never are.
 
 - What belongs to a sign-in, such as the site a token is for, goes in `api.secrets` beside it. Then signing in elsewhere cannot mix them up.
+- What you can fetch again, such as a course list or grades, goes in `api.cache`. It stays on its computer, so two accounts never mix, and nothing is sent around for no reason.
 - Expect a path, a program or a device you saved to be missing on another computer.
 - Files you only need for a moment belong in the system's temp folder, not in your data folder.
 - A computer with an older version of your addon waits for its update before it takes data that a newer version saved.
