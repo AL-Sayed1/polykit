@@ -42,7 +42,9 @@ const NON_FEATURE_MODULES = new Set([
   'today/widgets/pomodoro.js', 'today/widgets/studyHub.js',
   'today/widgets/custom/bridge.js', 'today/widgets/custom/watchdog.js',
   'today/widgets/custom/consent.js', 'today/widgets/custom/host.js',
-  'settings/timetableWeeks.js', 'study/importCards.js', 'tasks/repeat.js', 'tasks/checklist.js',
+  'settings/timetableWeeks.js', 'study/importCards.js', 'tasks/repeat.js', 'tasks/checklist.js', 'tasks/model.js', 'tasks/rows.js', 'tasks/quickAdd.js',
+  'tasks/filter.js', 'tasks/week.js', 'tasks/drag.js', 'tasks/datePick.js', 'tasks/fields.js', 'tasks/panel.js',
+  'calendar/items.js', 'calendar/views.js', 'calendar/calendars.js',
 ]);
 const isNonFeatureModule = (f) => NON_FEATURE_MODULES.has(f) || f.startsWith('help/pages/') || f.startsWith('help/showcase/') || f.startsWith('study/questionTypes/');
 

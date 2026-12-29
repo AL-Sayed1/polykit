@@ -67,8 +67,8 @@ test('every week view reads the setting instead of assuming Sunday', () => {
   const read = (rel) => fs.readFileSync(path.join(REPO_ROOT, rel), 'utf8');
   const calendar = read('src/renderer/features/calendar.js');
   assert.doesNotMatch(calendar, /\['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'\]/);
-  assert.match(calendar, /weekStartOf\(firstOfMonth\)/);
-  assert.match(calendar, /weekStartOf\(cursor\)/);
+  assert.match(calendar, /CS\.startOfWeek\(/);
+  assert.match(calendar, /monthDays\(at, startOfWeek\)/);
   assert.match(read('src/renderer/features/today/widgets/calendarFull.js'), /startOfWeek\?\.\(first\)/);
   assert.match(read('src/renderer/features/today/widgets/timetable.js'), /orderedDays\?\.\(\)/);
   assert.match(read('src/renderer/index.html'), /id="set-week-start"/);

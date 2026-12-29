@@ -271,7 +271,7 @@
           ${work ? `<button type="button" class="pk-tp-work" data-tp="work">${icon(work.kind === 'assessments' ? 'question' : 'page', 16)}<span><b>${work.kind === 'assessments' ? 'Quiz' : 'Assignment'} in ${esc(provider())}</b><small>${esc(STATUS[work.status] || 'Follows the course')}</small></span>${icon('external', 14)}</button>` : ''}
           <div class="pk-tp-fields"></div>
           <div class="pk-tp-extras"></div>
-          <textarea class="pk-tp-notes" data-tp-notes rows="3" placeholder="Notes" aria-label="Notes"></textarea>
+          <label class="pk-tp-label">Notes<textarea class="pk-tp-notes" data-tp-notes rows="3" placeholder="Anything worth remembering"></textarea></label>
           <div class="pk-tp-links"></div>
           <div class="pk-tp-add"></div>
         </div>

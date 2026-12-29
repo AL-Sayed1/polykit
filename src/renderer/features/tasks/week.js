@@ -5,16 +5,17 @@
 
   const Plan = pkRoot.PolyKitTaskPlan || require('../../../shared/taskPlan');
   const { esc } = pkRoot.PolyKitEscape || require('../../../shared/escape');
-  const MAX_DOTS = 4;
 
   const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-  /** What a day holds, in words: "3 tasks, 2 classes, Career fair". */
-  function sayDay(tasks, others) {
+  /** What a day holds, in words: "2 due, 1 to do, 2 classes, Career fair". */
+  function sayDay(tasks, others, day) {
+    const due = tasks.filter((t) => t.dueDate === day).length;
     const classes = others.filter((it) => it.type === 'schedule').length;
     const rest = others.filter((it) => it.type !== 'schedule');
     return [
-      tasks ? plural(tasks, 'task') : '',
+      due ? `${due} due` : '',
+      tasks.length > due ? `${tasks.length - due} to do` : '',
       classes ? plural(classes, 'class', 'classes') : '',
       ...rest.slice(0, 2).map((it) => it.title),
       rest.length > 2 ? `${rest.length - 2} more` : '',
@@ -28,14 +29,15 @@
       const date = new Date(`${day}T12:00:00`);
       const own = tasks.filter((t) => !t.completed && Plan.workDay(t, now) === day);
       const others = items.filter((it) => it.dateKey === day);
-      const said = sayDay(own.length, others);
+      const said = sayDay(own, others, day);
       const holiday = (schedule && pkRoot.PolyKitClassSchedule?.holidayOn?.(schedule, date)?.name) || '';
-      const dots = own.slice(0, MAX_DOTS).map((t) => `<i class="${t.isExam ? 'is-exam' : t.dueDate === day ? 'is-due' : ''}"></i>`).join('') + (own.length > MAX_DOTS ? '<em>+</em>' : '');
+      const due = own.filter((t) => t.dueDate === day).length;
+      const load = [due ? `<em>${due} due</em>` : '', own.length > due ? `<span>${own.length - due} to do</span>` : ''].join('');
       const name = date.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
       return `<button type="button" class="pk-week-day${day === today ? ' is-today' : ''}" data-week-day="${day}" data-drop-day="${day}" aria-pressed="${day === chosen}" aria-label="${esc([name, holiday, said || 'nothing yet'].filter(Boolean).join(', '))}" title="${esc([holiday, said || 'Nothing yet'].filter(Boolean).join(', '))}">
         <span>${esc(day === today ? 'Today' : date.toLocaleDateString([], { weekday: 'short' }))}</span>
         <b>${date.getDate()}</b>
-        <span class="pk-week-dots">${dots}</span>
+        <small>${load}</small>
       </button>`;
     }).join('');
   }

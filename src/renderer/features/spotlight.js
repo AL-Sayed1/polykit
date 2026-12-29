@@ -607,60 +607,12 @@
       }
 
       if (cmd.kind === 'task') {
-        const getSpotlightCourses = () => {
-          const out = [];
-          const seenCodes = new Set();
-          for (const c of state.classSchedule?.courses || []) {
-            if (!c) continue;
-            const code = c.subject && c.courseNumber ? `${c.subject}${c.courseNumber}`.toUpperCase() : '';
-            const title = String(c.title || '').trim();
-            if (code && !seenCodes.has(code)) {
-              seenCodes.add(code);
-              out.push({ shortname: code, fullname: title || code });
-            }
-          }
-          for (const d of state.studyDecks || []) {
-            if (!d) continue;
-            const code = String(d.courseCode || '').trim().toUpperCase();
-            if (code && code !== 'GENERAL' && !seenCodes.has(code)) {
-              seenCodes.add(code);
-              out.push({ shortname: code, fullname: String(d.title || code).trim() });
-            }
-          }
-          for (const c of pkRoot.PolyKitAddonSlots?.spotlightCourses?.() || []) {
-            if (!c) continue;
-            const code = String(c.code || c.shortname || '').trim().toUpperCase();
-            const title = String(c.title || c.fullname || code).trim();
-            if (code && !seenCodes.has(code)) {
-              seenCodes.add(code);
-              out.push({ shortname: code, fullname: title });
-            }
-          }
-          return out;
-        };
-
-        const parsedTask = window.PolyKitSpotlight.parseSpotlightTaskInput(cmd.body, {
-          forceExam: cmd.forceExam,
-          courses: getSpotlightCourses(),
-        });
+        const Words = pkRoot.PolyKitTaskWords;
+        const parsedTask = Words.parse(cmd.body, { forceExam: cmd.forceExam, courses: appCtx.features.tasks.model.spokenCourses() });
         const hasTitle = Boolean(parsedTask.title);
-        const chips = [];
-        if (parsedTask.courseCode) {
-          chips.push({ text: parsedTask.courseCode, cls: 'pill-accent' });
-        }
-        if (parsedTask.dueDate) {
-          chips.push({
-            text: `Due ${pkRoot.PolyKitDueDate.label(parsedTask)}`,
-            cls: 'pill-neutral',
-          });
-        } else if (parsedTask.dueTime) {
-          chips.push({ text: `At ${parsedTask.dueTime}`, cls: 'pill-neutral' });
-        }
-        if (parsedTask.repeat) chips.push({ text: pkRoot.PolyKitRepeat.label(pkRoot.PolyKitRepeat.normalize(parsedTask.repeat, parsedTask.dueDate)), cls: 'pill-neutral' });
-        chips.push({
-          text: `Priority: ${parsedTask.priority.charAt(0).toUpperCase() + parsedTask.priority.slice(1)}`,
-          cls: parsedTask.priority === 'high' ? 'pill-urgent' : 'pill-neutral',
-        });
+        const chips = Words.said(parsedTask)
+          .filter(({ kind }) => kind !== 'exam')
+          .map(({ kind, text }) => ({ text, cls: kind === 'course' ? 'pill-accent' : parsedTask.priority === 'high' && kind === 'priority' ? 'pill-urgent' : 'pill-neutral' }));
 
         const previewItem = {
           kind: 'cmd-preview',
@@ -679,7 +631,7 @@
           chips,
           footer: hasTitle
             ? (parsedTask.courseName ? `Matched course: ${parsedTask.courseName}` : 'Ready to add to Tasks & Calendar')
-            : 'Examples: "+task IT7001 midterm Friday 2pm !high" or "+ database revision tomorrow"',
+            : 'Examples: "+task IT7001 midterm Friday 2pm !high" or "+ database revision, do tomorrow"',
           keepOpen: !hasTitle,
           quiet: true,
           edit: () => appCtx.features.tasks.openTaskDraftSheet(parsedTask),
@@ -689,28 +641,8 @@
               $('spotlight-input')?.focus();
               return;
             }
-            const res = await polykit.tasks.create({
-              title: parsedTask.title,
-              dueDate: parsedTask.dueDate,
-              dueTime: parsedTask.dueTime,
-              courseCode: parsedTask.courseCode,
-              priority: parsedTask.priority,
-              isExam: parsedTask.isExam,
-              repeat: parsedTask.repeat,
-              linkedDeckIds: [],
-            }).catch(() => null);
-            if (res?.success) {
-              state.studyNeedsRefresh = true;
-              state.todos = res.todos || [];
-              updateTasksBadge();
-              appApi.renderDashboard();
-              renderTasksView();
-              toast(
-                `${parsedTask.isExam ? 'Exam' : 'Task'} created: ${parsedTask.title}${parsedTask.courseCode ? ` (${parsedTask.courseCode})` : ''}`
-              );
-            } else {
-              toast(res?.message || 'Failed to create task');
-            }
+            const res = await appCtx.features.tasks.model.add(Words.fields(parsedTask)); // says itself when it could not
+            if (res?.success) toast(`${parsedTask.isExam ? 'Exam' : 'Task'} added: ${parsedTask.title}`, { actionLabel: 'Open', onAction: () => appCtx.features.tasks.openTask(res.todo.id) });
             return Boolean(res?.success);
           },
         };
@@ -1051,8 +983,8 @@
     }
 
     if (includeTasks) {
-      state.todos
-        .filter((t) => !t.completed)
+      appCtx.features.tasks.model.all()
+        .filter((t) => !t.completed && !t.virtual) // coursework has rows of its own below
         .forEach((t) => {
           const courseText = `${t.courseCode || ''} ${t.title} ${t.notes || ''}`.toLowerCase();
           if (courseFilter && !courseText.includes(courseFilter)) return;
@@ -1065,7 +997,7 @@
             label: t.title,
             sub: t.dueDate ? `Due ${pkRoot.PolyKitDueDate.label(t)}` : '',
             searchText: `${t.title} ${t.courseCode || ''} ${t.dueDate || ''} task`,
-            action: () => switchView('tasks'),
+            action: () => appCtx.features.tasks.openTask(t.id),
           });
         });
     }

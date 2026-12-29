@@ -153,7 +153,7 @@ async function onDesktop(t) {
   t.after(() => { globalThis.document = before; Storage.reset(); });
   const state = { view: 'tasks', todos: [{ id: 'a', title: 'Essay', completed: false }, { id: 'b', title: 'Lab', completed: false }], tasksLoaded: true, studyHubStats: null, pomodoro: {}, calLayers: {} };
   const { factory } = require('../../src/renderer/features/today/kipVoice');
-  const kip = factory({ state, timers: { getTimerScope: () => ({ setInterval() {} }) }, features: {}, api: { findNextUniversityClass: () => null, renderDeskCompanionCard() {}, switchView() {} } });
+  const kip = factory({ state, timers: { getTimerScope: () => ({ setInterval() {} }) }, features: { tasks: require('../shared/taskModel').tasksFeature({ state }) }, api: { findNextUniversityClass: () => null, renderDeskCompanionCard() {}, switchView() {} } });
   kip.setKipStage('desktop', { visible: () => true, listening: () => page.focus, busy: () => false, held: () => '', release() {}, show: (words) => page.shown.push(words) });
   return { kip, state, page };
 }

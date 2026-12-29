@@ -30,23 +30,17 @@
     }
 
     /** A task from dropped words, parsed like Spotlight's "+task"; the whole text is kept in its notes. */
-    async function createTask(title, notes, { verbatim = false } = {}) {
+    async function createTask(title, notes, { verbatim = false, link = '' } = {}) {
+      const links = /^https?:\/\/\S+$/i.test(link) ? [{ kind: 'web', url: link }] : [];
       // A link is not a sentence: parsing it would change its letters or read dates and #tags out of it.
       const parsed = verbatim
         ? { title, dueDate: '', dueTime: '', courseCode: '', priority: 'normal', isExam: false }
-        : root.PolyKitSpotlight.parseSpotlightTaskInput(title, {
-          courses: (root.PolyKitAddonSlots?.courseworkData?.('courses') || []).map((c) => ({ shortname: c.code, fullname: c.title })),
-        });
+        : root.PolyKitTaskWords.parse(title, { courses: feature('tasks').model.spokenCourses() });
       const res = await polykit.tasks.create({
+        ...root.PolyKitTaskWords.fields(parsed),
         title: (parsed.title || title).slice(0, 300),
         notes,
-        dueDate: parsed.dueDate,
-        dueTime: parsed.dueTime,
-        courseCode: parsed.courseCode,
-        priority: parsed.priority,
-        isExam: parsed.isExam,
-        repeat: parsed.repeat,
-        linkedDeckIds: [],
+        links,
       });
       if (!res || !res.success) return { success: false, message: res?.message || 'That task could not be saved' };
       refreshTasks(res);
@@ -63,7 +57,8 @@
         if (target === 'note') return note(words === text ? text : `${words}\n${text}`);
         const long = words !== text || text.length > 120 || kind === 'url';
         const title = words.length > 120 ? `${words.slice(0, 117)}...` : words;
-        return createTask(title, long ? text : '', { verbatim: kind === 'url' && words === text });
+        const url = kind === 'url' ? text.trim() : '';
+        return createTask(title, long && !url ? text : '', { verbatim: Boolean(url) && words === text, link: url });
       }
       // The picture is stored like a pasted one and linked from today's journal, so it is never an orphan.
       const saved = await polykit.notebook.attachData({ name: name || `dropped.${IMAGE_EXT[mime]}`, mime, bytes });

@@ -347,9 +347,11 @@
                 <span>Quick Tasks</span>
                 <button class="btn btn-ghost btn-sm" data-jump="tasks">Open All →</button>
               </div>
-              <form id="dash-todo-form" class="row-flex ix-13">
-                <input type="text" id="dash-todo-input" class="input" placeholder="Add a quick task..." />
-                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+              <form id="dash-todo-form" class="pk-quick is-small">
+                <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <input type="text" id="dash-todo-input" placeholder="Quiz tomorrow 8pm" aria-label="Add a task" maxlength="500" autocomplete="off" />
+                <button type="button" class="pk-quick-more" id="btn-dash-todo-details" data-quick-details title="Add with every detail">Details</button>
+                <div class="pk-quick-said" id="dash-todo-said" aria-live="polite" hidden></div>
               </form>
               <div id="dash-todo-list"></div>
             </div>

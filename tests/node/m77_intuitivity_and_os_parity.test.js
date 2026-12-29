@@ -60,10 +60,9 @@ test('macOS topbar menu exposes Pomodoro Timer and dynamic Kip Pop Out / Dock Ba
   assert.ok(tplOut.some((i) => i.label === 'Dock Kip Back'), 'Dock Kip Back should show when Kip is popped out');
 });
 
-test('Phase 3 daily-flow UI contracts: Calendar primary +New Task, Notes input, single Start Focus CTA', () => {
+test('Phase 3 daily-flow UI contracts: Calendar primary + Task, single Start Focus CTA', () => {
   const html = readSourceGroup('html');
-  assert.ok(html.includes('id="btn-cal-new-task"'), 'Calendar should have primary + New Task button');
-  assert.ok(html.includes('id="task-notes-input"'), 'New Task modal should include optional Notes input');
+  assert.ok(html.includes('id="btn-cal-new-task"'), 'Calendar should have a primary + Task button');
   assert.ok(html.includes('id="btn-dash-refresh-timetable"'), 'Timetable menu should offer direct Refresh Timetable');
   assert.ok(html.includes('<div class="nav-section-label">Web Links</div>'), 'External sidebar section should be labeled Web Links');
   assert.ok(html.includes('id="btn-pomo-start"') && html.includes('class="btn btn-primary btn-sm hidden" id="btn-pomo-start"'), 'Duplicate dial Start Focus button stays hidden while footer Start Focus remains primary');

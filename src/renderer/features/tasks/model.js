@@ -87,24 +87,36 @@
       return res;
     }
 
+    /**
+     * Undo for a change to `task` that was saved as `made`. Coursework that only became a task through that change is
+     * plain coursework again, unless something was added to it since.
+     */
+    async function putBack(task, made, patch) {
+      const now = (state.todos || []).find((t) => t.id === made.id);
+      if (!task.virtual || !now || now.rev !== made.rev) return change(made.id, patch);
+      const res = await polykit.tasks.deleteMany([made.id]);
+      if (take(res)) onChanged();
+      return res;
+    }
+
     async function setDone(id, done) {
       const task = find(id);
       if (!task || Boolean(task.completed) === done) return null;
       const res = await change(id, { completed: done });
       if (!res?.success) return res;
       const next = res.next ? `Done. Next one: ${Due.label(res.next)}` : `Done: ${task.title}`;
-      if (done) toast(next, { actionLabel: 'Undo', onAction: () => change(res.todo.id, { completed: false }) });
+      if (done) toast(next, { actionLabel: 'Undo', onAction: () => putBack(task, res.todo, { completed: false }) });
       return res;
     }
 
     /** Sets the day to do several tasks, with Undo. */
     async function plan(ids, day) {
-      const before = ids.map(find).filter(Boolean).map((t) => ({ id: t.id, planDate: t.planDate || '' }));
-      const now = new Map();
+      const before = ids.map(find).filter(Boolean);
+      const made = [];
       for (const { id } of before) {
         const res = await change(id, { planDate: day });
         if (!res?.success) return;
-        now.set(id, res.todo.id);
+        made.push(res.todo);
       }
       if (!before.length) return;
       const when = day ? Due.label({ dueDate: day }).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase()) : '';
@@ -112,7 +124,7 @@
       toast(day ? `Planned ${what}for ${when}` : `No planned day${what ? ` for ${before.length} tasks` : ''}`, {
         actionLabel: 'Undo',
         onAction: async () => {
-          for (const { id, planDate } of before) await change(now.get(id), { planDate });
+          for (const [i, task] of before.entries()) await putBack(task, made[i], { planDate: task.planDate || '' });
         },
       });
     }
@@ -146,7 +158,7 @@
     const openCoursework = ({ provider, kind, id }) => slots()?.courseworkOpenItem?.({ providerId: provider, kind, id });
     const providerLabel = (id) => (slots()?.courseworkProviders?.() || []).find((p) => p.id === id)?.label || 'your course';
 
-    return { all, find, forToday, courses, spokenCourses, add, change, setDone, plan, follow, openCoursework, providerLabel };
+    return { all, find, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, follow, openCoursework, providerLabel };
   }
 
   pkRoot.PolyKitTaskModel = { create };

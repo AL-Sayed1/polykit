@@ -213,7 +213,7 @@
       const fromCourse = [];
       for (const t of items.filter((x) => x.virtual)) {
         const made = await model.change(t.id, { completed: true });
-        if (made?.success) fromCourse.push(made.todo.id);
+        if (made?.success) fromCourse.push([t, made.todo]);
       }
       const own = items.filter((t) => !t.virtual).map((t) => t.id);
       const res = own.length ? await polykit.tasks.completeMany(own) : { success: true, todos: state.todos };
@@ -223,7 +223,7 @@
       }
       refresh(res.todos);
       undoable(`Finished ${count}`, res.token, async () => {
-        for (const id of fromCourse) await model.change(id, { completed: false });
+        for (const [task, made] of fromCourse) await model.putBack(task, made, { completed: false });
       });
     }
 

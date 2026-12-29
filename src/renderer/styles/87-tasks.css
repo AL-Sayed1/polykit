@@ -45,11 +45,9 @@
 .pk-week-day:hover { background: var(--bg-hover); }
 .pk-week-day.is-today span:first-child { color: var(--accent); font-weight: 700; }
 .pk-week-day[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
-.pk-week-dots { display: flex; align-items: center; justify-content: center; gap: 3px; height: 8px; }
-.pk-week-dots i { width: 5px; height: 5px; border-radius: 99px; background: var(--text-tertiary); opacity: 0.55; }
-.pk-week-dots i.is-due, .pk-week-dots i.is-exam { background: var(--accent); opacity: 1; }
-.pk-week-dots i.is-exam { background: var(--red); }
-.pk-week-dots em { font: 600 9px/1 var(--font-sans); }
+.pk-week-day small { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 7px; min-height: 16px; color: var(--text-tertiary); font-size: 11.5px; line-height: 1.35; }
+.pk-week-day small :is(em, span) { white-space: nowrap; }
+.pk-week-day small em { color: var(--accent); font-style: normal; font-weight: 600; }
 .is-dragging-task .pk-week-day { border-color: var(--border-strong); border-style: dashed; }
 .is-dragging-task .pk-week-day > * { pointer-events: none; }
 .pk-week-day.is-drop { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
@@ -112,6 +110,17 @@
 .task-steps label { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; overflow-wrap: anywhere; cursor: pointer; }
 .task-steps .task-check { width: 16px; height: 16px; border-radius: 5px; }
 .task-steps .is-done span { color: var(--text-tertiary); text-decoration: line-through; }
+
+/* ---- Quick Tasks on Today ---- */
+#dash-todo-form { margin-bottom: 8px; }
+.pk-dash-none { padding: 14px 0; color: var(--text-tertiary); font-size: 12.5px; text-align: center; }
+.pk-dash-task { display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 9px; cursor: pointer; }
+.pk-dash-task:hover { background: var(--bg-hover); }
+.pk-dash-task .task-check { margin-top: 1px; border-radius: 99px; }
+.pk-dash-task .task-title { flex: 1; min-width: 0; padding: 0; overflow: hidden; border: 0; background: none; color: var(--text-primary); font: 500 13px/1.45 var(--font-sans); text-align: start; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.pk-dash-task .task-due { display: block; overflow: hidden; font-size: 11.5px; text-align: start; text-overflow: ellipsis; }
+.pk-dash-task.is-leaving .task-title { color: var(--text-tertiary); text-decoration: line-through; }
+.pk-dash-more { padding: 6px; }
 
 .pk-day-events { display: flex; flex-direction: column; gap: 6px; padding: 2px 4px; }
 .pk-day-event { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 13px; }

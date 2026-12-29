@@ -54,7 +54,8 @@
     const off = holiday(day);
     const space = Math.max(1, room - (off ? 1 : 0));
     const shown = list.length > space ? list.slice(0, Math.max(0, space - 1)) : list;
-    const cls = ['pk-cp-cell', day.startsWith(month) ? '' : 'is-out', day === today ? 'is-today' : '', day === chosen ? 'is-on' : '', off ? 'is-off' : ''].filter(Boolean).join(' ');
+    const roomy = list.length && list.length * 1.8 <= space; // then a long title gets a second line
+    const cls = ['pk-cp-cell', day.startsWith(month) ? '' : 'is-out', day === today ? 'is-today' : '', day === chosen ? 'is-on' : '', off ? 'is-off' : '', roomy ? 'is-roomy' : ''].filter(Boolean).join(' ');
     return `<div class="${cls}" role="gridcell" data-cal-day="${day}" data-drop-day="${day}" tabindex="${day === chosen ? 0 : -1}" aria-selected="${day === chosen}" aria-label="${esc([longDay(day), off, list.length ? `${list.length} ${list.length === 1 ? 'item' : 'items'}` : 'nothing'].filter(Boolean).join(', '))}">
         <b class="pk-cp-num">${Number(day.slice(8))}</b>
         ${off ? `<em title="${esc(off)}">${esc(off)}</em>` : ''}
@@ -117,7 +118,7 @@
           ${day === today ? `<i class="pk-cp-now" style="--at:${(now.getHours() * 60 + now.getMinutes()) / 60 - from}"></i>` : ''}
           ${lanes((on.get(day) || []).filter(([it]) => !it.allDay)).map((p) => {
     const task = Boolean(p.it.todoId);
-    return `<button type="button" class="pk-cp-block${task ? ' is-task' : ''}${p.to - p.from < 80 ? ' is-short' : ''}${p.it.completed ? ' is-done' : ''}" style="--c:${esc(p.it.color)};--at:${p.from / 60 - from};--long:${(p.to - p.from) / 60};--lane:${p.lane};--lanes:${p.lanes}" data-cal-at="${p.i}" title="${esc(sayItem(p.it))}" ${task ? `data-task-id="${esc(p.it.todoId)}" ${p.it.completed ? '' : 'draggable="true"'}` : ''}>${task ? '<i></i>' : ''}<b>${esc(p.it.title)}</b><span>${esc([p.it.endTime && !task ? `${p.it.sortTime} to ${p.it.endTime}` : p.it.sortTime, p.it.location || ''].filter(Boolean).join(', '))}</span></button>`;
+    return `<button type="button" class="pk-cp-block${task ? ' is-task' : ''}${p.to - p.from < 80 ? ' is-short' : ''}${p.lanes > 1 ? ' is-slim' : ''}${p.it.completed ? ' is-done' : ''}" style="--c:${esc(p.it.color)};--at:${p.from / 60 - from};--long:${(p.to - p.from) / 60};--lane:${p.lane};--lanes:${p.lanes}" data-cal-at="${p.i}" title="${esc(sayItem(p.it))}" ${task ? `data-task-id="${esc(p.it.todoId)}" ${p.it.completed ? '' : 'draggable="true"'}` : ''}>${task ? '<i></i>' : ''}<b>${esc(p.it.title)}</b><span>${esc(p.it.sortTime)}${p.it.endTime && !task ? `<em>–${esc(p.it.endTime)}</em>` : ''}</span>${p.it.location && !task ? `<span class="pk-cp-place">${esc(p.it.location)}</span>` : ''}</button>`;
   }).join('')}
         </div>`).join('')}
       </div>

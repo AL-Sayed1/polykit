@@ -174,7 +174,7 @@ function voice(t, card) {
   };
   const timers = { getTimerScope: () => ({ setInterval: (fn) => seen.ticks.push(fn) }) };
   const { factory } = require('../../src/renderer/features/today/kipVoice');
-  const kip = factory({ state, timers, features: {}, api: { findNextUniversityClass: () => null, renderDeskCompanionCard() {}, switchView: (id) => { seen.views.push(id); state.view = id; } } });
+  const kip = factory({ state, timers, features: { tasks: require('../shared/taskModel').tasksFeature({ state }) }, api: { findNextUniversityClass: () => null, renderDeskCompanionCard() {}, switchView: (id) => { seen.views.push(id); state.view = id; } } });
   kip.setKipStage('card', { visible: () => true, busy: () => false, held: () => '', release() {}, show: (words) => seen.shown.push(words) });
   return { kip, state, seen };
 }

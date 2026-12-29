@@ -23,7 +23,13 @@
   function updateDeadlinesWidget() {
     // Upcoming Deadlines & Quizzes, merged across all coursework providers.
     const slots = pkRoot.PolyKitAddonSlots;
-    const upHtml = (slots?.openDeadlines?.() || []).slice(0, 10).map(({ item, kind, due }) => {
+    // What Quick Tasks beside it shows already is not shown twice.
+    const quick = $('dash-todo-list');
+    const inQuick = quick?.offsetParent ? [...quick.querySelectorAll('[data-task-id]')].map((el) => appCtx.features.tasks.model.find(el.dataset.taskId)).filter((t) => t?.coursework) : [];
+    const done = appCtx.features.tasks.model.all().filter((t) => t.completed && t.coursework);
+    const isTask = (list, { item, kind }) => list.some((t) => pkRoot.PolyKitDueDate.isCopyOf(t, { id: item.id, provider: item.providerId, kind }));
+    const open = (slots?.openDeadlines?.() || []).filter((d) => !isTask(done, d));
+    const upHtml = open.filter((d) => !isTask(inQuick, d)).slice(0, 10).map(({ item, kind, due }) => {
       const quiz = kind === 'assessments';
       return `
         <div class="list-row" data-cw-provider="${esc(item.providerId)}" data-cw-kind="${kind}" data-cw-id="${esc(item.id)}">
@@ -45,7 +51,7 @@
 
     const box = $('dash-upcoming-list');
     box.innerHTML =
-      upHtml || `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">No upcoming deadlines or quizzes.</div>`;
+      upHtml || `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">${open.length ? 'Your next deadlines are in Quick Tasks.' : 'No upcoming deadlines or quizzes.'}</div>`;
     box.querySelectorAll('[data-cw-provider]').forEach((row) => {
       row.addEventListener('click', (e) => {
         if (e.target.closest('[data-toggle-pin]')) return;

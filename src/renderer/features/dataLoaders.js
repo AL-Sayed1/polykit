@@ -330,8 +330,10 @@
 
       await Promise.allSettled(tasks);
       refreshCourseDatalist();
+      updateTasksBadge();
       renderDashboard();
       if (state.view === 'tasks') renderTasksView();
+      appCtx.features.tasks.model.follow(); // what the courses changed reaches the tasks that stand for it
       if (state.view === 'calendar') renderCalendarView();
       if (state.view === 'settings') loadSettingsView();
       updatePortalStatusUI();
@@ -400,7 +402,7 @@
     const summary = {
       nextClass,
       nextDeadline,
-      openTasks: (state.todos || []).filter((t) => !t.completed).length,
+      openTasks: appCtx.features.tasks.model.all().filter((t) => !t.completed).length,
       dueCards: Number(state.studyHubStats?.dueCount || 0),
       show_next_event: state.settings?.topbar?.show_next_event !== false,
     };

@@ -21,6 +21,8 @@
 .pk-tp-title, .pk-tp-notes { width: calc(100% + 16px); margin: 0 -8px; padding: 6px 8px; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--text-primary); resize: none; overflow: hidden; }
 .pk-tp-title { font: 600 20px/1.32 var(--font-display); letter-spacing: -0.01em; }
 .pk-tp-notes { min-height: 76px; font: 400 13.5px/1.6 var(--font-sans); }
+.pk-tp-label { display: block; color: var(--text-secondary); font: 500 12.5px/1.4 var(--font-sans); }
+.pk-tp-label .pk-tp-notes { display: block; margin-top: 6px; }
 .pk-tp-title:hover, .pk-tp-notes { border-color: var(--border-hairline); }
 .pk-tp-notes { background: var(--bg-card-subtle); }
 .pk-tp-title:focus, .pk-tp-notes:focus { outline: none; border-color: var(--accent); background: var(--bg-input); box-shadow: 0 0 0 3px var(--accent-soft); }

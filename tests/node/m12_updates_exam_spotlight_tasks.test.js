@@ -430,14 +430,13 @@ test('Spotlight parser: dynamic course matching (prefixes, 2-letter terms, typos
   assert.equal(pomoDeepLearning.label, 'Deep learning notes');
 });
 
-test('Renderer DOM & Help contracts: Tasks modal, Spotlight Filter popover, Exam history & Help docs', () => {
+test('Renderer DOM & Help contracts: Tasks, Spotlight Filter popover, Exam history & Help docs', () => {
   const html = readSourceGroup('html');
   const appJs = readSourceGroup('renderer');
 
-  // Tasks page cleanup: Add Task button + on-demand modal + shortcut preserved
-  assert.equal(html.includes('id="btn-tasks-open-add"'), true);
-  assert.equal(html.includes('id="task-create-sheet"'), true);
-  assert.equal(appJs.includes('openTaskCreateSheet'), true);
+  // Tasks: one line to add, one panel for everything about a task, and the shortcut
+  assert.equal(html.includes('id="tasks-add-input"'), true);
+  assert.equal(appJs.includes("id = 'task-panel'") || appJs.includes('id="task-panel"'), true);
   assert.equal(appJs.includes("'general.newTask': newTask"), true);
 
   // Study Hub Exam History bar

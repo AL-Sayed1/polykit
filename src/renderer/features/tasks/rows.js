@@ -15,7 +15,7 @@
 
   /**
    * When it matters, at the end of the row: { main, sub, late }. The day the person planned comes first, because that is
-   * what they act on; the due date is never left out.
+   * what they act on ("Do today"); the due date is never left out.
    */
   function whenOf(task, now = Date.now()) {
     if (task.completed) return { main: task.completedAt ? dayLabel(Plan.dayOf(task.completedAt), now) : '', sub: '', late: false };
@@ -26,8 +26,8 @@
         : dueLabel(task, now);
     const plan = Plan.day(task.planDate);
     if (!plan || plan < today || plan === task.dueDate) return { main: due, sub: '', late };
-    if (plan === today) return { main: due, sub: '', late };
-    return { main: dayLabel(plan, now), sub: due, late };
+    const day = dayLabel(plan, now).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase());
+    return { main: `Do ${day}`, sub: due, late };
   }
 
   const LINK_ICON = { page: 'page', web: 'link', attachment: 'attach', remote: 'attach' };
@@ -81,7 +81,7 @@
    * Makes the rows in `box` work, once, for every later redraw. `api`: { find, setDone, saveSteps, open, plan, change,
    * remove, sendOut, redraw, model, select?(id) }.
    */
-  function wire(box, api) {
+  function wire(box, api, { signal } = {}) {
     const taskOf = (e) => {
       const row = e.target.closest?.('[data-task-id]');
       return row && box.contains(row) ? api.find(row.dataset.taskId) : null;
@@ -103,7 +103,7 @@
       if (!res?.success) return api.redraw();
       if (hadFocus) focusRow(box, next);
       return undefined;
-    });
+    }, { signal });
 
     box.addEventListener('click', (e) => {
       const plan = e.target.closest('[data-t-plan]');
@@ -113,14 +113,14 @@
       if (plan) pickPlan(task, plan, api);
       else if (more) menu(task, { anchor: more }, api);
       else if (e.target.closest('[data-t-open]') || !e.target.closest('button, input, label, a')) api.open(task.id);
-    });
+    }, { signal });
 
     box.addEventListener('contextmenu', (e) => {
       const task = taskOf(e);
       if (!task || e.target.closest('input[type="text"]')) return;
       e.preventDefault();
       menu(task, { point: { x: e.clientX, y: e.clientY }, focusBack: e.target.closest('[data-task-id]') }, api);
-    });
+    }, { signal });
 
     // Rows are one stop for Tab; the arrows go through them.
     box.addEventListener('keydown', (e) => {
@@ -147,7 +147,7 @@
       if (!act) return;
       e.preventDefault();
       act();
-    });
+    }, { signal });
   }
 
   function focusRow(box, id) {
