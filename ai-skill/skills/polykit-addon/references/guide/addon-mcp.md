@@ -138,6 +138,8 @@ A pull request checks, tests and packs every addon, and fails one that changed w
 
 **Links.** `polykit://repository?url=https://github.com/you/your-repository` on a website opens PolyKit with your repository, ready to add, and `polykit://store/<addon id>` opens an addon’s page. Both only show it: the person decides.
 
+**Several repositories, one link.** An `addons.json` you write yourself can point to others: `{ "format": 1, "name": "My addons", "repositories": ["https://raw.githubusercontent.com/you/one/main/addons.json"] }`. People add it like any repository. When an addon leaves one of your repositories for another on the same GitHub account, it goes on updating from there for everybody who has both, with all it saved.
+
 If your addons need a build step, give the Action `with: build:` and your command. A list on another website works too: any https address of an `addons.json` in the same format.
 
 > **Note:** If your addon talks to a campus system, check your campus's IT rules first. Some do not allow automated access, even read-only.

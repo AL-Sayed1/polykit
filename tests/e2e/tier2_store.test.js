@@ -16,13 +16,13 @@ const { factsOf } = require('../../src/services/addonSummary');
 const { OFFICIAL_SOURCE } = require('../../src/services/addonSources');
 
 /** An addon as the .pkaddon file it would be: a page always, a background script when `main` is set. */
-function packAddon(id, version, { main = false } = {}) {
+function packAddon(id, version, { main = false, code = 'exports.activate = async () => {}; exports.deactivate = () => {};' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-st-'));
   try {
     const manifest = { id, name: `Addon ${id}`, version, polykit: '>=3.0.0', renderer: { scripts: ['app.js'] }, ...(main ? { main: 'main.js' } : {}) };
     fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify(manifest));
     fs.writeFileSync(path.join(dir, 'app.js'), `PolyKitAddons.register('${id}', async (api) => { api.views.add({ id: '${id}', title: 'Page ${id}', icon: 'spark', render: (el) => { el.textContent = 'Hello from ${id}'; } }); });`);
-    if (main) fs.writeFileSync(path.join(dir, 'main.js'), 'exports.activate = async () => {}; exports.deactivate = () => {};');
+    if (main) fs.writeFileSync(path.join(dir, 'main.js'), code);
     return { manifest, bytes: buildPackage(dir) };
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -43,7 +43,7 @@ function world(installed = []) {
     format: 1,
     name,
     addons: packages.map(([{ manifest: m, bytes }, category, tags]) => {
-      const url = `https://example.org/files/${m.id}.pkaddon`;
+      const url = `https://example.org/files/${m.id}-${m.version}.pkaddon`;
       put(url, bytes);
       return {
         id: m.id, name: m.name, category, tags, summary: `About ${m.id}`, facts: factsOf(m),
@@ -80,7 +80,7 @@ function world(installed = []) {
     env.cleanup();
     fs.rmSync(net, { recursive: true, force: true });
   };
-  return { run, cleanup };
+  return { run, cleanup, publish, put };
 }
 
 describe('Tier 2: the addon store', () => {
@@ -192,6 +192,64 @@ describe('Tier 2: the addon store', () => {
       assert.equal(repository.report.customResult.repositories, 1, 'only PolyKit’s own until the person adds it');
     } finally {
       cleanup();
+    }
+  });
+
+  it('T2-ST-03: an addon that moves to the official list goes on updating there, signed in and with all it saved', async () => {
+    const code = `exports.activate = (api) => {
+      api.ipc.handle('save', () => { api.secrets.set('token', 'signed-in'); api.settings.set({ folder: 'mine' }); api.data.writeJson('state.json', { seen: 3 }); });
+      api.ipc.handle('saved', () => [api.secrets.get('token'), api.settings.get().folder, api.data.readJson('state.json', {}).seen].join());
+    }; exports.deactivate = () => {};`;
+    const early = 'https://raw.githubusercontent.com/AL-Sayed1/early/HEAD/addons.json';
+    const home = 'https://raw.githubusercontent.com/AL-Sayed1/mover/main/addons.json';
+    const mover = (version) => [packAddon('mover', version, { main: true, code }), 'Miscellaneous', []];
+    const other = [packAddon('other', '1.0.0'), 'Themes', []];
+    const now = `
+          const mover = async () => (await window.polykit.addons.list()).addons.filter((a) => a.id === 'mover').map((a) => [a.version, a.status, String(a.source).slice(0, 8)].join(' '))[0];
+          const saved = () => window.polykit.addons.invoke('mover', 'saved');`;
+    for (const removed of [false, true]) {
+      const { run, cleanup, publish, put } = world();
+      const index = (address, repositories) => put(address, JSON.stringify({ format: 1, name: 'Early versions', repositories }));
+      const go = async (script) => {
+        const smoke = await run(now + script);
+        assert.equal(smoke.exitCode, 0, smoke.stderr);
+        assert.equal(smoke.report.customResult.error, undefined, JSON.stringify(smoke.report.customResult));
+        return smoke.report.customResult;
+      };
+      try {
+        // Two lists that only link to the addon's own repository: the address moves from one to the other.
+        publish(home, 'Mover', [mover('0.9.0')]);
+        publish('https://raw.githubusercontent.com/AL-Sayed1/other/main/addons.json', 'Other', [other]);
+        index(early, [home, 'https://raw.githubusercontent.com/AL-Sayed1/other/main/addons.json']);
+        const first = await go(`
+          const { id } = await window.polykit.addonStore.add('https://github.com/AL-Sayed1/early');
+          out.got = (await window.polykit.addonStore.get(id, 'mover')).success;
+          await window.polykit.addons.invoke('mover', 'save');
+          ${removed ? 'await window.polykit.addonStore.remove(id);' : ''}
+          out.now = [await mover(), await saved()];`);
+        assert.deepEqual([first.got, first.now[1]], [true, 'signed-in,mine,3']);
+        assert.match(first.now[0], removed ? /^0\.9\.0 active removed:/ : /^0\.9\.0 active r-/);
+
+        index(OFFICIAL_SOURCE.url, [home]);
+        index(early, ['https://raw.githubusercontent.com/AL-Sayed1/other/main/addons.json']);
+        const moved = await go("out.updates = (await window.polykit.addonStore.state('force')).updates.length; out.now = [await mover(), await saved()];");
+        assert.deepEqual([moved.updates, moved.now], [0, ['0.9.0 active official', 'signed-in,mine,3']]);
+
+        publish(home, 'Mover', [mover('1.0.0')]);
+        const second = await go(`
+          const state = await window.polykit.addonStore.state('force');
+          out.offered = state.updates.map((u) => [u.id, u.source, u.from, u.version].join(' ')).join();
+          out.update = await window.polykit.addonStore.get('official', 'mover');
+          out.now = [await mover(), await saved()];`);
+        assert.equal(second.offered, 'mover official 0.9.0 1.0.0');
+        assert.deepEqual([second.update.success, second.update.live, second.update.asks], [true, true, undefined], 'no question and no restart');
+        assert.deepEqual(second.now, ['1.0.0 active official', 'signed-in,mine,3']);
+
+        const third = await go('out.now = [await mover(), await saved()];');
+        assert.deepEqual(third.now, ['1.0.0 active official', 'signed-in,mine,3'], 'after a restart');
+      } finally {
+        cleanup();
+      }
     }
   });
 });

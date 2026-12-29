@@ -5,7 +5,8 @@
 //   <addons>/.repositories.json  { official: { auto }, repositories: [...], checkedAt, recent: [...] }
 //   <addons>/.lists/<id>.json    what each repository listed last, so the store opens at once and works offline
 //   <addons>/.pictures/<hash>    listing pictures, fetched here because the page loads nothing from the internet itself
-// Rules: an addon is updated only by the repository it came from. Official addons update by themselves and others only
+// Rules: an addon is updated only by the repository it came from. When that one stops listing it, or was removed, another
+// repository of the same GitHub owner that lists it takes over (follow()), so a maker can move an addon. Official addons update by themselves and others only
 // where the person switched it on; such an update is put in place at the next start, never under their hands, and one
 // that adds or reaches something new always asks. A repository whose GitHub owner changed gets no say until the person
 // agrees.
@@ -22,7 +23,7 @@ const FRESH_MS = 10 * 60 * 1000; // a list this new is not asked for again when 
 const MAX_ADDED = 40;
 const MAX_RECENT = 20;
 const MAX_KEPT_PICTURES = 300;
-/** The origin of an addon whose repository was removed: nothing updates it any more. */
+/** The origin of an addon whose repository was removed, with the GitHub owner it had: "removed:owner". */
 const KEPT = 'removed';
 
 const readJson = (file) => {
@@ -127,6 +128,24 @@ function createAddonStore({
     }
   }
 
+  /** The GitHub owner of the list an addon is in, read from the list's address and not from what the list says. */
+  const makerOf = (addon) => ownerOf(githubRepo(addon.repository?.url));
+
+  /** Hands an addon that its repository no longer lists to another repository of the same owner that does. */
+  function follow() {
+    for (const { id, source = '', dev } of addonHost.list()) {
+      const [kept, owner] = source.split(':');
+      const record = recordOf(source);
+      const list = record && lists.get(source);
+      // Only a list that was just read in full can say that it has the addon no more.
+      const gone = kept === KEPT || (list?.at && !list.problem && !list.missing.length && !record.movedTo && !list.ids.includes(id));
+      const maker = kept === KEPT ? owner : ownerOf(source === 'official' ? githubRepo(OFFICIAL_SOURCE.url) : record?.repo);
+      if (dev || !gone || !maker) continue;
+      const heir = sourceIds().find((s) => s !== source && !recordOf(s).movedTo && listOf(s)?.addons.some((a) => a.id === id && makerOf(a) === maker));
+      if (heir) addonHost.origins.set(id, heir);
+    }
+  }
+
   let refreshing = null;
   /** Asks every source for its list; without `force`, only the ones not asked in the last minutes. */
   function refresh({ force = false } = {}) {
@@ -136,6 +155,7 @@ function createAddonStore({
       if (due.length) {
         read().checkedAt = now();
         write();
+        follow();
         tidyPictures();
       }
     }).finally(() => { refreshing = null; });
@@ -244,6 +264,7 @@ function createAddonStore({
     }
     await refreshOne(id);
     write();
+    follow();
     onChange();
     return { success: true, id };
   }
@@ -252,10 +273,11 @@ function createAddonStore({
   async function remove(id, { addons = false } = {}) {
     if (id === 'official' || !recordOf(id)) return { success: false, message: 'That repository cannot be removed.' };
     const mine = addonHost.list().filter((a) => a.source === id).map((a) => a.id);
+    const owner = ownerOf(recordOf(id).repo);
     let page = '';
     let live = true;
     for (const addonId of mine) {
-      if (!addons) addonHost.origins.set(addonId, KEPT);
+      if (!addons) addonHost.origins.set(addonId, owner ? `${KEPT}:${owner}` : KEPT);
       else {
         const res = await uninstall(addonId);
         live = live && res.live;
@@ -267,6 +289,7 @@ function createAddonStore({
     lists.delete(id);
     sources.forget(id);
     fs.rmSync(listFile(id), { force: true });
+    follow();
     onChange();
     return { success: true, live, page };
   }

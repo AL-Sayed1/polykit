@@ -152,7 +152,7 @@
             ],
             [
               "p",
-              "An update keeps the addon’s settings and sign-ins. If one can do something the version you have could not, PolyKit shows what is new and asks first. An addon is only ever updated by the repository it came from."
+              "An update keeps the addon’s settings and sign-ins. If one can do something the version you have could not, PolyKit shows what is new and asks first. An addon is only ever updated by the repository it came from. When its maker moves it to another of their repositories that you have, or to the official ones, its updates come from there and everything it saved stays."
             ]
           ]
         },
@@ -1558,6 +1558,10 @@
             [
               "p",
               "**Links.** `polykit://repository?url=https://github.com/you/your-repository` on a website opens PolyKit with your repository, ready to add, and `polykit://store/<addon id>` opens an addon’s page. Both only show it: the person decides."
+            ],
+            [
+              "p",
+              "**Several repositories, one link.** An `addons.json` you write yourself can point to others: `{ \"format\": 1, \"name\": \"My addons\", \"repositories\": [\"https://raw.githubusercontent.com/you/one/main/addons.json\"] }`. People add it like any repository. When an addon leaves one of your repositories for another on the same GitHub account, it goes on updating from there for everybody who has both, with all it saved."
             ],
             [
               "p",

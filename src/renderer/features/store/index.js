@@ -94,7 +94,7 @@
         updates: data.updates,
         updateFor: (a) => data.updates.find((u) => u.id === a.id && u.source === a.source) || null,
         listingOf: (entry) => addons.find((a) => a.id === entry.id && listed(entry, a)) || null,
-        repoName: (id) => repo(id)?.name || (id === 'official' ? 'PolyKit' : id === 'removed' ? 'a repository you removed' : 'a file'),
+        repoName: (id) => repo(id)?.name || (id === 'official' ? 'PolyKit' : /^removed\b/.test(id) ? 'a repository you removed' : 'a file'),
         stories: data.featured.map((f) => ({ ...f, a: byKey(`official/${f.id}`) })).filter((f) => f.a),
         shelves: [...many.map((c) => ({ title: c, categories: [c] })), { title: 'More', categories: few }],
         found: Filter.find(addons, ui, (id) => repo(id)?.name || ''),

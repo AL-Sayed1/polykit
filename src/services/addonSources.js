@@ -176,7 +176,7 @@ function createAddonSources({ appVersion = '0.0.0', sources = [OFFICIAL_SOURCE],
   }
 
   /**
-   * Everything one address lists: { name, repo, entries, featured, missing }. A repository that cannot be read is left out and
+   * Everything one address lists: { name, repo, entries, ids, featured, missing }. A repository that cannot be read is left out and
    * named in `missing`; when two list one id, the first wins. `repo` is the GitHub repository the list says it is, or
    * the one its newest downloads or its address belong to.
    */
@@ -193,22 +193,24 @@ function createAddonSources({ appVersion = '0.0.0', sources = [OFFICIAL_SOURCE],
       if (urls.length && !lists.length) throw new Error(NO_LIST);
     }
     const entries = new Map();
+    const ids = new Set(); // every id that is listed, also one with no version for this PolyKit
     for (const { url: from, json } of lists) {
       const repository = { url: from, name: text(json.name, 80) };
       for (const raw of json.addons.slice(0, MAX_ADDONS)) {
+        ids.add(text(raw?.id, 40));
         const entry = entryOf(raw, repository, appVersion);
         if (entry && !entries.has(entry.listing.id)) entries.set(entry.listing.id, entry);
       }
     }
     const said = REPO_NAME.test(top.repository || '') ? top.repository : '';
     const newest = [...entries.values()].map((e) => githubRepo(e.file.url)).find(Boolean) || '';
-    return { name: text(top.name, 80), repo: said || newest || githubRepo(at), entries, featured: featuredOf(top.featured, entries), missing };
+    return { name: text(top.name, 80), repo: said || newest || githubRepo(at), entries, ids: [...ids], featured: featuredOf(top.featured, entries), missing };
   }
 
-  const catalogOf = (source, { entries, featured = [], missing = [], repo = '', name = '' }) => {
+  const catalogOf = (source, { entries, ids = [], featured = [], missing = [], repo = '', name = '' }) => {
     const addons = [...entries.values()].map((e) => e.listing);
     const categories = CATEGORIES.filter((c) => addons.some((a) => a.category === c));
-    return { source: { id: source.id, name: source.name, official: Boolean(source.official) }, name, repo, categories, addons, featured, missing };
+    return { source: { id: source.id, name: source.name, official: Boolean(source.official) }, name, repo, categories, addons, ids, featured, missing };
   };
 
   /** Asks for a source's lists again, so the store shows what it offers now. */
