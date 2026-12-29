@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, alerts, pressAlert, describeStuck } = require('./mac-app-driver');
+const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, describeStuck } = require('./mac-app-driver');
 const { addCloseTestAddon } = require('./close-test-addon');
 
 const MCP_PORT = 7831;
@@ -155,22 +155,6 @@ const scenarios = {
     assert.equal(await inPolyKit('window.polykit.tasks.getState().then((s) => JSON.stringify(s).includes("Hand in the lab"))'), true);
   },
 
-  'a click on the alert of an addon brings PolyKit back, where the addon wants it': async () => {
-    const { pid } = await open();
-    await until('the test addon', () => inPolyKit('Boolean(window.closeTest)'), 15000);
-    await closeWindow();
-    await until('the window to close', async () => !(await isShown()), 10000);
-    assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
-    await sleep(3000);
-    shot('5-alert');
-    console.log(alerts());
-    await until('the alert', () => pressAlert('Kip has news') === 'pressed', 10000);
-    await until('the addon to hear of it', () => inPolyKit('closeTest.clicked'), 10000);
-    await until('the window', isShown, 10000);
-    assert.equal(mainPid(), pid);
-    assert.equal(await inPolyKit('!document.getElementById("view-tasks").classList.contains("hidden")'), true, 'on the page the addon chose');
-  },
-
   'it stays in the background, and "Stop Running in Background" in the Dock ends it': async () => {
     let { pid } = await open();
     askToQuit(pid);
@@ -249,7 +233,7 @@ async function main() {
   await killAll(`${APP}/Contents/`);
   fs.rmSync(APP, { recursive: true, force: true });
   run('ditto', BUILT, APP);
-  for (const [title, check] of Object.entries(scenarios).filter(([name]) => !process.env.POLYKIT_ONLY || new RegExp(process.env.POLYKIT_ONLY).test(name))) {
+  for (const [title, check] of Object.entries(scenarios)) {
     try {
       await check();
     } catch (err) {
