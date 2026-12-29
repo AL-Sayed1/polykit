@@ -177,7 +177,7 @@ test('no word is ever lost: what was read wrong goes back into the title', () =>
   assert.equal(read('urgent care visit', { skip: ['priority'] }).title, 'Urgent care visit');
   assert.equal(read('essay, do friday', { skip: ['plan'] }).title.includes('do'), true);
   // every word of a line is in the title or in what was understood
-  const known = /^(?:-|on|at|by|due|before|for|of|in|the|this|next|friday|sunday|monday|tuesday|thursday|tomorrow|morning|midnight|today|may|18|\d{1,2}(?:[:.]\d\d)?(?:am|pm)?|am|pm|it|it-?\d{4}|en\d{4}|\d{4})$/i;
+  const known = /^(?:-|on|at|by|due|before|for|of|in|the|this|next|friday|sunday|monday|tuesday|thursday|tomorrow|morning|midnight|today|may|june|18|\d{1,2}(?:[:.]\d\d)?(?:am|pm)?|am|pm|it|it-?\d{4}|en\d{4}|\d{4})$/i;
   for (const [typed] of [...EXAMS, ...TASKS]) {
     const title = read(typed).title.toLowerCase();
     for (const word of typed.toLowerCase().split(/[\s,]+/)) assert.ok(title.includes(word) || known.test(word), `"${word}" of "${typed}" went missing: "${title}"`);

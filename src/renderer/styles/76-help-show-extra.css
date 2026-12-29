@@ -69,51 +69,34 @@
   .pk-sx-ku-sparks { position: absolute; inset: 0; pointer-events: none; }
 }
 
-/* ------------------------------------------------ task-filter
-   The Tasks page (06-tasks-calendar.css): the header, the Your Tasks
-   card with its filter bar and rows, and the due-date list opening. */
-@scope (.pk-sx-tk) {
-  .pk-sx-tk-head { position: absolute; left: 28px; right: 112px; top: 14px; display: flex; align-items: flex-end; justify-content: space-between; }
-  .pk-sx-tk-kicker { color: var(--text-tertiary); font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-  .pk-sx-tk-title { color: var(--text-primary); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-  .pk-sx-tk-tools { display: flex; align-items: center; gap: 8px; }
-  .pk-sx-tk-tools .segmented button { padding: 4px 10px; font-size: 11.5px; }
-  .pk-sx-tk-card {
-    position: absolute; left: 28px; right: 28px; top: 66px; height: 372px; display: flex; flex-direction: column; gap: 10px;
-    padding: 14px; overflow: hidden;
-  }
-  .pk-sx-tk-cardhead { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-size: 13px; font-weight: 700; }
-  .pk-sx-tk-count { transition: none; }
-  .pk-sx-tk-count.is-bump { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .pk-sx-tk-filters { gap: 7px; }
-  .pk-sx-tk-search,
-  .pk-sx-tk-select { display: flex; align-items: center; min-width: 0; height: 30px; overflow: hidden; font-size: 11.5px; white-space: nowrap; }
-  .pk-sx-tk-search { grid-column: 1 / -1; color: var(--text-tertiary); }
-  .pk-sx-tk-select { color: var(--text-primary); }
-  .pk-sx-tk-due-sel.is-open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .pk-sx-tk-due-sel.is-on { border-color: color-mix(in srgb, var(--accent) 60%, var(--border-hairline)); color: var(--accent); font-weight: 600; }
-  .pk-sx-tk-clear { opacity: 0; }
-  /* Rows that run past the card fade out at its foot rather than being cut through (any opaque token works as a mask). */
-  .pk-sx-tk-list {
-    display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden;
-    mask-image: linear-gradient(to bottom, var(--text-primary) calc(100% - 30px), transparent);
-  }
-  .pk-sx-tk-slot { flex: none; overflow: hidden; }
-  .pk-sx-tk-row { margin-bottom: 7px; padding: 9px 12px; transition: none; transform-origin: 50% 50%; }
-  .pk-sx-tk-main { display: flex; flex: 1; align-items: flex-start; gap: 10px; min-width: 0; }
-  .pk-sx-tk-body { flex: 1; min-width: 0; }
-  .pk-sx-tk-row .task-title { color: var(--text-primary); font-size: 13px; font-weight: 600; }
-  .pk-sx-tk-row.completed .task-title { color: var(--text-tertiary); }
-  .pk-sx-tk-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; }
-  .pk-sx-tk-due { color: var(--text-secondary); font-size: 11px; }
-  .pk-sx-tk-acts { display: flex; flex: none; align-items: center; gap: 6px; }
-  .pk-sx-tk-check { transition: none; }
-  .pk-sx-tk-check.is-on { border-color: var(--green); background: var(--green); }
-  .pk-sx-tk-check.is-on::after { content: "✓"; color: var(--green-on); font-size: 11px; font-weight: 700; }
-  .pk-sx-tk-menu {
-    position: absolute; z-index: var(--z-dropdown); display: flex; flex-direction: column; padding: 4px; visibility: hidden; transform-origin: 50% 0;
-    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-elevated); box-shadow: var(--shadow-lg);
-  }
-  .pk-sx-tk-menu > div { height: 26px; padding: 0 9px; border-radius: 5px; color: var(--text-primary); font-size: 11.5px; line-height: 26px; white-space: nowrap; }
-  .pk-sx-tk-menu > div.is-hot { background: var(--accent); color: var(--accent-on); }
+/* ------------------------------------------------ task-plan
+   The Tasks page (87-tasks.css): the line to add with, two sections of rows and the panel to choose a day in. */
+@scope (.pk-sx-tp) {
+  .pk-sx-tp-app { background: var(--bg-app); }
+  .pk-sx-tp-page { position: absolute; inset: 16px 60px 0; display: flex; flex-direction: column; gap: 12px; }
+  .pk-sx-tp-head { display: flex; align-items: baseline; gap: 14px; }
+  .pk-sx-tp-head b { font: 600 25px/1.2 var(--font-display); }
+  .pk-sx-tp-head span { color: var(--text-secondary); font-size: 12.5px; }
+  .pk-quick { transition: none; }
+  .pk-sx-tp-line { display: flex; align-items: center; height: 42px; color: var(--text-primary); font: 500 14px/1 var(--font-sans); white-space: pre; }
+  .pk-sx-tp-line i { width: 1.5px; height: 17px; background: var(--accent); opacity: 0; }
+  .pk-sx-tp-line.is-on i { opacity: 1; }
+  .pk-sx-tp-line em { display: none; margin-left: 2px; color: var(--text-tertiary); font-style: normal; font-weight: 400; }
+  .pk-sx-tp-line.is-empty em { display: inline; }
+  .pk-quick:has(.is-on) { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .pk-quick-said { box-sizing: border-box; height: 0; overflow: hidden; padding: 0; }
+  .pk-sx-tp-slot { overflow: hidden; }
+  .pk-sx-tp-slot + .pk-sx-tp-slot { border-top: 1px solid var(--border-hairline); }
+  .pk-task { padding: 8px 14px; transition: none; }
+  .pk-task.is-new { background: var(--accent-soft); }
+  .pk-task-acts { top: 5px; }
+  .pk-sx-tp-slot.is-pointed .pk-task { background: var(--bg-hover); }
+  .pk-sx-tp-slot.is-pointed .pk-task-acts { opacity: 1; }
+  .pk-sx-tp-slot.is-pointed .pk-task-when { margin-right: 66px; }
+  .pk-task-acts button.is-hot { background: var(--bg-segment); color: var(--text-primary); }
+  .task-check { flex: none; transition: none; }
+  .task-check.is-on { border-color: var(--green); background: var(--green); }
+  .task-check.is-on::after { content: "✓"; color: var(--green-on); font-size: 11px; font-weight: 700; }
+  .pk-sx-tp-pop { position: absolute; width: 214px; max-height: none; border-radius: 12px; background: var(--bg-card); box-shadow: var(--shadow-sheet); }
+  .pk-date-quick button.is-hot { background: var(--bg-hover); }
 }

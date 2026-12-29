@@ -372,7 +372,7 @@
       items.push({ divider: true }, { label: 'Send all to your calendar app', run: () => exportAll() }, { label: 'Save all as a calendar file (.ics)', run: () => exportAll('export') });
     }
     if (finished.length) items.push({ divider: true }, { label: `Clear ${finished.length === 1 ? 'the finished task' : `${finished.length} finished tasks`}`, danger: true, run: () => selection.remove(finished.map((t) => t.id)) });
-    items.push({ divider: true }, { label: 'How tasks work', run: () => appCtx.features.help?.open('tasks-calendar') });
+    items.push({ divider: true }, { label: 'How tasks work', run: () => appCtx.features.help?.open('tasks') });
     pkRoot.PolyKitMenu.open({ anchor: e.currentTarget, label: 'More for tasks', items });
   });
 

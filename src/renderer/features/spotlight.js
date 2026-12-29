@@ -20,16 +20,12 @@
   function applyAppZoom() { return appApi.applyAppZoom.apply(this, arguments); }
   function setTheme() { return appApi.setTheme.apply(this, arguments); }
   function switchView() { return appApi.switchView.apply(this, arguments); }
-  function updateTasksBadge() { return appApi.updateTasksBadge.apply(this, arguments); }
   function triggerManualSync() { return appApi.triggerManualSync.apply(this, arguments); }
   function isPinned() { return appApi.isPinned.apply(this, arguments); }
   function closeInstructorPopover() { return appApi.closeInstructorPopover.apply(this, arguments); }
   function closeFriendOverlapSheet() { return appApi.closeFriendOverlapSheet.apply(this, arguments); }
   function closeKipCustomizeModal() { return appApi.closeKipCustomizeModal.apply(this, arguments); }
-  function renderTasksView() { return appApi.renderTasksView.apply(this, arguments); }
   function loadCalendarEvents() { return appApi.loadCalendarEvents.apply(this, arguments); }
-  function openTaskCreateSheet() { return appApi.openTaskCreateSheet.apply(this, arguments); }
-  function closeTaskCreateSheet() { return appApi.closeTaskCreateSheet.apply(this, arguments); }
   function formatPomoTime() { return appApi.formatPomoTime.apply(this, arguments); }
   function savePomodoroConfig() { return appApi.savePomodoroConfig.apply(this, arguments); }
   function startPomodoroPhase() { return appApi.startPomodoroPhase.apply(this, arguments); }
