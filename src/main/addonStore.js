@@ -158,6 +158,7 @@ function createAddonStore({
         write();
         follow();
         tidyPictures();
+        tellPage(); // the sidebar's button says when updates wait
       }
     }).finally(() => { refreshing = null; });
     return refreshing;

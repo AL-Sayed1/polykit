@@ -150,7 +150,7 @@
             ]],
             ['p', 'Small counters keep you posted: **Tasks** shows how many are for today, and installed course addons can show how much is due this week.'],
             ['p', 'Pages that addons add join the list after these. You can put the pages in any order, or take out the ones you never use, from Today\'s Customize mode. See [[today-board#sidebar|Arrange the sidebar]].'],
-            ['p', 'Settings and these docs sit at the very bottom of the sidebar, next to your account card.'],
+            ['p', '{ui:Settings}, {ui:Addons} and these docs sit at the very bottom of the sidebar, under your account card. {ui:Addons} opens the [[addons|Addon Store]], and a dot on it means addon updates wait.'],
           ],
         },
         {

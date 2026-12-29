@@ -1,5 +1,5 @@
-// PolyKit renderer feature: the addon store, a full page opened from Settings, search and polykit:// links. It has no
-// place in the sidebar. This file keeps what is shown and answers the clicks; pages.js draws; the main process
+// PolyKit renderer feature: the addon store, a full page opened from the Addons button at the bottom of the sidebar
+// (button.js), Settings, search and polykit:// links. This file keeps what is shown and answers the clicks; pages.js draws; the main process
 // (src/main/addonStore.js) knows the lists and does the installing.
 (function attachPolyKitStore(pkRoot) {
   'use strict';
@@ -21,7 +21,7 @@
       page: 'discover', // discover | search | addon | installed | updates | repositories
       addon: '', // "<repository>/<id>" of the addon shown
       slide: 0,
-      leave: 'settings', // the view the store was opened from
+      leave: '', // the view to go back to, or '' when it was opened from the sidebar, where every page is one press away
       fresh: '', // the addon that was installed last, for its "Ready to use"
       filtering: false, // the filter menu is open
       ...FILTERS,
@@ -90,16 +90,25 @@
         checkedAt: data.checkedAt,
         recent: data.recent,
         loading: !read || checking,
-        leaveTo: VIEWS.get(ui.leave)?.title || 'Settings',
+        leaveTo: VIEWS.get(ui.leave)?.title || '',
         updates: data.updates,
         updateFor: (a) => data.updates.find((u) => u.id === a.id && u.source === a.source) || null,
         listingOf: (entry) => addons.find((a) => a.id === entry.id && listed(entry, a)) || null,
         repoName: (id) => repo(id)?.name || (id === 'official' ? 'PolyKit' : /^removed\b/.test(id) ? 'a repository you removed' : 'a file'),
         stories: data.featured.map((f) => ({ ...f, a: byKey(`official/${f.id}`) })).filter((f) => f.a),
         shelves: [...many.map((c) => ({ title: c, categories: [c] })), { title: 'More', categories: few }],
-        found: Filter.find(addons, ui, (id) => repo(id)?.name || ''),
+        // A picture that could not be had is as good as none.
+        hasPicture: (a) => a.pictures.length > 0 && pictures.get(`${a.key}#0`) !== null,
+        ...looked(addons, (id) => repo(id)?.name || ''),
         filters: ui.filtering ? Filter.options(addons, inUse(), repos, (id) => repo(id)?.name || '') : null,
       };
+    }
+
+    /** What a search or a category leaves. A category with nothing in it, as a button elsewhere may open, shows every addon. */
+    function looked(addons, nameOf) {
+      const found = Filter.find(addons, ui, nameOf);
+      const only = ui.category && !ui.query && !ui.source && !ui.tags.length;
+      return { found: found.length || !only ? found : addons, instead: !found.length && Boolean(only) };
     }
 
     // ------------------------------------------------------------------ drawing
@@ -197,6 +206,7 @@
       const [source, id] = key.split('/');
       const res = await api().picture(source, id, index).catch(() => null);
       pictures.set(`${key}#${index}`, res?.src || null);
+      if (!res?.src) draw();
       if (img.isConnected) place(img, res?.src);
     }
     function place(img, src) {
@@ -228,16 +238,20 @@
       draw({ top });
     }
 
-    /** Opens the store from anywhere in PolyKit: `open('addon', { addon: 'official/anki' })`, `open('updates')`… */
-    function open(page = 'discover', more = {}) {
-      if (!shown()) trail = [];
+    /**
+     * Opens the store from anywhere in PolyKit: `open('addon', { addon: 'official/anki' })`, `open('updates')`…
+     * `back`: whether it offers the way back to the page it was opened from.
+     */
+    function open(page = 'discover', more = {}, { back: returns = true } = {}) {
+      if (!shown() || !returns) trail = [];
+      if (!returns) ui.leave = '';
       Object.assign(ui, FILTERS, { addon: '', page, filtering: false }, more);
       if (shown()) return draw({ top: 0 });
+      offersBack = returns;
       return appApi.switchView('addons');
     }
 
     function leave() {
-      if (!VIEWS.has(ui.leave)) ui.leave = 'settings';
       appApi.switchView(ui.leave);
       if (ui.leave === 'settings') pkRoot.PolyKitSettingsLayout?.reveal('set-addons-card');
     }
@@ -646,11 +660,13 @@
 
     /** The page loaded again and comes back here, so the way out stays what it was. */
     let restored = false;
+    let offersBack = true;
     VIEWS.registerView({
       id: 'addons',
       onShow: (_ctx, from) => {
-        if (from && from !== 'addons' && !restored) ui.leave = from;
+        if (from && from !== 'addons' && !restored) ui.leave = offersBack ? from : '';
         restored = false;
+        offersBack = true;
         drawn = '';
         draw({ top: 0 });
         readState().then(() => check());
@@ -679,7 +695,7 @@
       const el = e.target?.closest?.('[data-store-open], [data-store-category]');
       if (!el) return;
       if (el.dataset.storeCategory) open('search', { category: el.dataset.storeCategory });
-      else open(el.dataset.storeOpen || 'discover');
+      else open(el.dataset.storeOpen || 'discover', {}, { back: !el.closest('.sidebar') });
     });
 
     /** The store's addons as rows for PolyKit's search. The first search only starts reading them. */

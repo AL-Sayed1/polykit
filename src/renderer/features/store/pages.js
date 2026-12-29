@@ -80,7 +80,7 @@
 
   /** A card with a picture: the addon's first one, or its logo on its own colour when it has none. */
   const card = (m, a) => `<article class="pk-store-card" data-addon="${esc(a.key)}">
-  <button type="button" class="pk-store-pic${a.pictures.length ? '' : ` is-empty${a.logo ? '' : ` pk-tt-c${tone(a.id)}`}`}" aria-label="${esc(a.name)}">${a.pictures.length ? picture(a, 0) : logo(a, 72)}</button>
+  <button type="button" class="pk-store-pic${m.hasPicture(a) ? '' : ` is-empty${a.logo ? '' : ` pk-tt-c${tone(a.id)}`}`}" aria-label="${esc(a.name)}">${m.hasPicture(a) ? picture(a, 0) : logo(a, 72)}</button>
   <div class="pk-store-card-row">
     ${logo(a, 40)}
     <div class="pk-store-card-text"><h3>${esc(a.name)}</h3><p>${esc(a.summary)}</p>${from(m, a)}</div>
@@ -94,15 +94,19 @@
   ${action(m, a)}
 </article>`;
 
+  /** Addons as cards, or as a plain list when there is no picture among them. */
+  const several = (m, addons, kind) => (addons.some(m.hasPicture)
+    ? `<div class="pk-store-grid ${kind}">${addons.map((a) => card(m, a)).join('')}</div>`
+    : `<div class="pk-store-list">${addons.map((a) => row(m, a)).join('')}</div>`);
+
   /** A shelf of addons, laid out by how many there are: big pictures for a few, a list for many. `all` is where the rest is. */
   function shelf(m, title, list, { all = '', label = 'See all' } = {}) {
     if (!list.length) return '';
     const addons = list.slice(0, ON_SHELF);
     const n = addons.length;
-    const kind = n > 4 ? 'list' : `grid is-${n === 1 ? 'two' : ['two', 'two', 'three', 'four'][n - 1]}`;
     return `<section class="pk-store-shelf">
   <header><h2>${esc(title)}</h2>${all ? `<button type="button" class="pk-quiet-link" ${all}>${label}${label === 'See all' && list.length > n ? ` ${list.length}` : ''}</button>` : ''}</header>
-  <div class="pk-store-${kind}">${addons.map((a) => (n > 4 ? row(m, a) : card(m, a))).join('')}</div>
+  ${n > 4 ? `<div class="pk-store-list">${addons.map((a) => row(m, a)).join('')}</div>` : several(m, addons, `is-${['two', 'two', 'three', 'four'][n - 1]}`)}
 </section>`;
   }
 
@@ -111,7 +115,7 @@
     const here = (id) => m.page === id || (id === 'discover' && ['search', 'addon'].includes(m.page));
     const tab = (id, label, n = 0) => `<button type="button" data-page="${id}" class="${here(id) ? 'active' : ''}"${here(id) ? ' aria-current="page"' : ''}>${label}${n ? `<span class="pk-store-count">${n}</span>` : ''}</button>`;
     return `<div class="pk-store-bar">
-  <button type="button" class="pk-store-leave" data-leave title="Back to ${esc(m.leaveTo)}">${icon('right', 15)}<span>${esc(m.leaveTo)}</span></button>
+  ${m.leaveTo ? `<button type="button" class="pk-store-leave" data-leave title="Back to ${esc(m.leaveTo)}">${icon('right', 15)}<span>${esc(m.leaveTo)}</span></button>` : ''}
   <div class="pk-store-tabs" role="group" aria-label="Addon store pages">${tab('discover', 'Discover')}${tab('installed', 'Installed')}${tab('updates', 'Updates', m.updates.length)}${tab('repositories', 'Repositories')}</div>
   ${filter(m)}
   <label class="pk-store-search">${icon('search', 15)}<input type="search" id="pk-store-search" placeholder="Search addons" aria-label="Search addons" autocomplete="off" value="${esc(m.query)}" /></label>
@@ -155,11 +159,13 @@
 </section>`;
   }
 
+  /** While there is no list at all: it is on its way, or could not be had. */
+  const noList = (m) => (m.loading
+    ? '<div class="pk-store-none" role="status"><span class="pk-store-kip" data-face="curious"></span><b>Getting the addons…</b></div>'
+    : none('sad', 'The store could not be reached', 'Check your connection and try again. Your installed addons work as always.', '<button type="button" class="btn" data-refresh>Try Again</button>', false));
+
   function discover(m) {
-    if (!m.addons.length) {
-      if (m.loading) return `<div class="pk-store-none" role="status"><span class="pk-store-kip" data-face="curious"></span><b>Getting the addons…</b></div>`;
-      return none('sad', 'The store could not be reached', 'Check your connection and try again. Your installed addons work as always.', '<button type="button" class="btn" data-refresh>Try Again</button>', false);
-    }
+    if (!m.addons.length) return noList(m);
     const official = m.addons.filter((a) => a.source === 'official');
     // The newest of each repository first, so one with many addons does not hide the others.
     const others = m.repos.flatMap((r) => (r.official ? [] : m.addons.filter((a) => a.source === r.id)
@@ -177,6 +183,7 @@ ${shelf(m, 'From repositories you added', others, { all: 'data-page="repositorie
 
   // ---- search ----
   function search(m) {
+    if (!m.addons.length) return noList(m);
     // Everything in use can be taken away on its own. A lone category or repository is the title, and Clear takes it away.
     const chip = (kind, value, label) => `<button type="button" class="pk-store-chip" data-${kind}="${esc(value)}" aria-label="Remove the filter ${esc(label)}">${esc(label)}${icon('close', 11)}</button>`;
     const title = m.query ? `“${m.query}”` : m.category || m.repo(m.source)?.name || 'Addons';
@@ -185,8 +192,9 @@ ${shelf(m, 'From repositories you added', others, { all: 'data-page="repositorie
       m.source && (m.query || m.category || m.tags.length) && chip('set-source', m.source, m.repo(m.source)?.name || ''),
       ...m.tags.map((t) => chip('set-tag', t, t)),
     ].filter(Boolean).join('');
-    return `<header class="pk-store-found"><h1>${esc(title)}</h1><span role="status">${count(m.found.length, 'addon')}</span>${chips ? `<div class="pk-store-chips">${chips}</div>` : ''}<button type="button" class="pk-quiet-link" data-clear>Clear</button></header>
-${m.found.length ? `<div class="pk-store-grid is-three">${m.found.map((a) => card(m, a)).join('')}</div>` : none('confused', 'Nothing like that here yet', 'Try another word, or add a repository that has it.', addButton, false)}`;
+    return `<header class="pk-store-found"><h1>${esc(m.instead ? 'All addons' : title)}</h1><span role="status">${count(m.found.length, 'addon')}</span>${chips ? `<div class="pk-store-chips">${chips}</div>` : ''}<button type="button" class="pk-quiet-link" data-clear>Clear</button></header>
+${m.instead ? `<p class="pk-store-instead">There is nothing under ${esc(m.category)} yet, so this is everything the store has.</p>` : ''}
+${m.found.length ? several(m, m.found, 'is-three') : none('confused', 'Nothing like that here yet', 'Try another word, or add a repository that has it.', addButton, false)}`;
   }
 
   // ---- one addon ----

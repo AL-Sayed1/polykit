@@ -288,6 +288,7 @@
     const syncBtn = $('btn-sync-all');
     syncBtn?.classList.add('is-syncing');
     const run = (async () => {
+      const themeUnchanged = appCtx.features.shell.themeUnchanged();
       const [schedRes, settings] = await Promise.all([
         polykit.schedule.get().catch(() => null),
         polykit.settings.get(),
@@ -298,7 +299,7 @@
       syncPomodoroFromSettings(settings);
       takeSchedule(schedRes);
 
-      if (settings?.theme) applyThemeDom(settings.theme);
+      if (settings?.theme && themeUnchanged()) applyThemeDom(settings.theme);
 
       updatePortalStatusUI();
       if (!force) await hydrateFromCache();

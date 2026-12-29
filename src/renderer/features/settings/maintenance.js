@@ -20,7 +20,7 @@
   /** The pages in the sidebar, which include any an addon added. */
   function pages() {
     return [...pkRoot.document.querySelectorAll('.nav-btn[data-nav]')]
-      .filter((button) => !['settings', 'help'].includes(button.dataset.nav))
+      .filter((button) => !['settings', 'addons', 'help'].includes(button.dataset.nav))
       .map((button) => [button.dataset.nav, (button.querySelector('.nav-btn-left span:last-child') || button).textContent.trim()]);
   }
 

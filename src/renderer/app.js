@@ -784,6 +784,7 @@
   window.PolyKitFeatures.create('settingsLayout', appCtx);
   window.PolyKitAddonChanges.attach(appCtx);
   window.PolyKitFeatures.create('addonStore', appCtx);
+  window.PolyKitFeatures.create('storeButton', appCtx);
   function loadSettingsView() {
     return FEAT.settings.loadSettingsView.apply(this, arguments);
   }
@@ -957,6 +958,7 @@
     window.PolyKitPomodoroActions?.attach(appCtx);
     // Addons load before the Today grid so their widgets, views and surface actions are in place.
     if (window.PolyKitAddons) await window.PolyKitAddons.load(appCtx).catch(() => null);
+    FEAT.storeButton.draw();
     if (window.PolyKitSurfaceActions) {
       document.querySelectorAll('[data-surface-host]').forEach((host) => {
         window.PolyKitSurfaceActions.bindHost(host, host.dataset.surfaceHost, () => ({
@@ -988,8 +990,9 @@
       });
     }
     if (polykit?.theme?.get) {
+      const unchanged = FEAT.shell.themeUnchanged();
       const initialTheme = await polykit.theme.get();
-      applyThemeDom(initialTheme);
+      if (unchanged()) applyThemeDom(initialTheme);
     }
     if (FEAT.shell.appZoomFactor !== 1) {
       applyAppZoom(FEAT.shell.appZoomFactor, false);

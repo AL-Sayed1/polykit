@@ -2,11 +2,8 @@
    SIDEBAR FOOTER ACTIONS, PHASE 1 WIDGETS & VISUAL HELP VIEW
    ========================================================================== */
 .sidebar-footer-actions {
-  container-type: inline-size;
-  container-name: sidebarfooter;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  display: flex;
+  gap: 5px;
   margin-top: 2px;
 }
 
@@ -16,11 +13,14 @@
 }
 
 .sidebar-footer-actions .footer-icon-btn {
+  flex: 1 1 auto;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  width: auto;
+  min-width: max-content;
   height: 34px;
-  padding: 6px 8px;
+  padding: 6px 4px;
   font-size: 12px;
   border-radius: 9px;
   border: 1px solid var(--border-hairline);
@@ -28,18 +28,44 @@
   color: var(--text-secondary);
 }
 
-@container sidebarfooter (max-width: 196px) {
-  .sidebar-footer-actions .footer-icon-btn {
-    padding: 6px;
-    gap: 0;
-  }
-  .sidebar-footer-actions .footer-icon-btn .nav-label {
-    display: none;
-  }
+.sidebar-footer-actions .footer-icon-btn.is-only-icon {
+  flex: 0 0 34px;
+  padding-inline: 0;
 }
 
+/* Icons for all three: in a narrow sidebar, or when a theme's words do not fit (features/store/button.js). */
+.sidebar-footer-actions.is-icons .footer-icon-btn {
+  flex: 1 1 0;
+  padding: 6px;
+}
+.sidebar-footer-actions.is-icons .nav-label,
 .app-shell.sidebar-collapsed .sidebar-footer-actions .footer-icon-btn .nav-label {
   display: none;
+}
+
+/* What waits in the store: a dot for updates, an exclamation mark when an addon needs the person. */
+.footer-icon-btn .nav-icon { position: relative; }
+.nav-mark { display: none; }
+.nav-mark.is-update,
+.nav-mark.is-attention {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg-sidebar);
+}
+.nav-mark.is-attention {
+  top: -6px;
+  right: -6px;
+  width: 13px;
+  height: 13px;
+  color: var(--accent-on);
+  font: 800 10px/1 var(--font-sans);
 }
 
 .sidebar-footer-actions .footer-icon-btn:hover {

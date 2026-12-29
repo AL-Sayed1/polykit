@@ -151,11 +151,17 @@
             </span>
             <span class="nav-label">Settings</span>
           </button>
-          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="help" data-view="help" data-pinned="true" title="Help &amp; Guide (Ctrl+/)" data-title-tpl="Help &amp; Guide ({KBD:Mod+/})" aria-label="Help &amp; Guide">
+          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn" data-nav="addons" data-view="addons" data-pinned="true" data-store-open="discover" title="Addon Store" aria-label="Addons">
+            <span class="nav-icon">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V6.5A1.5 1.5 0 0 1 5.5 5h3.1a2.7 2.7 0 1 1 5 0h3.9A1.5 1.5 0 0 1 19 6.5v3.9a2.7 2.7 0 1 1 0 5v3.1a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 18.5V15a2.9 2.9 0 0 0 0-6z"/></svg>
+              <span class="nav-mark" aria-hidden="true"></span>
+            </span>
+            <span class="nav-label">Addons</span>
+          </button>
+          <button type="button" class="nav-btn footer-settings-btn footer-icon-btn is-only-icon" data-nav="help" data-view="help" data-pinned="true" title="Help &amp; Guide (Ctrl+/)" data-title-tpl="Help &amp; Guide ({KBD:Mod+/})" aria-label="Help &amp; Guide">
             <span class="nav-icon">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             </span>
-            <span class="nav-label">Help</span>
           </button>
         </div>
       </div>
@@ -713,6 +719,7 @@
               <div>
                 <div class="ix-85" data-keywords="dark mode light mode colour color">Appearance Theme</div>
                 <div class="ix-4">Light, dark, or match your system.</div>
+                <button type="button" class="pk-quiet-link" data-store-category="Themes">More themes</button>
               </div>
               <div class="theme-preview-pair" id="settings-theme-cards">
                 <button type="button" class="theme-swatch-card theme-swatch-light" data-theme-val="light">
@@ -2035,7 +2042,7 @@
   <script src="./features/pomodoro.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
-  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetableWeeks.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addonReview.js"></script><script src="./features/settings/addons.js"></script><script src="./features/store/filter.js"></script><script src="./features/store/pages.js"></script><script src="./features/store/index.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
+  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetableWeeks.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addonReview.js"></script><script src="./features/settings/addons.js"></script><script src="./features/store/filter.js"></script><script src="./features/store/pages.js"></script><script src="./features/store/index.js"></script><script src="./features/store/button.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
   <script src="./features/shell.js"></script>
   <script src="./features/dataLoaders.js"></script>
   <script src="./features/study/hub.js"></script>

@@ -291,3 +291,4 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
   .pk-store-hero-pic, .pk-store-pic img { transition: none; }
   .pk-store-get.is-busy::before { animation: none; }
 }
+.pk-store-instead { color: var(--text-secondary); font-size: 13px; }

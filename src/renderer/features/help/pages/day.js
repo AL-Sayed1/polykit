@@ -73,7 +73,7 @@
               'Drag a page up or down the sidebar to move it.',
               'Press the small cross on a page to take it out of the sidebar. It waits in the {ui:Sidebar} tab of the shelf, and {ui:Add} puts it back.',
               'Under **Web Links**, click {ui:+ Add} to add a custom link (bare domains like `google.com` work automatically, with a searchable **Icons** and categorized **Emojis** picker) or restore a link from your installed addons. Drag links up or down to reorder them just like Workspace pages, or use the edit and remove buttons.',
-              '{ui:Today}, {ui:Settings} and {ui:Help} stay where they are, so you can always find your way back.',
+              '{ui:Today} and the bottom row ({ui:Settings}, {ui:Addons} and Help) stay where they are, so you can always find your way back.',
             ]],
             ['p', '{kbd:nav.page1} to {kbd:nav.page9} follow the order you choose: the first key opens the first page in the sidebar, the second key the second, and so on. A page you take out is still in Spotlight.'],
             ['table', ['Keys', 'What happens'], [

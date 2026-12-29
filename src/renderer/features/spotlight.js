@@ -807,13 +807,14 @@
         .map((cmd) => ({
           label: cmd.label,
           sub: 'View',
+          words: cmd.words || '',
           action: () => {
             switchView(cmd.view);
             // A view's command may also say what to open inside the page ("Moodle Grades").
             if (cmd.run) Promise.resolve().then(cmd.run).catch((err) => console.error('[addons] search command:', err));
           },
         }))
-        .forEach((v) => items.push({ ...v, badge: 'View', searchText: `${v.label} ${v.sub}`.toLowerCase() }));
+        .forEach((v) => items.push({ ...v, badge: 'View', searchText: `${v.label} ${v.sub} ${v.words}`.toLowerCase() }));
 
       const notes = appApi.FEAT.notebook;
       if (notes) {

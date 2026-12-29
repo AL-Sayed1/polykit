@@ -195,7 +195,15 @@
     return pref === 'light' ? 'light' : 'dark';
   }
 
+  let themeTurns = 0;
+  /** Ask before reading the saved theme: the answer says whether it is still the last word, or was changed meanwhile. */
+  function themeUnchanged() {
+    const at = themeTurns;
+    return () => at === themeTurns;
+  }
+
   function applyThemeDom(theme) {
+    themeTurns += 1;
     const pref = theme === 'light' || theme === 'dark' || theme === 'system' ? theme : 'system';
     currentThemePref = pref;
     const resolved = resolveDomTheme(pref);
@@ -299,7 +307,8 @@
     });
   }
 
-  document.querySelectorAll('.nav-btn[data-nav]').forEach((b) => {
+  // The Addons button opens the store itself (features/store/button.js).
+  document.querySelectorAll('.nav-btn[data-nav]:not([data-store-open])').forEach((b) => {
     b.addEventListener('click', () => switchView(b.dataset.nav));
   });
   // Puts the sidebar's pages in the order this person gave them (core/sidebarPages.js).
@@ -352,6 +361,7 @@
     updateZoomUiLabel,
     applyAppZoom,
     applyThemeDom,
+    themeUnchanged,
     setTheme,
     switchView,
     get appZoomFactor() { return appZoomFactor; },

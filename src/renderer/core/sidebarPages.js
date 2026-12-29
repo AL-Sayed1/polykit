@@ -1,5 +1,5 @@
 // The pages in the sidebar (UMD). People move, remove and re-add them while customizing Today; Today is pinned
-// first, and Settings and Help stay in the sidebar's footer. Addon pages are pages like any other. The order is
+// first, and Settings, Addons and Help stay in the sidebar's footer. Addon pages are pages like any other. The order is
 // kept in this computer's settings, with the ids of pages that are not there right now (an addon that is
 // switched off), so a page comes back to its place. Mod+1 to Mod+9 open the first nine pages shown.
 (function attachPolyKitSidebarPages(global) {

@@ -90,18 +90,19 @@ describe('Tier 2: the addon store', () => {
       const smoke = await run(`
           const button = (text, within = document) => [...within.querySelectorAll('button')].find((b) => b.textContent.trim() === text && b.offsetParent && !b.disabled);
           const press = async (text, within) => (await until(() => button(text, within))).click();
-          const names = () => [...store.querySelectorAll('.pk-store-card h3')].map((h) => h.textContent.replace('Addon ', '')).join(' ');
+          const names = () => [...store.querySelectorAll('.pk-store-card h3, .pk-store-row h3')].map((h) => h.textContent.replace('Addon ', '')).join(' ');
           const versions = async () => (await window.polykit.addons.list()).addons.map((a) => a.id + ' ' + a.version + (a.source ? ' from ' + a.source.slice(0, 2) : '')).sort();
           await sleep(1200);
-          out.inSidebar = Boolean(document.querySelector('.sidebar [data-view="addons"]'));
+          out.inSidebar = [...document.querySelectorAll('.sidebar [data-nav="addons"]')].map((b) => b.parentElement.className).join();
           document.querySelector('[data-nav="settings"]').click();
           await until(() => document.getElementById('set-addons-main').textContent.startsWith('3 addons'));
           document.getElementById('btn-set-addons-store').click();
-          await until(() => store.querySelector('.pk-store-card'));
+          await until(() => store.querySelector('.pk-store-row'));
+          out.back = store.querySelector('.pk-store-leave').textContent;
 
           // Get, and it is there, in the same page.
           window.stayed = true;
-          const card = () => [...store.querySelectorAll('.pk-store-card')].find((c) => c.textContent.includes('Addon gamma'));
+          const card = () => [...store.querySelectorAll('.pk-store-row')].find((c) => c.textContent.includes('Addon gamma'));
           (await until(() => card() && button('Get', card()))).click();
           await until(() => window.PolyKitAddons.list().some((a) => a.id === 'gamma' && a.status === 'active'));
           await until(() => button('Open', card()));
@@ -153,7 +154,8 @@ describe('Tier 2: the addon store', () => {
       const r = smoke.report.customResult;
       assert.ok(r, JSON.stringify(smoke.report).slice(0, 2000));
       assert.equal(r.error, undefined, JSON.stringify(r));
-      assert.equal(r.inSidebar, false, 'the store has no place in the sidebar');
+      assert.match(r.inSidebar, /^sidebar-footer-actions/, 'the store has its button in the bottom row, not among the pages');
+      assert.equal(r.back, 'Settings');
       assert.equal(r.gammaView, true, 'its page is there at once');
       assert.deepEqual(r.choices, ['Courses 1', 'Themes 2', 'Calm 2'], 'nothing that would find nothing, and one repository is no choice');
       assert.equal(r.themes, 'alpha beta');
@@ -190,6 +192,61 @@ describe('Tier 2: the addon store', () => {
         `, opened('polykit://repository?url=https%3A%2F%2Fgithub.com%2Fsomeone%2Fextras'));
       assert.match(repository.report.customResult.found || JSON.stringify(repository.report.customResult), /Extras[\s\S]*Addon delta/);
       assert.equal(repository.report.customResult.repositories, 1, 'only PolyKit’s own until the person adds it');
+    } finally {
+      cleanup();
+    }
+  });
+
+  it('T2-ST-04: the Addons button says what waits and opens it, and the ways to course addons and themes always show some', async () => {
+    const { run, cleanup, publish } = world(['alpha', 'beta']);
+    try {
+      publish(OFFICIAL_SOURCE.url, 'Older list', [
+        [packAddon('alpha', '1.1.0'), 'Quizzes', []], [packAddon('beta', '1.1.0'), 'Quizzes', []], [packAddon('gamma', '1.0.0'), 'LMS', []],
+      ]);
+      const smoke = await run(`
+          const addons = document.querySelector('.sidebar [data-nav="addons"]');
+          const row = addons.parentElement;
+          const back = () => store.querySelector('.pk-store-leave')?.textContent || '';
+          const page = () => store.querySelector('.pk-store-bar [data-page].is-on, .pk-store-bar [data-page][aria-current]')?.dataset.page;
+          const names = () => [...store.querySelectorAll('.pk-store-card h3, .pk-store-row h3')].map((h) => h.textContent.replace('Addon ', '')).join(' ');
+          await sleep(1200);
+          out.quiet = [addons.title, addons.dataset.storeOpen];
+          addons.click();
+          await until(() => names());
+          out.first = [page(), back(), addons.classList.contains('active')];
+          await until(() => addons.querySelector('.is-update'));
+          out.waits = [addons.title, addons.getAttribute('aria-label')];
+          document.querySelector('[data-nav="dashboard"]').click();
+          await sleep(300);
+          addons.click();
+          await sleep(300);
+          out.second = [page(), back()];
+
+          document.querySelector('[data-nav="dashboard"]').click();
+          document.querySelector('#view-dashboard [data-store-category="Courses"]').click();
+          await until(() => names() === 'gamma');
+          out.courses = [store.querySelector('.pk-store-found h1').textContent, back()];
+          document.querySelector('[data-nav="settings"]').click();
+          document.querySelector('#view-settings [data-store-category="Themes"]').click();
+          await until(() => names() === 'alpha beta gamma');
+          out.themes = [store.querySelector('.pk-store-found h1').textContent, store.querySelector('.pk-store-instead').textContent, back()];
+
+          const words = () => [...row.querySelectorAll('.nav-label')].filter((l) => l.offsetWidth).map((l) => l.textContent + (l.getBoundingClientRect().right > l.closest('button').getBoundingClientRect().right ? ' cut' : '')).join();
+          out.wide = words();
+          document.documentElement.style.setProperty('--sidebar-width', '190px');
+          await sleep(500);
+          out.narrow = words();
+        `);
+      assert.equal(smoke.exitCode, 0, smoke.stderr);
+      const r = smoke.report.customResult;
+      assert.equal(r.error, undefined, JSON.stringify(r));
+      assert.deepEqual(r.quiet, ['Addon Store', 'discover']);
+      assert.deepEqual(r.first, ['discover', '', true], 'from the sidebar there is no page to go back to');
+      assert.deepEqual(r.waits, ['2 addon updates', 'Addons, 2 addon updates']);
+      assert.deepEqual(r.second, ['updates', '']);
+      assert.deepEqual(r.courses, ['Courses', 'Today'], 'also for a list that still says LMS');
+      assert.deepEqual(r.themes, ['All addons', 'There is nothing under Themes yet, so this is everything the store has.', 'Settings']);
+      assert.deepEqual([r.wide, r.narrow], ['Settings,Addons', '']);
     } finally {
       cleanup();
     }

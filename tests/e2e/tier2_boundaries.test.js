@@ -459,6 +459,8 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
             await window.polykit.theme.set('dark');
             await window.polykit.theme.set('light');
             await window.polykit.theme.set('dark');
+            // The page hears of a change a moment after set() answers, and the last one must be what stays.
+            await new Promise((r) => setTimeout(r, 1000));
             return {
               attr: document.documentElement.getAttribute('data-theme'),
               stored: await window.polykit.theme.get(),
@@ -466,7 +468,7 @@ describe('Tier 2 — Boundaries, Corner Cases & Fault Injection (F1–F15)', () 
           })()`,
         });
         assert.equal(smoke.exitCode, 0, smoke.stderr);
-        assert.equal(smoke.report.customResult.attr, 'dark');
+        assert.deepEqual(smoke.report.customResult, { attr: 'dark', stored: 'dark' });
       } finally {
         env.cleanup();
       }

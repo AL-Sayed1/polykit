@@ -19,6 +19,7 @@ const addon = (id, more = {}) => ({
 test('PolyKit owns the categories, and another one becomes a tag', () => {
   assert.deepEqual(place('Themes'), { category: 'Themes', tag: '' });
   assert.deepEqual(place('study TOOLS'), { category: 'Study tools', tag: '' });
+  assert.deepEqual(place('LMS'), { category: 'Courses', tag: 'LMS' }, 'what the lists said before there was a store');
   assert.deepEqual(place('Games'), { category: 'Miscellaneous', tag: 'Games' });
   assert.deepEqual(place(''), { category: 'Miscellaneous', tag: '' });
 });
@@ -60,7 +61,7 @@ const model = (more = {}) => {
     page: 'discover', query: '', category: '', tags: [], source: '', slide: 0, addon: '', fresh: '', leaveTo: 'Settings', addons, found: addons, installed: [], updates: [], recent: [], stories: [], shelves: [], filters: null,
     busy: new Map(), loading: false, checking: false, checkedAt: 0, repos: [{ id: 'official', name: 'PolyKit', official: true, auto: true, okAt: 0 }],
     repo: (id) => ({ official: { name: 'PolyKit' }, r: { name: 'Theirs', where: 'github.com/a/b' } })[id] || null, repoName: () => 'Theirs', byKey: (key) => addons.find((a) => a.key === key) || null,
-    own: () => null, opens: () => '', updateFor: () => null, listingOf: () => null, ...more,
+    hasPicture: (a) => a.pictures.length > 0, instead: false, own: () => null, opens: () => '', updateFor: () => null, listingOf: () => null, ...more,
   };
 };
 
@@ -82,6 +83,31 @@ test('a shelf needs addons, a long one is cut short, and release notes keep thei
   assert.match(html, /See all 12/);
   assert.doesNotMatch(html, />More</);
   assert.equal(Pages.notes('# Title\n\nHello **you**.\n\n- One\n- Two `x`\n  goes on'), '<p class="pk-store-note">Hello <b>you</b>.</p><ul class="pk-store-news"><li>One</li><li>Two <code>x</code> goes on</li></ul>');
+});
+
+test('addons without pictures are a list, and a way back shows only when there is a page to go back to', () => {
+  const plain = [addon('a', { category: 'Themes' }), addon('b', { category: 'Themes' })];
+  const shelves = [{ title: 'Themes', categories: ['Themes'] }];
+  const listed = Pages.page(model({ addons: plain, shelves, leaveTo: '' }));
+  assert.doesNotMatch(listed, /pk-store-card"|data-leave/);
+  assert.equal(listed.match(/class="pk-store-row"/g).length, 2);
+  const one = Pages.page(model({ addons: [plain[0], addon('c', { category: 'Themes', pictures: [{ url: 'https://x.example/1', caption: '' }] })], shelves }));
+  assert.equal(one.match(/class="pk-store-card"/g).length, 2, 'next to a picture, the others keep their cards');
+  assert.match(one, /data-leave/);
+  const nothing = { page: 'search', category: 'Courses', found: [] };
+  assert.match(Pages.page(model({ ...nothing, loading: true })), /Getting the addons/);
+  assert.match(Pages.page(model(nothing)), /could not be reached/);
+});
+
+test('the button in the sidebar says what waits, and opens the page about it', () => {
+  const { _news: news } = require('../../src/renderer/features/store/button');
+  const installed = [{ id: 'a', name: 'One' }, { id: 'b', name: 'Two' }, { id: 'c', name: 'Off', enabled: false }];
+  assert.deepEqual(news({ installed }), { mark: '', hint: '', page: 'discover' });
+  assert.deepEqual(news({ installed, updates: [{ id: 'a' }] }), { mark: 'update', hint: 'One has an update', page: 'updates' });
+  assert.deepEqual(news({ installed, updates: [{ id: 'a' }, { id: 'b' }] }, ['b', 'c']), { mark: 'attention', hint: '2 addon updates, Two needs attention', page: 'updates' });
+  assert.deepEqual(news({ installed: [{ id: 'a', name: 'One', error: 'no' }] }), { mark: 'attention', hint: 'One needs attention', page: 'installed' });
+  assert.deepEqual(news({ installed, repositories: [{ name: 'Extras', movedTo: 'who' }] }), { mark: 'attention', hint: 'Extras has a new owner', page: 'repositories' });
+  assert.deepEqual(news({ installed: [{ id: 'a', name: 'One', error: 'off' }], safeMode: true }), { mark: '', hint: '', page: 'discover' });
 });
 
 test('store links open the store, and a repository link only shows what is there', () => {

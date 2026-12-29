@@ -40,7 +40,7 @@
           "blocks": [
             [
               "p",
-              "Open it from Settings → **Addons**, or type its name (or an addon’s) in search."
+              "Press {ui:Addons} at the bottom of the sidebar, or type an addon's name in search. A dot on the button means addon updates wait, and an exclamation mark means an addon needs your attention."
             ],
             [
               "official"
@@ -142,7 +142,7 @@
             [
               "steps",
               [
-                "Settings → **Addons** says when updates wait. Press {ui:See Updates}.",
+                "A dot on {ui:Addons} at the bottom of the sidebar says when updates wait. Press it to see them.",
                 "Read what is new, then press {ui:Update} on one, or {ui:Update All}."
               ]
             ],

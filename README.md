@@ -53,13 +53,13 @@ https://github.com/user-attachments/assets/ae890236-1041-4a64-90c5-e457251c9cea
 3. Go to **System Settings → Privacy & Security**, scroll down to **Security** and click **Open Anyway**.
 4. Confirm with your password or Touch ID, then click **Open Anyway** again. You only do this once: later versions install themselves when you press **Restart to Update**.
 
-When PolyKit opens, look around right away — notes, decks and tasks work offline. With no LMS addon installed, a gentle prompt on **Today** and in **Settings → Accounts** opens the official addon marketplace pre-filtered to **LMS**, where you can install **Moodle** or **Canvas LMS**.
+When PolyKit opens, look around right away — notes, decks and tasks work offline. With no LMS addon installed, a gentle prompt on **Today** and in **Settings → Accounts** opens the Addon Store on its course addons, where you can install **Moodle** or **Canvas LMS**.
 
 ## ✨ Highlights
 
 See every release note in [**What's new**](https://al-sayed1.github.io/polykit/whats-new.html) or on [**GitHub Releases**](https://github.com/AL-Sayed1/polykit/releases).
 
-- 🌍 **LMS-agnostic via addons.** Connect **Moodle** or **Canvas LMS** (and other LMS platforms) through official addons filtered under **LMS** in the marketplace.
+- 🌍 **LMS-agnostic via addons.** Connect **Moodle** or **Canvas LMS** (and other LMS platforms) through official addons, under **Courses** in the Addon Store.
 - 🗓️ **Your own class timetable:** set it up once in **Settings**, and it shows on Today, the calendar and Kip.
 - 🧩 **Addon Store:** campus features, themes, question types and AI tools, one press away and without a restart. Add other people's addon repositories by their link.
 - 📖 **A developer guide** for building addons, at the end of **Help**.
@@ -139,7 +139,7 @@ Bring in quizzes via LMS addons, sit a timed **Exam Mode** with flags and attemp
 
 PolyKit stays small and LMS-agnostic. Addons bring your LMS (such as Moodle or Canvas) and campus needs: a timetable synced from your student portal, attendance and grades, single sign-on, new pages, Today widgets, Spotlight results, links and AI tools.
 
-1. Open the **Addon Store** from **Settings → Addons** or from search, and press **Get**. Most addons start right away, without a restart. A `.pkaddon` file works too: double-click it.
+1. Open the **Addon Store** with **Addons** at the bottom of the sidebar or from search, and press **Get**. Most addons start right away, without a restart. A `.pkaddon` file works too: double-click it.
 2. Official addons update by themselves. The store shows what is new, and removes or switches off what you no longer need.
 3. Anyone can make addons and share them from a GitHub repository: paste its link under **Repositories**, and its addons and their updates come to your store. [How to make one](https://al-sayed1.github.io/polykit/docs/addon-guide.html).
 

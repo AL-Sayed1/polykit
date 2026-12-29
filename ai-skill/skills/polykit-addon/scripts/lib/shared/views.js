@@ -49,12 +49,12 @@
       spotlight: [{ label: 'Help & Power Guide' }],
     },
     {
-      // Opened from Settings, search and links; it has no button in the sidebar.
+      // Its button is in the sidebar's bottom row, between Settings and Help.
       id: 'addons',
       title: 'Addon Store',
       workspaceTab: false,
       docPage: 'addons',
-      spotlight: [{ label: 'Addon Store' }],
+      spotlight: [{ label: 'Addon Store', words: 'addons plugins extensions add-ons mods themes get install' }],
     },
   ].map((v) => Object.freeze(v)));
 

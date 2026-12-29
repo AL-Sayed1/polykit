@@ -10,13 +10,16 @@
 
   /** Whether a tag only says one of the categories again, however it is written: "courses", "Theme", "study-tools". */
   const plain = (word) => String(word || '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '').replace(/s$/, '');
+  /** Words the lists of older addons use for one of the categories. */
+  const ALSO = Object.freeze({ LMS: 'Courses' });
   const repeats = (tag) => CATEGORIES.some((c) => plain(c) === plain(tag));
 
   /** Where an addon belongs: { category, tag }, `tag` being its own word when that is not a category here. */
   function place(name) {
     const word = String(name || '').trim();
     const known = CATEGORIES.find((c) => plain(c) === plain(word));
-    return { category: known || OTHER, tag: known ? '' : word };
+    const older = known ? '' : ALSO[Object.keys(ALSO).find((w) => plain(w) === plain(word))];
+    return { category: known || older || OTHER, tag: known ? '' : word };
   }
 
   const api = { CATEGORIES, OTHER, place, repeats };

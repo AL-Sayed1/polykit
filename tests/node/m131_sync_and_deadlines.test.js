@@ -24,7 +24,7 @@ function loaders({ sync, addons = [] }) {
   const { factory } = require(path.join(ROOT, 'src/renderer/features/dataLoaders.js'));
   globalThis.PolyKitAddons = { hasSyncHooks: () => true, runSync: sync, runHydrate: async () => {}, list: () => addons };
   const { tasksFeature } = require('../shared/taskModel');
-  return { ...factory({ api, features: { tasks: tasksFeature({ state }) } }), state, toasts, meta };
+  return { ...factory({ api, features: { shell: { themeUnchanged: () => () => true }, tasks: tasksFeature({ state }) } }), state, toasts, meta };
 }
 
 test('a sync that ended lets the next automatic one run', async (t) => {
