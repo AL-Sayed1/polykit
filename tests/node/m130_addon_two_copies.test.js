@@ -171,6 +171,15 @@ test('a note brought over keeps its cards: they join the deck of its notebook, a
   assert.equal(study.getDeck('deck_cccccccccccc').cards.length, 1);
 });
 
+test('the deck for cards from loose notes can be brought over, and its first card joins it', async () => {
+  const { api, study } = copy();
+  await api.decks.createAs('deck_dddddddddddd', { title: 'Unfiled notes', notebookKey: 'unfiled', cards: [{ id: 'own', prompt: 'Mine?' }] });
+  await assert.rejects(api.decks.createAs('deck_eeeeeeeeeeee', { title: 'Another', notebookKey: 'unfiled' }), code('ID_TAKEN'));
+  await api.notes.create({ title: 'Loose', markdown: 'TCP :: A protocol' });
+  assert.deepEqual(study.listDecks().map((d) => d.id), ['deck_dddddddddddd']);
+  assert.equal(study.getDeck('deck_dddddddddddd').cards.length, 2);
+});
+
 test('a note\'s place can be set, and two notes in the same place can still be sorted', async () => {
   const { api, notebook } = copy();
   for (const [n, order] of [['1', 'V'], ['2', 'V'], ['3', 'W']]) {

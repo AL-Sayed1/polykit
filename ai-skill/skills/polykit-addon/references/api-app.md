@@ -1565,14 +1565,14 @@ Example: guide/addon-content.md
 ### `api.decks.createAs`
 
 ```ts
-createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
+createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;
 ```
 
 Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
 
 Since PolyKit 4.4.0.
 
-For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN.
 
 Example: guide/addon-content.md
 

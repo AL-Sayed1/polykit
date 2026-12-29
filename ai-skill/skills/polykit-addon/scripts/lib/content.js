@@ -196,7 +196,7 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     const draft = await check(state, 'deck', spec, origin);
     const cards = [];
     for (const c of draft.cards || []) cards.push(await newCard(c, c.id));
-    const deck = { id: kept || id('deck'), title: draft.title, courseCode: draft.courseCode || 'GENERAL', tags: draft.tags || [], priority: draft.priority || 'studying', description: draft.description || '', cards, rev: 1, ext: own(spec.ext) || {} };
+    const deck = { id: kept || id('deck'), title: draft.title, courseCode: draft.courseCode || 'GENERAL', tags: draft.tags || [], priority: draft.priority || 'studying', description: draft.description || '', cards, rev: 1, ext: own(spec.ext) || {}, ...(kept && ['journal', 'unfiled'].includes(spec.notebookKey) ? { notebookKey: spec.notebookKey } : {}) };
     h.deckList.push(deck);
     record('deck', 'created', deck.id, { revision: 1 });
     for (const c of cards) record('card', 'created', c.id, { deckId: deck.id, type: c.type, revision: 1 });
@@ -206,7 +206,7 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
   const decks = {
     read(deckId) { read(); const d = deckOf(deckId); return d ? publicDeck(d) : null; },
     create: (spec) => createDeck(spec),
-    createAs: async (deckId, spec) => createDeck(spec, freeId(deckId, 'deck', deckOf(deckId) || (state.trashedDecks.has(deckId) && { trashed: true }))),
+    createAs: async (deckId, spec) => createDeck(spec, freeId(deckId, 'deck', deckOf(deckId) || (spec?.notebookKey && h.deckList.find((d) => d.notebookKey === spec.notebookKey)) || (state.trashedDecks.has(deckId) && { trashed: true }))),
     async importCards(spec = {}) {
       guard('write');
       need(Array.isArray(spec.cards) && spec.cards.length, 'cards are required');

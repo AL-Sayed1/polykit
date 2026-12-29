@@ -1026,7 +1026,7 @@ class StudyDeckStore {
     return { attempt: updated, history: deck.examHistory };
   }
 
-  /** `keep` ({ id, createdAt }): the deck is one from another copy of PolyKit and keeps those. */
+  /** `keep` ({ id, createdAt, notebookKey }): the deck is one from another copy of PolyKit and keeps those. */
   createDeck({ title, courseCode = 'GENERAL', tags = [], priority = 'studying', description = '', cards = [], ext } = {}, keep = {}) {
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) throw new Error('Deck title is required.');
@@ -1045,6 +1045,7 @@ class StudyDeckStore {
       ...(cleanExt(ext) ? { ext: cleanExt(ext) } : {}),
       createdAt: keep.createdAt || now,
       updatedAt: now,
+      ...(keep.notebookKey ? { notebookKey: keep.notebookKey } : {}),
     };
     const store = this._loadRaw();
     store.decks.push(deck);

@@ -1310,10 +1310,10 @@ interface MainApi {
     /**
      * Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
      * Since PolyKit 4.4.0.
-     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN.
      * See references/guide/addon-content.md
      */
-    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
+    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
@@ -2416,10 +2416,10 @@ interface AppApi {
     /**
      * Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
      * Since PolyKit 4.4.0.
-     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN.
      * See references/guide/addon-content.md
      */
-    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
+    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
@@ -2923,10 +2923,10 @@ interface McpRegisterOptions {
     /**
      * Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
      * Since PolyKit 4.4.0.
-     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. The running tool must not be read-only.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN. The running tool must not be read-only.
      * See references/guide/addon-mcp.md
      */
-    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
+    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.

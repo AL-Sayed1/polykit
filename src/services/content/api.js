@@ -220,6 +220,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
         const { decks: live, trashedDecks } = s._loadRaw();
         if (live.some((d) => d.id === keep.id)) throw idTaken('deck', keep.id);
         if (trashedDecks.some((d) => d.id === keep.id)) throw idTaken('deck', keep.id, true);
+        if (keep.notebookKey && s.findNotebookDeck(keep.notebookKey)) throw idTaken('deck', keep.notebookKey);
         return publicDeck(s.createDeck({ ...draft, cards, ext }, keep));
       });
     });
@@ -234,7 +235,8 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     create: (spec) => createDeck(spec),
     /** One from another copy of PolyKit, with the id and date of creation it has there. */
     async createAs(id, spec) {
-      return createDeck(spec, { id: givenId(id, 'deck'), createdAt: keptDate(spec?.createdAt) });
+      const notebookKey = ['journal', 'unfiled'].includes(spec?.notebookKey) ? spec.notebookKey : undefined;
+      return createDeck(spec, { id: givenId(id, 'deck'), createdAt: keptDate(spec?.createdAt), notebookKey });
     },
     /** Adds cards to a deck, leaving out questions it already has. Never removes a card. */
     async importCards(spec) {
