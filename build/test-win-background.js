@@ -145,6 +145,12 @@ const scenarios = {
     shot('2-alert');
     if (!(await until('it to pop up', pressed, 4000).catch(() => false))) {
       console.log(`--- no pop-up\n${seen}\n${desk('windows')}`);
+      for (const what of [
+        "Get-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings' -ErrorAction SilentlyContinue | Out-String; Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Notifications\\Settings' -ErrorAction SilentlyContinue | Out-String; Get-ItemProperty 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer','HKLM:\\Software\\Policies\\Microsoft\\Windows\\Explorer' -ErrorAction SilentlyContinue | Out-String",
+        "Get-Process | Where-Object { $_.Name -match 'Shell|Start|Experience' } | ForEach-Object { \"$($_.Name) $($_.Id) $($_.Threads[0].ThreadState) $($_.Threads[0].WaitReason)\" }; query session",
+        "Start-Process 'ms-actioncenter:'; Start-Sleep 3; Get-Process ShellExperienceHost -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Name) $($_.Id) $($_.Threads[0].WaitReason)\" }",
+      ]) { try { console.log(`--- ${ps(what)}`); } catch (err) { console.log(String(err.stderr || err).slice(0, 600)); } }
+      console.log(desk('alert', 'Kip has news'), desk('windows'));
       desk('notifications');
       await sleep(1500);
       shot('3-list');

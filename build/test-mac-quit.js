@@ -172,6 +172,9 @@ const scenarios = {
       await sleep(1500);
     }
     shot('6-alert');
+    console.log(sh(`osascript -l JavaScript -e "ObjC.import('CoreGraphics'); JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject(\\$.CGWindowListCopyWindowInfo(0, 0))).filter((w) => /otification/.test(w.kCGWindowOwnerName)).map((w) => [w.kCGWindowOwnerName, w.kCGWindowName, w.kCGWindowLayer, w.kCGWindowIsOnscreen, w.kCGWindowAlpha, w.kCGWindowBounds]))"`).slice(0, 3000));
+    console.log(sh(`osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui") to return {name, count of windows, count of UI elements, name of UI elements, UI elements enabled of application "System Events"}'`));
+    console.log(sh(`osascript -e 'tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui") to get entire contents'`).slice(0, 2000));
     console.log(sh(`/usr/bin/log show --last 1m --info --style compact --predicate 'process == "usernoted" AND eventMessage CONTAINS "${BUNDLE_ID}" AND eventMessage BEGINSWITH "Presenting"' | tail -4`).slice(0, 1500));
     let last = '';
     await until('the alert', () => { last = pressAlert('Kip has'); return last === 'pressed'; }, 10000).catch((err) => { console.log(last); throw err; });
