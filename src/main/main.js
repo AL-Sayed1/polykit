@@ -202,6 +202,7 @@ const addonHost = createAddonHost({
   notify: (title, body, opts = {}) => Boolean(alertNotifier?.sendFromAddon({ ...opts, title, body })),
   getNotifier: () => alertNotifier,
   getMainWindow,
+  isClosedToTray: () => Boolean(mainShown?.closed()),
   onMenuChanged: () => topbarManager?.refreshMenu?.(),
   relaunch: () => restartApp(),
   log,
@@ -239,6 +240,7 @@ const addonStore = createAddonStore({
     const win = getMainWindow();
     if (win && !win.isDestroyed?.()) win.webContents.send('addonStore:changed');
   },
+  openLink: (link) => deepLinks.add(link),
   log,
 });
 
@@ -560,7 +562,10 @@ function createWindow({ hidden = false } = {}) {
     hidden,
     appHidden: () => isMac && Boolean(app.isHidden?.()),
     onChange: (shown) => withMainContents((contents) => contents.send('window:shownChanged', shown)),
-    onClosed: () => withMainContents((contents) => contents.send('window:closedToTray')),
+    onClosed: () => {
+      withMainContents((contents) => contents.send('window:closedToTray'));
+      addonHost.loadDataWhenClosed();
+    },
   });
   mainShown = shownWatch;
 

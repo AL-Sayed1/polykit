@@ -11,7 +11,7 @@ const { registerTool, describeActions } = require('./lib/actionTool');
 const annotations = require('./annotations');
 const { APP_VERSION: PACKAGE_VERSION } = require('../services/appVersion');
 const { contentForAddon, withScopedTools, asMcp, assertMayCall } = require('./addonContent');
-const { listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile } = require('../main/addonHost');
+const { listAddonMcpModules, listAddonQuestionTypes, readTasks, readDecks, readDeck, readAddonDataJson, writeAddonDataJson, deleteAddonDataFile, addonCache } = require('../main/addonHost');
 
 const registeredToolNames = new WeakMap();
 
@@ -75,6 +75,7 @@ function registerAddonTools(server, ctx, deps, coreTools = new Map()) {
           writeJson: (file, value) => writeAddonDataJson(addonDataDir, file, value),
           deleteFile: (file) => deleteAddonDataFile(addonDataDir, file),
         };
+        const cache = addonCache(dataDir(), mod.id);
         const html = {
           parse: (markup) => require('cheerio').load(String(markup || '')),
         };
@@ -88,6 +89,7 @@ function registerAddonTools(server, ctx, deps, coreTools = new Map()) {
           z,
           addon: { id: mod.id, name: mod.name },
           data,
+          cache,
           html,
           study,
           sharedData,

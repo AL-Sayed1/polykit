@@ -97,6 +97,7 @@
           blocks: [
             ['p', 'Before an addon\'s first change of the day, PolyKit keeps a copy of notes, decks, tasks, Today and the timetable in its data folder under `backups/auto`, newest five. The person restores one from Settings → Data like any backup.'],
             ['p', '`api.backup.create()` writes such a content-only backup (no passwords or sign-ins) into your `api.dataDir`, so your addon can put it where you sync. `api.backup.stage(file)` opens PolyKit\'s restore sheet for a file in `api.dataDir`: the person decides, and it applies at the next start.'],
+            ['p', 'Before your addon replaces much at once, `api.backup.saveAll()` keeps a copy of everything but the addons themselves, settings and what addons saved included, and answers its `id`. `api.backup.restoreAll(id)` offers the person to go back to it.'],
           ],
         },
         {
@@ -189,6 +190,32 @@
               ['polykit://addon/<your id>/<path>?q=', 'Runs your `api.links.handle` after the person agrees.'],
             ]],
             ['warn', 'Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.'],
+          ],
+        },
+        {
+          id: 'two-computers',
+          title: 'Your data on a second computer',
+          blocks: [
+            ['p', 'People can carry what your addon saves to their other computers, for example with PolyKit Sync. You need to do nothing: your data folder, `api.settings` and `api.storage` are copied as they are, and saved sign-ins (`api.secrets`) never are.'],
+            ['list', [
+              'What belongs to a sign-in, such as the site a token is for, goes in `api.secrets` beside it. Then signing in elsewhere cannot mix them up.',
+              'What you can fetch again, such as a course list or grades, goes in `api.cache`. It stays on its computer, so two accounts never mix, and nothing is sent around for no reason.',
+              'Expect a path, a program or a device you saved to be missing on another computer.',
+              'Files you only need for a moment belong in the system\'s temp folder, not in your data folder.',
+              'A computer with an older version of your addon waits for its update before it takes data that a newer version saved.',
+            ]],
+            ['p', 'New data goes in place while your addon is stopped, or when the window next loads, which PolyKit also does while it is closed to the tray. To take it in at once, say when it suits you:'],
+            ['code', 'main.js', "api.data.onArrive(() => {\n  if (playing) return false;        // not now, try again later\n  return () => { save = api.data.readJson('save.json', null); };\n});"],
+          ],
+        },
+        {
+          id: 'other-addons',
+          title: 'Which addons are here',
+          blocks: [
+            ['p', 'An addon that sets up a second computer the same way can see which addons are installed, and lead the person to the ones that are missing. In the main module:'],
+            ['code', 'main.js', "for (const { id, repository, on } of api.addons.installed()) remember(id, repository, on);\n\n// On the other computer\nconst newest = await api.addons.find('my-addon', repository); // null: none runs on this PolyKit yet\nif (newest) api.addons.show('my-addon', repository);"],
+            ['p', '`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.'],
+            ['note', 'Needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that `api.addons` exists.'],
           ],
         },
         {

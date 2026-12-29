@@ -96,6 +96,47 @@ In the main module, `api.content.addImporter` and `addExporter` add entries to t
 
 > **Warning:** Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.
 
+<a id="two-computers"></a>
+## Your data on a second computer
+
+People can carry what your addon saves to their other computers, for example with PolyKit Sync. You need to do nothing: your data folder, `api.settings` and `api.storage` are copied as they are, and saved sign-ins (`api.secrets`) never are.
+
+- What belongs to a sign-in, such as the site a token is for, goes in `api.secrets` beside it. Then signing in elsewhere cannot mix them up.
+- What you can fetch again, such as a course list or grades, goes in `api.cache`. It stays on its computer, so two accounts never mix, and nothing is sent around for no reason.
+- Expect a path, a program or a device you saved to be missing on another computer.
+- Files you only need for a moment belong in the system's temp folder, not in your data folder.
+- A computer with an older version of your addon waits for its update before it takes data that a newer version saved.
+
+New data goes in place while your addon is stopped, or when the window next loads, which PolyKit also does while it is closed to the tray. To take it in at once, say when it suits you:
+
+`main.js`:
+
+```js
+api.data.onArrive(() => {
+  if (playing) return false;        // not now, try again later
+  return () => { save = api.data.readJson('save.json', null); };
+});
+```
+
+<a id="other-addons"></a>
+## Which addons are here
+
+An addon that sets up a second computer the same way can see which addons are installed, and lead the person to the ones that are missing. In the main module:
+
+`main.js`:
+
+```js
+for (const { id, repository, on } of api.addons.installed()) remember(id, repository, on);
+
+// On the other computer
+const newest = await api.addons.find('my-addon', repository); // null: none runs on this PolyKit yet
+if (newest) api.addons.show('my-addon', repository);
+```
+
+`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.
+
+> **Note:** Needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that `api.addons` exists.
+
 <a id="others"></a>
 ## Working with other addons
 

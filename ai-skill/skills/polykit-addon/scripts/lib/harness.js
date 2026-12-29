@@ -337,6 +337,8 @@ function mainApi(h, opts) {
   const secrets = { ...(opts.secrets || {}) };
   let shared = clone(opts.sharedData || null);
   const signOut = [];
+  h.cache = cacheFolder(h);
+
   const api = {
     id: m.id,
     manifest: clone(m),
@@ -383,6 +385,12 @@ function mainApi(h, opts) {
         fs.writeFileSync(abs, JSON.stringify(value, null, 2));
         return true;
       },
+      /** h.main.arrive({ files, settings, storage }) asks your handler, as api.addons.putData does. */
+      onArrive(fn) {
+        if (typeof fn !== 'function') throw new AddonApiError('data.onArrive needs a function');
+        h.main.onArrive = fn;
+        return () => { if (h.main.onArrive === fn) h.main.onArrive = null; };
+      },
       deleteFile(file) {
         const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
         if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
@@ -390,6 +398,7 @@ function mainApi(h, opts) {
         return true;
       },
     },
+    cache: h.cache,
     html: {
       parse(markup) {
         try { return require('cheerio').load(String(markup || '')); } catch {
@@ -442,6 +451,13 @@ function mainApi(h, opts) {
         if (!abs.startsWith(path.resolve(h.dataDir) + path.sep) || !fs.existsSync(abs)) throw new AddonApiError(`api.backup.stage("${name}"): the file must be inside your data folder`);
         if (h.stagedBackups?.length) throw new AddonApiError('A restore is already waiting in PolyKit');
         h.stagedBackups = [String(name)];
+        return { staged: true };
+      },
+      async saveAll() { const id = String((h.wholeBackups ||= []).length + 1).padStart(12, '0'); h.wholeBackups.push(id); return { id }; },
+      async restoreAll(id) {
+        if (!h.wholeBackups?.includes(String(id))) throw new AddonApiError('That backup is gone');
+        if (h.stagedBackups?.length) throw new AddonApiError('A restore is already waiting in PolyKit');
+        h.stagedBackups = [String(id)];
         return { staged: true };
       },
     },
@@ -590,6 +606,26 @@ function mainApi(h, opts) {
   h.main.importers = new Map();
   h.main.exporters = new Map();
   api.content = { addImporter: transfer(h.main.importers, 'addImporter'), addExporter: transfer(h.main.exporters, 'addExporter') };
+  // Set h.main.addons to try your addon beside others, and h.main.repositories to what find() gives: { official: { <id>: {…} } }.
+  h.main.addons = [];
+  h.main.repositories = {};
+  h.main.storeShown = [];
+  h.main.dataPut = [];
+  h.main.addonsChanged = new Set();
+  const addonId = (id, method) => { if (!/^[a-z][a-z0-9-]{1,39}$/.test(String(id))) throw new AddonApiError(`addons.${method} needs an addon id`); return String(id); };
+  api.addons = {
+    installed: () => clone([{ id: h.manifest.id, name: h.manifest.name, version: h.manifest.version, on: true, error: '', repository: '' }, ...h.main.addons.map((a) => ({ name: a.id, version: '1.0.0', on: true, error: '', repository: 'official', ...a }))]),
+    async find(id, repository = 'official') { const a = h.main.repositories[repository]?.[addonId(id, 'find')]; return a ? { id, name: id, version: '1.0.0', summary: '', logo: '', ...clone(a) } : null; },
+    show(id, repository = 'official') { h.main.storeShown.push({ id: addonId(id, 'show'), repository }); return true; },
+    async putData(id, change) {
+      if (!h.main.addons.some((a) => a.id === addonId(id, 'putData'))) throw new AddonApiError(`addons.putData: "${id}" is not installed here`);
+      if (change?.settings && 'secrets' in change.settings) throw new AddonApiError('addons.putData: saved sign-ins stay on their computer');
+      h.main.dataPut.push({ id, change });
+      return h.main.dataPutResult || 'now';
+    },
+    loadData: () => h.main.dataPutResult === 'later',
+    onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onChange needs a function'); h.main.addonsChanged.add(fn); return () => h.main.addonsChanged.delete(fn); },
+  };
   api.links = {
     handle(fn) {
       if (typeof fn !== 'function') throw new AddonApiError('links.handle needs a function');
@@ -598,6 +634,22 @@ function mainApi(h, opts) {
     },
   };
   return strict(api, 'main', 'api', { frozen: false });
+}
+
+/** api.cache: beside the data folder, for what can be fetched again. */
+function cacheFolder(h) {
+  const dir = path.join(path.dirname(path.dirname(h.dataDir)), 'addon-cache', path.basename(h.dataDir));
+  const inside = (file) => {
+    const abs = path.resolve(dir, ...String(file || '').replace(/\\/g, '/').split('/'));
+    if (!abs.startsWith(dir + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
+    return abs;
+  };
+  return {
+    dir,
+    readJson(file, fallback = null) { try { return JSON.parse(fs.readFileSync(inside(file), 'utf8')); } catch { return fallback; } },
+    writeJson(file, value) { const abs = inside(file); fs.mkdirSync(path.dirname(abs), { recursive: true }); fs.writeFileSync(abs, JSON.stringify(value)); return true; },
+    deleteFile(file) { fs.rmSync(inside(file), { force: true }); return true; },
+  };
 }
 
 function electronStub(h) {
@@ -1673,7 +1725,7 @@ function mcpRun(h) {
       }
     },
   };
-  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations, downloadManager: null, offlineVault: null };
+  const given = { server, z: zStub(), addon: { id: m.id, name: m.name }, data, cache: cacheFolder(h), polykit, html, tasks: { list: () => clone(h.taskList) }, study: { decks: () => deckSummaries(h.deckList), deck: (deckId) => clone(h.deckList.find((d) => d.id === String(deckId)) || null) }, sharedData, registerTool, describeActions, annotations, downloadManager: null, offlineVault: null };
   addContent(given, contentMembers(h, m.id, 'mcp', { ...contentOptions(h), guard }));
   const opts = strict(given, 'mcp', 'opts');
   try {

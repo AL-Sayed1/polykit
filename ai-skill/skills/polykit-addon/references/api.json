@@ -120,11 +120,54 @@
           "details": "Creates parent folders inside api.dataDir automatically. Relative paths only."
         },
         {
+          "path": "api.data.onArrive",
+          "ts": "onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;",
+          "summary": "Runs fn before saved data from another computer takes the place of yours while your addon runs.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Return false when now is a bad moment (a game is being played): it is tried again later. Return a function to read the new data once it is in place. Without onArrive nothing is lost: PolyKit stops your addon for a moment, or waits until the window next loads.",
+          "throws": "data.onArrive needs a function",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
           "path": "api.data.deleteFile",
           "ts": "deleteFile(file: string): boolean;",
           "summary": "Deletes a file inside api.dataDir if it exists.",
           "stability": "stable",
           "since": "3.0.3"
+        },
+        {
+          "path": "api.cache.dir",
+          "ts": "readonly dir: string;",
+          "summary": "A folder for what you can fetch or work out again: <PolyKit data>/addon-cache/<id>.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "It stays on this computer: no backup and no other computer gets it. Removing the addon deletes it. It is not created for you.",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.cache.readJson",
+          "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
+          "summary": "Reads a JSON file inside api.cache.dir, returning fallback when missing or unreadable.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.cache.writeJson",
+          "ts": "writeJson(file: string, value: Json): boolean;",
+          "summary": "Atomically writes JSON to a file inside api.cache.dir.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.cache.deleteFile",
+          "ts": "deleteFile(file: string): boolean;",
+          "summary": "Deletes a file inside api.cache.dir if it exists.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
         },
         {
           "path": "api.html.parse",
@@ -279,6 +322,23 @@
           "details": "Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire."
         },
         {
+          "path": "api.backup.saveAll",
+          "ts": "saveAll(): Promise<{ id: string }>;",
+          "summary": "Keeps a copy of everything but the addons themselves, for before your addon replaces much at once.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Notes, decks, tasks, Today, the timetable, settings and what addons saved; no sign-ins. It stays in PolyKit's data folder, the newest 3 of your addon."
+        },
+        {
+          "path": "api.backup.restoreAll",
+          "ts": "restoreAll(id: string): Promise<{ staged: boolean }>;",
+          "summary": "Offers a copy made with saveAll to the person, who chooses whether everything goes back to it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Restoring restarts PolyKit, and change cursors expire. Sign-ins on this computer stay.",
+          "throws": "That backup is gone | A restore is already waiting in PolyKit"
+        },
+        {
           "path": "api.tasks.list",
           "ts": "list(): Task[];",
           "summary": "Copies of the person's tasks, read from PolyKit's tasks file. Read-only: change tasks from app scripts.",
@@ -330,6 +390,63 @@
           "guide": "guide/addon-extend.md",
           "details": "Treat path and query as untrusted text from anywhere. polykit://open/<kind>/<id> links go to a note, deck, card or task by themselves.",
           "throws": "links.handle needs a function"
+        },
+        {
+          "path": "api.addons.installed",
+          "ts": "installed(): InstalledAddon[];",
+          "summary": "The addons on this computer, yours included.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "repository is 'official', the https address of the repository's list, or '' for one installed from a file. on is false when the person switched it off; error says why one could not start."
+        },
+        {
+          "path": "api.addons.find",
+          "ts": "find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;",
+          "summary": "The newest version of an addon that runs on this PolyKit, or null when its repository has none.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "repository as installed() gives it; 'official' when left out. It may ask the internet, and rejects when the list cannot be loaded.",
+          "throws": "addons.find needs an addon id"
+        },
+        {
+          "path": "api.addons.show",
+          "ts": "show(id: string, repository?: string): boolean;",
+          "summary": "Opens the Addon Store at an addon. A repository the person does not have is shown first, for them to add or not.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "Nothing is installed by it: the person presses Get. An addon cannot install, switch or remove another.",
+          "throws": "addons.show needs an addon id"
+        },
+        {
+          "path": "api.addons.putData",
+          "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;",
+          "summary": "Puts saved data in place of another addon's, at a moment when that addon does not write its own.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.",
+          "throws": "addons.putData needs an addon id | addons.putData: \"<id>\" is not installed here | addons.putData: saved sign-ins stay on their computer"
+        },
+        {
+          "path": "api.addons.loadData",
+          "ts": "loadData(): boolean;",
+          "summary": "Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "False when nothing waits or no window is open. During a practice exam the person is told to finish it first. Without it, the data goes in place when the window is closed to the tray or PolyKit starts again."
+        },
+        {
+          "path": "api.addons.onChange",
+          "ts": "onChange(fn: () => void): () => void;",
+          "summary": "Runs fn after an addon was installed, updated, switched or removed.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "throws": "addons.onChange needs a function"
         },
         {
           "path": "api.content.addExporter",
@@ -2517,6 +2634,13 @@
           "summary": "Deletes a file in your addon's data directory if it exists.",
           "stability": "stable",
           "since": "3.0.3"
+        },
+        {
+          "path": "opts.cache",
+          "ts": "cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };",
+          "summary": "The same folder as api.cache in main, for what can be fetched again.",
+          "stability": "stable",
+          "since": "4.4.0"
         },
         {
           "path": "opts.polykit.list",

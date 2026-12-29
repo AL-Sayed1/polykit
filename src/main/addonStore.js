@@ -46,8 +46,9 @@ function fetchFromFolder(folder) {
 }
 
 function createAddonStore({
-  addonHost, appVersion = '0.0.0', fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, onChange = () => {}, log = null,
+  addonHost, appVersion = '0.0.0', fetchImpl = (...args) => globalThis.fetch(...args), now = Date.now, onChange: tellPage = () => {}, openLink = null, log = null,
 } = {}) {
+  const onChange = () => { tellPage(); addonHost.tellAddonsChanged?.(); };
   const dir = addonHost.addonsDir;
   const file = path.join(dir, '.repositories.json');
   const listFile = (id) => path.join(dir, '.lists', `${id}.json`);
@@ -475,6 +476,34 @@ function createAddonStore({
       log?.warn?.('addons', 'store pictures', err?.message || err);
     }
   }
+
+  const sameUrl = (a, b) => a.toLowerCase() === b.toLowerCase();
+  /** The store's part of api.addons (installedAddons.js). A repository is 'official' or the address of its list. */
+  const side = {
+    repositoryOf: (sourceId) => (sourceId === 'official' ? 'official' : read().repositories.find((r) => r.id === sourceId)?.url || ''),
+    /** The newest version of an addon that runs on this PolyKit, or null when its repository has none. */
+    async find(id, repository) {
+      const link = repository === 'official' ? null : readRepositoryLink(repository);
+      if (repository !== 'official' && !link) return null;
+      const have = link ? read().repositories.find((r) => sameUrl(r.url, link.url))?.id : 'official';
+      let addon;
+      if (have) {
+        if (!listOf(have)?.addons.some((a) => a.id === id)) await refresh();
+        addon = listOf(have)?.addons.find((a) => a.id === id);
+        if (!addon && listOf(have)?.problem) throw new Error(listOf(have).problem);
+      } else addon = (await sources.readAll(link.url)).entries.get(id)?.listing;
+      return addon ? { id, name: addon.name, version: addon.version, summary: addon.summary, logo: addon.logo } : null;
+    },
+    /** Opens the store at an addon, or asks about its repository first when the person does not have it. */
+    show(id, repository) {
+      const link = repository === 'official' ? null : readRepositoryLink(repository);
+      if (!openLink || (repository !== 'official' && !link)) return false;
+      const have = !link || read().repositories.some((r) => sameUrl(r.url, link.url));
+      openLink(have ? `polykit://store/${id}` : `polykit://repository?url=${encodeURIComponent(link.url)}`);
+      return true;
+    },
+  };
+  addonHost.connectStore?.(side);
 
   return { state, refresh, preview, add, remove, setAuto, acceptMove, get, installFile, finish, uninstall, setEnabled, updates, check, picture, start, stop };
 }

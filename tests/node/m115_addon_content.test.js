@@ -185,6 +185,36 @@ test('a snapshot is kept before an addon\'s first change, and an offered backup 
   assert.throws(() => content.journal.since(cursor), { code: 'CURSOR_EXPIRED' });
 });
 
+test('an addon can keep a copy of everything first, and the person can go back to it', async () => {
+  const backups = require('../../src/services/backupService');
+  const dataDir = tmp('whole');
+  const { content, tasks, sent } = platform(dataDir);
+  const write = (rel, text) => { fs.mkdirSync(path.dirname(path.join(dataDir, rel)), { recursive: true }); fs.writeFileSync(path.join(dataDir, rel), text); };
+  const read = (rel) => fs.readFileSync(path.join(dataDir, rel), 'utf8');
+  const config = (sound, token) => JSON.stringify({ addons: { demo: { sound, secrets: { token } } } });
+  tasks.createTodo({ title: 'Mine' });
+  write('config.json', config('on', 'enc:old'));
+  write('dashboard/notes/a.md', 'Sticky');
+  write('addon-data/demo/save.json', '1');
+  const backup = content.backupFor('demo', (name) => path.join(dataDir, 'addon-data', 'demo', name), 'Demo');
+  const { id } = await backup.saveAll();
+  write('config.json', config('off', 'enc:new'));
+  write('dashboard/notes/a.md', 'Replaced');
+  write('addon-data/demo/save.json', '2');
+  write('addons/demo/addon.json', '{}');
+  await assert.rejects(backup.restoreAll('../../x'), /no backup/);
+  await assert.rejects(backup.restoreAll('0'.repeat(12)), /gone/);
+  await backup.restoreAll(id);
+  assert.equal(sent.find((s) => s.channel === 'backup:staged').payload.addon, 'Demo');
+  await assert.rejects(backup.restoreAll(id), /already waiting/);
+  backups.confirmImport({ dataDir });
+  backups.applyPendingImport({ dataDir });
+  assert.deepEqual([read('dashboard/notes/a.md'), read('addon-data/demo/save.json'), JSON.parse(read('config.json')).addons.demo], ['Sticky', '1', { sound: 'on', secrets: { token: 'enc:new' } }], 'sign-ins stay as they are');
+  assert.ok(fs.existsSync(path.join(dataDir, 'addons', 'demo')), 'addons themselves are left alone');
+  for (let i = 0; i < 4; i += 1) { await backup.saveAll(); await new Promise((r) => { setTimeout(r, 3); }); }
+  assert.equal(fs.readdirSync(path.join(dataDir, 'backups', 'addons')).length, 3);
+});
+
 test('only the newest five automatic snapshots are kept', async () => {
   const { createContentSnapshot, KEEP } = require('../../src/services/content/snapshot');
   const dataDir = tmp('retention');

@@ -1503,6 +1503,7 @@
     const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
     const addon = list.find((a) => a.id === id);
     forgetRemoved(res?.forgetStorage);
+    pkRoot.PolyKitAddonStorage?.arrive(res?.arrivedStorage, pkRoot.localStorage);
     if (!addon) return false;
     registerShortcuts(list);
     addNotificationTypes([addon]);
@@ -1525,6 +1526,8 @@
       const res = await polykit?.addons?.rendererList?.().catch(() => null);
       const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
       forgetRemoved(res?.forgetStorage);
+      pkRoot.PolyKitAddonStorage?.arrive(res?.arrivedStorage, pkRoot.localStorage);
+      polykit?.addons?.onStorageArrived?.((arrived) => pkRoot.PolyKitAddonStorage?.arrive(arrived, pkRoot.localStorage));
       registerShortcuts(list);
       addNotificationTypes(list);
       for (const addon of list) await startAddon(addon);

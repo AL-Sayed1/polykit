@@ -100,6 +100,8 @@ contextBridge.exposeInMainWorld('polykit', {
     runExport: (id, name, ids) => ipcRenderer.invoke('addons:runExport', String(id), String(name), Array.isArray(ids) ? ids : []),
     onContentProblems: (cb) => subscribe('content:problems', cb),
     onEvent: (cb) => subscribe('addons:event', cb),
+    onStorageArrived: (cb) => subscribe('addons:storage-arrived', cb),
+    onLoadData: (cb) => subscribe('addons:load-data', cb),
   },
 
   // The addon store (see src/main/addonStore.js). Changes answer { success, live, page }: `page` is 'load', 'reload' or ''.
