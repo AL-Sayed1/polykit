@@ -277,6 +277,73 @@ test('removing a repository keeps its addons without updates, or removes them to
   assert.equal((await store.remove('official')).success, false);
 });
 
+test('an addon its maker moves to another of their repositories follows it, with everything it saved', async (t) => {
+  for (const how of ['the first repository lists it no more', 'the person removed the first repository', 'it is removed after the move']) {
+    const w = world(t);
+    w.official({ other: [['1.0.0']] });
+    w.publish('polykit/early', { alpha: [['0.9.0']], beta: [['1.0.0']] });
+    const first = await w.start();
+    const { id } = await first.store.add('polykit/early');
+    await first.store.get(id, 'alpha');
+    const saved = createConfigStore({ dataDir: w.dataDir });
+    saved.saveConfig({ addons: { alpha: { folder: 'mine', secrets: { token: 'enc:kept' } } } });
+    const kept = path.join(w.dataDir, 'addon-data', 'alpha', 'state.json');
+    fs.mkdirSync(path.dirname(kept), { recursive: true });
+    fs.writeFileSync(kept, '{"seen":3}');
+
+    if (how === 'the person removed the first repository') {
+      await first.store.remove(id);
+      await first.store.refresh({ force: true });
+      assert.deepEqual([installed(first.store, 'alpha').source, first.store.state().updates], ['removed:polykit', []], 'nothing lists it yet');
+    }
+    w.official({ other: [['1.0.0']], alpha: [['1.0.0'], ['0.9.0']] });
+    if (how === 'it is removed after the move') {
+      await first.store.refresh({ force: true });
+      assert.equal(installed(first.store, 'alpha').source, id, 'a repository that still lists it keeps it');
+      await first.store.remove(id);
+      assert.equal(installed(first.store, 'alpha').source, 'official', 'at once');
+    }
+    w.publish('polykit/early', { beta: [['1.0.0']] });
+    assert.deepEqual(await first.store.check(), ['alpha'], `${how}: updated like any official addon`);
+
+    const next = await w.start();
+    assert.deepEqual([installed(next.store, 'alpha').source, installed(next.store, 'alpha').version, await next.host.invoke('alpha', 'says')], ['official', '1.0.0', '1.0.0'], how);
+    assert.equal(fs.readFileSync(kept, 'utf8'), '{"seen":3}');
+    const { alpha } = createConfigStore({ dataDir: w.dataDir }).loadConfig().addons;
+    assert.deepEqual([alpha.folder, alpha.secrets.token], ['mine', 'enc:kept']);
+  }
+});
+
+test('an addon is not handed over by a list that did not answer, needs a newer PolyKit, or belongs to someone else', async (t) => {
+  const w = world(t);
+  const url = w.publish('polykit/early', { alpha: [['0.9.0']] });
+  w.owner('polykit/early', 7, 70);
+  w.publish('someone/a', { alpha: [['3.0.0']] });
+  w.net.get('https://raw.githubusercontent.com/someone/a/HEAD/addons.json').repository = 'polykit/early'; // it only says so
+  w.official({ alpha: [['1.0.0']] });
+  const { store } = await w.start();
+  const { id } = await store.add('polykit/early');
+  await store.get(id, 'alpha');
+  const from = async () => {
+    await store.refresh({ force: true });
+    return installed(store, 'alpha').source;
+  };
+  const list = w.net.get(url);
+  w.net.delete(url);
+  assert.equal(await from(), id, 'offline');
+  w.net.set(url, { ...list, addons: [{ ...list.addons[0], versions: [{ ...list.addons[0].versions[0], version: '2.0.0', polykit: '99.0.0' }] }] });
+  assert.equal(await from(), id, 'still listed, for a later PolyKit');
+  w.publish('polykit/early', {});
+  w.owner('polykit/early', 8, 80);
+  assert.equal(await from(), id, 'the repository changed hands');
+  w.owner('polykit/early', 7, 70);
+  w.official({});
+  await store.add('someone/a');
+  assert.equal(await from(), id, 'nobody else can take it');
+  w.official({ alpha: [['1.0.0']] });
+  assert.equal(await from(), 'official');
+});
+
 test('a file or picture that does not match its list is refused', async (t) => {
   const w = world(t);
   w.official({ alpha: [['1.0.0']] });

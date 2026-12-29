@@ -334,7 +334,7 @@ ${recent.length ? `<section class="pk-store-shelf"><header><h2>Updated lately</h
   /** Before an addon PolyKit did not make: what it is, and that PolyKit has not looked at it. */
   const trustSheet = (m, a, elsewhere) => sheet(`<div class="pk-store-trust-head">${logo(a, 56)}<div class="pk-store-card-text"><h2>Get ${esc(a.name)}?</h2><p>From ${esc(m.repo(a.source)?.where)}</p></div></div>
   ${elsewhere ? `<p>It takes the place of the one from ${esc(m.repoName(elsewhere.source))}, and gets its updates here from then on. What it saved stays.</p>` : ''}
-  <p class="pk-store-warn">${icon('warning', 16)}<span>PolyKit didn’t make or check this addon. ${esc(TRUST)}</span></p>
+  <p class="pk-store-warn">${icon('warning', 16)}<span>This is not one of PolyKit’s official addons. ${esc(TRUST)}</span></p>
   ${foot('<button type="button" class="btn btn-primary" data-sure>Get</button>')}`, `Get ${a.name}?`);
 
   /** An official addon that is already installed from another repository. */
