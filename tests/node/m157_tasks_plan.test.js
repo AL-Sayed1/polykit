@@ -123,6 +123,7 @@ async function withModel(items, use) {
       create: async (f) => ok(store.createTodo(f)),
       update: async (id, p) => ok(store.updateTodo(id, p)),
       deleteMany: async (ids) => ok(store.deleteTodos(ids)),
+      planMany: async (days) => ok(store.planTodos(days)),
     } };
     const { model } = tasksFeature({ state, polykit, toast: (text, opts) => toasts.push({ text, ...opts }) });
     try {
@@ -164,3 +165,56 @@ test('planning or ticking coursework makes it a task; Undo leaves it plain cours
     await toasts.at(-1).onAction();
     assert.deepEqual([store.listTodos()[0].notes, 'planDate' in store.listTodos()[0]], ['page 4', false], 'what was added since stays');
   }));
+
+test('a day for several tasks is one write, and Undo gives each its own day back', () => withModel(
+  [work({ due: Math.floor((Date.now() + 30 * HOUR) / 1000) })],
+  async ({ model, store, toasts, state }) => {
+    const today = Plan.dayOf(Date.now());
+    const [a, b] = [store.createTodo({ title: 'One', planDate: '2031-05-20' }).todo, store.createTodo({ title: 'Two' }).todo];
+    state.todos = store.listTodos();
+    const course = model.all().find((t) => t.virtual);
+    await model.plan([a.id, b.id, course.id, 'gone'], today);
+    assert.deepEqual(model.all().map((t) => t.planDate), [today, today, today]);
+    assert.equal(toasts.at(-1).text, 'Planned 3 tasks for today');
+    const rev = store.listTodos().find((t) => t.id === a.id).rev;
+    store.planTodos([{ id: a.id, planDate: today }]);
+    assert.equal(store.listTodos().find((t) => t.id === a.id).rev, rev, 'the same day again is no change');
+    assert.throws(() => store.planTodos([{ id: a.id, planDate: 'soon' }]), /YYYY-MM-DD/);
+    await toasts.at(-1).onAction();
+    const now = store.listTodos();
+    assert.deepEqual([now.length, now.find((t) => t.id === a.id).planDate, 'planDate' in now.find((t) => t.id === b.id)], [2, '2031-05-20', false]);
+  }));
+
+test('something half written on any page is there again after the page loads again for an addon', () => {
+  const file = require.resolve('../../src/renderer/core/addonChanges.js');
+  const g = globalThis;
+  const before = Object.fromEntries(['document', 'sessionStorage', 'location', 'requestAnimationFrame', 'PolyKitAddonChanges'].map((k) => [k, Object.getOwnPropertyDescriptor(g, k)]));
+  const set = (key, value) => Object.defineProperty(g, key, { value, configurable: true, writable: true });
+  const kept = new Map();
+  let loads = 0;
+  set('document', { getElementById: () => null });
+  set('sessionStorage', { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) });
+  set('location', { reload: () => { loads += 1; } });
+  set('requestAnimationFrame', (fn) => fn());
+  try {
+    const load = () => { delete require.cache[file]; require(file); return g.PolyKitAddonChanges; };
+    const shown = [];
+    const ctx = { state: { view: 'tasks' }, views: new Set(['tasks']), api: { switchView: (v) => shown.push(v) }, toast: () => {} };
+    const page = load();
+    page.attach(ctx);
+    page.keepDraft('new-task', { save: () => ({ title: 'Half' }), restore: () => {} });
+    page.keepDraft('nothing', { save: () => null, restore: () => assert.fail('nothing was kept') });
+    page.apply([{ id: 'x', page: 'reload' }]);
+    assert.equal(loads, 1);
+    const again = load();
+    again.attach(ctx);
+    let draft = null;
+    again.keepDraft('new-task', { save: () => null, restore: (data) => { draft = data; } });
+    again.keepDraft('nothing', { save: () => null, restore: () => assert.fail('nothing was kept') });
+    assert.equal(again.restore(), true);
+    assert.deepEqual([draft, shown], [{ title: 'Half' }, ['tasks']]);
+  } finally {
+    delete require.cache[file];
+    for (const [k, d] of Object.entries(before)) if (d) Object.defineProperty(g, k, d); else delete g[k];
+  }
+});

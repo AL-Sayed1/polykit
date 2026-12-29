@@ -87,6 +87,15 @@
       taken.add(Plan.courseworkKey(like[0]));
       return like[0];
     };
+    // Only work with the name or the number of a task can be the same: with hundreds of both, comparing each pair is slow.
+    const like = new Map();
+    const index = (key, it) => like.set(key, [...(like.get(key) || []), it]);
+    for (const it of list) {
+      index(`name ${Due.plainName(it.title)}`, it);
+      index(`id ${it.id}`, it);
+      if (it.gradedAs) index(`id ${it.gradedAs}`, it);
+    }
+    const near = (task) => [...new Set([`id ${task.assignmentId}`, ...Due.namesOf(task).map((n) => `name ${n}`)].flatMap((key) => like.get(key) || []))];
     for (const task of tasks) {
       if (task.coursework) {
         const it = byKey.get(Plan.courseworkKey(task.coursework)) || unclaimed(task.coursework);
@@ -95,7 +104,7 @@
         continue;
       }
       if (task.repeat) continue;
-      const same = list.filter((it) => !taken.has(Plan.courseworkKey(it)) && (Due.isCopyOf(task, asItem(it)) || (it.gradedAs && it.gradedAs === String(task.assignmentId))) && (!it.account || Due.looksLike(task, asItem(it)))); // another school can have the same number
+      const same = near(task).filter((it) => !taken.has(Plan.courseworkKey(it)) && (Due.isCopyOf(task, asItem(it)) || (it.gradedAs && it.gradedAs === String(task.assignmentId))) && (!it.account || Due.looksLike(task, asItem(it)))); // another school can have the same number
       if (same.length !== 1) continue; // two courses can share a number: better none than the wrong one
       taken.add(Plan.courseworkKey(same[0]));
       const linked = { ...task, coursework: { ...refOf(same[0]), due: 0, status: 'pending' } };

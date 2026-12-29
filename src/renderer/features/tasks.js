@@ -66,7 +66,7 @@
 
   /** Plans tasks for a day. A day after the due date is allowed, and said. */
   async function planFor(ids, day) {
-    const late = ids.map(model.find).filter((t) => t && day && t.dueDate && day > t.dueDate && !t.coursework);
+    const late = model.findMany(ids).filter((t) => day && t.dueDate && day > t.dueDate && !t.coursework);
     await model.plan(ids, day);
     if (late.length !== 1 || late[0].repeat) return;
     const [task] = late;

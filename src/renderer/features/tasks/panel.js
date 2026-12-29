@@ -177,13 +177,29 @@
       else if (backTo?.isConnected) backTo.focus({ preventScroll: true });
     }
 
+    /** The new task being written, or null when nothing is in it yet. */
+    const draftNow = () => (isNew && FIELDS.some((k) => JSON.stringify(task[k]) !== JSON.stringify(BLANK[k])) ? { task, set } : null);
+
     /** Closes the panel. What was typed is saved first; a new task half typed is kept for the next time. */
     function close() {
       if (!task) return;
-      if (isNew) kept = FIELDS.some((k) => JSON.stringify(task[k]) !== JSON.stringify(BLANK[k])) ? { task, set } : null;
+      if (isNew) kept = draftNow();
       else flush();
       hide();
     }
+
+    // The page can load again by itself, after an addon changed or when synced data arrived.
+    pkRoot.PolyKitAddonChanges?.keepDraft('new-task', {
+      save() {
+        if (task && !isNew) flush();
+        const draft = draftNow() || kept;
+        return draft && { task: draft.task, set: [...draft.set], open: isNew };
+      },
+      restore(draft) {
+        kept = { task: draft.task, set: new Set(draft.set) };
+        if (draft.open) openNew();
+      },
+    });
 
     function open(id, { focus = false } = {}) {
       const found = model.find(id);

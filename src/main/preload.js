@@ -141,6 +141,7 @@ contextBridge.exposeInMainWorld('polykit', {
     delete: (id) => ipcRenderer.invoke('tasks:delete', id),
     deleteMany: (ids, options) => ipcRenderer.invoke('tasks:deleteMany', ids, options),
     completeMany: (ids) => ipcRenderer.invoke('tasks:completeMany', ids),
+    planMany: (days) => ipcRenderer.invoke('tasks:planMany', days),
     undoDelete: (token) => ipcRenderer.invoke('tasks:undoDelete', token),
     addFiles: (files) => ipcRenderer.invoke('tasks:addFiles', files ? { files } : {}),
     openFile: (payload) => ipcRenderer.invoke('tasks:openFile', payload),

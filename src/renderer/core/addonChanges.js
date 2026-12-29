@@ -8,6 +8,8 @@
   let appCtx = null;
   /** What a view wants back after the page loaded again: view id -> { save() -> plain data, restore(data) }. */
   const places = new Map();
+  /** Something half done that is there on every page, such as a new task being written: the same two functions. */
+  const drafts = new Map();
 
   const session = () => pkRoot.sessionStorage;
 
@@ -17,7 +19,7 @@
   function reload(note = '') {
     const view = appCtx?.state?.view || '';
     const scroller = pkRoot.document.getElementById('workspace-scroll');
-    session().setItem(KEY, JSON.stringify({ view, note, top: scroller?.scrollTop || 0, data: places.get(view)?.save?.() || null }));
+    session().setItem(KEY, JSON.stringify({ view, note, top: scroller?.scrollTop || 0, data: places.get(view)?.save?.() || null, drafts: [...drafts].map(([name, draft]) => [name, draft.save()]).filter(([, data]) => data) }));
     pkRoot.location.reload();
   }
 
@@ -53,6 +55,7 @@
       const scroller = pkRoot.document.getElementById('workspace-scroll');
       pkRoot.requestAnimationFrame(() => { if (scroller) scroller.scrollTop = was.top || 0; });
     }
+    for (const [name, data] of was.drafts || []) drafts.get(name)?.restore(data);
     if (was.note) appCtx.toast?.(was.note);
     return true;
   }
@@ -71,5 +74,6 @@
     restore,
     busyWith,
     keepPlace: (view, place) => places.set(view, place),
+    keepDraft: (name, draft) => drafts.set(name, draft),
   };
 })(typeof window !== 'undefined' ? window : globalThis);
