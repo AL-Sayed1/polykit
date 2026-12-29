@@ -14,6 +14,8 @@ const POLYKIT_SYNC = {
   title: 'PolyKit Sync and your Google account',
   blocks: [
     ['p', 'PolyKit Sync is an optional addon. If you sign in with Google, it keeps a copy of your notes, flashcards, study progress, tasks and Today page, with the pictures and files in them, in a hidden folder in your own Google Drive that no other app can use. PolyKit Sync can\'t see your other files. If a school or company runs your Google account, it may be able to see what is in it.'],
+    ['p', 'You choose what syncs in PolyKit Sync\'s settings. What was copied before you switched something off stays in the copy until you delete it.'],
+    ['p', 'If you switch on Addons, the copy also holds which addons you have, their settings and what they saved on your computer. Depending on the addon, that can include grades, a username or other people\'s names. You can switch off any addon you want to leave out. Passwords and other saved sign-ins are never copied.'],
     ['p', 'It also reads your account\'s email address, to show which account is connected, and saves each computer\'s name, so you can tell them apart.'],
     ['p', 'PolyKit has no server, so your data goes only between your computers and your Google Drive. We never see it, sell it, share it, or use it for ads or to train AI. Google stores the copy under [its own privacy policy](https://policies.google.com/privacy).'],
     ['p', 'Your Google sign-in stays on your computer. Passwords and other saved sign-ins are never synced.'],
