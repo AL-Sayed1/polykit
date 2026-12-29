@@ -67,6 +67,7 @@
     return {
       shows: (m, code) => CS.showsOn(schedData, m, dates.get(code)),
       holiday: (code) => CS.holidayOn(schedData, dates.get(code))?.name || '',
+      dateOf: (code) => dates.get(code),
       label: [
         CS.weekLabel(schedData, today),
         outside === 'before' ? `Term starts ${day(schedData.termStart)}` : outside === 'after' ? `Term ended ${day(schedData.termEnd)}` : '',
@@ -75,8 +76,12 @@
     };
   }
 
-  function renderUniversityTimetable(schedData) {
+  /** `minRowH`: px for an hour. Below it the grid scrolls instead of squashing classes. */
+  function renderUniversityTimetable(schedData, { minRowH = 24 } = {}) {
     const week = shownWeek(schedData);
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    const nextTs = appApi.findNextUniversityClass()?.targetTs;
     const dayDefs = timetableDayKeys(schedData).map((key) => ({ key, label: SHORT_DAY[key], off: week.holiday(key) }));
     const allDays = ALL_DAY_CODES;
     const todayKey = allDays[new Date().getDay()];
@@ -137,7 +142,6 @@
     const startHour = Math.max(6, Math.floor(minMin / 60));
     const endHour = Math.min(22, Math.max(startHour + 6, Math.ceil(maxMin / 60)));
     const hourCount = endHour - startHour;
-    const minRowH = 34; // below this the grid scrolls instead of squashing classes
     const spanMin = hourCount * 60;
     const numDays = dayDefs.length;
     const colPct = 100 / numDays;
@@ -189,9 +193,13 @@
           .map((b) => `<span class="pill pill-${esc(b.tone)}" style="padding:1px 5px; font-size:9px;"${b.title ? ` title="${esc(b.title)}"` : ''}>${esc(b.label)}</span>`)
           .join('');
         const emailBtn = teachersBtn(ev.code, ev.c.title);
+        const isToday = d.key === todayKey;
+        const mark = isToday && ev.startMin <= nowMin && nowMin < ev.endMin ? ' is-on'
+          : isToday && ev.endMin <= nowMin ? ' is-over'
+            : new Date(week.dateOf(d.key)).setHours(0, ev.startMin, 0, 0) === nextTs ? ' is-next' : '';
 
         blocksHtml.push(`
-            <div class="uni-tt-block" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc(`${ev.code} · ${ev.c.title}\n${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}\nInstructor: ${safeText(ev.c.instructor, 'TBA')}`)}">
+            <div class="uni-tt-block${mark}" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc(`${ev.code} · ${ev.c.title}\n${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}\nInstructor: ${safeText(ev.c.instructor, 'TBA')}`)}">
               <div class="uni-tt-block-top">
                 <span class="uni-tt-block-code">${esc(ev.code)}</span>
                 <div class="row-flex" style="gap:3px;">${addonBadges}${emailBtn}</div>
@@ -203,6 +211,11 @@
           `);
       });
     });
+
+    const todayAt = activeDayKeys.indexOf(todayKey);
+    if (todayAt >= 0 && nowMin > startHour * 60 && nowMin < endHour * 60) {
+      blocksHtml.push(`<i class="uni-tt-now" style="left:${(todayAt * colPct).toFixed(3)}%; width:${colPct.toFixed(3)}%; top:${(((nowMin - startHour * 60) / spanMin) * 100).toFixed(3)}%;"></i>`);
+    }
 
     const unscheduledHtml = unscheduled.length
       ? `<div style="margin-top:4px;">
@@ -247,7 +260,50 @@
       `;
   }
 
+  /** The class that is on, or the next one, in a few words for the card's heading. */
+  function nextLine(sched) {
+    const CS = pkRoot.PolyKitClassSchedule;
+    const now = new Date();
+    const today = ALL_DAY_CODES[now.getDay()];
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    for (const c of sched.courses || []) {
+      for (const m of c.meetings || []) {
+        if ((m.days || []).includes(today) && CS.showsOn(sched, m, now) && hhmmToMin(m.beginTime) <= nowMin && nowMin < hhmmToMin(m.endTime)) {
+          return { on: true, text: `Now: ${c.subject} ${c.courseNumber}`, sub: [`until ${formatHhmm(m.endTime)}`, m.locationLabel].filter(Boolean).join(' · ') };
+        }
+      }
+    }
+    const next = appApi.findNextUniversityClass();
+    if (!next) return null;
+    const away = Math.round((new Date(next.targetTs).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 86400000);
+    const day = away === 0 ? '' : away === 1 ? 'tomorrow' : SHORT_DAY[next.day] || next.day;
+    return { on: false, text: `Next: ${next.course}`, sub: [[day, next.time].filter(Boolean).join(' '), next.location].filter(Boolean).join(' · ') };
+  }
+
+  /** The whole week, as large as the window allows. */
+  async function openLarge() {
+    const body = pkRoot.document.createElement('div');
+    body.className = 'uni-timetable-wrap pk-tt-large';
+    body.innerHTML = renderUniversityTimetable(state.classSchedule, { minRowH: 44 });
+    const edit = await pkRoot.PolyKitSheet.open({
+      title: ['Class Timetable', shownWeek(state.classSchedule).label].filter(Boolean).join(' · '),
+      body,
+      buttons: [{ label: 'Edit Timetable', value: 'edit' }, { label: 'Close', primary: true, value: null }],
+    });
+    if (edit) $('btn-dash-edit-timetable')?.click();
+  }
+
+  let shownMinute = 0;
+  let last = null;
+  /** The line for the time of day and the next class move on by themselves. */
+  function tick() {
+    const minute = Math.floor(Date.now() / 60000);
+    if (last && minute !== shownMinute && !$('dash-weekly-courses')?.matches(':hover')) updateTimetableWidget(last);
+  }
+
   function updateTimetableWidget({ sched }) {
+    last = { sched };
+    shownMinute = Math.floor(Date.now() / 60000);
     // University Class Schedule (today's column is highlighted in the grid itself)
     const weeklyBox = $('dash-weekly-courses');
     const refreshBtn = $('btn-dash-refresh-timetable');
@@ -269,6 +325,12 @@
       weeklyBox.innerHTML = renderUniversityTimetable(sched);
     }
     $('dash-sched-week').textContent = none ? '' : shownWeek(sched).label;
+    const next = none ? null : nextLine(sched);
+    const line = $('dash-sched-next');
+    line.hidden = !next;
+    line.classList.toggle('is-on', Boolean(next?.on));
+    line.innerHTML = next ? `<b>${esc(next.text)}</b> ${esc(next.sub)}` : '';
+    $('btn-dash-timetable-large').hidden = none;
 
     renderDashboardInstructors(sched);
     renderFriendOverlapBar(sched);
@@ -571,6 +633,8 @@
       renderDashboardInstructors();
     }, { signal: w.signal });
     $('btn-export-timetable-png')?.addEventListener('click', exportTimetablePng, { signal: w.signal });
+    $('btn-dash-timetable-large').addEventListener('click', openLarge, { signal: w.signal });
+    if (state.view === 'dashboard') w.tick = w.timers.setInterval(tick, 15000);
     $('btn-friend-overlap')?.addEventListener('click', openFriendOverlapSheet, { signal: w.signal });
     $('btn-dash-refresh-timetable')?.addEventListener('click', async () => {
       toast('Refreshing timetable...');
@@ -655,6 +719,14 @@
     root: (doc) => doc.getElementById('dash-university-schedule'),
     mount: mountTimetableWidget,
     update: (data) => updateTimetableWidget(data),
+    onShow(w) {
+      tick();
+      w.tick ||= w.timers.setInterval(tick, 15000);
+    },
+    onHide(w) {
+      if (w.tick) w.timers.clearInterval(w.tick);
+      w.tick = null;
+    },
   });
   TODAY_WIDGETS.mount('timetable');
 

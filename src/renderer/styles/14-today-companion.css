@@ -292,7 +292,7 @@
 }
 
 /* Tiny card: drop the drawers and let Kip's room take the whole card, just like the earlier cardFit collapse. */
-@container kipcard ((max-height: 225px) and (max-width: 680px)) or (max-height: 180px) or (max-width: 340px) {
+@container kipcard ((max-height: 225px) and (max-width: 680px)) or (max-height: 180px) or ((max-width: 340px) and (max-height: 400px)) or (max-width: 300px) {
   .kip-card {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr);

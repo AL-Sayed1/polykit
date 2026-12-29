@@ -601,6 +601,7 @@
       render();
       refreshData();
     },
+    refresh: refreshData,
     reveal: (widget) => gridEl.querySelector(`.pk-bento-cell[data-widget="${widget}"]`)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' }),
   });
 

@@ -25,9 +25,21 @@
       ...pages.map((p) => row(`data-notes-page="${esc(p.id)}"`, 'page', p.title || 'Untitled', `${tree.node(p.parentId)?.title || 'Unfiled'} · ${ago(p.updatedAt)}`)),
     ].join('') || Parts.emptyHtml('The pages you worked on last wait here.', { label: 'New Page', attr: 'data-notes-new', quiet: true });
     const list = w.root.querySelector('.pk-notes-list');
-    if (list.dataset.html === html) return;
-    list.dataset.html = html;
-    list.innerHTML = html;
+    if (list.dataset.html !== html) {
+      list.dataset.html = html;
+      list.innerHTML = html;
+    }
+    fit(list);
+  }
+
+  /** Whole rows only: PolyNotebooks has the rest. */
+  function fit(list) {
+    const rows = [...list.querySelectorAll('.pk-notes-row')];
+    for (const row of rows) row.hidden = false;
+    const room = list.clientHeight;
+    if (!room) return;
+    const over = rows.filter((row, i) => i > 0 && row.offsetTop + row.offsetHeight > room);
+    for (const row of over) row.hidden = true;
   }
 
   TODAY_WIDGETS.registerWidget({
@@ -67,6 +79,8 @@
           if (e.target.closest('[data-notes-new]')) root.document.getElementById('ribbon-new-note')?.click();
         }
       }, { signal: w.signal });
+      const list = el.querySelector('.pk-notes-list');
+      Parts.onResize(list, () => fit(list), w.signal);
       w.off = w.polykit?.notebook?.onChanged?.(() => { if (w.state.view === 'dashboard') load(w); });
       load(w);
     },

@@ -6,8 +6,8 @@
   const GONE_AFTER_MS = 3000; // an addon may be a moment late at a start, or on its way back from an update
   const KNOWN_KEY = 'polykit_today_courses'; // '1' once these courses have had their cards, or their answer
 
-  /** `layout()` and `save(next)` are the page's; `reveal(widget)` scrolls to a card. */
-  function create({ host, grid, hasCourses, layout, save, reveal, later = global.setTimeout?.bind(global) }) {
+  /** `layout()` and `save(next)` are the page's; `refresh()` draws its cards again; `reveal(widget)` scrolls to a card. */
+  function create({ host, grid, hasCourses, layout, save, refresh, reveal, later = global.setTimeout?.bind(global) }) {
     let line = null;
     let waiting = false;
 
@@ -64,6 +64,7 @@
       const page = layout();
       const next = page.base ? grid.dropCourseCards(page) : page;
       if (JSON.stringify(next) !== JSON.stringify(page)) save(next);
+      else refresh(); // the cards left on the page say what they wait for
     }
 
     /** Runs when the page was read and whenever an addon brings courses or takes them away. */

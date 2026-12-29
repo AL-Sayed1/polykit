@@ -70,12 +70,16 @@ button.pk-ahead-it:hover { background: color-mix(in srgb, var(--accent) 22%, tra
 .is-dragging-task .pk-ahead-day > * { pointer-events: none; }
 .is-dragging-task .pk-ahead-it.is-dragged { pointer-events: auto; }
 .pk-ahead-day.is-drop { border-radius: 9px; background: var(--accent-soft); }
+.pk-ahead { position: relative; }
+.pk-ahead-none[hidden] { display: none; }
+.pk-ahead-none { position: absolute; right: 0; bottom: 84px; left: 0; width: fit-content; max-width: calc(100% - 40px); margin: 0 auto; padding: 4px 16px; border-radius: 9px; background: var(--bg-card); color: var(--text-secondary); font-size: 12.5px; line-height: 1.5; text-align: center; pointer-events: none; }
+.pk-ahead-days.is-rows + .pk-ahead-none { display: none; }
 .pk-ahead-form { flex: none; margin-top: 10px; }
 @container (max-width: 860px) {
   .pk-ahead-days:not(.is-rows) .pk-ahead-head { flex-direction: column; align-items: flex-start; gap: 0; }
 }
 /* A narrow card: one row for each day. */
-.pk-ahead-days.is-rows { grid-template: repeat(7, minmax(30px, 1fr)) / minmax(0, 1fr); overflow: auto; }
+.pk-ahead-days.is-rows { grid-template: repeat(var(--pk-days, 7), minmax(0, 1fr)) / minmax(0, 1fr); }
 .pk-ahead-days.is-rows .pk-ahead-day { grid-template: minmax(0, 1fr) / 62px minmax(0, 1fr) 22px; align-items: center; column-gap: 8px; padding: 2px 0; border-top: 1px solid var(--border-hairline); border-left: 0; }
 .pk-ahead-days.is-rows .pk-ahead-day:first-child { border-top: 0; }
 .is-rows .pk-ahead-head b { order: -1; min-width: 20px; font-size: 16px; }
@@ -113,6 +117,10 @@ button.pk-ahead-it:hover { background: color-mix(in srgb, var(--accent) 22%, tra
   .pk-exam-count b { font-size: 24px; }
   .pk-exam-rest { display: none; }
 }
+@container (max-height: 215px) and (max-width: 300px) {
+  .pk-exam-name strong { -webkit-line-clamp: 1; }
+  .pk-exam-said span { display: none; }
+}
 @container (min-width: 620px) {
   .pk-exam.has-more .pk-exam-body { flex-direction: row; gap: 28px; }
   .pk-exam.has-more .pk-exam-body > * { flex: 1; min-width: 0; }
@@ -125,16 +133,27 @@ button.pk-ahead-it:hover { background: color-mix(in srgb, var(--accent) 22%, tra
 }
 
 /* ------------------------------------------------------------ Quick Review */
+.pk-review .section-heading > span { white-space: nowrap; }
 .pk-review-left { margin-left: 6px; color: var(--text-secondary); font-size: 11.5px; font-weight: 500; }
 .pk-review .study-question-panel { flex: 1; padding-inline: 6px; gap: 10px; }
 .pk-review .study-qp-question { flex: 1 0 auto; gap: 10px; }
 .pk-review .study-flashcard-box { flex: 1; min-height: 96px; padding: 14px; }
 .pk-review .study-fsrs-rating-bar { position: sticky; bottom: 0; margin: 0; padding: 8px 0 0; background: var(--bg-card); }
 
+@container (max-width: 270px) {
+  .pk-review-left { display: none; }
+}
+@container (max-height: 400px) {
+  .pk-review .study-question-panel, .pk-review .study-qp-question { gap: 6px; }
+  .pk-review .study-flashcard-box { min-height: 56px; padding: 8px 12px; }
+}
+
 /* ------------------------------------------------------------------- Notes */
 .pk-notes-jot { flex: none; grid-template-columns: auto minmax(0, 1fr); margin-bottom: 8px; }
 .pk-notes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); grid-auto-rows: min-content; gap: 1px 12px; }
+.pk-notes-list { position: relative; overflow: hidden; }
 .pk-notes-list:has(> .pk-card-empty) { display: flex; }
+.pk-notes-row[hidden] { display: none; }
 .pk-notes-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 9px; background: none; color: var(--text-primary); font: inherit; text-align: start; cursor: pointer; }
 .pk-notes-row:hover { background: var(--bg-hover); }
 .pk-notes-row svg { margin-top: 2px; color: var(--text-tertiary); }

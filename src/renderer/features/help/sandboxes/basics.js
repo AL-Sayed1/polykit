@@ -331,8 +331,8 @@
       cell.innerHTML = `
         <div class="card pk-tbr-card">${BR_BODY[it.widget]}</div>
         <div class="pk-bento-edit" tabindex="0" role="group" aria-label="${esc(spec.title)}. Arrow keys move, Shift and arrow keys resize, Delete removes.">
-          <span class="pk-bento-edit-title">${esc(spec.title)}</span>
-          <span class="pk-bento-edit-actions"><button type="button" class="btn btn-xs pk-bento-remove">Remove</button></span>
+          <div class="pk-bento-edit-bar"><span class="pk-bento-edit-title">${esc(spec.title)}</span>
+          <span class="pk-bento-edit-actions"><button type="button" class="btn btn-xs pk-bento-remove">Remove</button></span></div>
           <span class="pk-bento-resize" title="Drag to resize"></span>
         </div>`;
       const overlay = cell.querySelector('.pk-bento-edit');

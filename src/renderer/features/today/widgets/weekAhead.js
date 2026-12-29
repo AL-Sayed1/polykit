@@ -8,6 +8,7 @@
   const DAYS = 7;
   const COLUMNS_FROM = 600; // px: seven columns narrower than this cut every title short
   const LINE = 23; // one entry, and
+  const ROW = 27; // a day as a row: a low card shows fewer of them, never half a one
   const HEAD = 62; // the day's name and its classes above them
 
   /** [{ day, classes, first, holiday, entries: [{ title, kind, color, taskId, planned, time }] }] for seven days from `today`. */
@@ -70,7 +71,10 @@
     const rows = width < COLUMNS_FROM;
     const room = rows ? 2 : Math.max(1, Math.floor((box.clientHeight - HEAD) / LINE));
     box.classList.toggle('is-rows', rows);
-    const next = list.map((d) => dayHtml(d, { today, rows, room, esc: w.esc })).join('');
+    w.root.querySelector('.pk-ahead-none').hidden = list.some((d) => d.classes || d.entries.length);
+    const fits = rows && box.clientHeight ? Math.min(DAYS, Math.max(3, Math.floor(box.clientHeight / ROW))) : DAYS;
+    box.style.setProperty('--pk-days', String(fits));
+    const next = list.slice(0, fits).map((d) => dayHtml(d, { today, rows, room, esc: w.esc })).join('');
     if (box.dataset.html === next) return;
     box.dataset.html = next;
     box.innerHTML = next;
@@ -109,6 +113,7 @@
       card.className = 'card pk-ahead';
       card.innerHTML = `<div class="section-heading"><span>Week Ahead</span><button type="button" class="btn btn-ghost btn-xs" data-ahead-open="">Calendar</button></div>
         <div class="pk-ahead-days"></div>
+        <p class="pk-ahead-none" hidden>Your classes, deadlines and exams stand here, each on its day. Press a plus to add a task.</p>
         <form class="pk-quick is-small pk-ahead-form" hidden>${root.PolyKitIcons.svg('plus', 15)}<input type="text" dir="auto" maxlength="500" autocomplete="off" /><div class="pk-quick-said" aria-live="polite" hidden></div></form>`;
       return card;
     },

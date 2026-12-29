@@ -10,7 +10,8 @@
 
   const codeOf = (text) => String(text || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-  /** The exams ahead, soonest first: [{ task, days, linked, decks, cards, fresh, due, ready, pace }]. */
+  /** The exams ahead, soonest first: [{ task, days, linked, decks, cards, fresh, due, ready, pace }].
+   * `pace`: the cards not seen yet, shared out over the days before the exam, today included. */
   function exams({ tasks, decks = [], now = Date.now() }) {
     const today = Plan.dayOf(now);
     return tasks
@@ -23,7 +24,7 @@
         const sum = (key) => its.reduce((n, d) => n + (Number(d[key]) || 0), 0);
         const [cards, fresh, due] = [sum('cardCount'), sum('newCount'), sum('dueCount')];
         const days = Plan.daysBetween(today, task.dueDate);
-        return { task, days, linked: chosen.length > 0, decks: its, cards, fresh, due, ready: Math.max(0, cards - fresh - due), pace: fresh && days > 1 ? Math.ceil(fresh / (days - 1)) : 0 };
+        return { task, days, linked: chosen.length > 0, decks: its, cards, fresh, due, ready: Math.max(0, cards - fresh - due), pace: fresh && days > 1 ? Math.ceil(fresh / days) : 0 };
       });
   }
 
@@ -44,7 +45,7 @@
     const big = x.days > 1 ? `<b>${x.days}</b><span>days</span>` : `<b class="is-word">${inDays(x.days)}</b>`;
     const deck = x.cards
       ? `<div class="pk-exam-bar" role="img" aria-label="${x.ready} of ${x.cards} cards ready"><i class="is-ready" style="width:${share(x.ready)}"></i><i class="is-due" style="width:${share(x.due)}"></i></div>
-        <p class="pk-exam-said">${x.ready} of ${Parts.plural(x.cards, 'card')} ready${x.pace && left ? `<span>${x.pace} new a day gets you through</span>` : ''}</p>`
+        <p class="pk-exam-said">${x.ready} of ${Parts.plural(x.cards, 'card')} ready${x.pace ? `<span title="${Parts.plural(x.fresh, 'card')} you have not seen yet, shared out over the ${x.days} days before the exam">${x.pace} new a day to see them all</span>` : ''}</p>`
       : `<p class="pk-exam-said">${x.decks.length ? 'Its deck has no cards yet.' : 'Link a deck to see how ready its cards are.'}</p>`;
     const button = x.cards
       ? `<button type="button" class="btn btn-primary btn-sm" data-exam-study="${esc(task.id)}">${left ? `Study ${Parts.plural(left, 'card')}` : 'Practice'}</button>`

@@ -998,7 +998,7 @@ const APP = [
     guide: 'guide/addon-places.md#topbar',
   }),
   M('api.widgets.register', 'register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;', 'Adds a Today card.', {
-    details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card\'s space, wherever the person moved it. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile. formerIds: up to 5 ids this card had in earlier versions of your addon; a card saved on Today under one of them moves to the new id and keeps its place and size.',
+    details: 'autoAdd: true places it in the first free spot the first time the addon runs; { x, y } asks for a spot (12 columns, rows of 40 px). shareWith: the id of a card whose space to share; your card takes the top of that card\'s space, wherever the person moved it, or the first free spot when there is no room to share. A card is always drawn at its saved size, also with nothing to show. After that the person decides where it lives. spec.category and spec.preview choose the shelf group and the little picture on its shelf tile. formerIds: up to 5 ids this card had in earlier versions of your addon; a card saved on Today under one of them moves to the new id and keeps its place and size.',
     throws: 'registerWidget: id must be kebab-case | "<id>" already registered | title required | invalid size',
     guide: 'guide/addon-app-api.md#widgets',
   }),

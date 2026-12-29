@@ -120,7 +120,7 @@
 
     const restIsEmpty = !day.line.length && !day.anytime.length && !day.allDay.length;
     if (restIsEmpty) {
-      if (!hasClasses && !day.tomorrow.length && !day.earlier.length) return Parts.emptyHtml('Your classes, tasks and reminders line up here, hour by hour.', { label: 'Add Classes', attr: 'data-add-classes' });
+      if (!hasClasses && !day.tomorrow.length && !day.earlier.length) return Parts.emptyHtml('Your classes, tasks and reminders line up here, hour by hour.', { label: 'Add Classes', attr: 'data-add-classes', quiet: true });
       parts.push(`<div class="pk-day-clear"><p>${day.earlier.length ? 'That was all for today.' : 'Nothing on today.'}</p><button type="button" class="btn btn-sm" data-day-plan>Plan something</button></div>`);
     }
     if (day.tomorrow.length) {

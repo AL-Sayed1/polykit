@@ -17,14 +17,14 @@
   // milestone row (part of Kip's card).
   const FIXED_WIDGETS = Object.freeze(['greeting', 'connect-banners', 'milestones']);
 
-  // Today as a new person gets it: every card is of use with no addon installed. Rows are 40 px plus a 16 px gap.
+  // Today as a new person gets it: the week of classes first, and no card that needs an addon. Rows are 40 px plus a 16 px gap.
   const DEFAULT_ITEMS = [
-    ['kip-companion', 0, 0, 7, 9],
-    ['my-day', 7, 0, 5, 9],
-    ['week-ahead', 0, 9, 12, 5],
-    ['quick-tasks', 0, 14, 4, 6],
-    ['next-exam', 4, 14, 4, 6],
-    ['recent-notes', 8, 14, 4, 6],
+    ['timetable', 0, 0, 8, 8],
+    ['kip-companion', 8, 0, 4, 8],
+    ['my-day', 0, 8, 4, 8],
+    ['quick-tasks', 4, 8, 4, 8],
+    ['next-exam', 8, 8, 4, 4],
+    ['recent-notes', 8, 12, 4, 4],
   ];
   // Cards only courses can fill. They join an untouched page, below the rest, when an addon brings courses.
   const COURSE_ITEMS = [
@@ -237,17 +237,30 @@
     return compact([...items, fit({ ...item, x, y }, cols)], cols, item.i);
   }
 
+  /** `item` in the first free spot, reading left to right then top to bottom, so small cards fill gaps. */
+  function atFreeSpot(items, item, cols) {
+    const bottom = bottomOf(items);
+    for (let y = 0; y < bottom; y += 1) {
+      for (let x = 0; x + item.w <= cols; x += 1) {
+        const spot = { ...item, x, y };
+        if (!items.some((it) => collides(spot, it))) return spot;
+      }
+    }
+    return { ...item, x: 0, y: bottom };
+  }
+
   /**
    * Places a new item at a grid position by taking the top of `shareWith`'s space: that card starts below the new
-   * one and gets shorter by as much, when it covers the same columns and stays at least `minH` rows tall. Otherwise
-   * the new item is inserted and the others move down.
+   * one and gets shorter by as much, when it covers the same columns and stays at least `minH` rows tall. With no room
+   * to share, the new item goes to the first free spot, and with no such card on the page to the position itself.
    */
   function shareItem(items, item, { x, y }, shareWith, cols, minH = 3) {
     const host = items.find((it) => it.i === shareWith);
     // The new card takes the top of the host's space, wherever the host sits now (y is only a fallback).
     const placed = fit({ ...item, x, y: host ? host.y : y }, cols);
     const fitsIn = host && host.x <= placed.x && host.x + host.w >= placed.x + placed.w && host.y === placed.y && host.h - placed.h >= minH;
-    if (!fitsIn) return insertItem(items, item, { x, y }, cols);
+    if (!host) return insertItem(items, item, { x, y }, cols);
+    if (!fitsIn) return compact([...items, atFreeSpot(items, placed, cols)], cols);
     const rest = items.map((it) => (it.i === shareWith ? { ...it, y: it.y + placed.h, h: it.h - placed.h } : it));
     return compact([...rest, placed], cols, item.i);
   }
@@ -391,20 +404,8 @@
   function addItem(layout, item) {
     const { lg } = takeOver(layout).breakpoints;
     if (lg.length >= MAX_ITEMS || lg.some((it) => it.i === item.i)) return layout;
-    const bottom = lg.reduce((max, it) => Math.max(max, it.y + it.h), 0);
-    let placed = fit({ x: 0, y: bottom, ...item }, COLS.lg);
-    // First free slot, reading left to right then top to bottom, so small widgets fill gaps.
-    if (item.x === undefined && item.y === undefined) {
-      search: for (let y = 0; y <= bottom; y += 1) {
-        for (let x = 0; x + placed.w <= COLS.lg; x += 1) {
-          const candidate = { ...placed, x, y };
-          if (!lg.some((it) => collides(candidate, it))) {
-            placed = candidate;
-            break search;
-          }
-        }
-      }
-    }
+    const sized = fit({ x: 0, y: bottomOf(lg), ...item }, COLS.lg);
+    const placed = item.x === undefined && item.y === undefined ? atFreeSpot(lg, sized, COLS.lg) : sized;
     return withBreakpoint(layout, 'lg', [...lg, placed]);
   }
 

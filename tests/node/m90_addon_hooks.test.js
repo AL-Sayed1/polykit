@@ -268,17 +268,20 @@ test('a shortcut that opens an addon page sits with the built-in page shortcuts,
 
 test('an addon Today card can ask for a spot and take the top of another card\'s space', () => {
   const G = require('../../src/shared/bentoGrid.js');
-  const lg = G.defaultLayout().breakpoints.lg;
+  const lg = G.formerDefaultLayout().breakpoints.lg;
   const row = (items, id) => { const it = items.find((x) => x.i === id); return [it.x, it.y, it.w, it.h]; };
   const qt = row(lg, 'quick-tasks');
   const shared = G.shareItem(lg, { i: 'att', widget: 'att', w: 4, h: 6 }, { x: 8, y: 7 }, 'quick-tasks', 12, 3);
   assert.deepEqual(row(shared, 'att'), [8, qt[1], 4, 6], 'takes the top of the host, wherever the host sits now');
   assert.deepEqual(row(shared, 'quick-tasks'), [8, qt[1] + 6, 4, qt[3] - 6]);
   assert.deepEqual(row(shared, 'coursework-updates'), row(lg, 'coursework-updates'), 'nothing else moves');
-  // Too big to share: the others move down instead, and nothing overlaps.
+  // Too big to share: it goes where there is room, and nothing on the page moves.
   const pushed = G.shareItem(lg, { i: 'big', widget: 'big', w: 4, h: 12 }, { x: 8, y: 7 }, 'quick-tasks', 12, 3);
-  assert.deepEqual(row(pushed, 'big'), [8, qt[1], 4, 12]);
-  assert.ok(!pushed.some((a) => pushed.some((b) => G.collides(a, b))));
+  assert.deepEqual(row(pushed, 'big'), [0, Math.max(...lg.map((it) => it.y + it.h)), 4, 12]);
+  assert.deepEqual(pushed.filter((it) => it.i !== 'big'), lg);
+  // The same on the default page, where Quick Tasks stands elsewhere and has no room to share.
+  const own = G.defaultLayout().breakpoints.lg;
+  assert.deepEqual(G.shareItem(own, { i: 'att', widget: 'att', w: 4, h: 6 }, { x: 8, y: 5 }, 'quick-tasks', 12, 3).filter((it) => it.i !== 'att'), own);
 });
 
 test('addon slots: Stat Cards figures and Up Next buttons keep their own keys, and every added figure is kept', () => {

@@ -329,7 +329,7 @@ test('layouts saved with growing rows are refit once to fixed rows, and unchange
   store.save({ ...layout, breakpoints: { lg: layout.breakpoints.lg.map((it) => ({ ...it, h: 4 })) } }, { expectedRevision: store.get().revision });
   assert.ok(store.get().layout.breakpoints.lg.every((it) => it.h === 4));
 
-  const items = grid.layoutForBreakpoint(grid.defaultLayout(), 'lg');
+  const items = grid.compact(grid.formerDefaultLayout().breakpoints.lg, 12);
   assert.equal(grid.sameLayout(items, items.map((it) => ({ ...it }))), true);
   assert.equal(grid.sameLayout(items, grid.resizeItem(items, 'quick-tasks', { w: 1, h: 1 }, 12, { w: 4, h: 13 })), true, 'a resize stopped at the minimum changes nothing');
   assert.equal(grid.sameLayout(items, grid.moveItem(items, 'quick-tasks', { x: 0, y: 0 }, 12)), false);
@@ -338,8 +338,10 @@ test('layouts saved with growing rows are refit once to fixed rows, and unchange
 test('the default layout fits: no overlaps and every card at or above its minimum', () => {
   const lg = grid.defaultLayout().breakpoints.lg;
   assert.deepEqual(grid.compact(lg, 12), [...lg].sort((a, b) => a.y - b.y || a.x - b.x), 'already compact');
-  for (const id of Object.keys(grid.LEGACY_HEIGHTS)) {
-    const item = lg.find((it) => it.widget === id);
-    if (item) assert.ok(item.h >= grid.LEGACY_HEIGHTS[id], id);
+  const dir = path.join(__dirname, '../../src/renderer/features/today/widgets');
+  const source = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).map((f) => fs.readFileSync(path.join(dir, f), 'utf8'));
+  for (const it of lg) {
+    const min = source.find((s) => s.includes(`id: '${it.widget}'`)).match(/minSize: \{ w: (\d+), h: (\d+) \}/);
+    assert.ok(it.w >= Number(min[1]) && it.h >= Number(min[2]), it.widget);
   }
 });
