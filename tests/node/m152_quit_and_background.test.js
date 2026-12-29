@@ -184,7 +184,7 @@ test('macOS: the background copy opens the app afresh, with what it was asked fo
   assert.deepEqual(await asked(({ harness }) => { harness.emitAppEvent('activate'); harness.emitAppEvent('activate'); }), []);
   assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('open-url', {}, 'polykit://open/task/t1')), ['polykit://open/task/t1']);
   assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('open-file', {}, '/a/b.polydeck')), ['/a/b.polydeck']);
-  assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('second-instance', {}, ['PolyKit', '--x', 'c.polydeck', 'polykit://open/view/study'], '/a')), ['/a/c.polydeck', 'polykit://open/view/study']);
+  assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('second-instance', {}, ['PolyKit', '--x', 'c.polydeck', 'polykit://open/view/study'], '/a')), [path.resolve('/a/c.polydeck'), 'polykit://open/view/study']);
   assert.deepEqual(await asked(({ main }) => main.focusMainWindow('polykit://open/page/p1')), ['polykit://open/page/p1'], 'a Spotlight result');
 
   const fromMenu = (label) => asked(({ main, harness }) => {
