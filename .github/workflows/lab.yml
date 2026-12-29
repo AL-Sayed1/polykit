@@ -1,0 +1,23 @@
+name: Lab
+on:
+  push:
+    branches: [lab-mouse]
+permissions:
+  contents: read
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, xcode-27, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node build/lab-mouse.js
+        timeout-minutes: 8
