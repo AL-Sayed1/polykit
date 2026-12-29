@@ -20,8 +20,9 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="assets/app/app.css?v=4f5ef859d2" />
-  <link rel="stylesheet" href="assets/site.css?v=bb80df05ae" />
+  <link rel="stylesheet" href="assets/app/app.css?v=7e6da5ec95" />
+  <link rel="stylesheet" href="assets/app/addon-store.css?v=7cf4818a28" />
+  <link rel="stylesheet" href="assets/site.css?v=9146dfdf55" />
 </head>
 <body class="is-addons">
 
@@ -49,158 +50,316 @@
       </div>
     </div>
   </header>
-<main id="main">
-  <section class="news-head market-head">
+<main id="main" class="market">
+  <div class="market-bar">
     <div class="wrap">
-      <h1 class="h-display">Addons</h1>
-      <p class="lead">17 official addons add courses, study tools, question types, themes and a few extras to PolyKit. All of them are free and open source.</p>
-      <p class="market-how">Get them inside PolyKit, with <b>Addons</b> at the bottom of the sidebar. Other people can make addons too: add their repository in the store by its link. An addon can do anything PolyKit can, so <b>only get ones you trust</b>.</p>
-    </div>
-  </section>
-  <section class="market" aria-label="Addons">
-    <div class="wrap">
-      <ul class="market-stories" data-market-stories aria-label="Featured">
-        <li><a class="market-story" href="addons/kip-arcade.html">
-          <img class="market-story-pic" src="assets/addons/kip-arcade-1.webp" alt="" />
-          <span class="market-story-kicker">For your next break</span>
-          <b>Know your cards, hatch a Kipling</b>
-          <span class="market-story-by"><img class="market-logo" src="assets/addons/kip-arcade.png" alt="" width="36" height="36" />Kip&#39;s Break Arcade</span>
-        </a></li>
-        <li><a class="market-story" href="addons/canvas.html">
-          <img class="market-story-pic" src="assets/addons/canvas-1.webp" alt="" />
-          <span class="market-story-kicker">New term</span>
-          <b>Bring your courses in</b>
-          <span class="market-story-by"><img class="market-logo" src="assets/addons/canvas.png" alt="" width="36" height="36" />Canvas LMS</span>
-        </a></li>
-        <li><a class="market-story" href="addons/chalk-paper.html">
-          <img class="market-story-pic" src="assets/addons/chalk-paper-1.webp" alt="" />
-          <span class="market-story-kicker">New look</span>
-          <b>Study on paper, or on a blackboard</b>
-          <span class="market-story-by"><img class="market-logo" src="assets/addons/chalk-paper.png" alt="" width="36" height="36" />Chalk &amp; Paper</span>
-        </a></li>
-      </ul>
-      <div class="market-tools" data-market-tools hidden>
-        <input type="search" class="market-search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" />
-        <div class="market-filter" data-market-filter>
-          <button type="button" class="market-filter-btn" data-market-open aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><small data-market-count hidden></small></button>
-          <div class="market-menu" data-market-menu role="menu" aria-label="Filter addons" hidden></div>
-        </div>
-        <div class="market-chips" data-market-chips></div>
+      <div class="market-title">
+        <h1>Addons</h1>
+        <p>17 official addons, all free and open source.</p>
       </div>
-      <ul class="market-grid" data-market-grid>
-        <li class="market-kind" data-market-kind><h2>Courses</h2></li>
-        <li class="market-card" data-market-addon="moodle">
-          <a href="addons/moodle.html">
-            <span class="market-pic"><img src="assets/addons/moodle-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/moodle.png" alt="" width="48" height="48" /><span><b>Moodle</b><span>Your Moodle courses, deadlines and grades, inside PolyKit.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="canvas">
-          <a href="addons/canvas.html">
-            <span class="market-pic"><img src="assets/addons/canvas-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/canvas.png" alt="" width="48" height="48" /><span><b>Canvas LMS</b><span>Canvas the way you know it, with your notes and cards beside it.</span></span></span>
-          </a>
-        </li>
-        <li class="market-kind" data-market-kind><h2>Study tools</h2></li>
-        <li class="market-card" data-market-addon="anki">
-          <a href="addons/anki.html">
-            <span class="market-pic"><img src="assets/addons/anki-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/anki.png" alt="" width="48" height="48" /><span><b>Anki decks</b><span>Bring your Anki decks along, with their pictures and progress.</span></span></span>
-          </a>
-        </li>
-        <li class="market-kind" data-market-kind><h2>Question types</h2></li>
-        <li class="market-card" data-market-addon="atlas">
-          <a href="addons/atlas.html">
-            <span class="market-pic"><img src="assets/addons/atlas-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/atlas.png" alt="" width="48" height="48" /><span><b>Atlas</b><span>Pin a city. Find a country. Learn the map by touching it.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="chemistry-lab">
-          <a href="addons/chemistry-lab.html">
-            <span class="market-pic"><img src="assets/addons/chemistry-lab-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/chemistry-lab.png" alt="" width="48" height="48" /><span><b>Chemistry Lab</b><span>Draw the molecule instead of picking it from a list.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="circuit-bench">
-          <a href="addons/circuit-bench.html">
-            <span class="market-pic"><img src="assets/addons/circuit-bench-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/circuit-bench.png" alt="" width="48" height="48" /><span><b>Circuit Bench</b><span>Wire gates and build state machines, tested by how they behave.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="coderunner">
-          <a href="addons/coderunner.html">
-            <span class="market-pic"><img src="assets/addons/coderunner-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/coderunner.png" alt="" width="48" height="48" /><span><b>CodeRunner</b><span>Write real code, and see it pass its tests.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="graph-sketch">
-          <a href="addons/graph-sketch.html">
-            <span class="market-pic"><img src="assets/addons/graph-sketch-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/graph-sketch.png" alt="" width="48" height="48" /><span><b>Graph Sketch</b><span>Sketch curves, match equations and draw forces.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="study-essentials">
-          <a href="addons/study-essentials.html">
-            <span class="market-pic"><img src="assets/addons/study-essentials-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/study-essentials.png" alt="" width="48" height="48" /><span><b>Study Essentials</b><span>Hide the labels on a picture, or connect a diagram.</span></span></span>
-          </a>
-        </li>
-        <li class="market-kind" data-market-kind><h2>Themes</h2></li>
-        <li class="market-card" data-market-addon="aurora">
-          <a href="addons/aurora.html">
-            <span class="market-pic"><img src="assets/addons/aurora-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/aurora.png" alt="" width="48" height="48" /><span><b>Aurora</b><span>The northern lights drift behind frosted glass.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="chalk-paper">
-          <a href="addons/chalk-paper.html">
-            <span class="market-pic"><img src="assets/addons/chalk-paper-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/chalk-paper.png" alt="" width="48" height="48" /><span><b>Chalk &amp; Paper</b><span>Squared paper by day, a chalky blackboard by night.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="duo-ish">
-          <a href="addons/duo-ish.html">
-            <span class="market-pic"><img src="assets/addons/duo-ish-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/duo-ish.png" alt="" width="48" height="48" /><span><b>Duo-ish</b><span>Bright green, round letters and buttons that go click.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="kip-terminal">
-          <a href="addons/kip-terminal.html">
-            <span class="market-pic"><img src="assets/addons/kip-terminal-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/kip-terminal.png" alt="" width="48" height="48" /><span><b>Kip Terminal</b><span>An amber screen from 1983, scanlines and all.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="linen-sage">
-          <a href="addons/linen-sage.html">
-            <span class="market-pic"><img src="assets/addons/linen-sage-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/linen-sage.png" alt="" width="48" height="48" /><span><b>Linen &amp; Sage</b><span>Stitched linen by day, dark green wool by night.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="pixel-town">
-          <a href="addons/pixel-town.html">
-            <span class="market-pic"><img src="assets/addons/pixel-town-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/pixel-town.png" alt="" width="48" height="48" /><span><b>Pixel Town</b><span>The town outside Kip&#39;s window, in pixels.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="scissors-glue">
-          <a href="addons/scissors-glue.html">
-            <span class="market-pic"><img src="assets/addons/scissors-glue-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/scissors-glue.png" alt="" width="48" height="48" /><span><b>Scissors &amp; Glue</b><span>Your day, cut out of coloured paper.</span></span></span>
-          </a>
-        </li>
-        <li class="market-kind" data-market-kind><h2>Miscellaneous</h2></li>
-        <li class="market-card" data-market-addon="kip-arcade">
-          <a href="addons/kip-arcade.html">
-            <span class="market-pic"><img src="assets/addons/kip-arcade-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="assets/addons/kip-arcade.png" alt="" width="48" height="48" /><span><b>Kip&#39;s Break Arcade</b><span>Seven pixel games: five for your breaks, two that run on your cards.</span></span></span>
-          </a>
-        </li>
-      </ul>
-      <p class="market-none" data-market-none hidden role="status">No addon fits that. <button type="button" class="text-link" data-market-clear>Show all</button></p>
-      <p class="market-build">Made your own? <a class="text-link" href="docs/addon-guide.html">Build and share an addon</a></p>
-      <script type="application/json" data-market-data>[{"id":"moodle","name":"Moodle","summary":"Your Moodle courses, deadlines and grades, inside PolyKit.","category":"Courses","tags":["Assignments","Deadlines","Offline files","AI tools"],"description":["Sign in to your university’s Moodle once, and your courses, assignments, quizzes, grades and announcements live next to your notes.","Deadlines show up on Today and in the Calendar by themselves. Keep a course offline to read its files on the bus, and turn a quiz you have finished into a Study Hub deck."],"source":"official"},{"id":"canvas","name":"Canvas LMS","summary":"Canvas the way you know it, with your notes and cards beside it.","category":"Courses","tags":["Assignments","Deadlines","Offline files","AI tools"],"description":["Course cards, modules, files and grades, laid out the way Canvas does it, so there is nothing new to learn.","Type a score you hope for and see what it does to your grade. Files open right in PolyKit, and deadlines land on Today."],"source":"official"},{"id":"anki","name":"Anki decks","summary":"Bring your Anki decks along, with their pictures and progress.","category":"Study tools","tags":["Flashcards","Import"],"description":["Pick a deck you exported from Anki, and its cards, pictures and tags arrive in Study Hub. With FSRS on, every card is due on the same day as before.","Going the other way works too: export any PolyKit deck and open it in Anki on your phone."],"source":"official"},{"id":"atlas","name":"Atlas","summary":"Pin a city. Find a country. Learn the map by touching it.","category":"Question types","tags":["Geography","Maps","Languages"],"description":["Two new kinds of card for anything with a place in it: drop a pin where the city is, or click the country on a blank map.","After you answer, the right place is marked on the same map as yours, so you see how far off you were."],"source":"official"},{"id":"chemistry-lab","name":"Chemistry Lab","summary":"Draw the molecule instead of picking it from a list.","category":"Question types","tags":["Chemistry","Drawing"],"description":["Draw molecules and electron dot structures by hand. PolyKit checks atoms, bonds and charges, so any correct drawing counts, however you turn it."],"source":"official"},{"id":"circuit-bench","name":"Circuit Bench","summary":"Wire gates and build state machines, tested by how they behave.","category":"Question types","tags":["Computer science","Engineering","Drawing"],"description":["Build a circuit that matches a truth table, or a machine that accepts the right strings. PolyKit runs what you built, so there is more than one right answer."],"source":"official"},{"id":"coderunner","name":"CodeRunner","summary":"Write real code, and see it pass its tests.","category":"Question types","tags":["Computer science","Coding"],"description":["Programming questions that run your code on your own computer and check it against tests. CodeRunner quizzes pulled from Moodle keep working.","You need the language itself installed, such as Python 3."],"source":"official"},{"id":"graph-sketch","name":"Graph Sketch","summary":"Sketch curves, match equations and draw forces.","category":"Question types","tags":["Maths","Physics","Drawing"],"description":["For the questions a multiple choice can’t ask: sketch the function, type the equation of a curve, or draw every force on a block."],"source":"official"},{"id":"study-essentials","name":"Study Essentials","summary":"Hide the labels on a picture, or connect a diagram.","category":"Question types","tags":["Biology","Medicine","Drawing"],"description":["Two kinds of card that help in any subject: cover the labels on a picture and recall them one by one, or draw the arrows between the steps of a process."],"source":"official"},{"id":"aurora","name":"Aurora","summary":"The northern lights drift behind frosted glass.","category":"Themes","tags":["Dark","Light","Animated"],"description":["A slow, quiet sky behind your day: green and violet at night, pale and pink at first light. Hold it still in Settings if you like it calm."],"source":"official"},{"id":"chalk-paper","name":"Chalk & Paper","summary":"Squared paper by day, a chalky blackboard by night.","category":"Themes","tags":["Light","Dark","Handmade"],"description":["Everything is drawn by hand: wobbly pen lines, highlighter strokes, a red ring around today and a cover full of doodles. At night the same page is all chalk on slate."],"source":"official"},{"id":"duo-ish","name":"Duo-ish","summary":"Bright green, round letters and buttons that go click.","category":"Themes","tags":["Light","Dark","Playful"],"description":["Thick outlines, bold letters and chunky buttons that press down. For days when studying should feel like a game."],"source":"official"},{"id":"kip-terminal","name":"Kip Terminal","summary":"An amber screen from 1983, scanlines and all.","category":"Themes","tags":["Dark","Light","Retro"],"description":["Everything in glowing amber monospace, with scanlines you can switch off when your eyes ask for it."],"source":"official"},{"id":"linen-sage","name":"Linen & Sage","summary":"Stitched linen by day, dark green wool by night.","category":"Themes","tags":["Light","Dark","Calm"],"description":["Undyed flax, sage book cloth and embroidered leaves, with stitched hems around every card. The night side is dark green wool."],"source":"official"},{"id":"pixel-town","name":"Pixel Town","summary":"The town outside Kip's window, in pixels.","category":"Themes","tags":["Light","Dark","Pixel art"],"description":["Main Street is the corner outside Kip's flat on a warm morning: the café is open and the bus is on its way to your next class. Rooftop is the top of the same building at night, with string lights, a telescope and the last train.","Titles, numbers and the sidebar are in Town Blocks, letters drawn for this theme. What you read at length stays in a plain, clear font."],"source":"official"},{"id":"scissors-glue","name":"Scissors & Glue","summary":"Your day, cut out of coloured paper.","category":"Themes","tags":["Light","Dark","Handmade"],"description":["Morning has green paper hills, a round sun and a bus on its way to your next class. Moonlight is the same place after dark, with stars hanging on strings.","Cards lie on the page like sheets with a soft shadow, and nothing is cut quite straight. Your focus timer is the sun by day and the moon by night."],"source":"official"},{"id":"kip-arcade","name":"Kip's Break Arcade","summary":"Seven pixel games: five for your breaks, two that run on your cards.","category":"Miscellaneous","tags":["Games","Breaks","Pixel art","Flashcards"],"description":["Finish a focus session and Kip picks a game for your break: drop planets into a jam jar, stack late library books, or catch records on the beat.","Then there are the two that ask your own cards. Kiplings are small creatures whose eggs hatch when you know your answers, and Bounce Back is pinball in a city that lost its power.","No streaks, no hunger, no guilt. A week away costs nothing.","One more thing: the arcade has a secret menu. If you were ever invincible in a certain shooter from 1993, you already know what to type."],"source":"official"}]</script>
+      <div class="market-tools" data-market-tools hidden>
+        <div class="pk-store-filter" data-market-filter>
+          <button type="button" class="btn btn-sm pk-store-filter-btn" data-market-open aria-haspopup="menu" aria-expanded="false"><svg class="pk-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><span class="pk-store-count" data-market-count hidden></span></button>
+          <div class="pk-store-filters" data-market-menu role="menu" aria-label="Filter addons" hidden></div>
+        </div>
+        <label class="pk-store-search"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" /></label>
+      </div>
     </div>
-  </section>
+  </div>
+  <div class="wrap">
+    <div class="market-store" data-market-discover>
+<div class="market-featured"><div class="market-slides" data-market-slides><section class="pk-store-hero" data-addon="kip-arcade" aria-label="Featured">
+  <img class="pk-store-hero-pic" src="assets/addons/kip-arcade-1.webp" alt="" />
+  <div class="pk-store-hero-text">
+    <span class="pk-store-kicker">For your next break</span>
+    <h2><a class="pk-store-link" href="addons/kip-arcade.html">Know your cards, hatch a Kipling</a></h2>
+    <p>Seven pixel games: five for your breaks, two that run on your cards.</p>
+    <div class="pk-store-hero-who"><img class="pk-store-logo" src="assets/addons/kip-arcade.png" alt="" width="40" height="40" style="--logo:40px" /><div><b>Kip&#39;s Break Arcade</b><span>Miscellaneous</span></div><a class="btn btn-primary pk-store-get" href="addons/kip-arcade.html" aria-label="Get Kip&#39;s Break Arcade">Get</a></div>
+  </div>
+  
+</section><section class="pk-store-hero" data-addon="canvas" aria-label="Featured">
+  <img class="pk-store-hero-pic" src="assets/addons/canvas-1.webp" alt="" loading="lazy" />
+  <div class="pk-store-hero-text">
+    <span class="pk-store-kicker">New term</span>
+    <h2><a class="pk-store-link" href="addons/canvas.html">Bring your courses in</a></h2>
+    <p>Canvas the way you know it, with your notes and cards beside it.</p>
+    <div class="pk-store-hero-who"><img class="pk-store-logo" src="assets/addons/canvas.png" alt="" width="40" height="40" style="--logo:40px" /><div><b>Canvas LMS</b><span>Courses</span></div><a class="btn btn-primary pk-store-get" href="addons/canvas.html" aria-label="Get Canvas LMS">Get</a></div>
+  </div>
+  
+</section><section class="pk-store-hero" data-addon="chalk-paper" aria-label="Featured">
+  <img class="pk-store-hero-pic" src="assets/addons/chalk-paper-1.webp" alt="" loading="lazy" />
+  <div class="pk-store-hero-text">
+    <span class="pk-store-kicker">New look</span>
+    <h2><a class="pk-store-link" href="addons/chalk-paper.html">Study on paper, or on a blackboard</a></h2>
+    <p>Squared paper by day, a chalky blackboard by night.</p>
+    <div class="pk-store-hero-who"><img class="pk-store-logo" src="assets/addons/chalk-paper.png" alt="" width="40" height="40" style="--logo:40px" /><div><b>Chalk &#38; Paper</b><span>Themes</span></div><a class="btn btn-primary pk-store-get" href="addons/chalk-paper.html" aria-label="Get Chalk &#38; Paper">Get</a></div>
+  </div>
+  
+</section></div><div class="pk-store-dots"><button type="button" data-slide="0" class="is-on" aria-label="Kip&#39;s Break Arcade"></button><button type="button" data-slide="1" class="" aria-label="Canvas LMS"></button><button type="button" data-slide="2" class="" aria-label="Chalk &#38; Paper"></button></div></div>
+<section class="pk-store-shelf">
+  <header><h2>Courses</h2><a class="pk-quiet-link" href="addons.html?category=Courses" data-category="Courses">See all</a></header>
+  <div class="pk-store-grid is-two"><article class="pk-store-card" data-addon="moodle">
+  <a class="pk-store-pic" href="addons/moodle.html" aria-label="Moodle"><img src="assets/addons/moodle-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/moodle.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Moodle</h3><p>Your Moodle courses, deadlines and grades, inside PolyKit.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/moodle.html" aria-label="Get Moodle">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="canvas">
+  <a class="pk-store-pic" href="addons/canvas.html" aria-label="Canvas LMS"><img src="assets/addons/canvas-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/canvas.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Canvas LMS</h3><p>Canvas the way you know it, with your notes and cards beside it.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/canvas.html" aria-label="Get Canvas LMS">Get</a>
+  </div>
+</article></div>
+</section><section class="pk-store-shelf">
+  <header><h2>Question types</h2><a class="pk-quiet-link" href="addons.html?category=Question%20types" data-category="Question types">See all 6</a></header>
+  <div class="pk-store-strip"><div class="pk-store-rail is-four"><article class="pk-store-card" data-addon="atlas">
+  <a class="pk-store-pic" href="addons/atlas.html" aria-label="Atlas"><img src="assets/addons/atlas-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/atlas.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Atlas</h3><p>Pin a city. Find a country. Learn the map by touching it.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/atlas.html" aria-label="Get Atlas">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="chemistry-lab">
+  <a class="pk-store-pic" href="addons/chemistry-lab.html" aria-label="Chemistry Lab"><img src="assets/addons/chemistry-lab-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/chemistry-lab.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Chemistry Lab</h3><p>Draw the molecule instead of picking it from a list.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/chemistry-lab.html" aria-label="Get Chemistry Lab">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="circuit-bench">
+  <a class="pk-store-pic" href="addons/circuit-bench.html" aria-label="Circuit Bench"><img src="assets/addons/circuit-bench-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/circuit-bench.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Circuit Bench</h3><p>Wire gates and build state machines, tested by how they behave.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/circuit-bench.html" aria-label="Get Circuit Bench">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="coderunner">
+  <a class="pk-store-pic" href="addons/coderunner.html" aria-label="CodeRunner"><img src="assets/addons/coderunner-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/coderunner.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>CodeRunner</h3><p>Write real code, and see it pass its tests.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/coderunner.html" aria-label="Get CodeRunner">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="graph-sketch">
+  <a class="pk-store-pic" href="addons/graph-sketch.html" aria-label="Graph Sketch"><img src="assets/addons/graph-sketch-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/graph-sketch.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Graph Sketch</h3><p>Sketch curves, match equations and draw forces.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/graph-sketch.html" aria-label="Get Graph Sketch">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="study-essentials">
+  <a class="pk-store-pic" href="addons/study-essentials.html" aria-label="Study Essentials"><img src="assets/addons/study-essentials-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/study-essentials.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Study Essentials</h3><p>Hide the labels on a picture, or connect a diagram.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/study-essentials.html" aria-label="Get Study Essentials">Get</a>
+  </div>
+</article></div><button type="button" class="pk-store-step is-back" data-strip="-1" aria-label="Earlier addons"><svg class="pk-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="pk-store-step" data-strip="1" aria-label="More addons"><svg class="pk-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</section><section class="pk-store-shelf">
+  <header><h2>Themes</h2><a class="pk-quiet-link" href="addons.html?category=Themes" data-category="Themes">See all 7</a></header>
+  <div class="pk-store-strip"><div class="pk-store-rail is-four"><article class="pk-store-card" data-addon="aurora">
+  <a class="pk-store-pic" href="addons/aurora.html" aria-label="Aurora"><img src="assets/addons/aurora-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/aurora.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Aurora</h3><p>The northern lights drift behind frosted glass.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/aurora.html" aria-label="Get Aurora">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="chalk-paper">
+  <a class="pk-store-pic" href="addons/chalk-paper.html" aria-label="Chalk &#38; Paper"><img src="assets/addons/chalk-paper-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/chalk-paper.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Chalk &#38; Paper</h3><p>Squared paper by day, a chalky blackboard by night.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/chalk-paper.html" aria-label="Get Chalk &#38; Paper">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="duo-ish">
+  <a class="pk-store-pic" href="addons/duo-ish.html" aria-label="Duo-ish"><img src="assets/addons/duo-ish-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/duo-ish.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Duo-ish</h3><p>Bright green, round letters and buttons that go click.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/duo-ish.html" aria-label="Get Duo-ish">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="kip-terminal">
+  <a class="pk-store-pic" href="addons/kip-terminal.html" aria-label="Kip Terminal"><img src="assets/addons/kip-terminal-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/kip-terminal.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Kip Terminal</h3><p>An amber screen from 1983, scanlines and all.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/kip-terminal.html" aria-label="Get Kip Terminal">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="linen-sage">
+  <a class="pk-store-pic" href="addons/linen-sage.html" aria-label="Linen &#38; Sage"><img src="assets/addons/linen-sage-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/linen-sage.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Linen &#38; Sage</h3><p>Stitched linen by day, dark green wool by night.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/linen-sage.html" aria-label="Get Linen &#38; Sage">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="pixel-town">
+  <a class="pk-store-pic" href="addons/pixel-town.html" aria-label="Pixel Town"><img src="assets/addons/pixel-town-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/pixel-town.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Pixel Town</h3><p>The town outside Kip&#39;s window, in pixels.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/pixel-town.html" aria-label="Get Pixel Town">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="scissors-glue">
+  <a class="pk-store-pic" href="addons/scissors-glue.html" aria-label="Scissors &#38; Glue"><img src="assets/addons/scissors-glue-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/scissors-glue.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Scissors &#38; Glue</h3><p>Your day, cut out of coloured paper.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/scissors-glue.html" aria-label="Get Scissors &#38; Glue">Get</a>
+  </div>
+</article></div><button type="button" class="pk-store-step is-back" data-strip="-1" aria-label="Earlier addons"><svg class="pk-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="pk-store-step" data-strip="1" aria-label="More addons"><svg class="pk-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+</section><section class="pk-store-shelf">
+  <header><h2>More</h2></header>
+  <div class="pk-store-grid is-two"><article class="pk-store-card" data-addon="anki">
+  <a class="pk-store-pic" href="addons/anki.html" aria-label="Anki decks"><img src="assets/addons/anki-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/anki.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Anki decks</h3><p>Bring your Anki decks along, with their pictures and progress.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/anki.html" aria-label="Get Anki decks">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="kip-arcade">
+  <a class="pk-store-pic" href="addons/kip-arcade.html" aria-label="Kip&#39;s Break Arcade"><img src="assets/addons/kip-arcade-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/kip-arcade.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Kip&#39;s Break Arcade</h3><p>Seven pixel games: five for your breaks, two that run on your cards.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/kip-arcade.html" aria-label="Get Kip&#39;s Break Arcade">Get</a>
+  </div>
+</article></div>
+</section>
+      <footer class="pk-store-foot">
+        <div class="market-kip" data-kip-stand="curious" aria-hidden="true"></div>
+        <div><b>Looking for something else?</b><p>Anyone can make addons and share them from a repository. Add its link in PolyKit, and its addons show up in your store.</p></div>
+        <a class="btn" href="docs/addon-guide.html">Make an Addon</a>
+      </footer>
+    </div>
+    <div class="market-store" data-market-found hidden>
+      <header class="pk-store-found"><h2 data-market-name></h2><span role="status" data-market-n></span><div class="pk-store-chips" data-market-chips></div><button type="button" class="pk-quiet-link" data-market-clear>Clear</button></header>
+      <div class="pk-store-grid is-three"><article class="pk-store-card" data-addon="moodle">
+  <a class="pk-store-pic" href="addons/moodle.html" aria-label="Moodle"><img src="assets/addons/moodle-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/moodle.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Moodle</h3><p>Your Moodle courses, deadlines and grades, inside PolyKit.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/moodle.html" aria-label="Get Moodle">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="canvas">
+  <a class="pk-store-pic" href="addons/canvas.html" aria-label="Canvas LMS"><img src="assets/addons/canvas-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/canvas.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Canvas LMS</h3><p>Canvas the way you know it, with your notes and cards beside it.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/canvas.html" aria-label="Get Canvas LMS">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="anki">
+  <a class="pk-store-pic" href="addons/anki.html" aria-label="Anki decks"><img src="assets/addons/anki-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/anki.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Anki decks</h3><p>Bring your Anki decks along, with their pictures and progress.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/anki.html" aria-label="Get Anki decks">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="atlas">
+  <a class="pk-store-pic" href="addons/atlas.html" aria-label="Atlas"><img src="assets/addons/atlas-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/atlas.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Atlas</h3><p>Pin a city. Find a country. Learn the map by touching it.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/atlas.html" aria-label="Get Atlas">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="chemistry-lab">
+  <a class="pk-store-pic" href="addons/chemistry-lab.html" aria-label="Chemistry Lab"><img src="assets/addons/chemistry-lab-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/chemistry-lab.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Chemistry Lab</h3><p>Draw the molecule instead of picking it from a list.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/chemistry-lab.html" aria-label="Get Chemistry Lab">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="circuit-bench">
+  <a class="pk-store-pic" href="addons/circuit-bench.html" aria-label="Circuit Bench"><img src="assets/addons/circuit-bench-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/circuit-bench.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Circuit Bench</h3><p>Wire gates and build state machines, tested by how they behave.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/circuit-bench.html" aria-label="Get Circuit Bench">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="coderunner">
+  <a class="pk-store-pic" href="addons/coderunner.html" aria-label="CodeRunner"><img src="assets/addons/coderunner-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/coderunner.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>CodeRunner</h3><p>Write real code, and see it pass its tests.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/coderunner.html" aria-label="Get CodeRunner">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="graph-sketch">
+  <a class="pk-store-pic" href="addons/graph-sketch.html" aria-label="Graph Sketch"><img src="assets/addons/graph-sketch-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/graph-sketch.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Graph Sketch</h3><p>Sketch curves, match equations and draw forces.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/graph-sketch.html" aria-label="Get Graph Sketch">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="study-essentials">
+  <a class="pk-store-pic" href="addons/study-essentials.html" aria-label="Study Essentials"><img src="assets/addons/study-essentials-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/study-essentials.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Study Essentials</h3><p>Hide the labels on a picture, or connect a diagram.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/study-essentials.html" aria-label="Get Study Essentials">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="aurora">
+  <a class="pk-store-pic" href="addons/aurora.html" aria-label="Aurora"><img src="assets/addons/aurora-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/aurora.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Aurora</h3><p>The northern lights drift behind frosted glass.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/aurora.html" aria-label="Get Aurora">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="chalk-paper">
+  <a class="pk-store-pic" href="addons/chalk-paper.html" aria-label="Chalk &#38; Paper"><img src="assets/addons/chalk-paper-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/chalk-paper.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Chalk &#38; Paper</h3><p>Squared paper by day, a chalky blackboard by night.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/chalk-paper.html" aria-label="Get Chalk &#38; Paper">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="duo-ish">
+  <a class="pk-store-pic" href="addons/duo-ish.html" aria-label="Duo-ish"><img src="assets/addons/duo-ish-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/duo-ish.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Duo-ish</h3><p>Bright green, round letters and buttons that go click.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/duo-ish.html" aria-label="Get Duo-ish">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="kip-terminal">
+  <a class="pk-store-pic" href="addons/kip-terminal.html" aria-label="Kip Terminal"><img src="assets/addons/kip-terminal-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/kip-terminal.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Kip Terminal</h3><p>An amber screen from 1983, scanlines and all.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/kip-terminal.html" aria-label="Get Kip Terminal">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="linen-sage">
+  <a class="pk-store-pic" href="addons/linen-sage.html" aria-label="Linen &#38; Sage"><img src="assets/addons/linen-sage-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/linen-sage.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Linen &#38; Sage</h3><p>Stitched linen by day, dark green wool by night.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/linen-sage.html" aria-label="Get Linen &#38; Sage">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="pixel-town">
+  <a class="pk-store-pic" href="addons/pixel-town.html" aria-label="Pixel Town"><img src="assets/addons/pixel-town-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/pixel-town.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Pixel Town</h3><p>The town outside Kip&#39;s window, in pixels.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/pixel-town.html" aria-label="Get Pixel Town">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="scissors-glue">
+  <a class="pk-store-pic" href="addons/scissors-glue.html" aria-label="Scissors &#38; Glue"><img src="assets/addons/scissors-glue-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/scissors-glue.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Scissors &#38; Glue</h3><p>Your day, cut out of coloured paper.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/scissors-glue.html" aria-label="Get Scissors &#38; Glue">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="kip-arcade">
+  <a class="pk-store-pic" href="addons/kip-arcade.html" aria-label="Kip&#39;s Break Arcade"><img src="assets/addons/kip-arcade-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="assets/addons/kip-arcade.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Kip&#39;s Break Arcade</h3><p>Seven pixel games: five for your breaks, two that run on your cards.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="addons/kip-arcade.html" aria-label="Get Kip&#39;s Break Arcade">Get</a>
+  </div>
+</article></div>
+      <div class="pk-store-none" data-market-none hidden><b>Nothing like that here yet</b><p>Try another word, or take a filter away.</p></div>
+    </div>
+    <script type="application/json" data-market-data>[{"id":"moodle","name":"Moodle","summary":"Your Moodle courses, deadlines and grades, inside PolyKit.","category":"Courses","tags":["Assignments","Deadlines","Offline files","AI tools"],"description":["Sign in to your university’s Moodle once, and your courses, assignments, quizzes, grades and announcements live next to your notes.","Deadlines show up on Today and in the Calendar by themselves. Keep a course offline to read its files on the bus, and turn a quiz you have finished into a Study Hub deck."],"source":"official"},{"id":"canvas","name":"Canvas LMS","summary":"Canvas the way you know it, with your notes and cards beside it.","category":"Courses","tags":["Assignments","Deadlines","Offline files","AI tools"],"description":["Course cards, modules, files and grades, laid out the way Canvas does it, so there is nothing new to learn.","Type a score you hope for and see what it does to your grade. Files open right in PolyKit, and deadlines land on Today."],"source":"official"},{"id":"anki","name":"Anki decks","summary":"Bring your Anki decks along, with their pictures and progress.","category":"Study tools","tags":["Flashcards","Import"],"description":["Pick a deck you exported from Anki, and its cards, pictures and tags arrive in Study Hub. With FSRS on, every card is due on the same day as before.","Going the other way works too: export any PolyKit deck and open it in Anki on your phone."],"source":"official"},{"id":"atlas","name":"Atlas","summary":"Pin a city. Find a country. Learn the map by touching it.","category":"Question types","tags":["Geography","Maps","Languages"],"description":["Two new kinds of card for anything with a place in it: drop a pin where the city is, or click the country on a blank map.","After you answer, the right place is marked on the same map as yours, so you see how far off you were."],"source":"official"},{"id":"chemistry-lab","name":"Chemistry Lab","summary":"Draw the molecule instead of picking it from a list.","category":"Question types","tags":["Chemistry","Drawing"],"description":["Draw molecules and electron dot structures by hand. PolyKit checks atoms, bonds and charges, so any correct drawing counts, however you turn it."],"source":"official"},{"id":"circuit-bench","name":"Circuit Bench","summary":"Wire gates and build state machines, tested by how they behave.","category":"Question types","tags":["Computer science","Engineering","Drawing"],"description":["Build a circuit that matches a truth table, or a machine that accepts the right strings. PolyKit runs what you built, so there is more than one right answer."],"source":"official"},{"id":"coderunner","name":"CodeRunner","summary":"Write real code, and see it pass its tests.","category":"Question types","tags":["Computer science","Coding"],"description":["Programming questions that run your code on your own computer and check it against tests. CodeRunner quizzes pulled from Moodle keep working.","You need the language itself installed, such as Python 3."],"source":"official"},{"id":"graph-sketch","name":"Graph Sketch","summary":"Sketch curves, match equations and draw forces.","category":"Question types","tags":["Maths","Physics","Drawing"],"description":["For the questions a multiple choice can’t ask: sketch the function, type the equation of a curve, or draw every force on a block."],"source":"official"},{"id":"study-essentials","name":"Study Essentials","summary":"Hide the labels on a picture, or connect a diagram.","category":"Question types","tags":["Biology","Medicine","Drawing"],"description":["Two kinds of card that help in any subject: cover the labels on a picture and recall them one by one, or draw the arrows between the steps of a process."],"source":"official"},{"id":"aurora","name":"Aurora","summary":"The northern lights drift behind frosted glass.","category":"Themes","tags":["Dark","Light","Animated"],"description":["A slow, quiet sky behind your day: green and violet at night, pale and pink at first light. Hold it still in Settings if you like it calm."],"source":"official"},{"id":"chalk-paper","name":"Chalk & Paper","summary":"Squared paper by day, a chalky blackboard by night.","category":"Themes","tags":["Light","Dark","Handmade"],"description":["Everything is drawn by hand: wobbly pen lines, highlighter strokes, a red ring around today and a cover full of doodles. At night the same page is all chalk on slate."],"source":"official"},{"id":"duo-ish","name":"Duo-ish","summary":"Bright green, round letters and buttons that go click.","category":"Themes","tags":["Light","Dark","Playful"],"description":["Thick outlines, bold letters and chunky buttons that press down. For days when studying should feel like a game."],"source":"official"},{"id":"kip-terminal","name":"Kip Terminal","summary":"An amber screen from 1983, scanlines and all.","category":"Themes","tags":["Dark","Light","Retro"],"description":["Everything in glowing amber monospace, with scanlines you can switch off when your eyes ask for it."],"source":"official"},{"id":"linen-sage","name":"Linen & Sage","summary":"Stitched linen by day, dark green wool by night.","category":"Themes","tags":["Light","Dark","Calm"],"description":["Undyed flax, sage book cloth and embroidered leaves, with stitched hems around every card. The night side is dark green wool."],"source":"official"},{"id":"pixel-town","name":"Pixel Town","summary":"The town outside Kip's window, in pixels.","category":"Themes","tags":["Light","Dark","Pixel art"],"description":["Main Street is the corner outside Kip's flat on a warm morning: the café is open and the bus is on its way to your next class. Rooftop is the top of the same building at night, with string lights, a telescope and the last train.","Titles, numbers and the sidebar are in Town Blocks, letters drawn for this theme. What you read at length stays in a plain, clear font."],"source":"official"},{"id":"scissors-glue","name":"Scissors & Glue","summary":"Your day, cut out of coloured paper.","category":"Themes","tags":["Light","Dark","Handmade"],"description":["Morning has green paper hills, a round sun and a bus on its way to your next class. Moonlight is the same place after dark, with stars hanging on strings.","Cards lie on the page like sheets with a soft shadow, and nothing is cut quite straight. Your focus timer is the sun by day and the moon by night."],"source":"official"},{"id":"kip-arcade","name":"Kip's Break Arcade","summary":"Seven pixel games: five for your breaks, two that run on your cards.","category":"Miscellaneous","tags":["Games","Breaks","Pixel art","Flashcards"],"description":["Finish a focus session and Kip picks a game for your break: drop planets into a jam jar, stack late library books, or catch records on the beat.","Then there are the two that ask your own cards. Kiplings are small creatures whose eggs hatch when you know your answers, and Bounce Back is pinball in a city that lost its power.","No streaks, no hunger, no guilt. A week away costs nothing.","One more thing: the arcade has a secret menu. If you were ever invincible in a certain shooter from 1993, you already know what to type."],"source":"official"}]</script>
+  </div>
 </main>
 
 
@@ -223,7 +382,9 @@
     </div>
   </footer>
   <script src="assets/site.js?v=1291a4545f" defer></script>
+  <script src="assets/app/kip.js?v=e3e7284821" defer></script>
+  <script src="assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="assets/app/addon-filter.js?v=67751c3cd7" defer></script>
-  <script src="assets/addons.js?v=02c5814769" defer></script>
+  <script src="assets/addons.js?v=1e47733210" defer></script>
 </body>
 </html>

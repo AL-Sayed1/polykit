@@ -1,5 +1,5 @@
-// The addons page's search and filter (PolyKit's own filter code finds the addons), and on an addon's page a version newer
-// than the page. Without script every addon is simply listed as it was when the site was built.
+// The addons page's slides, rows, search and filter (PolyKit's own filter code finds the addons), and on an addon's page a
+// version newer than the page. Without script the page is as it was when the site was built, and every row still scrolls.
 (function addonStore() {
   'use strict';
 
@@ -12,52 +12,144 @@
   var CHECK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   var CLOSE = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+  function each(nodes, run) { Array.prototype.forEach.call(nodes, run); }
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function glide(box, left) { box.scrollTo({ left: left, behavior: still.matches ? 'auto' : 'smooth' }); }
+
+  /** The rows that scroll: an arrow at each end that has more. */
+  function strip(wrap) {
+    var row = wrap.firstElementChild;
+    function ends() {
+      wrap.classList.toggle('at-start', row.scrollLeft < 8);
+      wrap.classList.toggle('at-end', row.scrollLeft + row.clientWidth > row.scrollWidth - 8);
+    }
+    each(wrap.querySelectorAll('[data-strip]'), function (arrow) {
+      arrow.addEventListener('click', function () { glide(row, row.scrollLeft + Number(arrow.getAttribute('data-strip')) * row.clientWidth * 0.8); });
+    });
+    row.addEventListener('scroll', ends, { passive: true });
+    window.addEventListener('resize', ends);
+    ends();
+  }
+
+  /** The featured addons: the dots follow a swipe, and lead to a slide. So do the arrow keys. */
+  function featured(track) {
+    var dots = track.parentElement.querySelectorAll('[data-slide]');
+    var at = 0;
+    function go(n) {
+      at = Math.max(0, Math.min(track.children.length - 1, n));
+      glide(track, track.children[at].offsetLeft - track.children[0].offsetLeft);
+      mark(at);
+    }
+    function mark(n) {
+      each(dots, function (dot, i) {
+        dot.classList.toggle('is-on', i === n);
+        if (i === n) dot.setAttribute('aria-current', 'true');
+        else dot.removeAttribute('aria-current');
+      });
+    }
+    var settled;
+    track.addEventListener('scroll', function () {
+      clearTimeout(settled);
+      settled = setTimeout(function () {
+        at = Math.round(track.scrollLeft / track.clientWidth);
+        mark(at);
+      }, 90);
+    }, { passive: true });
+    window.addEventListener('resize', function () { track.scrollLeft = track.children[at].offsetLeft - track.children[0].offsetLeft; });
+    each(dots, function (dot, i) { dot.addEventListener('click', function () { go(i); }); });
+    track.parentElement.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      var there = at + (e.key === 'ArrowRight' ? 1 : -1);
+      if (!track.children[there]) return;
+      e.preventDefault();
+      var onDot = e.target.hasAttribute('data-slide');
+      go(there);
+      (onDot ? dots[there] : track.children[there].querySelector('a')).focus({ preventScroll: true });
+    });
+    mark(0);
+  }
+
   function list(tools) {
     var Filter = window.PolyKitStoreFilter;
     var addons = JSON.parse(document.querySelector('[data-market-data]').textContent);
-    var grid = document.querySelector('[data-market-grid]');
+    var discover = document.querySelector('[data-market-discover]');
+    var results = document.querySelector('[data-market-found]');
+    var grid = results.querySelector('.pk-store-grid, .pk-store-list');
     var none = document.querySelector('[data-market-none]');
     var search = tools.querySelector('[data-market-search]');
     var open = tools.querySelector('[data-market-open]');
     var menu = tools.querySelector('[data-market-menu]');
-    var chips = tools.querySelector('[data-market-chips]');
-    var stories = document.querySelector('[data-market-stories]');
-    var all = Array.prototype.slice.call(grid.children); // under the names of their categories
+    var chips = document.querySelector('[data-market-chips]');
+    var bar = tools.closest('.market-bar');
     var cards = {};
-    grid.querySelectorAll('[data-market-addon]').forEach(function (card) { cards[card.getAttribute('data-market-addon')] = card; });
-    var asked = new URLSearchParams(location.search);
-    var filter = { query: asked.get('q') || '', category: asked.get('category') || '', tags: asked.getAll('tag'), source: '' };
-    search.value = filter.query;
+    each(grid.children, function (card) { cards[card.getAttribute('data-addon')] = card; });
+    var filter;
     tools.hidden = false;
 
-    function apply() {
-      var found = Filter.find(addons, filter);
-      var looking = Boolean(filter.query || filter.category || filter.tags.length);
-      stories.hidden = looking;
-      all.forEach(function (item) { item.hidden = looking; if (!looking) grid.append(item); });
-      if (looking) found.forEach(function (a) { cards[a.id].hidden = false; grid.append(cards[a.id]); });
-      none.hidden = found.length > 0;
+    // On a phone the title scrolls away and the search stays.
+    function measure() { bar.style.setProperty('--title', tools.getBoundingClientRect().top - bar.getBoundingClientRect().top - 10 + 'px'); }
+    window.addEventListener('resize', measure);
+    measure();
+    if (document.fonts) document.fonts.ready.then(measure);
+    function over() { bar.classList.toggle('is-over', window.scrollY > 16); }
+    window.addEventListener('scroll', over, { passive: true });
+    over();
+
+    function read() {
+      var asked = new URLSearchParams(location.search);
+      filter = { query: asked.get('q') || '', category: asked.get('category') || '', tags: asked.getAll('tag'), source: '' };
+      search.value = filter.query;
+    }
+    function looking() { return Boolean(filter.query || filter.category || filter.tags.length); }
+
+    function show() {
+      discover.hidden = looking();
+      results.hidden = !looking();
+      if (looking()) {
+        var found = Filter.find(addons, filter);
+        each(grid.querySelectorAll('[data-addon]'), function (card) { card.hidden = true; });
+        found.forEach(function (a) { cards[a.id].hidden = false; grid.append(cards[a.id]); });
+        none.hidden = found.length > 0;
+        results.querySelector('[data-market-name]').textContent = filter.query ? '\u201c' + filter.query + '\u201d' : filter.category || 'Addons';
+        results.querySelector('[data-market-n]').textContent = found.length + (found.length === 1 ? ' addon' : ' addons');
+      }
       var count = (filter.category ? 1 : 0) + filter.tags.length;
       var badge = open.querySelector('[data-market-count]');
       badge.textContent = count;
       badge.hidden = !count;
-      chips.replaceChildren.apply(chips, (filter.category ? [filter.category] : []).concat(filter.tags).map(function (word, i) {
-        var chip = el('button', word, { type: 'button', 'aria-label': 'Remove the filter ' + word });
+      open.classList.toggle('is-on', count > 0);
+      // Everything in use can be taken away on its own. A lone category is the title, and Clear takes it away.
+      var alone = filter.category && !filter.query && !filter.tags.length;
+      chips.replaceChildren.apply(chips, (filter.category && !alone ? [filter.category] : []).concat(filter.tags).map(function (word, i) {
+        var chip = el('button', word, { type: 'button', class: 'pk-store-chip', 'aria-label': 'Remove the filter ' + word });
         chip.insertAdjacentHTML('beforeend', CLOSE);
         chip.addEventListener('click', function () { pick(filter.category && i === 0 ? { category: '' } : { tags: Filter.toggleTag(filter.tags, word) }); });
         return chip;
       }));
+      if (!menu.hidden) draw();
+    }
+    /** Another search or filter. Leaving the shelves is a step the browser's Back button takes back. */
+    function pick(change) {
+      var was = looking();
+      Object.assign(filter, change);
       var words = new URLSearchParams();
       if (filter.query) words.set('q', filter.query);
       if (filter.category) words.set('category', filter.category);
       filter.tags.forEach(function (t) { words.append('tag', t); });
-      history.replaceState(null, '', location.pathname + (String(words) ? '?' + words : ''));
-      if (!menu.hidden) draw();
+      history[!was && looking() ? 'pushState' : 'replaceState'](null, '', location.pathname + (String(words) ? '?' + words : ''));
+      show();
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
-    function pick(change) {
-      Object.assign(filter, change);
-      apply();
-    }
+    window.addEventListener('popstate', function () {
+      read();
+      show();
+    });
+    discover.addEventListener('click', function (e) {
+      var more = e.target.closest('[data-category]');
+      if (!more || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      pick({ category: more.getAttribute('data-category') });
+    });
 
     /** The menu's choices with how many addons each leaves; a long menu gets a box to find one in. */
     function draw() {
@@ -65,11 +157,12 @@
       var typed = menu.querySelector('input') ? menu.querySelector('input').value : '';
       var has = Filter.options(addons, filter, []);
       var many = has.categories.length + has.tags.length > 12;
-      var find = many ? el('input', '', { type: 'search', placeholder: 'Find a filter', 'aria-label': 'Find a filter', autocomplete: 'off' }) : null;
-      var nothing = el('p', 'No filter with that name.');
+      var find = many ? el('input', '', { type: 'search', class: 'input', placeholder: 'Find a filter', 'aria-label': 'Find a filter', autocomplete: 'off' }) : null;
+      var nothing = el('p', 'No filter with that name.', { class: 'pk-store-filter-none' });
+      var finder = el('div', '', { class: 'pk-store-filter-find' });
       function group(title, choices, role, change) {
-        var box = el('div', '', { role: 'group', 'aria-label': title });
-        box.append(el('h3', title));
+        var box = el('div', '', { role: 'group', 'aria-label': title, class: 'pk-store-filter-group' });
+        box.append(el('h4', title));
         choices.forEach(function (c) {
           var b = el('button', '', { type: 'button', role: role, 'aria-checked': String(c.on), 'data-choice': title + c.value });
           var tick = el('i');
@@ -99,8 +192,9 @@
         nothing.hidden = any;
       }
       var top = menu.scrollTop;
-      menu.replaceChildren.apply(menu, (find ? [find] : []).concat(groups, nothing));
+      menu.replaceChildren.apply(menu, (find ? [finder] : []).concat(groups, nothing));
       if (find) {
+        finder.append(find);
         find.value = typed;
         find.addEventListener('input', narrow);
       }
@@ -109,7 +203,7 @@
       var again = at && Array.prototype.find.call(menu.querySelectorAll('button'), function (b) { return b.getAttribute('data-choice') === at; });
       if (again) again.focus({ preventScroll: true });
     }
-    function show(on) {
+    function unfold(on) {
       if (menu.hidden !== on) return;
       menu.hidden = !on;
       open.setAttribute('aria-expanded', String(on));
@@ -119,18 +213,18 @@
     }
 
     search.addEventListener('input', function () { pick({ query: search.value.trim() }); });
-    open.addEventListener('click', function () { show(menu.hidden); });
+    open.addEventListener('click', function () { unfold(menu.hidden); });
     document.querySelector('[data-market-clear]').addEventListener('click', function () {
       search.value = '';
       pick({ query: '', category: '', tags: [] });
     });
     // A press outside closes the menu. A choice draws the menu anew, so its own button is no longer inside by the time a click arrives.
-    document.addEventListener('pointerdown', function (e) { if (!e.target.closest('[data-market-filter]')) show(false); });
-    tools.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('[data-market-filter]')) show(false); });
+    document.addEventListener('pointerdown', function (e) { if (!e.target.closest('[data-market-filter]')) unfold(false); });
+    tools.addEventListener('focusout', function (e) { if (e.relatedTarget && !e.relatedTarget.closest('[data-market-filter]')) unfold(false); });
     tools.addEventListener('keydown', function (e) {
       if (menu.hidden) return;
       if (e.key === 'Escape') {
-        show(false);
+        unfold(false);
         open.focus();
       } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         var stops = Array.prototype.filter.call(menu.querySelectorAll('input, button'), function (x) { return x.offsetParent; });
@@ -139,7 +233,8 @@
         e.preventDefault();
       }
     });
-    apply();
+    read();
+    show();
   }
 
   // An addon can be released after the site was built, so its page asks the addon's list again, the one PolyKit itself reads.
@@ -181,6 +276,8 @@
     });
   }
 
+  each(document.querySelectorAll('.pk-store-strip'), strip);
+  each(document.querySelectorAll('[data-market-slides]'), featured);
   var tools = document.querySelector('[data-market-tools]');
   if (tools) list(tools);
   var page = document.querySelector('[data-addon-page]');

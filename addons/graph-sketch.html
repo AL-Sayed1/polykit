@@ -20,8 +20,9 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
-  <link rel="stylesheet" href="../assets/site.css?v=bb80df05ae" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=7e6da5ec95" />
+  <link rel="stylesheet" href="../assets/app/addon-store.css?v=7cf4818a28" />
+  <link rel="stylesheet" href="../assets/site.css?v=9146dfdf55" />
 </head>
 <body class="is-addon">
 
@@ -54,7 +55,7 @@
   <div class="wrap">
     <a class="text-link addon-back" href="../addons.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg> All addons</a>
     <header class="addon-head">
-      <img class="market-logo" src="../assets/addons/graph-sketch.png" alt="" width="96" height="96" />
+      <img class="pk-store-logo" src="../assets/addons/graph-sketch.png" alt="" width="96" height="96" style="--logo:96px" />
       <div class="addon-head-text">
         <h1 class="h-display">Graph Sketch</h1>
         <p class="lead">Sketch curves, match equations and draw forces.</p>
@@ -64,13 +65,14 @@
         <a class="text-link" href="https://github.com/AL-Sayed1/polykit-subject-packs/releases/download/graph-sketch-v1.0.2/graph-sketch.pkaddon" data-market-download>Download the file</a>
       </div>
       <p class="addon-needs" data-market-needs role="status"><span>The button needs PolyKit 4.4.0 or newer on your computer.</span> <a class="text-link" href="../index.html#download">Get PolyKit</a></p>
+      <p class="addon-trust">Addons can do anything PolyKit can. Only get ones you trust.</p>
     </header>
   </div>
-  <div class="addon-shots" tabindex="0" role="group" aria-label="Pictures of Graph Sketch">
+  <div class="pk-store-strip addon-strip" data-market-strip><div class="addon-shots" tabindex="0" role="group" aria-label="Pictures of Graph Sketch">
       <figure><a href="../assets/addons/graph-sketch-1.webp"><img src="../assets/addons/graph-sketch-1.webp" alt="Sketch the curve of a function" /></a><figcaption>Sketch the curve of a function</figcaption></figure>
       <figure><a href="../assets/addons/graph-sketch-2.webp"><img src="../assets/addons/graph-sketch-2.webp" alt="Draw the forces on an object" /></a><figcaption>Draw the forces on an object</figcaption></figure>
       <figure><a href="../assets/addons/graph-sketch-3.webp"><img src="../assets/addons/graph-sketch-3.webp" alt="Match a curve with its equation" loading="lazy" /></a><figcaption>Match a curve with its equation</figcaption></figure>
-  </div>
+  </div><button type="button" class="pk-store-step is-back" data-strip="-1" aria-label="Earlier pictures"><svg class="pk-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" class="pk-store-step" data-strip="1" aria-label="More pictures"><svg class="pk-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
   <div class="wrap">
     <div class="addon-cols">
       <div class="addon-main">
@@ -91,26 +93,31 @@
         <a target="_blank" rel="noopener" class="text-link" href="https://github.com/AL-Sayed1/polykit-subject-packs">Source code <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></a>
       </aside>
     </div>
-    <section class="addon-like"><h2>You might also like</h2><ul class="market-grid">
-        <li class="market-card" data-market-addon="chemistry-lab">
-          <a href="../addons/chemistry-lab.html">
-            <span class="market-pic"><img src="../assets/addons/chemistry-lab-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/chemistry-lab.png" alt="" width="48" height="48" /><span><b>Chemistry Lab</b><span>Draw the molecule instead of picking it from a list.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="circuit-bench">
-          <a href="../addons/circuit-bench.html">
-            <span class="market-pic"><img src="../assets/addons/circuit-bench-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/circuit-bench.png" alt="" width="48" height="48" /><span><b>Circuit Bench</b><span>Wire gates and build state machines, tested by how they behave.</span></span></span>
-          </a>
-        </li>
-        <li class="market-card" data-market-addon="study-essentials">
-          <a href="../addons/study-essentials.html">
-            <span class="market-pic"><img src="../assets/addons/study-essentials-1.webp" alt="" loading="lazy" /></span>
-            <span class="market-row"><img class="market-logo" src="../assets/addons/study-essentials.png" alt="" width="48" height="48" /><span><b>Study Essentials</b><span>Hide the labels on a picture, or connect a diagram.</span></span></span>
-          </a>
-        </li>
-      </ul></section>
+    <div class="addon-like market-store"><section class="pk-store-shelf">
+  <header><h2>You might also like</h2></header>
+  <div class="pk-store-grid is-three"><article class="pk-store-card" data-addon="chemistry-lab">
+  <a class="pk-store-pic" href="../addons/chemistry-lab.html" aria-label="Chemistry Lab"><img src="../assets/addons/chemistry-lab-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="../assets/addons/chemistry-lab.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Chemistry Lab</h3><p>Draw the molecule instead of picking it from a list.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="../addons/chemistry-lab.html" aria-label="Get Chemistry Lab">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="circuit-bench">
+  <a class="pk-store-pic" href="../addons/circuit-bench.html" aria-label="Circuit Bench"><img src="../assets/addons/circuit-bench-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="../assets/addons/circuit-bench.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Circuit Bench</h3><p>Wire gates and build state machines, tested by how they behave.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="../addons/circuit-bench.html" aria-label="Get Circuit Bench">Get</a>
+  </div>
+</article><article class="pk-store-card" data-addon="study-essentials">
+  <a class="pk-store-pic" href="../addons/study-essentials.html" aria-label="Study Essentials"><img src="../assets/addons/study-essentials-1.webp" alt="" loading="lazy" /></a>
+  <div class="pk-store-card-row">
+    <img class="pk-store-logo" src="../assets/addons/study-essentials.png" alt="" width="40" height="40" style="--logo:40px" />
+    <div class="pk-store-card-text"><h3>Study Essentials</h3><p>Hide the labels on a picture, or connect a diagram.</p></div>
+    <a class="btn btn-primary btn-sm is-soft pk-store-get" href="../addons/study-essentials.html" aria-label="Get Study Essentials">Get</a>
+  </div>
+</article></div>
+</section></div>
   </div>
 </main>
 
@@ -133,6 +140,6 @@
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/addons.js?v=02c5814769" defer></script>
+  <script src="../assets/addons.js?v=1e47733210" defer></script>
 </body>
 </html>
