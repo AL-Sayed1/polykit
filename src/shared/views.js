@@ -31,6 +31,7 @@
       docPage: 'ai-mcp',
       spotlight: [{ label: 'AI Integration & MCP' }],
     },
+    { id: 'addons', title: 'Addons', workspaceTab: true, docPage: 'addons', spotlight: [{ label: 'Addons' }] },
     {
       id: 'settings',
       title: 'Settings',
