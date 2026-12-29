@@ -17,7 +17,7 @@ A free, open-source desktop app for students at any school, college or universit
 
 **[macOS, Linux and the Windows installer](https://github.com/AL-Sayed1/polykit/releases/latest)**
 
-<img src="images/today.png" alt="The Today dashboard with the next class, Kip's desk, an exam countdown and the Pomodoro timer" width="920" />
+<img src="images/today.png" alt="The Today page with the week's class timetable, Kip's desk, the day hour by hour, quick tasks and an exam countdown" width="920" />
 
 <sub>Every screenshot here shows a made-up student and sample data.</sub>
 
@@ -66,14 +66,14 @@ See every release note in [**What's new**](https://al-sayed1.github.io/polykit/w
 
 ## 🧩 Build your own Today page
 
-Today is a **bento board**: every card is a widget you can drag, resize, add or remove. Press the pencil, pick from the widget shelf, and arrange your week your way.
+Today is a **bento board**: every card is a widget you can drag, resize, add or remove, and it keeps exactly the size you give it. Press **Customize**, pick from the widget shelf, and arrange your week your way.
 
 <div align="center">
-<img src="images/today-schedule.png" alt="Today scrolled to the class timetable widget, a weekly timetable with rooms, beside Quick Tasks" width="920" />
-<p><b>Your class schedule, right on Today,</b> with times and rooms at a glance.</p>
+<img src="images/today-schedule.png" alt="Today scrolled to the Week Ahead card with classes, tasks and an exam, beside the focus timer, Quick Review and Study Hub" width="920" />
+<p><b>The week ahead, a focus timer and a quick review,</b> right on Today.</p>
 
 <img src="images/today-edit.png" alt="Today in edit mode with removable cards and the widget shelf open" width="920" />
-<p><b>Edit layout:</b> month calendar, announcements, course links, sticky notes and more.</p>
+<p><b>Customize:</b> month calendar, announcements, course links, sticky notes and more.</p>
 </div>
 
 Want something that isn't on the shelf? A connected AI assistant can build a widget for you. It runs in a sandbox and waits for your approval first.

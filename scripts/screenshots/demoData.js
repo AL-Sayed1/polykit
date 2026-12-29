@@ -4,6 +4,7 @@
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 const { CompanionStore } = require('../../src/services/companionStore');
 const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
+const { defaultLayout } = require('../../src/shared/bentoGrid');
 const { createTodoStore } = require('../../src/services/todoStore');
 const { createConfigStore } = require('../../src/services/configStore');
 
@@ -66,18 +67,16 @@ function seed(dataDir) {
 
   // POLYKIT_SHOTS_LAYOUT=default shows Today as a new student gets it (the Microsoft Store pictures).
   if (process.env.POLYKIT_SHOTS_LAYOUT === 'default') return;
-  const items = [
-    ['spotlight-hero', 0, 0, 12, 3],
-    ['kip-companion', 0, 3, 8, 9],
-    ['pomodoro-timer', 8, 3, 4, 9],
-    ['stat-cards', 0, 12, 12, 2],
-    ['study-hub', 8, 26, 4, 6],
-    ['timetable', 0, 14, 8, 12],
-    ['quick-tasks', 8, 14, 4, 12],
-    ['deadlines', 0, 32, 6, 9],
-    ['moodle-updates', 6, 32, 6, 9],
+  // The page a new student gets, with more cards below it.
+  const more = [
+    ['week-ahead', 0, 16, 8, 6],
+    ['pomodoro-timer', 8, 16, 4, 6],
+    ['study-hub', 0, 22, 4, 8],
+    ['quick-review', 4, 22, 8, 8],
   ].map(([widget, x, y, w, h]) => ({ i: widget === 'pomodoro-timer' || widget === 'study-hub' ? `${widget}-a1` : widget, widget, x, y, w, h }));
-  new DashboardLayoutStore({ dataDir }).save({ version: 2, breakpoints: { lg: items }, customWidgets: [] }, { expectedRevision: null });
+  const layout = defaultLayout();
+  layout.breakpoints.lg.push(...more);
+  new DashboardLayoutStore({ dataDir }).save(layout, { expectedRevision: null });
 }
 
 module.exports = { seed };

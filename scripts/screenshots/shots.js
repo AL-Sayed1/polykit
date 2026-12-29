@@ -37,11 +37,11 @@ const signInToMoodle = `window.polykit.addons.invoke('moodle', 'saveLogin', [${p
 const view = (name, id, run = '', extra = {}) => ({ name, run: `await nav('${id}'); ${run}`, ...extra });
 
 const shots = [
-  { name: 'today', before: midSession, wait: 2500 },
+  { name: 'today', before: `${midSession}; ${makeNotes}`, wait: 2500 },
   { name: 'today-lower', run: `q('.pk-bento-cell[data-widget="kip-companion"]').scrollIntoView({ block: 'center' }); await wait(1500);` },
-  { name: 'today-schedule', before: midSession, run: `q('.pk-bento-cell[data-widget="stat-cards"]').scrollIntoView({ block: 'start' }); await wait(1500);` },
+  { name: 'today-schedule', before: midSession, run: `q('.pk-bento-cell[data-widget="week-ahead"]').scrollIntoView({ block: 'center' }); await wait(1500);` },
   { name: 'today-edit', before: midSession, run: `el('btn-bento-edit').click(); await wait(2000);` },
-  { name: 'pomodoro', before: midSession, clip: POMO },
+  { name: 'pomodoro', before: midSession, run: `q('${POMO}').scrollIntoView({ block: 'center' }); await wait(1500);`, clip: POMO },
   view('study-overview', 'study', `el('study-tab-overview').click(); await wait(1500);`, { before: makeNotes }),
   view('notebooks', 'study', `el('study-tab-notes').click(); await wait(1500);
     const row = (title) => [...document.querySelectorAll('[role="treeitem"][data-id]')].find((r) => r.textContent.includes(title));
