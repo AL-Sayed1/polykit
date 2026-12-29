@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=eebeaa6263" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
   <link rel="stylesheet" href="../assets/site.css?v=09c0dc69db" />
 </head>
 <body class="is-docs">
@@ -173,7 +173,7 @@
       </section>
       <section class="pk-doc-sec" id="share" data-sec="share">
         <h2>Sharing your addon</h2>
-        <p>A <code>.pkaddon</code> file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (Settings → <strong>Addons</strong> → <span class="pk-doc-ui">Remove</span>).</p><p><strong>Releasing from GitHub.</strong> PolyKit&#39;s public Action can do the releases for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as <code>.github/workflows/addons.yml</code>:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>.github/workflows/addons.yml</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>name: Addons
+        <p>A <code>.pkaddon</code> file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (the Addon Store → <strong>Installed</strong> → <span class="pk-doc-ui">Remove…</span>).</p><p><strong>Your own repository.</strong> People add your GitHub repository to the Addon Store by its link, and get your addons and their updates from there. PolyKit&#39;s public Action keeps it in order for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as <code>.github/workflows/addons.yml</code>:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>.github/workflows/addons.yml</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>name: Addons
 on:
   push:
     branches: [main]
@@ -188,7 +188,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: AL-Sayed1/polykit/.github/actions/addon-list@main</code></pre></figure><p>A pull request checks, tests and packs every addon, and fails one that changed without a new <code>version</code> (editing a top-level <code>.md</code> file needs none). A push to <code>main</code> releases each new version as <code>&lt;id&gt;-v&lt;version&gt;</code> with the file <code>&lt;id&gt;.pkaddon</code>, and writes <code>addons.json</code>: the file&#39;s address, SHA-256, size, version and the PolyKit it needs, with the logo and what the addon can reach. Do not edit <code>addons.json</code> by hand.</p><p>An optional <code>listing.json</code> beside <code>addon.json</code> sets how the addon is listed: <code>{ &quot;category&quot;: &quot;Question types&quot;, &quot;summary&quot;: &quot;One line about it.&quot; }</code>. Release notes are read from <code>.github/release-notes/&lt;id&gt;-v&lt;version&gt;.md</code> or <code>v&lt;version&gt;.md</code>. If your addons need a build step, give the Action <code>with: build:</code> and your command.</p><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p><span class="pk-doc-ui">Browse Addons</span> in PolyKit lists official addons only, and you cannot yet add your own list to it. People install your addon from its released <code>.pkaddon</code> file.</p></div></aside><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>If your addon talks to a campus system, check your campus&#39;s IT rules first. Some do not allow automated access, even read-only.</p></div></aside>
+      - uses: AL-Sayed1/polykit/.github/actions/addon-list@main</code></pre></figure><p>A pull request checks, tests and packs every addon, and fails one that changed without a new <code>version</code> (editing a top-level <code>.md</code> file needs none). A push to <code>main</code> releases each new version as <code>&lt;id&gt;-v&lt;version&gt;</code> with the file <code>&lt;id&gt;.pkaddon</code>, and writes <code>addons.json</code>: the file&#39;s address, SHA-256, size, version and the PolyKit it needs, with the logo and what the addon can reach. Do not edit <code>addons.json</code> by hand.</p><p><strong>Its page in the store</strong> comes from <code>listing.json</code> beside <code>addon.json</code>. All of it is optional, and changing it needs no new version:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>listing.json</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>{
+  &quot;category&quot;: &quot;Question types&quot;,
+  &quot;tags&quot;: [&quot;Geography&quot;, &quot;Maps&quot;],
+  &quot;summary&quot;: &quot;One line about it.&quot;,
+  &quot;description&quot;: [&quot;A paragraph.&quot;, &quot;Another one.&quot;],
+  &quot;pictures&quot;: [
+    { &quot;file&quot;: &quot;store/1.webp&quot;, &quot;caption&quot;: &quot;What this picture shows&quot; }
+  ]
+}</code></pre></figure><ul class="pk-doc-list"><li><code>category</code> is one of <strong>Courses</strong>, <strong>Study tools</strong>, <strong>Question types</strong>, <strong>Themes</strong> and <strong>Miscellaneous</strong>. PolyKit owns this list, so the store stays tidy. Anything more exact is a tag; a tag that repeats a category is left out.</li><li><code>tags</code>: up to 8 words of up to 24 characters. The filter and the search use them.</li><li><code>description</code>: up to 12 paragraphs of plain text.</li><li><code>pictures</code>: up to 8 PNG, JPEG or WebP files of up to 1 MB, best at 16:10 (1280×800). The first one is on the addon’s card. Keep them in a <code>store</code> folder, which is not packed.</li><li><strong>What’s new</strong> comes from your release notes: <code>.github/release-notes/&lt;id&gt;-v&lt;version&gt;.md</code> or <code>v&lt;version&gt;.md</code>, as short <code>- </code> lines.</li></ul><p><strong>Links.</strong> <code>polykit://repository?url=https://github.com/you/your-repository</code> on a website opens PolyKit with your repository, ready to add, and <code>polykit://store/&lt;addon id&gt;</code> opens an addon’s page. Both only show it: the person decides.</p><p><strong>Several repositories, one link.</strong> An <code>addons.json</code> you write yourself can point to others: <code>{ &quot;format&quot;: 1, &quot;name&quot;: &quot;My addons&quot;, &quot;repositories&quot;: [&quot;https://raw.githubusercontent.com/you/one/main/addons.json&quot;] }</code>. People add it like any repository. When an addon leaves one of your repositories for another on the same GitHub account, it goes on updating from there for everybody who has both, with all it saved.</p><p>If your addons need a build step, give the Action <code>with: build:</code> and your command. A list on another website works too: any https address of an <code>addons.json</code> in the same format.</p><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>If your addon talks to a campus system, check your campus&#39;s IT rules first. Some do not allow automated access, even read-only.</p></div></aside>
       </section>
       
         <section class="pk-doc-related" aria-label="Related pages">
@@ -215,7 +223,7 @@ jobs:
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -223,11 +231,11 @@ jobs:
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.3</p>
+      <p>Version 4.4.0</p>
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=6a0ac44842" defer></script>
+  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

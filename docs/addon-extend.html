@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=eebeaa6263" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
   <link rel="stylesheet" href="../assets/site.css?v=09c0dc69db" />
 </head>
 <body class="is-docs">
@@ -141,7 +141,30 @@
       </section>
       <section class="pk-doc-sec" id="actions" data-sec="actions">
         <h2>Menus</h2>
-        <p><code>api.content.addAction</code> adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your <code>run</code> gets the kind, the ids and, for a selection, the words. Read and change the things through the content API.</p><p><code>api.navigate.open({ kind, id, anchor })</code> goes to a note, day, notebook, deck, card, task or page, and resolves to <code>false</code> when it is not there.</p>
+        <p><code>api.content.addAction</code> adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your <code>run</code> gets the kind, the ids and, for a selection, the words and where they are on screen. Read and change the things through the content API.</p><p><code>api.navigate.open({ kind, id, anchor })</code> goes to a note, day, notebook, deck, card, task or page, and resolves to <code>false</code> when it is not there.</p>
+      </section>
+      <section class="pk-doc-sec" id="ask-something" data-sec="ask-something">
+        <h2>Small panels and questions</h2>
+        <p><code>api.ui.popover</code> opens a small panel under a button, a card or selected words. PolyKit keeps it inside the window and closes it on Escape or a press elsewhere, and a second press on the same button closes it too.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.content.addAction({
+  id: &#39;look-up&#39;,
+  label: &#39;Look up&#39;,
+  on: [&#39;selection&#39;],
+  run({ text, at }) {
+    const panel = api.ui.popover({ anchor: at, label: &#39;Meaning&#39;, html: &#39;&lt;p class=&quot;my-word&quot;&gt;&lt;/p&gt;&#39; });
+    panel.root.querySelector(&#39;.my-word&#39;).textContent = meaningOf(text);
+  },
+});
+
+// Under your own button on top of the window
+const sounds = api.topbar.addButton({ id: &#39;sounds&#39;, label: &#39;Sounds&#39;, text: &#39;Sounds&#39;, onClick: () =&gt; api.ui.popover({ anchor: sounds.element, label: &#39;Sounds&#39;, html }) });</code></pre></figure><p><code>api.ui.sheet</code> opens a sheet over the page and gives back the <code>value</code> of the button pressed, or <code>null</code> when the person closed it. A <code>value</code> function runs first, and keeps the sheet open by returning <code>undefined</code>.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const name = await api.ui.sheet({
+  title: &#39;New board&#39;,
+  html: &#39;&lt;input class=&quot;input my-board-name&quot; aria-label=&quot;Name&quot;&gt;&#39;,
+  buttons: [
+    { label: &#39;Cancel&#39;, value: null },
+    { label: &#39;Create&#39;, primary: true, value: () =&gt; document.querySelector(&#39;.my-board-name&#39;).value.trim() || undefined },
+  ],
+});
+if (name) createBoard(name);</code></pre></figure><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p><code>api.ui.popover</code> needs PolyKit 4.4: set <code>&quot;polykit&quot;: &quot;&gt;=4.4.0&quot;</code>, or check that it exists.</p></div></aside>
       </section>
       <section class="pk-doc-sec" id="documents" data-sec="documents">
         <h2>Opening course files</h2>
@@ -175,6 +198,21 @@ for (const card of cards) lightRoom(await ask(card));</code></pre></figure><dl c
         <h2>polykit:// links</h2>
         <dl class="pk-doc-facts"><div><dt>polykit://open/deck/&lt;id&gt;</dt><dd>Goes there. Also page, journal, notebook, card (#card id), task and view.</dd></div><div><dt>polykit://addon/&lt;your id&gt;/&lt;path&gt;?q=</dt><dd>Runs your <code>api.links.handle</code> after the person agrees.</dd></div></dl><aside class="pk-doc-callout is-warn"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/></svg></span><div><strong>Careful</strong><p>Anyone can put such a link on a web page. Treat <code>path</code> and <code>query</code> as untrusted text, and ask before doing anything that cannot be undone.</p></div></aside>
       </section>
+      <section class="pk-doc-sec" id="two-computers" data-sec="two-computers">
+        <h2>Your data on a second computer</h2>
+        <p>People can carry what your addon saves to their other computers, for example with PolyKit Sync. You need to do nothing: your data folder, <code>api.settings</code> and <code>api.storage</code> are copied as they are, and saved sign-ins (<code>api.secrets</code>) never are.</p><ul class="pk-doc-list"><li>What belongs to a sign-in, such as the site a token is for, goes in <code>api.secrets</code> beside it. Then signing in elsewhere cannot mix them up.</li><li>What you can fetch again, such as a course list or grades, goes in <code>api.cache</code>. It stays on its computer, so two accounts never mix, and nothing is sent around for no reason.</li><li>Expect a path, a program or a device you saved to be missing on another computer.</li><li>Files you only need for a moment belong in the system&#39;s temp folder, not in your data folder.</li><li>A computer with an older version of your addon waits for its update before it takes data that a newer version saved.</li></ul><p>New data goes in place while your addon is stopped, or when the window next loads, which PolyKit also does while it is closed to the tray. To take it in at once, say when it suits you:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>main.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.data.onArrive(() =&gt; {
+  if (playing) return false;        // not now, try again later
+  return () =&gt; { save = api.data.readJson(&#39;save.json&#39;, null); };
+});</code></pre></figure>
+      </section>
+      <section class="pk-doc-sec" id="other-addons" data-sec="other-addons">
+        <h2>Which addons are here</h2>
+        <p>An addon that sets up a second computer the same way can see which addons are installed, and lead the person to the ones that are missing. In the main module:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>main.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>for (const { id, repository, on } of api.addons.installed()) remember(id, repository, on);
+
+// On the other computer
+const newest = await api.addons.find(&#39;my-addon&#39;, repository); // null: none runs on this PolyKit yet
+if (newest) api.addons.show(&#39;my-addon&#39;, repository);</code></pre></figure><p><code>show</code> only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.</p><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>Needs PolyKit 4.4: set <code>&quot;polykit&quot;: &quot;&gt;=4.4.0&quot;</code>, or check that <code>api.addons</code> exists.</p></div></aside>
+      </section>
       <section class="pk-doc-sec" id="others" data-sec="others">
         <h2>Working with other addons</h2>
         <p>Addons offer things to each other as named <strong>capabilities</strong>. Yours must still work when the other one is not installed, so ask with <code>when</code>: it runs for every addon that provides the name, whether that one started before yours or after.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.capabilities.when(&#39;myuni.records&#39;, (records) =&gt; {
@@ -206,7 +244,7 @@ for (const card of cards) lightRoom(await ask(card));</code></pre></figure><dl c
         <a href="addon-lms-data.html" class="pk-doc-pager-link is-prev"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12h-15M10 6.5L4.5 12l5.5 5.5"/></svg> Previous</span><strong>LMS &amp; coursework data</strong></a>
         <a href="addon-windows.html" class="pk-doc-pager-link is-next"><span>Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></span><strong>Kip windows</strong></a>
       </nav></article>
-        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#blocks" class="pk-docs-toc-link" data-toc="blocks">Something drawn inside a note</a><a href="#actions" class="pk-docs-toc-link" data-toc="actions">Menus</a><a href="#documents" class="pk-docs-toc-link" data-toc="documents">Opening course files</a><a href="#questions" class="pk-docs-toc-link" data-toc="questions">Adding to PolyKit&#39;s question types</a><a href="#ask" class="pk-docs-toc-link" data-toc="ask">Asking cards in your own page</a><a href="#files" class="pk-docs-toc-link" data-toc="files">Import, export and preview</a><a href="#links" class="pk-docs-toc-link" data-toc="links">polykit:// links</a><a href="#others" class="pk-docs-toc-link" data-toc="others">Working with other addons</a><a href="#examples" class="pk-docs-toc-link" data-toc="examples">Examples to read</a></aside>
+        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#blocks" class="pk-docs-toc-link" data-toc="blocks">Something drawn inside a note</a><a href="#actions" class="pk-docs-toc-link" data-toc="actions">Menus</a><a href="#ask-something" class="pk-docs-toc-link" data-toc="ask-something">Small panels and questions</a><a href="#documents" class="pk-docs-toc-link" data-toc="documents">Opening course files</a><a href="#questions" class="pk-docs-toc-link" data-toc="questions">Adding to PolyKit&#39;s question types</a><a href="#ask" class="pk-docs-toc-link" data-toc="ask">Asking cards in your own page</a><a href="#files" class="pk-docs-toc-link" data-toc="files">Import, export and preview</a><a href="#links" class="pk-docs-toc-link" data-toc="links">polykit:// links</a><a href="#two-computers" class="pk-docs-toc-link" data-toc="two-computers">Your data on a second computer</a><a href="#other-addons" class="pk-docs-toc-link" data-toc="other-addons">Which addons are here</a><a href="#others" class="pk-docs-toc-link" data-toc="others">Working with other addons</a><a href="#examples" class="pk-docs-toc-link" data-toc="examples">Examples to read</a></aside>
       </div>
     </section>
   </main>
@@ -218,7 +256,7 @@ for (const card of cards) lightRoom(await ask(card));</code></pre></figure><dl c
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -226,11 +264,11 @@ for (const card of cards) lightRoom(await ask(card));</code></pre></figure><dl c
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.3</p>
+      <p>Version 4.4.0</p>
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=6a0ac44842" defer></script>
+  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=eebeaa6263" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
   <link rel="stylesheet" href="../assets/site.css?v=09c0dc69db" />
 </head>
 <body class="is-docs">
@@ -131,7 +131,7 @@
       
       <section class="pk-doc-sec" id="where" data-sec="where">
         <h2>Where it is</h2>
-        <p>Main modules have <code>api.notes</code>, <code>api.decks</code>, <code>api.cards</code>, <code>api.tasks</code>, <code>api.reviews</code>, <code>api.attachments</code>, <code>api.calendar</code> and <code>api.changes</code>. App scripts have the same names; each call goes to PolyKit and returns a promise. MCP modules get them on <code>opts</code>. Never open PolyKit&#39;s data files: they are locked, journalled and can change shape.</p><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>What</th><th>Read</th><th>Change</th></tr></thead><tbody><tr><td>Notes and journal</td><td><code>notes.tree</code>, <code>notes.read</code>, <code>notes.readJournal</code></td><td><code>notes.create</code>, <code>notes.write</code>, <code>notes.writeJournal</code>, <code>notes.update</code>, <code>notes.remove</code></td></tr><tr><td>Decks</td><td><code>study.decks</code>, <code>decks.read</code></td><td><code>decks.create</code>, <code>decks.update</code>, <code>decks.remove</code></td></tr><tr><td>Cards</td><td><code>cards.read</code></td><td><code>cards.create</code>, <code>cards.update</code>, <code>cards.remove</code></td></tr><tr><td>Tasks</td><td><code>tasks.list</code>, <code>tasks.read</code></td><td><code>tasks.create</code>, <code>tasks.update</code>, <code>tasks.remove</code></td></tr><tr><td>Review history</td><td><code>reviews.list</code></td><td><code>reviews.append</code></td></tr><tr><td>Files</td><td><code>attachments.read</code></td><td><code>attachments.add</code></td></tr><tr><td>Imported and subscribed calendars</td><td><code>calendar.events</code></td><td>Read only, without events an LMS addon adds. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer.</td></tr></tbody></table></div>
+        <p>Main modules have <code>api.notes</code>, <code>api.decks</code>, <code>api.cards</code>, <code>api.tasks</code>, <code>api.progress</code>, <code>api.reviews</code>, <code>api.attachments</code>, <code>api.calendar</code>, <code>api.today</code>, <code>api.timetable</code> and <code>api.changes</code>. App scripts have the same names; each call goes to PolyKit and returns a promise. MCP modules get them on <code>opts</code>. Never open PolyKit&#39;s data files: they are locked, journalled and can change shape.</p><div class="pk-doc-table-wrap"><table class="pk-doc-table"><thead><tr><th>What</th><th>Read</th><th>Change</th></tr></thead><tbody><tr><td>Notes and journal</td><td><code>notes.tree</code>, <code>notes.read</code>, <code>notes.journalDays</code>, <code>notes.readJournal</code></td><td><code>notes.create</code>, <code>notes.write</code>, <code>notes.writeJournal</code>, <code>notes.update</code>, <code>notes.place</code>, <code>notes.remove</code>, <code>notes.restore</code></td></tr><tr><td>Decks</td><td><code>study.decks</code>, <code>decks.read</code></td><td><code>decks.create</code>, <code>decks.update</code>, <code>decks.remove</code>, <code>decks.restore</code></td></tr><tr><td>Cards</td><td><code>cards.read</code></td><td><code>cards.create</code>, <code>cards.update</code>, <code>cards.remove</code></td></tr><tr><td>Tasks</td><td><code>tasks.list</code>, <code>tasks.read</code></td><td><code>tasks.create</code>, <code>tasks.update</code>, <code>tasks.remove</code></td></tr><tr><td>How far each card is</td><td><code>progress.read</code></td><td><code>progress.write</code></td></tr><tr><td>Review history</td><td><code>reviews.list</code></td><td><code>reviews.append</code></td></tr><tr><td>Today</td><td><code>today.read</code>, <code>today.readNote</code>, <code>today.widgets</code></td><td><code>today.write</code>, <code>today.writeNote</code>, <code>today.removeNote</code>, <code>today.writeWidget</code>, <code>today.removeWidget</code></td></tr><tr><td>The timetable the person typed</td><td><code>timetable.read</code></td><td><code>timetable.write</code></td></tr><tr><td>Files</td><td><code>attachments.read</code></td><td><code>attachments.add</code></td></tr><tr><td>Imported and subscribed calendars</td><td><code>calendar.events</code></td><td>Read only, without events an LMS addon adds. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer.</td></tr></tbody></table></div>
       </section>
       <section class="pk-doc-sec" id="revisions" data-sec="revisions">
         <h2>Revisions and conflicts</h2>
@@ -142,6 +142,10 @@ try {
   if (err.code !== &#39;REVISION_CONFLICT&#39;) throw err;
   // read it again and decide
 }</code></pre></figure><p>When you change a task or card the person has open in a form, PolyKit shows them both versions to choose from. Removed notes and decks go to the trash for 30 days; removed cards and tasks are gone, with a copy in the change log for 30 days.</p>
+      </section>
+      <section class="pk-doc-sec" id="task-fields" data-sec="task-fields">
+        <h2>What a task can hold</h2>
+        <p>From PolyKit 4.4.0 a task also has <code>planDate</code> (the day to do it, apart from the due date), <code>reminders</code>, <code>links</code>, <code>completedAt</code> and, when it stands for an assignment or quiz, <code>coursework</code>. Each is absent when empty, so check before you read one. A reminder is <code>{ at: &quot;2027-01-20T19:00&quot; }</code> or <code>{ daysBefore: 1, time: &quot;18:00&quot; }</code>, which follows the due date.</p><p>Coursework from a provider is listed in Tasks by itself. It becomes a saved task only when the person adds something to it or finishes it, and from then on PolyKit keeps its due date and status in step with the course.</p><p>The person may use another account, or another school, on another computer. Give <code>account()</code> and <code>syncedAt()</code> to <code>api.coursework.registerProvider</code>, and a task from there stays as it is instead of following the wrong work.</p>
       </section>
       <section class="pk-doc-sec" id="ext" data-sec="ext">
         <h2>Your own data on their items</h2>
@@ -162,6 +166,15 @@ try {
 }
 api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>Each record says who made it (<code>origin</code>). Skip your own (<code>addon:&lt;your id&gt;</code>), or a two-way sync will chase itself.</p></div></aside>
       </section>
+      <section class="pk-doc-sec" id="two-computers" data-sec="two-computers">
+        <h2>The same item in two places</h2>
+        <p>An addon that keeps two copies of PolyKit alike, or puts an export back, needs an item to be the same item in both. <code>createAs</code> makes it under the id it already has:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>main.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>try {
+  await api.tasks.createAs(task.id, task);
+} catch (err) {
+  if (err.code !== &#39;ID_TAKEN&#39;) throw err;
+  // it is here already; err.trashed says it is in the trash (notes.restore, decks.restore)
+}</code></pre></figure><ul class="pk-doc-list"><li><code>notes</code>, <code>decks</code>, <code>cards</code> and <code>tasks</code> have it. <code>create</code> gives you a new item with a new id, as always.</li><li>Create a notebook before the pages in it, and a widget before a Today layout that shows it.</li><li>How far a card is travels by itself: <code>progress.read</code> gives it, <code>progress.write</code> sets it, and neither touches the card or the history of reviews.</li><li>An AI widget you write runs only once the person has approved it on that computer.</li></ul><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>Needs PolyKit 4.4.0: set <code>&quot;polykit&quot;: &quot;&gt;=4.4.0&quot;</code>.</p></div></aside>
+      </section>
       <section class="pk-doc-sec" id="checks" data-sec="checks">
         <h2>Checking what is saved</h2>
         <p><code>beforeSave</code> runs before a card, deck, task or note is saved. It may change the item and report problems. It may refuse an AI tool&#39;s or an addon&#39;s write, never the person&#39;s own.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>main.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.cards.beforeSave({ types: [&#39;flashcard&#39;] }, (card) =&gt; {
@@ -170,7 +183,7 @@ api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside c
       </section>
       <section class="pk-doc-sec" id="backups" data-sec="backups">
         <h2>Backups</h2>
-        <p>Before an addon&#39;s first change of the day, PolyKit keeps a copy of notes, decks and tasks in its data folder under <code>backups/auto</code>, newest five. The person restores one from Settings → Data like any backup.</p><p><code>api.backup.create()</code> writes such a content-only backup (no passwords or sign-ins) into your <code>api.dataDir</code>, so your addon can put it where you sync. <code>api.backup.stage(file)</code> opens PolyKit&#39;s restore sheet for a file in <code>api.dataDir</code>: the person decides, and it applies at the next start.</p>
+        <p>Before an addon&#39;s first change of the day, PolyKit keeps a copy of notes, decks, tasks, Today and the timetable in its data folder under <code>backups/auto</code>, newest five. The person restores one from Settings → Data like any backup.</p><p><code>api.backup.create()</code> writes such a content-only backup (no passwords or sign-ins) into your <code>api.dataDir</code>, so your addon can put it where you sync. <code>api.backup.stage(file)</code> opens PolyKit&#39;s restore sheet for a file in <code>api.dataDir</code>: the person decides, and it applies at the next start.</p><p>Before your addon replaces much at once, <code>api.backup.saveAll()</code> keeps a copy of everything but the addons themselves, settings and what addons saved included, and answers its <code>id</code>. <code>api.backup.restoreAll(id)</code> offers the person to go back to it.</p>
       </section>
       <section class="pk-doc-sec" id="ai" data-sec="ai">
         <h2>AI tools and this data</h2>
@@ -189,7 +202,7 @@ api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside c
         <a href="addon-app-api.html" class="pk-doc-pager-link is-prev"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12h-15M10 6.5L4.5 12l5.5 5.5"/></svg> Previous</span><strong>App API</strong></a>
         <a href="addon-coverage.html" class="pk-doc-pager-link is-next"><span>Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></span><strong>What addons can do</strong></a>
       </nav></article>
-        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#where" class="pk-docs-toc-link" data-toc="where">Where it is</a><a href="#revisions" class="pk-docs-toc-link" data-toc="revisions">Revisions and conflicts</a><a href="#ext" class="pk-docs-toc-link" data-toc="ext">Your own data on their items</a><a href="#changes" class="pk-docs-toc-link" data-toc="changes">Following changes</a><a href="#checks" class="pk-docs-toc-link" data-toc="checks">Checking what is saved</a><a href="#backups" class="pk-docs-toc-link" data-toc="backups">Backups</a><a href="#ai" class="pk-docs-toc-link" data-toc="ai">AI tools and this data</a></aside>
+        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#where" class="pk-docs-toc-link" data-toc="where">Where it is</a><a href="#revisions" class="pk-docs-toc-link" data-toc="revisions">Revisions and conflicts</a><a href="#task-fields" class="pk-docs-toc-link" data-toc="task-fields">What a task can hold</a><a href="#ext" class="pk-docs-toc-link" data-toc="ext">Your own data on their items</a><a href="#changes" class="pk-docs-toc-link" data-toc="changes">Following changes</a><a href="#two-computers" class="pk-docs-toc-link" data-toc="two-computers">The same item in two places</a><a href="#checks" class="pk-docs-toc-link" data-toc="checks">Checking what is saved</a><a href="#backups" class="pk-docs-toc-link" data-toc="backups">Backups</a><a href="#ai" class="pk-docs-toc-link" data-toc="ai">AI tools and this data</a></aside>
       </div>
     </section>
   </main>
@@ -201,7 +214,7 @@ api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside c
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -209,11 +222,11 @@ api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside c
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.3</p>
+      <p>Version 4.4.0</p>
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=6a0ac44842" defer></script>
+  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

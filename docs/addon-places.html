@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=eebeaa6263" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
   <link rel="stylesheet" href="../assets/site.css?v=09c0dc69db" />
 </head>
 <body class="is-docs">
@@ -129,8 +129,17 @@
       </header>
       
       
+      <section class="pk-doc-sec" id="surfaces" data-sec="surfaces">
+        <h2>Buttons on PolyKit&#39;s pages</h2>
+        <p><code>api.surfaces.addAction</code> puts a button of yours beside PolyKit&#39;s own. <code>run</code> gets nothing: read what you need with the api.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.surfaces.addAction({
+  surface: &#39;tasks.toolbar&#39;,
+  id: &#39;print-week&#39;,
+  label: &#39;Print week&#39;,
+  run: () =&gt; printWeek(api.tasks.list()),
+});</code></pre></figure><dl class="pk-doc-facts"><div><dt>tasks.toolbar</dt><dd>On top of Tasks, beside Add task. (PolyKit 4.4)</dd></div><div><dt>dashboard.toolbar</dt><dd>On top of Today, beside Customize. (PolyKit 4.4)</dd></div><div><dt>study.sidebar.create</dt><dd>Under Create in the Study Hub sidebar.</dd></div><div><dt>study.ribbon.study</dt><dd>The Study tab of the ribbon.</dd></div><div><dt>study.overview.empty</dt><dd>Study Hub, while there is nothing in it.</dd></div><div><dt>study.decks.empty</dt><dd>The decks list, while there are none.</dd></div></dl><p>The toolbars have room for three. When addons bring more, the first two show, in <code>order</code>, and a menu holds the rest. For something people need on every page, use <code>api.topbar.addButton</code>.</p>
+      </section>
       <section class="pk-doc-sec" id="moodle-tabs" data-sec="moodle-tabs">
-        <h2>Coursework Hub tabs &amp; host surfaces</h2>
+        <h2>Coursework Hub tabs</h2>
         <p>In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the <code>coursework-hub</code> capability. Add tabs with <code>api.hub.addTab(...)</code> and switch to them with <code>api.hub.show(tab)</code>:</p><p>An LMS addon provides <code>coursework-hub</code> as <code>{ label, isConnected(), showTab(tab), hasTab(tab) }</code>. With several signed in, PolyKit asks which one to open and lists them by <code>label</code>; <code>hasTab</code> (optional) says which tabs a hub can show.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const panel = api.hub.addTab({
   id: &#39;files&#39;,
   label: &#39;Private files&#39;,
@@ -138,14 +147,7 @@
   html: &#39;&lt;div class=&quot;card&quot; id=&quot;myuni-files&quot;&gt;&lt;/div&gt;&#39;,
   onShow: (panel) =&gt; loadFiles(panel),
 });
-api.hub.show(&#39;files&#39;);  // opens the Coursework Hub that shows your tab</code></pre></figure><p>To place a button inside a PolyKit surface such as Study Hub (<code>study.sidebar.create</code>, <code>study.ribbon.study</code>, <code>study.overview.empty</code>, <code>study.decks.empty</code>), register a surface action:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.surfaces.addAction({
-  surface: &#39;study.sidebar.create&#39;,
-  id: &#39;pull-quiz&#39;,
-  label: &#39;Pull Quiz&#39;,
-  tone: &#39;primary&#39;,
-  run: () =&gt; openQuizImporter(),
-});
-api.surfaces.list(); // lists every available host surface</code></pre></figure>
+api.hub.show(&#39;files&#39;);  // opens the Coursework Hub that shows your tab</code></pre></figure>
       </section>
       <section class="pk-doc-sec" id="calendar" data-sec="calendar">
         <h2>Calendar layers</h2>
@@ -160,14 +162,14 @@ api.surfaces.list(); // lists every available host surface</code></pre></figure>
 // After your data changes: api.calendar.refresh()</code></pre></figure><p>An item needs <code>title</code> and <code>start</code> (a Date, an ISO time, or <code>YYYY-MM-DD</code> for all day). It can add <code>end</code>, <code>allDay</code>, <code>sub</code>, <code>location</code>, an <code>https://</code> <code>url</code>, <code>view</code> for an Open button, and <code>coursework: { kind, id }</code> when it is one of your own coursework provider&#39;s assignments or quizzes: Open then calls that provider&#39;s <code>openItem</code>. <code>completed: true</code> strikes out work that is done. Items without a title or a real date are skipped.</p>
       </section>
       <section class="pk-doc-sec" id="tasks" data-sec="tasks">
-        <h2>Task buttons</h2>
-        <p>A task button appears on each task, next to its other buttons. <code>when</code> decides which tasks get it, and <code>run</code> gets a copy of the task.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.tasks.addAction({
+        <h2>Tasks</h2>
+        <p>A task action is an entry in the menu of each task. <code>when</code> decides which tasks get it, and <code>run</code> gets a copy of the task.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.tasks.addAction({
   id: &#39;portal&#39;,
   label: &#39;To portal&#39;,
   title: &#39;Adds this task to the student portal planner&#39;,
   when: (task) =&gt; !task.completed,
   run: (task) =&gt; api.invoke(&#39;planner:add&#39;, task),
-});</code></pre></figure><p>If <code>run</code> throws, PolyKit shows the error as a short message and nothing else changes. <code>api.tasks.list()</code> gives copies of all tasks.</p>
+});</code></pre></figure><p>If <code>run</code> throws, PolyKit shows the error as a short message and nothing else changes. <code>api.tasks.list()</code> gives copies of all tasks.</p><p>Assignments and quizzes from your coursework provider are in Tasks, the Calendar and Quick Tasks by themselves, follow a moved due date and are finished when handed in. Do not copy them. To let the person plan one from your own page, open its task: <code>api.tasks.open({ kind: &#39;assignments&#39;, id: 42 })</code> shows it beside the page, with its day, reminders, checklist, notes and links. It returns <code>false</code> when there is none. (PolyKit 4.4.0)</p>
       </section>
       <section class="pk-doc-sec" id="today" data-sec="today">
         <h2>Cards on Today</h2>
@@ -251,7 +253,10 @@ const stretch = api.topbar.addButton({
 const sync = (now) =&gt; stretch.setHidden(!now.focusCompleted);
 sync(api.pomodoro.state());
 api.pomodoro.onChange(sync);
-// stretch.update({ text: &#39;Again&#39; }) changes what it shows; stretch.remove() takes it away.</code></pre></figure><p>A button goes right after the control <code>after</code> names; several after the same control keep the order they were added in. PolyKit never shows, hides or moves your button on its own: you choose when it shows with <code>setHidden</code>. In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes its buttons.</p>
+// stretch.update({ text: &#39;Again&#39; }) changes what it shows; stretch.remove() takes it away.</code></pre></figure><p>Does your button show how something is going? Leave out <code>text</code> and use only an icon: it then looks like the Sync button beside it. Keep the state in <code>description</code>, which shows on hover and on keyboard focus and is read out by screen readers, and add a <code>badge</code> for what should be seen at a glance: <code>&#39;busy&#39;</code> is a small turning ring, <code>&#39;attention&#39;</code> an exclamation mark, and <code>&#39;&#39;</code> takes it off.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const cloud = api.topbar.addButton({ id: &#39;cloud&#39;, label: &#39;Backup Drive&#39;, description: &#39;Saved 2 minutes ago.&#39;, icon: CLOUD, onClick: openBackup });
+cloud.update({ badge: &#39;busy&#39;, description: &#39;Saving…&#39; });
+cloud.update({ badge: &#39;attention&#39;, description: &#39;Your drive is full.&#39; });
+cloud.update({ badge: &#39;&#39;, description: &#39;Saved just now.&#39; });</code></pre></figure><p>A button goes right after the control <code>after</code> names; several after the same control keep the order they were added in. PolyKit never shows, hides or moves your button on its own: you choose when it shows with <code>setHidden</code>. In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes its buttons.</p>
       </section>
       <section class="pk-doc-sec" id="kip" data-sec="kip">
         <h2>Kip: level, looks, XP and rewards</h2>
@@ -306,7 +311,7 @@ const cosmetics = api.kip.addCosmetics([
         <a href="addon-fit.html" class="pk-doc-pager-link is-prev"><span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12h-15M10 6.5L4.5 12l5.5 5.5"/></svg> Previous</span><strong>Fitting into PolyKit</strong></a>
         <a href="addon-lms-data.html" class="pk-doc-pager-link is-next"><span>Next <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12h15M14 6.5l5.5 5.5-5.5 5.5"/></svg></span><strong>LMS &amp; coursework data</strong></a>
       </nav></article>
-        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#moodle-tabs" class="pk-docs-toc-link" data-toc="moodle-tabs">Coursework Hub tabs &amp; host surfaces</a><a href="#calendar" class="pk-docs-toc-link" data-toc="calendar">Calendar layers</a><a href="#tasks" class="pk-docs-toc-link" data-toc="tasks">Task buttons</a><a href="#today" class="pk-docs-toc-link" data-toc="today">Cards on Today</a><a href="#notifications" class="pk-docs-toc-link" data-toc="notifications">Your own alerts</a><a href="#stage" class="pk-docs-toc-link" data-toc="stage">The stage: the whole window</a><a href="#pomodoro" class="pk-docs-toc-link" data-toc="pomodoro">Pomodoro breaks</a><a href="#topbar" class="pk-docs-toc-link" data-toc="topbar">Buttons in the top bar</a><a href="#kip" class="pk-docs-toc-link" data-toc="kip">Kip: level, looks, XP and rewards</a></aside>
+        <aside class="pk-docs-toc" id="help-doc-toc" aria-label="On this page"><div class="pk-docs-toc-title">On this page</div><a href="#surfaces" class="pk-docs-toc-link" data-toc="surfaces">Buttons on PolyKit&#39;s pages</a><a href="#moodle-tabs" class="pk-docs-toc-link" data-toc="moodle-tabs">Coursework Hub tabs</a><a href="#calendar" class="pk-docs-toc-link" data-toc="calendar">Calendar layers</a><a href="#tasks" class="pk-docs-toc-link" data-toc="tasks">Tasks</a><a href="#today" class="pk-docs-toc-link" data-toc="today">Cards on Today</a><a href="#notifications" class="pk-docs-toc-link" data-toc="notifications">Your own alerts</a><a href="#stage" class="pk-docs-toc-link" data-toc="stage">The stage: the whole window</a><a href="#pomodoro" class="pk-docs-toc-link" data-toc="pomodoro">Pomodoro breaks</a><a href="#topbar" class="pk-docs-toc-link" data-toc="topbar">Buttons in the top bar</a><a href="#kip" class="pk-docs-toc-link" data-toc="kip">Kip: level, looks, XP and rewards</a></aside>
       </div>
     </section>
   </main>
@@ -318,7 +323,7 @@ const cosmetics = api.kip.addCosmetics([
         <p>Your whole semester, in one warm workspace. Free and open source under GPL-3.0-only.</p>
       </div>
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
-        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.3.3/PolyKit-4.3.3-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
+        <a target="_blank" rel="noopener" href="https://apps.microsoft.com/detail/9PHQHGVN83RM">Windows (Microsoft Store)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Windows-x64-Setup.exe">Windows (installer)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-macOS-arm64.dmg">macOS (Apple Silicon)</a><a href="https://github.com/AL-Sayed1/polykit/releases/download/v4.4.0/PolyKit-4.4.0-Linux-x86_64.AppImage">Linux (AppImage)</a><a target="_blank" rel="noopener" href="https://github.com/AL-Sayed1/polykit/releases/latest">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
         <a href="../docs/">Docs</a><a href="../docs/setup.html">Set up your accounts</a><a href="../addons.html">Addons</a><a href="../docs/addon-guide.html">Build an addon</a><a href="../whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
@@ -326,11 +331,11 @@ const cosmetics = api.kip.addCosmetics([
     </div>
     <div class="wrap footer-base">
       <p>PolyKit is an open-source, LMS-agnostic desktop companion. Third-party LMS trademarks belong to their respective owners.</p>
-      <p>Version 4.3.3</p>
+      <p>Version 4.4.0</p>
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=6a0ac44842" defer></script>
+  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

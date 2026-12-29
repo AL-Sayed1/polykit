@@ -59,6 +59,35 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     'about',
   ]);
 
+  /** The cards and rows of Settings an addon can stand next to (`data-place` in index.html), and what each one is. */
+  const SETTINGS_PLACES = Object.freeze({
+    'accounts.sign-ins': 'the sign-ins addons bring',
+    'accounts.connect': 'Connected Accounts, shown while there are none',
+    'general.updates': 'Updates',
+    'general.start-automatically': 'Start PolyKit Automatically',
+    'general.start-hidden': 'Start Hidden at Login',
+    'general.start-page': 'Open PolyKit To',
+    'general.background': 'Keep Running in Background',
+    'general.menu-bar': 'Menu Bar Item, on a Mac',
+    'general.pdf-credit': 'Credit PolyKit in PDFs',
+    'general.shortcuts': 'Keyboard Shortcuts',
+    'appearance.theme': 'Appearance Theme',
+    'appearance.zoom': 'Interface Zoom',
+    'notifications.alerts': 'Desktop Notifications',
+    'study.reviews': 'Study & Spaced Repetition',
+    'calendar.timetable': 'Class Timetable',
+    'calendar.feeds': 'Calendar Sync & Export',
+    'addons.installed': 'Addons',
+    'data.offline': 'Offline Course Storage & Spotlight Index',
+    'data.sign-ins': 'Local Data & Saved Sign-ins',
+    'data.export': 'Export Data',
+    'data.import': 'Import Data',
+    'data.reset': 'Reset All Settings',
+    'about.version': 'PolyKit and its version',
+    'about.folder': 'Data Folder',
+    'about.restart': 'Restart',
+  });
+
   /** The AI tools the addon skill is known to work with. */
   const AI_SKILL_TOOLS = Object.freeze(['Claude Code', 'Codex', 'Antigravity', 'GitHub Copilot', 'Cursor']);
 
@@ -114,6 +143,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     DEFAULT_MCP_PORT,
     ADDON_LIMITS,
     SETTINGS_SECTIONS,
+    SETTINGS_PLACES,
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
     MICROSOFT_STORE,
@@ -353,6 +383,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       docPage: 'welcome',
       spotlight: [{ label: 'Help & Power Guide' }],
     },
+    {
+      // Its button is in the sidebar's bottom row, between Settings and Help.
+      id: 'addons',
+      title: 'Addon Store',
+      workspaceTab: false,
+      docPage: 'addons',
+      spotlight: [{ label: 'Addon Store', words: 'addons plugins extensions add-ons mods themes get install' }],
+    },
   ].map((v) => Object.freeze(v)));
 
   const api = {
@@ -518,7 +556,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       globalCapable: true,
       globalDescription: 'Creates a task from any app.',
     }),
-    action('general.sync', 'general', 'Sync all', 'Refresh your LMS and addon data.', 'Mod+Shift+S'),
+    action('general.sync', 'general', 'Sync all', 'Refresh your course site and addon data.', 'Mod+Shift+S'),
     action('general.refresh', 'general', 'Refresh', '', { win: '', mac: 'Mod+R' }),
     action('general.theme', 'general', 'Toggle light or dark theme', '', 'Mod+Shift+L'),
     action('kip.toggle', 'kip', 'Pop Kip out or dock him', '', 'Mod+Shift+K', 'global'),
@@ -565,7 +603,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   function navInsertAt(actions, after) {
     let at = after ? actions.findIndex((a) => a.id === after) : -1;
     if (at < 0) {
-      for (let i = 0; i < actions.length; i += 1) if (/^view\./.test(actions[i].id) && !['view.settings', 'view.help'].includes(actions[i].id)) at = i;
+      for (let i = 0; i < actions.length; i += 1) if (Views.WORKSPACE_TAB_ORDER.some((id) => actions[i].id === `view.${id}`)) at = i;
     }
     at += 1;
     while (at < actions.length && actions[at].addonId && actions[at].category === 'navigation' && actions[at].navAfter === (after || null)) at += 1;
@@ -742,7 +780,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const defaultFor = (a, platform) => {
     const keys = a.defaults;
     const raw = normalize(Platform.isMac(platform) ? keys.mac : keys.win, platform);
-    if (raw && a.addonId && !validate(raw, platform).ok) return '';
+    if (raw && a.addonId && !validate(raw, platform, a).ok) return '';
     return raw;
   };
   /** The default keys of an action before any addon moved them (what Reset restored before addons existed). */
@@ -859,32 +897,45 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return null;
   }
 
-  function reservedReason(accel, platform) {
-    const mac = Platform.isMac(platform);
+  /** What the keys do in a text field, or ''. */
+  function textUse(accel, platform = Platform.currentPlatform()) {
     const parts = accel.split('+');
     const key = parts.pop();
     const mods = parts.join('+');
     const arrow = ['Up', 'Down', 'Left', 'Right'].includes(key);
     if (arrow && (parts.includes('Mod') || parts.includes('Alt') || parts.includes('Ctrl'))) return 'moves the text cursor';
-    if (mods === 'Mod' && ['C', 'V', 'X', 'Z', 'A', ...(mac ? [] : ['Y'])].includes(key)) return 'edits text';
-    if (mods === 'Mod+Shift' && key === 'Z') return 'edits text';
+    if (mods === 'Mod' && ['C', 'V', 'X', 'Z', 'A', ...(Platform.isMac(platform) ? [] : ['Y'])].includes(key)) return 'edits text';
+    return mods === 'Mod+Shift' && key === 'Z' ? 'edits text' : '';
+  }
+
+  function systemUse(accel, platform) {
+    const mac = Platform.isMac(platform);
     const system = mac
       ? ['Mod+Q', 'Mod+W', 'Mod+H', 'Mod+M', 'Mod+Tab', 'Mod+Space', 'Mod+Alt+H']
       : ['Alt+F4', 'Alt+Tab', 'Super+L', 'Mod+Alt+Delete', 'Mod+W'];
     return system.includes(accel) ? 'belongs to the system' : '';
   }
 
-  /** Whether the keys can be bound at all; conflicts between actions are findConflict's job. */
-  function validate(accel, platform = Platform.currentPlatform()) {
+  // These work the page itself for people who use the keyboard, so no page may take them for something else.
+  const PAGE_KEYS_KEPT = ['Tab', 'Enter', 'Escape'];
+
+  /**
+   * Whether the keys can be bound at all; conflicts between actions are findConflict's job. `action`: what they are for.
+   * One that works on its own page only (`when`) may use plain keys and the undo keys there, as a drawing page or a
+   * player does; text fields keep them (features/shortcuts/dispatcher.js).
+   */
+  function validate(accel, platform = Platform.currentPlatform(), action = null) {
     const clean = normalize(accel, platform);
     if (!clean) return { ok: false, reason: 'That key cannot be used in a shortcut.' };
     const parts = clean.split('+');
     const key = parts.pop();
-    if (!/^F\d+$/.test(key) && !parts.some((m) => m !== 'Shift')) {
+    const onItsPage = Boolean(action?.when);
+    if (onItsPage && !parts.length && PAGE_KEYS_KEPT.includes(key)) return { ok: false, reason: `${format(clean, platform)} is how people move around a page with the keyboard.` };
+    if (!onItsPage && !/^F\d+$/.test(key) && !parts.some((m) => m !== 'Shift')) {
       const names = Platform.isMac(platform) ? '⌘, ⌥ or ⌃' : platform === 'linux' ? 'Ctrl, Alt or Super' : 'Ctrl, Alt or Win';
       return { ok: false, reason: `Add ${names} so typing is not captured.` };
     }
-    const reserved = reservedReason(clean, platform);
+    const reserved = (onItsPage ? '' : textUse(clean, platform)) || systemUse(clean, platform);
     return reserved ? { ok: false, reason: `${format(clean, platform)} ${reserved}.` } : { ok: true, accelerator: clean };
   }
 
@@ -973,7 +1024,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     getAction, globalKey, baseActionId,
     normalize, modifiersOf, eventToAccelerator, matchesEvent,
     toElectron, format, sanitizeOverrides, resolveBindings, resolveGlobalBindings,
-    findConflict, validate, commonAppConflict, suggestGlobalAlternative,
+    findConflict, validate, textUse, commonAppConflict, suggestGlobalAlternative,
   };
   global.PolyKitShortcuts = api;
   if (inNode) module.exports = api;
@@ -1055,21 +1106,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       beside.w += gone.w;
     }
     return shown;
-  }
-
-  /**
-   * Cards standing side by side get shorter together when one of them is empty, to the tallest any of them needs.
-   * `needOf(item)` is `{ rows, empty }`, or null for a card that fills whatever it is given. Beside a card of another
-   * height nothing changes, because the room given up would stay open.
-   */
-  function shrinkEmpty(items, needOf) {
-    return items.map((it) => {
-      const beside = items.filter((o) => o.y < it.y + it.h && it.y < o.y + o.h);
-      if (beside.some((o) => o.y !== it.y || o.h !== it.h)) return it;
-      const needs = beside.map(needOf);
-      if (!needs.every(Boolean) || !needs.some((n) => n.empty)) return it;
-      return { ...it, h: Math.min(it.h, Math.max(...needs.map((n) => n.rows))) };
-    });
   }
 
   function defaultLayout() {
@@ -1318,7 +1354,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   const api = {
     VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
-    defaultLayout, withoutHidden, shrinkEmpty, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
+    defaultLayout, withoutHidden, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
     breakpointForWidth, deriveBreakpoint,
     layoutForBreakpoint, withBreakpoint, addItem, shareItem, removeItem, nextInstanceId, validateLayout,
   };
@@ -1401,9 +1437,14 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     note: '<path d="M5 6.500a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2V14l-5.500 5.500H7a2 2 0 0 1-2-2zM19 14h-3.500a2 2 0 0 0-2 2v3.500M8.500 9h7M8.500 12.500h4"/>',
     crop: '<path d="M7 3v14h14M3 7h14v14"/>',
     marker: '<path d="M14.500 4.500l5 5-8 8H7l-1.500-1.500v-3zM4 20.500h16M11 8l5 5"/>',
+    filter: '<path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/>',
     tag: '<path d="M4.500 5.500v6l8.300 8.300a1 1 0 0 0 1.400 0l5.600-5.600a1 1 0 0 0 0-1.400L11.500 4.500h-6a1 1 0 0 0-1 1z"/><circle cx="8.300" cy="8.300" r="1"/>',
     tip: '<path d="M12 4a6 6 0 0 0-3.500 10.900c.6.500 1 1.200 1 2.100h5c0-.9.400-1.600 1-2.100A6 6 0 0 0 12 4zM10 20h4"/>',
     info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.1"/>',
+    bell: '<path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.500H5zM10 20.500h4"/>',
+    flag: '<path d="M6 20.500v-16M6 5.500h11.500l-2.500 4 2.500 4H6"/>',
+    calendar: '<rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/>',
+    sun: '<circle cx="12" cy="12" r="3.800"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M6 18l1.400-1.400M16.600 7.400L18 6"/>',
     warning: '<path d="M12 4.500l8.500 15h-17zM12 10v4.500M12 17v.1"/>',
   });
 
@@ -6991,11 +7032,585 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   if (typeof module !== 'undefined' && module.exports) module.exports = root.PolyKitSpotlightRepeat;
 })(typeof window !== 'undefined' ? window : globalThis);
 
+/* renderer/taskWhen.js */
+// When a typed task is for: the time, the repeat and the date in "essay friday 5pm" or "quiz every monday at 9".
+// What is understood is taken out of the words; everything else stays. Used by spotlightParser.js. Pure (UMD).
+(function attachPolyKitTaskWhen(root) {
+  'use strict';
+
+  const node = typeof module !== 'undefined' && module.exports;
+  const Repeating = root.PolyKitSpotlightRepeat || (node ? require('./spotlightRepeat') : null);
+
+  function formatIsoDateLocal(d) {
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function mondayOfIsoWeek(d) {
+    const isoDow = (d.getDay() + 6) % 7; // Monday = 0 .. Sunday = 6
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - isoDow);
+  }
+
+  function nthWeekdayOfMonth(year, month, targetDow, ordinal) {
+    if (ordinal === 'last') {
+      const lastDay = new Date(year, month + 1, 0);
+      const diff = (lastDay.getDay() - targetDow + 7) % 7;
+      return new Date(year, month, lastDay.getDate() - diff);
+    }
+    const ordMap = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4, fifth: 5, '5th': 5 };
+    const nth = ordMap[ordinal] || 1;
+    const firstDay = new Date(year, month, 1);
+    const offset = (targetDow - firstDay.getDay() + 7) % 7;
+    const dayNum = 1 + offset + (nth - 1) * 7;
+    const candidate = new Date(year, month, dayNum);
+    if (candidate.getMonth() !== month) return null;
+    return candidate;
+  }
+
+  function addMonthsClamped(baseDate, monthsToAdd) {
+    const targetMonthIdx = baseDate.getMonth() + monthsToAdd;
+    const targetYear = baseDate.getFullYear() + Math.floor(targetMonthIdx / 12);
+    const normMonth = ((targetMonthIdx % 12) + 12) % 12;
+    const maxDay = new Date(targetYear, normMonth + 1, 0).getDate();
+    return new Date(targetYear, normMonth, Math.min(baseDate.getDate(), maxDay));
+  }
+
+  const WEEKDAY_MAP = {
+    sunday: 0, sun: 0,
+    monday: 1, mon: 1,
+    tuesday: 2, tue: 2, tues: 2,
+    wednesday: 3, wed: 3,
+    thursday: 4, thu: 4, thur: 4, thurs: 4,
+    friday: 5, fri: 5,
+    saturday: 6, sat: 6,
+  };
+
+  const MONTH_MAP = {
+    jan: 0, january: 0,
+    feb: 1, february: 1,
+    mar: 2, march: 2,
+    apr: 3, april: 3,
+    may: 4,
+    jun: 5, june: 5,
+    jul: 6, july: 6,
+    aug: 7, august: 7,
+    sep: 8, sept: 8, september: 8,
+    oct: 9, october: 9,
+    nov: 10, november: 10,
+    dec: 11, december: 11,
+  };
+
+  // =========================================================================
+  // "MONDAY 9", "AT 4": AN HOUR WITHOUT AM OR PM
+  // =========================================================================
+  /** Students mean 1 to 7 in the afternoon and 8 to 12 in the morning, up to noon. */
+  const isAfternoon = (hour) => hour <= 7 || hour === 12;
+  const DAY_WORD = `(?:${Object.keys(WEEKDAY_MAP).join('|')}|today|tomorrow|tmrw?|tonight)`;
+  // Only where nothing it could count follows: "monday 9 questions" and "at 5 different places" are not times.
+  const AFTER = `(?=\\s*(?:$|[,;.!?)](?:\\s|$)|!)|\\s+(?:${DAY_WORD}|on|in|for|with|room|next|this|by|[a-z]{2,5}\\s?-?\\d{4}[a-z]?)(?:\\s|$))`;
+  const BARE = [new RegExp(`(\\s${DAY_WORD})(?:\\s+at)?\\s+(\\d{1,2})${AFTER}`, 'i'), new RegExp(`(\\s)at\\s+(\\d{1,2})${AFTER}`, 'i')];
+
+  // "monday 9-11": it starts at 9, and the hours stay in the title.
+  const RANGE = new RegExp(`\\s${DAY_WORD}(?:\\s+(?:at|from))?\\s+(\\d{1,2})\\s*(?:-|–|to|till|until)\\s*(\\d{1,2})${AFTER}`, 'i');
+  const clock = (hour) => `${pad2(isAfternoon(hour) && hour < 12 ? hour + 12 : hour)}:00`;
+
+  function bareTime(working) {
+    const range = RANGE.exec(working);
+    if (range && range[1] >= 1 && range[1] <= 12 && range[2] <= 12) return { dueTime: clock(Number(range[1])), working };
+    for (const re of BARE) {
+      const m = re.exec(working);
+      const hour = m && Number(m[2]);
+      if (!m || hour < 1 || hour > 12) continue;
+      return { dueTime: clock(hour), working: working.replace(m[0], `${m[1]} `) };
+    }
+    return null;
+  }
+
+  // =========================================================================
+  // THE TIME, THE REPEAT AND THE DATE
+  // =========================================================================
+  /** read(' words ', now) → { working, dueDate, dueTime, repeat }: `working` is what is left of the words. */
+  function read(words, refNow) {
+    let working = words;
+
+    // 2. Time extraction (does NOT match bare numbers like "Lab 5")
+    let dueTime = '';
+    const ampmRe = /(?:^|\s)(?:at\s+)?(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm)(?=\s|$|[.,!?;:])/i;
+    const mAmPm = working.match(ampmRe);
+    if (mAmPm) {
+      let hr = Number(mAmPm[1]);
+      const min = Number(mAmPm[2] || 0);
+      const meridiem = mAmPm[3].toLowerCase();
+      if (hr >= 1 && hr <= 12 && min >= 0 && min <= 59) {
+        if (meridiem === 'pm' && hr < 12) hr += 12;
+        if (meridiem === 'am' && hr === 12) hr = 0;
+        dueTime = `${pad2(hr)}:${pad2(min)}`;
+        working = working.replace(mAmPm[0], ' ');
+      }
+    }
+
+    if (!dueTime) {
+      const h24Re = /(?:^|\s)(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)(?=\s|$|[.,!?;:])/;
+      const m24 = working.match(h24Re);
+      if (m24) {
+        dueTime = `${pad2(Number(m24[1]))}:${pad2(Number(m24[2]))}`;
+        working = working.replace(m24[0], ' ');
+      }
+    }
+
+    if (!dueTime) {
+      const oclockRe = /(?:^|\s)(?:at\s+)?(\d{1,2})\s+o'?clock(?=\s|$|[.,!?;:])/i;
+      const mOclock = working.match(oclockRe);
+      if (mOclock) {
+        const hr = Number(mOclock[1]);
+        if (hr >= 1 && hr <= 12) {
+          dueTime = `${pad2(hr)}:00`;
+          working = working.replace(mOclock[0], ' ');
+        }
+      }
+    }
+
+    if (!dueTime) {
+      const bare = bareTime(working);
+      if (bare) ({ dueTime, working } = bare);
+    }
+
+    let impliedTodayFromTonight = false;
+    if (!dueTime) {
+      const namedTimeRe = /(?:^|\s)(?:at\s+)?(noon|midnight|eod|end of day|morning|afternoon|evening|tonight)(?=\s|$|[.,!?;:])/i;
+      const mNamed = working.match(namedTimeRe);
+      if (mNamed) {
+        const word = mNamed[1].toLowerCase();
+        if (word === 'noon') dueTime = '12:00';
+        else if (word === 'midnight') dueTime = '23:59';
+        else if (word === 'eod' || word === 'end of day') dueTime = '17:00';
+        else if (word === 'morning') dueTime = '09:00';
+        else if (word === 'afternoon') dueTime = '14:00';
+        else if (word === 'evening') dueTime = '19:00';
+        else if (word === 'tonight') {
+          dueTime = '21:00';
+          impliedTodayFromTonight = true;
+        }
+        working = working.replace(mNamed[0], ' ');
+      }
+    }
+
+    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
+
+    // 2b. "every monday", "every 2 weeks", "daily": taken out first, so its weekday is not read as a single date.
+    const repeating = Repeating.extract(working);
+    const repeat = repeating?.repeat || null;
+    if (repeating) {
+      working = repeating.rest;
+      const until = /\s(?:until|till)\s+(.+)$/i.exec(working);
+      const end = until && read(` ${until[1]} `, refNow);
+      if (end?.dueDate) {
+        repeat.until = end.dueDate;
+        working = `${working.slice(0, until.index)} ${end.working.trim()} `;
+      }
+    }
+
+    // 3. Date extraction (most specific composite phrases FIRST)
+    let dueDate = '';
+    const WDAY = '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun)';
+    const MON = '(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)';
+    const PREP = '(?:(?:on|by|due|before)\\s+)?';
+
+    // 3A. Ordinal weekday in month: "first sunday next month", "last friday of this month", "2nd monday of jan"
+    const ordWeekdayMonthRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:the\\s+)?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last)\\s+(${WDAY})\\s+(?:(?:of|in)\\s+)?(this\\s+month|next\\s+month|${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    // 3B. Month boundary: "end of next month", "first day of next month", "end of month", "eom", "last day of dec"
+    const monthBoundRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:the\\s+)?(first|start|beginning|end|last)\\s+(?:day\\s+)?(?:of\\s+)?(?:the\\s+)?(this\\s+month|next\\s+month|month|${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const eomRe = new RegExp(`(?:^|\\s)${PREP}(?:eom|end of month)(?=\\s|$|[.,!?;:])`, 'i');
+    // 3C. Weekday + week modifier: "sunday next week", "next week sunday", "friday of this week", "monday in 2 weeks"
+    const wdNextWeekRe = new RegExp(
+      `(?:^|\\s)${PREP}(${WDAY})\\s+(?:of\\s+)?next\\s+week(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const nextWeekWdRe = new RegExp(
+      `(?:^|\\s)${PREP}next\\s+week(?:'s)?\\s+(${WDAY})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const wdThisWeekRe = new RegExp(
+      `(?:^|\\s)${PREP}(${WDAY})\\s+(?:of\\s+)?this\\s+week(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const thisWeekWdRe = new RegExp(
+      `(?:^|\\s)${PREP}this\\s+week(?:'s)?\\s+(${WDAY})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const wdInWeeksRe = new RegExp(
+      `(?:^|\\s)${PREP}(${WDAY})\\s+in\\s+(\\d{1,2})\\s+weeks?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    // 3D. Explicit dates
+    const isoDateRe = new RegExp(`(?:^|\\s)${PREP}(\\d{4})-(\\d{1,2})-(\\d{1,2})(?=\\s|$|[.,!?;:])`, 'i');
+    const monthFirstRe = new RegExp(
+      `(?:^|\\s)${PREP}(${MON})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const dayFirstRe = new RegExp(
+      `(?:^|\\s)${PREP}(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const slashDateRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:(part|step|score|grade|page|slide|chapter|q|quiz|lab|task)\\s+)?(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    // 3E. Multi-word relative dates
+    const dayAfterRe = new RegExp(`(?:^|\\s)${PREP}(?:the\\s+)?day after tomorrow(?=\\s|$|[.,!?;:])`, 'i');
+    const weekFromRe = new RegExp(
+      `(?:^|\\s)${PREP}(?:a|1)\\s+week\\s+from\\s+(today|tomorrow|tmr|tmrw|${WDAY})(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const inRelRe = new RegExp(
+      `(?:^|\\s)${PREP}in\\s+(\\d{1,3})\\s*(days?|weeks?|wks?|months?|mos?)(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const relFromNowRe = new RegExp(
+      `(?:^|\\s)${PREP}(\\d{1,3})\\s*(days?|weeks?|wks?|months?|mos?)\\s+(?:from\\s+(?:now|today))(?=\\s|$|[.,!?;:])`,
+      'i'
+    );
+    const plusRelRe = /(?:^|\s)\+(\d{1,3})([dwm])(?=\s|$|[.,!?;:])/i;
+    const weekendRe = new RegExp(`(?:^|\\s)${PREP}(?:(this|next)\\s+)?weekend(?=\\s|$|[.,!?;:])`, 'i');
+    const eowRe = new RegExp(`(?:^|\\s)${PREP}(?:eow|end of (?:the )?week)(?=\\s|$|[.,!?;:])`, 'i');
+    const nextWeekRe = new RegExp(`(?:^|\\s)${PREP}next\\s+week(?=\\s|$|[.,!?;:])`, 'i');
+    const nextMonthRe = new RegExp(`(?:^|\\s)${PREP}next\\s+month(?=\\s|$|[.,!?;:])`, 'i');
+    // 3F. Simple relative words & bare/this/next weekday
+    const relWordRe = new RegExp(`(?:^|\\s)${PREP}(today|tomorrow|tmr|tmrw)(?=\\s|$|[.,!?;:])`, 'i');
+    const weekdayRe = new RegExp(`(?:^|\\s)${PREP}(?:(this|next)\\s+)?(${WDAY})(?=\\s|$|[.,!?;:])`, 'i');
+
+    const resolveTargetMonthYear = (spec, explicitYr) => {
+      const s = String(spec || '').toLowerCase().trim();
+      if (s === 'this month' || s === 'month') {
+        return { year: baseDate.getFullYear(), month: baseDate.getMonth() };
+      }
+      if (s === 'next month') {
+        const nm = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
+        return { year: nm.getFullYear(), month: nm.getMonth() };
+      }
+      const mIdx = MONTH_MAP[s];
+      if (mIdx === undefined) return null;
+      let yr = explicitYr ? Number(explicitYr) : baseDate.getFullYear();
+      if (!explicitYr && mIdx < baseDate.getMonth()) yr += 1;
+      return { year: yr, month: mIdx };
+    };
+
+    if (ordWeekdayMonthRe.test(working)) {
+      const m = working.match(ordWeekdayMonthRe);
+      const ord = m[1].toLowerCase();
+      const targetDow = WEEKDAY_MAP[m[2].toLowerCase()];
+      const ym = resolveTargetMonthYear(m[3], m[4]);
+      if (ym && targetDow !== undefined) {
+        const d = nthWeekdayOfMonth(ym.year, ym.month, targetDow, ord);
+        if (d) {
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    } else if (monthBoundRe.test(working)) {
+      const m = working.match(monthBoundRe);
+      const posWord = m[1].toLowerCase();
+      const ym = resolveTargetMonthYear(m[2], m[3]);
+      if (ym) {
+        const d =
+          posWord === 'end' || posWord === 'last'
+            ? new Date(ym.year, ym.month + 1, 0)
+            : new Date(ym.year, ym.month, 1);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (eomRe.test(working)) {
+      const m = working.match(eomRe);
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0);
+      dueDate = formatIsoDateLocal(d);
+      working = working.replace(m[0], ' ');
+    } else if (wdNextWeekRe.test(working) || nextWeekWdRe.test(working)) {
+      const m = working.match(wdNextWeekRe) || working.match(nextWeekWdRe);
+      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
+      if (targetDow !== undefined) {
+        const mon = mondayOfIsoWeek(baseDate);
+        const isoTarget = (targetDow + 6) % 7;
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7 + isoTarget);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (wdThisWeekRe.test(working) || thisWeekWdRe.test(working)) {
+      const m = working.match(wdThisWeekRe) || working.match(thisWeekWdRe);
+      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
+      if (targetDow !== undefined) {
+        const mon = mondayOfIsoWeek(baseDate);
+        const isoTarget = (targetDow + 6) % 7;
+        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + isoTarget);
+        if (d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (wdInWeeksRe.test(working)) {
+      const m = working.match(wdInWeeksRe);
+      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
+      const wks = Number(m[2]);
+      if (targetDow !== undefined) {
+        const mon = mondayOfIsoWeek(baseDate);
+        const isoTarget = (targetDow + 6) % 7;
+        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + wks * 7 + isoTarget);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (isoDateRe.test(working)) {
+      const m = working.match(isoDateRe);
+      const yr = Number(m[1]);
+      const mon = Number(m[2]);
+      const day = Number(m[3]);
+      const d = new Date(yr, mon - 1, day);
+      if (d.getFullYear() === yr && d.getMonth() === mon - 1 && d.getDate() === day) {
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      }
+    } else if (monthFirstRe.test(working)) {
+      const m = working.match(monthFirstRe);
+      const mon = MONTH_MAP[m[1].toLowerCase()];
+      const day = Number(m[2]);
+      let yr = m[3] ? Number(m[3]) : baseDate.getFullYear();
+      if (mon !== undefined && day >= 1 && day <= 31) {
+        let d = new Date(yr, mon, day);
+        if (d.getMonth() === mon) {
+          if (!m[3] && d < baseDate) d = new Date(yr + 1, mon, day);
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    } else if (dayFirstRe.test(working)) {
+      const m = working.match(dayFirstRe);
+      const day = Number(m[1]);
+      const mon = MONTH_MAP[m[2].toLowerCase()];
+      let yr = m[3] ? Number(m[3]) : baseDate.getFullYear();
+      if (mon !== undefined && day >= 1 && day <= 31) {
+        let d = new Date(yr, mon, day);
+        if (d.getMonth() === mon) {
+          if (!m[3] && d < baseDate) d = new Date(yr + 1, mon, day);
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    } else if (slashDateRe.test(working)) {
+      const m = working.match(slashDateRe);
+      if (!m[1]) {
+        const day = Number(m[2]);
+        const mon = Number(m[3]);
+        let yr = m[4] ? Number(m[4]) : baseDate.getFullYear();
+        if (yr < 100) yr += 2000;
+        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
+          let d = new Date(yr, mon - 1, day);
+          if (d.getMonth() === mon - 1 && d.getDate() === day) {
+            if (!m[4] && d < baseDate) d = new Date(yr + 1, mon - 1, day);
+            dueDate = formatIsoDateLocal(d);
+            working = working.replace(m[0], ' ');
+          }
+        }
+      }
+    }
+
+    // "Sunday 18 May" says one day twice.
+    if (dueDate) {
+      const said = new RegExp(`(?:^|\\s)${PREP}(${WDAY})(?=\\s|$|[.,!?;:])`, 'i').exec(working);
+      if (said && WEEKDAY_MAP[said[1].toLowerCase()] === new Date(`${dueDate}T12:00:00`).getDay()) working = working.replace(said[0], ' ');
+    }
+
+    if (!dueDate) {
+      if (dayAfterRe.test(working)) {
+        const m = working.match(dayAfterRe);
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 2);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (weekFromRe.test(working)) {
+        const m = working.match(weekFromRe);
+        const anchor = m[1].toLowerCase();
+        let d;
+        if (anchor === 'today') {
+          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 7);
+        } else if (anchor === 'tomorrow' || anchor === 'tmr' || anchor === 'tmrw') {
+          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 8);
+        } else {
+          const targetDow = WEEKDAY_MAP[anchor];
+          let delta = (targetDow - baseDate.getDay() + 7) % 7;
+          if (delta === 0) delta = 7;
+          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + delta + 7);
+        }
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (inRelRe.test(working) || relFromNowRe.test(working)) {
+        const m = working.match(inRelRe) || working.match(relFromNowRe);
+        const n = Number(m[1]);
+        const unit = m[2].toLowerCase();
+        const d = unit.startsWith('m')
+          ? addMonthsClamped(baseDate, n)
+          : new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + n * (unit.startsWith('w') ? 7 : 1));
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (plusRelRe.test(working)) {
+        const m = working.match(plusRelRe);
+        const n = Number(m[1]);
+        const u = m[2].toLowerCase();
+        const d =
+          u === 'm'
+            ? addMonthsClamped(baseDate, n)
+            : new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + n * (u === 'w' ? 7 : 1));
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (weekendRe.test(working)) {
+        const m = working.match(weekendRe);
+        const modWord = String(m[1] || '').toLowerCase();
+        const mon = mondayOfIsoWeek(baseDate);
+        const offsetDays = modWord === 'next' ? 12 : 5; // Saturday of this/next ISO week
+        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + offsetDays);
+        if (!modWord && d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (eowRe.test(working)) {
+        const m = working.match(eowRe);
+        const mon = mondayOfIsoWeek(baseDate);
+        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6); // Sunday of current week
+        if (d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (nextWeekRe.test(working)) {
+        const m = working.match(nextWeekRe);
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 7);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (nextMonthRe.test(working)) {
+        const m = working.match(nextMonthRe);
+        const d = addMonthsClamped(baseDate, 1);
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (relWordRe.test(working)) {
+        const m = working.match(relWordRe);
+        const w = m[1].toLowerCase();
+        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (w === 'today' ? 0 : 1));
+        dueDate = formatIsoDateLocal(d);
+        working = working.replace(m[0], ' ');
+      } else if (weekdayRe.test(working)) {
+        const m = working.match(weekdayRe);
+        const targetDow = WEEKDAY_MAP[m[2].toLowerCase()];
+        if (targetDow !== undefined) {
+          let delta = (targetDow - baseDate.getDay() + 7) % 7;
+          if (delta === 0) delta = 7;
+          const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + delta);
+          dueDate = formatIsoDateLocal(d);
+          working = working.replace(m[0], ' ');
+        }
+      }
+    }
+
+    if (!dueDate && impliedTodayFromTonight) {
+      dueDate = formatIsoDateLocal(baseDate);
+    }
+    if (!dueDate && repeat) dueDate = Repeating.firstDay(repeat, dueTime, refNow);
+    return { working, dueDate, dueTime, repeat };
+  }
+
+  root.PolyKitTaskWhen = Object.freeze({ read });
+  if (node) module.exports = root.PolyKitTaskWhen;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/taskKind.js */
+// Whether a typed task is an exam: "it6011 test" is one, "test the login page", "study for the it6011 test", "final report"
+// and "midterm grades" are not. English words only, like the rest of what is read from a line. Pure (UMD), used by
+// spotlightParser.js; tests/node/m158_typed_tasks.test.js holds the phrases it is measured against.
+(function attachPolyKitTaskKind(root) {
+  'use strict';
+
+  const set = (words) => new Set(words.split(/\s+/).filter(Boolean));
+
+  const SURE = set('exam exams examination examinations midterm midterms viva');
+  const PERHAPS = set('test tests final finals mid');
+  const isWord = (w) => SURE.has(w) || PERHAPS.has(w);
+
+  // Getting ready for it, wherever the word stands before it.
+  const READY = set(`study studying studied revise revising revision review reviewing prepare preparing prep practice practise
+    practicing practising cram cramming memorize memorise recap summarize summarise`);
+  // Doing something about it, as the first word.
+  const DOING = set(`ask email mail message call text check find get buy print make create write read finish complete submit upload
+    send book register pay sign schedule plan organize organise download watch start fix run debug build deploy verify remember
+    bring pack collect pick return grade mark solve answer discuss talk meet help wait look see open share copy edit update install
+    setup set add remove delete apply request confirm learn thank celebrate party sleep relax design implement refactor cancel
+    when what where which who how why is are does did will can should if`);
+  // It is only mentioned: "after the exam", "notes for the midterm", "past exam".
+  const ABOUT = set('after before until till for about from during without no not post pre since past old previous sample');
+  // What the exam word only describes: "exam timetable", "midterm project".
+  const THING = set(`review revision prep preparation notes note summary questions question results result grade grades mark marks form
+    forms schedule timetable guide papers sheet sheets fees fee registration pass permit answers answer key solutions solution
+    topics outline plan calendar date dates time times seat location project report break season period draft essay assignment
+    presentation feedback policy rules tips anxiety stress playlist snacks outfit bag supplies calculator pen pens ticket card cards
+    flashcards deck decks practice exercises quiz quizzes meeting class session lecture tutorial workshop group email app website
+    portal software booking appeal cancelled canceled postponed over done finished is was are will proposal inspection request`);
+  const OTHER_TEST = set(`driving driver drivers blood covid pcr eye hearing pregnancy speed stress load unit integration regression
+    smoke penetration pen user usability beta alpha ab drug fitness iq personality screen crash performance acceptance medical
+    dental allergy api automated flaky`);
+  const SPORT = set('semi league cup match football basketball volleyball handball cricket tennis champions nba fifa world euro copa gcc series show movie game grand');
+  const COUNTED = set('part paper no number ch chapter chapters week weeks unit units lecture lectures section sections topic topics room hall');
+  const PLACED = set('on in at for with covering about of');
+  const isNumber = (w) => /^(?:\d+[a-z]?|[a-h]|i{1,3}|iv|v|vi|one|two|three)$/.test(w || '');
+
+  const words = (title) => title
+    .toLowerCase()
+    .replace(/\bmid[\s-]+(terms?)\b/g, 'mid$1')
+    .replace(/\bopen[\s-]+book\b/g, ' ')
+    .replace(/(?<![\p{L}\p{N}])[a-z]{2,5}\s?-?\d{4}[a-z]?(?![\p{L}\p{N}])/gu, ' ') // the course does not change what it is
+    .split(/[^\p{L}\p{N}']+/u)
+    .filter(Boolean);
+
+  /** Whether the exam word at `i` is what the task is, rather than something it is about. */
+  function isEvent(list, i, known) {
+    const word = list[i];
+    const before = list.slice(0, i);
+    const after = list.slice(i + 1);
+    const next = after[0];
+    const beside = before.at(-1);
+    if (before.some((w) => READY.has(w)) || DOING.has(before[0]) || before.slice(-4).some((w) => ABOUT.has(w))) return false;
+    if (OTHER_TEST.has(beside)) return false;
+    if (THING.has(next)) return false;
+    if (COUNTED.has(next) && !isNumber(after[1])) return false; // "exam week", but "exam week 12"
+    if (SURE.has(word)) return true;
+
+    const ends = !next || isNumber(next) || COUNTED.has(next);
+    if (word === 'mid') return known && ends && before.length < 3;
+    if (word.startsWith('final')) return !before.some((w) => SPORT.has(w)) && (known || before.length > 0) && (ends || PLACED.has(next));
+    // "test": a verb when it opens the line and something follows, as in "test the login page"
+    if (before.length) return ends || PLACED.has(next);
+    if (!next) return known;
+    if (ends) return true;
+    return next === 'on' && (COUNTED.has(after[1]) || isNumber(after[1]));
+  }
+
+  /** `known`: the line also gave a course or a date. */
+  function isExam(title, { known = false } = {}) {
+    const list = words(title);
+    return list.some((w, i) => isWord(w) && !isWord(list[i + 1]) && isEvent(list, i, known));
+  }
+
+  root.PolyKitTaskKind = Object.freeze({ isExam });
+  if (typeof module !== 'undefined' && module.exports) module.exports = root.PolyKitTaskKind;
+})(typeof window !== 'undefined' ? window : globalThis);
+
 /* renderer/spotlightParser.js */
 (function attachPolyKitSpotlight(global) {
   'use strict';
 
-  const Repeating = global.PolyKitSpotlightRepeat || require('./spotlightRepeat');
+  const When = global.PolyKitTaskWhen || require('./taskWhen');
+  const Kind = global.PolyKitTaskKind || require('./taskKind');
 
   const SPOTLIGHT_SCOPES = {
     material: 'materials',
@@ -7131,74 +7746,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     }
     return null;
   }
-
-  // =========================================================================
-  // DATE & TIME HELPERS
-  // =========================================================================
-  function formatIsoDateLocal(d) {
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  }
-
-  function pad2(n) {
-    return String(n).padStart(2, '0');
-  }
-
-  function mondayOfIsoWeek(d) {
-    const isoDow = (d.getDay() + 6) % 7; // Monday = 0 .. Sunday = 6
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate() - isoDow);
-  }
-
-  function nthWeekdayOfMonth(year, month, targetDow, ordinal) {
-    if (ordinal === 'last') {
-      const lastDay = new Date(year, month + 1, 0);
-      const diff = (lastDay.getDay() - targetDow + 7) % 7;
-      return new Date(year, month, lastDay.getDate() - diff);
-    }
-    const ordMap = { first: 1, '1st': 1, second: 2, '2nd': 2, third: 3, '3rd': 3, fourth: 4, '4th': 4, fifth: 5, '5th': 5 };
-    const nth = ordMap[ordinal] || 1;
-    const firstDay = new Date(year, month, 1);
-    const offset = (targetDow - firstDay.getDay() + 7) % 7;
-    const dayNum = 1 + offset + (nth - 1) * 7;
-    const candidate = new Date(year, month, dayNum);
-    if (candidate.getMonth() !== month) return null;
-    return candidate;
-  }
-
-  function addMonthsClamped(baseDate, monthsToAdd) {
-    const targetMonthIdx = baseDate.getMonth() + monthsToAdd;
-    const targetYear = baseDate.getFullYear() + Math.floor(targetMonthIdx / 12);
-    const normMonth = ((targetMonthIdx % 12) + 12) % 12;
-    const maxDay = new Date(targetYear, normMonth + 1, 0).getDate();
-    return new Date(targetYear, normMonth, Math.min(baseDate.getDate(), maxDay));
-  }
-
-  const WEEKDAY_MAP = {
-    sunday: 0, sun: 0,
-    monday: 1, mon: 1,
-    tuesday: 2, tue: 2, tues: 2,
-    wednesday: 3, wed: 3,
-    thursday: 4, thu: 4, thur: 4, thurs: 4,
-    friday: 5, fri: 5,
-    saturday: 6, sat: 6,
-  };
-
-  const MONTH_MAP = {
-    jan: 0, january: 0,
-    feb: 1, february: 1,
-    mar: 2, march: 2,
-    apr: 3, april: 3,
-    may: 4,
-    jun: 5, june: 5,
-    jul: 6, july: 6,
-    aug: 7, august: 7,
-    sep: 8, sept: 8, september: 8,
-    oct: 9, october: 9,
-    nov: 10, november: 10,
-    dec: 11, december: 11,
-  };
 
   // =========================================================================
   // DYNAMIC COURSE DETECTION (PREFIX, FUZZY, 2-LETTER TERMS, ANTI-NOISE)
@@ -7580,7 +8127,32 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   // =========================================================================
   // NATURAL-LANGUAGE TASK & EXAM PARSER
   // =========================================================================
-  function parseSpotlightTaskInput(body, { forceExam = false, courses = [], now = new Date() } = {}) {
+  /** Without the "on", "by" or comma that a date or a course left behind at either end. */
+  function tidy(text) {
+    let title = text.replace(/\s+/g, ' ').trim();
+    let before = '';
+    while (title && title !== before) {
+      before = title;
+      title = title
+        .replace(/^(?:at|on|by|due|before|for|of|in|[-,:;]+)\s+/i, '')
+        .replace(/\s+(?:at|on|by|due|before|for|of|in|[-,:;]+)$/i, '')
+        .trim();
+    }
+    return title;
+  }
+
+  const isLatin = (text) => !/[^\p{Script=Latin}\P{L}]/u.test(text);
+
+  /** "it6011 test the login page" can do without its course; "it6011 test", "study for the it6011 test" and other scripts cannot. */
+  function keepsCourse(text, { stripPattern, matchedFrom }) {
+    if (!stripPattern || matchedFrom === 'tag') return false;
+    if (!isLatin(text)) return true;
+    const [before, after] = text.split(stripPattern).map((part) => tidy(part).split(' ').filter(Boolean).length);
+    return before + after <= 2 || (before > 0 && after > 0);
+  }
+
+  /** skip: what was read wrong and stays in the title as typed: 'due', 'course', 'exam' or 'priority'. */
+  function parseSpotlightTaskInput(body, { forceExam = false, courses = [], now = new Date(), skip = [] } = {}) {
     const refNow = now instanceof Date && !Number.isNaN(now.getTime()) ? new Date(now.getTime()) : new Date();
     let working = ` ${String(body || '').trim()} `;
 
@@ -7598,13 +8170,13 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       /(?:^|\s)(?:!normal|!medium|p2|prio(?:rity)?:\s*(?:normal|medium)|(?:normal|medium)\s+priority)(?=\s|$|[.,!?;:])/i,
     ];
 
-    for (const re of highPatterns) {
+    for (const re of skip.includes('priority') ? [] : highPatterns) {
       if (re.test(working)) {
         priority = 'high';
         working = working.replace(re, ' ');
       }
     }
-    if (priority === 'normal') {
+    if (priority === 'normal' && !skip.includes('priority')) {
       for (const re of lowPatterns) {
         if (re.test(working)) {
           priority = 'low';
@@ -7612,409 +8184,30 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
         }
       }
     }
-    for (const re of normPatterns) {
+    for (const re of skip.includes('priority') ? [] : normPatterns) {
       if (re.test(working)) {
         working = working.replace(re, ' ');
       }
     }
 
-    // 2. Time extraction (does NOT match bare numbers like "Lab 5")
-    let dueTime = '';
-    const ampmRe = /(?:^|\s)(?:at\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)(?=\s|$|[.,!?;:])/i;
-    const mAmPm = working.match(ampmRe);
-    if (mAmPm) {
-      let hr = Number(mAmPm[1]);
-      const min = Number(mAmPm[2] || 0);
-      const meridiem = mAmPm[3].toLowerCase();
-      if (hr >= 1 && hr <= 12 && min >= 0 && min <= 59) {
-        if (meridiem === 'pm' && hr < 12) hr += 12;
-        if (meridiem === 'am' && hr === 12) hr = 0;
-        dueTime = `${pad2(hr)}:${pad2(min)}`;
-        working = working.replace(mAmPm[0], ' ');
-      }
-    }
-
-    if (!dueTime) {
-      const h24Re = /(?:^|\s)(?:at\s+)?([01]?\d|2[0-3]):([0-5]\d)(?=\s|$|[.,!?;:])/;
-      const m24 = working.match(h24Re);
-      if (m24) {
-        dueTime = `${pad2(Number(m24[1]))}:${pad2(Number(m24[2]))}`;
-        working = working.replace(m24[0], ' ');
-      }
-    }
-
-    if (!dueTime) {
-      const oclockRe = /(?:^|\s)(?:at\s+)?(\d{1,2})\s+o'?clock(?=\s|$|[.,!?;:])/i;
-      const mOclock = working.match(oclockRe);
-      if (mOclock) {
-        const hr = Number(mOclock[1]);
-        if (hr >= 1 && hr <= 12) {
-          dueTime = `${pad2(hr)}:00`;
-          working = working.replace(mOclock[0], ' ');
-        }
-      }
-    }
-
-    let impliedTodayFromTonight = false;
-    if (!dueTime) {
-      const namedTimeRe = /(?:^|\s)(?:at\s+)?(noon|midnight|eod|end of day|morning|afternoon|evening|tonight)(?=\s|$|[.,!?;:])/i;
-      const mNamed = working.match(namedTimeRe);
-      if (mNamed) {
-        const word = mNamed[1].toLowerCase();
-        if (word === 'noon') dueTime = '12:00';
-        else if (word === 'midnight') dueTime = '23:59';
-        else if (word === 'eod' || word === 'end of day') dueTime = '17:00';
-        else if (word === 'morning') dueTime = '09:00';
-        else if (word === 'afternoon') dueTime = '14:00';
-        else if (word === 'evening') dueTime = '19:00';
-        else if (word === 'tonight') {
-          dueTime = '21:00';
-          impliedTodayFromTonight = true;
-        }
-        working = working.replace(mNamed[0], ' ');
-      }
-    }
-
-    const baseDate = new Date(refNow.getFullYear(), refNow.getMonth(), refNow.getDate());
-
-    // 2b. "every monday", "every 2 weeks", "daily": taken out first, so its weekday is not read as a single date.
-    const repeating = Repeating.extract(working);
-    const repeat = repeating?.repeat || null;
-    if (repeating) {
-      working = repeating.rest;
-      const until = /\s(?:until|till)\s+(.+)$/i.exec(working);
-      const end = until && parseSpotlightTaskInput(until[1], { now: refNow });
-      if (end?.dueDate) {
-        repeat.until = end.dueDate;
-        working = `${working.slice(0, until.index)} ${end.title} `;
-      }
-    }
-
-    // 3. Date extraction (most specific composite phrases FIRST)
-    let dueDate = '';
-    const WDAY = '(?:monday|mon|tuesday|tue|tues|wednesday|wed|thursday|thu|thur|thurs|friday|fri|saturday|sat|sunday|sun)';
-    const MON = '(?:jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)';
-    const PREP = '(?:(?:on|by|due|before)\\s+)?';
-
-    // 3A. Ordinal weekday in month: "first sunday next month", "last friday of this month", "2nd monday of jan"
-    const ordWeekdayMonthRe = new RegExp(
-      `(?:^|\\s)${PREP}(?:the\\s+)?(first|1st|second|2nd|third|3rd|fourth|4th|fifth|5th|last)\\s+(${WDAY})\\s+(?:(?:of|in)\\s+)?(this\\s+month|next\\s+month|${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    // 3B. Month boundary: "end of next month", "first day of next month", "end of month", "eom", "last day of dec"
-    const monthBoundRe = new RegExp(
-      `(?:^|\\s)${PREP}(?:the\\s+)?(first|start|beginning|end|last)\\s+(?:day\\s+)?(?:of\\s+)?(?:the\\s+)?(this\\s+month|next\\s+month|month|${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const eomRe = new RegExp(`(?:^|\\s)${PREP}(?:eom|end of month)(?=\\s|$|[.,!?;:])`, 'i');
-    // 3C. Weekday + week modifier: "sunday next week", "next week sunday", "friday of this week", "monday in 2 weeks"
-    const wdNextWeekRe = new RegExp(
-      `(?:^|\\s)${PREP}(${WDAY})\\s+(?:of\\s+)?next\\s+week(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const nextWeekWdRe = new RegExp(
-      `(?:^|\\s)${PREP}next\\s+week(?:'s)?\\s+(${WDAY})(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const wdThisWeekRe = new RegExp(
-      `(?:^|\\s)${PREP}(${WDAY})\\s+(?:of\\s+)?this\\s+week(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const thisWeekWdRe = new RegExp(
-      `(?:^|\\s)${PREP}this\\s+week(?:'s)?\\s+(${WDAY})(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const wdInWeeksRe = new RegExp(
-      `(?:^|\\s)${PREP}(${WDAY})\\s+in\\s+(\\d{1,2})\\s+weeks?(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    // 3D. Explicit dates
-    const isoDateRe = new RegExp(`(?:^|\\s)${PREP}(\\d{4})-(\\d{1,2})-(\\d{1,2})(?=\\s|$|[.,!?;:])`, 'i');
-    const monthFirstRe = new RegExp(
-      `(?:^|\\s)${PREP}(${MON})\\s+(\\d{1,2})(?:st|nd|rd|th)?(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const dayFirstRe = new RegExp(
-      `(?:^|\\s)${PREP}(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(${MON})(?:,?\\s*(\\d{4}))?(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const slashDateRe = new RegExp(
-      `(?:^|\\s)${PREP}(?:(part|step|score|grade|page|slide|chapter|q|quiz|lab|task)\\s+)?(\\d{1,2})\\/(\\d{1,2})(?:\\/(\\d{2,4}))?(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    // 3E. Multi-word relative dates
-    const dayAfterRe = new RegExp(`(?:^|\\s)${PREP}(?:the\\s+)?day after tomorrow(?=\\s|$|[.,!?;:])`, 'i');
-    const weekFromRe = new RegExp(
-      `(?:^|\\s)${PREP}(?:a|1)\\s+week\\s+from\\s+(today|tomorrow|tmr|tmrw|${WDAY})(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const inRelRe = new RegExp(
-      `(?:^|\\s)${PREP}in\\s+(\\d{1,3})\\s*(days?|weeks?|wks?|months?|mos?)(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const relFromNowRe = new RegExp(
-      `(?:^|\\s)${PREP}(\\d{1,3})\\s*(days?|weeks?|wks?|months?|mos?)\\s+(?:from\\s+(?:now|today))(?=\\s|$|[.,!?;:])`,
-      'i'
-    );
-    const plusRelRe = /(?:^|\s)\+(\d{1,3})([dwm])(?=\s|$|[.,!?;:])/i;
-    const weekendRe = new RegExp(`(?:^|\\s)${PREP}(?:(this|next)\\s+)?weekend(?=\\s|$|[.,!?;:])`, 'i');
-    const eowRe = new RegExp(`(?:^|\\s)${PREP}(?:eow|end of (?:the )?week)(?=\\s|$|[.,!?;:])`, 'i');
-    const nextWeekRe = new RegExp(`(?:^|\\s)${PREP}next\\s+week(?=\\s|$|[.,!?;:])`, 'i');
-    const nextMonthRe = new RegExp(`(?:^|\\s)${PREP}next\\s+month(?=\\s|$|[.,!?;:])`, 'i');
-    // 3F. Simple relative words & bare/this/next weekday
-    const relWordRe = new RegExp(`(?:^|\\s)${PREP}(today|tomorrow|tmr|tmrw)(?=\\s|$|[.,!?;:])`, 'i');
-    const weekdayRe = new RegExp(`(?:^|\\s)${PREP}(?:(this|next)\\s+)?(${WDAY})(?=\\s|$|[.,!?;:])`, 'i');
-
-    const resolveTargetMonthYear = (spec, explicitYr) => {
-      const s = String(spec || '').toLowerCase().trim();
-      if (s === 'this month' || s === 'month') {
-        return { year: baseDate.getFullYear(), month: baseDate.getMonth() };
-      }
-      if (s === 'next month') {
-        const nm = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 1);
-        return { year: nm.getFullYear(), month: nm.getMonth() };
-      }
-      const mIdx = MONTH_MAP[s];
-      if (mIdx === undefined) return null;
-      let yr = explicitYr ? Number(explicitYr) : baseDate.getFullYear();
-      if (!explicitYr && mIdx < baseDate.getMonth()) yr += 1;
-      return { year: yr, month: mIdx };
-    };
-
-    if (ordWeekdayMonthRe.test(working)) {
-      const m = working.match(ordWeekdayMonthRe);
-      const ord = m[1].toLowerCase();
-      const targetDow = WEEKDAY_MAP[m[2].toLowerCase()];
-      const ym = resolveTargetMonthYear(m[3], m[4]);
-      if (ym && targetDow !== undefined) {
-        const d = nthWeekdayOfMonth(ym.year, ym.month, targetDow, ord);
-        if (d) {
-          dueDate = formatIsoDateLocal(d);
-          working = working.replace(m[0], ' ');
-        }
-      }
-    } else if (monthBoundRe.test(working)) {
-      const m = working.match(monthBoundRe);
-      const posWord = m[1].toLowerCase();
-      const ym = resolveTargetMonthYear(m[2], m[3]);
-      if (ym) {
-        const d =
-          posWord === 'end' || posWord === 'last'
-            ? new Date(ym.year, ym.month + 1, 0)
-            : new Date(ym.year, ym.month, 1);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      }
-    } else if (eomRe.test(working)) {
-      const m = working.match(eomRe);
-      const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + 1, 0);
-      dueDate = formatIsoDateLocal(d);
-      working = working.replace(m[0], ' ');
-    } else if (wdNextWeekRe.test(working) || nextWeekWdRe.test(working)) {
-      const m = working.match(wdNextWeekRe) || working.match(nextWeekWdRe);
-      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
-      if (targetDow !== undefined) {
-        const mon = mondayOfIsoWeek(baseDate);
-        const isoTarget = (targetDow + 6) % 7;
-        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 7 + isoTarget);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      }
-    } else if (wdThisWeekRe.test(working) || thisWeekWdRe.test(working)) {
-      const m = working.match(wdThisWeekRe) || working.match(thisWeekWdRe);
-      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
-      if (targetDow !== undefined) {
-        const mon = mondayOfIsoWeek(baseDate);
-        const isoTarget = (targetDow + 6) % 7;
-        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + isoTarget);
-        if (d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      }
-    } else if (wdInWeeksRe.test(working)) {
-      const m = working.match(wdInWeeksRe);
-      const targetDow = WEEKDAY_MAP[m[1].toLowerCase()];
-      const wks = Number(m[2]);
-      if (targetDow !== undefined) {
-        const mon = mondayOfIsoWeek(baseDate);
-        const isoTarget = (targetDow + 6) % 7;
-        const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + wks * 7 + isoTarget);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      }
-    } else if (isoDateRe.test(working)) {
-      const m = working.match(isoDateRe);
-      const yr = Number(m[1]);
-      const mon = Number(m[2]);
-      const day = Number(m[3]);
-      const d = new Date(yr, mon - 1, day);
-      if (d.getFullYear() === yr && d.getMonth() === mon - 1 && d.getDate() === day) {
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      }
-    } else if (monthFirstRe.test(working)) {
-      const m = working.match(monthFirstRe);
-      const mon = MONTH_MAP[m[1].toLowerCase()];
-      const day = Number(m[2]);
-      let yr = m[3] ? Number(m[3]) : baseDate.getFullYear();
-      if (mon !== undefined && day >= 1 && day <= 31) {
-        let d = new Date(yr, mon, day);
-        if (d.getMonth() === mon) {
-          if (!m[3] && d < baseDate) d = new Date(yr + 1, mon, day);
-          dueDate = formatIsoDateLocal(d);
-          working = working.replace(m[0], ' ');
-        }
-      }
-    } else if (dayFirstRe.test(working)) {
-      const m = working.match(dayFirstRe);
-      const day = Number(m[1]);
-      const mon = MONTH_MAP[m[2].toLowerCase()];
-      let yr = m[3] ? Number(m[3]) : baseDate.getFullYear();
-      if (mon !== undefined && day >= 1 && day <= 31) {
-        let d = new Date(yr, mon, day);
-        if (d.getMonth() === mon) {
-          if (!m[3] && d < baseDate) d = new Date(yr + 1, mon, day);
-          dueDate = formatIsoDateLocal(d);
-          working = working.replace(m[0], ' ');
-        }
-      }
-    } else if (slashDateRe.test(working)) {
-      const m = working.match(slashDateRe);
-      if (!m[1]) {
-        const day = Number(m[2]);
-        const mon = Number(m[3]);
-        let yr = m[4] ? Number(m[4]) : baseDate.getFullYear();
-        if (yr < 100) yr += 2000;
-        if (mon >= 1 && mon <= 12 && day >= 1 && day <= 31) {
-          let d = new Date(yr, mon - 1, day);
-          if (d.getMonth() === mon - 1 && d.getDate() === day) {
-            if (!m[4] && d < baseDate) d = new Date(yr + 1, mon - 1, day);
-            dueDate = formatIsoDateLocal(d);
-            working = working.replace(m[0], ' ');
-          }
-        }
-      }
-    }
-
-    if (!dueDate) {
-      if (dayAfterRe.test(working)) {
-        const m = working.match(dayAfterRe);
-        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 2);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (weekFromRe.test(working)) {
-        const m = working.match(weekFromRe);
-        const anchor = m[1].toLowerCase();
-        let d;
-        if (anchor === 'today') {
-          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 7);
-        } else if (anchor === 'tomorrow' || anchor === 'tmr' || anchor === 'tmrw') {
-          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 8);
-        } else {
-          const targetDow = WEEKDAY_MAP[anchor];
-          let delta = (targetDow - baseDate.getDay() + 7) % 7;
-          if (delta === 0) delta = 7;
-          d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + delta + 7);
-        }
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (inRelRe.test(working) || relFromNowRe.test(working)) {
-        const m = working.match(inRelRe) || working.match(relFromNowRe);
-        const n = Number(m[1]);
-        const unit = m[2].toLowerCase();
-        const d = unit.startsWith('m')
-          ? addMonthsClamped(baseDate, n)
-          : new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + n * (unit.startsWith('w') ? 7 : 1));
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (plusRelRe.test(working)) {
-        const m = working.match(plusRelRe);
-        const n = Number(m[1]);
-        const u = m[2].toLowerCase();
-        const d =
-          u === 'm'
-            ? addMonthsClamped(baseDate, n)
-            : new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + n * (u === 'w' ? 7 : 1));
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (weekendRe.test(working)) {
-        const m = working.match(weekendRe);
-        const modWord = String(m[1] || '').toLowerCase();
-        const mon = mondayOfIsoWeek(baseDate);
-        const offsetDays = modWord === 'next' ? 12 : 5; // Saturday of this/next ISO week
-        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + offsetDays);
-        if (!modWord && d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (eowRe.test(working)) {
-        const m = working.match(eowRe);
-        const mon = mondayOfIsoWeek(baseDate);
-        let d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6); // Sunday of current week
-        if (d < baseDate) d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (nextWeekRe.test(working)) {
-        const m = working.match(nextWeekRe);
-        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + 7);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (nextMonthRe.test(working)) {
-        const m = working.match(nextMonthRe);
-        const d = addMonthsClamped(baseDate, 1);
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (relWordRe.test(working)) {
-        const m = working.match(relWordRe);
-        const w = m[1].toLowerCase();
-        const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + (w === 'today' ? 0 : 1));
-        dueDate = formatIsoDateLocal(d);
-        working = working.replace(m[0], ' ');
-      } else if (weekdayRe.test(working)) {
-        const m = working.match(weekdayRe);
-        const targetDow = WEEKDAY_MAP[m[2].toLowerCase()];
-        if (targetDow !== undefined) {
-          let delta = (targetDow - baseDate.getDay() + 7) % 7;
-          if (delta === 0) delta = 7;
-          const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + delta);
-          dueDate = formatIsoDateLocal(d);
-          working = working.replace(m[0], ' ');
-        }
-      }
-    }
-
-    if (!dueDate && impliedTodayFromTonight) {
-      dueDate = formatIsoDateLocal(baseDate);
-    }
-    if (!dueDate && repeat) dueDate = Repeating.firstDay(repeat, dueTime, refNow);
+    // 2, 3. When: the time, the repeat and the date, each taken out of the words (taskWhen.js)
+    const when = skip.includes('due') ? { working, dueDate: '', dueTime: '', repeat: null } : When.read(working, refNow);
+    const { dueDate, dueTime, repeat } = when;
+    working = when.working;
 
     // 4. Course extraction (code or dynamic title/prefix/acronym/fuzzy match)
-    const courseMatch = matchCourseInText(working, courses);
+    const courseMatch = skip.includes('course') ? { code: '' } : matchCourseInText(working, courses);
     const courseCode = courseMatch.code || '';
-    if (courseMatch.stripPattern) {
-      const cleanLeftover = working.replace(courseMatch.stripPattern, ' ').replace(/\s+/g, ' ').trim();
-      if (cleanLeftover.length > 0) {
-        working = ` ${cleanLeftover} `;
-      }
-    }
+    const rest = courseMatch.stripPattern ? working.replace(courseMatch.stripPattern, ' ') : working;
 
-    // 5. Exam keyword auto-detection
-    const examKeywordRe = /\b(exam|exams|midterm|mid-term|midterms|final|finals|viva|mock\s+exam|lab\s+exam|practical\s+exam|oral\s+exam)\b/i;
-    const keywordExam = examKeywordRe.test(body) || examKeywordRe.test(working);
+    // 5. An exam, or a task about one (taskKind.js)
+    const keywordExam = !skip.includes('exam') && Kind.isExam(tidy(rest), { known: Boolean(courseCode || dueDate) });
     const isExam = Boolean(forceExam || keywordExam);
     const examDetectedBy = forceExam ? 'command' : keywordExam ? 'keyword' : null;
 
-    // 6. Clean dangling prepositions / connectors iteratively
-    let title = working.replace(/\s+/g, ' ').trim();
-    let prevTitle = '';
-    while (title && title !== prevTitle) {
-      prevTitle = title;
-      title = title
-        .replace(/^(?:at|on|by|due|before|for|of|in|[-,:;]+)\s+/i, '')
-        .replace(/\s+(?:at|on|by|due|before|for|of|in|[-,:;]+)$/i, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
+    // 6. The title: what is left, with the course in it where it says something
+    let title = keepsCourse(working, courseMatch) ? tidy(working.replace(courseMatch.stripPattern, ` ${isLatin(working) ? courseCode : courseMatch.stripPattern.trim()} `)) : tidy(rest);
+    if (title.toUpperCase() === courseCode) title = '';
     if (!title && courseCode) {
       title = isExam ? `${courseCode} Exam` : `${courseCode} Task`;
     }
@@ -12176,8 +12369,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 //   kip-unlock: Kip's card on Today (features/today/widgets/kipCompanion.js). Two rewards fill his XP bar and he
 //     reaches level 5 with a party, then the wardrobe (features/today/kipCustomize.js) opens on New, where a present
 //     is waiting. One press opens it, and the Round glasses in it are put on him.
-//   task-filter: the Tasks page (features/tasks.js renderTasksView, 06-tasks-calendar.css). A task is ticked off and
-//     leaves Active, then the due-date filter narrows the list to what is due today and the counter says so.
+//   task-plan: the Tasks page (features/tasks.js, features/tasks/, 87-tasks.css). A task is typed in one line and lands
+//     under Next 7 days, its calendar button plans it for today, and a finished one is ticked off.
 (function attachHelpShowcase_extra(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -12415,144 +12608,141 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return { duration: KU.end, poster: KU.wear + 900, frame, reset, destroy: () => bubble.clear() }; // the glasses on, the pointer moved off
   });
 
-  // ================================================================ task-filter
-  const TK = { tick: 1100, gone: 1500, open: 2900, pick: 4000, end: 6400 };
-  const TK_TASKS = [
-    { id: 'brief', title: 'Print Sprint 2 brief', code: 'IT6012', prio: 'High', at: '09:00', today: true },
-    { id: 'quiz', title: 'Lab 5 quiz', code: 'IT6011', moodle: true, at: '23:59', today: true },
-    { id: 'report', title: 'Report draft', code: 'IT7001', day: 3 },
-    { id: 'subnet', title: 'Revise subnetting', code: 'IT6013', at: '18:00', today: true },
-    { id: 'email', title: 'Email the Sprint 2 team' },
-  ];
-  const TK_DUE = ['Any Due Date', 'Overdue', 'Due Today', 'Due Within 7 Days', 'No Due Date'];
+  // ================================================================ task-plan
+  const TP = { type: 500, enter: 2700, plan: 4300, pick: 5400, tick: 7000, end: 8800 };
 
-  Show.define('task-filter', (host, ctx) => {
+  Show.define('task-plan', (host, ctx) => {
     const { motion: M } = ctx;
-    const pad = (v) => String(v).padStart(2, '0');
-    const iso = (offset) => {
-      const d = new Date();
-      d.setDate(d.getDate() + offset);
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    };
-    const row = (task) => `
-      <div class="pk-sx-tk-slot" data-tk="${task.id}"><div class="task-row pk-sx-tk-row">
-        <div class="pk-sx-tk-main">
-          <span class="task-check pk-sx-tk-check"></span>
-          <div class="pk-sx-tk-body">
-            <div class="task-title">${task.title}</div>
-            <div class="pk-sx-tk-tags">
-              ${task.moodle ? '<span class="pill pill-upcoming">Moodle</span>' : ''}
-              ${task.code ? `<span class="pill pill-neutral mono">${task.code}</span>` : ''}
-              ${task.prio ? '<span class="pill pill-urgent">High</span>' : ''}
-              ${task.today || task.day ? `<span class="mono pk-sx-tk-due">${iso(task.day || 0)}${task.at ? ` · ${task.at}` : ''}</span>` : ''}
-            </div>
-          </div>
+    const icon = (name, size) => pkRoot.PolyKitIcons.svg(name, size);
+    const dayAt = (n, opts) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString([], opts); };
+    const short = (n) => dayAt(n, { weekday: 'short', month: 'short', day: 'numeric' });
+    const LINE = `it6012 lab report ${dayAt(3, { weekday: 'long' }).toLowerCase()} 5pm`;
+    const row = ({ id, title, code = '', kind = '', due, sub = '', color = 'c1' }) => `
+      <div class="pk-sx-tp-slot" data-tp-row="${id}"><div class="pk-task">
+        <span class="task-check"></span>
+        <div class="pk-task-main">
+          <span class="task-title">${title}</span>
+          ${code || kind ? `<div class="pk-task-meta">${code ? `<span class="pk-task-course"><i style="background:var(--course-${color})"></i>${code}</span>` : ''}${kind ? `<span>${kind}</span>` : ''}</div>` : ''}
         </div>
-        <div class="pk-sx-tk-acts"><span class="btn btn-ghost btn-xs">Edit</span><span class="btn btn-sm">.ics ↗</span><span class="btn btn-ghost btn-xs">✕</span></div>
+        <div class="pk-task-when"><span class="task-due">${due}${sub ? `<small>${sub}</small>` : ''}</span></div>
+        <div class="pk-task-acts"><button type="button" tabindex="-1">${icon('calendar', 16)}</button><button type="button" tabindex="-1">${icon('more', 16)}</button></div>
       </div></div>`;
-    host.classList.add('pk-sd', 'pk-sx-tk');
+    const report = { title: 'Lab report', code: 'IT6012' };
+    const section = (name, id, rows) => `
+      <section class="pk-task-section"><header><span class="pk-task-fold">${icon('down', 14)}<h2>${name}</h2><small data-tp-count="${id}"></small></span></header>
+        <div class="pk-task-card">${rows.map(row).join('')}</div></section>`;
+    host.classList.add('pk-sd', 'pk-sx-tp');
     host.innerHTML = `
-      <div class="pk-sd-world pk-sx-tk-app">
-        <div class="pk-sx-tk-head">
-          <div><div class="pk-sx-tk-kicker">Personal Planner &amp; Deadlines</div><div class="pk-sx-tk-title">Tasks</div></div>
-          <div class="pk-sx-tk-tools">
-            <span class="btn btn-primary btn-sm">+ Add Task</span>
-            <div class="segmented"><button type="button" class="active" tabindex="-1">Active</button><button type="button" tabindex="-1">Completed</button><button type="button" tabindex="-1">All</button></div>
-          </div>
+      <div class="pk-sd-world pk-sx-tp-app">
+        <div class="pk-sx-tp-page">
+          <div class="pk-sx-tp-head"><b>Tasks</b><span data-tp-sum></span></div>
+          <div class="pk-quick">${icon('plus', 17)}<div class="pk-sx-tp-line"><span data-tp-typed></span><i></i><em>Quick add: lab report friday 5pm</em></div>
+            <div class="pk-quick-said"><span class="pk-said" data-tp-said="course">${icon('book', 12)}IT6012</span><span class="pk-said" data-tp-said="due">${icon('clock', 12)}${short(3)} · 17:00</span></div></div>
+          ${section('Today', 'today', [
+    { id: 'quiz', title: 'Lab 5 quiz', code: 'IT6011', kind: 'Quiz', due: 'Due 23:59', color: 'c4' },
+    { id: 'planned', ...report, due: 'Do today', sub: `Due ${short(3)} · 17:00` },
+    { id: 'email', title: 'Email the Sprint 2 team', due: 'Do today' },
+  ])}
+          ${section('Next 7 days', 'next', [
+    { id: 'subnet', title: 'Revise subnetting', code: 'IT6013', due: `Due ${short(2)}`, color: 'c2' },
+    { id: 'report', ...report, due: `Due ${short(3)} · 17:00` },
+  ])}
         </div>
-        <div class="card pk-sx-tk-card">
-          <div class="pk-sx-tk-cardhead"><span>Your Tasks</span><span class="pill pill-neutral mono pk-sx-tk-count">5 active</span></div>
-          <div class="tasks-filter-bar pk-sx-tk-filters">
-            <div class="input pk-sx-tk-search">Search tasks by title, notes, or course...</div>
-            <div class="select pk-sx-tk-select pk-sx-tk-due-sel">Any Due Date</div>
-            <div class="select pk-sx-tk-select">All Priorities</div>
-            <div class="select pk-sx-tk-select">All Courses</div>
-            <span class="btn btn-ghost btn-sm pk-sx-tk-clear">Clear</span>
-          </div>
-          <div class="pk-sx-tk-list">${TK_TASKS.map(row).join('')}</div>
-        </div>
-        <div class="pk-sx-tk-menu">${TK_DUE.map((d) => `<div>${d}</div>`).join('')}</div>
+        <div class="pk-date-pop pk-sx-tp-pop"><div class="pk-date-quick">${[['Today', 0], ['Tomorrow', 1], ['Next week', 7]].map(([name, n]) => `<button type="button" tabindex="-1"><span>${name}</span><small>${short(n)}</small></button>`).join('')}</div></div>
         ${CURSOR}
       </div>`;
 
     const $ = (sel) => host.querySelector(sel);
     const world = $('.pk-sd-world');
-    const slots = Object.fromEntries(TK_TASKS.map((x) => [x.id, host.querySelector(`[data-tk="${x.id}"]`)]));
-    const briefRow = slots.brief.firstElementChild;
-    const check = briefRow.querySelector('.pk-sx-tk-check');
-    const count = $('.pk-sx-tk-count');
-    const clear = $('.pk-sx-tk-clear');
-    const dueSel = $('.pk-sx-tk-due-sel');
-    const menu = $('.pk-sx-tk-menu');
-    const options = [...menu.children];
+    const slot = (id) => $(`[data-tp-row="${id}"]`);
+    const typed = $('[data-tp-typed]');
+    const lineBox = $('.pk-sx-tp-line');
+    const said = $('.pk-quick-said');
+    const chips = { course: $('[data-tp-said="course"]'), due: $('[data-tp-said="due"]') };
+    const pop = $('.pk-sx-tp-pop');
+    const today = pop.querySelector('button');
+    const planBtn = slot('report').querySelector('.pk-task-acts button');
+    const check = slot('quiz').querySelector('.task-check');
     const cursorEl = $('.pk-sd-cursor');
     const text = textCache();
+    const SAID_H = 35;
 
+    // Where things are once the report is under Next 7 days and the line is empty again.
     let spots = null;
     function layout() {
       if (spots) return spots;
-      const sel = stagePos(dueSel, world, { x: 300, y: 150, w: 150, h: 28 });
-      spots = {
-        check: stagePos(check, world, { x: 60, y: 210 }),
-        sel,
-        today: { x: sel.x - 10, y: sel.y + sel.h / 2 + 8 + 2.5 * 26 },
-        heights: Object.fromEntries(TK_TASKS.map((x) => [x.id, slots[x.id].firstElementChild.offsetHeight + 8])),
-      };
-      menu.style.left = `${(sel.x - sel.w / 2).toFixed(1)}px`;
-      menu.style.top = `${(sel.y + sel.h / 2 + 4).toFixed(1)}px`;
-      menu.style.width = `${sel.w.toFixed(1)}px`;
-      return spots;
+      const heights = {};
+      for (const id of ['quiz', 'planned', 'email', 'subnet', 'report']) {
+        slot(id).style.height = 'auto';
+        heights[id] = slot(id).firstElementChild.offsetHeight;
+      }
+      slot('planned').style.height = '0px';
+      said.style.height = '0px';
+      const plan = stagePos(planBtn, world, { x: 700, y: 390, h: 29 });
+      pop.style.left = `${(plan.x - 200).toFixed(1)}px`;
+      pop.style.top = `${(plan.y - 128).toFixed(1)}px`;
+      const L = { heights, plan, today: stagePos(today, world, { x: 600, y: 290 }), check: stagePos(check, world, { x: 60, y: 200 }) };
+      if (heights.quiz) spots = L; // drawn once before it is on the page, when nothing has a size yet
+      return L;
+    }
+
+    /** A row that comes in (0 → 1) or goes (1 → 0): its slot opens or closes and it fades. */
+    function show(id, k, L) {
+      const el = slot(id);
+      el.style.height = `${(L.heights[id] * k).toFixed(1)}px`;
+      el.style.opacity = M.clamp01(k * 1.6 - 0.6).toFixed(3);
     }
 
     function cursorAt(t, L) {
-      if (t < TK.tick + 150) return M.mixP({ x: 620, y: 420 }, L.check, M.easeInOut(M.span(t, 150, TK.tick - 70)));
-      if (t < TK.open + 150) return M.mixP(L.check, L.sel, M.easeInOut(M.span(t, TK.gone + 400, TK.open - 70)));
-      if (t < TK.pick + 150) return M.mixP(L.sel, L.today, M.easeInOut(M.span(t, TK.open + 250, TK.pick - 120)));
-      return M.mixP(L.today, { x: 470, y: 405 }, M.easeInOut(M.span(t, TK.pick + 500, TK.end - 300)));
-    }
-
-    // A row folds away: it fades, then its slot closes so the rows under it slide up.
-    function collapse(id, t, at, L) {
-      const f = M.span(t, at, at + 180);
-      const c = M.easeInOut(M.span(t, at + 120, at + 480));
-      const el = slots[id];
-      el.style.opacity = (1 - f).toFixed(3);
-      el.style.height = `${(L.heights[id] * (1 - c)).toFixed(1)}px`;
-      el.firstElementChild.style.transform = `scale(${(1 - 0.03 * f).toFixed(3)})`;
+      if (t < TP.plan + 150) return M.mixP({ x: 640, y: 420 }, L.plan, M.easeInOut(M.span(t, TP.enter + 500, TP.plan - 80)));
+      if (t < TP.pick + 150) return M.mixP(L.plan, L.today, M.easeInOut(M.span(t, TP.plan + 300, TP.pick - 120)));
+      if (t < TP.tick + 150) return M.mixP(L.today, L.check, M.easeInOut(M.span(t, TP.pick + 450, TP.tick - 80)));
+      return M.mixP(L.check, { x: 430, y: 420 }, M.easeInOut(M.span(t, TP.tick + 700, TP.end - 400)));
     }
 
     function frame(t) {
       const L = layout();
-      const done = t >= TK.tick;
+      const sent = t >= TP.enter;
+      const n = sent ? 0 : Math.floor(M.span(t, TP.type, TP.enter - 500) * LINE.length);
+      text.set(typed, LINE.slice(0, n));
+      lineBox.classList.toggle('is-empty', n === 0);
+      lineBox.classList.toggle('is-on', t >= TP.type - 200 && t < TP.enter + 300);
+      chips.course.style.display = n > 6 ? '' : 'none';
+      chips.due.style.display = n >= LINE.length ? '' : 'none';
+      const open = sent ? 1 - M.easeOut(M.span(t, TP.enter, TP.enter + 180)) : n > 6 ? 1 : 0;
+      said.style.height = `${(SAID_H * open).toFixed(1)}px`;
+
+      const added = M.easeInOut(M.span(t, TP.enter + 60, TP.enter + 420));
+      const moved = M.easeInOut(M.span(t, TP.pick + 120, TP.pick + 520));
+      const left = M.easeInOut(M.span(t, TP.tick + 550, TP.tick + 900));
+      show('report', added * (1 - moved), L);
+      show('planned', moved, L);
+      show('quiz', 1 - left, L);
+      show('email', 1, L);
+      show('subnet', 1, L);
+      slot('report').firstElementChild.classList.toggle('is-new', t >= TP.enter && t < TP.enter + 1100);
+      slot('planned').firstElementChild.classList.toggle('is-new', t >= TP.pick && t < TP.pick + 1200);
+      slot('report').classList.toggle('is-pointed', t >= TP.plan - 350 && t < TP.pick + 200);
+      planBtn.classList.toggle('is-hot', t >= TP.plan - 150 && t < TP.pick + 200);
+
+      const done = t >= TP.tick;
       check.classList.toggle('is-on', done);
-      briefRow.classList.toggle('completed', done);
-      check.style.transform = `scale(${(done ? 0.85 + 0.21 * Math.min(1.1, M.spring(t - TK.tick, { stiffness: 320, damping: 12 })) : 1).toFixed(3)})`;
-      collapse('brief', t, TK.gone, L);
-      const filtered = t >= TK.pick;
-      ['report', 'email'].forEach((id, i) => collapse(id, t, TK.pick + 120 + i * 60, L));
-      ['quiz', 'subnet'].forEach((id) => { slots[id].style.height = `${L.heights[id]}px`; slots[id].style.opacity = '1'; });
-      text.set(count, filtered ? '2 shown · 4 active' : done && t >= TK.gone + 200 ? '4 active' : '5 active');
-      count.classList.toggle('is-bump', (t >= TK.gone + 200 && t < TK.gone + 500) || (t >= TK.pick + 100 && t < TK.pick + 400));
-      const cl = filtered ? M.clamp01(M.spring(t - TK.pick - 80, { stiffness: 260, damping: 16 })) : 0;
-      clear.style.opacity = cl.toFixed(3);
-      clear.style.transform = `scale(${(0.7 + 0.3 * cl).toFixed(3)})`;
-      text.set(dueSel, filtered ? 'Due Today' : 'Any Due Date');
-      dueSel.classList.toggle('is-on', filtered);
+      check.style.transform = `scale(${(done ? 0.85 + 0.15 * M.spring(t - TP.tick, { stiffness: 320, damping: 12 }) : 1).toFixed(3)})`;
+      slot('quiz').firstElementChild.classList.toggle('is-leaving', done);
 
-      // The due-date menu, as the native list the select opens.
-      // It unrolls from the select, fully opaque so no rows show through it, and rolls back up on the pick.
-      const open = t >= TK.open && t < TK.pick + 200;
-      const mo = open ? M.clamp01(M.spring(t - TK.open, { stiffness: 300, damping: 22 })) : 0;
-      const shown = open ? M.easeOut(M.span(t, TK.open, TK.open + 200)) * (1 - M.easeIn(M.span(t, TK.pick + 60, TK.pick + 200))) : 0;
-      menu.style.opacity = open ? '1' : '0';
-      menu.style.clipPath = shown >= 1 ? 'none' : `inset(0 0 ${((1 - shown) * 100).toFixed(1)}% 0 round 8px)`;
-      menu.style.transform = `translateY(${((1 - mo) * -4).toFixed(1)}px)`;
-      menu.style.visibility = open ? 'visible' : 'hidden';
-      const hover = t < TK.open + 500 ? 0 : Math.min(2, Math.floor(M.span(t, TK.open + 500, TK.pick - 250) * 3));
-      options.forEach((el, i) => el.classList.toggle('is-hot', open && i === hover));
-      dueSel.classList.toggle('is-open', open);
+      const forToday = 2 + (t >= TP.pick + 300 ? 1 : 0) - (t >= TP.tick + 700 ? 1 : 0);
+      const inAll = 3 + (t >= TP.enter + 200 ? 1 : 0) - (t >= TP.tick + 700 ? 1 : 0);
+      text.set($('[data-tp-sum]'), `${forToday} for today · ${inAll} to do in all`);
+      text.set($('[data-tp-count="today"]'), String(forToday));
+      text.set($('[data-tp-count="next"]'), String(inAll - forToday));
 
-      drawCursor(cursorEl, M, t, cursorAt(t, L), [TK.tick, TK.open, TK.pick], TK.end);
+      const up = t >= TP.plan ? M.easeOut(M.span(t, TP.plan, TP.plan + 160)) * (1 - M.span(t, TP.pick + 60, TP.pick + 180)) : 0;
+      pop.style.opacity = up.toFixed(3);
+      pop.style.visibility = up > 0 ? 'visible' : 'hidden';
+      pop.style.transform = `translateY(${((1 - up) * 5).toFixed(1)}px)`;
+      today.classList.toggle('is-hot', t >= TP.pick - 250);
+
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [TP.plan, TP.pick, TP.tick], TP.end);
     }
 
     function reset() {
@@ -12560,7 +12750,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       spots = null;
     }
 
-    return { duration: TK.end, poster: TK.pick + 900, frame, reset };
+    return { duration: TP.end, poster: TP.plan + 700, frame, reset };
   });
 })(typeof window !== 'undefined' ? window : globalThis);
 
