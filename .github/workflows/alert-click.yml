@@ -1,0 +1,47 @@
+name: Alert click (try)
+on:
+  push:
+    branches: [alert-click]
+permissions:
+  contents: read
+concurrency:
+  group: alert-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run build:win -- --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: false }
+      - run: node build/test-win-background.js
+        timeout-minutes: 12
+        env: { POLYKIT_ONLY: 'installed|alert', POLYKIT_SHOTS: shots }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: shots-windows, path: shots, if-no-files-found: ignore }
+  macos:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, xcode-27] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: |
+          node scripts/build-mac-native.js
+          node node_modules/electron-builder/cli.js --mac --dir --publish never
+        env: { CSC_IDENTITY_AUTO_DISCOVERY: false }
+      - run: node build/test-mac-quit.js
+        timeout-minutes: 8
+        env: { POLYKIT_ONLY: 'alert', POLYKIT_SHOTS: shots }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'shots-${{ matrix.os }}', path: shots, if-no-files-found: ignore }

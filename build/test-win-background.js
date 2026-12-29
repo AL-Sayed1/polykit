@@ -132,6 +132,26 @@ const scenarios = {
     }
   },
 
+  'a click on the alert of an addon brings it back from the tray, where the addon wants it': async () => {
+    const pid = await open();
+    desk('close', 'x');
+    await assertInTray(pid);
+    assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
+    let seen = '';
+    const pressed = () => { seen = desk('alert', 'Kip has news'); return /pressed/.test(seen); };
+    await sleep(1500);
+    shot('2-alert');
+    if (!pressed()) {
+      desk('notifications');
+      shot('3-list');
+      await until('the alert', pressed, 10000).catch((err) => { console.log(seen); throw err; });
+    }
+    console.log(`  ${seen}`);
+    await until('the addon to hear of it', () => inPolyKit('closeTest.clicked'), 10000);
+    await until('the window', isVisible, 10000);
+    assert.equal(await inPolyKit('!document.getElementById("view-tasks").classList.contains("hidden")'), true, 'on the page the addon chose');
+  },
+
   'its tray icon opens it on a click and quits it from its menu': async () => {
     const pid = await open();
     desk('close', 'x');
@@ -237,7 +257,7 @@ async function main() {
   if (process.platform !== 'win32' || !process.env.CI) throw new Error('This test installs and removes PolyKit, so it only runs on Windows in GitHub Actions.');
   console.log(`[background test] ${os.version()} ${os.release()}`);
   let failed = 0;
-  for (const [title, check] of Object.entries(scenarios)) {
+  for (const [title, check] of Object.entries(scenarios).filter(([name]) => !process.env.POLYKIT_ONLY || new RegExp(process.env.POLYKIT_ONLY).test(name))) {
     try {
       await check();
       console.log(`[background test] ok: ${title}`);
