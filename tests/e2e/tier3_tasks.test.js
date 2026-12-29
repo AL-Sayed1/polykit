@@ -313,4 +313,29 @@ describe('Tier 3: Tasks and Calendar', () => {
     assert.equal(r.kept, 'from the other computer');
     assert.match(r.bar, /changed elsewhere/);
   });
+
+  it('T3-TK-07: in the smallest window the week shows every course code whole, also in a class of 50 or 30 minutes and in two at once', async () => {
+    const course = (subject, courseNumber, days, beginTime, endTime) => ({ id: subject + courseNumber, subject, courseNumber, title: subject, instructor: '', meetings: [{ days, beginTime, endTime, building: '', room: '', locationLabel: 'B25 25.104' }] });
+    const schedule = { term: 'S1', courses: [course('IT', '6011', ['SUN', 'TUE'], '0900', '0950'), course('EN', '5010', ['MON', 'WED'], '1000', '1120'), course('MATH', '1010', ['THU', 'FRI'], '0900', '0950'), course('ICT', '3001', ['THU'], '0915', '1005'), course('EN', '5011', ['SAT'], '1000', '1030')] };
+    const r = await inApp(`
+      await go('calendar');
+      button('Week').click();
+      await until(() => q('.pk-cp-week'));
+      const cut = async (width) => {
+        window.resizeTo(width, 620);
+        await until(() => Math.abs(window.outerWidth - width) < 3);
+        await sleep(400);
+        return all('.pk-cp-block.is-code').filter((block) => {
+          const text = document.createRange();
+          text.selectNodeContents(block.querySelector('b'));
+          const box = block.getBoundingClientRect();
+          return [...text.getClientRects()].some((line) => line.right > box.right || line.bottom > box.bottom);
+        }).map((block) => block.title + ' at ' + width);
+      };
+      out.small = await cut(780);
+      out.wider = await cut(1100);
+      out.codes = all('.pk-cp-block.is-code b').map((b) => b.textContent.replace(' ', '')).sort();`, { prepare: (env) => env.seedSharedData({ schedule }) });
+    assert.deepEqual([r.small, r.wider], [[], []]);
+    assert.deepEqual(r.codes, ['EN5010', 'EN5010', 'EN5011', 'ICT3001', 'IT6011', 'IT6011', 'MATH1010', 'MATH1010']);
+  });
 });

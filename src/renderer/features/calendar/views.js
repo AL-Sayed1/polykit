@@ -98,6 +98,11 @@
     return [from, to];
   }
 
+  // "IT 6011", "ICT3001": a course code is short and says which class it is, so a narrow block breaks it between its two
+  // halves instead of cutting it.
+  const CODE_RE = /^([A-Z]{2,6})([ -]?)(\d{2,5}[A-Z]?)$/i;
+  const codeHtml = ([, letters, gap, digits]) => `${esc(letters)}${esc(gap) || '<wbr>'}${esc(digits)}`;
+
   function week({ days, items, today, chosen, holiday, now = new Date() }) {
     const on = byDay(items);
     const timed = items.map((it, i) => [it, i]).filter(([it]) => !it.allDay);
@@ -118,7 +123,8 @@
           ${day === today ? `<i class="pk-cp-now" style="--at:${(now.getHours() * 60 + now.getMinutes()) / 60 - from}"></i>` : ''}
           ${lanes((on.get(day) || []).filter(([it]) => !it.allDay)).map((p) => {
     const task = Boolean(p.it.todoId);
-    return `<button type="button" class="pk-cp-block${task ? ' is-task' : ''}${p.to - p.from < 80 ? ' is-short' : ''}${p.lanes > 1 ? ' is-slim' : ''}${p.it.completed ? ' is-done' : ''}" style="--c:${esc(p.it.color)};--at:${p.from / 60 - from};--long:${(p.to - p.from) / 60};--lane:${p.lane};--lanes:${p.lanes}" data-cal-at="${p.i}" title="${esc(sayItem(p.it))}" ${task ? `data-task-id="${esc(p.it.todoId)}" ${p.it.completed ? '' : 'draggable="true"'}` : ''}>${task ? '<i></i>' : ''}<b>${esc(p.it.title)}</b><span>${esc(p.it.sortTime)}${p.it.endTime && !task ? `<em>–${esc(p.it.endTime)}</em>` : ''}</span>${p.it.location && !task ? `<span class="pk-cp-place">${esc(p.it.location)}</span>` : ''}</button>`;
+    const code = CODE_RE.exec(p.it.title);
+    return `<button type="button" class="pk-cp-block${task ? ' is-task' : ''}${p.to - p.from < 45 ? ' is-short is-tiny' : p.to - p.from < 80 ? ' is-short' : p.to - p.from < 110 ? ' is-brief' : ''}${p.lanes > 1 ? ' is-slim' : ''}${code ? ' is-code' : ''}${p.it.completed ? ' is-done' : ''}" style="--c:${esc(p.it.color)};--at:${p.from / 60 - from};--long:${(p.to - p.from) / 60};--lane:${p.lane};--lanes:${p.lanes}" data-cal-at="${p.i}" title="${esc(sayItem(p.it))}" ${task ? `data-task-id="${esc(p.it.todoId)}" ${p.it.completed ? '' : 'draggable="true"'}` : ''}>${task ? '<i></i>' : ''}<b>${code ? codeHtml(code) : esc(p.it.title)}</b><span>${esc(p.it.sortTime)}${p.it.endTime && !task ? `<em>–${esc(p.it.endTime)}</em>` : ''}</span>${p.it.location && !task ? `<span class="pk-cp-place">${esc(p.it.location)}</span>` : ''}</button>`;
   }).join('')}
         </div>`).join('')}
       </div>
