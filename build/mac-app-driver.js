@@ -77,6 +77,30 @@ const dockMenu = (name, choose = '') => inDock(`set icon to first UI element of 
   ${choose ? `click menu item "${choose}" of menu 1 of icon` : 'key code 53'}
   return found`);
 
+const inAlerts = (script) => spawnSync('osascript', ['-e', `tell application "System Events" to tell process "NotificationCenter"\n${script}\nend tell`], { encoding: 'utf8', timeout: 20000 });
+/** Everything macOS shows as an alert now, a line for each part of it. */
+const alerts = () => { const r = inAlerts(`set out to ""
+  repeat with w in windows
+    repeat with e in (entire contents of w)
+      try
+        set out to out & (role of e) & " | " & (subrole of e as text) & " | " & (description of e as text) & " | " & (value of e as text) & " | " & (name of actions of e as text) & linefeed
+      end try
+    end repeat
+  end repeat
+  return out`); return `${r.stdout}${r.stderr}`; };
+/** Presses the alert whose words include `text`. */
+const pressAlert = (text) => inAlerts(`repeat with w in windows
+    repeat with e in (entire contents of w)
+      try
+        if (subrole of e as text) contains "Notification" and ((description of e as text) contains "${text}") then
+          perform action "AXPress" of e
+          return "pressed"
+        end if
+      end try
+    end repeat
+  end repeat
+  return "not there"`).stdout.trim();
+
 /** Asks the app to quit as its Dock menu does. */
 const askToQuit = (pid) => run('osascript', '-l', 'JavaScript', '-e', `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${Number(pid)}).terminate`);
 
@@ -89,4 +113,4 @@ function describeStuck(pid) {
   return [text('ps', '-o', 'pid,ppid,stat,etime,command', '-p', String(pid)), `windows: ${windows}`, ...thread.slice(start, start + 60)].join('\n');
 }
 
-module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, dockIcons, dockMenu, askToQuit, describeStuck };
+module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, dockIcons, dockMenu, alerts, pressAlert, askToQuit, describeStuck };

@@ -77,6 +77,15 @@ switch ($What) {
     if ($Value -eq 'quit') { [Windows.Forms.SendKeys]::SendWait('{UP}'); Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait('{ENTER}') }
   }
   'notifications' { [Desk]::WinKey(0x4E); Start-Sleep -Milliseconds 1500 } # the list by the clock, open or shut
+  'alert' { # presses the alert with this title, where it pops up or in the list by the clock
+    $hit = $null
+    foreach ($w in $root.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) {
+      if ($w.Current.ClassName -notlike 'Windows.UI.Core.CoreWindow' -and $w.Current.Name -notlike '*otification*') { continue }
+      $hit = Find-Named $w "*$Value*" | Where-Object { $_.Current.BoundingRectangle.Width -gt 0 } | Select-Object -First 1
+      if ($hit) { "in: $($w.Current.Name)"; break }
+    }
+    if ($hit) { Click-On $hit $false; 'pressed' } else { 'not there'; $root.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.ClassName) | $($_.Current.Name)" } }
+  }
   'press' { # a button in Setup's window
     $button = Find-Named $root $Value | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 } | Select-Object -First 1
     if ($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'pressed' } else { 'not there' }

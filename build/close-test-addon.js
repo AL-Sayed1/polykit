@@ -1,14 +1,18 @@
 'use strict';
 
 // A stand-in for a game, for the tests that close and quit a real PolyKit: an addon whose stage plays a sound and saves
-// when it is closed. Its main module writes a file when PolyKit stops it, which a killed PolyKit never does.
+// when it is closed, and which goes to Tasks when its alert is clicked. Its main module writes a file when PolyKit stops
+// it, which a killed PolyKit never does.
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { buildPackage } = require('../src/services/addonPackage');
 
 const APP = `PolyKitAddons.register('close-test', (api) => {
+  api.on('alert-clicked', () => { window.closeTest.clicked = true; api.views.show('tasks'); });
   window.closeTest = {
+    clicked: false,
+    alert: (title) => api.invoke('alert', title),
     saved: () => api.storage.get('saved', ''),
     play() {
       const sound = new AudioContext();
@@ -25,7 +29,9 @@ const APP = `PolyKitAddons.register('close-test', (api) => {
   };
 });
 `;
-const main = (stopped) => `exports.activate = () => {};
+const main = (stopped) => `exports.activate = (api) => {
+  api.ipc.handle('alert', (title) => api.notify(title, 'Press me', { onClick: () => api.emit('alert-clicked') }));
+};
 exports.deactivate = async () => { await new Promise((done) => setTimeout(done, 300)); require('node:fs').writeFileSync(${JSON.stringify(stopped)}, 'stopped'); };
 `;
 

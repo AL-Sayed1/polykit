@@ -3,8 +3,9 @@
 // Tasks and Calendar in the real app: add, change, finish, delete and undo, one at a time and several at once, with the
 // mouse and with the keyboard alone, for the person's own tasks, repeating ones and what a course addon supplies.
 require('../shared/isolate');
-const { describe, it } = require('node:test');
+const { describe } = require('node:test');
 const assert = require('node:assert/strict');
+const { it } = require('./helpers/shard');
 const { createHermeticEnv, runElectronSmoke, stageAddon } = require('./helpers/testEnv');
 
 const HELPERS = `

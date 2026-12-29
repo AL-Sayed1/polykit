@@ -181,7 +181,7 @@ describe('Tier 3: everyday setup', () => {
         fs.rmSync(env.configPath, { force: true });
         stageAddon(env.dataDir, 'demo-lms', `window.PolyKitAddons.register('demo-lms', (api) => {
           const demo = window.demoAccount = { connected: false, opened: 0, render: () => api.render() };
-          api.accounts.register({ id: 'account', label: 'Demo', description: 'A made-up account.', isConnected: () => demo.connected, openConnect: async () => { demo.opened += 1; } });
+          api.accounts.register({ id: 'account', label: 'Demo', description: 'A made-up account.', courses: true, isConnected: () => demo.connected, openConnect: async () => { demo.opened += 1; } });
         });`);
       },
     });

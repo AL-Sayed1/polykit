@@ -1,5 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
+// Every addon that listens to its main module adds one: many addons are not a leak.
+ipcRenderer.setMaxListeners?.(0);
+
 function subscribe(channel, callback) {
   if (typeof callback !== 'function') return () => {};
   const handler = (_, data) => callback(data);
