@@ -489,7 +489,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         }
         assert.equal(typeof api.schedule.get, 'function');
         assert.equal(typeof api.schedule.save, 'function');
-        assert.equal(typeof api.addons.install, 'function');
+        assert.equal(typeof api.addonStore.get, 'function');
         assert.equal(typeof api.addons.invoke, 'function');
         assert.equal(api.moodle, undefined, 'an LMS addon brings its own IPC');
       } finally {
@@ -1012,7 +1012,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
               found,
               text: document.body.innerText,
               inputs: document.querySelectorAll('#view-settings input, [data-panel="settings"] input').length,
-              ids: ['set-accounts-empty', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart'].filter((id) => document.getElementById(id)),
+              ids: ['set-accounts-empty', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-store'].filter((id) => document.getElementById(id)),
             };
           })()`,
         });
@@ -1026,7 +1026,7 @@ describe('Tier 1 — Core Feature Contracts (F1–F15)', () => {
         // Without a search, one section shows again: Accounts.
         assert.ok(found.cleared.rows.length > 0 && !found.cleared.rows.includes('Interface Zoom') && !found.cleared.empty && !found.cleared.hits, String(found.cleared.rows));
         assert.match(smoke.report.customResult.text, /Settings/i);
-        assert.deepEqual(smoke.report.customResult.ids, ['set-accounts-empty', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-restart']);
+        assert.deepEqual(smoke.report.customResult.ids, ['set-accounts-empty', 'set-timetable-card', 'set-addon-file', 'btn-set-addons-store']);
         assert.ok(smoke.report.customResult.inputs >= 2);
       } finally {
         env.cleanup();

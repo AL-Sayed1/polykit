@@ -95,7 +95,7 @@ test('store links open the store, and a repository link only shows what is there
 
 test('the website shows an addon’s own words as text, and links its page, filters and list', async () => {
   const { addonPages } = await import('../../site/addons.mjs');
-  const { escapeHtml: esc } = require('../../src/shared/escape');
+  const { esc } = require('../../src/shared/escape');
   const site = addonPages({ esc, icon: () => '', md: (s) => `<p>${esc(s)}</p>` });
   const one = (id, more = {}) => ({
     id, name: `<b>${id}</b>`, summary: 'A & B', category: 'Themes', tags: ['C++'], description: ['</script><script>alert(1)</script>'], logo: '',

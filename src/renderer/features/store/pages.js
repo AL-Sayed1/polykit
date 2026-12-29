@@ -177,12 +177,12 @@ ${shelf(m, 'From repositories you added', others, { all: 'data-page="repositorie
 
   // ---- search ----
   function search(m) {
-    // Everything in use can be taken away on its own. The category is the title while nothing is searched for.
+    // Everything in use can be taken away on its own. A lone category or repository is the title, and Clear takes it away.
     const chip = (kind, value, label) => `<button type="button" class="pk-store-chip" data-${kind}="${esc(value)}" aria-label="Remove the filter ${esc(label)}">${esc(label)}${icon('close', 11)}</button>`;
     const title = m.query ? `“${m.query}”` : m.category || m.repo(m.source)?.name || 'Addons';
     const chips = [
-      m.category && m.query && chip('set-category', m.category, m.category),
-      m.source && (m.query || m.category) && chip('set-source', m.source, m.repo(m.source)?.name || ''),
+      m.category && (m.query || m.source || m.tags.length) && chip('set-category', m.category, m.category),
+      m.source && (m.query || m.category || m.tags.length) && chip('set-source', m.source, m.repo(m.source)?.name || ''),
       ...m.tags.map((t) => chip('set-tag', t, t)),
     ].filter(Boolean).join('');
     return `<header class="pk-store-found"><h1>${esc(title)}</h1><span role="status">${count(m.found.length, 'addon')}</span>${chips ? `<div class="pk-store-chips">${chips}</div>` : ''}<button type="button" class="pk-quiet-link" data-clear>Clear</button></header>

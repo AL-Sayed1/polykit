@@ -13,7 +13,7 @@
       "kicker": "Add features for your campus",
       "icon": "puzzle",
       "guide": "Open the Addon Store, press Get, and it is there. Most addons need no restart.",
-      "summary": "Addons add features to PolyKit, such as a sign-in for your campus portal, extra pages, themes, question types or AI tools. Get them in the Addon Store.",
+      "summary": "Addons add features to PolyKit, such as a sign-in for your campus portal, extra pages, themes, question types or AI tools. Install them from the Addon Store.",
       "open": {
         "view": "addons",
         "label": "Open Addon Store"
@@ -51,7 +51,7 @@
             ],
             [
               "p",
-              "Press {ui:Get}, and the addon starts right away. PolyKit says so in the few cases where one needs a restart."
+              "Press {ui:Get}, and the addon installs and starts right away. PolyKit says so in the few cases where one needs a restart."
             ]
           ]
         },
@@ -123,7 +123,7 @@
         },
         {
           "id": "install",
-          "title": "Install from a file",
+          "title": "Install an addon from a file",
           "blocks": [
             [
               "p",

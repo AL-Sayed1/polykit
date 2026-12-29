@@ -59,6 +59,7 @@ A change that weakens any invariant below is rejected regardless of test results
 | **MCP tool** | `src/mcp/tools/<domain>.js` (`register(server, ctx)` + `TOOL_NAMES`), `src/shared/mcpCatalog.js`, listed in `src/mcp/toolManifest.js` | Follow §4. Reuse `ctx.deps.*`. `tests/shared/contracts.js` derives `EXPECTED_MCP_TOOL_NAMES` from `src/shared/mcpCatalog.js`. |
 | **Renderer view** | Feature factory `src/renderer/features/<view>.js` + `src/shared/views.js` + `src/main/topbar.js` + `index.html` | Register via `appCtx.views.registerView({ id, onShow, onHide, lazyLoad })`. Wire script between `<!-- features:begin -->` / `<!-- features:end -->`. |
 | **Today widget** | `src/renderer/features/today/widgets/<id>.js` | Register with `TODAY_WIDGETS.registerWidget` + `mount`. Use `w.timers` and `{ signal: w.signal }`. |
+| **Addon store** | `src/main/addonStore.js`, `src/services/addonSources.js`, `src/renderer/features/store/`, `site/addons.mjs` | Keep the website's filter the app's own (`filter.js`). Categories stay the short list in `src/shared/addonCategories.js`; anything more exact is a tag. Everything an addon's maker wrote goes through `esc()`. |
 | **Addon hook** | `src/renderer/core/{addonSlots.js, addons.js}`, `src/main/addonHost.js`, `src/mcp/createServer.js` | Follow `handover.md` §10 Playbook 7; run `npm run docs:sync -- --check --check-site`. |
 | **CSS** | `src/renderer/styles/NN-<feature>.css` | Use `--*` tokens and `--z-*` scale only; no raw hex in Today/Study partials; **no `@layer`**; no new inline `style=` in `index.html` (`m19` enforces). |
 
