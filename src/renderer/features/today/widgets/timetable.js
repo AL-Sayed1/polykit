@@ -255,13 +255,12 @@
     const fromAddon = !['', 'manual'].includes(state.classScheduleSource || '');
     if (refreshBtn) refreshBtn.classList.toggle('hidden', !fromAddon);
 
-    const card = weeklyBox.closest('#dash-university-schedule');
     const none = !state.scheduleLinked || !(sched?.courses || []).length;
-    card?.toggleAttribute('data-pk-empty', none);
-    if (none) card?.setAttribute('data-pk-rows', '4');
-    else card?.removeAttribute('data-pk-rows');
     if (none) {
-      weeklyBox.innerHTML = `<div class="pk-tt-empty">
+      // An empty week, faint, so the card looks like what it will hold at any size.
+      const days = timetableDayKeys(null);
+      weeklyBox.innerHTML = `<div class="pk-tt-empty" style="--tt-days:${days.length};">
+        <div class="pk-tt-blank" aria-hidden="true">${days.map((d) => `<span>${SHORT_DAY[d]}</span>`).join('')}</div>
         <p>Add your classes once to see your week here, with a countdown to the next one.</p>
         <button type="button" class="btn btn-primary btn-sm">Add Classes</button>
       </div>`;

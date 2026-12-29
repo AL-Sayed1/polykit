@@ -27,9 +27,6 @@
     if (!box) return;
     const Due = pkRoot.PolyKitDueDate;
     const active = state.todos.filter((t) => !t.completed).sort(Due.compare).slice(0, 5);
-    const card = box.closest('.card');
-    card?.toggleAttribute('data-pk-empty', !active.length);
-    card?.setAttribute('data-pk-rows', String(Math.max(4, active.length + 3)));
     if (!active.length) {
       box.innerHTML = `<div style="padding: 14px 0; text-align: center; color: var(--text-tertiary); font-size: 12px;">No active tasks. Add one above or open Tasks.</div>`;
       return;

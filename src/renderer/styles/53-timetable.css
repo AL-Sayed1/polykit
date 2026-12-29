@@ -12,12 +12,38 @@
 .pk-tt-empty {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: center;
   gap: 12px;
-  padding: 8px 0;
+  position: relative;
+  flex: 1 0 auto;
+  padding: 14px 16px;
+  text-align: center;
   color: var(--text-secondary);
 }
-.pk-tt-empty p { margin: 0; }
+.pk-tt-empty p { max-width: 40ch; margin: 0; }
+.pk-tt-empty > :not(.pk-tt-blank) { position: relative; }
+/* The empty week behind the words: a line for every hour, fading out around them. */
+.pk-tt-blank {
+  display: grid;
+  grid-template-columns: repeat(var(--tt-days, 5), minmax(0, 1fr));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: repeating-linear-gradient(transparent 0 47px, var(--border-hairline) 47px 48px);
+  mask-image: radial-gradient(ellipse 300px 130px at center, transparent 68%, #000);
+}
+.pk-tt-blank > span {
+  padding-top: 7px;
+  text-align: center;
+  font: 600 10.5px var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.pk-tt-blank > span + span { border-left: 1px solid var(--border-hairline); }
 .uni-tt-block {
   container-type: size;
   min-height: 20px;
