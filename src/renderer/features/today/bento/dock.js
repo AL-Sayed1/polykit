@@ -26,16 +26,21 @@
     'web-page': [[8, 8, 80, 7, 0], [11, 10, 3, 3, 1], [8, 19, 80, 25, 0], [20, 27, 56, 8, 1]],
     'pomodoro-timer': [[30, 6, 36, 14, 1], [16, 26, 64, 4, 0], [16, 26, 30, 4, 1], [22, 36, 24, 9, 1], [50, 36, 24, 9, 0]],
     'study-hub': [[8, 8, 22, 14, 1], [37, 8, 22, 14, 0], [66, 8, 22, 14, 0], [8, 28, 80, 7, 0], [8, 39, 60, 7, 0]],
+    'my-day': [[8, 9, 14, 3, 0], [27, 8, 4, 13, 1], [36, 9, 46, 5, 0], [8, 26, 14, 3, 0], [27, 25, 4, 9, 0], [36, 26, 34, 5, 0], [8, 39, 14, 3, 0], [27, 38, 4, 9, 0], [36, 39, 40, 5, 0]],
+    'week-ahead': [0, 1, 2, 3, 4].flatMap((d) => [[8 + d * 17, 8, 6, 6, d === 0 ? 1 : 0], [8 + d * 17, 20, 13, 6, d === 2 ? 1 : 0]]).concat([[8, 29, 13, 6, 0], [42, 29, 13, 6, 0], [76, 29, 13, 6, 0]]),
+    'next-exam': [[8, 10, 22, 22, 1], [38, 13, 48, 6, 0], [38, 24, 32, 4, 0], [8, 40, 80, 4, 0], [8, 40, 46, 4, 1]],
+    'quick-review': [[20, 6, 56, 27, 0], [30, 17, 36, 4, 1], [8, 39, 17, 8, 0], [29, 39, 17, 8, 0], [50, 39, 17, 8, 1], [71, 39, 17, 8, 0]],
+    'recent-notes': [[8, 8, 80, 8, 1], [8, 23, 9, 9, 0], [23, 24, 50, 3, 0], [23, 29, 32, 2, 0], [8, 37, 9, 9, 0], [23, 38, 44, 3, 0], [23, 43, 28, 2, 0]],
     custom: [[8, 8, 80, 36, 0], [18, 27, 10, 10, 1], [34, 19, 10, 18, 1], [50, 23, 10, 14, 1], [66, 13, 10, 24, 1]],
   };
 
   // Sections of the dock, in order. Widgets built through MCP have their own.
   const CATEGORIES = [
-    { id: 'overview', title: 'Overview', widgets: ['spotlight-hero', 'stat-cards', 'kip-companion'] },
+    { id: 'overview', title: 'Overview', widgets: ['spotlight-hero', 'my-day', 'week-ahead', 'kip-companion', 'stat-cards'] },
     { id: 'schedule', title: 'Schedule', widgets: ['timetable', 'calendar-full'] },
     { id: 'coursework', title: 'Coursework', widgets: ['deadlines', 'pinned-strip', 'coursework-updates', 'announcements', 'course-links', 'starred'] },
-    { id: 'focus', title: 'Study & focus', widgets: ['study-hub', 'pomodoro-timer'] },
-    { id: 'tools', title: 'Tools', widgets: ['quick-tasks', 'sticky-note', 'web-page'] },
+    { id: 'focus', title: 'Study & focus', widgets: ['quick-review', 'next-exam', 'study-hub', 'pomodoro-timer'] },
+    { id: 'tools', title: 'Tools', widgets: ['quick-tasks', 'recent-notes', 'sticky-note', 'web-page'] },
     { id: 'ai', title: 'Made by AI', widgets: [], empty: 'Widgets your AI assistant builds appear here.' },
     { id: 'sidebar', title: 'Sidebar', widgets: [], empty: 'Drag pages in the sidebar to move them. Pages you remove wait here.' },
   ];

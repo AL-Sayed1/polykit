@@ -189,13 +189,6 @@
   position: absolute;
   inset: 0;
   z-index: var(--z-raised);
-  display: flex;
-  flex-wrap: wrap;
-  align-content: flex-start;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
   border: 2px dashed var(--accent);
   border-radius: 14px;
   background: var(--accent-soft);
@@ -207,13 +200,22 @@
   outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
-.pk-bento-edit-title {
-  padding: 3px 9px;
-  border-radius: 7px;
+/* The bar takes the place of the card's own heading, so its name and buttons never stand among the card's. */
+.pk-bento-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 44px;
+  padding: 6px 8px 6px 12px;
+  border-bottom: 1px solid var(--border-strong);
   background: var(--bg-elevated);
+}
+.pk-bento-edit-title {
+  flex: 1 1 80px;
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   min-width: 0;
   overflow: hidden;
@@ -223,9 +225,6 @@
 .pk-bento-edit-actions {
   display: flex;
   gap: 6px;
-}
-.pk-bento-edit-actions .btn {
-  background: var(--bg-elevated);
 }
 .pk-bento-resize {
   position: absolute;
@@ -256,8 +255,23 @@
   box-shadow: inset 0 0 0 4px var(--accent-soft);
   pointer-events: none;
 }
-.pk-bento.is-editing .pk-bento-cell > .hidden:first-child {
-  display: block;
+/* What a card says while its own content is hidden. */
+.pk-bento-cell > .hidden:first-child + .pk-bento-none {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+/* One quiet line above the cards: a course addon came, and this page was arranged by hand. */
+.pk-bento-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0 0 14px;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 /* Bento sheets (widget settings, confirmations). */

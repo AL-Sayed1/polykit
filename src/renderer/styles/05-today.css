@@ -179,6 +179,16 @@ button.pill.spotlight-chip:hover {
   flex-direction: column;
   gap: 10px;
 }
+.pinned-strip.is-empty {
+  padding: 10px 16px 6px;
+  border: 1px solid var(--border-hairline);
+  border-radius: 14px;
+  background: var(--bg-card);
+}
+.pinned-strip.is-empty .pinned-cards-row {
+  display: flex;
+  flex: 1;
+}
 .pinned-cards-row {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));

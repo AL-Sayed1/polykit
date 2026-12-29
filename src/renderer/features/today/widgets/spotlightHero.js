@@ -30,6 +30,10 @@
       .join('')}</div>`;
   }
   $('dash-spotlight')?.addEventListener('click', (e) => {
+    if (e.target?.closest?.('[data-add-classes]')) {
+      pkRoot.PolyKitSettingsTimetable?.openClass();
+      return;
+    }
     const btn = e.target?.closest?.('[data-upnext-action]');
     if (!btn) return;
     const action = upNextActions().find((a) => a.key === btn.dataset.upnextAction);
@@ -48,10 +52,6 @@
     const from = ` data-jump-provider="${esc(item.providerId)}" data-jump-kind="${esc(item.kind)}"`;
     return `<button type="button" class="spotlight-open" data-jump-assign="${esc(item.id)}"${from} title="${label}" aria-label="${label}">${OPEN_ICON}</button>`;
   };
-
-  const lmsConnected = () => (pkRoot.PolyKitAddonSlots?.courseAccounts?.() || []).some((p) => {
-    try { return Boolean(p.isConnected?.()); } catch { return false; }
-  });
 
   /** The deadline the card names: the soonest one any coursework provider reports. */
   function nextDue() {
@@ -146,11 +146,19 @@
         </div>
         <button class="btn btn-primary btn-sm spotlight-actions" data-jump="tasks">Open Tasks</button>
       `;
+    } else if (!state.classSchedule?.courses?.length && !appCtx.features.tasks.model.all().length) {
+      spot.innerHTML = `
+        <div class="spotlight-main">
+          <div class="spotlight-title">Start With Your Classes</div>
+          <div class="spotlight-sub">Add them once, and your next class counts down here.</div>
+        </div>
+        <button class="btn btn-primary btn-sm spotlight-actions" data-add-classes>Add Classes</button>
+      `;
     } else {
       spot.innerHTML = `
         <div class="spotlight-main">
           <div class="spotlight-title">All Caught Up</div>
-          <div class="spotlight-sub">No urgent deadlines right now.${lmsConnected() ? '' : ' Connect a course addon or add your timetable in Settings.'}</div>
+          <div class="spotlight-sub">Nothing is due and no class is coming up.</div>
         </div>
         <button class="btn btn-primary btn-sm spotlight-actions" data-jump="tasks">Open Tasks</button>
       `;

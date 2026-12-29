@@ -17,8 +17,26 @@
   // milestone row (part of Kip's card).
   const FIXED_WIDGETS = Object.freeze(['greeting', 'connect-banners', 'milestones']);
 
-  // Heights fit each card's usual content: rows are 40 px plus a 16 px gap.
+  // Today as a new person gets it: every card is of use with no addon installed. Rows are 40 px plus a 16 px gap.
   const DEFAULT_ITEMS = [
+    ['kip-companion', 0, 0, 7, 9],
+    ['my-day', 7, 0, 5, 9],
+    ['week-ahead', 0, 9, 12, 5],
+    ['quick-tasks', 0, 14, 4, 6],
+    ['next-exam', 4, 14, 4, 6],
+    ['recent-notes', 8, 14, 4, 6],
+  ];
+  // Cards only courses can fill. They join an untouched page, below the rest, when an addon brings courses.
+  const COURSE_ITEMS = [
+    ['deadlines', 0, 0, 4, 8],
+    ['coursework-updates', 4, 0, 4, 8],
+    ['announcements', 8, 0, 4, 8],
+  ];
+  const COURSE_WIDGETS = Object.freeze(COURSE_ITEMS.map(([widget]) => widget));
+
+  // Today until 4.4.0. It drew no card that had nothing to show, and the card beside it took the space.
+  // People who never arranged their page keep this one, drawn the same way (`away`).
+  const FORMER_DEFAULT_ITEMS = [
     ['spotlight-hero', 0, 0, 12, 3],
     ['pinned-strip', 0, 3, 12, 2],
     ['timetable', 0, 5, 8, 13],
@@ -28,6 +46,8 @@
     ['deadlines', 0, 28, 6, 9],
     ['announcements', 6, 28, 6, 9],
   ];
+  // `base` of a page nobody arranged: which of PolyKit's own arrangements it is.
+  const BASE = Object.freeze({ former: 1, current: 2 });
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
   const LEGACY_HEIGHTS = Object.freeze({
@@ -61,8 +81,8 @@
   }
 
   /**
-   * The cards to draw when some of the board has nothing to show: a card takes over the space of a hidden one that
-   * stood right beside it (same row, same height). The saved layout stays as it is.
+   * A page from before every card kept its exact size, without the cards that were not drawn: a card takes over the
+   * space of a hidden one that stood right beside it (same row, same height).
    */
   function withoutHidden(items, isHidden) {
     const shown = items.filter((it) => !isHidden(it)).map((it) => ({ ...it }));
@@ -75,12 +95,84 @@
     return shown;
   }
 
+  const itemsOf = (rows, top = 0) => rows.map(([widget, x, y, w, h]) => ({ i: widget, widget, x, y: y + top, w, h }));
+  const bottomOf = (items) => items.reduce((max, it) => Math.max(max, it.y + it.h), 0);
+
   function defaultLayout() {
-    return {
-      version: VERSION,
-      breakpoints: { lg: DEFAULT_ITEMS.map(([widget, x, y, w, h]) => ({ i: widget, widget, x, y, w, h })) },
-      customWidgets: [],
-    };
+    return { version: VERSION, breakpoints: { lg: itemsOf(DEFAULT_ITEMS) }, customWidgets: [], exact: true, base: BASE.current };
+  }
+
+  /** The page of somebody who used PolyKit before and never arranged it. Today settles it at its next start. */
+  function formerDefaultLayout() {
+    return { version: VERSION, breakpoints: { lg: itemsOf(FORMER_DEFAULT_ITEMS) }, customWidgets: [], base: BASE.former };
+  }
+
+  /* ---------------------------------------------------------------- what a layout says about itself, on this computer
+   *
+   *   exact   true once every card is drawn exactly where and as large as saved. A layout without it was last saved by a
+   *           PolyKit that did not draw some cards (4.4.0 and before).
+   *   away    cards such a page did not draw, by instance id. They stay in the saved layout, because the same page may be
+   *           on a computer where they have something to show, and come back or go for good when the person arranges it.
+   *   base    PolyKit's own arrangement (BASE) while nobody has changed it.
+   */
+
+  const isAway = (layout, id) => Boolean(layout.away?.includes(id));
+
+  /** Makes a layout exact: `hidden(item)` says which cards were not on show until now. Nothing on screen changes. */
+  function settle(layout, hidden) {
+    if (layout.exact) return layout;
+    return { ...layout, exact: true, away: layout.breakpoints.lg.filter(hidden).map((it) => it.i) };
+  }
+
+  /** Whether the page is still one of PolyKit's own arrangements, card by card. */
+  function isUntouched(layout) {
+    if (!layout.base || Object.keys(layout.breakpoints).length !== 1) return false;
+    const { lg } = layout.breakpoints;
+    if (layout.base === BASE.former) return sameLayout(lg, itemsOf(FORMER_DEFAULT_ITEMS));
+    const own = itemsOf(DEFAULT_ITEMS);
+    return sameLayout(lg, own) || sameLayout(lg, [...own, ...itemsOf(COURSE_ITEMS, bottomOf(own))]);
+  }
+
+  const lacksCourseCards = (layout) => COURSE_WIDGETS.some((id) => isAway(layout, id) || !layout.breakpoints.lg.some((it) => it.widget === id));
+
+  /** Course cards for the page: those put away come back to their places, the others go below everything else. */
+  function addCourseCards(layout) {
+    const { base, away } = layout;
+    const back = away?.filter((id) => !COURSE_WIDGETS.includes(id));
+    const missing = COURSE_ITEMS.filter(([widget]) => !layout.breakpoints.lg.some((it) => it.widget === widget));
+    let x = 0;
+    const row = missing.map(([widget, , y, w, h]) => {
+      const placed = [widget, x, y, w, h];
+      x += w;
+      return placed;
+    });
+    const next = { ...layout, ...(away ? { away: back } : {}) };
+    if (!row.length) return next;
+    const breakpoints = {};
+    for (const [bp, items] of Object.entries(layout.breakpoints)) {
+      breakpoints[bp] = bp === 'lg' ? [...items, ...itemsOf(row, bottomOf(items))] : items;
+    }
+    return { ...next, breakpoints, ...(base ? { base } : {}) };
+  }
+
+  /** An untouched page without its course cards, when the courses are gone. */
+  function dropCourseCards(layout) {
+    if (!layout.base) return layout;
+    if (layout.away) {
+      const gone = layout.breakpoints.lg.filter((it) => COURSE_WIDGETS.includes(it.widget)).map((it) => it.i);
+      return { ...layout, away: [...new Set([...layout.away, ...gone])] };
+    }
+    const lg = layout.breakpoints.lg.filter((it) => !COURSE_WIDGETS.includes(it.widget));
+    return { ...layout, breakpoints: { ...layout.breakpoints, lg: compact(lg, COLS.lg) } };
+  }
+
+  /** The layout as the person's own, before they change it: what is on screen is what is saved from here on. */
+  function takeOver(layout) {
+    const { base, away, ...rest } = layout;
+    if (!away) return rest;
+    const breakpoints = {};
+    for (const bp of Object.keys(layout.breakpoints)) breakpoints[bp] = layoutForBreakpoint(layout, bp);
+    return { ...rest, breakpoints };
   }
 
   const clampInt = (v, min, max) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
@@ -193,8 +285,47 @@
     return 'sm';
   }
 
-  /** Derives a narrower layout from `lg`, keeping reading order. */
+  /** Derives a narrower layout from `lg`, keeping reading order and every card's height. */
   function deriveBreakpoint(lgItems, bp) {
+    const cols = COLS[bp];
+    if (bp === 'md') return compact(halves([...lgItems].sort(byPosition)), cols);
+    return deriveLevelled(lgItems, bp);
+  }
+
+  /**
+   * Two columns: a card much wider than half the page takes both, any other goes where the page is shortest. Before a wide
+   * card, the next cards that fit fill what would stay open beside a tall one.
+   */
+  const HALF = 7; // the widest that still takes one: 7 beside 5 stay side by side
+  function halves(ordered) {
+    const queue = [...ordered];
+    const bottom = [0, 0];
+    const out = [];
+    const beside = (it) => {
+      const side = bottom[1] < bottom[0] ? 1 : 0;
+      out.push({ ...it, x: side * 3, y: bottom[side], w: 3 });
+      bottom[side] += it.h;
+    };
+    while (queue.length) {
+      const it = queue.shift();
+      if (it.w <= HALF) {
+        beside(it);
+        continue;
+      }
+      for (let at = 0; at < queue.length;) {
+        const open = Math.abs(bottom[0] - bottom[1]);
+        if (queue[at].w <= HALF && queue[at].h <= open) beside(queue.splice(at, 1)[0]);
+        else at += 1;
+      }
+      const y = Math.max(...bottom);
+      out.push({ ...it, x: 0, y, w: 6 });
+      bottom.fill(y + it.h);
+    }
+    return out;
+  }
+
+  /** The same as PolyKit 4.4.0 did it, which made cards side by side equally tall and a card left alone wide. */
+  function deriveLevelled(lgItems, bp) {
     const cols = COLS[bp];
     const ordered = [...lgItems].sort(byPosition);
     if (bp === 'lg') return compact(ordered, cols);
@@ -231,10 +362,15 @@
 
   /** Items for one breakpoint: the stored arrangement reconciled with `lg`, or derived from it. */
   function layoutForBreakpoint(layout, bp) {
+    if (!layout.away) return arrangedFor(layout, bp, deriveBreakpoint);
+    return compact(withoutHidden(arrangedFor(layout, bp, deriveLevelled), (it) => isAway(layout, it.i)), COLS[bp]);
+  }
+
+  function arrangedFor(layout, bp, derive) {
     const lg = layout.breakpoints.lg;
     if (bp === 'lg') return compact(lg, COLS.lg);
     const stored = layout.breakpoints[bp];
-    if (!stored || !stored.length) return deriveBreakpoint(lg, bp);
+    if (!stored || !stored.length) return derive(lg, bp);
     const ids = new Set(lg.map((it) => it.i));
     const kept = stored.filter((it) => ids.has(it.i));
     const known = new Set(kept.map((it) => it.i));
@@ -246,12 +382,14 @@
     return compact(kept, COLS[bp]);
   }
 
+  // Every change to a page goes through these three, and makes it the person's own (takeOver).
   function withBreakpoint(layout, bp, items) {
-    return { ...layout, breakpoints: { ...layout.breakpoints, [bp]: items } };
+    const own = takeOver(layout);
+    return { ...own, breakpoints: { ...own.breakpoints, [bp]: items } };
   }
 
   function addItem(layout, item) {
-    const lg = layout.breakpoints.lg;
+    const { lg } = takeOver(layout).breakpoints;
     if (lg.length >= MAX_ITEMS || lg.some((it) => it.i === item.i)) return layout;
     const bottom = lg.reduce((max, it) => Math.max(max, it.y + it.h), 0);
     let placed = fit({ x: 0, y: bottom, ...item }, COLS.lg);
@@ -271,9 +409,10 @@
   }
 
   function removeItem(layout, id) {
+    const own = takeOver(layout);
     const breakpoints = {};
-    for (const [bp, items] of Object.entries(layout.breakpoints)) breakpoints[bp] = items.filter((it) => it.i !== id);
-    return { ...layout, breakpoints };
+    for (const [bp, items] of Object.entries(own.breakpoints)) breakpoints[bp] = items.filter((it) => it.i !== id);
+    return { ...own, breakpoints };
   }
 
   function nextInstanceId(layout, widget, random = Math.random) {
@@ -316,12 +455,16 @@
     const customWidgets = Array.isArray(raw.customWidgets)
       ? [...new Set(raw.customWidgets.filter((id) => typeof id === 'string' && ITEM_ID_RE.test(id)))].slice(0, 200)
       : [];
-    return { ok: true, layout: { version: VERSION, breakpoints, customWidgets } };
+    const layout = { version: VERSION, breakpoints, customWidgets };
+    if (raw.exact === true) layout.exact = true;
+    if (Object.values(BASE).includes(raw.base)) layout.base = raw.base;
+    if (raw.exact === true && Array.isArray(raw.away)) layout.away = raw.away.filter((id) => breakpoints.lg.some((it) => it.i === id));
+    return { ok: true, layout };
   }
 
   const api = {
-    VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
-    defaultLayout, withoutHidden, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
+    VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, COURSE_WIDGETS, BASE, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
+    defaultLayout, formerDefaultLayout, settle, isUntouched, isAway, lacksCourseCards, addCourseCards, dropCourseCards, takeOver, withoutHidden, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
     breakpointForWidth, deriveBreakpoint,
     layoutForBreakpoint, withBreakpoint, addItem, shareItem, removeItem, nextInstanceId, validateLayout,
   };

@@ -38,12 +38,21 @@ function createTodayApi({ stores, prepare, read, write }) {
     /** { layout, revision, isDefault }: the cards on Today and where they are. */
     read() {
       read();
-      return structuredClone(stores.today().layout.get());
+      const { layout, ...rest } = stores.today().layout.get();
+      const { version, breakpoints, customWidgets } = layout;
+      return structuredClone({ layout: { version, breakpoints, customWidgets }, ...rest });
     },
     async write(layout, options) {
       await prepare('write');
       const expectedRevision = needRevision(options, 'the layout');
-      return write(() => ({ revision: stores.today().layout.save(layout, { expectedRevision }).revision }));
+      return write(() => {
+        const store = stores.today().layout;
+        // What a layout says about itself is this computer's own (shared/bentoGrid.js): cards put away here stay so.
+        const { exact, away } = store.get().layout;
+        const still = (away || []).filter((id) => layout?.breakpoints?.lg?.some?.((it) => it?.i === id));
+        const { base: _base, ...given } = layout || {};
+        return { revision: store.save({ ...given, exact, away: still.length ? still : undefined }, { expectedRevision }).revision };
+      });
     },
     /** A sticky note by the `i` of its card: { text, revision }. An empty one has revision null. */
     readNote(id) {

@@ -27,8 +27,8 @@
     const pinnedBox = $('dash-pinned-cards');
     const pinnedAssigns = state.pinnedIds.map((pin) => findAssignmentById(appApi.pinKey(pin))).filter(Boolean);
     if (pinnedStrip && pinnedBox) {
-      pinnedStrip.classList.toggle('hidden', pinnedAssigns.length === 0);
-      pinnedBox.innerHTML = pinnedAssigns
+      pinnedStrip.classList.toggle('is-empty', !pinnedAssigns.length);
+      pinnedBox.innerHTML = !pinnedAssigns.length ? pkRoot.PolyKitTodayCardParts.courseEmptyHtml('Assignments you pin', 'Press the star on an assignment and it waits here.') : pinnedAssigns
         .map(
           (a) => `
           <div class="pinned-card" data-jump-assign="${esc(a.id)}" data-jump-provider="${esc(a.providerId)}" style="border-left-color: ${courseColor(a.course_shortname)};">

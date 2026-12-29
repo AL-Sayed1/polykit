@@ -127,6 +127,8 @@
     .replace(/[*_`]{1,2}/g, '')
     .trim();
 
+  pkRoot.PolyKitNotebookOverview = Object.freeze({ ago, journalLine });
+
   const factory = pkRegistry.define('notebookOverview', function createNotebookOverviewFeature(appCtx) {
     const { polykit, $, esc } = appCtx;
     const features = () => appCtx.features;

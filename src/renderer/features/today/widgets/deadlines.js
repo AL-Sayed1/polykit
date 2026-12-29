@@ -50,7 +50,7 @@
 
     const box = $('dash-upcoming-list');
     box.innerHTML =
-      upHtml || `<div style="padding: 18px 0; text-align: center; color: var(--text-tertiary);">${open.length ? 'Your next deadlines are in Quick Tasks.' : 'No upcoming deadlines or quizzes.'}</div>`;
+      upHtml || pkRoot.PolyKitTodayCardParts.courseEmptyHtml('Deadlines and quizzes', open.length ? 'Your next deadlines are in Quick Tasks.' : 'No deadlines or quizzes ahead.');
     box.querySelectorAll('[data-cw-provider]').forEach((row) => {
       row.addEventListener('click', (e) => {
         if (e.target.closest('[data-toggle-pin]')) return;

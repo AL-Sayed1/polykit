@@ -1,0 +1,148 @@
+/* ==========================================================================
+   Today's own cards: Your Day, Week Ahead, Next Exam, Quick Review, Notes, and what an empty card says.
+   Each follows its own size (container queries on .pk-bento-cell), never the window's.
+   ========================================================================== */
+.pk-card-empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 0; padding: 4px 10px 10px; color: var(--text-secondary); text-align: center; }
+.pk-card-empty p { max-width: 34ch; margin: 0; font-size: 12.5px; line-height: 1.5; text-wrap: balance; }
+
+:is(.pk-day-body, .pk-exam-body, .pk-review-body, .pk-notes-list) { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0 -14px; padding: 0 8px; overflow: auto; scrollbar-gutter: auto; }
+
+/* ---------------------------------------------------------------- Your Day */
+.pk-day-body { gap: 2px; }
+.pk-day-title { margin: 12px 6px 4px; color: var(--text-tertiary); font: 600 10.5px/1.4 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
+.pk-day-row { display: grid; grid-template-columns: 40px 16px minmax(0, 1fr); align-items: start; column-gap: 8px; width: 100%; padding: 7px 6px; border: 0; border-radius: 9px; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
+.pk-day-row:hover { background: var(--bg-hover); }
+.pk-day-row time, .pk-day-free time, .pk-day-now time { color: var(--text-tertiary); font: 500 11px/18px var(--font-mono); font-variant-numeric: tabular-nums; }
+.pk-day-mark { justify-self: center; width: 4px; height: 100%; min-height: 18px; border-radius: 4px; background: var(--day-color, var(--accent)); }
+.pk-day-sign { display: grid; place-items: center; height: 18px; color: var(--accent); }
+.pk-day-row .task-check { justify-self: center; margin: 1px 0 0; border-radius: 99px; }
+.pk-day-what { display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.pk-day-what b { overflow: hidden; font-size: 13px; font-weight: 600; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.pk-day-what small { overflow: hidden; color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
+.pk-day-what small.is-overdue { color: var(--red); }
+.pk-day-row.is-task .pk-day-what b { font-weight: 500; }
+.pk-day-row.is-on { background: color-mix(in srgb, var(--day-color, var(--accent)) 12%, transparent); }
+.pk-day-row.is-on time { color: var(--text-primary); font-weight: 600; }
+.pk-day-row.is-over { opacity: 0.6; }
+.pk-day-row.is-tomorrow { padding-block: 4px; }
+.pk-day-row.is-tomorrow b { font-weight: 500; }
+.pk-day-row.is-leaving .pk-day-what b { color: var(--text-tertiary); text-decoration: line-through; }
+.pk-day-free { display: grid; grid-template-columns: 40px 16px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 30px; padding: 0 6px; color: var(--text-tertiary); font-size: 12px; }
+.pk-day-free::before { grid-area: 1 / 2; justify-self: center; height: 18px; border-left: 2px dotted var(--border-strong); content: ""; }
+.pk-day-free time { grid-area: 1 / 1; }
+.pk-day-free span { grid-area: 1 / 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-day-free.is-now { color: var(--text-secondary); }
+.pk-day-free.is-now time { color: var(--accent); font-weight: 600; }
+.pk-day-now { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 8px; padding: 0 6px; }
+.pk-day-now time { color: var(--accent); font-weight: 600; }
+.pk-day-now i { height: 2px; border-radius: 2px; background: var(--accent); opacity: 0.6; }
+.pk-day-earlier { padding: 2px 6px 4px; }
+.pk-day-clear { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 6px 4px; color: var(--text-secondary); font-size: 12.5px; }
+.pk-day-clear p { margin: 0; }
+@container (max-height: 260px) {
+  .pk-day-title { margin-top: 6px; }
+  .pk-day-row { padding-block: 4px; }
+}
+
+/* -------------------------------------------------------------- Week Ahead */
+.pk-ahead-days { display: grid; flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0; min-height: 0; overflow: hidden; }
+.pk-ahead-day { position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) auto; min-width: 0; padding: 0 8px; border-left: 1px solid var(--border-hairline); }
+.pk-ahead-day:first-child { padding-left: 0; border-left: 0; }
+.pk-ahead-day:last-child { padding-right: 0; }
+.pk-ahead-head { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-secondary); font: 500 12px/1.3 var(--font-sans); cursor: pointer; }
+.pk-ahead-head b { color: var(--text-primary); font: 600 20px/1.25 var(--font-display); font-variant-numeric: lining-nums; }
+.pk-ahead-head:hover span { color: var(--text-primary); text-decoration: underline; }
+.pk-ahead-day.is-today .pk-ahead-head :is(span, b) { color: var(--accent); }
+.pk-ahead-add { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 7px; background: none; color: var(--text-tertiary); cursor: pointer; opacity: 0.55; transition: opacity 120ms ease, background 120ms ease; }
+.pk-ahead-day:hover .pk-ahead-add, .pk-ahead-add:focus-visible, .pk-ahead-day.is-adding .pk-ahead-add { opacity: 1; }
+.pk-ahead-add:hover, .pk-ahead-day.is-adding .pk-ahead-add { background: var(--accent-soft); color: var(--accent); }
+.pk-ahead-classes { grid-column: 1 / -1; min-height: 17px; overflow: hidden; color: var(--text-tertiary); font-size: 11px; line-height: 17px; text-overflow: ellipsis; white-space: nowrap; }
+.pk-ahead-list { display: flex; grid-column: 1 / -1; flex-direction: column; gap: 3px; min-width: 0; min-height: 0; margin-top: 5px; overflow: hidden; }
+.pk-ahead-it { display: flex; align-items: center; width: 100%; height: 20px; min-width: 0; padding: 0 7px; border: 0; border-radius: 6px; background: var(--accent-soft); color: var(--text-primary); font: 500 11.5px/20px var(--font-sans); text-align: start; }
+.pk-ahead-it span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.pk-ahead-it { cursor: pointer; }
+button.pk-ahead-it:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.pk-ahead-it.is-exam { background: var(--red-soft); color: var(--red-fg); font-weight: 600; }
+.pk-ahead-it.is-plan { background: none; box-shadow: inset 0 0 0 1px var(--border-strong); }
+.pk-ahead-it.is-event { background: color-mix(in srgb, var(--it-color, var(--blue)) 14%, transparent); }
+.pk-ahead-it.is-dragged { opacity: 0.45; }
+.pk-ahead-more { align-self: flex-start; padding: 0 7px; border: 0; background: none; color: var(--text-secondary); font: 500 11.5px/18px var(--font-sans); cursor: pointer; }
+.is-dragging-task .pk-ahead-day > * { pointer-events: none; }
+.is-dragging-task .pk-ahead-it.is-dragged { pointer-events: auto; }
+.pk-ahead-day.is-drop { border-radius: 9px; background: var(--accent-soft); }
+.pk-ahead-form { flex: none; margin-top: 10px; }
+@container (max-width: 860px) {
+  .pk-ahead-days:not(.is-rows) .pk-ahead-head { flex-direction: column; align-items: flex-start; gap: 0; }
+}
+/* A narrow card: one row for each day. */
+.pk-ahead-days.is-rows { grid-template: repeat(7, minmax(30px, 1fr)) / minmax(0, 1fr); overflow: auto; }
+.pk-ahead-days.is-rows .pk-ahead-day { grid-template: minmax(0, 1fr) / 62px minmax(0, 1fr) 22px; align-items: center; column-gap: 8px; padding: 2px 0; border-top: 1px solid var(--border-hairline); border-left: 0; }
+.pk-ahead-days.is-rows .pk-ahead-day:first-child { border-top: 0; }
+.is-rows .pk-ahead-head b { order: -1; min-width: 20px; font-size: 16px; }
+.is-rows .pk-ahead-add { grid-area: 1 / 3; }
+.is-rows .pk-ahead-classes { grid-area: 1 / 2; }
+.is-rows .pk-ahead-list { grid-area: 1 / 2; flex-direction: row; align-items: center; margin: 0; }
+.is-rows .pk-ahead-list:not(:empty) { background: var(--bg-card); }
+.is-rows .pk-ahead-it { flex: 0 1 auto; width: auto; }
+.is-rows .pk-ahead-more { flex: none; align-self: center; padding: 0 4px; }
+
+/* --------------------------------------------------------------- Next Exam */
+.pk-exam-first { display: grid; padding: 0 6px; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px 14px; }
+.pk-exam-count { display: flex; flex-direction: column; align-items: center; min-width: 58px; padding: 7px 10px 8px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); }
+.pk-exam-count b { font: 600 30px/1 var(--font-display); font-variant-numeric: lining-nums; }
+.pk-exam-count b.is-word { font-size: 18px; line-height: 1.5; }
+.pk-exam-count span { font-size: 11px; font-weight: 600; line-height: 1.3; }
+.pk-exam-name { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: var(--text-primary); font: inherit; text-align: start; cursor: pointer; }
+.pk-exam-name strong { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.pk-exam-name:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pk-exam-name small { overflow: hidden; color: var(--text-secondary); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+:is(.pk-exam-ready, .pk-exam-do) { grid-column: 1 / -1; min-width: 0; }
+.pk-exam-bar { display: flex; height: 7px; overflow: hidden; border-radius: 99px; background: var(--bg-segment); }
+.pk-exam-bar i { height: 100%; }
+.pk-exam-bar .is-ready { background: var(--green); }
+.pk-exam-bar .is-due { background: var(--accent); }
+.pk-exam-said { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; margin: 7px 0 0; color: var(--text-primary); font-size: 12px; }
+.pk-exam-said span { color: var(--text-secondary); }
+.pk-exam-next { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 8px; background: none; color: var(--text-primary); font: 500 12.5px/1.4 var(--font-sans); text-align: start; cursor: pointer; }
+.pk-exam-next:hover { background: var(--bg-hover); }
+.pk-exam-next span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-exam-next small { flex: none; color: var(--text-secondary); font-size: 11.5px; }
+@container (max-height: 215px) {
+  .pk-exam-first { gap: 8px 12px; }
+  .pk-exam-count { padding-block: 4px 5px; }
+  .pk-exam-count b { font-size: 24px; }
+  .pk-exam-rest { display: none; }
+}
+@container (min-width: 620px) {
+  .pk-exam.has-more .pk-exam-body { flex-direction: row; gap: 28px; }
+  .pk-exam.has-more .pk-exam-body > * { flex: 1; min-width: 0; }
+  .pk-exam.has-more .pk-exam-rest .pk-day-title { margin-top: 0; }
+}
+/* Wide and low: the button moves beside the name. */
+@container (min-width: 620px) and (max-height: 260px) {
+  .pk-exam:not(.has-more) .pk-exam-first { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .pk-exam:not(.has-more) .pk-exam-do { grid-area: 1 / 3; }
+}
+
+/* ------------------------------------------------------------ Quick Review */
+.pk-review-left { margin-left: 6px; color: var(--text-secondary); font-size: 11.5px; font-weight: 500; }
+.pk-review .study-question-panel { flex: 1; padding-inline: 6px; gap: 10px; }
+.pk-review .study-qp-question { flex: 1 0 auto; gap: 10px; }
+.pk-review .study-flashcard-box { flex: 1; min-height: 96px; padding: 14px; }
+.pk-review .study-fsrs-rating-bar { position: sticky; bottom: 0; margin: 0; padding: 8px 0 0; background: var(--bg-card); }
+
+/* ------------------------------------------------------------------- Notes */
+.pk-notes-jot { flex: none; grid-template-columns: auto minmax(0, 1fr); margin-bottom: 8px; }
+.pk-notes-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); grid-auto-rows: min-content; gap: 1px 12px; }
+.pk-notes-list:has(> .pk-card-empty) { display: flex; }
+.pk-notes-row { display: grid; grid-template-columns: 16px minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 9px; background: none; color: var(--text-primary); font: inherit; text-align: start; cursor: pointer; }
+.pk-notes-row:hover { background: var(--bg-hover); }
+.pk-notes-row svg { margin-top: 2px; color: var(--text-tertiary); }
+.pk-notes-row span { display: flex; flex-direction: column; min-width: 0; }
+.pk-notes-row :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pk-notes-row b { font-size: 13px; font-weight: 600; line-height: 1.4; }
+.pk-notes-row small { color: var(--text-secondary); font-size: 11.5px; line-height: 1.45; }
+
+/* An older card, laid out like a page: with nothing to show, its text stands in the middle too. */
+.pk-bento-cell > :first-child:has(> div > .pk-card-empty) { display: flex; flex-direction: column; }
+.pk-bento-cell > :first-child > div:has(> .pk-card-empty) { display: flex; flex: 1; flex-direction: column; min-height: 0; }
