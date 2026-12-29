@@ -27,6 +27,9 @@
   -webkit-app-region: drag;
 }
 
+/* Something lies on top, and the mouse is for that (core/dragAreas.js). */
+.toolbar.is-covered, .sidebar-top-bar.is-covered { -webkit-app-region: no-drag; }
+
 .toolbar-left {
   display: flex;
   align-items: center;
