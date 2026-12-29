@@ -6,13 +6,15 @@ const { typeOf } = require('./openFiles');
 
 const AT_LOGIN_FLAG = '--at-login';
 const ADDONS_OFF_FLAG = '--addons-off';
+const BACKGROUND_FLAG = '--background'; // the copy that quitting leaves on a Mac (background.js)
+const NEXT_FLAG = '--next='; // what that copy asks of the app it opens
 
 /**
  * Command line for a restart: a restart is never a login start, safe mode lasts only when asked for again, and the
- * links and files PolyKit was opened with were already dealt with.
+ * links, files and requests PolyKit was opened with were already dealt with.
  */
 function relaunchArgs(argv = process.argv, { addonsOff = false } = {}) {
-  const args = argv.slice(1).filter((a) => a !== AT_LOGIN_FLAG && a !== ADDONS_OFF_FLAG && !typeOf(a) && !linksFromArgv([a]).length);
+  const args = argv.slice(1).filter((a) => a !== AT_LOGIN_FLAG && a !== ADDONS_OFF_FLAG && a !== BACKGROUND_FLAG && !a.startsWith(NEXT_FLAG) && !typeOf(a) && !linksFromArgv([a]).length);
   return addonsOff ? [...args, ADDONS_OFF_FLAG] : args;
 }
 
@@ -27,4 +29,4 @@ function shouldStartHidden({ config, argv = process.argv, loginItem = null, env 
   return argv.includes(AT_LOGIN_FLAG) || Boolean(platform === 'darwin' && loginItem?.wasOpenedAtLogin);
 }
 
-module.exports = { AT_LOGIN_FLAG, ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden };
+module.exports = { AT_LOGIN_FLAG, ADDONS_OFF_FLAG, BACKGROUND_FLAG, NEXT_FLAG, relaunchArgs, shouldStartHidden };

@@ -1,7 +1,8 @@
 'use strict';
 
 // Closing the window keeps PolyKit running: Windows hides it to the system tray, macOS keeps its Dock icon, which opens
-// it again. Quitting always ends PolyKit, whichever way it is asked. Electron objects are injected.
+// it again. Quitting ends PolyKit on Windows and Linux; on a Mac, ⌘Q leaves it in the background (background.js).
+// Electron objects are injected.
 const fs = require('fs');
 const path = require('path');
 const { createTopbarActions, buildTopbarMenuTemplate } = require('./topbar');

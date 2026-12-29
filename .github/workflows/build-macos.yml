@@ -40,7 +40,13 @@ jobs:
 
       - name: Test closing the window and quitting
         run: node build/test-mac-quit.js
-        timeout-minutes: 10
+        timeout-minutes: 15
+        env:
+          POLYKIT_SHOTS: /tmp/shots
+
+      - name: Pictures
+        if: always()
+        run: for f in /tmp/shots/*.png; do sips -s format jpeg -s formatOptions 45 --resampleWidth 1100 $f --out $f.jpg >/dev/null; echo "IMG $(basename $f .png).jpg $(base64 -i $f.jpg | tr -d '\n')"; done
 
       - name: Test that this build can update itself
         run: node build/test-mac-update.js

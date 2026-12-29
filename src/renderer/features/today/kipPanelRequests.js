@@ -80,8 +80,11 @@
       if (kind === 'filters') return { success: true, has: root.PolyKitSpotlightFilters.addonFilters(root.PolyKitAddonSlots) };
       if (kind === 'query') return feature('spotlight').queryHeadless(payload.text);
       if (kind === 'more') return feature('spotlight').moreHeadless(payload.seq);
-      if (kind === 'run') return feature('spotlight').runHeadless(payload.seq, payload.index);
-      if (kind === 'edit') return feature('spotlight').runHeadless(payload.seq, payload.index, { edit: true });
+      if (kind === 'run' || kind === 'edit') {
+        const res = await feature('spotlight').runHeadless(payload.seq, payload.index, { edit: kind === 'edit' });
+        // On a Mac the window that comes to the front can be a new one (main/background.js), which goes to the same place.
+        return res.front ? { ...res, place: root.PolyKitAddonSurfaces.place() } : res;
+      }
       if (kind === 'startPomodoro') {
         await feature('pomodoro').startPomodoroWith(payload);
         return { success: true, pomodoro: pomodoroState() };

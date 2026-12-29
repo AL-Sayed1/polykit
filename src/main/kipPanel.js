@@ -284,7 +284,7 @@ function createKipPanel({
       win.blur?.();
     }
     if (res.success && res.front) {
-      focusMainWindow?.();
+      focusMainWindow?.(res.place);
       close();
     }
     return res;

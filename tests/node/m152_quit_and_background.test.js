@@ -1,22 +1,69 @@
 'use strict';
 
-// Closing the window keeps PolyKit running; quitting ends it, on every system and whichever way it is asked. These run
-// the real main.js against a stand-in for Electron. build/test-mac-quit.js does the same with the real app on a Mac.
+// Closing the window keeps PolyKit running. Quitting ends it, except that the installed app on a Mac leaves a copy in the
+// background (src/main/background.js). These run the real main.js against a stand-in for Electron.
+// build/test-mac-quit.js does the same with the real app on a Mac.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const Module = require('node:module');
+const { EventEmitter } = require('node:events');
 const { createElectronMockHarness } = require('../e2e/helpers/electronRunner');
 const { endsWithLastWindow } = require('../../src/main/tray');
+const { createBackground } = require('../../src/main/background');
 
-/** PolyKit with its window open. `quit()` does what Electron does for app.quit(), and says whether the app ended. */
-async function withApp({ platform, config = {} }, check) {
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+const BUNDLE = '/Applications/PolyKit.app';
+
+/** A Mac with PolyKit installed, for createBackground: what it starts lands in `started`. */
+function installed(options = {}) {
+  const started = [];
+  const copies = [];
+  return {
+    started,
+    copies,
+    options: {
+      platform: 'darwin',
+      systemVersion: '27.0',
+      argv: [`${BUNDLE}/Contents/MacOS/PolyKit`],
+      env: {},
+      execPath: `${BUNDLE}/Contents/MacOS/PolyKit`,
+      pid: 77,
+      exists: () => true,
+      onSignal: () => {},
+      waitForParent: () => {},
+      spawn: (file, args) => {
+        const copy = Object.assign(new EventEmitter(), { unref() {}, stdio: [null, null, null, new EventEmitter()] });
+        started.push([file, ...args]);
+        copies.push(copy);
+        if (args.includes('--background')) setImmediate(() => copy.stdio[3].emit('data', '.'));
+        return copy;
+      },
+      ...options,
+    },
+  };
+}
+/** What `open` is told, from the shell line that waits for the copy to end. */
+const openedWith = (started) => started.filter(([file]) => file === '/bin/sh').map((line) => line.slice(4));
+
+/**
+ * PolyKit with its window open. `quit()` does what Electron does for app.quit(), and says whether the app ended at once.
+ * `mac`: installed(), for the app as it is installed on a Mac.
+ */
+async function withApp({ platform, config = {}, mac = null }, check) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-m152-'));
   const before = process.env.POLYKIT_DATA_DIR;
   process.env.POLYKIT_DATA_DIR = dataDir;
   fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify({ mcp: { enabled: false }, notifier: { enabled: false }, ...config }));
   const harness = createElectronMockHarness({ dataDir, platform });
+  const loadModule = Module._load;
+  if (mac) {
+    Module._load = (request, ...rest) => (request === './background'
+      ? { createBackground: (own) => createBackground({ ...own, ...mac.options }) }
+      : loadModule(request, ...rest));
+  }
   const dock = [];
   harness.electronMock.app.dock = { hide: () => dock.push('hide'), show: () => dock.push('show') };
   let main = null;
@@ -29,8 +76,8 @@ async function withApp({ platform, config = {} }, check) {
       if (event.defaultPrevented) return false;
       for (const open of harness.electronMock.BrowserWindow.getAllWindows()) open.close();
       if (harness.electronMock.BrowserWindow.getAllWindows().length) return false; // a window refused, so Electron stops here
-      harness.emitAppEvent('will-quit');
-      return true;
+      harness.emitAppEvent('will-quit', event);
+      return !event.defaultPrevented;
     };
     await check({ harness, main, win, quit, dock });
   } finally {
@@ -67,6 +114,127 @@ for (const platform of ['darwin', 'win32']) {
     assert.equal(harness.quitCount, 1);
   }));
 }
+
+test('macOS: quitting the installed app leaves a copy in the background, then ends', async () => {
+  const mac = installed();
+  await withApp({ platform: 'darwin', mac }, async ({ harness, win, quit }) => {
+    assert.equal(quit(), false, 'it first starts the copy');
+    assert.equal(win.closed, true);
+    await settle();
+    assert.deepEqual(mac.started, [[`${BUNDLE}/Contents/MacOS/PolyKit`, '--background']]);
+    assert.equal(harness.quitCount, 1);
+    assert.equal(quit(), true);
+    assert.equal(mac.started.length, 1);
+  });
+});
+
+test('macOS: "Quit PolyKit Completely", background running off, and logging out leave nothing', async () => {
+  const labels = (menu) => menu.map((item) => item.label);
+  let mac = installed();
+  await withApp({ platform: 'darwin', mac }, ({ main, harness, quit }) => {
+    main.ensureTopbarManager();
+    const menus = harness.menuTemplates;
+    const app = menus.find((menu) => menu[0]?.label === 'PolyKit')[0].submenu;
+    assert.deepEqual(labels(app).slice(-2), ['Quit PolyKit', 'Quit PolyKit Completely']);
+    assert.equal(labels(menus.find((menu) => labels(menu).includes('Open PolyKit'))).at(-1), 'Quit PolyKit Completely');
+    app.at(-1).click();
+    assert.equal(harness.quitCount, 1);
+    assert.equal(quit(), true);
+  });
+  assert.deepEqual(mac.started, []);
+
+  mac = installed();
+  await withApp({ platform: 'darwin', mac, config: { close_to_tray: false } }, ({ main, harness, quit }) => {
+    main.ensureTopbarManager();
+    assert.equal(labels(harness.menuTemplates.find((menu) => menu[0]?.label === 'PolyKit')[0].submenu).at(-1), 'Quit PolyKit');
+    assert.equal(quit(), true);
+  });
+  assert.deepEqual(mac.started, []);
+
+  let powerOff = null;
+  mac = installed({ systemPreferences: { subscribeWorkspaceNotification: (name, fn) => { assert.equal(name, 'NSWorkspaceWillPowerOffNotification'); powerOff = fn; } } });
+  await withApp({ platform: 'darwin', mac }, ({ quit }) => {
+    powerOff();
+    assert.equal(quit(), true);
+  });
+  assert.deepEqual(mac.started, []);
+});
+
+test('macOS: the background copy opens the app afresh, with what it was asked for', async () => {
+  const argv = [`${BUNDLE}/Contents/MacOS/PolyKit`, '--remote-debugging-port=9', '--background'];
+  const next = (flag) => createBackground(installed({ argv: ['PolyKit', flag] }).options).askedFor();
+  const asked = async (ask) => {
+    const mac = installed({ argv });
+    let opened = null;
+    await withApp({ platform: 'darwin', mac }, async (it) => {
+      assert.deepEqual(mac.started, [['/bin/cat']]);
+      await ask(it);
+      await settle();
+      assert.equal(it.harness.quitCount, 1);
+      assert.equal(it.win.hidden, false, 'its own window is never shown');
+      assert.equal(it.win.showCount, 0);
+      assert.equal(it.quit(), true, 'a quit really ends the copy');
+      const lines = openedWith(mac.started);
+      assert.equal(lines.length, 1);
+      assert.deepEqual(lines[0].slice(0, 5), ['77', '-a', BUNDLE, '--args', '--remote-debugging-port=9']);
+      opened = lines[0].slice(5);
+    });
+    return opened;
+  };
+  assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('activate')), []);
+  assert.deepEqual(await asked(({ main }) => main.focusMainWindow()), [], 'a notification');
+  assert.deepEqual(await asked(({ harness }) => { harness.emitAppEvent('activate'); harness.emitAppEvent('activate'); }), []);
+  assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('open-url', {}, 'polykit://open/task/t1')), ['polykit://open/task/t1']);
+  assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('open-file', {}, '/a/b.polydeck')), ['/a/b.polydeck']);
+  assert.deepEqual(await asked(({ harness }) => harness.emitAppEvent('second-instance', {}, ['PolyKit', '--x', 'c.polydeck', 'polykit://open/view/study'], '/a')), ['/a/c.polydeck', 'polykit://open/view/study']);
+  assert.deepEqual(await asked(({ main }) => main.focusMainWindow('polykit://open/page/p1')), ['polykit://open/page/p1'], 'a Spotlight result');
+
+  const fromMenu = (label) => asked(({ main, harness }) => {
+    main.ensureTopbarManager();
+    const menu = harness.menuTemplates.find((items) => items.some((item) => item.label === 'Open PolyKit'));
+    assert.equal(menu.at(-1).label, 'Stop Running in Background');
+    menu.find((item) => item.label === label).click();
+  });
+  assert.deepEqual(next((await fromMenu('Settings…'))[0]), [['topbar:navigate', 'settings']]);
+  assert.deepEqual(next((await fromMenu('Pomodoro Timer'))[0]), [['topbar:pomodoro']]);
+  assert.deepEqual(next((await fromMenu('Check for Updates…'))[0]), [['topbar:navigate', 'settings'], ['updates:check']]);
+  assert.deepEqual(next((await fromMenu('Daily Review'))[0]), [['shortcuts:run', 'study.dailyReview']]);
+  assert.deepEqual(next('--next=junk'), []);
+  assert.deepEqual(next(`--next=${Buffer.from(JSON.stringify([['app:quit'], ['topbar:navigate', { a: 1 }], 'x'])).toString('base64url')}`), []);
+});
+
+test('macOS: "Stop Running in Background" in the Dock ends the copy', async () => {
+  const mac = installed({ argv: ['PolyKit', '--background'] });
+  await withApp({ platform: 'darwin', mac }, ({ harness, quit }) => {
+    mac.copies[0].emit('exit', null, 'SIGTERM'); // macOS kills the helpers, not the copy itself
+    assert.equal(harness.quitCount, 1);
+    assert.equal(quit(), true);
+    assert.equal(mac.started.length, 1);
+  });
+});
+
+test('macOS: a restart is opened by macOS and leaves no copy', async () => {
+  const mac = installed({ argv: ['PolyKit', '--addons-off'], env: { POLYKIT_DATA_DIR: '/d', POLYKIT_ADDONS: 'off', HOME: '/h' } });
+  await withApp({ platform: 'darwin', mac }, async ({ harness, quit }) => {
+    await harness.ipcHandlers.get('app:restart')({}, {});
+    assert.deepEqual(openedWith(mac.started).map((line) => line.slice(0, 6)), [['77', '-a', BUNDLE, '--env', 'POLYKIT_DATA_DIR=/d', '--args']]);
+    assert.equal(harness.quitCount, 1);
+    assert.equal(quit(), true);
+    assert.equal(mac.started.length, 1);
+  });
+});
+
+test('macOS: when quitting leaves a copy', () => {
+  const stays = (options, cfg = {}) => createBackground(installed(options).options).staysAfterQuit(cfg);
+  assert.equal(stays({}), true);
+  assert.equal(stays({}, { topbar: { enabled: false } }), true);
+  assert.equal(stays({ systemVersion: '26.4' }), true);
+  assert.equal(stays({ systemVersion: '26.4' }, { topbar: { enabled: false } }), false, 'nothing would show that it runs');
+  assert.equal(stays({ platform: 'win32' }), false);
+  assert.equal(stays({ exists: () => false }), false, 'a development build');
+  assert.equal(stays({ env: { POLYKIT_SMOKE_MODE: '1' } }), false);
+  assert.equal(stays({ argv: ['PolyKit', '--background'] }), false);
+});
 
 test('macOS: closing a full-screen window waits for full screen to end, and quitting does not', () => withApp({ platform: 'darwin' }, ({ win, quit }) => {
   let ended = null;

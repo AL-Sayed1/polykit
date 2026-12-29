@@ -57,13 +57,24 @@ async function inWindow(port, expression) {
 const loaded = (port) => until('PolyKit to load', () => inWindow(port, 'document.readyState === "complete" && Boolean(window.polykit?.updates)').catch(() => false), 60000);
 
 /**
- * What macOS itself knows of the app: null, or its type ('Foreground' has a Dock icon) and whether it has quit and left
- * something running, which macOS 27 shows as "Running in Background" under the icon.
+ * What macOS itself knows of the app, one entry for each of its main processes: its type ('Foreground' has a Dock icon,
+ * 'UIElement' has none) and whether it has quit and left something running, which macOS 27 shows with a faded dot under
+ * the icon.
  */
-function appRecord(bundleId) {
-  const entry = run('lsappinfo', 'list').split(/^\s*\d+\) /m).find((text) => text.includes(`bundleID="${bundleId}"`));
-  return entry ? { type: /type="(\w+)"/.exec(entry)?.[1] || '', leftSomething: entry.includes('exited-with-subordinates') } : null;
-}
+const appRecords = (bundleId) => run('lsappinfo', 'list').split(/^\s*\d+\) /m)
+  .filter((text) => text.includes(`bundleID="${bundleId}"`))
+  .map((text) => ({ type: /type="(\w+)"/.exec(text)?.[1] || '', leftSomething: text.includes('exited-with-subordinates') }));
+
+const inDock = (script) => run('osascript', '-e', `tell application "System Events" to tell process "Dock"\n${script}\nend tell`);
+/** How many icons the Dock shows for the app. */
+const dockIcons = (name) => Number(inDock(`return count of (UI elements of list 1 whose name is "${name}")`));
+/** Opens the menu of the app's Dock icon, chooses an item when one is named, and answers with the menu's items. */
+const dockMenu = (name, choose = '') => inDock(`set icon to first UI element of list 1 whose name is "${name}"
+  perform action "AXShowMenu" of icon
+  delay 1
+  set found to name of menu items of menu 1 of icon
+  ${choose ? `click menu item "${choose}" of menu 1 of icon` : 'key code 53'}
+  return found`);
 
 /** Asks the app to quit as its Dock menu does. */
 const askToQuit = (pid) => run('osascript', '-l', 'JavaScript', '-e', `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${Number(pid)}).terminate`);
@@ -77,4 +88,4 @@ function describeStuck(pid) {
   return [text('ps', '-o', 'pid,ppid,stat,etime,command', '-p', String(pid)), `windows: ${windows}`, ...thread.slice(start, start + 60)].join('\n');
 }
 
-module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit, describeStuck };
+module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, dockIcons, dockMenu, askToQuit, describeStuck };

@@ -11,7 +11,7 @@ const http = require('node:http');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
-const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit, describeStuck } = require('./mac-app-driver');
+const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, describeStuck } = require('./mac-app-driver');
 const { resolveMacIdentity } = require('./mac-identity');
 
 const INSTALLED = '/Applications/PolyKit.app';
@@ -107,15 +107,18 @@ async function main() {
     run('codesign', '--verify', '--deep', '--strict', INSTALLED);
     assert.notEqual(spawnSync('xattr', ['-p', 'com.apple.quarantine', INSTALLED]).status, 0, 'macOS would ask about the new version again');
     assert.equal(fs.readdirSync(path.join(dataDir, 'backups', 'updates')).length, 1);
-    // Squirrel's installer must not be left behind either: macOS 27 would say the app is still running.
     await sleep(8000); // Squirrel opened it without the debugging port, so there is no page to ask
-    console.log(`  asked ${pid} to quit: ${askToQuit(pid)}`);
-    await until('the new version to quit', () => !pids().length, 15000).catch((err) => {
+    askToQuit(pid);
+    const copy = await until('the new version to go to the background', () => pids().length === 1 && pids().find((p) => p !== pid), 15000);
+    await until('macOS to see it there', () => appRecords(BUNDLE_ID).some((r) => r.type === 'UIElement'), 10000);
+    console.log(`  after quitting ${pid}, ${copy} runs in the background; asked it to end: ${askToQuit(copy)}`);
+    // Squirrel's installer must not be left behind either: macOS 27 would say the app is still running.
+    await until('the new version to end', () => !pids().length, 15000).catch((err) => {
       for (const running of pids()) console.log(describeStuck(running));
       throw err;
     });
     console.log(`  after quitting: ${spawnSync('launchctl', ['list', SHIP_IT], { encoding: 'utf8' }).stdout.replace(/\s+/g, ' ') || 'no installer job'}`);
-    await until('macOS to let go of the app', () => !appRecord(BUNDLE_ID), 15000);
+    await until('macOS to let go of the app', () => !appRecords(BUNDLE_ID).length, 15000);
   });
 
   await scenario('an app signed by someone else is refused', { source, zip: makeUpdate(work, source, 'stranger', newer, '-') }, async ({ status, child, version }) => {

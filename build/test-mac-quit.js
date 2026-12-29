@@ -1,39 +1,92 @@
 'use strict';
 
-// Proves on a real Mac that closing the window keeps PolyKit running in the Dock and that quitting ends it, with nothing
-// left for macOS to call "Running in Background". GitHub Actions only: it stops any PolyKit it finds.
+// Proves on a real Mac what closing and quitting do: closing the window keeps PolyKit in the Dock; ⌘Q and the Dock's Quit
+// leave it in the background, where reminders and the MCP server go on, macOS 27 shows it under the Dock icon, and it can
+// be opened again and stopped. GitHub Actions only: it replaces /Applications/PolyKit.app and stops any PolyKit it finds.
 //   node build/test-mac-quit.js        after a macOS build (npm run build:mac)
+// POLYKIT_SHOTS=<folder> also saves pictures of the screen.
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecord, askToQuit } = require('./mac-app-driver');
+const { spawnSync } = require('node:child_process');
+const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, describeStuck } = require('./mac-app-driver');
 
 const PORT = 9379;
+const MCP_PORT = 7831;
 const BUNDLE_ID = 'app.polykit.desktop';
-const APP = path.join(path.resolve(__dirname, '..'), 'dist', process.arch === 'arm64' ? 'mac-arm64' : 'mac', 'PolyKit.app');
+const BUILT = path.join(path.resolve(__dirname, '..'), 'dist', process.arch === 'arm64' ? 'mac-arm64' : 'mac', 'PolyKit.app');
+const APP = '/Applications/PolyKit.app';
+const PROGRAM = `${APP}/Contents/MacOS/PolyKit`;
+const SHOWS_BACKGROUND = parseInt(run('sw_vers', '-productVersion'), 10) >= 27; // the faded dot
+const STOP = 'Stop Running in Background';
+
 const everyProcess = () => pidsUnder(`${APP}/Contents/`);
+const mainPid = () => pidsUnder(`${PROGRAM}`)[0];
 const inPolyKit = (expression) => inWindow(PORT, expression);
 const isShown = () => inPolyKit('window.polykit.window.isShown()');
+const mcpAnswers = () => fetch(`http://127.0.0.1:${MCP_PORT}/health`, { signal: AbortSignal.timeout(2000) }).then((res) => res.ok, () => false);
+const command = (pid) => spawnSync('ps', ['-o', 'command=', '-p', String(pid)], { encoding: 'utf8' }).stdout.trim();
 
-/** Opens the build the way Finder does, with a data folder of its own. */
+function shot(name) {
+  if (!process.env.POLYKIT_SHOTS) return;
+  fs.mkdirSync(process.env.POLYKIT_SHOTS, { recursive: true });
+  run('screencapture', '-x', path.join(process.env.POLYKIT_SHOTS, `${name}.png`));
+}
+
+/** Opens PolyKit the way Finder does, with a data folder of its own. */
 async function open(config = {}) {
   await killAll(`${APP}/Contents/`);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-quit-'));
-  fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify({ autostart: false, auto_update: false, ...config }));
+  fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify({ autostart: false, auto_update: false, mcp: { enabled: true, port: MCP_PORT }, ...config }));
   run('open', '-a', APP, '--env', `POLYKIT_DATA_DIR=${dataDir}`, '--env', 'POLYKIT_ADDONS=off', '--args', `--remote-debugging-port=${PORT}`);
   await loaded(PORT);
-  const pid = pidsUnder(`${APP}/Contents/MacOS/PolyKit`)[0];
-  assert.equal(appRecord(BUNDLE_ID).type, 'Foreground');
-  return { pid, dataDir };
+  assert.deepEqual(appRecords(BUNDLE_ID), [{ type: 'Foreground', leftSomething: false }]);
+  await until('the MCP server', mcpAnswers, 10000);
+  return { pid: mainPid(), dataDir };
 }
 
 const closeWindow = () => inPolyKit('void window.polykit.window.close()');
 
 async function assertGone() {
   await until('every PolyKit process to end', () => !everyProcess().length, 15000);
-  await until('macOS to let go of the app', () => !appRecord(BUNDLE_ID), 15000);
+  await until('macOS to let go of the app', () => !appRecords(BUNDLE_ID).length, 15000);
+}
+
+/** After a quit: another PolyKit runs, with no window and no Dock icon of its own. */
+async function assertInBackground(before) {
+  const pid = await until('the background copy to take over', () => {
+    const now = mainPid();
+    return now && now !== before && command(now).includes('--background') ? now : 0;
+  }, 20000);
+  await until('macOS to see it in the background', () => {
+    const records = appRecords(BUNDLE_ID);
+    return records.some((r) => r.type === 'UIElement') && !records.some((r) => r.type === 'Foreground' && !r.leftSomething);
+  }, 10000);
+  await loaded(PORT);
+  await until('the MCP server to answer again', mcpAnswers, 15000);
+  assert.equal(await isShown(), false);
+  if (SHOWS_BACKGROUND) {
+    assert.ok(appRecords(BUNDLE_ID).some((r) => r.type === 'Foreground' && r.leftSomething), 'the Dock keeps the icon with a faded dot');
+    assert.equal(dockIcons('PolyKit'), 1);
+    assert.ok(dockMenu('PolyKit').includes(STOP));
+  }
+  return pid;
+}
+
+/** After opening it again: a PolyKit with its window, and nothing of the background copy. */
+async function assertOpen(before) {
+  const pid = await until('PolyKit to open', () => {
+    const now = pidsUnder(PROGRAM).filter((p) => p !== before);
+    return now.length === 1 && !command(now[0]).includes('--background') ? now[0] : 0;
+  }, 20000);
+  await loaded(PORT);
+  await until('its window', isShown, 10000);
+  assert.ok(!pidsUnder(PROGRAM).includes(before));
+  assert.deepEqual(appRecords(BUNDLE_ID), [{ type: 'Foreground', leftSomething: false }]);
+  assert.equal(dockIcons('PolyKit'), 1);
+  return pid;
 }
 
 const scenarios = {
@@ -42,47 +95,115 @@ const scenarios = {
     await closeWindow();
     await until('the window to close', async () => !(await isShown()), 10000);
     await sleep(2000);
-    assert.deepEqual(appRecord(BUNDLE_ID), { type: 'Foreground', leftSomething: false });
+    assert.deepEqual(appRecords(BUNDLE_ID), [{ type: 'Foreground', leftSomething: false }]);
     run('open', '-a', APP);
     await until('the window to come back', isShown, 10000);
-    assert.equal(pidsUnder(`${APP}/Contents/MacOS/PolyKit`)[0], pid, 'the same PolyKit');
-    askToQuit(pid);
-    await assertGone();
+    assert.equal(mainPid(), pid, 'the same PolyKit');
   },
-  'quitting from the Dock with the window closed ends it': async () => {
+
+  'quitting leaves it in the background, where a reminder is still sent; it opens again, over and over': async () => {
+    let { pid, dataDir } = await open();
+    shot('1-open');
+    const sent = () => Object.keys(JSON.parse(fs.readFileSync(path.join(dataDir, 'notified.json'), 'utf8').toString() || '{}'));
+    const inTwoHours = new Date(Date.now() + 7200000);
+    const two = (n) => String(n).padStart(2, '0');
+    const task = {
+      title: 'Hand in the lab',
+      dueDate: `${inTwoHours.getFullYear()}-${two(inTwoHours.getMonth() + 1)}-${two(inTwoHours.getDate())}`,
+      dueTime: `${two(inTwoHours.getHours())}:${two(inTwoHours.getMinutes())}`,
+    };
+    const made = await inPolyKit(`window.polykit.tasks.create(${JSON.stringify(task)})`);
+    assert.equal(made.success, true, JSON.stringify(made));
+    assert.ok(!fs.existsSync(path.join(dataDir, 'notified.json')) || !sent().length);
+    askToQuit(pid);
+    pid = await assertInBackground(pid);
+    shot('2-background');
+    const key = await until('the reminder', () => fs.existsSync(path.join(dataDir, 'notified.json')) && sent().find((k) => k.startsWith('task:')), 40000);
+    assert.equal(mainPid(), pid);
+    if (SHOWS_BACKGROUND) {
+      const shown = await until('macOS to take the reminder', () => run('/usr/bin/log', 'show', '--last', '1m', '--info', '--style', 'compact', '--predicate', `process == "usernoted" AND eventMessage CONTAINS "${BUNDLE_ID}" AND eventMessage BEGINSWITH "Delivering"`).split('\n').find((l) => l.includes('Delivering')), 10000);
+      console.log(`  macOS: ${shown.slice(0, 200)}`);
+    }
+    console.log(`  the reminder ${key.replace(/:.*?:/, ':…:')} was sent from the background`);
+    for (let i = 0; i < 3; i += 1) {
+      run('open', '-a', APP); // what a click on the Dock icon does
+      pid = await assertOpen(pid);
+      if (!i) shot('3-open-again');
+      askToQuit(pid);
+      pid = await assertInBackground(pid);
+    }
+    run('open', '-a', APP, 'polykit://open/view/tasks');
+    pid = await assertOpen(pid);
+    await until('the link to open Tasks', () => inPolyKit('!document.getElementById("view-tasks").classList.contains("hidden")'), 15000);
+    assert.equal(await inPolyKit('window.polykit.tasks.getState().then((s) => JSON.stringify(s).includes("Hand in the lab"))'), true);
+  },
+
+  'it stays in the background, and "Stop Running in Background" in the Dock ends it': async () => {
+    let { pid } = await open();
+    askToQuit(pid);
+    pid = await assertInBackground(pid);
+    if (SHOWS_BACKGROUND) {
+      await sleep(35000); // macOS looks again after 31 seconds
+      assert.equal(mainPid(), pid);
+      dockMenu('PolyKit', STOP);
+    } else {
+      askToQuit(pid);
+    }
+    await assertGone();
+    assert.equal(await mcpAnswers(), false);
+    shot('4-stopped');
+  },
+
+  'with background running off, quitting ends it': async () => {
     const { pid } = await open();
-    await closeWindow();
-    await until('the window to close', async () => !(await isShown()), 10000);
+    const saved = await inPolyKit('window.polykit.settings.save({ close_to_tray: false })');
+    assert.equal(saved.close_to_tray, false);
     askToQuit(pid);
     await assertGone();
   },
-  'quitting with the window open ends it': async () => {
-    const { pid } = await open();
-    askToQuit(pid);
-    await assertGone();
-  },
+
   'with background running off, closing the window ends it': async () => {
     await open({ close_to_tray: false });
     await closeWindow();
     await assertGone();
   },
+
+  'a restart from Settings opens one PolyKit, which quits to the background like any other': async () => {
+    let { pid } = await open();
+    await inPolyKit('void window.polykit.app.restart()').catch(() => {});
+    pid = await assertOpen(pid);
+    askToQuit(pid);
+    await assertInBackground(pid);
+  },
+
+  'asked to end by the system, it ends': async () => {
+    const { pid } = await open();
+    process.kill(pid, 'SIGTERM');
+    await assertGone();
+  },
 };
 
 async function main() {
-  if (process.platform !== 'darwin' || !process.env.CI) throw new Error('This test stops any running PolyKit, so it only runs on a Mac in GitHub Actions.');
+  if (process.platform !== 'darwin' || !process.env.CI) throw new Error('This test replaces /Applications/PolyKit.app, so it only runs on a Mac in GitHub Actions.');
   console.log(`[quit test] macOS ${run('sw_vers', '-productVersion')}`);
+  await killAll(`${APP}/Contents/`);
+  fs.rmSync(APP, { recursive: true, force: true });
+  run('ditto', BUILT, APP);
   for (const [title, check] of Object.entries(scenarios)) {
     try {
       await check();
     } catch (err) {
       console.log(`[quit test] FAILED: ${title}`);
-      console.log(`  processes: ${everyProcess().join(', ') || 'none'}; macOS says: ${JSON.stringify(appRecord(BUNDLE_ID))}`);
+      console.log(`  processes:\n${everyProcess().map(command).join('\n').slice(0, 2000) || 'none'}\n  macOS says: ${JSON.stringify(appRecords(BUNDLE_ID))}`);
+      if (mainPid()) console.log(describeStuck(mainPid()));
+      shot('failed');
       throw err;
     } finally {
       await killAll(`${APP}/Contents/`);
     }
     console.log(`[quit test] ok: ${title}`);
   }
+  fs.rmSync(APP, { recursive: true, force: true });
 }
 
 main().then(() => process.exit(0), (err) => {

@@ -61,6 +61,7 @@ function register(ctx) {
       if (saved.close_to_tray !== false) ensureWindowsTray();
       else destroyWindowsTray();
     }
+    if (partial && partial.close_to_tray !== undefined && process.platform === 'darwin') ensureTopbarManager().refreshMenu(); // its quit items
 
     if (partial && partial.notifier) {
       notifier.updateSettings(saved.notifier);
