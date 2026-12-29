@@ -851,6 +851,7 @@ async function addonCatalog() {
     .replaceAll('{{ADDON_KINDS}}', esc(addonKinds))
     .replaceAll('{{ADDON_DATA}}', Addons.data(ADDONS))
     .replaceAll('{{ADDON_CARDS}}', Addons.cards(ADDONS))
+    .replaceAll('{{ADDON_STORIES}}', Addons.stories(JSON.parse(read(path.join(MAIN_ROOT, 'official-addons.json'))).featured || [], ADDONS))
     .replaceAll('{{LATEST_DATE}}', esc(fmtDate(rels[0].date)))
     .replace(/\{\{ICON:([a-zA-Z]+)(?::(\d+))?\}\}/g, (_, n, sz) => icon(n, Number(sz) || 18))
     .replace(/\{\{KBD:([^}]+)\}\}/g, (_, a) => kbdFor(a))

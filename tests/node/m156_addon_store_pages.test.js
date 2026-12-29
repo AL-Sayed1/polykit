@@ -136,6 +136,9 @@ test('the website shows an addon’s own words as text, and links its page, filt
   assert.match(page, /1\.0\.0 · Dec 28, 2026/);
   assert.ok(page.includes('../addons/b.html') && !page.includes('../addons/c.html'), 'only addons like it are suggested');
   assert.ok(!site.data(all).includes('</script>'));
+  assert.equal(site.cards(all).match(/data-market-kind/g).length, 2, 'every category is named once');
+  const stories = site.stories([{ id: 'b', kicker: '<i>', title: 'T' }, { id: 'gone', title: 'Not listed' }], all);
+  assert.ok(stories.includes('addons/b.html') && !stories.includes('<i>') && !stories.includes('gone'));
   assert.equal(JSON.parse(site.data(all)).length, 3);
 });
 

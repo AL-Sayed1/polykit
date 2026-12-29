@@ -21,6 +21,8 @@
     var open = tools.querySelector('[data-market-open]');
     var menu = tools.querySelector('[data-market-menu]');
     var chips = tools.querySelector('[data-market-chips]');
+    var stories = document.querySelector('[data-market-stories]');
+    var all = Array.prototype.slice.call(grid.children); // under the names of their categories
     var cards = {};
     grid.querySelectorAll('[data-market-addon]').forEach(function (card) { cards[card.getAttribute('data-market-addon')] = card; });
     var asked = new URLSearchParams(location.search);
@@ -30,8 +32,10 @@
 
     function apply() {
       var found = Filter.find(addons, filter);
-      Object.keys(cards).forEach(function (id) { cards[id].hidden = true; });
-      found.forEach(function (a) { cards[a.id].hidden = false; grid.append(cards[a.id]); });
+      var looking = Boolean(filter.query || filter.category || filter.tags.length);
+      stories.hidden = looking;
+      all.forEach(function (item) { item.hidden = looking; if (!looking) grid.append(item); });
+      if (looking) found.forEach(function (a) { cards[a.id].hidden = false; grid.append(cards[a.id]); });
       none.hidden = found.length > 0;
       var count = (filter.category ? 1 : 0) + filter.tags.length;
       var badge = open.querySelector('[data-market-count]');
@@ -165,8 +169,23 @@
     }).catch(function () { /* offline, or GitHub is not answering: the page stays as it was built */ });
   }
 
+  // Without PolyKit, or with one from before the store, the button does nothing: then the page says what to do.
+  function openInApp(page) {
+    var needs = page.querySelector('[data-market-needs]');
+    page.querySelector('[data-market-app]').addEventListener('click', function () {
+      setTimeout(function () {
+        if (document.hidden || !document.hasFocus()) return; // PolyKit, or the browser's question about it, is in front
+        needs.classList.add('is-asked');
+        needs.firstElementChild.textContent = 'Did nothing open? Install PolyKit, or update it to 4.4.0 or newer in Settings, General. Then press the button again.';
+      }, 1500);
+    });
+  }
+
   var tools = document.querySelector('[data-market-tools]');
   if (tools) list(tools);
   var page = document.querySelector('[data-addon-page]');
-  if (page) refresh(page);
+  if (page) {
+    openInApp(page);
+    refresh(page);
+  }
 })();

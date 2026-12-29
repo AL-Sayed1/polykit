@@ -19,7 +19,18 @@ export function addonPages({ esc, icon, md }) {
           </a>
         </li>`;
 
-  const cards = (addons) => addons.map((a) => card(a, '')).join('');
+  /** Every addon under the name of its category; the browser takes the names away while something is searched or picked. */
+  const cards = (addons) => addons.map((a, i) => `${a.category === addons[i - 1]?.category ? '' : `
+        <li class="market-kind" data-market-kind><h2>${esc(a.category)}</h2></li>`}${card(a, '')}`).join('');
+
+  /** The stories the store in PolyKit opens with, about addons that are listed. */
+  const stories = (featured, addons) => featured.map((f) => ({ ...f, a: addons.find((a) => a.id === f.id) })).filter((f) => f.a).map(({ kicker, title, a }) => `
+        <li><a class="market-story" href="addons/${esc(a.id)}.html">
+          ${a.pictures.length ? `<img class="market-story-pic" src="${shot(a, 0, '')}" alt="" />` : ''}
+          <span class="market-story-kicker">${esc(kicker)}</span>
+          <b>${esc(title)}</b>
+          <span class="market-story-by">${logo(a, 36, '')}${esc(a.name)}</span>
+        </a></li>`).join('');
 
   /** What the filter needs to know about every addon, for the browser. */
   const data = (addons) => JSON.stringify(addons.map((a) => ({ id: a.id, name: a.name, summary: a.summary, category: a.category, tags: a.tags, description: a.description, source: 'official' }))).replace(/</g, '\\u003c');
@@ -45,9 +56,10 @@ export function addonPages({ esc, icon, md }) {
         <p class="lead">${esc(a.summary)}</p>
       </div>
       <div class="addon-get">
-        <a class="btn-pill btn-pill-primary" href="polykit://store/${esc(a.id)}">Open in PolyKit</a>
+        <a class="btn-pill btn-pill-primary" href="polykit://store/${esc(a.id)}" data-market-app>Open in PolyKit</a>
         <a class="text-link" href="${esc(a.download)}" data-market-download>Download the file</a>
       </div>
+      <p class="addon-needs" data-market-needs role="status"><span>The button needs PolyKit 4.4.0 or newer on your computer.</span> <a class="text-link" href="../index.html#download">Get PolyKit</a></p>
     </header>
   </div>
   ${a.pictures.length ? `<div class="addon-shots" tabindex="0" role="group" aria-label="Pictures of ${esc(a.name)}">${a.pictures.map((p, i) => `
@@ -79,5 +91,5 @@ export function addonPages({ esc, icon, md }) {
 </main>`;
   }
 
-  return { cards, data, page };
+  return { cards, data, page, stories };
 }
