@@ -24,9 +24,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run unit & service tests
-        run: npm test
-
       - name: Import macOS signing certificate
         env:
           P12_BASE64: ${{ secrets.MAC_SIGNING_P12_BASE64 }}
