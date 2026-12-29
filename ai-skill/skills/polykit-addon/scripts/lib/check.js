@@ -55,6 +55,7 @@ const CHECKS = {
   PK040: { severity: 'error', title: 'An id clashes with a built-in PolyKit id', docs: 'SKILL.md' },
   PK041: { severity: 'warning', title: 'A view, Today card or Help page id without your addon id as prefix', docs: 'SKILL.md' },
   PK042: { severity: 'error', title: 'Unknown Settings section', docs: 'references/api-app.md' },
+  PK043: { severity: 'warning', title: 'Unknown spot in Settings (before, after)', docs: 'references/guide/addon-fit.md' },
   PK044: { severity: 'error', title: 'The same id is registered twice', docs: 'SKILL.md' },
   PK050: { severity: 'error', title: 'Inline event handler or <script> in HTML (they never run)', docs: 'references/api-app.md' },
   PK051: { severity: 'warning', title: 'Network access from a window script (blocked; use your main module)', docs: 'references/api-app.md' },
@@ -620,10 +621,17 @@ function checkIds(r, rel, src, code, chains, addonId, seenIds) {
   }
   for (const c of chains.filter((x) => x.chain === 'api.settings.addRow' || x.chain === 'api.settings.addSection')) {
     const seg = code.slice(c.index + c.length, c.index + c.length + 2000);
+    const call = seg.slice(0, /;\s*(\n|$)/.exec(seg)?.index);
+    for (const at of call.matchAll(/\b(?:before|after)\s*:/g)) {
+      const name = Src.stringAt(src, c.index + c.length + at.index + at[0].length);
+      if (name == null || BUILTINS.settingsPlaces.includes(name)) continue;
+      const sg = Catalog.suggest(name, BUILTINS.settingsPlaces);
+      r.add('PK043', { file: rel, ...loc(c.index), message: `Settings has nothing called "${name}", so this goes to the end of its section.`, fix: `${sg.length ? `Did you mean "${sg[0]}"? ` : ''}Names: ${BUILTINS.settingsPlaces.join(', ')}.` });
+    }
     const s = seg.search(/\bsection\s*:/);
     if (s < 0) continue;
     const val = Src.stringAt(src, c.index + c.length + s + seg.slice(s).indexOf(':') + 1);
-    if (val != null && !BUILTINS.settingsSections.includes(val)) {
+    if (val != null && val !== 'own' && !BUILTINS.settingsSections.includes(val)) {
       const sg = Catalog.suggest(val, BUILTINS.settingsSections);
       r.add('PK042', { file: rel, ...loc(c.index), message: `"${val}" is not a Settings section.`, fix: `${sg.length ? `Did you mean "${sg[0]}"? ` : ''}Sections: ${BUILTINS.settingsSections.join(', ')}.` });
     }

@@ -144,8 +144,51 @@
   // ------------------------------------------------------------------ the per-addon API
 
   const SETTINGS_SECTIONS = pkRoot.PolyKitProjectMeta?.SETTINGS_SECTIONS || [];
-  function builtInSection(section) {
+  /** The named part of Settings (SETTINGS_PLACES) `before` or `after` points at: { target, side }. An unknown name gives null. */
+  function besideInSettings({ before, after }, addonId) {
+    if (before === undefined && after === undefined) return null;
+    const side = before === undefined ? 'after' : 'before';
+    const name = String((side === 'before' ? before : after) || '');
+    const target = [...(el('view-settings')?.querySelectorAll('[data-place]') || [])].find((node) => node.dataset.place === name && !node.closest('[data-addon]'));
+    if (!target) console.warn(`[addon ${addonId}] Settings has nothing called "${name}", so this goes to the end of its section.`);
+    return target ? { target, side } : null;
+  }
+  /** The section a card or row belongs to when its spot is not known: the one named, or the first word of the spot. */
+  function sectionOf({ section, before, after }) {
+    const word = String(before || after || '').split('.')[0];
+    return section ?? (SETTINGS_SECTIONS.includes(word) ? word : 'addons');
+  }
+
+  const ownPageId = (addonId) => `set-sec-addon-${addonId}`;
+  function settingsPage(addonId, title) {
+    const page = doc().createElement('section');
+    page.className = 'pk-set-section';
+    page.id = ownPageId(addonId);
+    page.dataset.addon = addonId;
+    page.dataset.title = cleanText(title, 40);
+    return page;
+  }
+  /** One plain line where an addon's settings are, saying what went wrong with them. No text takes it away. */
+  function settingsFailed(addonId, text) {
+    const part = (kind) => doc()?.querySelector?.(`#view-settings ${kind}[data-addon="${addonId}"]`);
+    const host = el(ownPageId(addonId)) || part('.card') || part('.settings-row')?.firstElementChild;
+    host?.querySelector('.pk-set-failed')?.remove();
+    if (!host || !text) return;
+    const line = doc().createElement('p');
+    line.className = 'pk-set-failed';
+    line.setAttribute('role', 'status');
+    line.textContent = text;
+    if (host.firstElementChild) host.firstElementChild.after(line);
+    else host.appendChild(line);
+  }
+  /** The element of a section of Settings by its name; 'own' is the page the addon added with addPage. */
+  function settingsSection(section, addonId) {
     const name = String(section || '');
+    if (name === 'own') {
+      const page = el(ownPageId(addonId));
+      if (!page) throw new Error('section "own" is the page from api.settings.addPage: add that first');
+      return page;
+    }
     if (!SETTINGS_SECTIONS.includes(name)) throw new Error(`Settings has no section "${name}". Use one of: ${SETTINGS_SECTIONS.join(', ')}`);
     const host = el(`set-sec-${name}`);
     if (!host) throw new Error(`The ${name} section of Settings is not on the page`);
@@ -708,17 +751,12 @@
         /**
          * Adds a row to one of PolyKit's own Settings sections, laid out like the rows around it: a title and
          * description on the left, your controls (html) on the right. section: 'accounts', 'calendar', 'appearance',
-         * 'general', 'notifications', 'study', 'data' or 'addons'. Returns the row element.
+         * 'general', 'notifications', 'study', 'data' or 'addons'. `before` or `after` puts it beside a named card or row
+         * (SETTINGS_PLACES) instead of at the end. Returns the row element.
          */
-        addRow({ section = 'addons', title, description = '', html = '' } = {}) {
-          const host = builtInSection(section);
-          let group = host.querySelector(`.settings-group[data-addon="${id}"]`);
-          if (!group) {
-            group = doc().createElement('div');
-            group.className = 'settings-group';
-            group.dataset.addon = id;
-            host.appendChild(group);
-          }
+        addRow({ section, title, description = '', html = '', before, after } = {}) {
+          const host = settingsSection(sectionOf({ section, before, after }), id);
+          const spot = besideInSettings({ before, after }, id);
           const row = doc().createElement('div');
           row.className = 'settings-row';
           row.dataset.addon = id;
@@ -737,11 +775,26 @@
           controls.className = 'wrap-flex';
           controls.appendChild(fromHtml(html));
           row.append(text, controls);
+          if (spot?.target.closest('.settings-group')) return pkRoot.PolyKitPlaces.beside(row, spot.target, spot.side);
+          const placed = spot ? `${spot.side} ${pkRoot.PolyKitPlaces.nameOf(spot.target)}` : 'end';
+          let group = [...(spot ? spot.target.parentElement : host).querySelectorAll(`.settings-group[data-addon="${id}"]`)].find((g) => g.dataset.placed === placed);
+          if (!group) {
+            group = doc().createElement('div');
+            group.className = 'settings-group';
+            group.dataset.addon = id;
+            if (spot) pkRoot.PolyKitPlaces.beside(group, spot.target, spot.side);
+            else pkRoot.PolyKitPlaces.last(group, host);
+          }
           group.appendChild(row);
           return row;
         },
-        /** Adds a card to Settings → Addons, or to another section with `section`. position: 'start' | 'end'. Returns the card element. */
-        addSection({ title, html, section = 'addons', position = 'end' } = {}) {
+        /**
+         * Adds a card to Settings → Addons, or to another section with `section`. position: 'start' | 'end', or `before` or
+         * `after` a named card or row: beside a row means beside the group it is in. Returns the card element.
+         */
+        addSection({ title, html, section, position = 'end', before, after } = {}) {
+          const spot = besideInSettings({ before, after }, id);
+          const inSection = sectionOf({ section, before, after });
           const card = doc().createElement('div');
           card.className = 'card ix-16';
           card.dataset.addon = id;
@@ -752,15 +805,27 @@
           head.appendChild(span);
           card.appendChild(head);
           card.appendChild(fromHtml(html));
-          const host = section === 'addons' ? el('addon-settings-slot') : builtInSection(section);
-          if (host) {
+          const host = inSection === 'addons' ? el('addon-settings-slot') : settingsSection(inSection, id);
+          if (spot) pkRoot.PolyKitPlaces.beside(card, spot.target.closest('.settings-group') || spot.target, spot.side);
+          else if (host) {
             // "start" is the top of the section, under its heading.
-            const heading = position === 'start' ? host.querySelector(':scope > .pk-set-heading') : null;
-            if (heading) heading.after(card);
-            else if (position === 'start') host.prepend(card);
-            else host.appendChild(card);
+            if (position === 'start') pkRoot.PolyKitPlaces.first(card, host, host.querySelector(':scope > .pk-set-heading'));
+            else pkRoot.PolyKitPlaces.last(card, host);
           }
           return card;
+        },
+        /**
+         * Gives this addon an entry of its own in the list of Settings, and returns its page: fill it with `html`, or with
+         * addRow and addSection and section: 'own'. For an addon with more to set than a card holds; one each. The pages
+         * of addons stand together under PolyKit's sections, sorted by name. It is searched like them and goes with the addon.
+         */
+        addPage({ title, html = '' } = {}) {
+          if (el(ownPageId(id))) throw new Error('This addon has its page in Settings already');
+          const page = settingsPage(id, title || addon.name);
+          page.appendChild(fromHtml(html));
+          pkRoot.PolyKitSettingsLayout.addPage(page);
+          cleanups.push(() => pkRoot.PolyKitSettingsLayout.removePage(page));
+          return page;
         },
         /** Opens Settings at a card or row: switches to its section, opens collapsed blocks around it and scrolls. */
         reveal(element) {
@@ -770,7 +835,7 @@
         /** Runs fn whenever Settings is opened or refreshed. */
         onShow(fn) {
           if (typeof fn !== 'function') throw new Error('settings.onShow needs a function');
-          pkRoot.PolyKitAddonSlots.addSettingsOnShow(id, fn);
+          pkRoot.PolyKitAddonSlots.addSettingsOnShow(id, fn, (err) => settingsFailed(id, err && `${addon.name} could not load these settings.`));
         },
       },
 
@@ -1484,9 +1549,17 @@
       await withTimeout(init(createApi(entry)), INIT_TIMEOUT_MS, 'starting');
       entry.status = 'active';
     } catch (err) {
+      const page = el(ownPageId(addon.id));
       rollbackAddon(addon.id, entry);
       entry.status = 'failed';
       entry.error = err?.message || String(err);
+      // Its page stays in the list, so whoever looks for it reads why it is empty.
+      if (page) {
+        const left = settingsPage(addon.id, page.dataset.title);
+        pkRoot.PolyKitSettingsLayout.addPage(left);
+        entry.cleanups = [() => pkRoot.PolyKitSettingsLayout.removePage(left)];
+        settingsFailed(addon.id, `${entry.name} could not start, so its settings are not here. Addons can tell you more.`);
+      }
       console.error(`[addons] ${addon.id}:`, err);
       appCtx.api.toast?.(`Addon "${entry.name}" could not start: ${entry.error}`);
     }

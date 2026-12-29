@@ -33,6 +33,35 @@
     'about',
   ]);
 
+  /** The cards and rows of Settings an addon can stand next to (`data-place` in index.html), and what each one is. */
+  const SETTINGS_PLACES = Object.freeze({
+    'accounts.sign-ins': 'the sign-ins addons bring',
+    'accounts.connect': 'Connected Accounts, shown while there are none',
+    'general.updates': 'Updates',
+    'general.start-automatically': 'Start PolyKit Automatically',
+    'general.start-hidden': 'Start Hidden at Login',
+    'general.start-page': 'Open PolyKit To',
+    'general.background': 'Keep Running in Background',
+    'general.menu-bar': 'Menu Bar Item, on a Mac',
+    'general.pdf-credit': 'Credit PolyKit in PDFs',
+    'general.shortcuts': 'Keyboard Shortcuts',
+    'appearance.theme': 'Appearance Theme',
+    'appearance.zoom': 'Interface Zoom',
+    'notifications.alerts': 'Desktop Notifications',
+    'study.reviews': 'Study & Spaced Repetition',
+    'calendar.timetable': 'Class Timetable',
+    'calendar.feeds': 'Calendar Sync & Export',
+    'addons.installed': 'Addons',
+    'data.offline': 'Offline Course Storage & Spotlight Index',
+    'data.sign-ins': 'Local Data & Saved Sign-ins',
+    'data.export': 'Export Data',
+    'data.import': 'Import Data',
+    'data.reset': 'Reset All Settings',
+    'about.version': 'PolyKit and its version',
+    'about.folder': 'Data Folder',
+    'about.restart': 'Restart',
+  });
+
   /** The AI tools the addon skill is known to work with. */
   const AI_SKILL_TOOLS = Object.freeze(['Claude Code', 'Codex', 'Antigravity', 'GitHub Copilot', 'Cursor']);
 
@@ -88,6 +117,7 @@
     DEFAULT_MCP_PORT,
     ADDON_LIMITS,
     SETTINGS_SECTIONS,
+    SETTINGS_PLACES,
     AI_SKILL_TOOLS,
     RELEASE_ARTIFACTS,
     MICROSOFT_STORE,

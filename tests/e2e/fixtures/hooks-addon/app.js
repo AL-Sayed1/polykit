@@ -9,6 +9,12 @@ PolyKitAddons.register('hooks-demo', (api) => {
   });
   api.shortcuts.on('ping', () => { window.__hooksDemo.pings += 1; });
   api.settings.addRow({ section: 'calendar', title: 'Demo setting', description: 'A row in Calendar settings.', html: '<input type="checkbox" class="toggle-switch" id="hooks-demo-toggle" />' });
+  // An entry of its own in the list of Settings, with a card and a row drawn like PolyKit's.
+  const page = api.settings.addPage({ title: 'Demo Drive', html: '<p id="hooks-demo-lead">Lead</p>' });
+  api.settings.addSection({ section: 'own', title: 'Demo copies', html: '<p>Nightly copies</p>' });
+  api.settings.addRow({ section: 'own', title: 'Demo nights', html: '<input type="checkbox" class="toggle-switch" id="hooks-demo-nights" />' });
+  window.__hooksDemo.page = page;
+  try { api.settings.addPage({ title: 'Second' }); } catch (err) { window.__hooksDemo.secondPage = err.message; }
   window.__hooksDemo.theme = api.themes.register({ id: 'harbour', label: 'Harbour', base: 'dark', vars: { '--accent': '#3fb6a8', 'color': 'red' }, swatch: { background: '#0e1a1f', text: '#3fb6a8' } });
   api.help.addPages([{ id: 'hooks-demo-page', after: 'tasks', title: 'Hooks Demo', icon: 'puzzle', summary: 'A demo page.',
     sections: [{ id: 'a', title: 'A', blocks: [['p', 'Demo.'], ['showme', 'hooks-demo:go', 'Show me']] }] }]);

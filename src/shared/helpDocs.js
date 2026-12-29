@@ -304,8 +304,8 @@
         const body = sec.blocks.flatMap(blockText).map((t) => plain(t, opts)).join(' ');
         const secWords = words(`${sec.title} ${body}`);
         const covered = terms.filter((t) => secWords.some((w) => w.startsWith(t))).length;
-        // A live list of every shortcut repeats what the feature pages explain, so it ranks a little lower.
-        const reference = sec.blocks.some((b) => b[0] === 'shortcuts') ? 0.6 : 1;
+        // A live list of every shortcut, and the developer guide, name what the feature pages explain: they rank lower.
+        const reference = page.group === 'developers' || sec.blocks.some((b) => b[0] === 'shortcuts') ? 0.6 : 1;
         const s = (covered * 6 + scoreText(sec.title, terms, 4) + scoreText(body, terms, 1)) * reference;
         if (s > 0 && (!best || s > best.s)) best = { sec, s, body };
       }

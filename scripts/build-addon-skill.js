@@ -18,7 +18,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SKILL = path.join(ROOT, 'ai-skill', 'skills', 'polykit-addon');
 const { APP_CORE_VERSION, APP_REPO_URL, APP_LICENSE } = require(path.join(ROOT, 'src', 'services', 'appVersion'));
-const { SETTINGS_SECTIONS } = require(path.join(ROOT, 'src', 'shared', 'projectMeta'));
+const { SETTINGS_SECTIONS, SETTINGS_PLACES } = require(path.join(ROOT, 'src', 'shared', 'projectMeta'));
 const { QUESTION_TYPES } = require(path.join(ROOT, 'src', 'shared', 'questionTypes'));
 const addonPkg = require(path.join(ROOT, 'src', 'services', 'addonPackage'));
 const { TYPES, ENTRY, CONTEXTS } = require('./addon-skill/apiCatalog');
@@ -390,6 +390,7 @@ function builtinsData() {
     questionTypes: QUESTION_TYPES.map((q) => q.id),
     shortcuts: S.CORE_ACTIONS.map((a) => a.id),
     settingsSections: [...SETTINGS_SECTIONS],
+    settingsPlaces: Object.keys(SETTINGS_PLACES),
     kipMessageBanks,
     // PolyKit's own MCP tools: what an addon tool can run with opts.polykit.call(name, args).
     // Read from each tool module's TOOL_NAMES line, not by loading the modules: they need zod, and the

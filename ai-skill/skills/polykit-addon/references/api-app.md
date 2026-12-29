@@ -504,7 +504,7 @@ addRow(opts: SettingsRowOptions): HTMLElement;
 
 Adds a row inside one of PolyKit's own Settings sections, laid out like its neighbours. Returns the row.
 
-section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. A checkbox toggle: <input type="checkbox" class="toggle-switch" id="<id>-x" aria-label="..." />.
+section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. before or after puts it beside a named card or row (since 4.4.0, see the guide) instead of at the end; it is a wish: with an unknown name it goes to the end of the section and the console says so. Addons at one spot stand in the order of their ids. A checkbox toggle: <input type="checkbox" class="toggle-switch" id="<id>-x" aria-label="..." />.
 
 Throws: Settings has no section "<name>". Use one of: ...
 
@@ -513,10 +513,30 @@ Example: guide/addon-fit.md#settings
 ### `api.settings.addSection`
 
 ```ts
-addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;
+addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end'; before?: SettingsPlace; after?: SettingsPlace }): HTMLElement;
 ```
 
-Adds a card to Settings > Addons (or another section, at start or end). Returns the card.
+Adds a card to Settings > Addons (or another section, at start or end, or beside one of its cards). Returns the card.
+
+before and after work as in api.settings.addRow; beside a row means beside the group the row is in. Give section too when your addon also runs on PolyKit before 4.4, which only knows that.
+
+Example: guide/addon-fit.md#settings
+
+### `api.settings.addPage`
+
+```ts
+addPage(opts?: { title?: string; html?: string }): HTMLElement;
+```
+
+Gives your addon an entry of its own in the list of Settings and returns its page.
+
+Since PolyKit 4.4.0.
+
+For an addon with more to set than one card holds; most need only addRow or addSection. One page each. title is your addon's name when left out. The pages of all addons stand in one group under PolyKit's sections, sorted by title. Fill it with html, or with addRow and addSection and section: 'own'. Search finds what is on it, api.settings.reveal(page) opens it, and it goes when the addon goes.
+
+Throws: This addon has its page in Settings already
+
+Example: guide/addon-fit.md#settings
 
 ### `api.settings.reveal`
 

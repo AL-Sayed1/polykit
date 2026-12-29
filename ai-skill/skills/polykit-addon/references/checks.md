@@ -42,6 +42,7 @@ Run `node <skill>/scripts/pkaddon.js check --explain PK020` for one code.
 | PK040 | error | An id clashes with a built-in PolyKit id | SKILL.md |
 | PK041 | warning | A view, Today card or Help page id without your addon id as prefix | SKILL.md |
 | PK042 | error | Unknown Settings section | references/api-app.md |
+| PK043 | warning | Unknown spot in Settings (before, after) | references/guide/addon-fit.md |
 | PK044 | error | The same id is registered twice | SKILL.md |
 | PK050 | error | Inline event handler or <script> in HTML (they never run) | references/api-app.md |
 | PK051 | warning | Network access from a window script (blocked; use your main module) | references/api-app.md |

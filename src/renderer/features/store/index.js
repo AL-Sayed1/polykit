@@ -58,7 +58,7 @@
     /** What an installed addon's button does besides being there: its page, its theme or its settings; '' for none. */
     const viewOf = (id) => VIEWS.list().find((v) => v.addon === id);
     const themesOf = (id) => (pkRoot.PolyKitThemes?.list?.() || []).filter((t) => t.id.startsWith(`${id}:`));
-    const settingsOf = (id) => doc.querySelector(`#view-settings [data-addon="${id}"]:not(.notif-cat-tile)`);
+    const settingsOf = (id) => doc.querySelector(`#view-settings .pk-set-section[data-addon="${id}"]`) || doc.querySelector(`#view-settings [data-addon="${id}"]:not(.notif-cat-tile)`);
     function opens(id) {
       if (viewOf(id)) return 'Open';
       const themes = themesOf(id);

@@ -901,6 +901,7 @@ function appWindow(h, opts) {
     helpPages: [],
     helpSections: [],
     showMe: new Map(),
+    settingsPage: null,
     settingsRows: [],
     settingsSections: [],
     themes: [],
@@ -940,6 +941,24 @@ function appWindow(h, opts) {
   for (const s of ['addon-views-slot', 'sidebar-pages', 'addon-overlays-slot', 'addon-links-slot', 'pk-bento-parking', 'account-portal-chips']) slot(s);
   for (const sec of BUILTINS.settingsSections) slot(`set-sec-${sec}`);
   const fromHtml = (html) => { const f = doc.createDocumentFragment(); f.innerHTML = String(html ?? ''); return f; };
+  /** The section of a row or card, from `section` or else the spot it asks for. Warns about a spot PolyKit does not have. */
+  const settingsSpot = (where, { section, before, after }) => {
+    const name = before ?? after;
+    if (name !== undefined && !BUILTINS.settingsPlaces.includes(String(name))) {
+      const sg = Catalog.suggest(String(name), BUILTINS.settingsPlaces, 1);
+      h.warn(where, `${where}: Settings has nothing called "${name}", so it goes to the end of its section.${sg.length ? ` Did you mean "${sg[0]}"?` : ''}`);
+    }
+    const word = String(name || '').split('.')[0];
+    return section ?? (BUILTINS.settingsSections.includes(word) ? word : 'addons');
+  };
+  const settingsHost = (section) => {
+    if (section === 'own') {
+      if (!app.settingsPage) throw new AddonApiError('section "own" is the page from api.settings.addPage: add that first');
+      return app.settingsPage.page;
+    }
+    if (!BUILTINS.settingsSections.includes(String(section))) throw new AddonApiError(`Settings has no section "${section}". Use one of: ${BUILTINS.settingsSections.join(', ')}`);
+    return doc.getElementById(`set-sec-${section}`);
+  };
   const ownIds = (raw, kind) => {
     const v = String(raw || '');
     if (!OWN_ID.test(v)) throw new AddonApiError(`${kind} id must be lower-case letters, digits and dashes (got ${JSON.stringify(raw)})`);
@@ -1234,10 +1253,22 @@ function appWindow(h, opts) {
       onStatus: () => () => {},
     },
     settings: {
+      addPage({ title, html = '' } = {}) {
+        if (app.settingsPage) throw new AddonApiError('This addon has its page in Settings already');
+        const page = doc.createElement('section');
+        page.className = 'pk-set-section';
+        page.id = `set-sec-addon-${m.id}`;
+        page.dataset.addon = m.id;
+        page.dataset.title = String(title || m.name);
+        page.appendChild(fromHtml(html));
+        doc.getElementById('set-sec-about').after(page);
+        app.settingsPage = { title: page.dataset.title, page };
+        return page;
+      },
       addRow(o = {}) {
         optionKeys(h, 'api.settings.addRow', 'SettingsRowOptions', o);
-        const section = o.section === undefined ? 'addons' : o.section;
-        if (!BUILTINS.settingsSections.includes(String(section))) throw new AddonApiError(`Settings has no section "${section}". Use one of: ${BUILTINS.settingsSections.join(', ')}`);
+        const section = settingsSpot('api.settings.addRow', o);
+        const host = settingsHost(section);
         const row = doc.createElement('div');
         row.className = 'settings-row';
         row.dataset.addon = m.id;
@@ -1245,20 +1276,21 @@ function appWindow(h, opts) {
         controls.className = 'wrap-flex';
         controls.appendChild(fromHtml(o.html || ''));
         row.appendChild(controls);
-        doc.getElementById(`set-sec-${section}`).appendChild(row);
+        host.appendChild(row);
         app.settingsRows.push({ ...o, section, row });
         return row;
       },
-      addSection({ title, html, section = 'addons', position = 'end' } = {}) {
-        if (!BUILTINS.settingsSections.includes(String(section))) throw new AddonApiError(`Settings has no section "${section}". Use one of: ${BUILTINS.settingsSections.join(', ')}`);
+      addSection(o = {}) {
+        const { title, html, position = 'end' } = o;
+        const section = settingsSpot('api.settings.addSection', o);
+        const host = settingsHost(section);
         const card = doc.createElement('div');
         card.className = 'card';
         card.dataset.addon = m.id;
         card.appendChild(fromHtml(html || ''));
-        const host = doc.getElementById(`set-sec-${section}`);
         if (position === 'start' && host.firstChild) host.insertBefore(card, host.firstChild);
         else host.appendChild(card);
-        app.settingsSections.push({ title, section, position, card });
+        app.settingsSections.push({ ...o, title, section, position, card });
         return card;
       },
       reveal(element) {

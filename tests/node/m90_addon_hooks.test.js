@@ -735,6 +735,7 @@ test('renderer rollback on init error, plus api.ui.confirm and MCP opts.html.par
   };
   win.window = win;
   vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/places.js'), 'utf8'), win, { filename: 'places.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
 
   win.PolyKitAddons.register('broken-ui', async (api) => {
@@ -932,6 +933,7 @@ test('renderer api: schedule.set keeps the core shape and owner, kip.addLines st
   win.window = win;
   vm.createContext(win);
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/shared/classSchedule.js'), 'utf8'), win, { filename: 'classSchedule.js' });
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/places.js'), 'utf8'), win, { filename: 'places.js' });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addons.js'), 'utf8'), win, { filename: 'addons.js' });
   const out = {};
   win.PolyKitAddons.register('uni', (api) => {
