@@ -10,10 +10,14 @@ if (bg) {
   try { while (fs.readSync(0, Buffer.alloc(10)) > 0); } catch (e) { log('read', e.message); }
   log('parent gone');
 }
+const after = Number((process.argv.find((a) => a.startsWith('--after=')) || '').slice(8));
+if (after) { const s = Date.now(); while (Date.now() - s < 5000) { try { process.kill(after, 0); } catch { break; } require('child_process').spawnSync('/bin/sleep', ['0.03']); } log('waited', Date.now() - s); }
 log('lock', app.requestSingleInstanceLock());
 let win; let tray; let stopping = false;
 const show = () => { if (!win) { win = new BrowserWindow({ width: 500, height: 300, x: 200, y: 200 }); win.loadURL('data:text/html,<h1>lab</h1>'); win.on('closed', () => { win = null; }); } win.show(); app.focus({ steal: true }); };
-app.on('activate', (_e, v) => { log('activate', v); if (bg) { bg = false; app.setActivationPolicy('regular'); log('regular'); } show(); });
+app.on('activate', (_e, v) => { log('activate', v); if (!bg) return show();
+  const b = process.execPath.replace(/\/Contents\/MacOS\/.*/, '');
+  spawn('/usr/bin/open', ['-n', '-a', b, '--env', `LAB_TRAY=${process.env.LAB_TRAY}`, '--args', `--after=${process.pid}`], { stdio: 'ignore' }).on('exit', (c) => { log('open', c); app.quit(); }); });
 app.on('window-all-closed', () => log('window-all-closed'));
 app.on('before-quit', (e) => {
   log('before-quit');
@@ -29,5 +33,5 @@ app.whenReady().then(() => {
   log('ready', Date.now() - t0);
   if (process.env.LAB_TRAY !== '0') { tray = new Tray(nativeImage.createEmpty()); tray.setTitle('LAB'); tray.setContextMenu(Menu.buildFromTemplate([{ label: 'x' }])); }
   if (!bg) show();
-  else setTimeout(() => { const n = new Notification({ title: 'Lab reminder', body: 'from the background' }); for (const ev of ['show', 'failed', 'click']) n.on(ev, (_e, m) => log('notification', ev, m || '')); n.show(); globalThis.n = n; }, 3000);
+  setTimeout(() => { const n = new Notification({ title: 'Lab reminder', body: 'from the background' }); for (const ev of ['show', 'failed', 'click']) n.on(ev, (_e, m) => log('notification', ev, m || '')); n.show(); globalThis.n = n; }, 3000);
 });

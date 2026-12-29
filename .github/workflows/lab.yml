@@ -15,11 +15,6 @@ jobs:
           cp -R node_modules/electron/dist/Electron.app PolyLab.app; P=PolyLab.app/Contents/Info.plist
           /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier app.polykit.lab' -c 'Set :CFBundleName PolyLab' -c 'Set :CFBundleDisplayName PolyLab' $P
           mkdir PolyLab.app/Contents/Resources/app; cp $GITHUB_WORKSPACE/lab/main.js PolyLab.app/Contents/Resources/app/; echo '{"name":"polylab","version":"1.0.0","main":"main.js"}' > PolyLab.app/Contents/Resources/app/package.json
-          codesign --force --deep -s - PolyLab.app; xattr -cr PolyLab.app
+          xattr -cr PolyLab.app; codesign --force --deep -s - PolyLab.app; codesign -dv PolyLab.app; mv PolyLab.app /Applications/; /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f /Applications/PolyLab.app
       - run: LAB_TRAY=1 bash lab/run.sh tray
         if: always()
-      - run: LAB_TRAY=0 LAB_WAIT=75 bash lab/run.sh notray
-        if: always()
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "lab-${{ matrix.os }}", path: out }
