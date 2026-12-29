@@ -19,7 +19,7 @@
     const body = w.root.querySelector('.pk-list');
     body.innerHTML = courseRows.length || assignRows.length
       ? [...assignRows, ...courseRows].join('')
-      : '<div class="pk-muted-text">Star a course or pin an assignment from an LMS addon to see it here.</div>';
+      : '<div class="pk-muted-text">Star a course or pin an assignment from a course addon to see it here.</div>';
   }
 
   TODAY_WIDGETS.registerWidget({

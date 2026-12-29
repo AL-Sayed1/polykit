@@ -13,7 +13,7 @@
     guide: 'Keep your courses offline before exam week, and your slides stay searchable anywhere.',
     icon: 'vault',
     summary: 'Keep a course offline and PolyKit downloads its files, keeps them in sync, and reads the words inside your slides, PDFs and sheets so Spotlight can find any line, even with no internet.',
-    open: { view: 'settings', label: 'Install an LMS addon' },
+    open: { view: 'settings', label: 'Install a course addon' },
     hero: { showcase: 'vault-search', caption: 'Keep Offline downloads a course two files at a time into a folder per section. Then a files: search finds the words inside your slides, sheets and PDFs, with no internet needed.' },
     keywords: ['vault', 'offline', 'download', 'search', 'pdf', 'pptx', 'slides', 'sync', 'full text', 'storage', 'folder'],
     sections: [
@@ -27,13 +27,13 @@
       ] },
       { id: 'keep', title: 'Keep a course offline', blocks: [
         ['steps', [
-          'Open your LMS page in the sidebar (your LMS addon adds it) and pick a course.',
+          'Open your course page in the sidebar (your course addon adds it) and pick a course.',
           'Press {ui:Keep Offline} in the course header. It shows **Syncing…** while it downloads.',
           'When it is done, the button reads {ui:✓ Kept Offline ▾} and a message tells you how many files are new, updated or removed.',
         ]],
         ['showme', 'course-keep-offline', 'Show me Keep Offline'],
         ['p', 'Click {ui:✓ Kept Offline ▾} again for the **Offline files** menu: {ui:Sync Now}, {ui:Search Course Files…}, {os:**Open in File Explorer**|**Open in Finder**} and {ui:Remove Offline Files}. Point at the button to see how many files you have and how much space they use.'],
-        ['open', 'settings', 'Install an LMS addon'],
+        ['open', 'settings', 'Install a course addon'],
       ] },
       { id: 'search', title: 'Search inside your files', blocks: [
         ['p', 'Open Spotlight with {kbd:nav.spotlight} and start with `files:`, then type what you are looking for. Every word has to appear in the file, and files whose names match come first.'],
@@ -49,7 +49,7 @@
           '{ui:Delete Files} and {ui:Remove Offline Files} ask first, then remove that course\'s files and its search entries from your computer.',
         ]],
         ['open', 'settings', 'Open Settings'],
-        ['note', 'Signing out of your LMS does not delete your offline files. Remove them here if you want the space back.'],
+        ['note', 'Signing out of your course site does not delete your offline files. Remove them here if you want the space back.'],
       ] },
       { id: 'power', title: 'Power tips', blocks: [
         ['list', [

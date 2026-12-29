@@ -597,7 +597,7 @@ The Moodle and Canvas addons are tested against local instances. For live Moodle
 
 ### Opaque-Box 4-Tier E2E Suite (`tests/e2e/run.js`)
 - Runs 100% hermetically against local HTTP mock servers (`mockServers.js` + `fetchRewriter.js`) inside disposable `POLYKIT_DATA_DIR` sandboxes (`testEnv.js`):
-  - `node tests/e2e/run.js --tier=all` (all **156** cases in 4.2.0) or `--tier=1`, `--tier=2`, `--tier=3`, `--tier=4`.
+  - `node tests/e2e/run.js --tier=all` (every case) or `--tier=1`, `--tier=2`, `--tier=3`, `--tier=4`.
   - `--workers=N` sets the parallel shards (default up to 4; `helpers/shard.js`), `--profile` lists the 20 slowest cases. The run fails unless every declared case reports a result.
   - On Linux, run as a normal user (Electron refuses root) under `xvfb-run -a`.
   - Under `POLYKIT_E2E=1` no window is shown or focused and desktop Kip neither tracks the cursor nor changes mouse pass-through (`OffscreenBrowserWindow` in `helpers/electronRunner.js`, `kipPet.js`).

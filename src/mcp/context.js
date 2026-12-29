@@ -72,8 +72,8 @@ function getDefaultClient() {
 function checkAuthFor(activeClient) {
   if (!activeClient || !activeClient.isAuthenticated) {
     return jsonResult({
-      error: 'No LMS account is connected.',
-      action_required: 'Install and sign in with an LMS addon in PolyKit.',
+      error: 'No course account is connected.',
+      action_required: 'Install and sign in with a course addon in PolyKit.',
     });
   }
   return null;

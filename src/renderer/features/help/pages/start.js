@@ -14,7 +14,7 @@
       kicker: 'PolyKit Docs',
       guide: 'Hi, I\'m Kip! Not sure where to start? Type what you\'re after into the search box.',
       icon: 'spark',
-      summary: 'Your classes, notes, flashcards, focus sessions, and optional LMS addons in one app made by students, for students. Here is everything it can do, and how to get the most out of each part.',
+      summary: 'Your classes, notes, flashcards, focus sessions, and optional course addons in one app made by students, for students. Here is everything it can do, and how to get the most out of each part.',
       keywords: ['start', 'overview', 'features', 'tour', 'home'],
       sections: [
         {
@@ -50,9 +50,9 @@
       group: 'start',
       title: 'Set up your accounts',
       kicker: 'Addons and your timetable',
-      guide: 'Add your timetable first; install an LMS addon to sync courses.',
+      guide: 'Add your timetable first; install a course addon to sync courses.',
       icon: 'key',
-      summary: 'Add your weekly class timetable and optionally install an LMS addon (such as Moodle or Canvas) for courses and deadlines. Your sign-ins stay on your computer.',
+      summary: 'Add your weekly class timetable and optionally install a course addon (such as Moodle or Canvas) for courses and deadlines. Your sign-ins stay on your computer.',
       open: { view: 'settings', label: 'Open Settings' },
       keywords: ['login', 'sign in', 'moodle', 'canvas', 'lms', 'marketplace', 'url', 'site', 'address', 'token', 'accounts', 'connect', 'username', 'password', 'sign out', 'timetable', 'schedule', 'classes', 'weekend'],
       sections: [
@@ -60,9 +60,9 @@
           id: 'what',
           title: 'What you can connect',
           blocks: [
-            ['p', 'PolyKit is LMS-agnostic. Add your timetable right away, and install an LMS addon (like **Moodle** or **Canvas LMS**) from the official addon marketplace whenever you want courses, deadlines, and files synced. When no LMS addon is installed or connected, Today shows a one-click prompt that opens the marketplace pre-filtered to **LMS**.'],
+            ['p', 'PolyKit works with any course site. Add your timetable right away, and install a course addon (like **Moodle** or **Canvas**) from the addon store whenever you want courses, deadlines, and files synced. When no course addon is installed or connected, Today shows a one-click prompt that opens the marketplace pre-filtered to **LMS**.'],
             ['cards', [
-              ['book', 'LMS Addons', 'Install an addon for your LMS (such as Moodle or Canvas) to bring courses, files, assignments, quizzes, and grades into PolyKit.'],
+              ['book', 'Course addons', 'Install an addon for your course site (such as Moodle or Canvas) to bring courses, files, assignments, quizzes, and grades into PolyKit.'],
               ['calendar', 'Class Timetable', 'The classes you take each week, with times and rooms. You type it in once in Settings, or an addon for your campus fills it in for you.'],
               ['puzzle', 'Campus Addons', 'Extra features for your campus, such as a portal sign-in, more pages or Today cards. See [[addons|Addons]].'],
             ]],
@@ -71,18 +71,18 @@
         },
         {
           id: 'moodle',
-          title: 'Connect an LMS addon',
+          title: 'Connect a course addon',
           blocks: [
             ['steps', [
-              'When no LMS addon is installed, press {ui:Browse LMS Addons} on the Today onboarding banner (or in Settings → **Accounts**) to open the official marketplace pre-filtered to **LMS**.',
-              'Install your LMS addon (for example, **Moodle** or **Canvas LMS**) and restart PolyKit.',
+              'When no course addon is installed, press {ui:Browse Course Addons} on the Today onboarding banner (or in Settings → **Accounts**) to open the addon store on its course addons.',
+              'Install your course addon (for example, **Moodle** or **Canvas**).',
               'Open Settings → **Accounts**, or click the connection chip at the bottom of the sidebar.',
               'Each addon asks for what its site needs: your site address, then a sign-in or an access token. Its own Help pages show where to find them.',
             ]],
-            ['note', 'PolyKit core ships with zero built-in LMS credentials. Some universities sign in through SSO — a campus addon can register its own sign-in method with the LMS addon.'],
+            ['note', 'PolyKit core ships with zero sign-ins of its own. Some universities sign in through SSO — a campus addon can register its own sign-in method with the course addon.'],
             ['facts', [
-              ['LMS password', 'Used once, never saved'],
-              ['LMS token', 'Stored locally via addon secrets'],
+              ['Course site password', 'Used once, never saved'],
+              ['Course site token', 'Stored locally via addon secrets'],
               ['Access scope', 'Your own account only'],
             ]],
           ],
@@ -105,8 +105,8 @@
           id: 'check',
           title: 'Check that it worked',
           blocks: [
-            ['p', 'The chips at the bottom of the sidebar show each installed LMS or campus addon and its current state (for example, **Connected**, **Not connected**, or **Token expired**). With no LMS addon installed, no status chip is shown.'],
-            ['p', 'Connected LMS addons refresh by themselves while you are signed in. To refresh now, choose {ui:Sync All} at the top right or press {kbd:general.sync}. It updates your connected LMS accounts, timetable, Tasks, calendar feeds and any addon that syncs, in one go.'],
+            ['p', 'The chips at the bottom of the sidebar show each installed course or campus addon and its current state (for example, **Connected**, **Not connected**, or **Token expired**). With no course addon installed, no status chip is shown.'],
+            ['p', 'Connected course addons refresh by themselves while you are signed in. To refresh now, choose {ui:Sync All} at the top right or press {kbd:general.sync}. It updates your connected courses, timetable, Tasks, calendar feeds and any addon that syncs, in one go.'],
             ['keys', [['general.sync', 'Refresh connected accounts, timetable and feeds']]],
           ],
         },
@@ -115,7 +115,7 @@
           title: 'Sign out or switch accounts',
           blocks: [
             ['table', ['Button', 'Where', 'What it removes'], [
-              ['{ui:Sign Out}', 'LMS card in Accounts', 'Your saved sign-in and cached data for that LMS addon.'],
+              ['{ui:Sign Out}', 'Course card in Accounts', 'Your saved sign-in and cached data for that course addon.'],
               ['{ui:Clear All}', 'Class Timetable card in Calendar', 'The timetable you typed in or an addon saved.'],
               ['{ui:Clear All Credentials}', 'Storage & Data', 'Every sign-in, addon sign-ins included, and the token your AI assistant uses to reach PolyKit.'],
             ]],
@@ -143,12 +143,12 @@
             ['table', ['Workspace', 'What is there'], [
               ['Today', 'Your day at a glance: classes, deadlines, Kip and your focus timer.'],
               ['Tasks', 'Your own tasks and exams.'],
-              ['Calendar', 'Tasks, your timetable, coursework deadlines from LMS addons and the calendar feeds you add.'],
-              ['LMS Addons', 'Optional pages like Moodle or Canvas for courses, files, assignments, quizzes and grades.'],
+              ['Calendar', 'Tasks, your timetable, coursework deadlines from course addons and the calendar feeds you add.'],
+              ['Course addons', 'Optional pages like Moodle or Canvas for courses, files, assignments, quizzes and grades.'],
               ['Study Hub', 'PolyNotebooks, flashcard decks and your daily review.'],
               ['AI Integration & MCP', 'Connect an AI assistant to your coursework.'],
             ]],
-            ['p', 'Small counters keep you posted: **Tasks** shows how many tasks are still open, and installed LMS addons can show how much is due this week.'],
+            ['p', 'Small counters keep you posted: **Tasks** shows how many tasks are still open, and installed course addons can show how much is due this week.'],
             ['p', 'Pages that addons add join the list after these. You can put the pages in any order, or take out the ones you never use, from Today\'s Customize mode. See [[today-board#sidebar|Arrange the sidebar]].'],
             ['p', 'Settings and these docs sit at the very bottom of the sidebar, next to your account card.'],
           ],
@@ -177,7 +177,7 @@
             ['cards', [
               ['search', 'Search', 'Opens [[spotlight|Spotlight]]: pages, courses, tasks and the words inside your course files, plus one-line commands like `+task`.'],
               ['timer', 'Pomodoro', 'Starts and shows your focus timer. More in [[pomodoro]].'],
-              ['repeat', 'Sync', 'Refreshes your timetable, Tasks, calendar feeds and any connected LMS or addon that syncs. Point at it to see when you last synced.'],
+              ['repeat', 'Sync', 'Refreshes your timetable, Tasks, calendar feeds and any connected addon that syncs. Point at it to see when you last synced.'],
             ]],
             ['launch', [['+task ', 'Make a task'], ['+pomo ', 'Start a focus session']]],
             ['note', 'In a very narrow window, Search, Sync and the timer step aside to make room. Their shortcuts still work.'],

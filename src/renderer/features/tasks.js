@@ -414,14 +414,17 @@
       ? `${filtered.length} shown · ${activeCount} active`
       : `${activeCount} active`;
     $('btn-tasks-clear-filters')?.classList.toggle('hidden', !hasCustomFilters);
+    for (const el of document.querySelectorAll('[data-needs-tasks]')) el.classList.toggle('hidden', !state.todos.length);
 
     const box = $('tasks-main-list');
     if (!filtered.length) {
-      const emptyMsg = hasCustomFilters
-        ? 'No tasks match the current search or filters.'
-        : state.taskFilter === 'completed'
-          ? 'No completed tasks yet.'
-          : 'No active tasks yet. Add one above!';
+      const emptyMsg = !state.todos.length
+        ? 'Your tasks will show here, with what is due first at the top.'
+        : hasCustomFilters
+          ? 'No tasks match the current search or filters.'
+          : state.taskFilter === 'completed'
+            ? 'No completed tasks yet.'
+            : 'Nothing left to do. Add a task above when something comes up.';
       box.innerHTML = `<div style="padding: 28px; text-align: center; color: var(--text-tertiary);">${emptyMsg}</div>`;
       selection?.sync([]);
     } else {

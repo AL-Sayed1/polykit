@@ -40,7 +40,7 @@
         ['note', 'The streak reads **0d** until you review your first card of the day. One card is enough to keep it alive, and long streaks earn badges.', 'Keep it alive'],
       ] },
       { id: 'radar', title: 'The exam and quiz radar', blocks: [
-        ['p', 'The radar lists what is coming up, soonest first, under **Today**, **This week** and **Later**. It holds your exams plus quizzes and assignments from your LMS addon, and anything close is highlighted.'],
+        ['p', 'The radar lists what is coming up, soonest first, under **Today**, **This week** and **Later**. It holds your exams plus quizzes and assignments from your course addon, and anything close is highlighted.'],
         ['p', 'Each item has {ui:Study} to drill its deck, {ui:Make a deck} when it has none yet, and {ui:Notes} to open that course\'s notebook.'],
         ['launch', [['+exam ', 'Add an exam'], ['quiz: ', 'Find a course quiz']]],
       ] },
@@ -162,14 +162,14 @@
         ['tip', 'Writing `front :: back` lines in a notebook page makes flashcards automatically, in that notebook\'s own deck. See [[notebook-cards]].', 'Faster: from your notes'],
       ] },
       { id: 'quizzes', title: 'Pull your course quizzes', blocks: [
-        ['p', 'Turn quizzes you have already attempted into a question bank, with the right answers where the course site shows them. This comes with an LMS addon.'],
+        ['p', 'Turn quizzes you have already attempted into a question bank, with the right answers where the course site shows them. This comes with a course addon.'],
         ['steps', [
           'Click {ui:Pull Quiz} in the sidebar (or {ui:Pull Quizzes} on Overview).',
           'Pick a course and load its quizzes and attempts.',
           'Choose {ui:Add to Existing Deck} or {ui:Create New Deck}.',
           'Tick the attempts you want and click {ui:Import Selected Attempts}.',
         ]],
-        ['note', 'You need to be signed in to your LMS. Duplicate questions are skipped, and attempts whose review the course site hides cannot be imported.'],
+        ['note', 'You need to be signed in to your course site. Duplicate questions are skipped, and attempts whose review the course site hides cannot be imported.'],
       ] },
       { id: 'organise', title: 'Find and organise', blocks: [
         ['p', 'The sidebar lists every deck, Exam decks first. Exam decks show a pill with the days left, like **Exam · 9d**.'],
@@ -224,7 +224,7 @@
     keywords: ['mcq', 'cloze', 'marks', 'weight', 'matching', 'ordering', 'numerical', 'calculated', 'drag and drop', 'markers', 'essay', 'true false', 'short answer', 'diagram'],
     sections: [
       { id: 'write', title: 'Write a question', blocks: [
-        ['p', 'PolyKit supports the question types LMS quizzes use, so pulled quizzes keep their shape. Addons add more, such as **CodeRunner** for programming questions (Help → Addons). Each type has its own editor and its own interactive widget when you study.'],
+        ['p', 'PolyKit supports the question types course quizzes use, so pulled quizzes keep their shape. Addons add more, such as **CodeRunner** for programming questions (Help → Addons). Each type has its own editor and its own interactive widget when you study.'],
         ['steps', [
           'Open a deck and click {ui:+ Add Card}.',
           'Pick the **Question Type**, then fill in **Question / Prompt** and the fields for that type. Add an image by uploading, dropping or pasting it. {ui:+ Picture in the answer} adds one that stays hidden until the answer shows.',

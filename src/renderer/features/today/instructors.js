@@ -155,7 +155,7 @@
     const note = (text) => `<div style="font-size: 12px; color: var(--text-tertiary);">${esc(text)}</div>`;
 
     const cwTeachers = course ? providerTeachersForCourse(course) : [];
-    if (!courses.length) render(note('Connect an LMS addon to see this course’s teachers.'));
+    if (!courses.length) render(note('Connect a course addon to see this course’s teachers.'));
     else if (!course) render(note(`No course matches ${courseCode || courseTitle || 'this class'}.`));
     else if (cwTeachers.length) render(teacherRowsHtml(cwTeachers, courseCode || course.shortname || ''));
     else render(note('No teachers listed for this course yet.'));

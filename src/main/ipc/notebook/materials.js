@@ -72,7 +72,7 @@ function register(ctx) {
 
   ipcMain.handle('notebook:courses', async () => {
     const sources = connectedSources();
-    if (!sources.length) return { success: false, message: 'Connect an LMS addon to link course files.' };
+    if (!sources.length) return { success: false, message: 'Connect a course addon to link course files.' };
     const results = await Promise.allSettled(sources.map(async (source) => ((await source.listCourses(false)) || []).map((c) => ({
       provider: source.id,
       providerLabel: source.label,
@@ -83,13 +83,13 @@ function register(ctx) {
     const courses = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).sort((a, b) => Number(b.active) - Number(a.active));
     if (courses.length) return { success: true, courses };
     const failed = results.find((r) => r.status === 'rejected');
-    return { success: false, message: failed?.reason?.message || 'Your connected LMS has no courses.' };
+    return { success: false, message: failed?.reason?.message || 'Your course site has no courses for you.' };
   });
 
   ipcMain.handle('notebook:courseFiles', async (_event, payload) => {
     try {
       const source = connectedSources().find((s) => s.id === payload?.provider);
-      if (!source) throw new Error('That LMS is no longer connected.');
+      if (!source) throw new Error('That course site is no longer connected.');
       const courseId = check.text(payload?.courseId, 'courseId', 80);
       const sections = (await source.listCourseFiles(courseId, false)) || [];
       const files = sections.flatMap((section) => (section.modules || []).flatMap((mod) => (mod.files || [])

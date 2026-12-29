@@ -676,46 +676,22 @@
       const decksUsed = Array.isArray(queue?.decksUsed) ? queue.decksUsed : [];
       if (scope !== 'deck' && decksUsed.length > 0) {
         chipsEl.classList.remove('hidden');
+        const list = [...decksUsed].sort(
+          (x, y) => Number(y.priority === 'exam') - Number(x.priority === 'exam') || Number(y.cardCount || 0) - Number(x.cardCount || 0)
+        );
         const chipHtml = (d) =>
-          `<button type="button" class="study-deck-chip" data-chip-deck="${esc(d.id)}"><span class="mono" style="color:var(--accent); font-weight:700;">${esc(d.courseCode || 'GEN')}</span><span>${esc(d.title)}</span><span class="mono" style="opacity:0.7;">(${Number(d.cardCount || 0)})</span></button>`;
-
-        if (decksUsed.length <= 4) {
-          chipsEl.innerHTML =
-            decksUsed.map(chipHtml).join('') +
-            (scope !== 'all' ? `<button type="button" class="study-deck-chip" id="btn-study-chip-all">All Subjects</button>` : '');
-        } else {
-          const sortedTop = [...decksUsed].sort((a, b) => {
-            const ae = a.priority === 'exam' ? 0 : 1;
-            const be = b.priority === 'exam' ? 0 : 1;
-            if (ae !== be) return ae - be;
-            return Number(b.cardCount || 0) - Number(a.cardCount || 0);
-          });
-          const preview = sortedTop.slice(0, 3);
-          const remaining = sortedTop.slice(3);
-          chipsEl.innerHTML = `
-            <div class="study-active-decks-summary">
-              ${preview.map(chipHtml).join('')}
-              <button type="button" class="study-deck-chip" id="btn-study-toggle-all-decks">
-                <span>${state.studyDecksExpanded ? 'Hide Deck List ▲' : `+${remaining.length} more (${decksUsed.length} decks) ▾`}</span>
-              </button>
-              ${scope !== 'all' ? `<button type="button" class="study-deck-chip" id="btn-study-chip-all">All Subjects</button>` : ''}
-            </div>
-            <div class="study-active-decks-popover ${state.studyDecksExpanded ? '' : 'hidden'}" id="study-active-decks-popover">
-              ${sortedTop.map(chipHtml).join('')}
-            </div>
-          `;
-        }
+          `<button type="button" class="study-deck-chip" data-chip-deck="${esc(d.id)}"><span class="mono study-deck-chip-code">${esc(d.courseCode || 'GEN')}</span><span>${esc(d.title)}</span><span class="mono study-deck-chip-count">(${Number(d.cardCount || 0)})</span></button>`;
+        chipsEl.innerHTML = `
+          <button type="button" class="btn btn-sm" id="btn-study-toggle-all-decks" aria-expanded="false" title="Decks in this review">${count(list.length, 'Deck')} ▾</button>
+          <div class="study-active-decks-popover hidden" id="study-active-decks-popover">${list.map(chipHtml).join('')}</div>
+          ${scope !== 'all' ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-study-chip-all">All Subjects</button>` : ''}`;
         chipsEl.querySelectorAll('[data-chip-deck]').forEach((b) => {
           b.addEventListener('click', () => openStudyScope({ scope: 'deck', deckId: b.dataset.chipDeck, mode: state.studyMode, queueMode: state.studyQueueMode }));
         });
-        $('btn-study-toggle-all-decks')?.addEventListener('click', () => {
-          state.studyDecksExpanded = !state.studyDecksExpanded;
-          $('study-active-decks-popover')?.classList.toggle('hidden', !state.studyDecksExpanded);
-          const lbl = $('btn-study-toggle-all-decks');
-          if (lbl) {
-            const rem = decksUsed.length - 3;
-            lbl.innerHTML = `<span>${state.studyDecksExpanded ? 'Hide Deck List ▲' : `+${rem} more (${decksUsed.length} decks) ▾`}</span>`;
-          }
+        $('btn-study-toggle-all-decks').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const closed = $('study-active-decks-popover').classList.toggle('hidden');
+          e.currentTarget.setAttribute('aria-expanded', String(!closed));
         });
         $('btn-study-chip-all')?.addEventListener('click', () =>
           openStudyScope({ scope: 'all', courseCode: '', tag: '', mode: state.studyMode, queueMode: 'due' })
@@ -822,6 +798,10 @@
     if (state.studyTypeMenuOpen && !e.target.closest('#study-type-filters')) {
       state.studyTypeMenuOpen = false;
       $('study-type-menu')?.classList.add('hidden');
+    }
+    if (!e.target.closest('#study-active-decks-popover')) {
+      $('study-active-decks-popover')?.classList.add('hidden');
+      $('btn-study-toggle-all-decks')?.setAttribute('aria-expanded', 'false');
     }
   });
   $('btn-study-open-settings')?.addEventListener('click', () => {

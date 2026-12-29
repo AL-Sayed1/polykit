@@ -16,7 +16,7 @@
     keywords: ['pdf', 'reader', 'highlight', 'annotate', 'cite', 'citation', 'slides', 'powerpoint', 'pptx', 'word', 'docx', 'split view', 'full screen', 'comment', 'figure', 'crop', 'dark pages', 'outline', 'thumbnails', 'ocr', 'scan', 'scanned', 'selectable text', 'sticky note', 'undo', 'export', 'save a copy'],
     sections: [
       { id: 'open', title: 'Open a document', blocks: [
-        ['p', 'Attach a file to a page ([[notebook-materials|Materials]]) and click it. It opens beside your notes; drag the line between them to share the space, or choose {ui:Full page} to fill the window. Course files that an LMS addon opens come up here too. PolyKit remembers the page you stopped at.'],
+        ['p', 'Attach a file to a page ([[notebook-materials|Materials]]) and click it. It opens beside your notes; drag the line between them to share the space, or choose {ui:Full page} to fill the window. Course files that a course addon opens come up here too. PolyKit remembers the page you stopped at.'],
         ['table', ['File', 'How it opens'], [
           ['PDF', 'As it is.'],
           ['Word, PowerPoint', 'As a PDF made on your computer: by Microsoft Office if you have it, else LibreOffice, else by PolyKit itself, which keeps the text and pictures but simplifies the layout. The first time takes a few seconds.'],

@@ -830,7 +830,7 @@
         renderSpotlightList(rows, rows.length ? '' : 'No matching course materials found.');
         return;
       }
-      renderSpotlightList([], 'Connect an LMS addon to search course material & file names.');
+      renderSpotlightList([], 'Connect a course addon to search course material & file names.');
       return;
     }
 
@@ -981,7 +981,7 @@
         {
           badge: 'Action',
           label: 'Sync All',
-          sub: 'Refresh your LMS, timetable, addons & calendar feeds',
+          sub: 'Refresh your timetable, addons & calendar feeds',
           searchText: 'sync all refresh reload lms courses timetable addons feeds',
           action: () => triggerManualSync(),
         },

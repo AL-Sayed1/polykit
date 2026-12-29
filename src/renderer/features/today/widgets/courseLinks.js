@@ -27,13 +27,13 @@
     const hasAnySource = (root.PolyKitAddonSlots?.courseworkProviders?.().length || 0) > 0;
     w.root.querySelector('.pk-list').innerHTML = rows.length
       ? rows.join('')
-      : `<div class="pk-muted-text">${hasAnySource ? 'Open Edit layout, then Settings on this card, to choose courses.' : 'Connect an LMS addon to add course links.'}</div>`;
+      : `<div class="pk-muted-text">${hasAnySource ? 'Open Edit layout, then Settings on this card, to choose courses.' : 'Connect a course addon to add course links.'}</div>`;
   }
 
   async function configure(config, appCtx) {
     const courses = allCourses();
     if (!courses.length) {
-      appCtx.toast('Connect an LMS addon first, then add course links');
+      appCtx.toast('Connect a course addon first, then add course links');
       return null;
     }
     const doc = root.document;

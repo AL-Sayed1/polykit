@@ -73,25 +73,25 @@
       return;
     }
     if (!providers.length) {
-      host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Install an LMS addon">
+      host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Install a course addon">
         <div class="pk-summary-row">
           <div class="pk-summary-text">
-            <span class="pk-summary-main">Connect your LMS</span>
-            <span class="pk-summary-sub">Install an official LMS addon (such as Moodle or Canvas) to sync courses, deadlines, files, and quizzes.</span>
+            <span class="pk-summary-main">Bring your courses in</span>
+            <span class="pk-summary-sub">Get the Moodle or Canvas addon to see your courses, deadlines, files and quizzes here.</span>
           </div>
           <div class="pk-summary-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="lms">Browse LMS Addons</button>
+            <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="courses">Browse Course Addons</button>
             <button type="button" class="btn btn-ghost btn-xs" data-dismiss-lms-onboard aria-label="Dismiss">&times;</button>
           </div>
         </div>
       </div>`;
     } else {
       const btns = providers.map((p) => `<button type="button" class="btn btn-primary btn-sm" data-onboard-connect="${esc(p.key)}">Connect ${esc(p.label)}</button>`).join('');
-      host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Connect your LMS account">
+      host.innerHTML = `<div class="card pk-lms-onboard-banner" role="region" aria-label="Connect your course site account">
         <div class="pk-summary-row">
           <div class="pk-summary-text">
-            <span class="pk-summary-main">Sign in to your LMS</span>
-            <span class="pk-summary-sub">Connect your installed LMS addon to sync courses, deadlines, offline files, and quizzes.</span>
+            <span class="pk-summary-main">Sign in to see your courses</span>
+            <span class="pk-summary-sub">Your courses, deadlines, files and quizzes show up here once you do.</span>
           </div>
           <div class="pk-summary-actions">
             ${btns}

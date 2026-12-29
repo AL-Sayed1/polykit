@@ -257,7 +257,7 @@
           <div class="spotlight-card" id="dash-spotlight">
             <div>
               <div class="ix-5">Welcome to PolyKit</div>
-              <div class="ix-6">Add your class timetable in Settings or install an LMS addon to plan your week.</div>
+              <div class="ix-6">Add your class timetable in Settings or install a course addon to plan your week.</div>
             </div>
           </div>
 
@@ -385,13 +385,13 @@
             </div>
             <div class="wrap-flex">
               <button type="button" class="btn btn-primary btn-sm" id="btn-tasks-open-add" data-title-tpl="Add a new task ({KBD:Mod+Shift+N})">+ Add Task</button>
-              <div class="segmented" id="tasks-filter-tabs">
+              <div class="segmented" id="tasks-filter-tabs" data-needs-tasks>
                 <button data-tfilter="active" class="active">Active</button>
                 <button data-tfilter="completed">Completed</button>
                 <button data-tfilter="all">All</button>
               </div>
-              <button class="btn btn-sm" id="btn-tasks-sync-all-outlook">Export to Outlook</button>
-              <button class="btn btn-sm" id="btn-tasks-download-ics">Download .ics</button>
+              <button class="btn btn-sm" id="btn-tasks-sync-all-outlook" data-needs-tasks>Export to Outlook</button>
+              <button class="btn btn-sm" id="btn-tasks-download-ics" data-needs-tasks>Download .ics</button>
             </div>
           </div>
 
@@ -405,7 +405,7 @@
                 </div>
 
                 <!-- Real-Time Search & Multi-Filter Controls -->
-                <div class="tasks-filter-bar">
+                <div class="tasks-filter-bar" data-needs-tasks>
                   <input type="text" id="tasks-search-input" class="input" placeholder="Search tasks by title, notes, or course..." />
                   <select id="tasks-due-filter" class="select" title="Filter by Due Date">
                     <option value="all">Any Due Date</option>
@@ -715,8 +715,8 @@
               <span>Connected Accounts</span>
             </div>
             <div class="pk-summary-row">
-              <div class="pk-summary-text"><span class="pk-summary-main">Install an LMS or campus addon from Addons to connect your university account.</span></div>
-              <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="lms">Browse LMS Addons</button>
+              <div class="pk-summary-text"><span class="pk-summary-main">Get an addon for your university’s course site, such as Moodle or Canvas, to connect your account.</span></div>
+              <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="courses">Browse Course Addons</button>
             </div>
           </div>
           </section>
@@ -900,11 +900,11 @@
                     <span class="field-label">Task Reminder Window (hours)</span>
                     <input type="number" id="set-notif-task-lead" class="input mono" min="1" max="168" value="24" />
                   </div>
-                  <div>
-                    <span class="field-label">LMS Check Interval (min)</span>
+                  <div class="hidden" data-addon-alerts>
+                    <span class="field-label">Check for New Coursework (min)</span>
                     <input type="number" id="set-notif-interval" class="input mono" min="15" max="720" value="45" />
                   </div>
-                  <div>
+                  <div class="hidden" data-addon-alerts>
                     <span class="field-label">Deadline Windows (hours)</span>
                     <input type="text" id="set-notif-thresholds" class="input mono" value="48, 24, 6, 2" placeholder="48, 24, 6, 2" />
                   </div>
@@ -965,7 +965,7 @@
                     </select>
                   </div>
                   <div>
-                    <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling quiz questions from an LMS addon: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
+                    <span class="field-label field-label-with-tip">Quiz Import Behavior <span class="info-tip" tabindex="0" aria-label="Quiz Import help" data-tip="Default destination when pulling quiz questions from a course addon: add into a matching deck, always create a new deck, or prompt existing decks.">?</span></span>
                     <select id="set-study-quiz-target" class="select">
                       <option value="existing_or_new">Match Existing or Create New</option>
                       <option value="existing">Always Prefer Existing Deck</option>
@@ -1393,12 +1393,12 @@
                 <div class="card study-header-card">
                   <div class="study-header-top">
                     <div class="study-header-info">
-                      <div class="wrap-flex ix-151">
+                      <div class="wrap-flex study-header-title">
+                        <h2 id="study-deck-title" class="ix-152">Daily Review</h2>
                         <span class="pill pill-accent mono" id="study-deck-course-pill">ALL SUBJECTS</span>
                         <span class="pill pill-neutral mono" id="study-deck-stats-pill">0 cards</span>
                         <span class="pill pill-neutral mono" id="study-daily-limits-pill">0/20 new · 0/200 rev</span>
                       </div>
-                      <h2 id="study-deck-title" class="ix-152">Daily Review</h2>
                       <div id="study-deck-meta" class="ix-4"></div>
                     </div>
                     <div class="study-header-actions">
@@ -1422,7 +1422,6 @@
                     </div>
                   </div>
                   <div id="study-exam-pacing-banner" class="study-exam-pacing-banner hidden"></div>
-                  <div id="study-active-decks-chips" class="study-active-decks-chips hidden"></div>
                   <div class="study-header-controls">
                     <div class="wrap-flex ix-116">
                       <div class="segmented" id="study-mode-segmented">
@@ -1441,6 +1440,7 @@
                         </button>
                         <div class="study-type-menu hidden" id="study-type-menu"></div>
                       </div>
+                      <div id="study-active-decks-chips" class="study-active-decks-chips hidden"></div>
                     </div>
                     <div class="wrap-flex ix-106">
                       <button type="button" class="btn btn-sm hidden" id="btn-study-exam-history" title="Review recent saved exam attempts">Review History</button>
@@ -2178,7 +2178,7 @@
   <script src="./kip/levels.js"></script>
   <script src="./kip/screenFace.js"></script>
   <script src="./kip/petFaces.js"></script><script src="./kip/pomodoroScreen.js"></script><script src="./kip/scene.js"></script>
-  <script src="./kip/pixel.js"></script><script src="./kip/icons.js"></script><script src="./kip/looks.js"></script><script src="./kip/extras.js"></script><script src="./kip/wear.js"></script><script src="./kip/faces.js"></script><script src="./kip/channels.js"></script><script src="./kip/sprite.js"></script><script src="./kip/art.js"></script><script src="./kip/sound.js"></script><script src="./kip/bubble.js"></script><script src="./kip/outside.js"></script><script src="./kip/room.js"></script><script src="./kip/touch.js"></script><script src="./kip/life.js"></script><script src="./kip/stage.js"></script><script src="./kip/shelf.js"></script><script src="./kip/day.js"></script><script src="./kip/director.js"></script>
+  <script src="./kip/pixel.js"></script><script src="./kip/icons.js"></script><script src="./kip/looks.js"></script><script src="./kip/extras.js"></script><script src="./kip/wear.js"></script><script src="./kip/faces.js"></script><script src="./kip/channels.js"></script><script src="./kip/sprite.js"></script><script src="./kip/art.js"></script><script src="./kip/sound.js"></script><script src="./kip/bubble.js"></script><script src="./kip/outside.js"></script><script src="./kip/room.js"></script><script src="./kip/touch.js"></script><script src="./kip/life.js"></script><script src="./kip/stage.js"></script><script src="./kip/shelf.js"></script><script src="./kip/day.js"></script><script src="./kip/director.js"></script><script src="./kip/portrait.js"></script>
   <script src="./kipPet/body.js"></script><script src="./kipPet/poses.js"></script>
   <script src="./spotlightFilters.js"></script>
   <script src="./spotlightRepeat.js"></script><script src="./spotlightParser.js"></script>

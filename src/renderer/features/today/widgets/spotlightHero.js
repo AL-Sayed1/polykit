@@ -141,7 +141,7 @@
       spot.innerHTML = `
         <div class="spotlight-main">
           <div class="spotlight-title">All Caught Up</div>
-          <div class="spotlight-sub">No urgent deadlines right now.${lmsConnected() ? '' : ' Connect an LMS addon or add your timetable in Settings.'}</div>
+          <div class="spotlight-sub">No urgent deadlines right now.${lmsConnected() ? '' : ' Connect a course addon or add your timetable in Settings.'}</div>
         </div>
         <button class="btn btn-primary btn-sm spotlight-actions" data-jump="tasks">Open Tasks</button>
       `;

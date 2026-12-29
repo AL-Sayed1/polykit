@@ -79,7 +79,6 @@
     studyMode: 'practice',
     studyTypeFilters: new Set(),
     studyTypeMenuOpen: false,
-    studyDecksExpanded: false,
     studyCombineHadSelection: false,
     studyFullscreen: false,
     selectedBankCardKeys: new Set(),

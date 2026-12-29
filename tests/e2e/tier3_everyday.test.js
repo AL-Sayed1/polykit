@@ -226,16 +226,20 @@ describe('Tier 3: everyday setup', () => {
     const custom = { phosphorTheme: 'mint', accessories: { glasses: true, headphones: false, grad_cap: true }, windowScene: 'auto' };
     const kip = { schemaVersion: 1, xp: 6000, level: 12, celebratedLevel: 12, custom };
     const out = await inApp(`
-      const look = (el) => [...['glasses', 'headphones', 'gradcap'].filter((a) => el.querySelector('.crt-acc-' + a)), ...(/#7CF2B8/i.test(el.innerHTML) ? ['mint'] : [])];
-      out.invite = look(await until(() => q('.pk-docs-invite-kip svg')));
+      const draw = window.PolyKitKipPortrait.portrait;
+      const now = () => draw('happy').toDataURL();
+      const same = async (sel) => (await until(() => q(sel + ' canvas'))).toDataURL() === now();
+      out.dressed = now() !== draw('happy', { plain: true }).toDataURL();
+      const before = now();
+      out.invite = await same('.pk-docs-invite-kip');
       await go('help');
-      out.tip = look(await until(() => q('.pk-doc-guide-peek svg')));
+      out.tip = await same('.pk-doc-guide-peek');
       window.PolyKitKipLevels.saveKipCustomization({ phosphorTheme: 'amber', accessories: { glasses: false, headphones: true } }, 12);
+      out.newLook = now() !== before;
       await go('dashboard');
       await go('help');
-      out.changed = look(q('.pk-doc-guide-peek svg'));`,
+      out.changed = await same('.pk-doc-guide-peek');`,
     { prepare: (env) => fs.writeFileSync(`${env.dataDir}/companion.json`, JSON.stringify(kip)) });
-    // The cap is picked but still locked at this level, so he does not wear it.
-    assert.deepEqual(out, { invite: ['glasses', 'mint'], tip: ['glasses', 'mint'], changed: ['headphones'] });
+    assert.deepEqual(out, { dressed: true, invite: true, tip: true, newLook: true, changed: true });
   });
 });

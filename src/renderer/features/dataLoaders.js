@@ -155,7 +155,7 @@
       if (connectedCount >= 1) {
         metaEl.textContent = activeUser?.username || (connectedCount === 1 ? `${connectedLabels[0]} · Connected` : `${connectedCount} accounts connected`);
       } else if (!providers.length) {
-        metaEl.textContent = 'No LMS connected';
+        metaEl.textContent = 'No courses connected';
       } else {
         metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected';
       }

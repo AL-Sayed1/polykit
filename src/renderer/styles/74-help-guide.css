@@ -149,21 +149,22 @@
   line-height: 1.45;
   text-wrap: pretty;
 }
+.pk-kip-art {
+  display: block;
+  image-rendering: pixelated;
+}
 /* He peeks up over the header's bottom edge: the box clips his lower half. */
 .pk-doc-guide-peek {
   position: relative;
   flex: none;
-  width: 70px;
-  height: 50px;
+  width: 104px;
+  height: 66px;
   overflow: hidden;
 }
 .pk-doc-guide-peek .pk-kip-art {
   position: absolute;
   left: 0;
-  top: 0;
-  display: block;
-  width: 70px;
-  height: auto;
+  top: -16px;
 }
 .pk-doc-guide.is-play .pk-kip-art {
   animation: pk-guide-peek 420ms cubic-bezier(0.34, 1.5, 0.64, 1) 140ms both;
@@ -192,44 +193,36 @@
 
 /* ---------------------------------------------------------- first-run invite */
 .pk-docs-invite {
-  position: fixed;
-  right: 22px;
-  bottom: 20px;
-  z-index: calc(var(--z-overlay) + 4);
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: min(372px, calc(100vw - 44px));
-  padding: 14px 16px 14px 12px;
-  border: 1px solid var(--border-medium);
+  gap: 16px;
+  margin-bottom: 16px;
+  padding: 0 18px 0 14px;
+  overflow: hidden;
+  border: 1px solid var(--hero-border);
   border-radius: 14px;
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-sheet);
-  color: var(--text-primary);
+  background: var(--bg-hero);
+  color: var(--hero-text);
   opacity: 0;
-  transform: translateY(14px) scale(0.98);
+  transform: translateY(8px);
   transition: opacity 220ms ease, transform 420ms var(--ease-spring);
 }
 .pk-docs-invite.is-in {
   opacity: 1;
   transform: none;
 }
+/* One thing at a time: the card about course addons waits for this one. */
+.pk-docs-invite + #dash-connect-banners {
+  display: none;
+}
 .pk-docs-invite-kip {
   flex: none;
-  display: grid;
-  place-items: end center;
-  width: 60px;
-  height: 56px;
+  width: 104px;
+  height: 78px;
   overflow: hidden;
-  border: 1px solid var(--hero-border);
-  border-radius: 12px;
-  background: var(--bg-hero);
 }
 .pk-docs-invite-kip .pk-kip-art {
-  display: block;
-  width: 56px;
-  height: auto;
-  margin-bottom: -7px;
+  margin-top: -12px;
   transform: translateY(100%);
   transition: transform 460ms cubic-bezier(0.34, 1.5, 0.64, 1) 160ms;
 }
@@ -238,18 +231,25 @@
 }
 .pk-docs-invite-body {
   display: flex;
-  flex-direction: column;
-  gap: 9px;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 18px;
   min-width: 0;
+  padding: 12px 0;
 }
 .pk-docs-invite-body p {
   margin: 0;
-  color: var(--text-secondary);
+  color: var(--hero-muted);
   font-size: 13px;
   line-height: 1.45;
 }
 .pk-docs-invite-body strong {
-  color: var(--text-primary);
+  color: var(--hero-text);
+}
+.pk-docs-invite .btn-ghost {
+  color: var(--hero-muted);
 }
 .pk-docs-invite-actions {
   display: flex;

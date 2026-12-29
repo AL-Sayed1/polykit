@@ -88,7 +88,7 @@
       globalCapable: true,
       globalDescription: 'Creates a task from any app.',
     }),
-    action('general.sync', 'general', 'Sync all', 'Refresh your LMS and addon data.', 'Mod+Shift+S'),
+    action('general.sync', 'general', 'Sync all', 'Refresh your course site and addon data.', 'Mod+Shift+S'),
     action('general.refresh', 'general', 'Refresh', '', { win: '', mac: 'Mod+R' }),
     action('general.theme', 'general', 'Toggle light or dark theme', '', 'Mod+Shift+L'),
     action('kip.toggle', 'kip', 'Pop Kip out or dock him', '', 'Mod+Shift+K', 'global'),

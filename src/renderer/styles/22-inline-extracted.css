@@ -422,10 +422,6 @@
   white-space: nowrap;
 }
 
-.ix-151:not(#_) {
-  margin-bottom: 4px;
-}
-
 .ix-152:not(#_) {
   font-family: var(--font-display);
   font-size: 20px;

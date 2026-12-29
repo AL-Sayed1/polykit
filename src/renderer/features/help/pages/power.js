@@ -30,9 +30,9 @@
         ['p', 'Start with a filter to search one kind of thing. {ui:Filter} in Spotlight lists them all, so you never need to remember them.'],
         ['table', ['Type', 'Searches'], [
           ['`files:`', 'The text inside your synced slides, PDFs and sheets, with the slide or sheet it is on.'],
-          ['`materials:`', 'File and material names from an installed LMS addon.'],
-          ['`assign:`', 'Assignments from an installed LMS addon and their submission status.'],
-          ['`quiz:`', 'Quizzes from an installed LMS addon and when they close.'],
+          ['`materials:`', 'File and material names from an installed course addon.'],
+          ['`assign:`', 'Assignments from an installed course addon and their submission status.'],
+          ['`quiz:`', 'Quizzes from an installed course addon and when they close.'],
           ['`course:`', 'Results for one course, like `course:IT6012`.'],
           ['`task:`', 'Your own tasks and exams.'],
           ['`tag:`', 'Notes and decks that share a tag.'],
@@ -58,7 +58,7 @@
         ['p', 'Spotlight can also open over other apps, so you can add a task without switching to PolyKit. This is off until you turn on {ui:Work from any app} for it in [[keyboard-shortcuts|Keyboard shortcuts]].'],
       ] },
       { id: 'private', title: 'What stays on your computer', blocks: [
-        ['p', 'Spotlight searches the copies PolyKit already keeps on your computer, so what you type is not sent anywhere. Addon-provided scopes decide whether they read local cache or contact a remote LMS.'],
+        ['p', 'Spotlight searches the copies PolyKit already keeps on your computer, so what you type is not sent anywhere. Addon-provided scopes decide whether they read local cache or ask the course site.'],
       ] },
     ],
     related: ['keyboard-shortcuts', 'offline-vault', 'tasks'],
@@ -151,7 +151,7 @@
       { id: 'what', title: 'What it does', blocks: [
         ['p', 'MCP is the common way AI apps plug into other software. PolyKit runs a small MCP server on your computer, and once your AI app is connected it can use what PolyKit already knows: your courses, deadlines, slides and timetable. Ask it for a briefing, a study guide from this week\'s slides or a deck of exam questions, and it works from your real coursework instead of guessing.'],
         ['cards', [
-          ['cap', 'Reads your coursework', 'Your class timetable, plus courses, assignments, files, quizzes and grades when an LMS addon is installed.'],
+          ['cap', 'Reads your coursework', 'Your class timetable, plus courses, assignments, files, quizzes and grades when a course addon is installed.'],
           ['notebook', 'Writes notes', 'Makes new notebooks and pages, and edits a page only when you hand it that page\'s ID.'],
           ['cards', 'Builds decks', 'Makes Study Hub decks in any of the {fact:questionTypeCount} question types, and edits a deck you hand it by ID.'],
           ['widget', 'Builds widgets', 'Writes small Today cards that only run once you approve them. See [[ai-widgets]].'],
@@ -230,10 +230,10 @@
         ['p', 'Installed addons can add tools of their own. They show up in {ui:Inspect Tools ▾} next to these, and each addon\'s own help page says what its tools do.'],
       ] },
       { id: 'reading', title: 'Reading your courses', blocks: [
-        ['p', 'LMS tools are supplied by installed addons (such as an LMS addon) and read using that addon\'s own sign-in and cache.'],
+        ['p', 'Course tools are supplied by installed addons (such as a course addon) and read using that addon\'s own sign-in and cache.'],
         ['list', [
           'Files stay confined to PolyKit\'s data folders and shared `DownloadManager` / `OfflineVault`.',
-          'Big downloads run in the background through PolyKit\'s polite download queue, so external LMS servers are not flooded.',
+          'Big downloads run in the background through PolyKit\'s polite download queue, so course sites are not flooded.',
         ]],
         ['p', '`polykit_timetable` answers from the timetable PolyKit has saved, whether you typed it in or an addon synced it. It does not go online.'],
       ] },
@@ -339,7 +339,7 @@
       { id: 'around', title: 'Find your way around', blocks: [
         ['p', 'Open Settings with {kbd:view.settings} or the Settings button at the bottom of the sidebar. Pick a section from the list on the left (a dropdown when the window is narrow), or search them all. Changes save as you make them.'],
         ['table', ['Part', 'What is there'], [
-          ['**Accounts**', 'The sign-ins your LMS and campus addons add.'],
+          ['**Accounts**', 'The sign-ins your course and campus addons add.'],
           ['**General**', 'Updates, start-up, background, the menu bar item, PDF credit and keyboard shortcuts.'],
           ['**Appearance**', 'Theme and interface zoom.'],
           ['**Notifications**', 'Which desktop alerts you get, and when.'],
@@ -353,7 +353,7 @@
       ] },
       { id: 'accounts', title: 'Accounts', blocks: [
         ['steps', [
-          'Install the addon for your LMS or campus. It adds its own card under **Accounts**.',
+          'Install the addon for your course site or campus. It adds its own card under **Accounts**.',
           'Press {ui:Connect} on that card and follow its sign-in window.',
         ]],
         ['table', ['Sign-in', 'What PolyKit keeps'], [
@@ -375,7 +375,7 @@
       ] },
       { id: 'notifications', title: 'Notifications', blocks: [
         ['p', 'Switch alerts on and press {ui:Send Test Alert} to check they reach you. Then choose what you hear about:'],
-        ['p', 'Tasks and exams and upcoming classes are on from the start, and addons can add switches of their own here. LMS addons add switches for assignment deadlines and closing quizzes; turn them on if you want a nudge before work is due. You can also choose how early each alert comes.'],
+        ['p', 'Tasks and exams and upcoming classes are on from the start, and addons can add switches of their own here. Course addons add switches for assignment deadlines and closing quizzes; turn them on if you want a nudge before work is due. You can also choose how early each alert comes.'],
         ['note', 'The times and intervals are under **Timing**.'],
       ] },
       { id: 'study', title: 'Study', blocks: [

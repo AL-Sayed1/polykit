@@ -113,12 +113,12 @@
             ['table', ['Card', 'What it gives you'], [
               ['Upcoming Deadlines & Quizzes', 'What is due next, assignments and quizzes. Click the star on an assignment to pin it.'],
               ['Pinned Assignments', 'The assignments you pinned, in one strip. It hides itself when nothing is pinned.'],
-              ['Coursework Updates', 'New slides, grades and activity from your connected LMS addons in the last 7 days, or since you last pressed {ui:Mark Seen}.'],
+              ['Coursework Updates', 'New slides, grades and activity from your connected course addons in the last 7 days, or since you last pressed {ui:Mark Seen}.'],
               ['Recent Announcements', 'The newest posts from your courses.'],
               ['Course links', 'The courses you choose, each with {ui:Open} and {ui:Vault folder} for its offline files.'],
               ['Starred', 'Your starred courses and pinned assignments in one place.'],
             ]],
-            ['note', 'Installed LMS addons add their own Coursework cards to the shelf — for example **Moodle Quick Chat** (from the Moodle addon) and **Canvas Grades**, **Canvas Inbox** and **Canvas Planner & To-Do** (from the Canvas LMS addon).'],
+            ['note', 'Installed course addons add their own Coursework cards to the shelf — for example **Moodle Quick Chat** (from the Moodle addon) and **Canvas Grades**, **Canvas Inbox** and **Canvas Planner & To-Do** (from the Canvas course addon).'],
             ['tip', 'Add {ui:Course links} more than once: one card for this week\'s hardest courses, another for the rest.'],
         ] },
         { id: 'focus-tools', title: 'Study, focus and tools', blocks: [
@@ -428,7 +428,7 @@
             ['keys', [['general.newTask', 'New task']]],
             ['p', 'Even faster, type it into Spotlight the way you would say it: `+task IT6012 report Friday 2pm !high`. PolyKit works out the course, the date, the time and the priority.'],
             ['launch', [['+task ', 'Make a task'], ['+exam ', 'Add an exam']]],
-            ['tip', 'Tasks also come in from the Quick Tasks card on Today, the Task petal on desktop Kip, the day box in [[calendar|Calendar]], and {ui:+ Add to Tasks} on an assignment or quiz from your LMS addon.', 'More ways in'],
+            ['tip', 'Tasks also come in from the Quick Tasks card on Today, the Task petal on desktop Kip, the day box in [[calendar|Calendar]], and {ui:+ Add to Tasks} on an assignment or quiz from your course addon.', 'More ways in'],
         ] },
         { id: 'repeat', title: 'Repeat a task', blocks: [
             ['p', 'Give a task a due date, then press {ui:+ Repeat} and choose how often. {ui:+ End date} is there if it should stop some day.'],
@@ -492,7 +492,7 @@
             ['cards', [
               ['check', 'Tasks', 'Your own tasks and exams, on their due dates.'],
               ['cap', 'Class Timetable', 'Your classes from your timetable, with times and rooms.'],
-              ['book', 'Course Deadlines', 'Assignments and quizzes from your LMS addon.'],
+              ['book', 'Course Deadlines', 'Assignments and quizzes from your course addon.'],
               ['link', 'ICS Subscriptions', 'Calendars you add from Google, Outlook, Apple or a file.'],
             ]],
             ['p', 'Finished tasks and submitted assignments are crossed out, so you can see what is left at a glance. Calendar remembers your layers and your view for next time.'],

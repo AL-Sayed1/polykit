@@ -2,25 +2,41 @@
    v2.0.2: COMPACT DECK BAR, MULTI-SELECT TYPE DROPDOWN, PRIORITIES,
    QUESTION BANK BULK BAR, EXAM TASKS, MOODLE COLLAPSIBLE SIDEBAR & NOTIFS
    ========================================================================= */
-.study-active-decks-summary {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  position: relative;
-}
-
 .study-active-decks-popover {
-  margin-top: 6px;
-  padding: 8px;
-  border-radius: 10px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-card-subtle);
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: calc(var(--z-sticky) + 15);
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  max-height: 180px;
+  flex-direction: column;
+  gap: 4px;
+  width: max-content;
+  max-width: min(420px, 70vw);
+  max-height: 260px;
+  padding: 8px;
   overflow-y: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-lg);
+}
+.study-active-decks-popover .study-deck-chip {
+  justify-content: flex-start;
+}
+.study-deck-chip-code {
+  color: var(--accent);
+  font-weight: 700;
+}
+.study-deck-chip-count {
+  margin-left: auto;
+  opacity: 0.7;
+}
+.study-header-title {
+  align-items: center;
+  gap: 4px 8px;
+}
+.study-header-title h2 {
+  margin-right: 4px;
 }
 
 .study-type-dropdown {
@@ -112,7 +128,7 @@
 }
 
 .study-exam-pacing-banner {
-  padding: 8px 12px;
+  padding: 4px 6px 4px 12px;
   border-radius: 9px;
   background: rgba(224, 145, 50, 0.11);
   border: 1px solid rgba(224, 145, 50, 0.3);

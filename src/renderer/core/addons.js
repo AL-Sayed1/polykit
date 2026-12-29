@@ -1545,6 +1545,13 @@
         grid.appendChild(tile);
       }
     }
+    showAlertTiming();
+  }
+
+  /** How often addon alerts are looked for, and how long before a deadline: shown while an addon has alerts. */
+  function showAlertTiming() {
+    const any = Boolean(doc().querySelector('[data-notif-addon-cat]'));
+    for (const row of doc().querySelectorAll('[data-addon-alerts]')) row.classList.toggle('hidden', !any);
   }
 
   // ------------------------------------------------------------------ shortcuts

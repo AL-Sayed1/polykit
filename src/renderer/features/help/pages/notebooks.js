@@ -270,7 +270,7 @@
           ['{ui:From a course…}', 'Pick a course, tick files in {ui:Link course files} and choose {ui:Link selected}. Only a link is kept until you open the file.'],
         ]],
         ['p', 'Click a file to open it. PDF, Word, PowerPoint and text files open in the [[document-reader|document reader]] beside your notes, and pictures open in PolyKit\'s preview. Other files open in their own app. You can also drop files onto the page to attach them.'],
-        ['note', 'Course files need your LMS connected (see [[setup]]). The first time you open one it downloads, and after that it opens offline.'],
+        ['note', 'Course files need your course site connected (see [[setup]]). The first time you open one it downloads, and after that it opens offline.'],
       ] },
       { id: 'pdf', title: 'Print a page to PDF', blocks: [
         ['p', 'Choose {ui:Export ▾} then {ui:PDF document} to save the open page or journal day as an A4 PDF. It is made on your computer, without going online.'],

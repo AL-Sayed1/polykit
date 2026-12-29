@@ -207,7 +207,7 @@
     lines.push(
       ``,
       `Instructions:`,
-      `1. ${deck.courseCode ? `Read the course files for ${deck.courseCode} first if one of your tools can (LMS addons add such tools), or use your subject expertise.` : `Use the deck title and description above to determine the core topics.`}`,
+      `1. ${deck.courseCode ? `Read the course files for ${deck.courseCode} first if one of your tools can (course addons add such tools), or use your subject expertise.` : `Use the deck title and description above to determine the core topics.`}`,
       `2. Call \`polykit_study_decks\` with \`deck_id: "${deck.id}"\` and \`action: "add_cards"\` to append well-structured practice cards directly to this deck.`,
       `3. Include a balanced mix of supported PolyKit card types (\`mcq\`, \`truefalse\`, \`shortanswer\`, \`flashcard\`, \`match\`, \`ordering\`, \`gapselect\`, \`numerical\`) with clear explanations and accurate answers.`
     );
