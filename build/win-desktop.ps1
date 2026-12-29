@@ -45,7 +45,7 @@ function Click-On($el, $right) { $r = $el.Current.BoundingRectangle; [Desk]::Cli
 # PolyKit's icon, on the taskbar or under its arrow
 function Tray-Icon {
   $own = { param($e) $e.Current.ClassName -like '*Notify*' -or $e.Current.AutomationId -like '*Notify*' -or $e.Current.ClassName -like 'SystemTray*' }
-  $icon = Find-Named (Taskbar) 'PolyKit*' | Where-Object { & $own $_ } | Select-Object -First 1
+  $icon = Find-Named (Taskbar) '*PolyKit*' | Where-Object { & $own $_ } | Select-Object -First 1
   if ($icon) { return $icon }
   $none = [NullString]::Value
   $over = [Desk]::FindWindow('TopLevelWindowForOverflowXamlIsland', $none)
@@ -54,7 +54,7 @@ function Tray-Icon {
     Start-Sleep -Milliseconds 1200
     $over = [Desk]::FindWindow('TopLevelWindowForOverflowXamlIsland', $none)
   }
-  if ($over -ne [IntPtr]::Zero) { return Find-Named ([Windows.Automation.AutomationElement]::FromHandle($over)) 'PolyKit*' | Select-Object -First 1 }
+  if ($over -ne [IntPtr]::Zero) { return Find-Named ([Windows.Automation.AutomationElement]::FromHandle($over)) '*PolyKit*' | Select-Object -First 1 }
 }
 
 switch ($What) {
