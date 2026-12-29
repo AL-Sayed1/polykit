@@ -609,7 +609,12 @@
       if (view.classList.contains('hidden') && editing) setEditing(false);
     }).observe(view, { attributes: true, attributeFilter: ['class'] });
   }
-  polykit?.dashboard?.onChanged?.(() => { syncAiWidgets(); });
+  polykit?.dashboard?.onChanged?.((change) => {
+    if (change?.type === 'note') return; // the sticky note itself listens
+    if (change?.type !== 'layout') syncAiWidgets();
+    else if (editing || persistence.waiting()) persistence.keepMine();
+    else init();
+  });
   pages?.onChange(() => { if (editing) dock?.update(catalogEntries()); });
 
   if (gridEl) render();

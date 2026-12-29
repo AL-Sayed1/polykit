@@ -12,9 +12,12 @@ const { checkedPatch } = require('./gateway');
 const { cachedFeedEvents } = require('../outlookCalendar');
 const { ConflictError } = require('../storage/revisionedFile');
 const { ContentAddressedMedia, IMAGE_EXTS } = require('../contentAddressedMedia');
+const { givenId, idTaken, keptDate, CARD_ID_RE } = require('./keep');
+const { createTodayApi } = require('./today');
 const { cardProgress } = require('../../shared/cardProgress');
 
 const MAX_REVIEW_APPEND = 500;
+const MAX_PROGRESS = 5000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 const need = (condition, message) => {
@@ -50,7 +53,7 @@ function publicDeck(deck) {
 const publicTask = (task) => structuredClone({ ...task, rev: task.rev || 0, ext: task.ext || {} });
 
 /**
- * stores: { study(), tasks(), notebook(), cardSync(), dataDir() }.
+ * stores: { study(), tasks(), notebook(), cardSync(), today(), timetable() }.
  * guard(op): throws when 'read', 'write' or 'remove' is not allowed here (MCP tool annotations).
  * snapshot: { beforeWrite(addonId) } keeps a copy of the content before an addon changes it.
  * gateway: beforeSave checks (desktop app only).
@@ -80,12 +83,29 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
 
   /* ------------------------------------------------------------ notes */
 
+  async function createNote(spec, keep = {}) {
+    await prepare('write');
+    object(spec, 'spec');
+    const kind = spec.kind === 'notebook' ? 'notebook' : 'page';
+    const draft = await check('page', { title: text(spec.title, 'title'), markdown: String(spec.markdown || '') });
+    return writeChecked(() => {
+      const node = notebook().createNode({ kind, parentId: spec.parentId || null, title: draft.title, courseCode: spec.courseCode || null, markdown: kind === 'page' ? draft.markdown : '', keep });
+      if (kind === 'page' && draft.markdown) cardSync().sync(node.id);
+      return structuredClone(node);
+    });
+  }
+
   const notes = {
     tree() {
       read();
       return notebook().getTree().nodes.map((n) => ({
-        id: n.id, kind: n.kind, parentId: n.parentId || null, title: n.title, courseCode: n.courseCode || null, updatedAt: n.updatedAt,
+        id: n.id, kind: n.kind, parentId: n.parentId || null, title: n.title, courseCode: n.courseCode || null, updatedAt: n.updatedAt, order: n.order, deckId: n.deckId || null,
       }));
+    },
+    /** The dates of the journal days that exist, newest first. */
+    journalDays() {
+      read();
+      return [...notebook().listJournals()].sort().reverse();
     },
     read(id) {
       read();
@@ -95,16 +115,10 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       read();
       return notebook().readJournal({ date: date || undefined });
     },
-    async create(spec) {
-      await prepare('write');
-      object(spec, 'spec');
-      const kind = spec.kind === 'notebook' ? 'notebook' : 'page';
-      const draft = await check('page', { title: text(spec.title, 'title'), markdown: String(spec.markdown || '') });
-      return writeChecked(() => {
-        const node = notebook().createNode({ kind, parentId: spec.parentId || null, title: draft.title, courseCode: spec.courseCode || null, markdown: kind === 'page' ? draft.markdown : '' });
-        if (kind === 'page' && draft.markdown) cardSync().sync(node.id);
-        return structuredClone(node);
-      });
+    create: (spec) => createNote(spec),
+    /** One from another copy of PolyKit, with the id, place and date of creation it has there. */
+    async createAs(id, spec) {
+      return createNote(spec, { id: givenId(id, 'note'), order: spec?.order, createdAt: keptDate(spec?.createdAt) });
     },
     async write(id, { markdown, expectedRevision } = {}) {
       await prepare('write');
@@ -149,6 +163,12 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
         return structuredClone(notebook().context({ id: nodeId }).node);
       });
     },
+    /** Where it comes among its siblings, its course, and for a notebook the deck its cards go to. */
+    async place(id, { order, courseCode, deckId } = {}) {
+      await prepare('write');
+      if (deckId) need(study().getDeck(String(deckId)), `Study deck not found: ${deckId}`);
+      return write(() => structuredClone(notebook().updateNode({ id: String(id), order, courseCode, deckId })));
+    },
     /** To the notebook trash, where the person can restore it for 30 days. */
     async remove(id) {
       await prepare('remove');
@@ -158,6 +178,15 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
         const res = notebook().trashNode({ id: nodeId });
         cardSync().archiveSubtree(nodeId, pageIds);
         return { trashed: res.trashed };
+      });
+    },
+    /** Out of the notebook trash, with what was trashed along with it and the cards made from it. */
+    async restore(id) {
+      await prepare('write');
+      return write(() => {
+        const node = notebook().restoreNode({ id: String(id) });
+        cardSync().syncSubtree(node.id);
+        return structuredClone(node);
       });
     },
   };
@@ -178,20 +207,36 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     return deck;
   };
 
+  async function createDeck(spec, keep = {}) {
+    await prepare('write');
+    object(spec, 'spec');
+    const draft = await check('deck', { ...spec, title: text(spec.title, 'title') });
+    const cards = [];
+    for (const card of Array.isArray(draft.cards) ? draft.cards : []) cards.push(await newCard(card, card?.id));
+    const ext = ownExt(spec.ext);
+    return writeChecked(() => {
+      const s = study();
+      return s._withLock(() => {
+        const { decks: live, trashedDecks } = s._loadRaw();
+        if (live.some((d) => d.id === keep.id)) throw idTaken('deck', keep.id);
+        if (trashedDecks.some((d) => d.id === keep.id)) throw idTaken('deck', keep.id, true);
+        if (keep.notebookKey && s.findNotebookDeck(keep.notebookKey)) throw idTaken('deck', keep.notebookKey);
+        return publicDeck(s.createDeck({ ...draft, cards, ext }, keep));
+      });
+    });
+  }
+
   const decks = {
     read(id) {
       read();
       const deck = study().getDeck(String(id));
       return deck ? publicDeck(deck) : null;
     },
-    async create(spec) {
-      await prepare('write');
-      object(spec, 'spec');
-      const draft = await check('deck', { ...spec, title: text(spec.title, 'title') });
-      const cards = [];
-      for (const card of Array.isArray(draft.cards) ? draft.cards : []) cards.push(await newCard(card, card?.id));
-      const ext = ownExt(spec.ext);
-      return writeChecked(() => publicDeck(study().createDeck({ ...draft, cards, ext })));
+    create: (spec) => createDeck(spec),
+    /** One from another copy of PolyKit, with the id and date of creation it has there. */
+    async createAs(id, spec) {
+      const notebookKey = ['journal', 'unfiled'].includes(spec?.notebookKey) ? spec.notebookKey : undefined;
+      return createDeck(spec, { id: givenId(id, 'deck'), createdAt: keptDate(spec?.createdAt), notebookKey });
     },
     /** Adds cards to a deck, leaving out questions it already has. Never removes a card. */
     async importCards(spec) {
@@ -254,6 +299,15 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       await prepare('remove');
       return write(() => ({ trashed: study().trashDecks([String(id)]).trashedCount }));
     },
+    /** Out of the deck trash. */
+    async restore(id) {
+      await prepare('write');
+      return write(() => {
+        const s = study();
+        s.restoreDeck(String(id));
+        return publicDeck(s.getDeck(String(id)));
+      });
+    },
   };
 
   const findCard = (deckId, cardId) => {
@@ -264,24 +318,31 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     return card;
   };
 
+  async function createCard(deckId, card, id = undefined) {
+    await prepare('write');
+    const draft = await newCard(card);
+    return writeChecked(() => {
+      const s = study();
+      return s._withLock(() => {
+        const before = new Set((s.getDeck(String(deckId))?.cards || []).map((c) => c.id));
+        if (before.has(id)) throw idTaken('card', id);
+        const deck = s.editDeck(String(deckId), { action: 'add_cards', cards: [{ ...draft, id }] });
+        const made = deck.cards.find((c) => !before.has(c.id));
+        need(made, 'The card needs a prompt');
+        return publicCard(s.getDeck(String(deckId)).cards.find((c) => c.id === made.id));
+      });
+    });
+  }
+
   const cards = {
     read(deckId, cardId) {
       read();
       return publicCard(findCard(deckId, cardId));
     },
-    async create(deckId, card) {
-      await prepare('write');
-      const draft = await newCard(card);
-      return writeChecked(() => {
-        const s = study();
-        return s._withLock(() => {
-          const before = new Set((s.getDeck(String(deckId))?.cards || []).map((c) => c.id));
-          const deck = s.editDeck(String(deckId), { action: 'add_cards', cards: [{ ...draft, id: undefined }] });
-          const made = deck.cards.find((c) => !before.has(c.id));
-          need(made, 'The card needs a prompt');
-          return publicCard(s.getDeck(String(deckId)).cards.find((c) => c.id === made.id));
-        });
-      });
+    create: (deckId, card) => createCard(deckId, card),
+    /** One from another copy of PolyKit, with the id it has there. */
+    async createAs(deckId, id, card) {
+      return createCard(deckId, card, givenId(id, 'card', CARD_ID_RE));
     },
     async update(deckId, cardId, patch, { expectedRevision } = {}) {
       await prepare('write');
@@ -325,18 +386,28 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     return task;
   };
 
+  async function createTask(spec, keep = {}) {
+    await prepare('write');
+    object(spec, 'spec');
+    const draft = await check('task', { ...spec, title: text(spec.title, 'title') });
+    const ext = ownExt(spec.ext);
+    return writeChecked(() => {
+      if (tasks().listTodos().some((t) => t.id === keep.id)) throw idTaken('task', keep.id);
+      return publicTask(tasks().createTodo({ ...draft, ext }, keep).todo);
+    });
+  }
+
   const taskApi = {
     read(id) {
       read();
       const task = tasks().listTodos().find((t) => t.id === String(id));
       return task ? publicTask(task) : null;
     },
-    async create(spec) {
-      await prepare('write');
-      object(spec, 'spec');
-      const draft = await check('task', { ...spec, title: text(spec.title, 'title') });
-      const ext = ownExt(spec.ext);
-      return writeChecked(() => publicTask(tasks().createTodo({ ...draft, ext }).todo));
+    create: (spec) => createTask(spec),
+    /** One from another copy of PolyKit: its id, date of creation, whether it is done, and the series it repeats in. */
+    async createAs(id, spec) {
+      const link = (value) => (typeof value === 'string' && /^\w{1,60}$/.test(value) ? value : undefined);
+      return createTask(spec, { id: givenId(id, 'task'), createdAt: keptDate(spec?.createdAt), completed: spec?.completed === true, seriesId: link(spec?.seriesId), nextId: link(spec?.nextId) });
     },
     async update(id, patch, { expectedRevision } = {}) {
       await prepare('write');
@@ -345,7 +416,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       const draft = await check('task', { ...current, ...patch });
       const wanted = checkedPatch(current, patch, draft);
       const changes = {};
-      for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'linkedDeckIds', 'repeat', 'steps', 'completed']) {
+      for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'linkedDeckIds', 'repeat', 'steps', 'completed', 'seriesId', 'nextId']) {
         if (wanted[key] !== undefined) changes[key] = wanted[key];
       }
       if (patch.ext !== undefined) changes.ext = { [addonId]: patch.ext };
@@ -358,6 +429,22 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
         tasks().deleteTodo(String(id));
         return { removed: 1 };
       });
+    },
+  };
+
+  /* ------------------------------------------------------------ study progress */
+
+  // How far each card is (its FSRS schedule), apart from what the card says and from the history of reviews.
+  const progress = {
+    read(deckId) {
+      read();
+      return structuredClone(study().readProgress(String(deckId)));
+    },
+    /** Sets where cards are: [{ cardId, fsrs, stats? }]. `fsrs: null` starts a card over. Cards left out stay as they are. */
+    async write(deckId, entries) {
+      await prepare('write');
+      need(Array.isArray(entries) && entries.length <= MAX_PROGRESS, `entries must be a list of at most ${MAX_PROGRESS}`);
+      return write(() => study().writeProgress(String(deckId), entries));
     },
   };
 
@@ -463,7 +550,9 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     },
   };
 
-  return { notes, decks, cards, tasks: taskApi, reviews, attachments, calendar, changes };
+  const { today, timetable } = createTodayApi({ stores, prepare, read, write });
+
+  return { notes, decks, cards, tasks: taskApi, progress, reviews, attachments, calendar, today, timetable, changes };
 }
 
 module.exports = { createContentApi };

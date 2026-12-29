@@ -44,6 +44,12 @@
       timer = global.setTimeout(flush, SAVE_DELAY_MS);
     }
 
+    /** The saved layout changed elsewhere while this one is being arranged: what is on screen is saved over it. */
+    async function keepMine() {
+      const res = await api?.getLayout?.().catch(() => null);
+      if (res?.success) revision = res.revision;
+    }
+
     async function reset() {
       if (timer) global.clearTimeout(timer);
       timer = null;
@@ -56,7 +62,7 @@
       return res.layout;
     }
 
-    return { load, save, flush, reset };
+    return { load, save, flush, reset, keepMine, waiting: () => Boolean(pending) };
   }
 
   const api = { createPersistence };

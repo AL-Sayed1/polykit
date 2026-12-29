@@ -20,6 +20,7 @@
   "links:open",
   "mcp:activity",
   "notebook:changed",
+  "schedule:changed",
   "shortcuts:changed",
   "shortcuts:run",
   "study:changed",

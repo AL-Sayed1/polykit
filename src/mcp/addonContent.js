@@ -8,6 +8,8 @@ const context = require('../services/content/context');
 const { createContentApi } = require('../services/content/api');
 const { createChangeJournal } = require('../services/content/journal');
 const { createTodoStore } = require('../services/todoStore');
+const { todayStores } = require('../services/content/today');
+const { createSharedData } = require('../main/sharedData');
 const { createContentSnapshot } = require('../services/content/snapshot');
 
 const toolScope = new AsyncLocalStorage();
@@ -15,12 +17,16 @@ const toolScope = new AsyncLocalStorage();
 /** The members of `opts` for one addon's MCP module. */
 function contentForAddon(addonId, ctx, deps, dataDir) {
   let todos = null;
+  let today = null;
+  let timetable = null;
   let journal = null;
   const stores = {
     study: ctx.stores.studyDeckStore,
     notebook: ctx.stores.notebookStore,
     cardSync: ctx.stores.cardSync,
     tasks: () => (todos = todos || createTodoStore({ dataDir: dataDir() })),
+    today: () => (today = today || todayStores(dataDir()))(),
+    timetable: () => (timetable = timetable || createSharedData({ store: { getUserDataDir: dataDir } })),
   };
   const guard = (op) => {
     if (op === 'read') return;

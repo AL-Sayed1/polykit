@@ -1026,7 +1026,8 @@ class StudyDeckStore {
     return { attempt: updated, history: deck.examHistory };
   }
 
-  createDeck({ title, courseCode = 'GENERAL', tags = [], priority = 'studying', description = '', cards = [], ext } = {}) {
+  /** `keep` ({ id, createdAt, notebookKey }): the deck is one from another copy of PolyKit and keeps those. */
+  createDeck({ title, courseCode = 'GENERAL', tags = [], priority = 'studying', description = '', cards = [], ext } = {}, keep = {}) {
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) throw new Error('Deck title is required.');
     const now = new Date().toISOString();
@@ -1034,7 +1035,7 @@ class StudyDeckStore {
       .map((c) => normalizeCard(this.ingestCardMedia(c)))
       .filter((c) => c.prompt);
     const deck = {
-      id: makeId('deck'),
+      id: keep.id || makeId('deck'),
       title: cleanTitle,
       courseCode: String(courseCode || 'GENERAL').trim().toUpperCase(),
       tags: normalizeTags(tags),
@@ -1042,8 +1043,9 @@ class StudyDeckStore {
       description: String(description || '').trim(),
       cards: normalizedCards,
       ...(cleanExt(ext) ? { ext: cleanExt(ext) } : {}),
-      createdAt: now,
+      createdAt: keep.createdAt || now,
       updatedAt: now,
+      ...(keep.notebookKey ? { notebookKey: keep.notebookKey } : {}),
     };
     const store = this._loadRaw();
     store.decks.push(deck);
@@ -1316,6 +1318,7 @@ class StudyDeckStore {
     }
 
     if (updatedCount > 0) this._saveRaw(store);
+    if (updatedCount > 0 && cleanAction === 'reset_fsrs') this._noteProgress([...byDeck.keys()].filter((id) => store.decks.some((d) => d.id === id)));
     return { updatedCount, action: cleanAction };
   }
 
@@ -1543,6 +1546,7 @@ class StudyDeckStore {
     card.fsrs = serializeFsrsCard(createEmptyCard(now), now);
     deck.updatedAt = now.toISOString();
     this._saveRaw(store);
+    this._noteProgress([deck.id]);
     return card;
   }
 
@@ -1921,6 +1925,7 @@ class StudyDeckStore {
 }
 
 Object.assign(StudyDeckStore.prototype, require('./study/notebookSync')({ normalizeCard }));
+Object.assign(StudyDeckStore.prototype, require('./study/progress')({ newProgress: () => serializeFsrsCard(createEmptyCard()) }));
 require('./study/persistence')(StudyDeckStore);
 
 module.exports = {

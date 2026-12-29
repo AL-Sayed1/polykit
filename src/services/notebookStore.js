@@ -27,6 +27,7 @@ const files = require('./notes/files');
 const { createChangeJournal } = require('./content/journal');
 const { diffNodes } = require('./content/diff');
 const { setExt, cleanExt } = require('./content/ext');
+const { idTaken } = require('./content/keep');
 
 const INDEX_VERSION = 1;
 const MAX_NODES = 5000;
@@ -35,6 +36,7 @@ const MAX_LINKS = 50;
 const LINK_KINDS = new Set(['material', 'vault', 'url']);
 const TRASH_DAYS = 30;
 const ID_RE = /^(nb|pg)_[a-f0-9]{16}$/;
+const ORDER_RE = /^[0-9A-Za-z]{0,99}[1-9A-Za-z]$/; // shared/fractionalIndex.js
 
 const bodyRevision = (body) => crypto.createHash('sha1').update(body, 'utf8').digest('hex');
 const makeId = (kind) => `${kind === 'notebook' ? 'nb' : 'pg'}_${crypto.randomBytes(8).toString('hex')}`;
@@ -61,6 +63,13 @@ function validLinks(links) {
     }
     return { kind: link.kind, ref: link.ref };
   });
+}
+
+/** A place among its siblings, as notes.tree() gives it: strings that sort the way the notes do. */
+function orderKey(value) {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string' || !ORDER_RE.test(value)) throw new Error('Invalid order');
+  return value;
 }
 
 // Frontmatter keeps `ext` as one line of JSON.
@@ -157,7 +166,7 @@ class NotebookStore {
   _children(index, parentId) {
     return Object.values(index.nodes)
       .filter((n) => !n.deletedAt && n.parentId === parentId)
-      .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : 0));
+      .sort((a, b) => (a.order < b.order ? -1 : a.order > b.order ? 1 : a.id < b.id ? -1 : 1));
   }
 
   _childrenMap(index) {
@@ -343,33 +352,38 @@ class NotebookStore {
     return { revision: revisioned.revisionOf(this.indexFile), nodes };
   }
 
-  createNode({ kind = 'page', parentId = null, title, courseCode = null, markdown = '' } = {}, options) {
+  /** `keep` ({ id, order, createdAt }): the note is one from another copy of PolyKit and keeps those. */
+  createNode({ kind = 'page', parentId = null, title, courseCode = null, markdown = '', keep = {} } = {}, options) {
     if (kind !== 'notebook' && kind !== 'page') throw new Error('Invalid kind');
-    return this._transaction((index) => this._create(index, { kind, parentId, title, courseCode, markdown }), options);
+    return this._transaction((index) => this._create(index, { kind, parentId, title, courseCode, markdown, keep }), options);
   }
 
-  _create(index, { kind, parentId, title, courseCode, markdown = '', extra = {} }) {
+  _create(index, { kind, parentId, title, courseCode, markdown = '', extra = {}, keep = {} }) {
     this._assertParent(index, parentId, kind);
+    if (keep.id) {
+      if (!ID_RE.test(keep.id) || keep.id.startsWith('nb_') !== (kind === 'notebook')) throw new Error(`Not the id of a ${kind}: ${keep.id}`);
+      if (Object.hasOwn(index.nodes, keep.id)) throw idTaken(kind, keep.id, Boolean(index.nodes[keep.id].deletedAt));
+    }
     if (Object.keys(index.nodes).length >= MAX_NODES) throw new Error(`PolyNotebooks holds at most ${MAX_NODES} notes`);
     const clean = files.cleanTitle(title) || 'Untitled';
     const body = normalizeBody(markdown);
     if (Buffer.byteLength(body) > MAX_PAGE_BYTES) throw new Error('Page is larger than 2 MB');
     const stamp = this._timestamp();
     const node = {
-      id: makeId(kind),
+      id: keep.id || makeId(kind),
       parentId,
       kind,
       name: files.uniqueName(clean, kind === 'page' ? '.md' : '', this._takenNames(index, parentId)),
       title: clean,
-      order: keyBetween(this._children(index, parentId).at(-1)?.order ?? null, null),
-      createdAt: stamp,
+      order: orderKey(keep.order) || keyBetween(this._children(index, parentId).at(-1)?.order ?? null, null),
+      createdAt: keep.createdAt || stamp,
       updatedAt: stamp,
     };
     const course = optionalText(courseCode, 40, 'courseCode');
     if (course) node.courseCode = course;
     index.nodes[node.id] = node;
     if (kind === 'notebook') fs.mkdirSync(this._pathOf(index, node), { recursive: true });
-    else this._writeFile(this._pathOf(index, node), { ...this._pageMeta(index, node), ...extra, created: stamp, updated: stamp }, body, []);
+    else this._writeFile(this._pathOf(index, node), { ...this._pageMeta(index, node), ...extra, created: node.createdAt, updated: stamp }, body, []);
     return { ...node };
   }
 
@@ -425,6 +439,8 @@ class NotebookStore {
         if (position < 0) throw new Error('Reorder target is not in that notebook');
         at = beforeId ? position : position + 1;
       }
+      // Two notes can share a place (added on two computers): then all of them get places of their own first.
+      if (siblings.some((n, i) => i && !(siblings[i - 1].order < n.order))) siblings.forEach((n, i) => { n.order = keyBetween(siblings[i - 1]?.order ?? null, null); });
       const order = keyBetween(siblings[at - 1]?.order ?? null, siblings[at]?.order ?? null);
       const from = this._pathOf(index, node);
       if (parentId !== node.parentId) {
@@ -440,9 +456,10 @@ class NotebookStore {
     }, options);
   }
 
-  updateNode({ id, courseCode, deckId, links, tags, ext } = {}, options) {
+  updateNode({ id, courseCode, deckId, links, tags, ext, order } = {}, options) {
     return this._transaction((index) => {
       const node = this._node(index, id);
+      if (order !== undefined) node.order = orderKey(order) || node.order;
       if (courseCode !== undefined) node.courseCode = optionalText(courseCode, 40, 'courseCode') || undefined;
       if (deckId !== undefined) node.deckId = optionalText(deckId, 80, 'deckId') || undefined;
       if (links !== undefined) node.links = validLinks(links);

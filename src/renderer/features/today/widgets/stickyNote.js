@@ -78,13 +78,20 @@
         input.focus();
       };
       show();
-      w.polykit?.dashboard?.readNote?.(w.instanceId).then((res) => {
-        if (!res?.success || w.signal.aborted || note.text) return;
+      // Not over something being written: that is saved first, and says so when the note changed meanwhile.
+      const load = () => w.polykit?.dashboard?.readNote?.(w.instanceId).then((res) => {
+        if (!res?.success || w.signal.aborted || note.saving || note.text !== note.saved) return;
         note.text = res.text;
         note.saved = res.text;
         note.revision = res.revision;
+        if (input.value !== note.text) input.value = note.text;
         show();
       });
+      load();
+      const stop = w.polykit?.dashboard?.onChanged?.((change) => {
+        if (change?.type === 'note' && change.id === w.instanceId) load();
+      });
+      if (stop) w.signal.addEventListener('abort', stop, { once: true });
       view.addEventListener('click', edit, { signal: w.signal });
       view.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;

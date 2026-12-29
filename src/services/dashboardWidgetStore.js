@@ -7,6 +7,7 @@ const path = require('path');
 const revisioned = require('./storage/revisionedFile');
 const { runMigrations } = require('./storage/migrations');
 const widgetPackage = require('../shared/widgetPackage');
+const { createChangeJournal } = require('./content/journal');
 
 const VERSION = 1;
 const MAX_WIDGETS = 50;
@@ -28,6 +29,7 @@ class DashboardWidgetStore {
   constructor({ dataDir } = {}) {
     if (!dataDir) throw new Error('DashboardWidgetStore: dataDir required');
     this.dir = path.join(dataDir, 'dashboard', 'widgets');
+    this.changes = createChangeJournal({ dataDir });
   }
 
   _file(id) {
@@ -116,7 +118,9 @@ class DashboardWidgetStore {
     // An update that asks for more resets approval completely.
     if (!widgetPackage.approvalState(record).approved) record.approvedAt = null;
     revisioned.write(file, record, { expectedRevision: expectedRevision === undefined ? existing?.revision ?? null : expectedRevision });
-    return this.get(widgetId);
+    const saved = this.get(widgetId);
+    this.changes.append([{ entity: 'today', kind: existing ? 'updated' : 'created', id: widgetId, type: 'widget', revision: saved.revision }]);
+    return saved;
   }
 
   _patch(id, expectedRevision, mutate) {
@@ -152,7 +156,9 @@ class DashboardWidgetStore {
   }
 
   remove(id) {
-    return revisioned.remove(this._file(id));
+    const removed = revisioned.remove(this._file(id));
+    if (removed) this.changes.append([{ entity: 'today', kind: 'deleted', id, type: 'widget' }]);
+    return removed;
   }
 }
 

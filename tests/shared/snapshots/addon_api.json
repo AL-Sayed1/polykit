@@ -60,6 +60,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.cards.createAs": {
+      "ts": "createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.cards.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
@@ -130,6 +135,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.decks.createAs": {
+      "ts": "createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.decks.importCards": {
       "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
       "stability": "stable",
@@ -149,6 +159,11 @@
       "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.decks.restore": {
+      "ts": "restore(deckId: string): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.decks.update": {
       "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
@@ -280,10 +295,25 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.notes.createAs": {
+      "ts": "createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.notes.journalDays": {
+      "ts": "journalDays(): string[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.notes.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.notes.place": {
+      "ts": "place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.notes.read": {
       "ts": "read(id: string): Note;",
@@ -299,6 +329,11 @@
       "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.notes.restore": {
+      "ts": "restore(id: string): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.notes.tree": {
       "ts": "tree(): NoteNode[];",
@@ -334,6 +369,21 @@
       "ts": "onSignOut(fn: () => void | Promise<void>): void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.progress.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.progress.read": {
+      "ts": "read(deckId: string): CardProgressEntry[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.progress.write": {
+      "ts": "write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.reviews.append": {
       "ts": "append(entries: ReviewEntry[]): Promise<{ added: number }>;",
@@ -450,6 +500,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.tasks.createAs": {
+      "ts": "createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.tasks.list": {
       "ts": "list(): Task[];",
       "stability": "stable",
@@ -474,6 +529,66 @@
       "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.timetable.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.timetable.read": {
+      "ts": "read(): { schedule: Timetable | null; revision: string | null; shown: boolean };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.timetable.write": {
+      "ts": "write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.read": {
+      "ts": "read(): { layout: TodayLayout; revision: string | null; isDefault: boolean };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.readNote": {
+      "ts": "readNote(id: string): { text: string; revision: string | null };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.removeNote": {
+      "ts": "removeNote(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.removeWidget": {
+      "ts": "removeWidget(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.widgets": {
+      "ts": "widgets(): Array<{ id: string; revision: string; package: { [key: string]: Json } }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.write": {
+      "ts": "write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.writeNote": {
+      "ts": "writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.writeWidget": {
+      "ts": "writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.updates.check": {
       "ts": "check(): Promise<UpdateStatus | null>;",
@@ -562,6 +677,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.cards.createAs": {
+      "ts": "createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.cards.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
@@ -622,6 +742,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.decks.createAs": {
+      "ts": "createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.decks.importCards": {
       "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
       "stability": "stable",
@@ -641,6 +766,11 @@
       "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.decks.restore": {
+      "ts": "restore(deckId: string): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.decks.update": {
       "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
@@ -797,10 +927,25 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.notes.createAs": {
+      "ts": "createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.notes.journalDays": {
+      "ts": "journalDays(): Promise<string[]>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.notes.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.notes.place": {
+      "ts": "place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.notes.read": {
       "ts": "read(id: string): Promise<Note>;",
@@ -816,6 +961,11 @@
       "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.notes.restore": {
+      "ts": "restore(id: string): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.notes.tree": {
       "ts": "tree(): Promise<NoteNode[]>;",
@@ -866,6 +1016,21 @@
       "ts": "state(): PomodoroState;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.progress.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.progress.read": {
+      "ts": "read(deckId: string): Promise<CardProgressEntry[]>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.progress.write": {
+      "ts": "write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.render": {
       "ts": "render(): void;",
@@ -1077,6 +1242,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.tasks.createAs": {
+      "ts": "createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.tasks.list": {
       "ts": "list(): Task[];",
       "stability": "stable",
@@ -1117,10 +1287,70 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.timetable.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.timetable.read": {
+      "ts": "read(): Promise<{ schedule: Timetable | null; revision: string | null; shown: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.timetable.write": {
+      "ts": "write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.toast": {
       "ts": "toast(text: string): void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.today.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.read": {
+      "ts": "read(): Promise<{ layout: TodayLayout; revision: string | null; isDefault: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.readNote": {
+      "ts": "readNote(id: string): Promise<{ text: string; revision: string | null }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.removeNote": {
+      "ts": "removeNote(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.removeWidget": {
+      "ts": "removeWidget(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.widgets": {
+      "ts": "widgets(): Promise<Array<{ id: string; revision: string; package: { [key: string]: Json } }>>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.write": {
+      "ts": "write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.writeNote": {
+      "ts": "writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.today.writeWidget": {
+      "ts": "writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.topbar.addButton": {
       "ts": "addButton(def: TopbarButtonDef): TopbarButtonHandle;",
@@ -1276,6 +1506,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "opts.cards.createAs": {
+      "ts": "createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "opts.cards.read": {
       "ts": "read(deckId: string, cardId: string): ContentCard;",
       "stability": "stable",
@@ -1326,6 +1561,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "opts.decks.createAs": {
+      "ts": "createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "opts.decks.importCards": {
       "ts": "importCards(spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }): Promise<{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }>;",
       "stability": "stable",
@@ -1340,6 +1580,11 @@
       "ts": "remove(deckId: string): Promise<{ trashed: number }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.decks.restore": {
+      "ts": "restore(deckId: string): Promise<ContentDeck>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.decks.update": {
       "ts": "update(deckId: string, patch: DeckInput, options: { expectedRevision: number }): Promise<ContentDeck>;",
@@ -1366,6 +1611,21 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "opts.notes.createAs": {
+      "ts": "createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.notes.journalDays": {
+      "ts": "journalDays(): string[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.notes.place": {
+      "ts": "place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "opts.notes.read": {
       "ts": "read(id: string): Note;",
       "stability": "stable",
@@ -1380,6 +1640,11 @@
       "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.notes.restore": {
+      "ts": "restore(id: string): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.notes.tree": {
       "ts": "tree(): NoteNode[];",
@@ -1415,6 +1680,16 @@
       "ts": "list(): string[];",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "opts.progress.read": {
+      "ts": "read(deckId: string): CardProgressEntry[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.progress.write": {
+      "ts": "write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.registerTool": {
       "ts": "registerTool(server: any, def: { name: string; description: string; shape: { [field: string]: any }; annotations: any; actions?: { [action: string]: { required?: string[]; optional?: string[]; oneOf?: string[]; atLeastOneOf?: string[]; note?: string } }; run: (args: any) => unknown | Promise<unknown> }): void;",
@@ -1456,6 +1731,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "opts.tasks.createAs": {
+      "ts": "createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "opts.tasks.list": {
       "ts": "list(): Task[];",
       "stability": "stable",
@@ -1475,6 +1755,56 @@
       "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.timetable.read": {
+      "ts": "read(): { schedule: Timetable | null; revision: string | null; shown: boolean };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.timetable.write": {
+      "ts": "write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.read": {
+      "ts": "read(): { layout: TodayLayout; revision: string | null; isDefault: boolean };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.readNote": {
+      "ts": "readNote(id: string): { text: string; revision: string | null };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.removeNote": {
+      "ts": "removeNote(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.removeWidget": {
+      "ts": "removeWidget(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.widgets": {
+      "ts": "widgets(): Array<{ id: string; revision: string; package: { [key: string]: Json } }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.write": {
+      "ts": "write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.writeNote": {
+      "ts": "writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.today.writeWidget": {
+      "ts": "writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.z": {
       "ts": "z: any;",

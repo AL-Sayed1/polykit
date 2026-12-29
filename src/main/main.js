@@ -175,7 +175,7 @@ let alertNotifier = null; // the DeadlineNotifier below, once it exists
 // Content API and beforeSave checks for addons, and the watcher that reports changes made by any process.
 const addonContent = createAddonContent({
   dataDir: store.getUserDataDir(),
-  stores: { study: () => studyDeckStore, tasks: () => todoStore, notebook: () => ctx.notebookStore, cardSync: () => ctx.notebookCardSync },
+  stores: { study: () => studyDeckStore, tasks: () => todoStore, notebook: () => ctx.notebookStore, cardSync: () => ctx.notebookCardSync, today: () => ({ layout: ctx.dashboardLayoutStore, notes: ctx.dashboardNoteStore, widgets: ctx.dashboardWidgetStore }), timetable: () => sharedData },
   getMainWindow,
   getWindows: () => BrowserWindow?.getAllWindows?.() || [],
   appVersion: app?.getVersion?.() || APP_VERSION,

@@ -263,6 +263,25 @@
     }
   }
 
+  /** The timetable you typed in Settings, or the one an addon saved for you. */
+  function takeSchedule(res) {
+    if (res?.success) {
+      state.classSchedule = res.data || null;
+      state.classScheduleSource = res.source || '';
+    }
+    state.scheduleLinked = Boolean(state.classSchedule?.courses?.length);
+  }
+
+  // The typed timetable was changed by an addon or an AI tool.
+  polykit.schedule?.onChanged?.(async () => {
+    takeSchedule(await polykit.schedule.get().catch(() => null));
+    refreshCourseDatalist();
+    renderDashboard();
+    pushTopbarSummary();
+    if (state.view === 'calendar') renderCalendarView();
+    if (state.view === 'settings') loadSettingsView();
+  });
+
   async function syncAllPortals(force = false, { reason = 'auto' } = {}) {
     if (syncInFlightPromise && !force) return syncInFlightPromise;
     const syncBtn = $('btn-sync-all');
@@ -276,12 +295,7 @@
       state.settings = settings;
       // B-3: config.json is the single source for pomodoro settings.
       syncPomodoroFromSettings(settings);
-      // The timetable you typed in Settings, or the one an addon saved for you.
-      if (schedRes?.success) {
-        state.classSchedule = schedRes.data || null;
-        state.classScheduleSource = schedRes.source || '';
-      }
-      state.scheduleLinked = Boolean(state.classSchedule?.courses?.length);
+      takeSchedule(schedRes);
 
       if (settings?.theme) applyThemeDom(settings.theme);
 

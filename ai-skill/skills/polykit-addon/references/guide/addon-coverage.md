@@ -15,11 +15,12 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Study decks | `api.decks.onChange` | `api.decks.create` | `api.decks.update` | `api.content.addAction` |
 | Cards and questions | `api.cards.onChange` | `api.cards.create` | `api.cards.update` | `api.content.addAction` |
 | Tasks | `api.tasks.onChange` | `api.tasks.create` | `api.tasks.update` | `api.tasks.addAction` |
+| Study progress (how far each card is) | `api.progress.onChange` | `api.progress.write` | `api.progress.write` | `api.study.mountQuestion` |
 | Reviews and exam attempts | Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read | `api.reviews.append` | No: history is append-only | `api.study.mountQuestion` |
 | Attachments (pictures, files, audio) | Partly: `api.attachments.read`, reads one you know of; there are no change events | `api.attachments.add` | No: files are stored by their content, so a changed file is a new attachment | Not yet |
 | Documents in the reader | Not yet | `api.documents.open` | No: highlights belong to the person; a page can cite them with its text | `api.documents.open` |
 | Calendar events | Partly: `api.calendar.events`, imported files and fetched feeds; no change events | No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task | No: imported calendars are read-only copies of their source | Not yet |
-| Class schedule | `api.schedule.get` | `api.schedule.set` | `api.schedule.set` | `api.schedule.decorateCourse` |
+| Class schedule | `api.timetable.onChange` | `api.schedule.set` | `api.schedule.set` | `api.schedule.decorateCourse` |
 | Coursework courses and remote files | `api.coursework.list` | `api.coursework.registerProvider` | No: course content belongs to the external LMS provider | `api.fileSources.register` |
 | Assignments, submissions, quizzes and grades | `api.coursework.list` | `api.ui.confirmSubmission` | No: grades and results belong to the external LMS provider | `api.ui.confirmSubmission` |
 | Saves of notes, decks, cards and tasks (beforeSave) | Partly: `api.notes.beforeSave`, imports, cards made from note text and bulk edits are checked after saving, and only report | `api.tasks.beforeSave` | `api.decks.beforeSave` | No: the person's own save is never refused |
@@ -29,7 +30,7 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 
 |  | See it and hear of changes | Add to it | Change it | Act on it |
 | --- | --- | --- | --- | --- |
-| Today | Partly: `api.widgets.register`, your own card; nothing about PolyKit’s cards | `api.widgets.register` | No: PolyKit's own cards are not replaced | `api.widgets.addUpNextAction` |
+| Today | `api.today.onChange` | `api.widgets.register` | Partly: `api.today.write`, where cards are, sticky notes and AI widgets; what PolyKit's own cards show is PolyKit's | `api.widgets.addUpNextAction` |
 | Tasks page | `api.tasks.onChange` | Partly: `api.tasks.create`, adds tasks; the page takes no sections, filters or badges | No: the task list itself is PolyKit's | `api.tasks.addAction` |
 | Calendar page | Partly: `api.calendar.events`, imported files and fetched feeds; not what the page is showing | `api.calendar.addLayer` | No: PolyKit's own layers are not replaced | `api.calendar.refresh` |
 | Addon Hub tabs | `api.hub.addTab` | `api.hub.addTab` | No: tabs belong to the addon that registered them | `api.hub.show` |

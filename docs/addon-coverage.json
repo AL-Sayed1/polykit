@@ -70,6 +70,14 @@
           "act": "supported:api.tasks.addAction"
         },
         {
+          "id": "progress",
+          "title": "Study progress (how far each card is)",
+          "observe": "supported:api.progress.onChange",
+          "add": "supported:api.progress.write",
+          "change": "supported:api.progress.write",
+          "act": "supported:api.study.mountQuestion"
+        },
+        {
           "id": "review",
           "title": "Reviews and exam attempts",
           "observe": "partial:api.reviews.onChange|review history; a new exam attempt is announced but cannot be read",
@@ -116,7 +124,7 @@
           "namespaces": [
             "schedule"
           ],
-          "observe": "supported:api.schedule.get",
+          "observe": "supported:api.timetable.onChange",
           "add": "supported:api.schedule.set",
           "change": "supported:api.schedule.set",
           "act": "supported:api.schedule.decorateCourse"
@@ -160,9 +168,9 @@
           "namespaces": [
             "dashboard"
           ],
-          "observe": "partial:api.widgets.register|your own card; nothing about PolyKit’s cards",
+          "observe": "supported:api.today.onChange",
           "add": "supported:api.widgets.register",
-          "change": "refused:PolyKit's own cards are not replaced",
+          "change": "partial:api.today.write|where cards are, sticky notes and AI widgets; what PolyKit's own cards show is PolyKit's",
           "act": "supported:api.widgets.addUpNextAction"
         },
         {

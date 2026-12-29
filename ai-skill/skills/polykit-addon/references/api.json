@@ -511,6 +511,14 @@
           "guide": "guide/addon-content.md"
         },
         {
+          "path": "api.notes.journalDays",
+          "ts": "journalDays(): string[];",
+          "summary": "The dates of the journal days that exist, newest first.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.notes.read",
           "ts": "read(id: string): Note;",
           "summary": "One page with its markdown and revision.",
@@ -533,6 +541,15 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.createAs",
+          "ts": "createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;",
+          "summary": "Creates a page or notebook under the id it has in another copy of PolyKit.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. Create a notebook before the pages in it."
         },
         {
           "path": "api.notes.write",
@@ -562,11 +579,27 @@
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
         },
         {
+          "path": "api.notes.place",
+          "ts": "place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;",
+          "summary": "Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.notes.remove",
           "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
           "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
           "stability": "stable",
           "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.restore",
+          "ts": "restore(id: string): Promise<NoteNode>;",
+          "summary": "Takes a note or notebook out of the trash, with what was trashed along with it and its cards.",
+          "stability": "stable",
+          "since": "4.4.0",
           "guide": "guide/addon-content.md"
         },
         {
@@ -585,6 +618,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress."
+        },
+        {
+          "path": "api.decks.createAs",
+          "ts": "createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;",
+          "summary": "Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN."
         },
         {
           "path": "api.decks.importCards",
@@ -613,6 +655,14 @@
           "guide": "guide/addon-content.md"
         },
         {
+          "path": "api.decks.restore",
+          "ts": "restore(deckId: string): Promise<ContentDeck>;",
+          "summary": "Takes a deck out of the trash, with its cards and their progress.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.cards.read",
           "ts": "read(deckId: string, cardId: string): ContentCard;",
           "summary": "One card.",
@@ -628,6 +678,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.cards.createAs",
+          "ts": "createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;",
+          "summary": "Adds a card to a deck under the id it has in another copy of PolyKit.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back."
         },
         {
           "path": "api.cards.update",
@@ -664,6 +723,15 @@
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
         },
         {
+          "path": "api.tasks.createAs",
+          "ts": "createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;",
+          "summary": "Creates a task under the id it has in another copy of PolyKit, done or not as completed says.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. seriesId and nextId say which repeating task it belongs to; tasks.update takes them too."
+        },
+        {
           "path": "api.tasks.update",
           "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
           "summary": "Changes a task.",
@@ -679,6 +747,23 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.progress.read",
+          "ts": "read(deckId: string): CardProgressEntry[];",
+          "summary": "How far each card of a deck is: its FSRS schedule and counts.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.progress.write",
+          "ts": "write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;",
+          "summary": "Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision."
         },
         {
           "path": "api.reviews.list",
@@ -720,6 +805,90 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.read",
+          "ts": "read(): { layout: TodayLayout; revision: string | null; isDefault: boolean };",
+          "summary": "How the Today page is arranged. revision is null until the person changes it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.write",
+          "ts": "write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.today.readNote",
+          "ts": "readNote(id: string): { text: string; revision: string | null };",
+          "summary": "What a sticky note says. id is the i of its card.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.writeNote",
+          "ts": "writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Replaces the text of a sticky note (20 KB).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.today.removeNote",
+          "ts": "removeNote(id: string): Promise<{ removed: number }>;",
+          "summary": "Deletes the text of a sticky note. Its card stays until the layout changes.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.widgets",
+          "ts": "widgets(): Array<{ id: string; revision: string; package: { [key: string]: Json } }>;",
+          "summary": "The AI widgets, as packages, without what the person approved.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.writeWidget",
+          "ts": "writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;",
+          "summary": "Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Write a widget before a layout that shows it."
+        },
+        {
+          "path": "api.today.removeWidget",
+          "ts": "removeWidget(id: string): Promise<{ removed: number }>;",
+          "summary": "Deletes an AI widget, and its card leaves Today.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.timetable.read",
+          "ts": "read(): { schedule: Timetable | null; revision: string | null; shown: boolean };",
+          "summary": "The timetable the person typed in Settings. shown is false while an addon's timetable is in its place.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.timetable.write",
+          "ts": "write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;",
+          "summary": "Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
         },
         {
           "path": "api.changes.cursor",
@@ -776,6 +945,30 @@
           "summary": "Runs fn for each change to reviews and exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
           "stability": "stable",
           "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.progress.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to how far cards are: a review, or progress an addon set or the person started over, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to the Today layout, sticky notes and AI widgets (type says which: layout, note or widget), whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.timetable.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to the typed timetable, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
           "guide": "guide/addon-content.md"
         },
         {
@@ -1741,6 +1934,14 @@
           "guide": "guide/addon-content.md"
         },
         {
+          "path": "api.notes.journalDays",
+          "ts": "journalDays(): Promise<string[]>;",
+          "summary": "The dates of the journal days that exist, newest first.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.notes.read",
           "ts": "read(id: string): Promise<Note>;",
           "summary": "One page with its markdown and revision.",
@@ -1763,6 +1964,15 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.createAs",
+          "ts": "createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;",
+          "summary": "Creates a page or notebook under the id it has in another copy of PolyKit.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. Create a notebook before the pages in it."
         },
         {
           "path": "api.notes.write",
@@ -1792,11 +2002,27 @@
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
         },
         {
+          "path": "api.notes.place",
+          "ts": "place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;",
+          "summary": "Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.notes.remove",
           "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
           "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
           "stability": "stable",
           "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.restore",
+          "ts": "restore(id: string): Promise<NoteNode>;",
+          "summary": "Takes a note or notebook out of the trash, with what was trashed along with it and its cards.",
+          "stability": "stable",
+          "since": "4.4.0",
           "guide": "guide/addon-content.md"
         },
         {
@@ -1815,6 +2041,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress."
+        },
+        {
+          "path": "api.decks.createAs",
+          "ts": "createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;",
+          "summary": "Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN."
         },
         {
           "path": "api.decks.importCards",
@@ -1843,6 +2078,14 @@
           "guide": "guide/addon-content.md"
         },
         {
+          "path": "api.decks.restore",
+          "ts": "restore(deckId: string): Promise<ContentDeck>;",
+          "summary": "Takes a deck out of the trash, with its cards and their progress.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.cards.read",
           "ts": "read(deckId: string, cardId: string): Promise<ContentCard>;",
           "summary": "One card.",
@@ -1858,6 +2101,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-content.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
+        },
+        {
+          "path": "api.cards.createAs",
+          "ts": "createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;",
+          "summary": "Adds a card to a deck under the id it has in another copy of PolyKit.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back."
         },
         {
           "path": "api.cards.update",
@@ -1894,6 +2146,15 @@
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon."
         },
         {
+          "path": "api.tasks.createAs",
+          "ts": "createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;",
+          "summary": "Creates a task under the id it has in another copy of PolyKit, done or not as completed says.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. seriesId and nextId say which repeating task it belongs to; tasks.update takes them too."
+        },
+        {
           "path": "api.tasks.update",
           "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
           "summary": "Changes a task.",
@@ -1909,6 +2170,23 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.progress.read",
+          "ts": "read(deckId: string): Promise<CardProgressEntry[]>;",
+          "summary": "How far each card of a deck is: its FSRS schedule and counts.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.progress.write",
+          "ts": "write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;",
+          "summary": "Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision."
         },
         {
           "path": "api.reviews.list",
@@ -1950,6 +2228,90 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.read",
+          "ts": "read(): Promise<{ layout: TodayLayout; revision: string | null; isDefault: boolean }>;",
+          "summary": "How the Today page is arranged. revision is null until the person changes it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.write",
+          "ts": "write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.today.readNote",
+          "ts": "readNote(id: string): Promise<{ text: string; revision: string | null }>;",
+          "summary": "What a sticky note says. id is the i of its card.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.writeNote",
+          "ts": "writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Replaces the text of a sticky note (20 KB).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
+        },
+        {
+          "path": "api.today.removeNote",
+          "ts": "removeNote(id: string): Promise<{ removed: number }>;",
+          "summary": "Deletes the text of a sticky note. Its card stays until the layout changes.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.widgets",
+          "ts": "widgets(): Promise<Array<{ id: string; revision: string; package: { [key: string]: Json } }>>;",
+          "summary": "The AI widgets, as packages, without what the person approved.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.writeWidget",
+          "ts": "writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;",
+          "summary": "Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Write a widget before a layout that shows it."
+        },
+        {
+          "path": "api.today.removeWidget",
+          "ts": "removeWidget(id: string): Promise<{ removed: number }>;",
+          "summary": "Deletes an AI widget, and its card leaves Today.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.timetable.read",
+          "ts": "read(): Promise<{ schedule: Timetable | null; revision: string | null; shown: boolean }>;",
+          "summary": "The timetable the person typed in Settings. shown is false while an addon's timetable is in its place.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.timetable.write",
+          "ts": "write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;",
+          "summary": "Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry."
         },
         {
           "path": "api.changes.cursor",
@@ -2006,6 +2368,30 @@
           "summary": "Runs fn for each change to reviews and exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
           "stability": "stable",
           "since": "3.1.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.progress.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to how far cards are: a review, or progress an addon set or the person started over, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.today.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to the Today layout, sticky notes and AI widgets (type says which: layout, note or widget), whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.timetable.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to the typed timetable, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
           "guide": "guide/addon-content.md"
         }
       ]
@@ -2234,6 +2620,14 @@
           "guide": "guide/addon-mcp.md"
         },
         {
+          "path": "opts.notes.journalDays",
+          "ts": "journalDays(): string[];",
+          "summary": "The dates of the journal days that exist, newest first.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
           "path": "opts.notes.read",
           "ts": "read(id: string): Note;",
           "summary": "One page with its markdown and revision.",
@@ -2257,6 +2651,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.notes.createAs",
+          "ts": "createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;",
+          "summary": "Creates a page or notebook under the id it has in another copy of PolyKit.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. Create a notebook before the pages in it. The running tool must not be read-only."
         },
         {
           "path": "opts.notes.write",
@@ -2286,6 +2689,15 @@
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
         },
         {
+          "path": "opts.notes.place",
+          "ts": "place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;",
+          "summary": "Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
           "path": "opts.notes.remove",
           "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
           "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
@@ -2293,6 +2705,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.notes.restore",
+          "ts": "restore(id: string): Promise<NoteNode>;",
+          "summary": "Takes a note or notebook out of the trash, with what was trashed along with it and its cards.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
         },
         {
           "path": "opts.decks.read",
@@ -2310,6 +2731,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.decks.createAs",
+          "ts": "createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string; notebookKey?: 'journal' | 'unfiled' }): Promise<ContentDeck>;",
+          "summary": "Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. notebookKey makes it the deck for cards from the journal or from loose notes; there is one of each, so a second one throws ID_TAKEN. The running tool must not be read-only."
         },
         {
           "path": "opts.decks.importCards",
@@ -2339,6 +2769,15 @@
           "details": "The running tool must not be read-only and must be marked destructive."
         },
         {
+          "path": "opts.decks.restore",
+          "ts": "restore(deckId: string): Promise<ContentDeck>;",
+          "summary": "Takes a deck out of the trash, with its cards and their progress.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
           "path": "opts.cards.read",
           "ts": "read(deckId: string, cardId: string): ContentCard;",
           "summary": "One card.",
@@ -2354,6 +2793,15 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.cards.createAs",
+          "ts": "createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;",
+          "summary": "Adds a card to a deck under the id it has in another copy of PolyKit.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. The running tool must not be read-only."
         },
         {
           "path": "opts.cards.update",
@@ -2391,6 +2839,15 @@
           "details": "ext takes YOUR value only; reading gives { \"<addon id>\": value } for every addon. The running tool must not be read-only."
         },
         {
+          "path": "opts.tasks.createAs",
+          "ts": "createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;",
+          "summary": "Creates a task under the id it has in another copy of PolyKit, done or not as completed says.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. seriesId and nextId say which repeating task it belongs to; tasks.update takes them too. The running tool must not be read-only."
+        },
+        {
           "path": "opts.tasks.update",
           "ts": "update(taskId: string, patch: TaskInput, options: { expectedRevision: number }): Promise<ContentTask>;",
           "summary": "Changes a task.",
@@ -2407,6 +2864,23 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.progress.read",
+          "ts": "read(deckId: string): CardProgressEntry[];",
+          "summary": "How far each card of a deck is: its FSRS schedule and counts.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.progress.write",
+          "ts": "write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;",
+          "summary": "Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision. The running tool must not be read-only."
         },
         {
           "path": "opts.reviews.list",
@@ -2449,6 +2923,92 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.today.read",
+          "ts": "read(): { layout: TodayLayout; revision: string | null; isDefault: boolean };",
+          "summary": "How the Today page is arranged. revision is null until the person changes it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.today.write",
+          "ts": "write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.today.readNote",
+          "ts": "readNote(id: string): { text: string; revision: string | null };",
+          "summary": "What a sticky note says. id is the i of its card.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.today.writeNote",
+          "ts": "writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Replaces the text of a sticky note (20 KB).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.today.removeNote",
+          "ts": "removeNote(id: string): Promise<{ removed: number }>;",
+          "summary": "Deletes the text of a sticky note. Its card stays until the layout changes.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.today.widgets",
+          "ts": "widgets(): Array<{ id: string; revision: string; package: { [key: string]: Json } }>;",
+          "summary": "The AI widgets, as packages, without what the person approved.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.today.writeWidget",
+          "ts": "writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;",
+          "summary": "Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Write a widget before a layout that shows it. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.today.removeWidget",
+          "ts": "removeWidget(id: string): Promise<{ removed: number }>;",
+          "summary": "Deletes an AI widget, and its card leaves Today.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
+        },
+        {
+          "path": "opts.timetable.read",
+          "ts": "read(): { schedule: Timetable | null; revision: string | null; shown: boolean };",
+          "summary": "The timetable the person typed in Settings. shown is false while an addon's timetable is in its place.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.timetable.write",
+          "ts": "write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;",
+          "summary": "Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only."
         },
         {
           "path": "opts.changes.cursor",

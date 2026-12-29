@@ -10,7 +10,7 @@ const { diffDecks } = require('../content/diff');
 const WRITE_METHODS = [
   'saveExamAttempt', 'updateExamAttemptSelfGrade', 'createDeck', 'mergeQuizQuestions', 'deleteDecks', 'trashDecks', 'restoreDeck',
   'deleteTrashedDeckForever', 'emptyDeckTrash', 'purgeDeckTrash', 'mergeDecks', 'bulkCardAction', 'editDeck', 'resetCardFsrs',
-  'importDeck', 'syncNotebookCards', 'dropArchivedNotebookCards',
+  'importDeck', 'syncNotebookCards', 'dropArchivedNotebookCards', 'writeProgress',
 ];
 
 module.exports = function persistence(StudyDeckStore) {
