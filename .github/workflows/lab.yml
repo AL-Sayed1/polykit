@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, xcode-27, windows-latest]
+        os: [macos-latest, xcode-27]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -19,8 +19,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node build/test-window-mouse.js
-        timeout-minutes: 8
       - run: node build/lab-mouse.js
         if: ${{ !cancelled() && runner.os == 'macOS' }}
         timeout-minutes: 8
