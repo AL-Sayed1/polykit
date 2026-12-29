@@ -140,13 +140,12 @@ const scenarios = {
     let seen = '';
     await sleep(2500);
     for (const what of [
-      "[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $h = [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('app.polykit.desktop'); \"kept: $($h.Count)\"; $n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('app.polykit.desktop'); \"setting: $($n.Setting)\"",
-      "Get-Process ShellExperienceHost, explorer, StartMenuExperienceHost, ShellHost -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Name) $($_.Id)\" }",
-      "Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications -ErrorAction SilentlyContinue | Out-String; Get-Service Wpn* | Out-String; Get-ChildItem \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\" | ForEach-Object Name",
-      "Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Id) $($_.Message)\".Substring(0, [Math]::Min(300, \"$($_.Id) $($_.Message)\".Length)) }",
+      "$p = Join-Path $env:windir 'SystemApps'; Get-ChildItem $p | ForEach-Object Name",
+      "Start-Process 'ms-actioncenter:'; Start-Sleep 4; Get-Process | Where-Object { $_.Name -match 'Shell|Start|Experience' } | ForEach-Object { \"$($_.Name) $($_.Id)\" }",
+      "Get-AppxPackage *ShellExperienceHost* | ForEach-Object { \"$($_.PackageFamilyName) $($_.Status)\" }; Get-WinEvent -LogName Application -MaxEvents 12 | ForEach-Object { \"$($_.ProviderName) $($_.Id)\" }",
     ]) { try { console.log(`--- ${ps(what)}`); } catch (err) { console.log(String(err.stderr || err).slice(0, 600)); } }
     console.log(desk('windows'));
-    const pressed = () => { seen = desk('alert', 'Kip has news'); return /pressed/.test(seen); };
+    await inPolyKit('closeTest.alert("Kip has news again")');
     await sleep(1500);
     shot('2-alert');
     if (!pressed()) {
