@@ -406,6 +406,32 @@ Since PolyKit 3.1.0.
 
 Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire.
 
+### `api.backup.saveAll`
+
+```ts
+saveAll(): Promise<{ id: string }>;
+```
+
+Keeps a copy of everything but the addons themselves, for before your addon replaces much at once.
+
+Since PolyKit 4.4.0.
+
+Notes, decks, tasks, Today, the timetable, settings and what addons saved; no sign-ins. It stays in PolyKit's data folder, the newest 3 of your addon.
+
+### `api.backup.restoreAll`
+
+```ts
+restoreAll(id: string): Promise<{ staged: boolean }>;
+```
+
+Offers a copy made with saveAll to the person, who chooses whether everything goes back to it.
+
+Since PolyKit 4.4.0.
+
+Restoring restarts PolyKit, and change cursors expire. Sign-ins on this computer stay.
+
+Throws: That backup is gone | A restore is already waiting in PolyKit
+
 ## api.tasks
 
 ### `api.tasks.list`

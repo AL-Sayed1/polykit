@@ -450,6 +450,13 @@ function mainApi(h, opts) {
         h.stagedBackups = [String(name)];
         return { staged: true };
       },
+      async saveAll() { const id = String((h.wholeBackups ||= []).length + 1).padStart(12, '0'); h.wholeBackups.push(id); return { id }; },
+      async restoreAll(id) {
+        if (!h.wholeBackups?.includes(String(id))) throw new AddonApiError('That backup is gone');
+        if (h.stagedBackups?.length) throw new AddonApiError('A restore is already waiting in PolyKit');
+        h.stagedBackups = [String(id)];
+        return { staged: true };
+      },
     },
     secrets: {
       get: (k) => secrets[String(k)] || '',

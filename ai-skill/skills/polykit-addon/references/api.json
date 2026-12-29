@@ -289,6 +289,23 @@
           "details": "Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire."
         },
         {
+          "path": "api.backup.saveAll",
+          "ts": "saveAll(): Promise<{ id: string }>;",
+          "summary": "Keeps a copy of everything but the addons themselves, for before your addon replaces much at once.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Notes, decks, tasks, Today, the timetable, settings and what addons saved; no sign-ins. It stays in PolyKit's data folder, the newest 3 of your addon."
+        },
+        {
+          "path": "api.backup.restoreAll",
+          "ts": "restoreAll(id: string): Promise<{ staged: boolean }>;",
+          "summary": "Offers a copy made with saveAll to the person, who chooses whether everything goes back to it.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Restoring restarts PolyKit, and change cursors expire. Sign-ins on this computer stay.",
+          "throws": "That backup is gone | A restore is already waiting in PolyKit"
+        },
+        {
           "path": "api.tasks.list",
           "ts": "list(): Task[];",
           "summary": "Copies of the person's tasks, read from PolyKit's tasks file. Read-only: change tasks from app scripts.",

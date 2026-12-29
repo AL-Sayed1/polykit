@@ -9,7 +9,10 @@ const backups = require('../backupService');
 
 // Everything the content API can change: Today is a folder, and the timetable is in shared_data.json.
 const BEFORE_WRITE_ITEMS = [...backups.CONTENT_ITEMS, 'dashboard', 'shared_data.json'];
+// Everything of the person's but the addons themselves: settings, and what addons saved.
+const WHOLE_ITEMS = backups.ITEMS.filter((item) => item !== 'addons');
 const KEEP = 5;
+const KEEP_WHOLE = 3;
 const KEEP_UPDATES = 2;
 // Everything an update could change. Card pictures and addons stay as they are, so they are left out.
 const UPDATE_ITEMS = [...backups.FILES, 'notes', 'dashboard'];
@@ -18,9 +21,9 @@ function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () 
   const done = new Set();
   let queue = Promise.resolve();
 
-  const write = async (file, items = backups.CONTENT_ITEMS) => {
+  const write = async (file, items = backups.CONTENT_ITEMS, more = {}) => {
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    await backups.exportBackup({ dataDir, file, appVersion, items });
+    await backups.exportBackup({ dataDir, file, appVersion, items, ...more });
   };
 
   function prune(dir, addonId) {
@@ -48,7 +51,22 @@ function createContentSnapshot({ dataDir, appVersion = '', log = null, now = () 
     return queue;
   }
 
-  return { beforeWrite, write };
+  const wholeFile = (addonId, id) => {
+    if (!/^[0-9a-f]{12}$/.test(String(id))) throw new Error(`There is no backup "${id}"`);
+    return path.join(dataDir, 'backups', 'addons', `${addonId}-${id}.pkbackup`);
+  };
+  /** A copy of everything, before an addon replaces much at once. The newest 3 of each addon are kept. */
+  async function saveAll(addonId) {
+    const id = Math.floor(now().getTime()).toString(16).padStart(12, '0');
+    const file = wholeFile(addonId, id);
+    await write(file, WHOLE_ITEMS, { stays: true });
+    const dir = path.dirname(file);
+    const own = fs.readdirSync(dir).filter((n) => n.startsWith(`${addonId}-`) && /^-[0-9a-f]{12}\.pkbackup$/.test(n.slice(addonId.length))).sort().reverse();
+    for (const name of own.slice(KEEP_WHOLE)) fs.rmSync(path.join(dir, name), { force: true });
+    return id;
+  }
+
+  return { beforeWrite, write, saveAll, wholeFile };
 }
 
 /**
@@ -65,4 +83,4 @@ async function snapshotBeforeUpdate({ dataDir, appVersion, now = () => new Date(
   return name;
 }
 
-module.exports = { createContentSnapshot, snapshotBeforeUpdate, KEEP };
+module.exports = { WHOLE_ITEMS, createContentSnapshot, snapshotBeforeUpdate, KEEP };

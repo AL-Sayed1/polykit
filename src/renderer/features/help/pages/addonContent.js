@@ -97,6 +97,7 @@
           blocks: [
             ['p', 'Before an addon\'s first change of the day, PolyKit keeps a copy of notes, decks, tasks, Today and the timetable in its data folder under `backups/auto`, newest five. The person restores one from Settings → Data like any backup.'],
             ['p', '`api.backup.create()` writes such a content-only backup (no passwords or sign-ins) into your `api.dataDir`, so your addon can put it where you sync. `api.backup.stage(file)` opens PolyKit\'s restore sheet for a file in `api.dataDir`: the person decides, and it applies at the next start.'],
+            ['p', 'Before your addon replaces much at once, `api.backup.saveAll()` keeps a copy of everything but the addons themselves, settings and what addons saved included, and answers its `id`. `api.backup.restoreAll(id)` offers the person to go back to it.'],
           ],
         },
         {
