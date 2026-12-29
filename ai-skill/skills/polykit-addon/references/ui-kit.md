@@ -113,18 +113,20 @@ Prefix your own classes and ids with your addon id (`my-addon-list`), so they ne
 | `--red-soft` | `rgba(223, 100, 73, 0.18)` | `rgba(174, 55, 32, 0.13)` |
 | `--badge-danger-bg` | `#C43E28` | `#B53A23` |
 | `--badge-danger-fg` | `#FFFFFF` | `#FFFFFF` |
-| `--course-c0` | `#E5983B` | `#9A520B` |
-| `--course-c1` | `#5EC0C8` | `#18646C` |
-| `--course-c2` | `#F0785E` | `#A8351F` |
-| `--course-c3` | `#75BC86` | `#28623B` |
-| `--course-c4` | `#BC98DB` | `#694091` |
-| `--course-c5` | `#DBA072` | `#874B1B` |
-| `--course-c0-bg` | `rgba(224, 145, 50, 0.16)` | `rgba(154, 82, 11, 0.13)` |
-| `--course-c1-bg` | `rgba(88, 178, 186, 0.16)` | `rgba(24, 100, 108, 0.13)` |
-| `--course-c2-bg` | `rgba(223, 100, 73, 0.16)` | `rgba(168, 53, 31, 0.13)` |
-| `--course-c3-bg` | `rgba(111, 176, 127, 0.16)` | `rgba(40, 98, 59, 0.13)` |
+| `--course-c0` | `#E8A43C` | `#7D4A02` |
+| `--course-c1` | `#5EC0C8` | `#175E65` |
+| `--course-c2` | `#F58C78` | `#9E2A20` |
+| `--course-c3` | `#79BE8A` | `#27603A` |
+| `--course-c4` | `#C2A0DE` | `#694091` |
+| `--course-c5` | `#D9A583` | `#784838` |
+| `--course-c6` | `var(--course-c2)` | `var(--course-c2)` |
+| `--course-c7` | `var(--course-c0)` | `var(--course-c0)` |
+| `--course-c0-bg` | `rgba(224, 145, 50, 0.16)` | `rgba(125, 74, 2, 0.13)` |
+| `--course-c1-bg` | `rgba(88, 178, 186, 0.16)` | `rgba(23, 94, 101, 0.13)` |
+| `--course-c2-bg` | `rgba(223, 100, 73, 0.16)` | `rgba(158, 42, 32, 0.13)` |
+| `--course-c3-bg` | `rgba(111, 176, 127, 0.16)` | `rgba(39, 96, 58, 0.13)` |
 | `--course-c4-bg` | `rgba(169, 132, 201, 0.16)` | `rgba(105, 64, 145, 0.13)` |
-| `--course-c5-bg` | `rgba(199, 138, 91, 0.16)` | `rgba(135, 75, 27, 0.13)` |
+| `--course-c5-bg` | `rgba(199, 138, 91, 0.16)` | `rgba(120, 72, 56, 0.13)` |
 | `--code-bg` | `#15120F` | `#FFFDF9` |
 | `--code-gutter` | `#8A7F74` | `#74675A` |
 | `--code-caret` | `#F4EFE8` | `#1F1A15` |
