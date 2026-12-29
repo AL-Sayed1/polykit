@@ -270,7 +270,7 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
 .pk-store-choose span { color: var(--text-secondary); font-size: 12px; font-weight: 400; line-height: 1.4; }
 
 /* ---- an addon's pictures, large (viewer.js) ---- */
-.pk-store-sheet-back.is-shot { padding: 0; -webkit-app-region: no-drag; }
+.pk-store-sheet-back.is-shot { padding: 0; }
 .pk-store-viewer { position: absolute; inset: 0; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); background: rgba(12, 9, 7, .96); color: #F4EFE8; }
 .pk-store-viewer-track { display: flex; min-width: 0; min-height: 0; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .pk-store-viewer-track::-webkit-scrollbar { display: none; }
