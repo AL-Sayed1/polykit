@@ -56,7 +56,7 @@
   opacity: 1;
 }
 /* The class that is on or comes next, what is over today, and the time of day. */
-.uni-tt-block:is(.is-next, .is-on) { border: 2px solid var(--accent); border-left-width: 4px; padding: 4px 3px 4px 5px; box-shadow: 0 0 0 3px var(--accent-soft); }
+.uni-tt-block:is(.is-next, .is-on) { outline: 2px solid var(--accent); outline-offset: -2px; }
 .uni-tt-block.is-over { opacity: 0.5; }
 .uni-tt-now { position: absolute; height: 2px; border-radius: 2px; background: var(--red); pointer-events: none; }
 .uni-tt-now::before { position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); content: ""; }

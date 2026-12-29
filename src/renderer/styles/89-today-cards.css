@@ -120,10 +120,8 @@ button.pk-ahead-it:hover { background: color-mix(in srgb, var(--accent) 22%, tra
   .pk-exam-count { padding-block: 4px 5px; }
   .pk-exam-count b { font-size: 24px; }
   .pk-exam-rest { display: none; }
-}
-@container (max-height: 215px) and (max-width: 300px) {
   .pk-exam-name strong { -webkit-line-clamp: 1; }
-  .pk-exam-said span { display: none; }
+  .pk-exam-said { height: 1.5em; overflow: hidden; line-height: 1.5; }
 }
 @container (min-width: 620px) {
   .pk-exam.has-more .pk-exam-body { flex-direction: row; gap: 28px; }

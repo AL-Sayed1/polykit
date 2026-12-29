@@ -217,7 +217,8 @@
 
     const todayAt = activeDayKeys.indexOf(todayKey);
     if (todayAt >= 0 && nowMin > startHour * 60 && nowMin < endHour * 60) {
-      blocksHtml.push(`<i class="uni-tt-now" style="left:${(todayAt * colPct).toFixed(3)}%; width:${colPct.toFixed(3)}%; top:${(((nowMin - startHour * 60) / spanMin) * 100).toFixed(3)}%;"></i>`);
+      // Behind the classes, so it never crosses a name.
+      blocksHtml.unshift(`<i class="uni-tt-now" style="left:${(todayAt * colPct).toFixed(3)}%; width:${colPct.toFixed(3)}%; top:${(((nowMin - startHour * 60) / spanMin) * 100).toFixed(3)}%;"></i>`);
     }
 
     const unscheduledHtml = unscheduled.length
