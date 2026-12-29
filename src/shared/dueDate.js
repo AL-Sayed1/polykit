@@ -35,6 +35,11 @@
   }
 
   const plain = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  /** The title without the "IT6012: " that course addons put before a quiz they copied into Tasks. */
+  const bare = (task) => {
+    const [title, code] = [plain(task.title), plain(task.courseCode)];
+    return code && title.startsWith(`${code}: `) ? title.slice(code.length + 2) : title;
+  };
   /** Whether a task is a coursework item ({ id, title, due (ms), provider?, kind? }): the same work, not one more. */
   function isCopyOf(task, item) {
     if (task?.coursework) {
@@ -43,7 +48,7 @@
     }
     if (task?.assignmentId && String(task.assignmentId) === String(item.id)) return true;
     const day = new Date(Number(item.due));
-    return Boolean(plain(task?.title)) && plain(task.title) === plain(item.title) && new Date(at(task)).toDateString() === day.toDateString();
+    return Boolean(plain(task?.title)) && [plain(task.title), bare(task)].includes(plain(item.title)) && new Date(at(task)).toDateString() === day.toDateString();
   }
 
   const api = Object.freeze({ at, isOverdue, label, compare, isCopyOf });

@@ -82,7 +82,7 @@
         continue;
       }
       if (task.repeat) continue;
-      const same = list.filter((it) => !taken.has(Plan.courseworkKey(it)) && Due.isCopyOf(task, { id: it.id, title: it.title, due: it.due * 1000 }));
+      const same = list.filter((it) => !taken.has(Plan.courseworkKey(it)) && (Due.isCopyOf(task, { id: it.id, title: it.title, due: it.due * 1000 }) || (it.gradedAs && it.gradedAs === String(task.assignmentId))));
       if (same.length !== 1) continue; // two courses can share a number: better none than the wrong one
       taken.add(Plan.courseworkKey(same[0]));
       const linked = { ...task, coursework: { ...refOf(same[0]), due: 0, status: 'pending' } };

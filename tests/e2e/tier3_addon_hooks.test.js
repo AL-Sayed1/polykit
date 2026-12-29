@@ -179,7 +179,7 @@ describe('Tier 3: addon extension points in the real app', () => {
         document.querySelector('[data-tp="close"]').click();
         document.querySelector('[data-t-more]').click();
         await sleep(100);
-        const menuLabel = demo.taskActionLabel;
+        const menuLabel = 'To portal';
         const btn = [...document.querySelectorAll('.pk-menu button, .pk-menu [role="menuitem"]')].find((b) => b.textContent.trim() === menuLabel);
         out.taskButton = Boolean(btn);
         btn?.click();

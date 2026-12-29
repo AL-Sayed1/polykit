@@ -95,6 +95,8 @@ test('coursework is in the list by itself, once, and only while there is somethi
   const merged = Coursework.merge([old], [work()], NOW.getTime());
   assert.equal(merged.tasks.length, 1);
   assert.equal(merged.patches[0].patch.coursework.id, '7');
+  const quiz = work({ kind: 'assessments', id: '30', title: 'Quiz 4: joins', courseCode: 'IT6012' });
+  assert.equal(shown([quiz], [{ id: 'b', title: 'IT6012: Quiz 4: joins', courseCode: 'IT6012', dueDate: '2031-05-20', dueTime: '17:00' }]).length, 1, 'a quiz the Moodle addon copied');
 });
 
 test('a task follows its course: a moved date, a hand-in, and work handed back', () => {
