@@ -74,7 +74,7 @@
 .pk-cp-block > * { flex: none; width: 100%; }
 .pk-cp-block b { display: -webkit-box; overflow: hidden; font-weight: 600; overflow-wrap: break-word; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .pk-cp-block.is-short b { display: block; white-space: nowrap; text-overflow: ellipsis; }
-.pk-cp-block.is-code b { display: block; overflow-wrap: normal; line-height: 1.2; white-space: normal; }
+.pk-cp-block.is-code b { display: block; overflow: visible; overflow-wrap: normal; line-height: 1.2; white-space: normal; }
 .pk-cp-block span { overflow: hidden; color: var(--text-secondary); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
 .pk-cp-block em { font-style: normal; }
 .pk-cp-block:not(.is-brief) .pk-cp-place { white-space: normal; }
@@ -82,7 +82,7 @@
 .pk-cp-block.is-slim { padding: 4px 0 4px 3px; font-size: 10.5px; }
 /* The course code stays whole: smaller where two classes share a narrow day, and on one line in a class of half an hour. */
 .pk-cp-block.is-code.is-short { padding-block: 2px; }
-.pk-cp-block.is-code.is-slim { padding-inline: 1px 0; border-left-width: 2px; font-size: clamp(8px, 1.7cqi, 10.5px); }
+.pk-cp-block.is-code.is-slim { padding-inline: 1px 0; border-left-width: 2px; font-size: clamp(8px, 1.65cqi, 10.5px); letter-spacing: -0.04em; }
 .pk-cp-block.is-code.is-tiny { padding-left: 4px; }
 .pk-cp-block.is-code.is-tiny b { font-size: clamp(8px, 1.8cqi, 11.5px); white-space: nowrap; }
 @container week (max-width: 860px) { .pk-cp-block em { display: none; } }
