@@ -158,6 +158,22 @@ Since PolyKit 3.0.3.
 
 Creates parent folders inside api.dataDir automatically. Relative paths only.
 
+### `api.data.onArrive`
+
+```ts
+onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;
+```
+
+Runs fn before saved data from another computer takes the place of yours while your addon runs.
+
+Since PolyKit 4.4.0.
+
+Return false when now is a bad moment (a game is being played): it is tried again later. Return a function to read the new data once it is in place. Without onArrive nothing is lost: PolyKit stops your addon for a moment, or waits until the window next loads.
+
+Throws: data.onArrive needs a function
+
+Example: guide/addon-extend.md#two-computers
+
 ### `api.data.deleteFile`
 
 ```ts
@@ -523,6 +539,22 @@ Nothing is installed by it: the person presses Get. An addon cannot install, swi
 Throws: addons.show needs an addon id
 
 Example: guide/addon-extend.md#other-addons
+
+### `api.addons.putData`
+
+```ts
+putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
+```
+
+Puts saved data in place of another addon's, at a moment when that addon does not write its own.
+
+Since PolyKit 4.4.0.
+
+was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.
+
+Throws: addons.putData needs an addon id | addons.putData: "<id>" is not installed here | addons.putData: saved sign-ins stay on their computer
+
+Example: guide/addon-extend.md#two-computers
 
 ### `api.addons.onChange`
 

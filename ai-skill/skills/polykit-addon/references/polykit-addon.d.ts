@@ -876,6 +876,14 @@ interface MainApi {
      */
     writeJson(file: string, value: Json): boolean;
     /**
+     * Runs fn before saved data from another computer takes the place of yours while your addon runs.
+     * Since PolyKit 4.4.0.
+     * Return false when now is a bad moment (a game is being played): it is tried again later. Return a function to read the new data once it is in place. Without onArrive nothing is lost: PolyKit stops your addon for a moment, or waits until the window next loads.
+     * Throws: data.onArrive needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;
+    /**
      * Deletes a file inside api.dataDir if it exists.
      * Since PolyKit 3.0.3.
      */
@@ -1133,6 +1141,14 @@ interface MainApi {
      * See references/guide/addon-extend.md#other-addons
      */
     show(id: string, repository?: string): boolean;
+    /**
+     * Puts saved data in place of another addon's, at a moment when that addon does not write its own.
+     * Since PolyKit 4.4.0.
+     * was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.
+     * Throws: addons.putData needs an addon id | addons.putData: "<id>" is not installed here | addons.putData: saved sign-ins stay on their computer
+     * See references/guide/addon-extend.md#two-computers
+     */
+    putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
     /**
      * Runs fn after an addon was installed, updated, switched or removed.
      * Since PolyKit 4.4.0.

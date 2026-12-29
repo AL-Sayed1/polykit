@@ -36,6 +36,7 @@ const { todayStores } = require('../services/content/today');
 const { createSharedData } = require('./sharedData');
 const { createAddonTransfers } = require('./addonTransfers');
 const { installedAddonsApi } = require('./installedAddons');
+const { createAddonArrivals } = require('./addonArrivals');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { NotebookStore } = require('../services/notebookStore');
 const { createNotebookCardSync } = require('../services/notes/cardSync');
@@ -278,6 +279,7 @@ function createAddonHost({
     fs.rmSync(path.join(addonsDir, id), { recursive: true, force: true });
     fs.rmSync(stagedFile(id), { force: true });
     fs.rmSync(path.join(store.getUserDataDir(), 'addon-data', id), { recursive: true, force: true });
+    arrivals.forget(id);
     try {
       sharedData?.clearAddonSections?.(id);
       store.saveConfig?.({ addons: { [id]: null } });
@@ -349,6 +351,65 @@ function createAddonHost({
   }
   function saveAddonConfig(id, value) {
     store.saveConfig({ addons: { [id]: value } });
+  }
+
+  // Saved data brought to an addon from elsewhere (main/addonArrivals.js).
+  const arrivals = createAddonArrivals({
+    dir: path.join(addonsDir, '.arriving'),
+    fileOf: (id, rel) => confinedDataPath(path.join(store.getUserDataDir(), 'addon-data', id), rel),
+    settings: {
+      get: (id) => { const { secrets: _secrets, ...rest } = addonConfig(id); return rest; },
+      set: (id, value) => saveAddonConfig(id, { ...value, secrets: addonConfig(id).secrets || {} }),
+    },
+    sendStorage(id, storage) {
+      const win = getMainWindow();
+      if (!pageStarted || !win || win.isDestroyed?.()) return false;
+      win.webContents.send('addons:storage-arrived', { [id]: storage });
+      return true;
+    },
+  });
+  let pageStarted = false;
+  async function putData(id, change) {
+    const entry = entries.get(String(id));
+    if (!entry) throw new Error(`addons.putData: "${id}" is not installed here`);
+    const running = entry.status === 'active';
+    const stops = running && !entry.dev && !pageFiles(entry.manifest) && !windowFiles(entry.manifest) && canStop(entry);
+    return arrivals.put(entry.manifest.id, change, {
+      running,
+      onArrive: entry.onArrive || null,
+      pause: stops ? (fn) => paused(entry.manifest.id, fn) : null,
+    });
+  }
+  /** Runs fn while the addon's main module is stopped, and starts it again. */
+  function paused(id, fn) {
+    const run = async () => {
+      const entry = entries.get(id);
+      const was = entry?.status === 'active';
+      if (was) await stop(entry);
+      try {
+        fn();
+      } finally {
+        if (was) {
+          entries.delete(id);
+          const next = loadEntry(id);
+          registerShortcuts();
+          if (next) await activate(next);
+        }
+      }
+    };
+    const next = changing.then(run, run);
+    changing = next.catch(() => {});
+    return next;
+  }
+  /** The app page is loading and no addon script runs in it: data that waited for that goes in place. */
+  async function settleArrivals() {
+    for (const id of arrivals.ids()) {
+      if (!entries.has(id) || !arrivals.hasFiles(id)) continue;
+      const entry = entries.get(id);
+      if (entry.status === 'active' && entry.module && !canStop(entry)) continue; // at the next start
+      await paused(id, () => arrivals.settle(id)).catch((err) => logLine('error', id, 'arriving data', err?.message || err));
+    }
+    return arrivals.takeStorage();
   }
 
   // The content platform: main.js passes the app's own; without it (tests) it is built on this data folder.
@@ -464,6 +525,14 @@ function createAddonHost({
         },
         deleteFile(file) {
           return deleteAddonDataFile(dataDir, file);
+        },
+        /** fn({ files, settings, storage }) runs when saved data is brought from elsewhere (api.addons.putData). */
+        onArrive(fn) {
+          if (typeof fn !== 'function') throw new Error('data.onArrive needs a function');
+          entry.onArrive = fn;
+          const off = () => { if (entry.onArrive === fn) entry.onArrive = null; };
+          entry.cleanups.push(off);
+          return off;
         },
       },
       /** HTML parser backed by PolyKit's bundled cheerio, so addons never need to bundle or probe for cheerio. */
@@ -845,7 +914,7 @@ function createAddonHost({
         return off;
       },
     };
-    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups });
+    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData });
     api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
     const { tasks: taskContent, ...rest } = platformApi;
     Object.assign(api, rest);
@@ -971,6 +1040,7 @@ function createAddonHost({
   }
 
   async function activateAll() {
+    for (const id of arrivals.ids()) if (entries.has(id)) arrivals.settle(id); // nothing runs yet
     for (const entry of [...entries.values()]) await activate(entry);
   }
 
@@ -1232,13 +1302,16 @@ function createAddonHost({
       if (typeof relaunch === 'function') relaunch();
       return { success: true };
     });
-    ipcMain.handle('addons:renderer', (_e, windowName) => {
+    ipcMain.handle('addons:renderer', async (_e, windowName) => {
       const name = ADDON_WINDOWS.includes(String(windowName || '')) ? String(windowName) : '';
       if (name) return { success: true, addons: rendererAddons(name) };
       // The app window forgets removed addons' page storage before any addon script runs; it asks once per start.
       const forgetStorage = readForget();
       if (forgetStorage.length) fs.rmSync(forgetFile(), { force: true });
-      return { success: true, addons: rendererAddons(''), forgetStorage };
+      pageStarted = false;
+      const arrivedStorage = await settleArrivals();
+      pageStarted = true;
+      return { success: true, addons: rendererAddons(''), forgetStorage, arrivedStorage };
     });
     ipcMain.handle('addons:transfers', () => transfers.list());
     const transfer = (run) => async (_e, id, name, ids) => {

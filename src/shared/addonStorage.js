@@ -103,5 +103,28 @@
     return n;
   }
 
-  return Object.freeze({ create, forget, prefixFor, MAX_KEY, MAX_VALUE, MAX_TOTAL });
+  const sorted = (v) => (Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])])) : v);
+  const says = (v) => JSON.stringify(sorted(v ?? null));
+
+  /**
+   * Values brought from elsewhere (main/addonArrivals.js): { id: { key: { value, was } } }. One goes in only where the
+   * storage still holds what it is meant to replace. Returns how many did.
+   */
+  function arrive(arrived, ls) {
+    let n = 0;
+    for (const [id, values] of Object.entries(arrived || {})) {
+      if (!ID_RE.test(id)) continue;
+      const own = create(id, ls);
+      for (const [key, { value, was }] of Object.entries(values || {})) {
+        try {
+          if (says(own.get(key)) === says(was) && own.set(key, value)) n += 1;
+        } catch {
+          // too large for this computer: it stays as it is
+        }
+      }
+    }
+    return n;
+  }
+
+  return Object.freeze({ create, forget, arrive, prefixFor, MAX_KEY, MAX_VALUE, MAX_TOTAL });
 });

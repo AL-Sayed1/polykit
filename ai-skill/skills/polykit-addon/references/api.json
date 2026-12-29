@@ -120,6 +120,16 @@
           "details": "Creates parent folders inside api.dataDir automatically. Relative paths only."
         },
         {
+          "path": "api.data.onArrive",
+          "ts": "onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;",
+          "summary": "Runs fn before saved data from another computer takes the place of yours while your addon runs.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Return false when now is a bad moment (a game is being played): it is tried again later. Return a function to read the new data once it is in place. Without onArrive nothing is lost: PolyKit stops your addon for a moment, or waits until the window next loads.",
+          "throws": "data.onArrive needs a function",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
           "path": "api.data.deleteFile",
           "ts": "deleteFile(file: string): boolean;",
           "summary": "Deletes a file inside api.dataDir if it exists.",
@@ -359,6 +369,16 @@
           "guide": "guide/addon-extend.md#other-addons",
           "details": "Nothing is installed by it: the person presses Get. An addon cannot install, switch or remove another.",
           "throws": "addons.show needs an addon id"
+        },
+        {
+          "path": "api.addons.putData",
+          "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;",
+          "summary": "Puts saved data in place of another addon's, at a moment when that addon does not write its own.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.",
+          "throws": "addons.putData needs an addon id | addons.putData: \"<id>\" is not installed here | addons.putData: saved sign-ins stay on their computer"
         },
         {
           "path": "api.addons.onChange",

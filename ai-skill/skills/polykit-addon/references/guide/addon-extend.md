@@ -96,6 +96,27 @@ In the main module, `api.content.addImporter` and `addExporter` add entries to t
 
 > **Warning:** Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.
 
+<a id="two-computers"></a>
+## Your data on a second computer
+
+People can carry what your addon saves to their other computers, for example with PolyKit Sync. You need to do nothing: your data folder, `api.settings` and `api.storage` are copied as they are, and saved sign-ins (`api.secrets`) never are.
+
+- What belongs to a sign-in, such as the site a token is for, goes in `api.secrets` beside it. Then signing in elsewhere cannot mix them up.
+- Expect a path, a program or a device you saved to be missing on another computer.
+- Files you only need for a moment belong in the system's temp folder, not in your data folder.
+- A computer with an older version of your addon waits for its update before it takes data that a newer version saved.
+
+New data goes in place while your addon is stopped, or when the window next loads. To take it in at once, say when it suits you:
+
+`main.js`:
+
+```js
+api.data.onArrive(() => {
+  if (playing) return false;        // not now, try again later
+  return () => { save = api.data.readJson('save.json', null); };
+});
+```
+
 <a id="other-addons"></a>
 ## Which addons are here
 

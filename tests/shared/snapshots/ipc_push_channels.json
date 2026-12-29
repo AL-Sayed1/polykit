@@ -2,6 +2,7 @@
   "addonStore:changed",
   "addons:change",
   "addons:event",
+  "addons:storage-arrived",
   "addons:transfers-changed",
   "backup:staged",
   "colorPicker:image",

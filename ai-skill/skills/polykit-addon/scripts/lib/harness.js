@@ -383,6 +383,12 @@ function mainApi(h, opts) {
         fs.writeFileSync(abs, JSON.stringify(value, null, 2));
         return true;
       },
+      /** h.main.arrive({ files, settings, storage }) asks your handler, as api.addons.putData does. */
+      onArrive(fn) {
+        if (typeof fn !== 'function') throw new AddonApiError('data.onArrive needs a function');
+        h.main.onArrive = fn;
+        return () => { if (h.main.onArrive === fn) h.main.onArrive = null; };
+      },
       deleteFile(file) {
         const abs = path.resolve(h.dataDir, ...String(file || '').replace(/\\/g, '/').split('/'));
         if (!abs.startsWith(path.resolve(h.dataDir) + path.sep)) throw new AddonApiError(`Invalid addon data path: ${file}`);
@@ -594,12 +600,19 @@ function mainApi(h, opts) {
   h.main.addons = [];
   h.main.repositories = {};
   h.main.storeShown = [];
+  h.main.dataPut = [];
   h.main.addonsChanged = new Set();
   const addonId = (id, method) => { if (!/^[a-z][a-z0-9-]{1,39}$/.test(String(id))) throw new AddonApiError(`addons.${method} needs an addon id`); return String(id); };
   api.addons = {
     installed: () => clone([{ id: h.manifest.id, name: h.manifest.name, version: h.manifest.version, on: true, error: '', repository: '' }, ...h.main.addons.map((a) => ({ name: a.id, version: '1.0.0', on: true, error: '', repository: 'official', ...a }))]),
     async find(id, repository = 'official') { const a = h.main.repositories[repository]?.[addonId(id, 'find')]; return a ? { id, name: id, version: '1.0.0', summary: '', logo: '', ...clone(a) } : null; },
     show(id, repository = 'official') { h.main.storeShown.push({ id: addonId(id, 'show'), repository }); return true; },
+    async putData(id, change) {
+      if (!h.main.addons.some((a) => a.id === addonId(id, 'putData'))) throw new AddonApiError(`addons.putData: "${id}" is not installed here`);
+      if (change?.settings && 'secrets' in change.settings) throw new AddonApiError('addons.putData: saved sign-ins stay on their computer');
+      h.main.dataPut.push({ id, change });
+      return h.main.dataPutResult || 'now';
+    },
     onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onChange needs a function'); h.main.addonsChanged.add(fn); return () => h.main.addonsChanged.delete(fn); },
   };
   api.links = {

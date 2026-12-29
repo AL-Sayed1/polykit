@@ -192,6 +192,21 @@
           ],
         },
         {
+          id: 'two-computers',
+          title: 'Your data on a second computer',
+          blocks: [
+            ['p', 'People can carry what your addon saves to their other computers, for example with PolyKit Sync. You need to do nothing: your data folder, `api.settings` and `api.storage` are copied as they are, and saved sign-ins (`api.secrets`) never are.'],
+            ['list', [
+              'What belongs to a sign-in, such as the site a token is for, goes in `api.secrets` beside it. Then signing in elsewhere cannot mix them up.',
+              'Expect a path, a program or a device you saved to be missing on another computer.',
+              'Files you only need for a moment belong in the system\'s temp folder, not in your data folder.',
+              'A computer with an older version of your addon waits for its update before it takes data that a newer version saved.',
+            ]],
+            ['p', 'New data goes in place while your addon is stopped, or when the window next loads. To take it in at once, say when it suits you:'],
+            ['code', 'main.js', "api.data.onArrive(() => {\n  if (playing) return false;        // not now, try again later\n  return () => { save = api.data.readJson('save.json', null); };\n});"],
+          ],
+        },
+        {
           id: 'other-addons',
           title: 'Which addons are here',
           blocks: [

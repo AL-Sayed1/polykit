@@ -15,6 +15,11 @@
       "stability": "stable",
       "since": "4.4.0"
     },
+    "api.addons.putData": {
+      "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.addons.show": {
       "ts": "show(id: string, repository?: string): boolean;",
       "stability": "stable",
@@ -129,6 +134,11 @@
       "ts": "deleteFile(file: string): boolean;",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.data.onArrive": {
+      "ts": "onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.data.readJson": {
       "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
