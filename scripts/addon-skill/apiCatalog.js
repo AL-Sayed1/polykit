@@ -336,12 +336,14 @@ interface TopbarButtonDef {
   text?: string;
   /** The hover card's title when it should differ from label, up to 60 characters. */
   title?: string;
-  /** A line or two under the title in the hover card, up to 200 characters. */
+  /** A line or two under the title in the hover card, up to 200 characters. Screen readers say it after the label. */
   description?: string;
   /** svg markup (shown 14 x 14; use currentColor). */
   icon?: string;
   /** 'neutral' (default) looks like Sync; 'accent' and 'green' stand out, for something that is on now. */
   tone?: 'neutral' | 'accent' | 'green';
+  /** A small mark on its corner (PolyKit 4.4): 'busy' is a turning ring, 'attention' an exclamation mark. Say in description what it means. */
+  badge?: 'busy' | 'attention' | '';
   /** The built-in control it follows (default 'sync', the end of the bar). Buttons after the same control keep the order they were added in. */
   after?: 'search' | 'pomodoro' | 'sync';
   /** Start hidden; show it later with setHidden(false). */
@@ -359,6 +361,8 @@ interface TopbarButtonUpdate {
   description?: string;
   icon?: string;
   tone?: 'neutral' | 'accent' | 'green';
+  /** '' takes it off. */
+  badge?: 'busy' | 'attention' | '';
 }
 
 /** A button you added to the top bar. */
@@ -907,7 +911,7 @@ const APP = [
   }),
   M('api.topbar.addButton', 'addButton(def: TopbarButtonDef): TopbarButtonHandle;', 'Adds your own button to the top bar, beside Search, Pomodoro and Sync. It looks and hovers like the built-in buttons.', {
     details: "after places it right after a built-in control ('search', 'pomodoro' or 'sync', the default); several buttons after the same control keep the order they were added in. You decide when it shows: start it hidden and call setHidden(false) when it applies (for example from pomodoro.onChange during a break). In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes it.",
-    throws: 'topbar.addButton needs onClick() | topbar.addButton needs a label (what the button does, for its hover card and screen readers) | Topbar button id must be lower-case letters, digits and dashes | topbar.addButton: after must be one of search, pomodoro, sync | topbar.addButton: tone must be one of neutral, accent, green | topbar.addButton: icon must be svg markup (up to 4000 characters) | topbar.addButton: "<name>" is not one of this addon\'s shortcuts in addon.json | The top bar already has a button called "<key>"',
+    throws: 'topbar.addButton needs onClick() | topbar.addButton needs a label (what the button does, for its hover card and screen readers) | Topbar button id must be lower-case letters, digits and dashes | topbar.addButton: after must be one of search, pomodoro, sync | topbar.addButton: tone must be one of neutral, accent, green | topbar.addButton: badge must be one of busy, attention | topbar.addButton: icon must be svg markup (up to 4000 characters) | topbar.addButton: "<name>" is not one of this addon\'s shortcuts in addon.json | The top bar already has a button called "<key>"',
     guide: 'guide/addon-places.md#topbar',
   }),
   M('api.widgets.register', 'register(spec: WidgetSpec, opts?: { autoAdd?: boolean | { x: number; y: number; shareWith?: string }; formerIds?: string[] }): unknown;', 'Adds a Today card.', {

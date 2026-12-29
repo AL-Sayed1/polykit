@@ -413,6 +413,7 @@
 
 /* Buttons addons add to the top bar (core/topbarButtons.js): the built-in buttons' size, an icon and a short text. */
 .btn-toolbar-addon {
+  position: relative;
   height: 30px;
   min-width: 30px;
   padding: 0 9px;
@@ -439,6 +440,37 @@
   width: 14px;
   height: 14px;
   flex: none;
+}
+.btn-toolbar-addon.btn-toolbar-icon svg {
+  width: 15px;
+  height: 15px;
+}
+/* The mark on its corner: a turning ring while something runs, an exclamation mark when it needs the person. */
+.btn-toolbar-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 14px;
+  height: 14px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--bg-canvas);
+  color: var(--accent);
+  font: 800 10px/1 var(--font-sans);
+  pointer-events: none;
+}
+.btn-toolbar-badge.is-busy {
+  border: 2px solid var(--border-strong);
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  animation: sync-spin 0.9s linear infinite;
+}
+.btn-toolbar-badge.is-attention {
+  background: var(--accent);
+  color: var(--accent-on);
+  box-shadow: 0 0 0 2px var(--bg-canvas);
 }
 .btn-toolbar-addon:hover {
   background: var(--bg-elevated);
@@ -468,7 +500,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-toolbar-addon {
+  .btn-toolbar-addon,
+  .btn-toolbar-badge.is-busy {
     animation: none;
   }
 }

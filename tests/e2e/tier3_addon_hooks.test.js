@@ -231,6 +231,21 @@ describe('Tier 3: addon extension points in the real app', () => {
         out.topKeys = topWrap.querySelector('.toolbar-hover-head kbd')?.textContent || '';
         out.topTitle = topWrap.querySelector('.toolbar-hover-title')?.textContent || '';
         out.sheetAction = [...document.querySelectorAll('#pomo-actions-buttons button')].map((b) => b.textContent.trim()).join(',');
+        {
+          // A button of only an icon: like the Sync button beside it, with its state in the hint and a mark for a glance.
+          const icon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/></svg>';
+          const cloud = demo.api.topbar.addButton({ id: 'cloud', label: 'Demo cloud', description: 'Saved.', icon, badge: 'busy', onClick() {} });
+          const button = document.querySelector('[data-topbar-button="hooks-demo:cloud"] button');
+          const [mine, sync] = [button, $('btn-sync-all')].map((b) => { const c = getComputedStyle(b); return [c.width, c.height, c.backgroundColor, c.borderColor, c.color]; });
+          const state = () => [button.getAttribute('aria-label'), document.getElementById(button.getAttribute('aria-describedby')).textContent, button.querySelector('.btn-toolbar-badge')?.className || '', button.textContent];
+          out.cloud = [JSON.stringify(mine) === JSON.stringify(sync), state()];
+          cloud.update({ badge: 'attention', description: 'Full.' });
+          out.cloud.push(state());
+          cloud.update({ badge: '' });
+          out.cloud.push(state());
+          try { demo.api.topbar.addButton({ id: 'odd', label: 'Odd', badge: 'zzz', onClick() {} }); } catch (err) { out.cloud.push(err.message); }
+          cloud.remove();
+        }
         top.click();
         await sleep(300);
         out.stageOpen = demo.api.stage.isOpen() && Boolean(document.querySelector('.pk-stage #hooks-demo-stage-btn'));
@@ -325,6 +340,7 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.match(out.shortcutsText, /Open Hooks Demo/);
 
       assert.equal(out.settingsRow, true);
+      assert.deepEqual(out.cloud, [true, ['Demo cloud', 'Saved.', 'btn-toolbar-badge is-busy', ''], ['Demo cloud', 'Full.', 'btn-toolbar-badge is-attention', '!'], ['Demo cloud', 'Full.', '', ''], 'topbar.addButton: badge must be one of busy, attention']);
       assert.deepEqual(out.ownPage, {
         tabs: ['About', 'Demo Drive'], same: true, second: 'This addon has its page in Settings already', before: 'Accounts',
         revealed: ['Demo Drive', 'Demo Drive', true, 'Demo Drive'], holds: ['pk-set-heading', 'hooks-demo-lead', 'card ix-16', 'settings-group'],

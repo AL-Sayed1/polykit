@@ -8,6 +8,8 @@
   // The built-in controls a button can follow, by the name addons use for them.
   const ANCHORS = Object.freeze({ search: 'toolbar-search-wrap', pomodoro: 'toolbar-pomo-wrap', sync: 'toolbar-sync-wrap' });
   const TONES = Object.freeze(['neutral', 'accent', 'green']);
+  // A small mark on the corner of a button, told apart by its shape: a turning ring, or an exclamation mark.
+  const BADGES = Object.freeze(['busy', 'attention']);
 
   const doc = () => global.document;
 
@@ -59,7 +61,7 @@
   }
 
   /**
-   * Adds a button. def: { key, addonId, label, text?, title?, description?, icon?, tone?, after?, hidden?, shortcutId?,
+   * Adds a button. def: { key, addonId, label, text?, title?, description?, icon?, tone?, badge?, after?, hidden?, shortcutId?,
    * onClick }. Returns a handle { key, element, setHidden(on), isHidden(), update(next), remove() }.
    */
   function add(def) {
@@ -80,6 +82,8 @@
     const title = el('span', 'toolbar-hover-title');
     head.appendChild(title);
     const desc = el('div', 'toolbar-hover-desc');
+    desc.id = `topbar-hint-${def.key.replace(':', '-')}`;
+    btn.setAttribute('aria-describedby', desc.id);
     card.append(head, desc);
     wrap.append(btn, card);
 
@@ -95,6 +99,13 @@
       if (text) btn.appendChild(el('span', 'btn-toolbar-addon-text', text));
       if (!icon && !text) btn.appendChild(el('span', 'btn-toolbar-addon-text', current.label.slice(0, 12)));
       btn.classList.toggle('is-icon-only', Boolean(icon) && !text);
+      // Only an icon, in the quiet tone: the same as the Sync button beside it, also for a theme that styles that one.
+      btn.classList.toggle('btn-toolbar-icon', Boolean(icon) && !text && tone === 'neutral');
+      if (BADGES.includes(current.badge)) {
+        const badge = el('span', `btn-toolbar-badge is-${current.badge}`, current.badge === 'attention' ? '!' : '');
+        badge.setAttribute('aria-hidden', 'true');
+        btn.appendChild(badge);
+      }
       btn.setAttribute('aria-label', current.label);
       title.textContent = current.title || current.label;
       const description = cleanText(current.description, 200);
@@ -114,6 +125,7 @@
       description: def.description,
       icon: def.icon,
       tone: def.tone,
+      badge: def.badge,
       shortcutId: def.shortcutId,
     });
     wrap.classList.toggle('hidden', Boolean(def.hidden));
@@ -133,7 +145,7 @@
         wrap.classList.toggle('hidden', Boolean(on));
       },
       isHidden: () => wrap.classList.contains('hidden'),
-      /** Changes what the button shows: { label?, text?, title?, description?, icon?, tone? }. */
+      /** Changes what the button shows: { label?, text?, title?, description?, icon?, tone?, badge? ('' for none) }. */
       update(next = {}) {
         const patch = {};
         if (next.label !== undefined) {
@@ -145,6 +157,7 @@
         if (next.description !== undefined) patch.description = next.description;
         if (next.icon !== undefined) patch.icon = next.icon;
         if (next.tone !== undefined) patch.tone = next.tone;
+        if (next.badge !== undefined) patch.badge = next.badge;
         draw(patch);
       },
       remove() {
@@ -153,7 +166,7 @@
     };
   }
 
-  const api = { ANCHORS, TONES, add, iconNode };
+  const api = { ANCHORS, TONES, BADGES, add, iconNode };
   global.PolyKitTopbarButtons = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

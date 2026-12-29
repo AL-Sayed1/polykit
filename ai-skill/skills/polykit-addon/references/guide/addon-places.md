@@ -218,6 +218,17 @@ api.pomodoro.onChange(sync);
 // stretch.update({ text: 'Again' }) changes what it shows; stretch.remove() takes it away.
 ```
 
+Does your button show how something is going? Leave out `text` and use only an icon: it then looks like the Sync button beside it. Keep the state in `description`, which shows on hover and on keyboard focus and is read out by screen readers, and add a `badge` for what should be seen at a glance: `'busy'` is a small turning ring, `'attention'` an exclamation mark, and `''` takes it off.
+
+`app.js`:
+
+```js
+const cloud = api.topbar.addButton({ id: 'cloud', label: 'Backup Drive', description: 'Saved 2 minutes ago.', icon: CLOUD, onClick: openBackup });
+cloud.update({ badge: 'busy', description: 'Saving…' });
+cloud.update({ badge: 'attention', description: 'Your drive is full.' });
+cloud.update({ badge: '', description: 'Saved just now.' });
+```
+
 A button goes right after the control `after` names; several after the same control keep the order they were added in. PolyKit never shows, hides or moves your button on its own: you choose when it shows with `setHidden`. In a narrow window it drops its text and keeps its icon, and it goes before the built-in controls do. Disabling or removing the addon removes its buttons.
 
 <a id="kip"></a>
