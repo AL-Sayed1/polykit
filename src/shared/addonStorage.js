@@ -121,23 +121,24 @@
 
   /**
    * Values brought from elsewhere (main/addonArrivals.js): { id: { key: { value, was } } }. One goes in only where the
-   * storage still holds what it is meant to replace. Returns how many did.
+   * storage still holds what it is meant to replace. Returns the keys that did: { id: [keys] }.
    */
   function arrive(arrived, ls) {
-    let n = 0;
+    const out = {};
     for (const [id, values] of Object.entries(arrived || {})) {
       if (!ID_RE.test(id)) continue;
       const own = create(id, ls);
       const keys = [];
       for (const [key, { value, was }] of Object.entries(values || {})) {
         try {
-          if (says(own.get(key)) === says(was) && own.set(key, value)) keys.push(key);
+          const here = says(own.get(key));
+          if (here === says(value) || (here === says(was) && own.set(key, value))) keys.push(key);
         } catch {
           // too large for this computer: it stays as it is
         }
       }
-      n += keys.length;
       if (!keys.length) continue;
+      out[id] = keys;
       for (const fn of [...(arriving.get(id) || [])]) {
         try {
           fn([...keys]);
@@ -146,7 +147,7 @@
         }
       }
     }
-    return n;
+    return out;
   }
 
   return Object.freeze({ create, forget, arrive, prefixFor, MAX_KEY, MAX_VALUE, MAX_TOTAL });

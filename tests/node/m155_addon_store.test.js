@@ -544,6 +544,6 @@ test('saved data brought to an addon goes in place when the addon is not looking
   const { arrive } = require('../../src/shared/addonStorage');
   const kept = new Map([['pk-addon:paged:flair', '"red"'], ['pk-addon:paged:best', '{"b":1,"a":2}']]);
   const ls = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k), key: (i) => [...kept.keys()][i], get length() { return kept.size; } };
-  assert.equal(arrive({ paged: { flair: { value: 'gold', was: null }, best: { value: { a: 3 }, was: { a: 2, b: 1 } } } }, ls), 1);
+  assert.equal(arrive({ paged: { flair: { value: 'gold', was: null }, best: { value: { a: 3 }, was: { a: 2, b: 1 } } } }, ls).paged.length, 1);
   assert.deepEqual([...kept.values()], ['"red"', '{"a":3}']);
 });

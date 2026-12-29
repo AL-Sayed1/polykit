@@ -620,6 +620,7 @@ function mainApi(h, opts) {
   h.main.repositories = {};
   h.main.storeShown = [];
   h.main.dataPut = [];
+  h.main.dataPlaced = [];
   h.main.addonsChanged = new Set();
   h.main.newcomers = new Set(); // await each with an id to try addons.beforeFirstStart
   h.main.used = new Set(); // ids of addons that fill the window now
@@ -664,7 +665,14 @@ function mainApi(h, opts) {
       if (!h.main.addons.some((a) => a.id === addonId(id, 'putData'))) throw new AddonApiError(`addons.putData: "${id}" is not installed here`);
       if (change?.settings && 'secrets' in change.settings) throw new AddonApiError('addons.putData: saved sign-ins stay on their computer');
       h.main.dataPut.push({ id, change });
-      return h.main.dataPutResult || 'now';
+      const when = h.main.dataPutResult || 'now';
+      if (when === 'now') for (const part of ['files', 'settings', 'storage']) for (const [name, p] of Object.entries(change?.[part] || {})) if (p?.mark) h.main.dataPlaced.push({ id, part, name, mark: p.mark });
+      return when;
+    },
+    placed(fn) {
+      if (typeof fn !== 'function') throw new AddonApiError('addons.placed needs a function');
+      if (h.main.dataPlaced.length) fn(clone(h.main.dataPlaced));
+      h.main.dataPlaced = [];
     },
     async joinData(id, items) {
       if (!h.main.addons.some((a) => a.id === addonId(id, 'joinData'))) throw new AddonApiError(`addons.joinData: "${id}" is not installed here`);

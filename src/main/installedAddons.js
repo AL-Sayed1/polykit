@@ -5,7 +5,7 @@
 const ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 
 /** `list` is addonHost.list; `side()` is the store's part (addonStore.js, `side`), or null before there is one. */
-function installedAddonsApi({ list, side, listeners, cleanups, putData = null, loadData = null, joinData = null, newcomers = null, use = null }) {
+function installedAddonsApi({ list, side, listeners, cleanups, putData = null, placed = null, loadData = null, joinData = null, newcomers = null, use = null }) {
   const listen = (name, group, fn) => {
     if (typeof fn !== 'function') throw new Error(`addons.${name} needs a function`);
     group.add(fn);
@@ -34,6 +34,11 @@ function installedAddonsApi({ list, side, listeners, cleanups, putData = null, l
     async putData(id, change) {
       if (!ID_RE.test(String(id))) throw new Error('addons.putData needs an addon id');
       return putData(String(id), change);
+    },
+    /** What putData has put in place since this was last asked, also at PolyKit's start: fn([{ id, part, name, mark }]). */
+    placed(fn) {
+      if (typeof fn !== 'function') throw new Error('addons.placed needs a function');
+      placed(fn);
     },
     /** Two versions of an addon's saved data as one, the way that addon says (its join.js, addonJoin.js). */
     async joinData(id, items) {

@@ -44,8 +44,8 @@ test('two versions become one the way the addon says', async (t) => {
     of('throws.json', null, {}, {}), of('other.json', null, {}, {}), of('later.json', null, {}, {}), of('odd.json', null, {}, {}), of('none.json', null, {}, {}),
   ]);
   assert.deepEqual([sum, apart], [{ value: { coins: 7 } }, { value: { coins: 13 } }]);
-  assert.deepEqual(options, { value: { a: 2, kept: 2, in: { x: 3, y: 1 }, b: 1 } });
-  assert.deepEqual([last, wide, own, best], [{ value: [2] }, { value: 2 }, { value: 'own' }, { value: 9 }]);
+  assert.deepEqual(options, { value: { a: 2, kept: 2, in: { x: 3, y: 1 }, b: 1 }, rule: 'keys' });
+  assert.deepEqual([last, wide, own, best], [{ value: [2], rule: 'newer' }, { value: 2, rule: 'newer' }, { value: 'own' }, { value: 9 }]);
   assert.deepEqual(plain, { about: ['1 things', '2 things'] }, 'nobody said how: a few words for the person who chooses');
   assert.deepEqual(failed.map((f) => 'value' in f), [false, false, false, false, false]);
   assert.match(failed[0].failed, /no idea/);
@@ -129,11 +129,43 @@ test('page scripts hear of storage that arrived', (t) => {
   const heard = [];
   own.onArrive(() => { throw new Error('mine'); });
   const off = own.onArrive((keys) => heard.push([keys, own.get('best')]));
-  assert.equal(arrive({ game: { best: { value: 9, was: 3 }, flair: { value: 'gold', was: 'red' } }, other: { best: { value: 1, was: null } } }, ls), 2);
+  assert.deepEqual(arrive({ game: { best: { value: 9, was: 3 }, flair: { value: 'gold', was: 'red' } }, other: { best: { value: 1, was: null } } }, ls), { game: ['best'], other: ['best'] });
   assert.deepEqual([heard, listening], [[[['best'], 9]], ['game', 'game']]);
   arrive({ game: { best: { value: 1, was: 2 } } }, ls);
   off();
   arrive({ game: { best: { value: 10, was: 9 } } }, ls);
   assert.equal(heard.length, 1);
   assert.throws(() => own.onArrive(1), /needs a function/);
+});
+
+test('whoever brought data hears what is really in place, also when that was at the next start', () => {
+  const { createAddonArrivals } = require('../../src/main/addonArrivals');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-placed-'));
+  const file = (id, rel) => path.join(dir, id, rel);
+  const all = {};
+  const sent = [];
+  const make = () => createAddonArrivals({ dir: path.join(dir, '.arriving'), fileOf: file, settings: { get: (id) => all[id] || {}, set: (id, v) => { all[id] = v; } }, sendStorage: (id, s) => { sent.push(id); return Boolean(s); } });
+  const heard = (a) => { let out = []; a.placed((list) => { out = list.map((p) => [p.part, p.name, p.mark]); }); return out; };
+  const bytes = (s) => Buffer.from(s);
+  return (async () => {
+    let a = make();
+    fs.mkdirSync(path.join(dir, 'game'));
+    fs.writeFileSync(file('game', 'other.json'), 'mine');
+    const change = { files: { 'save.json': { bytes: bytes('1'), was: null, mark: 'f1' }, 'other.json': { bytes: bytes('2'), was: null, mark: 'f2' } }, settings: { sound: { value: true, was: null, mark: 's1' }, size: { value: 2, was: null } }, storage: { best: { value: 3, was: null, mark: 'p1' } } };
+    assert.equal(await a.put('game', change, { running: true }), 'later');
+    assert.deepEqual(heard(a), []);
+    a = make(); // PolyKit starts again
+    a.settle('game');
+    assert.deepEqual(a.takeStorage(), { game: { best: { value: 3, was: null, mark: 'p1' } } });
+    a.storagePlaced({ game: ['best', 'unheard'], nobody: ['x'] });
+    fs.writeFileSync(file('game', 'save.json'), 'played on');
+    a = make();
+    assert.deepEqual(heard(a), [['files', 'save.json', 'f1'], ['settings', 'sound', 's1'], ['storage', 'best', 'p1']], 'not the one that was changed here');
+    assert.deepEqual([heard(a), a.ids(), fs.readFileSync(file('game', 'other.json'), 'utf8')], [[], [], 'mine']);
+    // Nothing is forgotten when the one who asked did not get through.
+    await a.put('game', { files: { 'new.json': { bytes: bytes('n'), was: null, mark: 'f3' } } }, { running: false });
+    assert.throws(() => a.placed(() => { throw new Error('no'); }), /no/);
+    assert.deepEqual(heard(a), [['files', 'new.json', 'f3']]);
+    fs.rmSync(dir, { recursive: true, force: true });
+  })();
 });

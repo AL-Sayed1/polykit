@@ -1644,6 +1644,12 @@
     }
   }
 
+  /** Values from another computer (main/addonArrivals.js), which hears which of them took their place. */
+  function storageArrived(arrived) {
+    const placed = pkRoot.PolyKitAddonStorage?.arrive(arrived, pkRoot.localStorage) || {};
+    if (Object.keys(placed).length) pkRoot.polykit?.addons?.storagePlaced?.(placed)?.catch?.(() => {});
+  }
+
   /**
    * Starts an addon that was installed or switched on while PolyKit is open. False when this page already ran it once:
    * its old scripts cannot be taken out again, so the page has to load afresh.
@@ -1655,7 +1661,7 @@
     const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
     const addon = list.find((a) => a.id === id);
     forgetRemoved(res?.forgetStorage);
-    pkRoot.PolyKitAddonStorage?.arrive(res?.arrivedStorage, pkRoot.localStorage);
+    storageArrived(res?.arrivedStorage);
     if (!addon) return false;
     registerShortcuts(list);
     addNotificationTypes([addon]);
@@ -1678,8 +1684,8 @@
       const res = await polykit?.addons?.rendererList?.().catch(() => null);
       const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
       forgetRemoved(res?.forgetStorage);
-      pkRoot.PolyKitAddonStorage?.arrive(res?.arrivedStorage, pkRoot.localStorage);
-      polykit?.addons?.onStorageArrived?.((arrived) => pkRoot.PolyKitAddonStorage?.arrive(arrived, pkRoot.localStorage));
+      storageArrived(res?.arrivedStorage);
+      polykit?.addons?.onStorageArrived?.(storageArrived);
       registerShortcuts(list);
       addNotificationTypes(list);
       for (const addon of list) await startAddon(addon);

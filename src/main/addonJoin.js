@@ -64,8 +64,8 @@ function inThread() {
     const rule = find(mod?.[part], name);
     if (rule === undefined) return about();
     try {
-      if (rule === 'newer') return { value: newer };
-      if (rule === 'keys') return { value: byKeys(copy(base), copy(older), copy(newer)) };
+      if (rule === 'newer') return { value: newer, rule };
+      if (rule === 'keys') return { value: byKeys(copy(base), copy(older), copy(newer)), rule };
       if (typeof rule !== 'function') throw new Error(`"${name}" needs a function, 'newer' or 'keys'`);
       const value = rule({ base: copy(base), older: copy(older), newer: copy(newer) });
       if (typeof value?.then === 'function') throw new Error(`"${name}": a join gives its answer at once`);
@@ -81,7 +81,7 @@ function inThread() {
 
 /**
  * `items`: [{ part: 'files' | 'settings' | 'storage', name, base, older, newer }], values as plain JSON. Resolves to one
- * answer for each: { value } when it was joined, or { about: [of older, of newer], failed? } when nobody said how.
+ * answer for each: { value, rule? } when it was joined (rule names a ready-made one), or { about: [of older, of newer], failed? } when nobody said how.
  */
 function joinData(dir, items, { limit = LIMIT_MS } = {}) {
   const list = items.map(({ part, name, base = null, older, newer }) => {

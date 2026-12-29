@@ -23,6 +23,7 @@
   "addons:revokeLinks",
   "addons:runExport",
   "addons:runImport",
+  "addons:storagePlaced",
   "addons:takesStorage",
   "addons:transfers",
   "app:about",

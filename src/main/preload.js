@@ -114,6 +114,7 @@ contextBridge.exposeInMainWorld('polykit', {
     /** Something of an addon fills the window now, or no longer. */
     inUse: (id, open) => ipcRenderer.invoke('addons:inUse', String(id), Boolean(open)),
     /** The addon's page scripts hear of new storage, so it need not wait. */
+    storagePlaced: (placed) => ipcRenderer.invoke('addons:storagePlaced', placed),
     takesStorage: (id) => ipcRenderer.invoke('addons:takesStorage', String(id)),
     onStorageArrived: (cb) => subscribe('addons:storage-arrived', cb),
     onLoadData: (cb) => subscribe('addons:load-data', cb),

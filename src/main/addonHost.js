@@ -388,11 +388,18 @@ function createAddonHost({
   let pageStarted = false;
   const takesStorage = new Set(); // addons whose page scripts hear of new storage (api.storage.onArrive)
 
+  /** Chromium writes page storage to the disk every few seconds. What matters now does not wait for that. */
+  function pageToDisk() {
+    const win = getMainWindow();
+    if (win && !win.isDestroyed?.()) win.webContents.session?.flushStorageData?.();
+  }
+
   // What fills the window now (api.stage): whoever brings saved data waits until it is closed, and sends it on then.
   const use = { open: new Set(), listeners: new Set(), wanted: new Set() };
   function setInUse(id, open) {
     if ((open && !entries.has(id)) || use.open.has(id) === open) return;
     if (open) use.open.add(id); else use.open.delete(id);
+    if (!open) pageToDisk();
     for (const fn of [...use.listeners]) Promise.resolve({ id, open }).then(fn).catch((err) => log?.warn?.('addons', 'addons.onUse', err));
   }
   /** An addon is about to read its data. Whoever can bring newer data does, and nobody waits for long. */
@@ -1003,7 +1010,7 @@ function createAddonHost({
         return off;
       },
     };
-    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, loadData, joinData: joinSaved, newcomers, use });
+    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, placed: arrivals.placed, loadData, joinData: joinSaved, newcomers, use });
     api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
     const { tasks: taskContent, ...rest } = platformApi;
     Object.assign(api, rest);
@@ -1420,6 +1427,7 @@ function createAddonHost({
       return { success: true, addons: rendererAddons(''), forgetStorage, arrivedStorage };
     });
     ipcMain.handle('addons:inUse', (_e, id, open) => setInUse(String(id || ''), Boolean(open)));
+    ipcMain.handle('addons:storagePlaced', (_e, placed) => { arrivals.storagePlaced(placed); pageToDisk(); });
     ipcMain.handle('addons:takesStorage', (_e, id) => { takesStorage.add(String(id || '')); });
     ipcMain.handle('addons:transfers', () => transfers.list());
     const transfer = (run) => async (_e, id, name, ids) => {

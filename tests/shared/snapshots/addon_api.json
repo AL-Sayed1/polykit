@@ -21,7 +21,7 @@
       "since": "4.4.0"
     },
     "api.addons.joinData": {
-      "ts": "joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; about?: [string, string]; failed?: string }>>;",
+      "ts": "joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; rule?: 'newer' | 'keys'; about?: [string, string]; failed?: string }>>;",
       "stability": "stable",
       "since": "4.4.0"
     },
@@ -45,8 +45,13 @@
       "stability": "stable",
       "since": "4.4.0"
     },
+    "api.addons.placed": {
+      "ts": "placed(fn: (list: Array<{ id: string; part: 'files' | 'settings' | 'storage'; name: string; mark: string }>) => void): void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.addons.putData": {
-      "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;",
+      "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null; mark?: string } }; settings?: { [key: string]: { value: any; was: any; mark?: string } }; storage?: { [key: string]: { value: any; was: any; mark?: string } } }): Promise<'now' | 'later' | 'busy'>;",
       "stability": "stable",
       "since": "4.4.0"
     },

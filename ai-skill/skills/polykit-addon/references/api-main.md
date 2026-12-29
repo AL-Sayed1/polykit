@@ -636,7 +636,7 @@ Example: guide/addon-extend.md#other-addons
 ### `api.addons.putData`
 
 ```ts
-putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
+putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null; mark?: string } }; settings?: { [key: string]: { value: any; was: any; mark?: string } }; storage?: { [key: string]: { value: any; was: any; mark?: string } } }): Promise<'now' | 'later' | 'busy'>;
 ```
 
 Puts saved data in place of another addon's, at a moment when that addon does not write its own.
@@ -649,17 +649,33 @@ Throws: addons.putData needs an addon id | addons.putData: "<id>" is not install
 
 Example: guide/addon-extend.md#two-computers
 
+### `api.addons.placed`
+
+```ts
+placed(fn: (list: Array<{ id: string; part: 'files' | 'settings' | 'storage'; name: string; mark: string }>) => void): void;
+```
+
+Tells fn at once which marked parts of putData are in place since you last asked, also when that was at PolyKit's start.
+
+Since PolyKit 4.4.0.
+
+Give a part a mark in putData, such as a hash, and it comes back here. The addon may have saved something newer on top by then: what is there now was made from yours. fn is not called when there is nothing; the list is forgotten once fn is through.
+
+Throws: addons.placed needs a function
+
+Example: guide/addon-extend.md#two-computers
+
 ### `api.addons.joinData`
 
 ```ts
-joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; about?: [string, string]; failed?: string }>>;
+joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; rule?: 'newer' | 'keys'; about?: [string, string]; failed?: string }>>;
 ```
 
 Makes one version out of two of what an addon saved, the way that addon says in its join.js.
 
 Since PolyKit 4.4.0.
 
-One answer for each item: value when it was joined; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.
+One answer for each item: value when it was joined, with rule when the addon named a ready-made one; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.
 
 Throws: addons.joinData needs an addon id | addons.joinData: "<id>" is not installed here | addons.joinData needs { part, name, base, older, newer }
 
