@@ -12,6 +12,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, describeStuck } = require('./mac-app-driver');
+const { addCloseTestAddon } = require('./close-test-addon');
 
 const MCP_PORT = 7831;
 const BUNDLE_ID = 'app.polykit.desktop';
@@ -50,7 +51,8 @@ async function open(config = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-quit-'));
   lastDataDir = dataDir;
   fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify({ autostart: false, auto_update: false, mcp: { enabled: true, port: MCP_PORT }, ...config }));
-  run('open', '-a', APP, '--env', `POLYKIT_DATA_DIR=${dataDir}`, '--env', 'POLYKIT_ADDONS=off', '--args', '--remote-debugging-port=0');
+  addCloseTestAddon(dataDir);
+  run('open', '-a', APP, '--env', `POLYKIT_DATA_DIR=${dataDir}`, '--args', '--remote-debugging-port=0');
   await loaded(debugPort);
   assert.deepEqual(appRecords(BUNDLE_ID), [{ type: 'Foreground', leftSomething: false }]);
   await until('the MCP server', mcpAnswers, 10000);
@@ -181,6 +183,33 @@ const scenarios = {
     await open({ close_to_tray: false });
     await closeWindow();
     await assertGone();
+  },
+
+  'a game stops and saves when the window closes and when PolyKit quits, and does not come back by itself': async () => {
+    const play = async () => {
+      await until('the test addon', () => inPolyKit('Boolean(window.closeTest)'), 15000);
+      await inPolyKit('closeTest.play()');
+      assert.equal(await inPolyKit('closeTest.playing()'), true);
+    };
+    const stopped = async () => {
+      await until('the test addon', () => inPolyKit('Boolean(window.closeTest)'), 15000);
+      assert.deepEqual([await inPolyKit('closeTest.playing()'), await inPolyKit('closeTest.saved()')], [false, 'window']);
+    };
+    let { pid } = await open();
+    await play();
+    await closeWindow();
+    await until('the window to close', async () => !(await isShown()), 10000);
+    await stopped();
+    run('open', '-a', APP);
+    await until('the window to come back', isShown, 10000);
+    await stopped();
+    await play();
+    askToQuit(pid);
+    pid = await assertInBackground(pid);
+    await stopped();
+    run('open', '-a', APP);
+    pid = await assertOpen(pid);
+    await stopped();
   },
 
   'a restart from Settings opens one PolyKit, which quits to the background like any other': async () => {

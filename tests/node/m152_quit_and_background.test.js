@@ -13,6 +13,7 @@ const { EventEmitter } = require('node:events');
 const { createElectronMockHarness } = require('../e2e/helpers/electronRunner');
 const { endsWithLastWindow } = require('../../src/main/tray');
 const { createBackground } = require('../../src/main/background');
+const { applyAutostart, getAutostartState } = require('../../src/services/osIntegration');
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const BUNDLE = '/Applications/PolyKit.app';
@@ -257,6 +258,50 @@ test('macOS: the closed window comes back from the Dock and from a second start'
   assert.equal(win.hidden, false);
   assert.equal(harness.createdWindows.length, 1);
 }));
+
+test('Windows: a second start, the installer and signing out reach the PolyKit in the tray', async () => {
+  await withApp({ platform: 'win32' }, ({ harness, win }) => {
+    win.close();
+    harness.emitAppEvent('second-instance', {}, ['PolyKit.exe']);
+    assert.equal(win.hidden, false, 'opened again');
+    assert.equal(harness.createdWindows.length, 1);
+    assert.equal(harness.quitCount, 0);
+    win.close();
+    harness.emitAppEvent('second-instance', {}, ['PolyKit.exe', '--quit']);
+    assert.equal(win.hidden, true, 'not opened to be closed');
+    assert.equal(harness.quitCount, 1);
+  });
+  await withApp({ platform: 'win32' }, ({ harness, win, quit }) => {
+    win.close();
+    for (const fn of win.listeners.get('session-end')) fn();
+    assert.equal(harness.quitCount, 1);
+    assert.equal(quit(), true, 'and nothing holds Windows up');
+  });
+});
+
+test('Windows: the first close to the tray says that PolyKit is still running, and only that one', () => withApp({ platform: 'win32' }, ({ harness, win }) => {
+  const told = [];
+  harness.electronMock.Tray.prototype.displayBalloon = (balloon) => told.push(balloon.title);
+  win.close();
+  win.show();
+  win.close();
+  assert.deepEqual(told, ['PolyKit is still running']);
+}));
+
+test('Windows: PolyKit turned off in the startup apps of Windows stays off until it is turned on in PolyKit', () => {
+  const item = { path: 'C:\\PolyKit\\PolyKit.exe', enabled: false };
+  const app = {
+    getLoginItemSettings: () => ({ openAtLogin: true, launchItems: [item, { path: 'C:\\Other.exe', enabled: true }] }),
+    setLoginItemSettings: () => { item.enabled = true; },
+  };
+  const options = { app, platform: 'win32', execPath: item.path, isPackaged: true, isSmokeMode: false, windowsStore: false };
+  applyAutostart(true, { ...options, atStart: true });
+  assert.equal(item.enabled, false);
+  assert.equal(getAutostartState(true, options).enabled, false, 'Settings shows what Windows does');
+  applyAutostart(true, options);
+  assert.equal(item.enabled, true);
+  assert.equal(getAutostartState(true, options).enabled, true);
+});
 
 test('only macOS with background running on outlives its last window', () => {
   assert.equal(endsWithLastWindow({}, 'darwin'), false);
