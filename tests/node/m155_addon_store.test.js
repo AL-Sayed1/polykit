@@ -493,6 +493,8 @@ test('saved data brought to an addon goes in place when the addon is not looking
   assert.ok(!fs.existsSync(file('paged')));
   const page = {};
   host.registerIpc({ handle: (name, fn) => { page[name] = fn; } }, {});
+  // An addon installed meanwhile starts in the page that is open: the data of the one that runs there keeps waiting.
+  assert.deepEqual([(await page['addons:renderer']({}, '', 'plain')).arrivedStorage, fs.existsSync(file('paged'))], [{}, false]);
   const loaded = await page['addons:renderer']({}, '');
   assert.deepEqual([read('paged'), globalThis.pkData.paged.save(), loaded.arrivedStorage], [{ n: 2 }, { n: 2 }, { paged: { flair: { value: 'gold', was: null } } }]);
   assert.deepEqual((await page['addons:renderer']({}, '')).arrivedStorage, {}, 'handed over once');

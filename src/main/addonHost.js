@@ -441,15 +441,18 @@ function createAddonHost({
     return next;
   }
   const settles = (entry) => entry.status !== 'active' || !entry.module || canStop(entry);
-  /** The app page is loading and no addon script runs in it: data that waited for that goes in place. */
-  async function settleArrivals() {
+  /**
+   * The app page is loading and no addon script runs in it: data that waited for that goes in place. With `only`, the
+   * page starts that one addon and the others run on, so theirs keeps waiting.
+   */
+  async function settleArrivals(only = '') {
     for (const id of arrivals.ids()) {
-      if (!entries.has(id) || !arrivals.hasFiles(id)) continue;
+      if ((only && id !== only) || !entries.has(id) || !arrivals.hasFiles(id)) continue;
       const entry = entries.get(id);
       if (!settles(entry)) continue; // at the next start
       await paused(id, () => arrivals.settle(id)).catch((err) => logLine('error', id, 'arriving data', err?.message || err));
     }
-    return arrivals.takeStorage();
+    return arrivals.takeStorage(only);
   }
 
   // The content platform: main.js passes the app's own; without it (tests) it is built on this data folder.
@@ -1343,14 +1346,14 @@ function createAddonHost({
       if (typeof relaunch === 'function') relaunch();
       return { success: true };
     });
-    ipcMain.handle('addons:renderer', async (_e, windowName) => {
+    ipcMain.handle('addons:renderer', async (_e, windowName, only = '') => {
       const name = ADDON_WINDOWS.includes(String(windowName || '')) ? String(windowName) : '';
       if (name) return { success: true, addons: rendererAddons(name) };
       // The app window forgets removed addons' page storage before any addon script runs; it asks once per start.
       const forgetStorage = readForget();
       if (forgetStorage.length) fs.rmSync(forgetFile(), { force: true });
-      pageStarted = false;
-      const arrivedStorage = await settleArrivals();
+      if (!only) pageStarted = false;
+      const arrivedStorage = await settleArrivals(String(only || ''));
       pageStarted = true;
       return { success: true, addons: rendererAddons(''), forgetStorage, arrivedStorage };
     });

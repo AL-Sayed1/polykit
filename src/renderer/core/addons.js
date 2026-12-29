@@ -1513,7 +1513,7 @@
   async function loadOne(id) {
     await loadPromise;
     if (loaded.has(id) || inits.has(id)) return false;
-    const res = await pkRoot.polykit?.addons?.rendererList?.().catch(() => null);
+    const res = await pkRoot.polykit?.addons?.rendererList?.('', id).catch(() => null);
     const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
     const addon = list.find((a) => a.id === id);
     forgetRemoved(res?.forgetStorage);
