@@ -136,6 +136,9 @@ describe('Tier 2: many addons in Settings', () => {
         out.empty = getComputedStyle(empty, '::after').content + empty.innerText;
         type('needle');
         out.found = document.querySelectorAll('.pk-set-section[data-addon]:not(.pk-set-miss)').length;
+        document.getElementById('set-sec-addon-s11').insertAdjacentHTML('beforeend', '<div class="card">drawn late needle</div><div class="card" id="late">other</div>');
+        await sleep(50);
+        out.late = [document.querySelectorAll('.pk-set-section[data-addon]:not(.pk-set-miss)').length, document.getElementById('late').offsetParent === null];
         type('timetable');
         out.foundOwn = Boolean(document.querySelector('#set-timetable-card')?.offsetParent);
         type('');
@@ -149,6 +152,7 @@ describe('Tier 2: many addons in Settings', () => {
       ]);
       assert.equal(a.empty, `"There is nothing to set here right now."${nameOf('s11')}`);
       assert.equal(a.found, 17, 'search finds what the others put on their pages');
+      assert.deepEqual(a.late, [18, true], 'what is drawn during a search is looked through too');
       assert.equal(a.foundOwn, true);
 
       // The next start: some are gone, some are newer, and one that broke is mended.

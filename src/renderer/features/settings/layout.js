@@ -125,15 +125,18 @@
       picker.value = current?.id || '';
     };
 
-    const runSearch = () => {
+    const look = () => {
       const count = filterSettings(view, search.value);
       view.classList?.toggle('is-searching', count !== null);
       clear.classList.toggle('hidden', !search.value);
       empty.classList.toggle('hidden', count !== 0);
       empty.textContent = count === 0 ? `No settings match “${search.value.trim()}”.` : '';
-      const top = $('workspace-scroll');
-      if (count !== null && top) top.scrollTop = 0;
       paint();
+    };
+    const runSearch = () => {
+      look();
+      const top = $('workspace-scroll');
+      if (search.value.trim() && top) top.scrollTop = 0;
     };
 
     /** Shows one section, leaving any search. A field still being typed in is left first, which saves it. */
@@ -187,6 +190,7 @@
     group.appendChild(groupName);
     const options = make('optgroup');
     options.label = ADDON_PAGES;
+    const watches = new Map(); // page -> its MutationObserver
 
     /** Puts a section on the page and in the list, before the entry `next` or at the end. */
     function add(section, next = null, list = nav, choices = picker) {
@@ -224,11 +228,17 @@
         picker.appendChild(options);
       }
       add(section, entries.find(({ section: s }) => s.dataset.addon && (order(s.dataset.title) || (s.dataset.addon > section.dataset.addon ? 1 : -1)) > 0), group, options);
+      // What an addon draws on its page while somebody searches is looked through too.
+      const watch = new doc.defaultView.MutationObserver(() => { if (search.value) look(); });
+      watch.observe(section, { childList: true, subtree: true });
+      watches.set(section, watch);
     }
     /** Takes an addon's page out again. Whoever was looking at it is back at the first section. */
     function removePage(section) {
       const entry = entryOf(section);
       if (!entry) return;
+      watches.get(section)?.disconnect();
+      watches.delete(section);
       entries.splice(entries.indexOf(entry), 1);
       for (const el of Object.values(entry)) el.remove();
       if (!entries.some((e) => e.section.dataset.addon)) {
