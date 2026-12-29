@@ -7,7 +7,7 @@ What an addon's main module gets in activate(api): actions for the window, setti
 <a id="module"></a>
 ## The module
 
-The file named by `main` is a CommonJS module. PolyKit calls `activate(api)` once at start-up, before the window opens, and waits for it. `deactivate()` is called when PolyKit quits. If `activate` throws or takes longer than 8 seconds, the addon is marked **Could not start**, what it registered is undone, its app scripts are not loaded, and any `api` call its code still makes throws.
+The file named by `main` is a CommonJS module. PolyKit calls `activate(api)` once at start-up, before the window opens, and waits for it. `deactivate()` is called when PolyKit quits, and when the addon is updated, switched off or removed while PolyKit is open: stop timers, close windows and servers, and undo anything you did without `api`. It has 3 seconds. Without a `deactivate`, those changes wait for a restart. If `activate` throws or takes longer than 8 seconds, the addon is marked **Could not start**, what it registered is undone, its app scripts are not loaded, and any `api` call its code still makes throws.
 
 `main.js`:
 

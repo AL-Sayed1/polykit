@@ -23,7 +23,7 @@
               ['Analytics', 'None'],
               ['Data folder', '{os:`%APPDATA%\\PolyKit`, or `PolyKit` in your user folder if you installed from the Microsoft Store|`~/Library/Application Support/PolyKit`}'],
             ]],
-            ['p', 'PolyKit itself goes online to load what you point it at: calendar feeds you add, web pages you put on Today, and websites you approve for an AI widget. Spotlight searches the copies already on your computer. Course addons and others you install go online with your sign-in; see [[addons]].'],
+            ['p', 'PolyKit itself goes online to load what you point it at: calendar feeds you add, web pages you put on Today, and websites you approve for an AI widget. If you have addons, it asks their repositories on GitHub for new versions once a day, and it reads the store’s lists when you open the Addon Store. Nothing about you is sent. Spotlight searches the copies already on your computer. Course addons and others you install go online with your sign-in; see [[addons]].'],
             ['tip', 'Settings shows the exact path under **Local Data & Saved Sign-ins**, at the bottom of **Storage & Data**.'],
           ],
         },
@@ -46,7 +46,7 @@
           title: 'Careful with your courses',
           blocks: [
             ['cards', [
-              ['puzzle', 'Addons are your choice', 'An addon runs with the same access as PolyKit. Install one only from someone you trust, and remove it in Settings any time.'],
+              ['puzzle', 'Addons are your choice', 'An addon runs with the same access as PolyKit. Install one only from someone you trust, and remove it any time.'],
               ['book', 'Courses change only on your click', 'Something changes on your course site only when you press the button for it, like posting to a forum or handing in work.'],
               ['check', 'Hand-ins ask first', 'Course addons ask you to confirm before an assignment goes in for grading.'],
               ['repeat', 'Polite downloads', 'At most two course files download at once, with a short pause between them, and fewer if the site asks PolyKit to slow down.'],

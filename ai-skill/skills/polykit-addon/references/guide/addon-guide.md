@@ -40,20 +40,20 @@ An addon is a folder with an `addon.json` manifest and the files it names, packe
 The two sides talk through named actions: the main module registers a handler with `api.ipc.handle(name, fn)`, and app scripts call it with `api.invoke(name, …args)`. The main module can push events back with `api.emit(name, payload)`, which app scripts receive with `api.on(name, fn)`.
 
 - **Install:** Settings → Addons
-- **Takes effect:** Next start
+- **Takes effect:** Right away
 - **File:** One .pkaddon
 - **Language:** JavaScript
 
 <a id="lifecycle"></a>
 ## What happens when PolyKit starts
 
-1. Staged installs and removals from Settings are applied: new `.pkaddon` files are checked again and unpacked into the addons folder.
+1. Updates that were downloaded in the background are put in place: each `.pkaddon` file is checked again and unpacked into the addons folder.
 2. Each addon's `addon.json` is read and checked. An addon that needs a newer PolyKit is marked and skipped.
 3. Main modules are loaded in alphabetical order of their id, and `activate(api)` is awaited for each.
 4. The window opens. Core features start, then each addon's styles and scripts load in manifest order, and the function the scripts passed to `PolyKitAddons.register` runs.
 5. The Today board is drawn, and the first sync runs. Your sync hooks run with it, and again every hour and on **Sync All**.
 
-> **Note:** Addons are never loaded halfway through a session. Installing, updating and removing all take effect on the next start, so your code never has to clean up after itself while PolyKit runs.
+> **Note:** **While PolyKit is open.** Getting an addon runs the same steps for it alone. Updating, switching off or removing one calls your `deactivate()`, takes back everything you added through `api`, and loads the new version if there is one. Your app scripts cannot be taken out of a page, so PolyKit loads its page again and returns to where the person was. A main module without `deactivate` cannot say that it has stopped, so its changes wait for the next start: export one, even when it is empty.
 
 <a id="hello"></a>
 ## Your first addon
@@ -116,7 +116,7 @@ PolyKitAddons.register('hello-addon', async (api) => {
 });
 ```
 
-Check and pack it with `pkaddon`, then install the file from Settings → **Addons** and restart PolyKit. **Hello** appears in the sidebar, after PolyKit's own pages.
+Check and pack it with `pkaddon`, then install the file from Settings → **Addons**. **Hello** appears in the sidebar, after PolyKit's own pages.
 
 `Terminal`:
 

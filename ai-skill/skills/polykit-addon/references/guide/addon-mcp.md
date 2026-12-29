@@ -87,9 +87,9 @@ Since PolyKit 4.2 a timetable may also have `termStart`, `termEnd`, `holidays` a
 <a id="share"></a>
 ## Sharing your addon
 
-A `.pkaddon` file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (Settings → **Addons** → **Remove**).
+A `.pkaddon` file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (the Addon Store → **Installed** → **Remove…**).
 
-**Releasing from GitHub.** PolyKit's public Action can do the releases for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as `.github/workflows/addons.yml`:
+**Your own repository.** People add your GitHub repository to the Addon Store by its link, and get your addons and their updates from there. PolyKit's public Action keeps it in order for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as `.github/workflows/addons.yml`:
 
 `.github/workflows/addons.yml`:
 
@@ -114,8 +114,30 @@ jobs:
 
 A pull request checks, tests and packs every addon, and fails one that changed without a new `version` (editing a top-level `.md` file needs none). A push to `main` releases each new version as `<id>-v<version>` with the file `<id>.pkaddon`, and writes `addons.json`: the file's address, SHA-256, size, version and the PolyKit it needs, with the logo and what the addon can reach. Do not edit `addons.json` by hand.
 
-An optional `listing.json` beside `addon.json` sets how the addon is listed: `{ "category": "Question types", "summary": "One line about it." }`. Release notes are read from `.github/release-notes/<id>-v<version>.md` or `v<version>.md`. If your addons need a build step, give the Action `with: build:` and your command.
+**Its page in the store** comes from `listing.json` beside `addon.json`. All of it is optional, and changing it needs no new version:
 
-> **Note:** **Browse Addons** in PolyKit lists official addons only, and you cannot yet add your own list to it. People install your addon from its released `.pkaddon` file.
+`listing.json`:
+
+```json
+{
+  "category": "Question types",
+  "tags": ["Geography", "Maps"],
+  "summary": "One line about it.",
+  "description": ["A paragraph.", "Another one."],
+  "pictures": [
+    { "file": "store/1.webp", "caption": "What this picture shows" }
+  ]
+}
+```
+
+- `category` is one of **Courses**, **Study tools**, **Question types**, **Themes** and **Miscellaneous**. PolyKit owns this list, so the store stays tidy. Anything more exact is a tag.
+- `tags`: up to 8 words of up to 24 characters. The filter and the search use them.
+- `description`: up to 12 paragraphs of plain text.
+- `pictures`: up to 8 PNG, JPEG or WebP files of up to 1 MB, best at 16:10 (1280×800). The first one is on the addon’s card. Keep them in a `store` folder, which is not packed.
+- **What’s new** comes from your release notes: `.github/release-notes/<id>-v<version>.md` or `v<version>.md`, as short `- ` lines.
+
+**Links.** `polykit://repository?url=https://github.com/you/your-repository` on a website opens PolyKit with your repository, ready to add, and `polykit://store/<addon id>` opens an addon’s page. Both only show it: the person decides.
+
+If your addons need a build step, give the Action `with: build:` and your command. A list on another website works too: any https address of an `addons.json` in the same format.
 
 > **Note:** If your addon talks to a campus system, check your campus's IT rules first. Some do not allow automated access, even read-only.

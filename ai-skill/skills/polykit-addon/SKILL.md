@@ -62,8 +62,8 @@ Only when the person wants their addon released or kept up to date from a GitHub
 
 - Raise `version` in `addon.json` with every change. Pull requests fail without it; a push to `main` releases `<id>-v<version>` and writes `addons.json`.
 - Never write or edit `addons.json`, and do not make those releases by hand.
-- Optional `listing.json` beside `addon.json`: `{ "category": "LMS" | "Question types" | "Games" | "Themes" | "Miscellaneous", "summary": "…" }`.
-- PolyKit's Browse Addons lists official addons only; nobody can add another list yet. Tell people to install the released `.pkaddon` file, and do not promise a catalog listing.
+- Optional `listing.json` beside `addon.json` is the addon's page in the Addon Store: `category` (exactly one of "Courses", "Study tools", "Question types", "Themes", "Miscellaneous"; anything else is shown under Miscellaneous), `tags`, `summary`, `description` (paragraphs) and `pictures` (`{ "file": "store/1.webp", "caption": "…" }`, 16:10). Take pictures from the real addon, never mock them up, and show no personal data.
+- People add the repository to their Addon Store by its link (Repositories > Add Repository), or with a `polykit://repository?url=<link>` link. It is not among the official addons, so do not promise that.
 - Pushing publishes releases, so ask the person before you push.
 
 ## Where things go
@@ -151,7 +151,7 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 - **Change existing things with their revision.** Updates take `expectedRevision`; catch `REVISION_CONFLICT`, read again and retry. In a two-way sync, skip change records whose `origin` is your own (`addon:<id>`).
 - **Stable or unstable.** Prefer stable members; `check` warns on unstable ones (PK090) and errors when a member is newer than your `"polykit"` range (PK091).
 - **Never change the id** after people install the addon. Raise `version` for every release.
-- **Background jobs:** start timers in `activate(api)` (with `.unref?.()`), clear them in `deactivate()`, persist job state in `api.data`, alert with `api.notify(..., { category })`, and push live updates with `api.emit()`.
+- **Background jobs:** start timers in `activate(api)` (with `.unref?.()`), clear them in `deactivate()` (always export it: PolyKit calls it to update, switch off or remove the addon without a restart), persist job state in `api.data`, alert with `api.notify(..., { category })`, and push live updates with `api.emit()`.
 
 ## When PolyKit cannot do it
 

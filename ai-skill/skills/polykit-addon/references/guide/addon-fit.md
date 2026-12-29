@@ -7,7 +7,7 @@ What an addon adds should feel built in. Shortcuts land in the Shortcuts list, s
 <a id="rule"></a>
 ## The rule
 
-Everything an addon adds goes where a person would look for the built-in version, and follows the same rules. Nothing an addon adds can quietly replace something else. When two things want the same place, PolyKit keeps the first, leaves the second out and says so under the addon in Settings → **Addons**.
+Everything an addon adds goes where a person would look for the built-in version, and follows the same rules. Nothing an addon adds can quietly replace something else. When two things want the same place, PolyKit keeps the first, leaves the second out and says so under the addon in the Addon Store, on **Installed**.
 
 | You add | Where it shows | What PolyKit checks |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Anyone can write an addon, and a person may run several at once. These rules kee
 | Question | How PolyKit answers it |
 | --- | --- |
 | Can an addon change PolyKit? | It adds: pages, cards, buttons, settings, tools. The person arranges and hides what they see. Where PolyKit offers a choice, such as a theme or a sign-in method, an addon adds an option and the person picks it. An addon never hides or rewrites something it did not add. |
-| Two addons want the same thing | The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`). |
+| Two addons want the same thing | The first one loaded keeps it, the second is left out, and the Addon Store says so under it, on **Installed**. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`). |
 | The class timetable | There is one. The person types it in Settings, or one addon fills it in with `api.sharedData.update('schedule', …)`. Another addon's timetable is never replaced (the call returns `false`), and a typed one is kept aside and comes back when the addon clears its timetable or is removed. |
 | Sign-in | PolyKit has none of its own. Each LMS or campus addon owns its sign-in and shows its own card under Settings → **Accounts**. |
 | Private data | `api.settings`, `api.secrets`, `api.dataDir`, `api.storage` and your AI tools' `data` are yours alone, and all of it goes when your addon is removed. |

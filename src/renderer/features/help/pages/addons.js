@@ -12,15 +12,17 @@
       "title": "Addons",
       "kicker": "Add features for your campus",
       "icon": "puzzle",
-      "guide": "One .pkaddon file, one restart, and your campus features are in.",
-      "summary": "Addons add features to PolyKit, such as a sign-in for your campus portal, extra pages, Today cards or AI tools. Install one from a single .pkaddon file in Settings.",
+      "guide": "Open the Addon Store, press Get, and it is there. Most addons need no restart.",
+      "summary": "Addons add features to PolyKit, such as a sign-in for your campus portal, extra pages, themes, question types or AI tools. Get them in the Addon Store.",
       "open": {
-        "view": "settings",
-        "label": "Open Settings"
+        "view": "addons",
+        "label": "Open Addon Store"
       },
       "keywords": [
         "addon",
         "addons",
+        "store",
+        "repository",
         "extension",
         "plugin",
         "pkaddon",
@@ -34,18 +36,22 @@
       "sections": [
         {
           "id": "official",
-          "title": "Official addons",
+          "title": "The Addon Store",
           "blocks": [
             [
               "p",
-              "Press {ui:Browse Addons…}, search or filter for one, press {ui:Install}, then {ui:Restart PolyKit}."
-            ],
-            [
-              "p",
-              "Choose **Installed** in the filter to see only the ones you have."
+              "Open it from Settings → **Addons**, or type its name (or an addon’s) in search."
             ],
             [
               "official"
+            ],
+            [
+              "p",
+              "**Discover** shows the addons by what they are for. {ui:Filter} narrows them to a category, a repository or tags, and the search box looks through names, descriptions and tags. An addon’s own page has pictures, what is new and what the addon can do."
+            ],
+            [
+              "p",
+              "Press {ui:Get}, and the addon starts right away. PolyKit says so in the few cases where one needs a restart."
             ]
           ]
         },
@@ -89,22 +95,39 @@
           ]
         },
         {
-          "id": "install",
-          "title": "Install an addon",
+          "id": "repositories",
+          "title": "Addons from other people",
           "blocks": [
+            [
+              "p",
+              "Anyone can make addons and share them from a repository. Add it once, and its addons show up in the store beside the official ones."
+            ],
             [
               "steps",
               [
-                "Open Settings and go to **Addons**.",
-                "Press {ui:Install Addon File…} and pick the `.pkaddon` file, or double-click the file on your computer and confirm.",
-                "PolyKit checks the file and lists the addon as **Restart to install**.",
-                "Press {ui:Restart PolyKit Now}, or restart PolyKit yourself later. The addon is installed as PolyKit starts."
+                "In the store, open **Repositories** and press {ui:Add Repository}.",
+                "Paste the link of the GitHub repository, the way it looks in your browser. PolyKit shows what is in it before you add it.",
+                "Press {ui:Add Repository}. Nothing is installed yet: pick the addons you want with {ui:Get}."
               ]
             ],
             [
               "warn",
-              "An addon runs with the same access as PolyKit itself: it can read your course data and the files PolyKit keeps, and reach the internet. That goes for its window scripts too: they can do anything PolyKit’s window can, including installing another addon and restarting PolyKit. Only install addons from people you trust.",
+              "An addon runs with the same access as PolyKit itself: it can read your course data and the files PolyKit keeps, and reach the internet. PolyKit does not check addons from other people. Only get ones you trust.",
               "Trust first"
+            ],
+            [
+              "p",
+              "Removing a repository asks what to do with the addons you have from it. The ones you keep go on working, but get no more updates."
+            ]
+          ]
+        },
+        {
+          "id": "install",
+          "title": "Install from a file",
+          "blocks": [
+            [
+              "p",
+              "Got a `.pkaddon` file? Double-click it, or press {ui:Install Addon File…} in Settings → **Addons**. PolyKit shows what the addon is and what it can reach, and asks first."
             ]
           ]
         },
@@ -113,34 +136,37 @@
           "title": "Update your addons",
           "blocks": [
             [
+              "p",
+              "PolyKit looks for new versions once a day while it is open. Official addons update by themselves, and the new version starts the next time you open PolyKit. Addons from other repositories wait for you under **Updates**."
+            ],
+            [
               "steps",
               [
-                "Open Settings and go to **Addons**.",
-                "Press {ui:Check for Updates}. PolyKit names each addon with a newer version.",
-                "Press {ui:Update All}, then {ui:Restart PolyKit Now}. One restart is enough for all of them."
+                "Settings → **Addons** says when updates wait. Press {ui:See Updates}.",
+                "Read what is new, then press {ui:Update} on one, or {ui:Update All}."
               ]
             ],
             [
               "p",
-              "An update keeps the addon's settings and sign-ins. If one adds or reaches something the version you have did not, PolyKit shows what is new and asks first."
+              "You choose this per repository: the switch {ui:Update its addons by themselves} is under **Repositories**, for the official ones too."
             ],
             [
               "p",
-              "PolyKit looks for addon updates only when you press the button or open {ui:Browse Addons…}. An addon that is not on the official list is updated by installing its newer file the same way as the first one."
+              "An update keeps the addon’s settings and sign-ins. If one can do something the version you have could not, PolyKit shows what is new and asks first. An addon is only ever updated by the repository it came from."
             ]
           ]
         },
         {
           "id": "remove",
-          "title": "Remove an addon",
+          "title": "Switch off or remove an addon",
           "blocks": [
             [
               "p",
-              "In Settings → **Addons**, press {ui:Remove} on the addon and restart PolyKit. Changed your mind before restarting? Press {ui:Keep} to cancel."
+              "Both are under **Installed** in the store. The switch turns an addon off and keeps everything it saved. {ui:Remove…}, in the menu beside it, takes the addon away."
             ],
             [
               "p",
-              "Removing an addon deletes its files and everything it saved: its settings and passwords, its data folder, its own storage and its shared sections. Reinstalling it later starts fresh. To keep its data, switch it off instead."
+              "Removing an addon deletes its files and everything it saved: its settings and passwords, its data folder, its own storage and its shared sections. Getting it again later starts fresh. What you made in PolyKit with it, such as cards and notes, stays."
             ]
           ]
         },
@@ -156,26 +182,34 @@
               ],
               [
                 [
-                  "**Restart to install**",
-                  "The file is checked and waits for the next start."
+                  "**Restart**",
+                  "This addon can only change when PolyKit starts. Press it now, or let it happen the next time you open PolyKit."
                 ],
                 [
-                  "**Needs PolyKit 3.1.0 or newer**",
+                  "**Needs PolyKit 4.4.0 or newer**",
                   "The addon was made for a newer PolyKit. Update PolyKit first."
                 ],
                 [
                   "**Could not start**",
-                  "The addon's code failed. The message after it says why. Send it to the addon's author."
+                  "The addon’s code failed. The message after it says why. Send it to the addon’s maker."
                 ],
                 [
-                  "**Off (safe mode)**",
+                  "**Not reached since…**",
+                  "Its repository has not answered for a week. The addons you have from it keep working."
+                ],
+                [
+                  "**Belongs to someone else now**",
+                  "The repository changed hands on GitHub. Its updates are paused until you say that you trust the new owner."
+                ],
+                [
+                  "**Addons are off for now**",
                   "PolyKit was started with addons switched off. A normal restart turns them back on."
                 ]
               ]
             ],
             [
               "p",
-              "Each addon has a switch: turning it off keeps it and its data, and nothing of it is loaded after a restart. If one is causing trouble, choose {ui:Restart with Addons Off} under **About** in Settings, then switch it off or remove it."
+              "If an addon is causing trouble, choose {ui:Restart with Addons Off} under **About** in Settings, then switch it off or remove it."
             ],
             [
               "p",
@@ -314,7 +348,7 @@
                 ],
                 [
                   "Takes effect",
-                  "Next start"
+                  "Right away"
                 ],
                 [
                   "File",
@@ -335,7 +369,7 @@
             [
               "steps",
               [
-                "Staged installs and removals from Settings are applied: new `.pkaddon` files are checked again and unpacked into the addons folder.",
+                "Updates that were downloaded in the background are put in place: each `.pkaddon` file is checked again and unpacked into the addons folder.",
                 "Each addon's `addon.json` is read and checked. An addon that needs a newer PolyKit is marked and skipped.",
                 "Main modules are loaded in alphabetical order of their id, and `activate(api)` is awaited for each.",
                 "The window opens. Core features start, then each addon's styles and scripts load in manifest order, and the function the scripts passed to `PolyKitAddons.register` runs.",
@@ -344,7 +378,7 @@
             ],
             [
               "note",
-              "Addons are never loaded halfway through a session. Installing, updating and removing all take effect on the next start, so your code never has to clean up after itself while PolyKit runs."
+              "**While PolyKit is open.** Getting an addon runs the same steps for it alone. Updating, switching off or removing one calls your `deactivate()`, takes back everything you added through `api`, and loads the new version if there is one. Your app scripts cannot be taken out of a page, so PolyKit loads its page again and returns to where the person was. A main module without `deactivate` cannot say that it has stopped, so its changes wait for the next start: export one, even when it is empty."
             ]
           ]
         },
@@ -373,7 +407,7 @@
             ],
             [
               "p",
-              "Check and pack it with `pkaddon`, then install the file from Settings → **Addons** and restart PolyKit. **Hello** appears in the sidebar, after PolyKit's own pages."
+              "Check and pack it with `pkaddon`, then install the file from Settings → **Addons**. **Hello** appears in the sidebar, after PolyKit's own pages."
             ],
             [
               "code",
@@ -611,7 +645,7 @@
             ],
             [
               "p",
-              "PolyKit checks a package twice: when you pick it in Settings, and again when it unpacks it at start-up. A file that fails either check is never unpacked, and Settings says why."
+              "PolyKit checks a package twice: when it arrives, and again when it unpacks it. A file that fails either check is never unpacked, and PolyKit says why."
             ]
           ]
         },
@@ -626,7 +660,7 @@
             ],
             [
               "p",
-              "`pack` runs `pkaddon check` first and refuses while it finds errors. Without `--out`, the file is `dist/<id>-<version>.pkaddon` in the addon folder. It leaves out dot-folders, `dist/`, `test/`, `tests/`, `node_modules/` (except installed `dependencies`), and `addons.json` and `listing.json`, which only describe the addon to a catalog. You can also call the packer from your own build script:"
+              "`pack` runs `pkaddon check` first and refuses while it finds errors. Without `--out`, the file is `dist/<id>-<version>.pkaddon` in the addon folder. It leaves out dot-folders, `dist/`, `test/`, `tests/`, `node_modules/` (except installed `dependencies`), and `addons.json`, `listing.json` and `store/`, which only describe the addon to the store. You can also call the packer from your own build script:"
             ],
             [
               "code",
@@ -642,7 +676,7 @@
             [
               "list",
               [
-                "Installing a package whose `id` is already installed replaces that addon on the next start. Settings shows **Update on restart**.",
+                "Installing a package whose `id` is already installed replaces that addon: right away when its main module has a `deactivate`, otherwise at the next start.",
                 "An addon's settings, secrets and data folder belong to its `id`, so they carry over to new versions. Keep your saved formats backwards compatible, or migrate them in `activate`.",
                 "Raise `polykit` when you start using an API that came in a newer PolyKit. Older apps then refuse the update instead of breaking."
               ]
@@ -690,7 +724,7 @@
           "blocks": [
             [
               "p",
-              "The file named by `main` is a CommonJS module. PolyKit calls `activate(api)` once at start-up, before the window opens, and waits for it. `deactivate()` is called when PolyKit quits. If `activate` throws or takes longer than 8 seconds, the addon is marked **Could not start**, what it registered is undone, its app scripts are not loaded, and any `api` call its code still makes throws."
+              "The file named by `main` is a CommonJS module. PolyKit calls `activate(api)` once at start-up, before the window opens, and waits for it. `deactivate()` is called when PolyKit quits, and when the addon is updated, switched off or removed while PolyKit is open: stop timers, close windows and servers, and undo anything you did without `api`. It has 3 seconds. Without a `deactivate`, those changes wait for a restart. If `activate` throws or takes longer than 8 seconds, the addon is marked **Could not start**, what it registered is undone, its app scripts are not loaded, and any `api` call its code still makes throws."
             ],
             [
               "code",
@@ -1487,11 +1521,11 @@
           "blocks": [
             [
               "p",
-              "A `.pkaddon` file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (Settings → **Addons** → {ui:Remove})."
+              "A `.pkaddon` file can be shared like any other file: on a website, in a release on a code host, or in a class group. Tell people what it does, which PolyKit version it needs, and how to remove it (the Addon Store → **Installed** → {ui:Remove…})."
             ],
             [
               "p",
-              "**Releasing from GitHub.** PolyKit's public Action can do the releases for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as `.github/workflows/addons.yml`:"
+              "**Your own repository.** People add your GitHub repository to the Addon Store by its link, and get your addons and their updates from there. PolyKit's public Action keeps it in order for you. Put your addon at the top of a repository, or several in folders directly inside it, and add this file as `.github/workflows/addons.yml`:"
             ],
             [
               "code",
@@ -1504,11 +1538,30 @@
             ],
             [
               "p",
-              "An optional `listing.json` beside `addon.json` sets how the addon is listed: `{ \"category\": \"Question types\", \"summary\": \"One line about it.\" }`. Release notes are read from `.github/release-notes/<id>-v<version>.md` or `v<version>.md`. If your addons need a build step, give the Action `with: build:` and your command."
+              "**Its page in the store** comes from `listing.json` beside `addon.json`. All of it is optional, and changing it needs no new version:"
             ],
             [
-              "note",
-              "{ui:Browse Addons} in PolyKit lists official addons only, and you cannot yet add your own list to it. People install your addon from its released `.pkaddon` file."
+              "code",
+              "listing.json",
+              "{\n  \"category\": \"Question types\",\n  \"tags\": [\"Geography\", \"Maps\"],\n  \"summary\": \"One line about it.\",\n  \"description\": [\"A paragraph.\", \"Another one.\"],\n  \"pictures\": [\n    { \"file\": \"store/1.webp\", \"caption\": \"What this picture shows\" }\n  ]\n}"
+            ],
+            [
+              "list",
+              [
+                "`category` is one of **Courses**, **Study tools**, **Question types**, **Themes** and **Miscellaneous**. PolyKit owns this list, so the store stays tidy. Anything more exact is a tag.",
+                "`tags`: up to 8 words of up to 24 characters. The filter and the search use them.",
+                "`description`: up to 12 paragraphs of plain text.",
+                "`pictures`: up to 8 PNG, JPEG or WebP files of up to 1 MB, best at 16:10 (1280×800). The first one is on the addon’s card. Keep them in a `store` folder, which is not packed.",
+                "**What’s new** comes from your release notes: `.github/release-notes/<id>-v<version>.md` or `v<version>.md`, as short `- ` lines."
+              ]
+            ],
+            [
+              "p",
+              "**Links.** `polykit://repository?url=https://github.com/you/your-repository` on a website opens PolyKit with your repository, ready to add, and `polykit://store/<addon id>` opens an addon’s page. Both only show it: the person decides."
+            ],
+            [
+              "p",
+              "If your addons need a build step, give the Action `with: build:` and your command. A list on another website works too: any https address of an `addons.json` in the same format."
             ],
             [
               "note",

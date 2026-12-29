@@ -11,6 +11,7 @@
 
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { addonPages } from './addons.mjs';
 
 const require = createRequire(import.meta.url);
 const path = require('path');
@@ -371,7 +372,7 @@ function block(b, page, at) {
     case 'launch': return `<div class="pk-doc-launch is-web" role="list" aria-label="Type these in Spotlight">${a.map(([q, label]) => `<div class="pk-doc-launch-btn" role="listitem"><code>${esc(q.trim())}</code><span>${webInline(label)}</span></div>`).join('')}</div>`;
     case 'shortcuts': return shortcutsBlock(a);
     case 'map': return mapBlock();
-    case 'official': return '<p><a class="btn btn-sm" href="https://github.com/AL-Sayed1/polykit-kip-arcade/releases/latest/download/kip-arcade.pkaddon">Download Break Arcade (.pkaddon)</a></p>';
+    case 'official': return '<p><a class="btn btn-sm" href="../addons.html">See the Addons</a></p>';
     case 'aiskill': return AI_SKILL;
     default: throw new Error(`${page.id} #${at}: unknown block ${kind}`);
   }
@@ -603,7 +604,7 @@ function siteFooter(rel) {
       <div class="footer-col"><div class="footer-title">Get PolyKit</div>
         ${STORE_LIVE ? `<a href="${STORE.url}">Windows (Microsoft Store)</a><a href="${dl('win')}">Windows (installer)</a>` : `<a href="${dl('win')}">Windows</a>`}<a href="${dl('mac')}">macOS (Apple Silicon)</a><a href="${dl('linux')}">Linux (AppImage)</a><a href="${RELEASES_URL}">All downloads</a></div>
       <div class="footer-col"><div class="footer-title">Learn</div>
-        <a href="${rel}docs/">Docs</a><a href="${rel}docs/setup.html">Set up your accounts</a><a href="${rel}addons.html">Official addons</a><a href="${rel}docs/addon-guide.html">Build an addon</a><a href="${rel}whats-new.html">What's new</a></div>
+        <a href="${rel}docs/">Docs</a><a href="${rel}docs/setup.html">Set up your accounts</a><a href="${rel}addons.html">Addons</a><a href="${rel}docs/addon-guide.html">Build an addon</a><a href="${rel}whats-new.html">What's new</a></div>
       <div class="footer-col"><div class="footer-title">Project</div>
         <a href="https://github.com/${REPO}">Source code</a><a href="https://github.com/${REPO}/issues">Report a problem</a><a href="${rel}docs/privacy.html">Privacy and safety</a><a href="${rel}docs/licenses.html">Licenses</a></div>
     </div>
@@ -767,21 +768,37 @@ function releaseSections(body) {
 // Official addons release on their own, so their catalog comes from main (like the site's templates), not the release,
 // read the way the app reads it. A repository that cannot be reached fails the build rather than publishing half a page.
 async function addonCatalog() {
-  if (OFFLINE) return { categories: [], addons: [] };
-  const { createAddonSources, OFFICIAL_SOURCE } = require(path.join(MAIN_ROOT, 'src', 'services', 'addonSources.js'));
+  if (OFFLINE) return [];
+  const { createAddonSources, pictureType, OFFICIAL_SOURCE } = require(path.join(MAIN_ROOT, 'src', 'services', 'addonSources.js'));
   const index = read(path.join(MAIN_ROOT, 'official-addons.json'));
-  const catalog = await createAddonSources({
+  const sources = createAddonSources({
     appVersion: '999.0.0',
     fetchImpl: (url, options) => (url === OFFICIAL_SOURCE.url ? Promise.resolve({ ok: true, text: async () => index }) : fetch(url, options)),
-  }).catalog();
-  if (catalog.missing.length) throw new Error(`Addon lists unreachable: ${catalog.missing.join(', ')}`);
-  for (const a of catalog.addons.filter((x) => x.logo)) write(path.join(OUT, 'assets', 'addons', `${a.id}.png`), Buffer.from(a.logo.split(',')[1], 'base64'));
-  return catalog;
+  });
+  const { addons, missing } = await sources.catalog();
+  if (missing.length) throw new Error(`Addon lists unreachable: ${missing.join(', ')}`);
+  const dir = path.join(OUT, 'assets', 'addons');
+  for (const old of [dir, path.join(OUT, 'addons')]) fs.rmSync(old, { recursive: true, force: true });
+  await Promise.all(addons.map(async (a) => {
+    if (a.logo) write(path.join(dir, `${a.id}.png`), Buffer.from(a.logo.split(',')[1], 'base64'));
+    a.pictures = await Promise.all(a.pictures.map(async (p, i) => {
+      const bytes = await sources.picture(p);
+      const type = pictureType(bytes).replace('image/', '');
+      write(path.join(dir, `${a.id}-${i + 1}.${type}`), bytes);
+      return { ...p, type };
+    }));
+  }));
+  const { CATEGORIES } = require(path.join(MAIN_ROOT, 'src', 'shared', 'addonCategories.js'));
+  return addons.sort((a, b) => CATEGORIES.indexOf(a.category) - CATEGORIES.indexOf(b.category));
 }
 
 (async () => {
   const rels = await releases();
   const ADDONS = await addonCatalog();
+  const AddonCategories = require(path.join(MAIN_ROOT, 'src', 'shared', 'addonCategories.js'));
+  const Addons = addonPages({ esc, icon, md });
+  // The page's filter is the app's own.
+  write(path.join(OUT, 'assets', 'app', 'addon-filter.js'), ['shared/addonCategories.js', 'renderer/features/store/filter.js'].map((rel) => read(path.join(MAIN_ROOT, 'src', rel))).join('\n'));
   const fmtDate = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
   const releaseHtml = rels.map((r, i) => {
     const { lead, parts } = releaseSections(r.body || '');
@@ -825,41 +842,24 @@ async function addonCatalog() {
     .replaceAll('{{RELEASES}}', RELEASES_URL)
     .replaceAll('{{REPO}}', `https://github.com/${REPO}`)
     .replaceAll('{{RELEASE_LIST}}', releaseHtml)
-    .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.addons.length)))
+    .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.length)))
     .replaceAll('{{ADDON_KINDS}}', esc(addonKinds))
-    .replaceAll('{{ADDON_FILTERS}}', addonFilters)
-    .replaceAll('{{ADDON_LISTS}}', esc([...new Set(ADDONS.addons.map((a) => a.repository.url))].join(' ')))
-    .replaceAll('{{ADDON_CARDS}}', addonCards)
+    .replaceAll('{{ADDON_DATA}}', Addons.data(ADDONS))
+    .replaceAll('{{ADDON_CARDS}}', Addons.cards(ADDONS))
     .replaceAll('{{LATEST_DATE}}', esc(fmtDate(rels[0].date)))
     .replace(/\{\{ICON:([a-zA-Z]+)(?::(\d+))?\}\}/g, (_, n, sz) => icon(n, Number(sz) || 18))
     .replace(/\{\{KBD:([^}]+)\}\}/g, (_, a) => kbdFor(a))
     .replace(/\{\{ACTION:([^}]+)\}\}/g, (_, id) => kbdForAction(id));
 
-  const addonFilters = ['', ...ADDONS.categories.filter((c) => ADDONS.addons.some((a) => a.category === c))]
-    .map((c) => `<button type="button" data-market-category="${esc(c)}" aria-pressed="${!c}">${esc(c || 'All')}</button>`).join('');
-  const addonCards = ADDONS.addons.map((a) => `
-        <li class="market-card" data-market-addon="${esc(a.id)}" data-category="${esc(a.category)}" data-version="${esc(a.version)}">
-          <div class="market-top">
-            ${a.logo ? `<img src="assets/addons/${esc(a.id)}.png" alt="" width="64" height="64" />` : ''}
-            <div><h2>${esc(a.name)}</h2><p data-market-about>${esc(a.category)} · version ${esc(a.version)}${a.polykit ? ` · needs PolyKit ${esc(a.polykit)} or newer` : ''}</p></div>
-          </div>
-          <p class="market-summary">${esc(a.summary)}</p>
-          <ul class="market-facts">${a.facts.map((f) => `<li${f.tone ? ` data-tone="${esc(f.tone)}"` : ''}><b>${esc(f.title)}</b>${f.detail ? `<span>${esc(f.detail)}</span>` : ''}</li>`).join('')}</ul>
-          <div class="market-actions">
-            <a class="btn-pill btn-pill-primary" href="${esc(a.download)}" data-market-download>Download .pkaddon</a>
-            <a href="${esc(a.homepage)}">Source code</a>
-          </div>
-        </li>`).join('');
-
   // The words for what the official addons add come from their own categories, so a new kind shows on the next build.
-  const KIND_WORDS = { Games: 'break games', Miscellaneous: 'other tools' };
-  const kindList = ADDONS.categories.filter((c) => ADDONS.addons.some((a) => a.category === c)).map((c) => KIND_WORDS[c] || c.toLowerCase());
+  const KIND_WORDS = { Miscellaneous: 'a few extras' };
+  const kindList = AddonCategories.CATEGORIES.filter((c) => ADDONS.some((a) => a.category === c)).map((c) => KIND_WORDS[c] || c.toLowerCase());
   const addonKinds = kindList.length ? (kindList.length > 1 ? `${kindList.slice(0, -1).join(', ')} and ${kindList.at(-1)}` : kindList[0]) : 'new features';
   const addonKindsCap = addonKinds[0].toUpperCase() + addonKinds.slice(1);
 
   const KIP_SCRIPTS = (rel) => `\n  <script src="${rel}assets/app/kip.js" defer></script>\n  <script src="${rel}assets/kip.js" defer></script>`;
   const PAGES = [
-    { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: what each official addon adds, and where to get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
+    { src: 'addons.html', out: 'addons.html', title: 'Addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: see what each official addon adds, with pictures, and get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/app/addon-filter.js" defer></script>\n  <script src="assets/addons.js" defer></script>' },
     { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro, LMS addons and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/kip.js" defer></script>\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     // The README links here: GitHub allows neither new-tab links nor links that open an app.
@@ -870,6 +870,12 @@ async function addonCatalog() {
     const html = layout({ ...p, body: fill(read(path.join(SITE_DIR, 'content', p.src))) });
     if (hasHiddenWord(html) || /\{\{[A-Z_]+/.test(html)) throw new Error(`${p.out}: a placeholder or a word it must not have`);
     write(path.join(OUT, p.out), html);
+  }
+  for (const a of ADDONS) {
+    const canonical = `addons/${a.id}.html`;
+    const html = layout({ title: `${a.name} · PolyKit addon`, description: a.summary, rel: '../', active: 'addons', bodyClass: 'is-addon', canonical, body: Addons.page(a, ADDONS), scripts: '\n  <script src="../assets/addons.js" defer></script>' });
+    if (hasHiddenWord(html)) throw new Error(`${canonical}: a word it must not have`);
+    write(path.join(OUT, canonical), html);
   }
 
   console.log(`Built PolyKit ${VERSION}: ${pages.length} docs pages, ${rels.length} releases, ${Show.ids().length} demos, ${Sandbox.ids().length} sandboxes.`);

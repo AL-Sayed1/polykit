@@ -42,7 +42,7 @@
           "blocks": [
             [
               "p",
-              "Everything an addon adds goes where a person would look for the built-in version, and follows the same rules. Nothing an addon adds can quietly replace something else. When two things want the same place, PolyKit keeps the first, leaves the second out and says so under the addon in Settings → **Addons**."
+              "Everything an addon adds goes where a person would look for the built-in version, and follows the same rules. Nothing an addon adds can quietly replace something else. When two things want the same place, PolyKit keeps the first, leaves the second out and says so under the addon in the Addon Store, on **Installed**."
             ],
             [
               "table",
@@ -112,7 +112,7 @@
                 ],
                 [
                   "Two addons want the same thing",
-                  "The first one loaded keeps it, the second is left out, and Settings → **Addons** says so under it. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`)."
+                  "The first one loaded keeps it, the second is left out, and the Addon Store says so under it, on **Installed**. That holds for shortcut keys, ids, stat cards they replace, file sources and question parsers. Capabilities support multiple providers side-by-side (`api.capabilities.list(name)`)."
                 ],
                 [
                   "The class timetable",

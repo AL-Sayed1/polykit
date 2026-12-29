@@ -1,22 +1,26 @@
 <main id="main">
   <section class="news-head market-head">
     <div class="wrap">
-      <h1 class="h-display">Official addons</h1>
-      <p class="lead">{{ADDON_COUNT}} addons that add {{ADDON_KINDS}} to PolyKit. Each one is free, open source and installed from a single <code>.pkaddon</code> file.</p>
-      <p class="market-warn"><strong>Only install addons you trust. An addon runs with the same access as PolyKit.</strong></p>
-      <p class="market-how">In PolyKit: <b>Settings → Addons → Browse Addons</b>. Or download a file here and double-click it.</p>
+      <h1 class="h-display">Addons</h1>
+      <p class="lead">{{ADDON_COUNT}} official addons add {{ADDON_KINDS}} to PolyKit. All of them are free and open source.</p>
+      <p class="market-how">Get them inside PolyKit, in <b>Settings → Addons</b>. Other people can make addons too: add their repository in the store by its link. An addon can do anything PolyKit can, so <b>only get ones you trust</b>.</p>
     </div>
   </section>
-  <section class="market" aria-label="Addon catalog">
+  <section class="market" aria-label="Addons">
     <div class="wrap">
       <div class="market-tools" data-market-tools hidden>
         <input type="search" class="market-search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" />
-        <div class="market-filters" role="group" aria-label="Category">{{ADDON_FILTERS}}</div>
+        <div class="market-filter" data-market-filter>
+          <button type="button" class="market-filter-btn" data-market-open aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><small data-market-count hidden></small></button>
+          <div class="market-menu" data-market-menu role="menu" aria-label="Filter addons" hidden></div>
+        </div>
+        <div class="market-chips" data-market-chips></div>
       </div>
-      <ul class="market-grid" data-market-lists="{{ADDON_LISTS}}">{{ADDON_CARDS}}
+      <ul class="market-grid" data-market-grid>{{ADDON_CARDS}}
       </ul>
-      <p class="market-none" data-market-none hidden role="status">Nothing matches that search.</p>
-      <p class="market-build">Made your own? <a href="docs/addon-guide.html">Build an addon</a>.</p>
+      <p class="market-none" data-market-none hidden role="status">No addon fits that. <button type="button" class="text-link" data-market-clear>Show all</button></p>
+      <p class="market-build">Made your own? <a class="text-link" href="docs/addon-guide.html">Build and share an addon</a></p>
+      <script type="application/json" data-market-data>{{ADDON_DATA}}</script>
     </div>
   </section>
 </main>

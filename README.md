@@ -61,7 +61,7 @@ See every release note in [**What's new**](https://al-sayed1.github.io/polykit/w
 
 - 🌍 **LMS-agnostic via addons.** Connect **Moodle** or **Canvas LMS** (and other LMS platforms) through official addons filtered under **LMS** in the marketplace.
 - 🗓️ **Your own class timetable:** set it up once in **Settings**, and it shows on Today, the calendar and Kip.
-- 🧩 **Addons:** install a single `.pkaddon` file in **Settings → Addons** and restart to add campus features, new pages, sign-in methods and AI tools.
+- 🧩 **Addon Store:** campus features, themes, question types and AI tools, one press away and without a restart. Add other people's addon repositories by their link.
 - 📖 **A developer guide** for building addons, at the end of **Help**.
 
 ## 🧩 Build your own Today page
@@ -139,9 +139,9 @@ Bring in quizzes via LMS addons, sit a timed **Exam Mode** with flags and attemp
 
 PolyKit stays small and LMS-agnostic. Addons bring your LMS (such as Moodle or Canvas) and campus needs: a timetable synced from your student portal, attendance and grades, single sign-on, new pages, Today widgets, Spotlight results, links and AI tools.
 
-1. Open **Settings → Addons → Browse Addons…** (or press **Browse LMS Addons** from the onboarding banner on Today to jump straight to the **LMS** filter) — or pick a `.pkaddon` file directly.
-2. Restart PolyKit to install it. Removing an addon works the same way.
-3. To update them, press **Check for Updates** and **Update All** on the same page, then restart once.
+1. Open the **Addon Store** from **Settings → Addons** or from search, and press **Get**. Most addons start right away, without a restart. A `.pkaddon` file works too: double-click it.
+2. Official addons update by themselves. The store shows what is new, and removes or switches off what you no longer need.
+3. Anyone can make addons and share them from a GitHub repository: paste its link under **Repositories**, and its addons and their updates come to your store. [How to make one](https://al-sayed1.github.io/polykit/docs/addon-guide.html).
 
 For **Canvas LMS**, generate an access token in Canvas under **Account → Settings → Approved Integrations → + New Access Token** and paste it into the Canvas sign-in screen (which includes a **How to get a token** button opening an illustrated step-by-step guide inside Help).
 

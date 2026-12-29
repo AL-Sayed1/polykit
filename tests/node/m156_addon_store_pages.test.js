@@ -92,3 +92,23 @@ test('store links open the store, and a repository link only shows what is there
   assert.equal(parseLink('polykit://repository?url=javascript:alert(1)'), null);
   assert.equal(parseLink('polykit://repository'), null);
 });
+
+test('the website shows an addon’s own words as text, and links its page, filters and list', async () => {
+  const { addonPages } = await import('../../site/addons.mjs');
+  const { escapeHtml: esc } = require('../../src/shared/escape');
+  const site = addonPages({ esc, icon: () => '', md: (s) => `<p>${esc(s)}</p>` });
+  const one = (id, more = {}) => ({
+    id, name: `<b>${id}</b>`, summary: 'A & B', category: 'Themes', tags: ['C++'], description: ['</script><script>alert(1)</script>'], logo: '',
+    pictures: [{ type: 'webp', caption: '"quoted"' }], homepage: '', version: '1.0.0', polykit: '', size: 1200, download: 'https://example.org/a.pkaddon',
+    versions: [{ version: '1.0.0', date: '2026-12-28', notes: 'New' }], repository: { url: 'https://example.org/addons.json' }, facts: [], ...more,
+  });
+  const all = [one('a'), one('b'), one('c', { category: 'Courses', tags: [] })];
+  const page = site.page(all[0], all);
+  assert.ok(!page.includes('<b>a</b>') && !page.includes('<script>'));
+  assert.match(page, /href="polykit:\/\/store\/a"/);
+  assert.match(page, /href="\.\.\/addons\.html\?tag=C%2B%2B"/);
+  assert.match(page, /1\.0\.0 · Dec 28, 2026/);
+  assert.ok(page.includes('../addons/b.html') && !page.includes('../addons/c.html'), 'only addons like it are suggested');
+  assert.ok(!site.data(all).includes('</script>'));
+  assert.equal(JSON.parse(site.data(all)).length, 3);
+});

@@ -62,7 +62,7 @@ Text files (`.js`, `.cjs`, `.mjs`, `.json`, `.css`, `.html`, `.md`, `.txt`, `.sv
 - **Unpacked:** 150 MB
 - **Files:** 2,000
 
-PolyKit checks a package twice: when you pick it in Settings, and again when it unpacks it at start-up. A file that fails either check is never unpacked, and Settings says why.
+PolyKit checks a package twice: when it arrives, and again when it unpacks it. A file that fails either check is never unpacked, and PolyKit says why.
 
 <a id="pack"></a>
 ## Packing
@@ -76,7 +76,7 @@ node pkaddon.js pack <addon-folder> [--out file.pkaddon]
 node pkaddon.js pack ./polykit-myuni --out ./dist/polykit-myuni-1.2.0.pkaddon
 ```
 
-`pack` runs `pkaddon check` first and refuses while it finds errors. Without `--out`, the file is `dist/<id>-<version>.pkaddon` in the addon folder. It leaves out dot-folders, `dist/`, `test/`, `tests/`, `node_modules/` (except installed `dependencies`), and `addons.json` and `listing.json`, which only describe the addon to a catalog. You can also call the packer from your own build script:
+`pack` runs `pkaddon check` first and refuses while it finds errors. Without `--out`, the file is `dist/<id>-<version>.pkaddon` in the addon folder. It leaves out dot-folders, `dist/`, `test/`, `tests/`, `node_modules/` (except installed `dependencies`), and `addons.json`, `listing.json` and `store/`, which only describe the addon to the store. You can also call the packer from your own build script:
 
 `build.js`:
 
@@ -90,6 +90,6 @@ require('fs').writeFileSync('my-addon.pkaddon', buf);
 <a id="updates"></a>
 ## Versions and updates
 
-- Installing a package whose `id` is already installed replaces that addon on the next start. Settings shows **Update on restart**.
+- Installing a package whose `id` is already installed replaces that addon: right away when its main module has a `deactivate`, otherwise at the next start.
 - An addon's settings, secrets and data folder belong to its `id`, so they carry over to new versions. Keep your saved formats backwards compatible, or migrate them in `activate`.
 - Raise `polykit` when you start using an API that came in a newer PolyKit. Older apps then refuse the update instead of breaking.
