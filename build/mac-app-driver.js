@@ -88,6 +88,26 @@ const alerts = () => { const r = inAlerts(`set out to ""
     end repeat
   end repeat
   return out`); return `${r.stdout}${r.stderr}`; };
+/** Answers "Allow" where macOS asks whether the app may send notifications. */
+const allowAlerts = () => { const r = inAlerts(`repeat with w in windows
+    repeat with e in (entire contents of w)
+      try
+        if (role of e as text) is "AXButton" and ((name of e as text) is "Allow" or (description of e as text) is "Allow") then
+          click e
+          return "by its button"
+        end if
+      end try
+      try
+        repeat with a in (actions of e)
+          if (name of a as text) contains "Allow" and (name of a as text) does not contain "Don" then
+            perform a
+            return "by its action"
+          end if
+        end repeat
+      end try
+    end repeat
+  end repeat
+  return "nothing to allow"`); return `${r.stdout}${r.stderr}`.trim(); };
 /** Presses the alert whose words include `text`. */
 const pressAlert = (text) => inAlerts(`repeat with w in windows
     repeat with e in (entire contents of w)
@@ -113,4 +133,4 @@ function describeStuck(pid) {
   return [text('ps', '-o', 'pid,ppid,stat,etime,command', '-p', String(pid)), `windows: ${windows}`, ...thread.slice(start, start + 60)].join('\n');
 }
 
-module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, dockIcons, dockMenu, alerts, pressAlert, askToQuit, describeStuck };
+module.exports = { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, dockIcons, dockMenu, alerts, allowAlerts, pressAlert, askToQuit, describeStuck };

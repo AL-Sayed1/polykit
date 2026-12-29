@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, alerts, pressAlert, describeStuck } = require('./mac-app-driver');
+const { sleep, run, until, pidsUnder, killAll, inWindow, loaded, appRecords, askToQuit, dockIcons, dockMenu, alerts, allowAlerts, pressAlert, describeStuck } = require('./mac-app-driver');
 const { addCloseTestAddon } = require('./close-test-addon');
 
 const MCP_PORT = 7831;
@@ -156,45 +156,25 @@ const scenarios = {
   },
 
   'a click on the alert of an addon brings PolyKit back, where the addon wants it': async () => {
+    const sh = (cmd) => { const o = spawnSync('sh', ['-c', cmd], { encoding: 'utf8', timeout: 40000 }); return `${o.stdout}${o.stderr}`.trim(); };
+    const ui = 'com.apple.notificationcenterui';
+    sh(`launchctl enable gui/$(id -u)/${ui}.agent; launchctl bootstrap gui/$(id -u) /System/Library/LaunchAgents/${ui}.plist`);
+    await sleep(5000);
     const { pid } = await open();
     await until('the test addon', () => inPolyKit('Boolean(window.closeTest)'), 15000);
     await closeWindow();
     await until('the window to close', async () => !(await isShown()), 10000);
-    assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
-    await sleep(3000);
-    shot('5-alert');
-    const say = (what, file, ...args) => { const o = spawnSync(file, args, { encoding: 'utf8', timeout: 40000 }); console.log(`--- ${what}\n${(o.stdout + o.stderr).slice(-3500)}`); };
-    // The runner has the part of macOS that draws alerts turned off.
-    const uid = process.getuid();
-    say('list', 'sh', '-c', 'launchctl print-disabled gui/$(id -u) | grep -i notif; ls /System/Library/LaunchAgents | grep -i notificationcenter; launchctl list | grep -i notif');
-    for (const cmd of [`launchctl enable gui/${uid}/com.apple.notificationcenterui.agent`, `launchctl enable gui/${uid}/com.apple.notificationcenterui`, `launchctl bootstrap gui/${uid} /System/Library/LaunchAgents/com.apple.notificationcenterui.plist`, `launchctl kickstart -k gui/${uid}/com.apple.notificationcenterui.agent`]) say(cmd, 'sh', '-c', cmd);
-    await sleep(5000);
-    console.log(`first: ${alerts()}`);
-    say('allow', 'osascript', '-e', `tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")
-      repeat with w in windows
-        repeat with e in (entire contents of w)
-          try
-            repeat with a in (actions of e)
-              if (description of a as text) contains "Allow" or (name of a as text) contains "Name:Allow" then
-                perform a
-                return "allowed"
-              end if
-            end repeat
-            if (role of e as text) is "AXButton" and ((name of e as text) is "Allow" or (description of e as text) is "Allow") then
-              click e
-              return "allowed by its button"
-            end if
-          end try
-        end repeat
-      end repeat
-      return "nothing to allow"
-    end tell`);
-    await sleep(2000);
-    await inPolyKit('closeTest.alert("Kip has more news")');
-    await sleep(2500);
+    for (const title of ['Kip has news', 'Kip has more news']) {
+      assert.equal(await inPolyKit(`closeTest.alert("${title}")`), true, 'it was sent');
+      await sleep(3000);
+      console.log(`--- ${title}\n${alerts().slice(0, 5000)}`);
+      if (title === 'Kip has news') console.log(`allow: ${allowAlerts()}`);
+      await sleep(1500);
+    }
     shot('6-alert');
-    console.log(`second: ${alerts()}`);
-    await until('the alert', () => pressAlert('Kip has') === 'pressed', 10000);
+    console.log(sh(`/usr/bin/log show --last 1m --info --style compact --predicate 'process == "usernoted" AND eventMessage CONTAINS "${BUNDLE_ID}" AND eventMessage BEGINSWITH "Presenting"' | tail -4`).slice(0, 1500));
+    let last = '';
+    await until('the alert', () => { last = pressAlert('Kip has'); return last === 'pressed'; }, 10000).catch((err) => { console.log(last); throw err; });
     await until('the addon to hear of it', () => inPolyKit('closeTest.clicked'), 10000);
     await until('the window', isShown, 10000);
     assert.equal(mainPid(), pid);

@@ -133,25 +133,22 @@ const scenarios = {
   },
 
   'a click on the alert of an addon brings it back from the tray, where the addon wants it': async () => {
+    ps("Start-Process 'ms-actioncenter:'; Start-Sleep 4"); // a fresh runner has not started what draws alerts
+    desk('notifications');
     const pid = await open();
     desk('close', 'x');
     await assertInTray(pid);
-    assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
     let seen = '';
-    await sleep(2500);
-    for (const what of [
-      "$p = Join-Path $env:windir 'SystemApps'; Get-ChildItem $p | ForEach-Object Name",
-      "Start-Process 'ms-actioncenter:'; Start-Sleep 4; Get-Process | Where-Object { $_.Name -match 'Shell|Start|Experience' } | ForEach-Object { \"$($_.Name) $($_.Id)\" }",
-      "Get-AppxPackage *ShellExperienceHost* | ForEach-Object { \"$($_.PackageFamilyName) $($_.Status)\" }; Get-WinEvent -LogName Application -MaxEvents 12 | ForEach-Object { \"$($_.ProviderName) $($_.Id)\" }",
-    ]) { try { console.log(`--- ${ps(what)}`); } catch (err) { console.log(String(err.stderr || err).slice(0, 600)); } }
-    console.log(desk('windows'));
-    await inPolyKit('closeTest.alert("Kip has news again")');
-    await sleep(1500);
+    const pressed = () => { seen = desk('alert', 'Kip has news'); return /pressed/.test(seen); };
+    assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
+    await sleep(1200);
     shot('2-alert');
-    if (!pressed()) {
+    if (!(await until('it to pop up', pressed, 4000).catch(() => false))) {
+      console.log(`--- no pop-up\n${seen}\n${desk('windows')}`);
       desk('notifications');
+      await sleep(1500);
       shot('3-list');
-      await until('the alert', pressed, 10000).catch((err) => { console.log(seen); throw err; });
+      await until('the alert', pressed, 10000).catch((err) => { console.log(`${seen}\n${desk('windows')}`); throw err; });
     }
     console.log(`  ${seen}`);
     await until('the addon to hear of it', () => inPolyKit('closeTest.clicked'), 10000);
