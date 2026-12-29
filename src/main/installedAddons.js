@@ -5,7 +5,7 @@
 const ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 
 /** `list` is addonHost.list; `side()` is the store's part (addonStore.js, `side`), or null before there is one. */
-function installedAddonsApi({ list, side, listeners, cleanups, putData = null }) {
+function installedAddonsApi({ list, side, listeners, cleanups, putData = null, loadData = null }) {
   return {
     installed: () => list().filter((a) => a.version && !a.pendingInstall && !a.pendingRemoval).map((a) => ({
       id: a.id,
@@ -28,6 +28,8 @@ function installedAddonsApi({ list, side, listeners, cleanups, putData = null })
       if (!ID_RE.test(String(id))) throw new Error('addons.putData needs an addon id');
       return putData(String(id), change);
     },
+    /** Loads the window again when data waits for that; the person comes back to where they were. */
+    loadData: () => Boolean(loadData()),
     onChange(fn) {
       if (typeof fn !== 'function') throw new Error('addons.onChange needs a function');
       listeners.add(fn);

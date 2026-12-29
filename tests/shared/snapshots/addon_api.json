@@ -10,6 +10,11 @@
       "stability": "stable",
       "since": "4.4.0"
     },
+    "api.addons.loadData": {
+      "ts": "loadData(): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.addons.onChange": {
       "ts": "onChange(fn: () => void): () => void;",
       "stability": "stable",

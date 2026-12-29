@@ -381,6 +381,15 @@
           "throws": "addons.putData needs an addon id | addons.putData: \"<id>\" is not installed here | addons.putData: saved sign-ins stay on their computer"
         },
         {
+          "path": "api.addons.loadData",
+          "ts": "loadData(): boolean;",
+          "summary": "Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "False when nothing waits or no window is open. During a practice exam the person is told to finish it first. Without it, the data goes in place when the window is closed to the tray or PolyKit starts again."
+        },
+        {
           "path": "api.addons.onChange",
           "ts": "onChange(fn: () => void): () => void;",
           "summary": "Runs fn after an addon was installed, updated, switched or removed.",

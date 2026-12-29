@@ -101,6 +101,7 @@ contextBridge.exposeInMainWorld('polykit', {
     onContentProblems: (cb) => subscribe('content:problems', cb),
     onEvent: (cb) => subscribe('addons:event', cb),
     onStorageArrived: (cb) => subscribe('addons:storage-arrived', cb),
+    onLoadData: (cb) => subscribe('addons:load-data', cb),
   },
 
   // The addon store (see src/main/addonStore.js). Changes answer { success, live, page }: `page` is 'load', 'reload' or ''.

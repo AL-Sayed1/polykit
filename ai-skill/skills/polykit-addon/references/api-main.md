@@ -556,6 +556,20 @@ Throws: addons.putData needs an addon id | addons.putData: "<id>" is not install
 
 Example: guide/addon-extend.md#two-computers
 
+### `api.addons.loadData`
+
+```ts
+loadData(): boolean;
+```
+
+Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.
+
+Since PolyKit 4.4.0.
+
+False when nothing waits or no window is open. During a practice exam the person is told to finish it first. Without it, the data goes in place when the window is closed to the tray or PolyKit starts again.
+
+Example: guide/addon-extend.md#two-computers
+
 ### `api.addons.onChange`
 
 ```ts

@@ -613,6 +613,7 @@ function mainApi(h, opts) {
       h.main.dataPut.push({ id, change });
       return h.main.dataPutResult || 'now';
     },
+    loadData: () => h.main.dataPutResult === 'later',
     onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onChange needs a function'); h.main.addonsChanged.add(fn); return () => h.main.addonsChanged.delete(fn); },
   };
   api.links = {

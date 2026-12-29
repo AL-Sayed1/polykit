@@ -197,6 +197,8 @@
     view.appendChild(shell);
     paint();
     pkRoot.PolyKitSettingsLayout = { reveal };
+    // The page loads again after some addon changes: Settings opens where it was.
+    pkRoot.PolyKitAddonChanges?.keepPlace('settings', { save: () => sections.indexOf(current), restore: (i) => show(sections[i]) });
     return {};
   });
   if (typeof module !== 'undefined' && module.exports) {

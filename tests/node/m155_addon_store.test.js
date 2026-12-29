@@ -73,9 +73,9 @@ function world(t) {
     net.set(OFFICIAL_SOURCE.url, { format: 1, repositories: [`https://raw.githubusercontent.com/${officialRepo}/HEAD/addons.json`] });
   };
   official({});
-  const start = async () => {
+  const start = async (hostOptions = {}) => {
     for (const file of Object.keys(require.cache)) if (file.includes('pk-store-')) delete require.cache[file]; // a new PolyKit has read nothing yet
-    const host = createAddonHost({ store: createConfigStore({ dataDir }), appVersion: '9.0.0', env: {} });
+    const host = createAddonHost({ store: createConfigStore({ dataDir }), appVersion: '9.0.0', env: {}, ...hostOptions });
     host.applyPending();
     host.loadAll();
     await host.activateAll();
@@ -391,7 +391,9 @@ test('saved data brought to an addon goes in place when the addon is not looking
   };
   const REMEMBERS = "let save; exports.activate = (api) => { save = api.data.readJson('save.json', { n: 0 }); globalThis.pkData[api.id] = { save: () => save, api }; }; exports.deactivate = () => { globalThis.pkStoreLog.push('stopped'); };";
   globalThis.pkData = {};
-  const { host, store } = await w.start();
+  let win = null;
+  let closed = false;
+  const { host, store } = await w.start({ getMainWindow: () => win, isClosedToTray: () => closed });
   await store.installFile(make('mover', "exports.activate = (api) => { globalThis.pkMover = api; };"));
   await store.installFile(make('plain', REMEMBERS));
   await store.installFile(make('paged', REMEMBERS, { renderer: { scripts: ['app.js'] } }));
@@ -420,6 +422,35 @@ test('saved data brought to an addon goes in place when the addon is not looking
   const loaded = await page['addons:renderer']({}, '');
   assert.deepEqual([read('paged'), globalThis.pkData.paged.save(), loaded.arrivedStorage], [{ n: 2 }, { n: 2 }, { paged: { flair: { value: 'gold', was: null } } }]);
   assert.deepEqual((await page['addons:renderer']({}, '')).arrivedStorage, {}, 'handed over once');
+
+  // The page is asked to load again for data that waits: when the addon says so, or while PolyKit is closed to the tray.
+  const sent = [];
+  win = { isDestroyed: () => false, webContents: { send: (name, how) => sent.push(`${name} ${how}`) } };
+  assert.equal(addons.loadData(), false, 'nothing waits');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  assert.equal(await addons.putData('paged', { storage: { flair: { value: 'blue', was: 'gold' } } }), 'later');
+  t.mock.timers.tick(60000);
+  assert.deepEqual(sent, [], 'not in front of the person');
+  assert.equal(addons.loadData(), true);
+  closed = true;
+  host.loadDataWhenClosed();
+  t.mock.timers.tick(10000);
+  closed = false;
+  t.mock.timers.tick(60000);
+  assert.deepEqual(sent, ['addons:load-data page'], 'opened again before it began');
+  closed = true;
+  await addons.putData('paged', { storage: { flair: { value: 'green', was: 'gold' } } });
+  t.mock.timers.tick(30000);
+  assert.deepEqual(sent, ['addons:load-data page', 'addons:load-data page']);
+  t.mock.timers.reset();
+  await page['addons:renderer']({}, '');
+  assert.equal(addons.loadData(), false);
+  // One that has no way to stop: only a new start helps.
+  await store.installFile(make('stays', "exports.activate = () => {};"));
+  assert.equal(await addons.putData('stays', { settings: { goal: { value: 1, was: null } } }), 'later');
+  sent.length = 0;
+  assert.deepEqual([addons.loadData(), sent], [true, ['addons:load-data restart']]);
+  win = null;
 
   // One that says how: not while it is busy, and it reads the new data by itself.
   let playing = true;

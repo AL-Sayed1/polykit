@@ -106,7 +106,7 @@ People can carry what your addon saves to their other computers, for example wit
 - Files you only need for a moment belong in the system's temp folder, not in your data folder.
 - A computer with an older version of your addon waits for its update before it takes data that a newer version saved.
 
-New data goes in place while your addon is stopped, or when the window next loads. To take it in at once, say when it suits you:
+New data goes in place while your addon is stopped, or when the window next loads, which PolyKit also does while it is closed to the tray. To take it in at once, say when it suits you:
 
 `main.js`:
 

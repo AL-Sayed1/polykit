@@ -2,6 +2,7 @@
   "addonStore:changed",
   "addons:change",
   "addons:event",
+  "addons:load-data",
   "addons:storage-arrived",
   "addons:transfers-changed",
   "backup:staged",

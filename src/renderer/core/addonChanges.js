@@ -58,7 +58,15 @@
   }
 
   pkRoot.PolyKitAddonChanges = {
-    attach(ctx) { appCtx = ctx; },
+    attach(ctx) {
+      appCtx = ctx;
+      // Data from elsewhere waits for a fresh page (main/addonArrivals.js).
+      ctx.polykit?.addons?.onLoadData?.((how) => {
+        if (busyWith()) return ctx.toast?.(busyWith());
+        if (how === 'page') return reload();
+        return ctx.toast?.('The new data goes in place when PolyKit restarts.', { actionLabel: 'Restart Now', onAction: () => ctx.polykit.addons.restart(), duration: 10000 });
+      });
+    },
     apply,
     restore,
     busyWith,

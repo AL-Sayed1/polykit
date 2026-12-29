@@ -182,6 +182,8 @@ function readJson(file, fallback) {
   }
 }
 
+const CLOSED_LOAD_MS = 20 * 1000; // someone who closed the window by mistake opens it again before that
+
 function createAddonHost({
   store,
   appVersion = '0.0.0',
@@ -194,6 +196,7 @@ function createAddonHost({
   sharedData = null,
   notify = null,
   getMainWindow = () => null,
+  isClosedToTray = () => false,
   relaunch = null,
   log = null,
   env = process.env,
@@ -374,11 +377,36 @@ function createAddonHost({
     if (!entry) throw new Error(`addons.putData: "${id}" is not installed here`);
     const running = entry.status === 'active';
     const stops = running && !entry.dev && !pageFiles(entry.manifest) && !windowFiles(entry.manifest) && canStop(entry);
-    return arrivals.put(entry.manifest.id, change, {
+    const when = await arrivals.put(entry.manifest.id, change, {
       running,
       onArrive: entry.onArrive || null,
       pause: stops ? (fn) => paused(entry.manifest.id, fn) : null,
     });
+    if (when === 'later') loadDataWhenClosed();
+    return when;
+  }
+  /** Whether data waits that goes in place when the app page loads again. */
+  const dataWaiting = () => arrivals.ids().some((id) => entries.has(id) && (arrivals.hasStorage(id) || (arrivals.hasFiles(id) && settles(entries.get(id)))));
+  /** What waits for an addon that cannot stop goes in place when PolyKit starts again. */
+  const startWaiting = () => arrivals.ids().some((id) => entries.has(id) && arrivals.hasFiles(id) && !settles(entries.get(id)));
+  /**
+   * Loads the app page again for it. The page comes back to where the person was, and says no while an exam runs. When
+   * only a new start would help, the page offers one.
+   */
+  function loadData() {
+    const win = getMainWindow();
+    const page = dataWaiting();
+    if (!pageStarted || !win || win.isDestroyed?.() || !(page || startWaiting())) return false;
+    win.webContents.send('addons:load-data', page ? 'page' : 'restart');
+    return true;
+  }
+  // PolyKit can stay open in the tray for weeks. Closed to it, the page loads again without anybody seeing it.
+  let closedTimer = null;
+  function loadDataWhenClosed() {
+    clearTimeout(closedTimer);
+    if (!isClosedToTray()) return;
+    closedTimer = setTimeout(() => { if (isClosedToTray() && dataWaiting()) loadData(); }, CLOSED_LOAD_MS);
+    closedTimer.unref?.();
   }
   /** Runs fn while the addon's main module is stopped, and starts it again. */
   function paused(id, fn) {
@@ -401,12 +429,13 @@ function createAddonHost({
     changing = next.catch(() => {});
     return next;
   }
+  const settles = (entry) => entry.status !== 'active' || !entry.module || canStop(entry);
   /** The app page is loading and no addon script runs in it: data that waited for that goes in place. */
   async function settleArrivals() {
     for (const id of arrivals.ids()) {
       if (!entries.has(id) || !arrivals.hasFiles(id)) continue;
       const entry = entries.get(id);
-      if (entry.status === 'active' && entry.module && !canStop(entry)) continue; // at the next start
+      if (!settles(entry)) continue; // at the next start
       await paused(id, () => arrivals.settle(id)).catch((err) => logLine('error', id, 'arriving data', err?.message || err));
     }
     return arrivals.takeStorage();
@@ -914,7 +943,7 @@ function createAddonHost({
         return off;
       },
     };
-    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData });
+    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, loadData });
     api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
     const { tasks: taskContent, ...rest } = platformApi;
     Object.assign(api, rest);
@@ -1515,6 +1544,7 @@ function createAddonHost({
     signedOut,
     connectStore,
     tellAddonsChanged,
+    loadDataWhenClosed,
     applyPending,
     loadAll,
     activateAll,

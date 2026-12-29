@@ -1150,6 +1150,13 @@ interface MainApi {
      */
     putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
     /**
+     * Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.
+     * Since PolyKit 4.4.0.
+     * False when nothing waits or no window is open. During a practice exam the person is told to finish it first. Without it, the data goes in place when the window is closed to the tray or PolyKit starts again.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    loadData(): boolean;
+    /**
      * Runs fn after an addon was installed, updated, switched or removed.
      * Since PolyKit 4.4.0.
      * Throws: addons.onChange needs a function
