@@ -337,3 +337,42 @@ test('the list builder puts an addon’s page in the list, and names what is wro
   const { problems } = await build({ tags: 'Fun', description: 'One.', pictures: [{ file: '../x.webp', caption: '' }] }, 'c3');
   assert.deepEqual(problems.map((p) => /"(tags|description|caption)"|picture "\.\.\/x\.webp"/.test(p)), [true, true, true, true]);
 });
+
+test('an addon sees the addons beside it, finds the version that runs here, and can only open the store', async (t) => {
+  const w = world(t);
+  w.official({ alpha: [['1.0.0']] });
+  const theirs = w.publish('someone/addons', { beta: [['3.0.0'], ['2.0.0']] });
+  w.net.get(theirs).addons[0].versions[0].polykit = '>=10.0.0'; // the newest needs a newer PolyKit
+  const opened = [];
+  const { host } = await w.start();
+  const store = createAddonStore({ addonHost: host, appVersion: '9.0.0', fetchImpl: async (url) => { const b = w.net.get(url); const bytes = Buffer.isBuffer(b) ? b : Buffer.from(JSON.stringify(b ?? null)); return b ? { ok: true, url, text: async () => bytes.toString(), json: async () => JSON.parse(bytes), arrayBuffer: async () => bytes } : { ok: false }; }, openLink: (link) => opened.push(link) });
+  const looker = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-src-'));
+  t.after(() => fs.rmSync(looker, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(looker, 'addon.json'), JSON.stringify({ id: 'looker', name: 'Looker', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(looker, 'main.js'), 'exports.activate = (api) => { globalThis.pkLooker = api.addons; };');
+  await store.installFile(buildPackage(looker));
+  const addons = globalThis.pkLooker;
+  let changes = 0;
+  const off = addons.onChange(() => { changes += 1; });
+
+  assert.deepEqual(await addons.find('beta', theirs), { id: 'beta', name: 'BETA', version: '2.0.0', summary: '', logo: '' }, 'from a repository the person does not have');
+  assert.equal(store.state().repositories.length, 1, 'and it is not added by looking');
+  assert.equal((await addons.find('alpha')).version, '1.0.0');
+  assert.equal(await addons.find('gamma'), null);
+  await assert.rejects(addons.find('beta', 'https://github.com/nobody/nothing'), /Could not load/);
+  assert.throws(() => addons.show('../x'), /needs an addon id/);
+
+  assert.equal(addons.show('beta', theirs), true);
+  await store.add(theirs);
+  addons.show('beta', theirs);
+  addons.show('alpha');
+  assert.deepEqual(opened, [`polykit://repository?url=${encodeURIComponent(theirs)}`, 'polykit://store/beta', 'polykit://store/alpha']);
+  assert.deepEqual(addons.installed().map((a) => a.id), ['looker'], 'showing installs nothing');
+
+  await store.get(store.state().repositories[1].id, 'beta');
+  await store.setEnabled('beta', false);
+  assert.deepEqual(addons.installed().map((a) => [a.id, a.version, a.on, a.repository]), [['beta', '2.0.0', false, theirs], ['looker', '1.0.0', true, '']]);
+  await new Promise((r) => { setTimeout(r, 5); });
+  assert.ok(changes >= 3);
+  off();
+});

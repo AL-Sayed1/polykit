@@ -590,6 +590,18 @@ function mainApi(h, opts) {
   h.main.importers = new Map();
   h.main.exporters = new Map();
   api.content = { addImporter: transfer(h.main.importers, 'addImporter'), addExporter: transfer(h.main.exporters, 'addExporter') };
+  // Set h.main.addons to try your addon beside others, and h.main.repositories to what find() gives: { official: { <id>: {…} } }.
+  h.main.addons = [];
+  h.main.repositories = {};
+  h.main.storeShown = [];
+  h.main.addonsChanged = new Set();
+  const addonId = (id, method) => { if (!/^[a-z][a-z0-9-]{1,39}$/.test(String(id))) throw new AddonApiError(`addons.${method} needs an addon id`); return String(id); };
+  api.addons = {
+    installed: () => clone([{ id: h.manifest.id, name: h.manifest.name, version: h.manifest.version, on: true, error: '', repository: '' }, ...h.main.addons.map((a) => ({ name: a.id, version: '1.0.0', on: true, error: '', repository: 'official', ...a }))]),
+    async find(id, repository = 'official') { const a = h.main.repositories[repository]?.[addonId(id, 'find')]; return a ? { id, name: id, version: '1.0.0', summary: '', logo: '', ...clone(a) } : null; },
+    show(id, repository = 'official') { h.main.storeShown.push({ id: addonId(id, 'show'), repository }); return true; },
+    onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onChange needs a function'); h.main.addonsChanged.add(fn); return () => h.main.addonsChanged.delete(fn); },
+  };
   api.links = {
     handle(fn) {
       if (typeof fn !== 'function') throw new AddonApiError('links.handle needs a function');

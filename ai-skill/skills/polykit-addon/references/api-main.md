@@ -476,6 +476,68 @@ Throws: links.handle needs a function
 
 Example: guide/addon-extend.md
 
+## api.addons
+
+### `api.addons.installed`
+
+```ts
+installed(): InstalledAddon[];
+```
+
+The addons on this computer, yours included.
+
+Since PolyKit 4.4.0.
+
+repository is 'official', the https address of the repository's list, or '' for one installed from a file. on is false when the person switched it off; error says why one could not start.
+
+Example: guide/addon-extend.md#other-addons
+
+### `api.addons.find`
+
+```ts
+find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;
+```
+
+The newest version of an addon that runs on this PolyKit, or null when its repository has none.
+
+Since PolyKit 4.4.0.
+
+repository as installed() gives it; 'official' when left out. It may ask the internet, and rejects when the list cannot be loaded.
+
+Throws: addons.find needs an addon id
+
+Example: guide/addon-extend.md#other-addons
+
+### `api.addons.show`
+
+```ts
+show(id: string, repository?: string): boolean;
+```
+
+Opens the Addon Store at an addon. A repository the person does not have is shown first, for them to add or not.
+
+Since PolyKit 4.4.0.
+
+Nothing is installed by it: the person presses Get. An addon cannot install, switch or remove another.
+
+Throws: addons.show needs an addon id
+
+Example: guide/addon-extend.md#other-addons
+
+### `api.addons.onChange`
+
+```ts
+onChange(fn: () => void): () => void;
+```
+
+Runs fn after an addon was installed, updated, switched or removed.
+
+Since PolyKit 4.4.0.
+
+Throws: addons.onChange needs a function
+
+Example: guide/addon-extend.md#other-addons
+
 ## api.content
 
 ### `api.content.addExporter`

@@ -48,6 +48,8 @@ interface UpdateStatus {
 }
 
 /** The answer convention every handler should use. */
+/** An addon on this computer. repository: 'official', the https address of a repository's list, or '' (from a file). PolyKit 4.4.0. */
+interface InstalledAddon { id: string; name: string; version: string; on: boolean; error: string; repository: string }
 interface Result { success: boolean; message?: string; [key: string]: unknown }
 
 /** The timetable shape read by Today, Calendar, Kip, class alerts, the menu bar and the polykit_timetable AI tool. PolyKit saves every timetable in this shape and drops other fields. */
@@ -1106,6 +1108,38 @@ interface MainApi {
      * See references/guide/addon-extend.md
      */
     handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;
+  };
+  readonly addons: {
+    /**
+     * The addons on this computer, yours included.
+     * Since PolyKit 4.4.0.
+     * repository is 'official', the https address of the repository's list, or '' for one installed from a file. on is false when the person switched it off; error says why one could not start.
+     * See references/guide/addon-extend.md#other-addons
+     */
+    installed(): InstalledAddon[];
+    /**
+     * The newest version of an addon that runs on this PolyKit, or null when its repository has none.
+     * Since PolyKit 4.4.0.
+     * repository as installed() gives it; 'official' when left out. It may ask the internet, and rejects when the list cannot be loaded.
+     * Throws: addons.find needs an addon id
+     * See references/guide/addon-extend.md#other-addons
+     */
+    find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;
+    /**
+     * Opens the Addon Store at an addon. A repository the person does not have is shown first, for them to add or not.
+     * Since PolyKit 4.4.0.
+     * Nothing is installed by it: the person presses Get. An addon cannot install, switch or remove another.
+     * Throws: addons.show needs an addon id
+     * See references/guide/addon-extend.md#other-addons
+     */
+    show(id: string, repository?: string): boolean;
+    /**
+     * Runs fn after an addon was installed, updated, switched or removed.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.onChange needs a function
+     * See references/guide/addon-extend.md#other-addons
+     */
+    onChange(fn: () => void): () => void;
   };
   readonly fileSources: {
     /**

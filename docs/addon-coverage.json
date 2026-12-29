@@ -254,10 +254,10 @@
           "namespaces": [
             "addonStore"
           ],
-          "observe": "missing",
+          "observe": "supported:api.addons.onChange",
           "add": "refused:what the store shows comes from repositories, so an addon is listed by publishing it in one",
           "change": "refused:the store belongs to the person; an addon that changed it could hide other addons",
-          "act": "missing"
+          "act": "supported:api.addons.show"
         }
       ]
     },

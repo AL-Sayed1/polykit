@@ -35,6 +35,7 @@ const { createAddonContent } = require('./addonContent');
 const { todayStores } = require('../services/content/today');
 const { createSharedData } = require('./sharedData');
 const { createAddonTransfers } = require('./addonTransfers');
+const { installedAddonsApi } = require('./installedAddons');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { NotebookStore } = require('../services/notebookStore');
 const { createNotebookCardSync } = require('../services/notes/cardSync');
@@ -389,6 +390,14 @@ function createAddonHost({
   const linkHandler = (id) => (linkHandlers.has(id) && entries.get(id)?.status === 'active'
     ? { name: entries.get(id).manifest.name, handle: linkHandlers.get(id) }
     : null);
+
+  // The addon store's part of api.addons, once there is a store (main/addonStore.js).
+  let storeSide = null;
+  const addonsChanged = new Set();
+  const connectStore = (side) => { storeSide = side; };
+  const tellAddonsChanged = () => {
+    for (const fn of [...addonsChanged]) Promise.resolve().then(fn).catch((err) => log?.warn?.('addons', 'addons.onChange', err));
+  };
 
   function createApi(entry) {
     const { manifest, dir } = entry;
@@ -836,6 +845,7 @@ function createAddonHost({
         return off;
       },
     };
+    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups });
     api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
     const { tasks: taskContent, ...rest } = platformApi;
     Object.assign(api, rest);
@@ -1430,6 +1440,8 @@ function createAddonHost({
     setUpdates,
     disabled,
     signedOut,
+    connectStore,
+    tellAddonsChanged,
     applyPending,
     loadAll,
     activateAll,

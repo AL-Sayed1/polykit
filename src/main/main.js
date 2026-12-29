@@ -239,6 +239,7 @@ const addonStore = createAddonStore({
     const win = getMainWindow();
     if (win && !win.isDestroyed?.()) win.webContents.send('addonStore:changed');
   },
+  openLink: (link) => deepLinks.add(link),
   log,
 });
 

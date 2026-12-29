@@ -1,5 +1,25 @@
 {
   "main": {
+    "api.addons.find": {
+      "ts": "find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.installed": {
+      "ts": "installed(): InstalledAddon[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.onChange": {
+      "ts": "onChange(fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.show": {
+      "ts": "show(id: string, repository?: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.appVersion": {
       "ts": "readonly appVersion: string;",
       "stability": "stable",

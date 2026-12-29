@@ -96,6 +96,25 @@ In the main module, `api.content.addImporter` and `addExporter` add entries to t
 
 > **Warning:** Anyone can put such a link on a web page. Treat `path` and `query` as untrusted text, and ask before doing anything that cannot be undone.
 
+<a id="other-addons"></a>
+## Which addons are here
+
+An addon that sets up a second computer the same way can see which addons are installed, and lead the person to the ones that are missing. In the main module:
+
+`main.js`:
+
+```js
+for (const { id, repository, on } of api.addons.installed()) remember(id, repository, on);
+
+// On the other computer
+const newest = await api.addons.find('my-addon', repository); // null: none runs on this PolyKit yet
+if (newest) api.addons.show('my-addon', repository);
+```
+
+`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.
+
+> **Note:** Needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that `api.addons` exists.
+
 <a id="others"></a>
 ## Working with other addons
 

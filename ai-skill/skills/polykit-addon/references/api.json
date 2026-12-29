@@ -332,6 +332,44 @@
           "throws": "links.handle needs a function"
         },
         {
+          "path": "api.addons.installed",
+          "ts": "installed(): InstalledAddon[];",
+          "summary": "The addons on this computer, yours included.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "repository is 'official', the https address of the repository's list, or '' for one installed from a file. on is false when the person switched it off; error says why one could not start."
+        },
+        {
+          "path": "api.addons.find",
+          "ts": "find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;",
+          "summary": "The newest version of an addon that runs on this PolyKit, or null when its repository has none.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "repository as installed() gives it; 'official' when left out. It may ask the internet, and rejects when the list cannot be loaded.",
+          "throws": "addons.find needs an addon id"
+        },
+        {
+          "path": "api.addons.show",
+          "ts": "show(id: string, repository?: string): boolean;",
+          "summary": "Opens the Addon Store at an addon. A repository the person does not have is shown first, for them to add or not.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "Nothing is installed by it: the person presses Get. An addon cannot install, switch or remove another.",
+          "throws": "addons.show needs an addon id"
+        },
+        {
+          "path": "api.addons.onChange",
+          "ts": "onChange(fn: () => void): () => void;",
+          "summary": "Runs fn after an addon was installed, updated, switched or removed.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "throws": "addons.onChange needs a function"
+        },
+        {
           "path": "api.content.addExporter",
           "ts": "addExporter(def: { id: string; label: string; for: 'deck' | 'note'; extension: string; run: (request: { ids: string[] }) => Promise<{ name: string; bytes: Uint8Array | string; message?: string }> | { name: string; bytes: Uint8Array | string; message?: string } }): () => void;",
           "summary": "Adds an entry to the Export menu of decks or notes. ids are the chosen deck or note ids; return the file and PolyKit asks where to save it.",

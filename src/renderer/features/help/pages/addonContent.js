@@ -192,6 +192,16 @@
           ],
         },
         {
+          id: 'other-addons',
+          title: 'Which addons are here',
+          blocks: [
+            ['p', 'An addon that sets up a second computer the same way can see which addons are installed, and lead the person to the ones that are missing. In the main module:'],
+            ['code', 'main.js', "for (const { id, repository, on } of api.addons.installed()) remember(id, repository, on);\n\n// On the other computer\nconst newest = await api.addons.find('my-addon', repository); // null: none runs on this PolyKit yet\nif (newest) api.addons.show('my-addon', repository);"],
+            ['p', '`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.'],
+            ['note', 'Needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that `api.addons` exists.'],
+          ],
+        },
+        {
           id: 'others',
           title: 'Working with other addons',
           blocks: [
