@@ -351,8 +351,56 @@
       ],
       "sections": [
         {
+          "id": "surfaces",
+          "title": "Buttons on PolyKit's pages",
+          "blocks": [
+            [
+              "p",
+              "`api.surfaces.addAction` puts a button of yours beside PolyKit's own. `run` gets nothing: read what you need with the api."
+            ],
+            [
+              "code",
+              "app.js",
+              "api.surfaces.addAction({\n  surface: 'tasks.toolbar',\n  id: 'print-week',\n  label: 'Print week',\n  run: () => printWeek(api.tasks.list()),\n});"
+            ],
+            [
+              "facts",
+              [
+                [
+                  "tasks.toolbar",
+                  "On top of Tasks, beside Add task. (PolyKit 4.4)"
+                ],
+                [
+                  "dashboard.toolbar",
+                  "On top of Today, beside Customize. (PolyKit 4.4)"
+                ],
+                [
+                  "study.sidebar.create",
+                  "Under Create in the Study Hub sidebar."
+                ],
+                [
+                  "study.ribbon.study",
+                  "The Study tab of the ribbon."
+                ],
+                [
+                  "study.overview.empty",
+                  "Study Hub, while there is nothing in it."
+                ],
+                [
+                  "study.decks.empty",
+                  "The decks list, while there are none."
+                ]
+              ]
+            ],
+            [
+              "p",
+              "The toolbars have room for three. When addons bring more, the first two show, in `order`, and a menu holds the rest. For something people need on every page, use `api.topbar.addButton`."
+            ]
+          ]
+        },
+        {
           "id": "moodle-tabs",
-          "title": "Coursework Hub tabs & host surfaces",
+          "title": "Coursework Hub tabs",
           "blocks": [
             [
               "p",
@@ -366,15 +414,6 @@
               "code",
               "app.js",
               "const panel = api.hub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any hub tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.hub.show('files');  // opens the Coursework Hub that shows your tab"
-            ],
-            [
-              "p",
-              "To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:"
-            ],
-            [
-              "code",
-              "app.js",
-              "api.surfaces.addAction({\n  surface: 'study.sidebar.create',\n  id: 'pull-quiz',\n  label: 'Pull Quiz',\n  tone: 'primary',\n  run: () => openQuizImporter(),\n});\napi.surfaces.list(); // lists every available host surface"
             ]
           ]
         },
@@ -626,7 +665,7 @@
                 ],
                 [
                   "`api.notifier.addSource({ id, check })`",
-                  "Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier."
+                  "Lets PolyKit ask for alerts every 15 to 45 minutes: return `[{ key, title, body?, onClick? }]`. `id` is one of your manifest `notifications`. For an exact time, keep your own timer and call `api.notify`."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -689,7 +728,7 @@
                 ],
                 [
                   "`api.surfaces.addAction(def)` / `.list()`",
-                  "Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`)."
+                  "Puts a button on top of Tasks or Today, or in the Study Hub. See [[addon-places#surfaces]]."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -704,8 +743,8 @@
                   "Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons."
                 ],
                 [
-                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
-                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
+                  "`api.ui.sheet(opts)` / `api.ui.popover(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
+                  "Opens sheets, small panels under a button or selected words, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
                 ]
               ]
             ],

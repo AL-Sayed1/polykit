@@ -86,10 +86,12 @@ App and window scripts reach the main module with `api.invoke('<name>', ...args)
 | A page with a sidebar button | `api.views.add` (app) + `manifest.shortcuts` with `view` | api-app.md, guide/addon-app-api.md |
 | A card on Today | `api.widgets.register` (app) | guide/addon-places.md |
 | A tab in the Coursework Hub | `api.hub.addTab` / `api.hub.show` (app) | guide/addon-places.md |
-| A button in a Study Hub surface | `api.surfaces.addAction` (app) | guide/addon-places.md, api-app.md |
+| A button on top of Tasks or Today, or in the Study Hub | `api.surfaces.addAction` (app) | guide/addon-places.md#surfaces |
+| A sign-in to anything (a club, a cloud drive, a campus service) | `api.accounts.register` (app), with your requests in main and `api.secrets` for tokens | guide/addon-login.md |
 | Connect an LMS (courses, assignments, grades, files) | `api.coursework.registerProvider` + `api.accounts.register` (with `getUser()`) (app) + `api.fileSources.register` + `api.notifier.addSource` + `api.net.addHeaderRule` (with `isActive`) + `api.downloads.*` + `api.html.parseFragment` (main) | guide/addon-lms-data.md |
 | Let people read, highlight and cite a course file (PDF, Word, PowerPoint) | `api.documents.canOpen`, then `api.documents.open` (app); the file comes through your `api.fileSources` source. Keep `api.ui.openDocumentViewer` for other previews | api-app.md, guide/addon-extend.md |
-| Shared sheets, submission confirm, doc viewer or split sidebar | `api.ui.sheet`, `api.ui.confirmSubmission`, `api.ui.openDocumentViewer`, `api.ui.wireSplitSidebar` (app) | api-app.md |
+| Ask the person something, or show a small panel under a button or selected words | `api.ui.sheet`, `api.ui.popover`, `api.ui.confirm` (app). Never build your own pop-up | guide/addon-extend.md#ask-something |
+| Submission confirm, doc viewer or split sidebar | `api.ui.confirmSubmission`, `api.ui.openDocumentViewer`, `api.ui.wireSplitSidebar` (app) | api-app.md |
 | Work with another installed addon, or offer something to others | `installed`, then `api.capabilities.when` / `.get` / `.list`; to offer: `.provide` + `manifest.provides` (main, app) | guide/addon-extend.md |
 | Customizable sidebar web links | `api.links.add` (app) — users can reorder, edit, hide & restore in Today Customize | api-app.md |
 | Events in the Calendar | `api.calendar.addLayer` (app) | guide/addon-places.md |

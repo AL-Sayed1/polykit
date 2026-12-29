@@ -26,9 +26,49 @@ api.content.addBlock({
 <a id="actions"></a>
 ## Menus
 
-`api.content.addAction` adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your `run` gets the kind, the ids and, for a selection, the words. Read and change the things through the content API.
+`api.content.addAction` adds an entry to the menus of notes, notebooks, decks, questions, tasks and selected note text. Your `run` gets the kind, the ids and, for a selection, the words and where they are on screen. Read and change the things through the content API.
 
 `api.navigate.open({ kind, id, anchor })` goes to a note, day, notebook, deck, card, task or page, and resolves to `false` when it is not there.
+
+<a id="ask-something"></a>
+## Small panels and questions
+
+`api.ui.popover` opens a small panel under a button, a card or selected words. PolyKit keeps it inside the window and closes it on Escape or a press elsewhere, and a second press on the same button closes it too.
+
+`app.js`:
+
+```js
+api.content.addAction({
+  id: 'look-up',
+  label: 'Look up',
+  on: ['selection'],
+  run({ text, at }) {
+    const panel = api.ui.popover({ anchor: at, label: 'Meaning', html: '<p class="my-word"></p>' });
+    panel.root.querySelector('.my-word').textContent = meaningOf(text);
+  },
+});
+
+// Under your own button on top of the window
+const sounds = api.topbar.addButton({ id: 'sounds', label: 'Sounds', text: 'Sounds', onClick: () => api.ui.popover({ anchor: sounds.element, label: 'Sounds', html }) });
+```
+
+`api.ui.sheet` opens a sheet over the page and gives back the `value` of the button pressed, or `null` when the person closed it. A `value` function runs first, and keeps the sheet open by returning `undefined`.
+
+`app.js`:
+
+```js
+const name = await api.ui.sheet({
+  title: 'New board',
+  html: '<input class="input my-board-name" aria-label="Name">',
+  buttons: [
+    { label: 'Cancel', value: null },
+    { label: 'Create', primary: true, value: () => document.querySelector('.my-board-name').value.trim() || undefined },
+  ],
+});
+if (name) createBoard(name);
+```
+
+> **Note:** `api.ui.popover` needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that it exists.
 
 <a id="documents"></a>
 ## Opening course files

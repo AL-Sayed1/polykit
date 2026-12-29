@@ -1447,6 +1447,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.ui.popover": {
+      "ts": "popover(opts: PopoverOptions): { readonly root: HTMLElement; close(): void } | null;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.ui.sheet": {
       "ts": "sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;",
       "stability": "stable",

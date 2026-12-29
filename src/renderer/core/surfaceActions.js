@@ -34,17 +34,32 @@
     btn.appendChild(span);
     btn.addEventListener('click', () => {
       Promise.resolve()
-        .then(() => action.run(ctx?.data))
+        .then(() => action.run())
         .catch((err) => console.error(`[addons] ${action.addonId} surface action ${action.key}:`, err));
     });
+    return btn;
+  }
+
+  /** The button behind which the rest waits, so a toolbar stays a toolbar with many addons. */
+  function moreButton(actions, ctx) {
+    const btn = createButton({ key: 'more', addonId: '', label: 'From your addons', run: () => {} }, ctx);
+    btn.removeAttribute('data-addon');
+    btn.addEventListener('click', () => global.PolyKitMenu.open({
+      anchor: btn,
+      label: 'From your addons',
+      items: actions.map((action) => ({ label: cleanText(action.label, 40), run: () => createButton(action, ctx).click() })),
+    }));
     return btn;
   }
 
   function renderInto(host, surface, ctx = {}) {
     if (!host || !global.PolyKitAddonSlots?.surfaceActions) return 0;
     host.querySelectorAll('[data-surface-action]').forEach((node) => node.remove());
-    const actions = global.PolyKitAddonSlots.surfaceActions(surface, ctx.data);
-    for (const action of actions) host.appendChild(createButton(action, ctx));
+    const actions = global.PolyKitAddonSlots.surfaceActions(surface);
+    const { max = Infinity } = ctx;
+    const shown = actions.length > max ? actions.slice(0, max - 1) : actions;
+    for (const action of shown) host.appendChild(createButton(action, ctx));
+    if (shown.length < actions.length) host.appendChild(moreButton(actions.slice(shown.length), ctx));
     return actions.length;
   }
 

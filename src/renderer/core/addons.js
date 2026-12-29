@@ -249,6 +249,30 @@
             buttons: Array.isArray(buttons) && buttons.length ? buttons : [{ label: 'Close', value: null, primary: true }],
           });
         },
+        /**
+         * Opens a small panel under something: { anchor (an element, or a box { left, top, right, bottom } like a selection
+         * action's `at`), label, html, onClose? }. Returns { root, close() }, or null when a second call for the same
+         * element closed it. Escape and a press outside close it.
+         */
+        popover({ anchor, label, html = '', onClose } = {}) {
+          const isBox = anchor && [anchor.left, anchor.top, anchor.right, anchor.bottom].every(Number.isFinite);
+          if (!isBox && typeof anchor?.getBoundingClientRect !== 'function') throw new Error('ui.popover needs an anchor: an element, or { left, top, right, bottom }');
+          const name = cleanText(label, 80);
+          if (!name) throw new Error('ui.popover needs a label (what the panel is, for screen readers)');
+          const opened = pkRoot.PolyKitPopover.open({
+            anchor,
+            label: name,
+            className: 'pk-addon-popover',
+            build: (panel) => panel.append(fromHtml(html)),
+            onClose: () => {
+              if (typeof onClose !== 'function') return;
+              try { onClose(); } catch (err) { console.warn(`[addons] ${id}: popover onClose failed`, err); }
+            },
+          });
+          if (!opened) return null;
+          cleanups.push(() => opened.close(false));
+          return Object.freeze({ root: opened.panel, close: () => opened.close(true) });
+        },
         /** Guarded confirmation for irreversible actions (e.g. assignment submission). Requires explicit user click. */
         async confirmSubmission({ title = 'Confirm submission', summary = '', warning = 'This cannot be undone.', confirmLabel = 'Submit' } = {}) {
           const sheet = pkRoot.PolyKitSheet;
@@ -320,8 +344,11 @@
          * badgeId?, spotlight?: [{ label }], onShow?, onHide?, lazyLoad? }
          */
         add(def) {
-          const viewId = ownIds(def?.id, 'View');
+          const wanted = ownIds(def?.id, 'View');
+          // Another addon's page, or one PolyKit got since, may have this id. Both pages stay.
+          const viewId = VIEWS.has(wanted) && VIEWS.get(wanted).addon !== id ? `${id}-${wanted}` : wanted;
           if (VIEWS.has(viewId)) throw new Error(`A view called "${viewId}" already exists`);
+          if (viewId !== wanted) pkRoot.PolyKitAddonSlots.nameView(id, wanted, viewId);
           const title = cleanText(def.title, 60) || viewId;
           const section = doc().createElement('section');
           section.id = `view-${viewId}`;
@@ -364,9 +391,8 @@
             spotlight: Array.isArray(def.spotlight)
               ? def.spotlight.map((s) => ({ label: cleanText(s.label, 60), run: typeof s.run === 'function' ? s.run : null }))
               : [{ label: title }],
-            onShow: def.onShow,
-            onHide: def.onHide,
-            lazyLoad: def.lazyLoad,
+            // The page's own hooks run without PolyKit's app object, which is not part of the API.
+            ...Object.fromEntries(['onShow', 'onHide', 'lazyLoad'].filter((hook) => typeof def[hook] === 'function').map((hook) => [hook, () => def[hook]()])),
           });
           cleanups.push(() => {
             section.remove();
@@ -375,7 +401,7 @@
           });
           return section;
         },
-        show: (viewId) => appApi.switchView(viewId),
+        show: (viewId) => appApi.switchView(pkRoot.PolyKitAddonSlots.viewFor(id, viewId)),
       },
 
       /**
@@ -591,6 +617,7 @@
           cleanups.push(() => handle.remove());
           return Object.freeze({
             id: buttonId,
+            element: handle.element,
             setHidden: (on) => handle.setHidden(on),
             isHidden: () => handle.isHidden(),
             update: (next) => handle.update(next),
@@ -610,11 +637,15 @@
          */
         register(spec, { autoAdd = false, formerIds = [] } = {}) {
           const def = { ...spec };
+          // Two addons may call their card the same: both cards stay, and the later one goes by "<addon id>-<id>".
+          const full = `${id}-${def.id}`;
+          const holder = appApi.TODAY_WIDGETS.get?.(def.id);
+          if (holder && holder.addon !== id) def.id = full;
           // Ids this card used before: Today moves a saved card with one of them over to the new id.
           const former = (Array.isArray(formerIds) ? formerIds : [])
             .filter((f) => typeof f === 'string' && /^[a-z][a-z0-9-]*$/.test(f) && f !== def.id)
             .slice(0, 5);
-          if (former.length) def.formerIds = former;
+          def.formerIds = [...former, def.id === full ? String(spec?.id) : full];
           if (def.html && !def.root && !def.create) {
             const holder = doc().createElement('div');
             holder.appendChild(fromHtml(def.html));
@@ -680,7 +711,7 @@
             addonId: id,
             label: cleanText(def.label, 30) || def.id,
             title: cleanText(def.title || '', 120),
-            view,
+            view: view && pkRoot.PolyKitAddonSlots.viewFor(id, view),
             run: view ? null : def.run,
           }), () => api.render());
         },
@@ -725,7 +756,7 @@
          */
         addShowMe(name, { view = null, section = null, selector, label } = {}) {
           const full = `${id}:${name}`;
-          pkRoot.PolyKitHelpShowMe.add(full, { view, section, selector, label });
+          pkRoot.PolyKitHelpShowMe.add(full, { view: view && pkRoot.PolyKitAddonSlots.viewFor(id, view), section, selector, label });
           return full;
         },
         /** Registers an animated Help showcase demo for ['showcase', '<addonId>:<name>'] blocks. Returns its full id. */
@@ -985,7 +1016,7 @@
         addAction(def = {}) {
           const surface = String(def.surface || '');
           const aid = ownIds(def.id, 'Surface action');
-          if (typeof def.run !== 'function') throw new Error('surfaces.addAction needs run(ctx)');
+          if (typeof def.run !== 'function') throw new Error('surfaces.addAction needs run()');
           if (def.icon !== undefined && !pkRoot.PolyKitTopbarButtons?.iconNode?.(def.icon)) {
             throw new Error('surfaces.addAction: icon must be svg markup (up to 4000 characters)');
           }
@@ -1002,6 +1033,7 @@
             when: typeof def.when === 'function' ? def.when : null,
             run: def.run,
           });
+          if (pkRoot.PolyKitAddonSlots.RETIRED_SURFACES.includes(surface)) addNotice(id, `PolyKit has no place called "${surface}" any more, so the button "${label}" shows nowhere.`);
           return remover(entry);
         },
       },
@@ -1058,7 +1090,7 @@
         providers: () => pkRoot.PolyKitAddonSlots.courseworkProviders().map(({ id: pid, addonId, label, capabilities }) => ({ id: pid, addonId, label, capabilities })),
         list: (kind, ctx) => pkRoot.PolyKitAddonSlots.courseworkData(String(kind || ''), ctx),
       },
-      /** Unified Settings -> Accounts provider registry. */
+      /** Accounts of any kind in Settings → Accounts. `courses` says whether it brings courses (addonSlots.courseAccounts). */
       accounts: {
         register(def = {}) {
           const aid = ownIds(def.id || id, 'Account');
@@ -1068,6 +1100,7 @@
             id: aid,
             label: cleanText(def.label || addon.name, 60) || addon.name,
             description: cleanText(def.description || '', 200),
+            courses: typeof def.courses === 'boolean' ? def.courses : undefined,
             isConnected: typeof def.isConnected === 'function' ? def.isConnected : () => false,
             statusLabel: typeof def.statusLabel === 'function' ? def.statusLabel : null,
             getUser: typeof def.getUser === 'function' ? def.getUser : null,
@@ -1488,7 +1521,7 @@
       canOpen: (file) => surfaces.canReadDocument(file),
       open: (file) => surfaces.openDocument(id, file),
     };
-    api.navigate = { open: (target) => surfaces.open(target) };
+    api.navigate = { open: (target) => surfaces.open(target?.kind === 'view' ? { ...target, id: pkRoot.PolyKitAddonSlots.viewFor(id, target.id) } : target) };
     api.app = { on: (event, fn) => undoable(surfaces.onApp(id, event, fn)) };
     api.views.addViewer = (def) => undoable(surfaces.addViewer(id, def));
     api.study.onSession = (event, fn) => undoable(surfaces.onSession(id, event, fn));
@@ -1714,8 +1747,9 @@
       Promise.resolve()
         .then(() => fn())
         .catch((err) => console.error(`[addons] ${action.addonId} shortcut ${action.name}:`, err));
-    } else if (action.view && appCtx?.views?.has?.(action.view)) {
-      appCtx.api.switchView(action.view);
+    } else if (action.view) {
+      const view = pkRoot.PolyKitAddonSlots.viewFor(action.addonId, action.view);
+      if (appCtx?.views?.has?.(view)) appCtx.api.switchView(view);
     }
     return true;
   }

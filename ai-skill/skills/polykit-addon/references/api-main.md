@@ -396,11 +396,12 @@ Throws: sharedData section "<section>" must be "schedule" or start with "<addon 
 
 ```ts
 notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;
+notify(title: string, body?: string, opts?: { category?: string; once?: string; onClick?: () => void }): boolean;
 ```
 
 Shows a desktop notification. Returns false when it was not shown.
 
-category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.
+category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself. onClick (PolyKit 4.4) runs in your main module when the person clicks the alert, after PolyKit came to the front: tell your app script where to go with api.emit.
 
 Throws: "<category>" is not in this addon's manifest notifications
 
@@ -792,9 +793,13 @@ Example: guide/addon-extend.md
 addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;
 ```
 
-Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.
+Lets PolyKit ask your addon for alerts in the background, also while its window is closed.
 
 Since PolyKit 3.1.0.
+
+id is one of addon.json `notifications`, whose switch in Settings then rules these alerts. PolyKit asks every 15 to 45 minutes and shows each key once. For an alert at an exact time, keep your own timer in main and call api.notify. thresholdsHours are the hours before a deadline the person chose. An alert may have onClick: () => void (PolyKit 4.4).
+
+Throws: "<id>" is not in this addon's manifest notifications | notifier.addSource needs check(ctx)
 
 Example: guide/addon-extend.md
 

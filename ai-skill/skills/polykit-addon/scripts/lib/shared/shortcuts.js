@@ -312,7 +312,7 @@
   const defaultFor = (a, platform) => {
     const keys = a.defaults;
     const raw = normalize(Platform.isMac(platform) ? keys.mac : keys.win, platform);
-    if (raw && a.addonId && !validate(raw, platform).ok) return '';
+    if (raw && a.addonId && !validate(raw, platform, a).ok) return '';
     return raw;
   };
   /** The default keys of an action before any addon moved them (what Reset restored before addons existed). */
@@ -429,32 +429,45 @@
     return null;
   }
 
-  function reservedReason(accel, platform) {
-    const mac = Platform.isMac(platform);
+  /** What the keys do in a text field, or ''. */
+  function textUse(accel, platform = Platform.currentPlatform()) {
     const parts = accel.split('+');
     const key = parts.pop();
     const mods = parts.join('+');
     const arrow = ['Up', 'Down', 'Left', 'Right'].includes(key);
     if (arrow && (parts.includes('Mod') || parts.includes('Alt') || parts.includes('Ctrl'))) return 'moves the text cursor';
-    if (mods === 'Mod' && ['C', 'V', 'X', 'Z', 'A', ...(mac ? [] : ['Y'])].includes(key)) return 'edits text';
-    if (mods === 'Mod+Shift' && key === 'Z') return 'edits text';
+    if (mods === 'Mod' && ['C', 'V', 'X', 'Z', 'A', ...(Platform.isMac(platform) ? [] : ['Y'])].includes(key)) return 'edits text';
+    return mods === 'Mod+Shift' && key === 'Z' ? 'edits text' : '';
+  }
+
+  function systemUse(accel, platform) {
+    const mac = Platform.isMac(platform);
     const system = mac
       ? ['Mod+Q', 'Mod+W', 'Mod+H', 'Mod+M', 'Mod+Tab', 'Mod+Space', 'Mod+Alt+H']
       : ['Alt+F4', 'Alt+Tab', 'Super+L', 'Mod+Alt+Delete', 'Mod+W'];
     return system.includes(accel) ? 'belongs to the system' : '';
   }
 
-  /** Whether the keys can be bound at all; conflicts between actions are findConflict's job. */
-  function validate(accel, platform = Platform.currentPlatform()) {
+  // These work the page itself for people who use the keyboard, so no page may take them for something else.
+  const PAGE_KEYS_KEPT = ['Tab', 'Enter', 'Escape'];
+
+  /**
+   * Whether the keys can be bound at all; conflicts between actions are findConflict's job. `action`: what they are for.
+   * One that works on its own page only (`when`) may use plain keys and the undo keys there, as a drawing page or a
+   * player does; text fields keep them (features/shortcuts/dispatcher.js).
+   */
+  function validate(accel, platform = Platform.currentPlatform(), action = null) {
     const clean = normalize(accel, platform);
     if (!clean) return { ok: false, reason: 'That key cannot be used in a shortcut.' };
     const parts = clean.split('+');
     const key = parts.pop();
-    if (!/^F\d+$/.test(key) && !parts.some((m) => m !== 'Shift')) {
+    const onItsPage = Boolean(action?.when);
+    if (onItsPage && !parts.length && PAGE_KEYS_KEPT.includes(key)) return { ok: false, reason: `${format(clean, platform)} is how people move around a page with the keyboard.` };
+    if (!onItsPage && !/^F\d+$/.test(key) && !parts.some((m) => m !== 'Shift')) {
       const names = Platform.isMac(platform) ? '⌘, ⌥ or ⌃' : platform === 'linux' ? 'Ctrl, Alt or Super' : 'Ctrl, Alt or Win';
       return { ok: false, reason: `Add ${names} so typing is not captured.` };
     }
-    const reserved = reservedReason(clean, platform);
+    const reserved = (onItsPage ? '' : textUse(clean, platform)) || systemUse(clean, platform);
     return reserved ? { ok: false, reason: `${format(clean, platform)} ${reserved}.` } : { ok: true, accelerator: clean };
   }
 
@@ -543,7 +556,7 @@
     getAction, globalKey, baseActionId,
     normalize, modifiersOf, eventToAccelerator, matchesEvent,
     toElectron, format, sanitizeOverrides, resolveBindings, resolveGlobalBindings,
-    findConflict, validate, commonAppConflict, suggestGlobalAlternative,
+    findConflict, validate, textUse, commonAppConflict, suggestGlobalAlternative,
   };
   global.PolyKitShortcuts = api;
   if (inNode) module.exports = api;

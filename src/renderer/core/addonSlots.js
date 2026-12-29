@@ -27,15 +27,17 @@
   const studyImportSources = []; // { key, addonId, id, label, description, open }
   const capabilities = new Map(); // name -> { addonId, impl }
   const capabilityWatchers = []; // { addonId, name, fn } from api.capabilities.when
+  const viewNames = new Map(); // "<addonId> <id it asked for>" -> the page's id, when another page had that id
   const SURFACES = Object.freeze([
     'study.sidebar.create',
     'study.overview.empty',
     'study.decks.empty',
     'study.ribbon.study',
-    'course.header.actions',
     'dashboard.toolbar',
     'tasks.toolbar',
   ]);
+  // Named before 4.0 took course pages out of PolyKit: accepted for addons that still ask, and drawn nowhere.
+  const RETIRED_SURFACES = Object.freeze(['course.header.actions']);
   const listeners = new Set();
   const changed = (what) => listeners.forEach((fn) => {
     try {
@@ -49,6 +51,13 @@
   const kipExpressions = () => (global.PolyKitKipData || (typeof require === 'function' ? require('../kip/data.js') : null))?.EXPRESSION_CATALOG || [];
   const KIP_TONES = Object.freeze(['pill-urgent', 'pill-warning', 'pill-ok', 'pill-accent', 'pill-neutral']);
   const BADGE_TONES = Object.freeze(['ok', 'warning', 'critical', 'submitted', 'neutral', 'upcoming']);
+
+  /** An addon's page id is its own: when another page has it already, the page is called "<addon id>-<id>". */
+  function nameView(addonId, wanted, actual) {
+    viewNames.set(`${addonId} ${wanted}`, actual);
+  }
+  /** The page an addon means by `view`: its own first, else the one with that id. */
+  const viewFor = (addonId, view) => viewNames.get(`${addonId} ${view}`) || view;
 
   function addCalendarLayer(def) {
     if (['tasks', 'schedule', 'moodle', 'ics'].includes(def.key) || calendarLayers.some((l) => l.key === def.key)) {
@@ -284,7 +293,7 @@
   }
 
   function addSurfaceAction(def) {
-    if (!SURFACES.includes(def.surface)) throw new Error(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
+    if (![...SURFACES, ...RETIRED_SURFACES].includes(def.surface)) throw new Error(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
     if (surfaceActions.some((a) => a.key === def.key)) throw new Error(`Surface "${def.surface}" already has an action called "${def.key}"`);
     surfaceActions.push(def);
     changed('surfaceActions');
@@ -299,14 +308,14 @@
     }
   }
 
-  function getSurfaceActions(surface, ctx) {
+  function getSurfaceActions(surface) {
     return surfaceActions
       .filter((a) => a.surface === surface)
       .filter((a) => {
         if (!a.when) return true;
-        try { return Boolean(a.when(ctx)); } catch { return false; }
+        try { return Boolean(a.when()); } catch { return false; }
       })
-      .sort((a, b) => (Number(a.order) || 100) - (Number(b.order) || 100));
+      .sort((a, b) => a.order - b.order || a.key.localeCompare(b.key));
   }
 
   function addHubTab(def) {
@@ -362,6 +371,15 @@
     accountProviders.push(def);
     changed('accountProviders');
     return def;
+  }
+
+  /**
+   * The accounts that bring courses: of an addon that supplies coursework, or that says so. An account can be anything
+   * (a library card, a music service), so only these are named where PolyKit speaks of courses.
+   */
+  function courseAccounts() {
+    const suppliers = new Set([...courseworkProviders.values()].map((p) => p.addonId));
+    return accountProviders.filter((a) => a.courses ?? suppliers.has(a.addonId));
   }
 
   function addSpotlightScope(def) {
@@ -540,7 +558,7 @@
         color: layer.color,
         completed: it.completed === true,
         url: /^https:\/\//i.test(String(it.url || '')) ? String(it.url) : undefined,
-        view: typeof it.view === 'string' ? it.view : undefined,
+        view: typeof it.view === 'string' ? viewFor(layer.addonId, it.view) : undefined,
         ...coursework,
       });
     }
@@ -556,6 +574,8 @@
 
   global.PolyKitAddonSlots = {
     kipExpressions: () => [...kipExpressions()],
+    nameView,
+    viewFor,
     addCalendarLayer,
     addTaskAction,
     removeTaskAction,
@@ -590,6 +610,7 @@
     updateKipCosmetic,
     removeKipCosmetics,
     SURFACES,
+    RETIRED_SURFACES,
     addSurfaceAction,
     removeSurfaceAction,
     surfaceActions: getSurfaceActions,
@@ -604,6 +625,7 @@
     courseworkOpenItem,
     addAccountProvider,
     accountProviders: () => accountProviders.slice(),
+    courseAccounts,
     addSpotlightScope,
     spotlightScopes: () => spotlightScopes.slice(),
     addCourseProvider,
@@ -670,6 +692,7 @@
       for (const [k, v] of widgetScopes.entries()) {
         if (v?.addonId === addonId) widgetScopes.delete(k);
       }
+      for (const k of [...viewNames.keys()]) if (k.startsWith(`${addonId} `)) viewNames.delete(k);
       changed('rollback');
     },
   };

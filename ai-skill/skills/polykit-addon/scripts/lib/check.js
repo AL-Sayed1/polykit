@@ -48,7 +48,7 @@ const CHECKS = {
   PK026: { severity: 'warning', title: 'A shortcut without "view" that no script handles', docs: 'references/shortcuts.md' },
   PK029: { severity: 'error', title: 'api.study.registerQuestionType names a question type addon.json does not declare', docs: 'references/manifest.md' },
   PK033: { severity: 'warning', title: 'addon.json declares a question type that no app script registers', docs: 'references/manifest.md' },
-  PK028: { severity: 'error', title: 'Uses PolyKit internals that addons cannot reach (api.app, api.state, api.polykit, api.$)', docs: 'references/api-app.md' },
+  PK028: { severity: 'error', title: 'Uses PolyKit internals that addons cannot reach (api.state, api.polykit, api.$)', docs: 'references/api-app.md' },
   PK030: { severity: 'warning', title: 'A shortcut\'s default keys are taken, so it will start without keys', docs: 'references/shortcuts.md' },
   PK031: { severity: 'error', title: 'A shortcut\'s keys can never be used', docs: 'references/shortcuts.md' },
   PK032: { severity: 'error', title: 'A shortcut points at a built-in id that does not exist', docs: 'references/shortcuts.md' },
@@ -277,13 +277,14 @@ function checkManifestShortcuts(r, m, at, bad) {
             r.add('PK032', { ...at(`${p}.after`), message: `${p}.after "${s.after}" is not a built-in navigation shortcut.`, fix: sg.length ? `Did you mean "${sg[0]}"?` : 'Use a built-in id like "view.calendar" (see shortcuts.md).' });
           }
         }
-        checkKeysValue(r, at(`${p}.keys`), s.keys, `${p}.keys`, bad);
+        checkKeysValue(r, at(`${p}.keys`), s.keys, `${p}.keys`, s.when);
       });
     }
   }
 }
 
-function checkKeysValue(r, where, keys, label, bad) {
+/** `when`: the page the shortcut is limited to, if any. Plain keys are fine there. */
+function checkKeysValue(r, where, keys, label, when) {
   if (keys === undefined || keys === '' || keys === null) return;
   const S = Paths.shortcuts();
   const values = typeof keys === 'string' ? [['win32', keys], ['darwin', keys], ['linux', keys]] : (keys && typeof keys === 'object' && !Array.isArray(keys) ? [['win32', keys.win], ['linux', keys.win], ['darwin', keys.mac]] : null);
@@ -291,7 +292,7 @@ function checkKeysValue(r, where, keys, label, bad) {
   for (const [platform, raw] of values) {
     if (raw === undefined || raw === '') continue;
     if (!/^[A-Za-z0-9+[\]\\,./;'`=-]{0,40}$/.test(String(raw))) { r.add('PK003', { ...where, message: `${label} "${raw}" must look like "Mod+Shift+K" (Mod is Ctrl on Windows and Linux, Cmd on Mac).`, fix: '"keys": "Mod+Alt+T"' }); return; }
-    const v = S.validate(String(raw), platform);
+    const v = S.validate(String(raw), platform, { when });
     if (!v.ok) {
       r.add('PK031', { ...where, message: `${label} "${raw}" cannot be used on ${PLATFORMS.find((p) => p[0] === platform)[1]}: ${v.reason}`, fix: 'Use Mod or Alt with another key, for example "Mod+Alt+T".' });
       return;
@@ -453,16 +454,14 @@ function lintChains(r, rel, ctx, src, code) {
     seen.add(key);
     const where = { file: rel, ...loc(c.index) };
     if (ctx === 'app') {
-      const dep = c.chain.match(/^api\.(app|state|polykit|\$)(?:\.|$)/);
+      const dep = c.chain.match(/^api\.(state|polykit|\$)(?:\.|$)/);
       if (dep) {
         const root = dep[1];
         const tip = root === 'polykit'
           ? 'Do OS and network work in your main module and call it with api.invoke.'
           : root === 'state'
             ? 'Keep your own state and read PolyKit data with api.schedule.get() or api.tasks.list().'
-            : root === '$'
-              ? 'Use root.querySelector inside your own markup (or document.getElementById for your own ids).'
-              : 'Use the typed helpers on api (views, ui, widgets, help, settings).';
+            : 'Use root.querySelector inside your own markup (or document.getElementById for your own ids).';
         r.add('PK028', { ...where, message: `api.${root} is not part of the addon API (removed in PolyKit 3.0.3).`, fix: tip });
         continue;
       }

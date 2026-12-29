@@ -106,17 +106,19 @@ test('addonSlots supports surfaceActions, courseworkProviders, hubTabs, spotligh
   const slots = globalThis.PolyKitAddonSlots;
   slots.removeByAddon('test-lms');
 
+  let connected = false;
   slots.addSurfaceAction({
     key: 'test-lms:pull-quiz',
     addonId: 'test-lms',
     surface: 'study.sidebar.create',
     label: 'Pull Quiz',
     order: 10,
-    when: (ctx) => Boolean(ctx?.connected),
+    when: () => connected,
     run: () => {},
   });
-  assert.equal(slots.surfaceActions('study.sidebar.create', { connected: false }).length, 0);
-  assert.equal(slots.surfaceActions('study.sidebar.create', { connected: true }).length, 1);
+  assert.equal(slots.surfaceActions('study.sidebar.create').length, 0);
+  connected = true;
+  assert.equal(slots.surfaceActions('study.sidebar.create').length, 1);
   assert.throws(() => slots.addSurfaceAction({ key: 'x:y', addonId: 'x', surface: 'not-a-surface', label: 'X', run: () => {} }), /Unknown surface/);
 
   slots.addCourseworkProvider({
@@ -139,7 +141,7 @@ test('addonSlots supports surfaceActions, courseworkProviders, hubTabs, spotligh
   assert.equal(slots.spotlightCourses().length, 1);
 
   slots.removeByAddon('test-lms');
-  assert.equal(slots.surfaceActions('study.sidebar.create', { connected: true }).length, 0);
+  assert.equal(slots.surfaceActions('study.sidebar.create').length, 0);
   assert.equal(slots.courseworkData('courses').length, 0);
   assert.equal(slots.getCapability('coursework-hub'), null);
 });

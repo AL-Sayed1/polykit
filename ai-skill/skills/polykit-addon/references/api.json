@@ -284,7 +284,8 @@
           "summary": "Shows a desktop notification. Returns false when it was not shown.",
           "stability": "stable",
           "since": "3.0.0",
-          "details": "category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own \"Desktop alerts\" switch (false when either is off). once: a key you choose, like \"low-balance:2026-12\"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.",
+          "more": "notify(title: string, body?: string, opts?: { category?: string; once?: string; onClick?: () => void }): boolean;",
+          "details": "category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own \"Desktop alerts\" switch (false when either is off). once: a key you choose, like \"low-balance:2026-12\"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself. onClick (PolyKit 4.4) runs in your main module when the person clicks the alert, after PolyKit came to the front: tell your app script where to go with api.emit.",
           "throws": "\"<category>\" is not in this addon's manifest notifications",
           "guide": "guide/addon-places.md#notifications"
         },
@@ -525,10 +526,12 @@
         {
           "path": "api.notifier.addSource",
           "ts": "addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;",
-          "summary": "Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.",
+          "summary": "Lets PolyKit ask your addon for alerts in the background, also while its window is closed.",
           "stability": "stable",
           "since": "3.1.0",
-          "guide": "guide/addon-extend.md"
+          "guide": "guide/addon-extend.md",
+          "details": "id is one of addon.json `notifications`, whose switch in Settings then rules these alerts. PolyKit asks every 15 to 45 minutes and shows each key once. For an alert at an exact time, keep your own timer in main and call api.notify. thresholdsHours are the hours before a deadline the person chose. An alert may have onClick: () => void (PolyKit 4.4).",
+          "throws": "\"<id>\" is not in this addon's manifest notifications | notifier.addSource needs check(ctx)"
         },
         {
           "path": "api.capabilities.provide",
@@ -1236,7 +1239,7 @@
           "stability": "stable",
           "since": "3.0.0",
           "details": "Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.",
-          "throws": "View id must be lower-case letters, digits and dashes | A view called \"<id>\" already exists",
+          "throws": "View id must be lower-case letters, digits and dashes | A view called \"<id>\" already exists (you added it twice)",
           "guide": "guide/addon-app-api.md#views"
         },
         {
@@ -1789,7 +1792,7 @@
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md",
-          "details": "ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.",
+          "details": "ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note, text the selected words and at where they are on screen (PolyKit 4.4), which api.ui.popover takes as its anchor.",
           "throws": "content.addAction: on is one or more of page, notebook, deck, card, task, selection"
         },
         {
@@ -1903,10 +1906,21 @@
         {
           "path": "api.ui.sheet",
           "ts": "sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;",
-          "summary": "Opens a themed modal sheet using PolyKitSheet.",
+          "summary": "Opens a sheet over the page with your text, markup and buttons, and gives back the value of the button pressed, or null when it was closed.",
           "stability": "stable",
           "since": "3.1.0",
-          "guide": "guide/addon-extend.md"
+          "guide": "guide/addon-extend.md#ask-something",
+          "more": "sheet(opts: SheetOptions): Promise<any>;"
+        },
+        {
+          "path": "api.ui.popover",
+          "ts": "popover(opts: PopoverOptions): { readonly root: HTMLElement; close(): void } | null;",
+          "summary": "Opens a small panel under a button, a card or selected words.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#ask-something",
+          "details": "PolyKit places it inside the window and closes it on Escape, a press outside or when your addon goes. Only one is open at a time. Calling it again for the element it is already open under closes it and gives null, so a button needs no state of its own. root is the panel, with your html inside.",
+          "throws": "ui.popover needs an anchor: an element, or { left, top, right, bottom } | ui.popover needs a label (what the panel is, for screen readers)"
         },
         {
           "path": "api.ui.confirmSubmission",
@@ -1927,7 +1941,7 @@
         {
           "path": "api.surfaces.list",
           "ts": "list(): string[];",
-          "summary": "Lists the named host surface slots where addons can inject actions.",
+          "summary": "The places in PolyKit that take a button of yours.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md"
@@ -1935,10 +1949,13 @@
         {
           "path": "api.surfaces.addAction",
           "ts": "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;",
-          "summary": "Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.",
+          "summary": "Adds a button to one of the places in api.surfaces.list(), like the toolbar of Tasks or Today.",
           "stability": "stable",
           "since": "3.1.0",
-          "guide": "guide/addon-extend.md"
+          "guide": "guide/addon-places.md#surfaces",
+          "more": "addAction(def: SurfaceActionDef): () => void;",
+          "details": "study.sidebar.create: under Create in the Study Hub sidebar. study.overview.empty and study.decks.empty: while there is nothing there yet. study.ribbon.study: the Study tab of the ribbon. dashboard.toolbar and tasks.toolbar: beside the buttons on top of Today and Tasks (PolyKit 4.4). run() and when() get nothing: read what you need with the api.",
+          "throws": "Unknown surface \"<name>\" | surfaces.addAction needs run()"
         },
         {
           "path": "api.hub.addTab",
@@ -1985,11 +2002,12 @@
         {
           "path": "api.accounts.register",
           "ts": "register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;",
-          "summary": "Registers an account provider shown in Settings -> Accounts.",
+          "summary": "Adds an account of any kind (a course site, a club, a cloud drive) to Settings → Accounts.",
           "stability": "stable",
           "since": "3.1.0",
           "guide": "guide/addon-extend.md",
-          "details": "May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again."
+          "more": "register(def: AccountDef): () => void;",
+          "details": "getUser populates the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again."
         },
         {
           "path": "api.accounts.list",

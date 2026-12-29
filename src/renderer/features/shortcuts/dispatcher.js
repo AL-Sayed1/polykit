@@ -122,10 +122,10 @@
     'general.theme': () => toggleQuickTheme(),
   };
 
-  // Keys without Ctrl or Command type text, and Mod+[ / ] indent it, so fields keep those.
+  // Keys without Ctrl or Command type text, and Mod+[ / ] indent it, so fields keep those. Space presses a button.
   function belongsToField(id, accelerator, target) {
-    if (!isEditableTarget(target)) return false;
-    if (id === 'nav.prevTab' || id === 'nav.nextTab') return true;
+    if (!isEditableTarget(target)) return accelerator === 'Space' && Boolean(target?.closest?.('button, a, summary, input, select, [role="button"]'));
+    if (id === 'nav.prevTab' || id === 'nav.nextTab' || Shortcuts.textUse(accelerator, bindings.platform)) return true;
     return !/(^|\+)(Mod|Ctrl)\+/.test(accelerator) && !/(^|\+)F\d+$/.test(accelerator);
   }
 
@@ -144,7 +144,7 @@
     if (!accelerator) return false;
     // A shortcut limited to one page (`when`) is live only there, and not under an open window.
     const action = Shortcuts.ACTIONS.find((a) => a.scope === 'app' && bindings.binding(a.id) === accelerator
-      && (!a.when || (a.when === state.view && !isAnyModalOpen())));
+      && (!a.when || (pkRoot.PolyKitAddonSlots.viewFor(a.addonId, a.when) === state.view && !isAnyModalOpen())));
     if (!action || belongsToField(action.id, accelerator, e.target)) return false;
     e.preventDefault();
     run(action.id);

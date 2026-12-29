@@ -6,6 +6,8 @@
 .pk-page-sum { min-height: 18px; margin-top: 3px; color: var(--text-secondary); font-size: 13px; }
 .pk-page-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .pk-page-tools .btn { height: 32px; }
+/* Buttons addons put in a page's toolbar stand among its own. */
+.pk-surface-tools { display: contents; }
 .pk-icon-btn { width: 32px; padding: 0; }
 .pk-find { position: relative; display: flex; align-items: center; color: var(--text-tertiary); }
 .pk-find .pk-icon { position: absolute; left: 10px; pointer-events: none; }
@@ -152,6 +154,7 @@ button.pk-said:hover svg:last-child { opacity: 1; }
 /* ---- small panels under a button (core/popover.js) ---- */
 .pk-popover { position: fixed; z-index: calc(var(--z-modal) + 1); padding: 8px; border-radius: 13px; background: var(--bg-elevated); box-shadow: var(--shadow-sheet); color: var(--text-primary); }
 .pk-popover .input { height: 34px; font-size: 13px; }
+.pk-addon-popover { max-width: min(380px, calc(100vw - 16px)); max-height: min(60vh, 520px); overflow: auto; padding: 14px; }
 .pk-date-pop { display: flex; flex-direction: column; gap: 8px; width: 276px; max-height: calc(100vh - 16px); padding: 10px; overflow-y: auto; }
 .pk-date-said { padding: 0 3px; color: var(--accent); font-size: 12.5px; font-weight: 600; }
 .pk-date-said.is-none { color: var(--text-tertiary); font-weight: 500; }

@@ -85,7 +85,7 @@ interface Schedule {
 }
 
 interface ViewDef {
-  /** Lower-case letters, digits and dashes, up to 40. Must not be a view that exists (dashboard, tasks, calendar, study, ide, settings, help or another addon's). */
+  /** Lower-case letters, digits and dashes, up to 40. It is yours alone: use it with every api call. When another page has the same id, both stay and yours goes by "<addon id>-<id>" in the page (its section is #view-<addon id>-<id>), so style your own classes, not #view-<id>. (Before PolyKit 4.4 such an addon did not start.) */
   id: string;
   title: string;
   navLabel?: string;
@@ -98,7 +98,10 @@ interface ViewDef {
   spotlight?: Array<{ label: string; run?: () => void }>;
   onShow?: () => void;
   onHide?: () => void;
+  /** Runs once, the first time the page is shown. */
   lazyLoad?: () => void;
+  /** 'full': your page gets the whole area, without PolyKit's margins and scrolling. For a canvas, a map or a board that scrolls itself. */
+  layout?: 'full';
 }
 
 interface WidgetContext {
@@ -113,7 +116,7 @@ interface WidgetContext {
 }
 
 interface WidgetSpec {
-  /** kebab-case, unique among all Today cards. Prefix it with your addon id. */
+  /** kebab-case. Keep it across versions. When another card has the same id, both stay and yours goes by "<addon id>-<id>". */
   id: string;
   title: string;
   description?: string;
@@ -347,11 +350,67 @@ interface TopbarButtonUpdate {
 /** A button you added to the top bar. */
 interface TopbarButtonHandle {
   readonly id: string;
+  /** The button on the page, to open your api.ui.popover under it. (PolyKit 4.4) */
+  readonly element: HTMLElement;
   /** Hides (true) or shows (false) the button. You decide when it shows; PolyKit never does. */
   setHidden(on: boolean): void;
   isHidden(): boolean;
   update(next: TopbarButtonUpdate): void;
   remove(): void;
+}
+
+interface PopoverOptions {
+  /** What it opens under: an element, or a box on screen ({ left, top, right, bottom }), like the "at" of an action on selected words. */
+  anchor: HTMLElement | { left: number; top: number; right: number; bottom: number };
+  /** What the panel is, for screen readers. */
+  label: string;
+  html?: string;
+  onClose?: () => void;
+}
+
+interface SheetButton {
+  label: string;
+  /** What the sheet gives back when this button is pressed. A function runs first, may be async, and keeps the sheet open by returning undefined (a field is still empty). */
+  value?: unknown | (() => unknown);
+  primary?: boolean;
+  danger?: boolean;
+}
+interface SheetOptions {
+  title?: string;
+  text?: string;
+  /** Your own markup under the text. Give the elements you need an id or class of your own and read them in a button's value function. */
+  html?: string;
+  /** Left out, the sheet has one Close button. */
+  buttons?: SheetButton[];
+  wide?: boolean;
+}
+
+/** An account of any kind: a course site, a cloud drive, a club's website. */
+interface AccountDef {
+  id?: string;
+  label?: string;
+  description?: string;
+  isConnected?: () => boolean;
+  statusLabel?: () => string;
+  openConnect?: () => void | Promise<unknown>;
+  signOut?: () => void | Promise<void>;
+  getUser?: () => { fullname?: string; displayName?: string; name?: string; username?: string; avatarUrl?: string; siteUrl?: string } | null;
+  /** Whether this account brings the person's courses. Today then asks to connect it while no course account is, and its name is the one shown first. Left out, it is true when your addon calls api.coursework.registerProvider. (PolyKit 4.4) */
+  courses?: boolean;
+}
+
+interface SurfaceActionDef {
+  /** One of api.surfaces.list(). */
+  surface: string;
+  id: string;
+  label?: string;
+  title?: string;
+  icon?: string;
+  tone?: 'neutral' | 'primary' | 'accent';
+  /** Lower comes first (default 100). A crowded place shows the first few and keeps the rest in a menu. */
+  order?: number;
+  when?: () => boolean;
+  run: () => void | Promise<void>;
 }
 
 /** Kip's level now. */
@@ -723,7 +782,7 @@ interface StatusChip {
 interface StudyCard { type: string; prompt: string; answerText?: string; data?: Json; [key: string]: unknown }
 
 /** What an addon action is told it was chosen for. */
-interface ActionContext { kind: 'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'; ids: string[]; text?: string }
+interface ActionContext { kind: 'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'; ids: string[]; text?: string; at?: { left: number; top: number; right: number; bottom: number } }
 
 /** One block on paper: { kind: 'text' | 'note', text } | { kind: 'lines', count } | { kind: 'options', items } | { kind: 'rows', rows } | { kind: 'bank', title, items } | { kind: 'code', title, text } | { kind: 'drawing', svg } | { kind: 'picture', src, zones }. */
 interface PrintBlock { kind: string; [key: string]: unknown }
@@ -836,11 +895,12 @@ interface MainApi {
   onSignOut(fn: () => void | Promise<void>): void;
   /**
    * Shows a desktop notification. Returns false when it was not shown.
-   * category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.
+   * category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit's own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself. onClick (PolyKit 4.4) runs in your main module when the person clicks the alert, after PolyKit came to the front: tell your app script where to go with api.emit.
    * Throws: "<category>" is not in this addon's manifest notifications
    * See references/guide/addon-places.md#notifications
    */
   notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;
+  notify(title: string, body?: string, opts?: { category?: string; once?: string; onClick?: () => void }): boolean;
   /**
    * Electron's app, BrowserWindow, session, shell, Notification and dialog.
    * For sign-in windows (use session.fromPartition("<your id>-...") and sandbox: true), file pickers and opening links. Do not require("electron") yourself.
@@ -1251,8 +1311,10 @@ interface MainApi {
   };
   readonly notifier: {
     /**
-     * Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.
+     * Lets PolyKit ask your addon for alerts in the background, also while its window is closed.
      * Since PolyKit 3.1.0.
+     * id is one of addon.json `notifications`, whose switch in Settings then rules these alerts. PolyKit asks every 15 to 45 minutes and shows each key once. For an alert at an exact time, keep your own timer in main and call api.notify. thresholdsHours are the hours before a deadline the person chose. An alert may have onClick: () => void (PolyKit 4.4).
+     * Throws: "<id>" is not in this addon's manifest notifications | notifier.addSource needs check(ctx)
      * See references/guide/addon-extend.md
      */
     addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;
@@ -1724,11 +1786,20 @@ interface AppApi {
      */
     confirm(opts: ConfirmOptions): Promise<boolean>;
     /**
-     * Opens a themed modal sheet using PolyKitSheet.
+     * Opens a sheet over the page with your text, markup and buttons, and gives back the value of the button pressed, or null when it was closed.
      * Since PolyKit 3.1.0.
-     * See references/guide/addon-extend.md
+     * See references/guide/addon-extend.md#ask-something
      */
     sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;
+    sheet(opts: SheetOptions): Promise<any>;
+    /**
+     * Opens a small panel under a button, a card or selected words.
+     * Since PolyKit 4.4.0.
+     * PolyKit places it inside the window and closes it on Escape, a press outside or when your addon goes. Only one is open at a time. Calling it again for the element it is already open under closes it and gives null, so a button needs no state of its own. root is the panel, with your html inside.
+     * Throws: ui.popover needs an anchor: an element, or { left, top, right, bottom } | ui.popover needs a label (what the panel is, for screen readers)
+     * See references/guide/addon-extend.md#ask-something
+     */
+    popover(opts: PopoverOptions): { readonly root: HTMLElement; close(): void } | null;
     /**
      * Opens a guarded confirmation sheet requiring an explicit checkbox and click.
      * Since PolyKit 3.1.0.
@@ -1783,7 +1854,7 @@ interface AppApi {
     /**
      * Adds a page with a button in the sidebar, after PolyKit's own pages. People can move or remove it in Today's Customize mode. Returns its <section> element.
      * Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.
-     * Throws: View id must be lower-case letters, digits and dashes | A view called "<id>" already exists
+     * Throws: View id must be lower-case letters, digits and dashes | A view called "<id>" already exists (you added it twice)
      * See references/guide/addon-app-api.md#views
      */
     add(def: ViewDef): HTMLElement;
@@ -2306,7 +2377,7 @@ interface AppApi {
     /**
      * Adds an entry to the menus of notes, notebooks, decks, the open question, task rows, or selected note text.
      * Since PolyKit 3.1.0.
-     * ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.
+     * ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note, text the selected words and at where they are on screen (PolyKit 4.4), which api.ui.popover takes as its anchor.
      * Throws: content.addAction: on is one or more of page, notebook, deck, card, task, selection
      * See references/guide/addon-extend.md
      */
@@ -2364,17 +2435,20 @@ interface AppApi {
   };
   readonly surfaces: {
     /**
-     * Lists the named host surface slots where addons can inject actions.
+     * The places in PolyKit that take a button of yours.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-extend.md
      */
     list(): string[];
     /**
-     * Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.
+     * Adds a button to one of the places in api.surfaces.list(), like the toolbar of Tasks or Today.
      * Since PolyKit 3.1.0.
-     * See references/guide/addon-extend.md
+     * study.sidebar.create: under Create in the Study Hub sidebar. study.overview.empty and study.decks.empty: while there is nothing there yet. study.ribbon.study: the Study tab of the ribbon. dashboard.toolbar and tasks.toolbar: beside the buttons on top of Today and Tasks (PolyKit 4.4). run() and when() get nothing: read what you need with the api.
+     * Throws: Unknown surface "<name>" | surfaces.addAction needs run()
+     * See references/guide/addon-places.md#surfaces
      */
     addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;
+    addAction(def: SurfaceActionDef): () => void;
   };
   readonly hub: {
     /**
@@ -2414,12 +2488,13 @@ interface AppApi {
   };
   readonly accounts: {
     /**
-     * Registers an account provider shown in Settings -> Accounts.
+     * Adds an account of any kind (a course site, a club, a cloud drive) to Settings → Accounts.
      * Since PolyKit 3.1.0.
-     * May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.
+     * getUser populates the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card's Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.
      * See references/guide/addon-extend.md
      */
     register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;
+    register(def: AccountDef): () => void;
     /**
      * Lists registered account providers.
      * Since PolyKit 3.1.0.

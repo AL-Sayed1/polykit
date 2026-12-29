@@ -508,6 +508,15 @@ function createAddonHost({
     const id = manifest.id;
     const dataDir = path.join(store.getUserDataDir(), 'addon-data', id);
     const prefix = `[${id}]`;
+    /** What a click on one of its alerts runs: never after the addon stopped, and never into PolyKit's face. */
+    const whenClicked = (fn) => (typeof fn !== 'function' ? undefined : () => {
+      if (entry.revoked) return;
+      Promise.resolve().then(fn).catch((err) => logLine('warn', prefix, 'a click on an alert failed:', err?.message || err));
+    });
+    const askSource = (check) => async (ctx) => {
+      const alerts = await check(ctx);
+      return Array.isArray(alerts) ? alerts.map((a) => (a ? { ...a, onClick: whenClicked(a.onClick) } : a)) : alerts;
+    };
     const api = {
       id,
       manifest: { ...manifest },
@@ -776,7 +785,7 @@ function createAddonHost({
           if (!sid || !type) throw new Error(`"${sid}" is not in this addon's manifest notifications`);
           if (typeof def.check !== 'function') throw new Error('notifier.addSource needs check(ctx)');
           if (!notifier?.registerSource) return () => {};
-          const off = notifier.registerSource({ addonId: id, id: sid, defaultOn: type.default !== false, check: def.check });
+          const off = notifier.registerSource({ addonId: id, id: sid, defaultOn: type.default !== false, check: askSource(def.check) });
           entry.cleanups.push(off);
           return off;
         },
@@ -880,7 +889,8 @@ function createAddonHost({
       /**
        * Shows a desktop alert. opts.category: one of your manifest `notifications`, so the alert follows its switch
        * in Settings → Notifications (and PolyKit's own alerts switch). opts.once: a short key; an alert with a key
-       * that was already used is not shown again. Returns true when the alert went out.
+       * that was already used is not shown again. opts.onClick runs when the person clicks it, once PolyKit is in
+       * front. Returns true when the alert went out.
        */
       notify(title, body, opts = {}) {
         try {
@@ -893,6 +903,7 @@ function createAddonHost({
             category,
             defaultOn: type ? type.default !== false : true,
             once,
+            onClick: whenClicked(opts?.onClick),
           });
           return res !== false;
         } catch (err) {

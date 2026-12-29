@@ -77,7 +77,10 @@
   }
 
   function resolveActiveAccountUser(providersList) {
-    const providers = providersList || pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    const all = providersList || pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    // The name on the student's course site comes before the one on a library card.
+    const courses = pkRoot.PolyKitAddonSlots?.courseAccounts?.() || [];
+    const providers = [...all].sort((a, b) => courses.includes(b) - courses.includes(a));
     for (const p of providers) {
       let ok = false;
       try { ok = Boolean(p.isConnected?.()); } catch {}
@@ -154,10 +157,9 @@
       // The row of status dots under the name already says which accounts are connected.
       if (connectedCount >= 1) {
         metaEl.textContent = activeUser?.username || (connectedCount === 1 ? `${connectedLabels[0]} · Connected` : `${connectedCount} accounts connected`);
-      } else if (!providers.length) {
-        metaEl.textContent = 'No courses connected';
       } else {
-        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected';
+        const courses = pkRoot.PolyKitAddonSlots?.courseAccounts?.() || [];
+        metaEl.textContent = !courses.length ? 'No courses connected' : courses.length === 1 ? `${courses[0].label} not connected` : 'Not connected';
       }
     }
     if (!opts?.skipStatusChips) {
@@ -208,11 +210,8 @@
   function armHourlyAutoSync() {
     if (hourlySyncTimer) APP_TIMERS.clearInterval(hourlySyncTimer);
     hourlySyncTimer = APP_TIMERS.setInterval(() => {
-      const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
-      const anyConnected = providers.some((p) => {
-        try { return Boolean(p.isConnected?.()); } catch { return false; }
-      });
-      if (state.scheduleLinked || anyConnected) {
+      // An addon that syncs is asked every hour, whether or not it has an account or a timetable.
+      if (state.scheduleLinked || pkRoot.PolyKitAddons?.hasSyncHooks?.()) {
         syncAllPortals(false, { reason: 'auto' });
       }
     }, HOURLY_AUTO_SYNC_MS);
@@ -447,7 +446,7 @@
 
 
   pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
-    if (what === 'accountProviders' || what === 'rollback') updatePortalStatusUI();
+    if (['accountProviders', 'courseworkProviders', 'rollback'].includes(what)) updatePortalStatusUI();
   });
   pkRoot.document?.addEventListener?.('polykit:addons-changed', updatePortalStatusUI);
 

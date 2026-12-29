@@ -4,8 +4,33 @@
 
 Add a tab to the active Coursework Hub, inject action buttons into Study Hub surfaces, add a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, your own kind of alert, a stage over the whole window, something to do in a Pomodoro break, or rewards and XP for Kip.
 
+<a id="surfaces"></a>
+## Buttons on PolyKit's pages
+
+`api.surfaces.addAction` puts a button of yours beside PolyKit's own. `run` gets nothing: read what you need with the api.
+
+`app.js`:
+
+```js
+api.surfaces.addAction({
+  surface: 'tasks.toolbar',
+  id: 'print-week',
+  label: 'Print week',
+  run: () => printWeek(api.tasks.list()),
+});
+```
+
+- **tasks.toolbar:** On top of Tasks, beside Add task. (PolyKit 4.4)
+- **dashboard.toolbar:** On top of Today, beside Customize. (PolyKit 4.4)
+- **study.sidebar.create:** Under Create in the Study Hub sidebar.
+- **study.ribbon.study:** The Study tab of the ribbon.
+- **study.overview.empty:** Study Hub, while there is nothing in it.
+- **study.decks.empty:** The decks list, while there are none.
+
+The toolbars have room for three. When addons bring more, the first two show, in `order`, and a menu holds the rest. For something people need on every page, use `api.topbar.addButton`.
+
 <a id="moodle-tabs"></a>
-## Coursework Hub tabs & host surfaces
+## Coursework Hub tabs
 
 In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability. Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:
 
@@ -22,21 +47,6 @@ const panel = api.hub.addTab({
   onShow: (panel) => loadFiles(panel),
 });
 api.hub.show('files');  // opens the Coursework Hub that shows your tab
-```
-
-To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:
-
-`app.js`:
-
-```js
-api.surfaces.addAction({
-  surface: 'study.sidebar.create',
-  id: 'pull-quiz',
-  label: 'Pull Quiz',
-  tone: 'primary',
-  run: () => openQuizImporter(),
-});
-api.surfaces.list(); // lists every available host surface
 ```
 
 <a id="calendar"></a>
