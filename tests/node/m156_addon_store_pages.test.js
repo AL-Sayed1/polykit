@@ -85,6 +85,18 @@ test('a shelf needs addons, a long one is cut short, and release notes keep thei
   assert.equal(Pages.notes('# Title\n\nHello **you**.\n\n- One\n- Two `x`\n  goes on'), '<p class="pk-store-note">Hello <b>you</b>.</p><ul class="pk-store-news"><li>One</li><li>Two <code>x</code> goes on</li></ul>');
 });
 
+test('a page that can scroll a row shows more than four addons with their pictures, when most have one', () => {
+  const some = (n, pictured) => Array.from({ length: n }, (_, i) => addon(`t${i}`, { category: 'Themes', pictures: i < pictured ? [{ url: 'https://x.example/1', caption: '' }] : [] }));
+  const shelf = (addons, more) => Pages.parts.shelf(model({ rails: true, ...more }), 'Themes', addons, { category: 'Themes' });
+  const seven = shelf(some(7, 7));
+  assert.equal(seven.match(/class="pk-store-card"/g).length, 7);
+  assert.match(seven, /See all 7/);
+  assert.equal(seven.match(/data-strip=/g).length, 2);
+  assert.equal(shelf(some(12, 12)).match(/class="pk-store-card"/g).length, 8);
+  assert.doesNotMatch(shelf(some(7, 0)) + shelf(some(7, 3)) + shelf(some(7, 7), { rails: false }), /pk-store-rail/);
+  assert.doesNotMatch(shelf(some(4, 4)), /pk-store-rail|See all 4/);
+});
+
 test('addons without pictures are a list, and a way back shows only when there is a page to go back to', () => {
   const plain = [addon('a', { category: 'Themes' }), addon('b', { category: 'Themes' })];
   const shelves = [{ title: 'Themes', categories: ['Themes'] }];
@@ -122,7 +134,7 @@ test('store links open the store, and a repository link only shows what is there
 test('the website shows an addon’s own words as text, and links its page, filters and list', async () => {
   const { addonPages } = await import('../../site/addons.mjs');
   const { esc } = require('../../src/shared/escape');
-  const site = addonPages({ esc, icon: () => '', md: (s) => `<p>${esc(s)}</p>` });
+  const site = addonPages({ esc, icon: () => '', md: (s) => `<p>${esc(s)}</p>`, Pages });
   const one = (id, more = {}) => ({
     id, name: `<b>${id}</b>`, summary: 'A & B', category: 'Themes', tags: ['C++'], description: ['</script><script>alert(1)</script>'], logo: '',
     pictures: [{ type: 'webp', caption: '"quoted"' }], homepage: '', version: '1.0.0', polykit: '', size: 1200, download: 'https://example.org/a.pkaddon',
@@ -136,9 +148,12 @@ test('the website shows an addon’s own words as text, and links its page, filt
   assert.match(page, /1\.0\.0 · Dec 28, 2026/);
   assert.ok(page.includes('../addons/b.html') && !page.includes('../addons/c.html'), 'only addons like it are suggested');
   assert.ok(!site.data(all).includes('</script>'));
-  assert.equal(site.cards(all).match(/data-market-kind/g).length, 2, 'every category is named once');
-  const stories = site.stories([{ id: 'b', kicker: '<i>', title: 'T' }, { id: 'gone', title: 'Not listed' }], all);
-  assert.ok(stories.includes('addons/b.html') && !stories.includes('<i>') && !stories.includes('gone'));
+  const look = site.discover([{ id: 'b', kicker: '<i>', title: 'T' }, { id: 'gone', title: 'Not listed' }], all, CATEGORIES);
+  assert.ok(look.includes('href="addons/b.html"') && !look.includes('<i>') && !look.includes('gone'));
+  assert.equal(look.match(/pk-store-shelf/g).length, 2, 'a shelf for the themes, and one for what is left over');
+  assert.match(look, /href="addons\.html\?category=Themes" data-category="Themes">See all</);
+  assert.doesNotMatch(look + site.found(all), /data-get|data-picture|<b>a<\/b>/, 'there is nothing to install on a page, so everything is a link');
+  assert.equal(site.found(all).match(/aria-label="Get /g).length, 3, 'every addon has its button');
   assert.equal(JSON.parse(site.data(all)).length, 3);
 });
 

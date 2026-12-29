@@ -79,10 +79,6 @@
       const listed = (own, a) => own.dev || own.source === a.source || (!own.source && a.source === 'official');
       const own = (a) => installed.find((x) => x.id === a.id && listed(x, a)) || null;
       const official = addons.filter((a) => a.source === 'official');
-      const { CATEGORIES } = pkRoot.PolyKitAddonCategories;
-      // A shelf needs more than one addon; the ones left over share the last shelf.
-      const many = CATEGORIES.filter((c) => official.filter((a) => a.category === c).length > 1);
-      const few = CATEGORIES.filter((c) => !many.includes(c));
       return {
         ...ui,
         ...{ checking, busy, addons, installed, repos, repo, byKey, own, opens },
@@ -96,7 +92,7 @@
         listingOf: (entry) => addons.find((a) => a.id === entry.id && listed(entry, a)) || null,
         repoName: (id) => repo(id)?.name || (id === 'official' ? 'PolyKit' : /^removed\b/.test(id) ? 'a repository you removed' : 'a file'),
         stories: data.featured.map((f) => ({ ...f, a: byKey(`official/${f.id}`) })).filter((f) => f.a),
-        shelves: [...many.map((c) => ({ title: c, categories: [c] })), { title: 'More', categories: few }],
+        shelves: Pages.shelvesOf(official, pkRoot.PolyKitAddonCategories.CATEGORIES),
         // A picture that could not be had is as good as none.
         hasPicture: (a) => a.pictures.length > 0 && pictures.get(`${a.key}#0`) !== null,
         ...looked(addons, (id) => repo(id)?.name || ''),

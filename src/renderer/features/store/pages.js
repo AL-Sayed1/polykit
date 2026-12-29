@@ -1,5 +1,7 @@
 // The addon store's pages, as markup from the state index.js keeps. An addon is named by its key, "<repository>/<id>",
 // because two repositories may list one id. Everything written by an addon's maker goes through esc().
+// The website's addon page is drawn by the same parts (site/addons.mjs). Its model brings addresses instead of clicks:
+// `link(a)` of an addon, `linkTo(category)` of what one holds, and `src(a, index)` of a picture.
 (function attachPolyKitStorePages(pkRoot) {
   'use strict';
 
@@ -56,6 +58,7 @@
   // ---- small parts ----
   /** The one button of an addon: Get, Update, what to do with it once it is there, or what it waits for. */
   function action(m, a, { big = false } = {}) {
+    if (m.link) return `<a class="btn btn-primary${big ? '' : ' btn-sm is-soft'} pk-store-get" href="${esc(m.link(a))}" aria-label="Get ${esc(a.name)}">Get</a>`;
     const own = m.own(a);
     const size = big ? '' : ' btn-sm';
     const button = (label, attr, tone = '', more = '') => `<button type="button" class="btn${tone}${size} pk-store-get" ${attr}="${esc(a.key)}"${more}>${esc(label)}</button>`;
@@ -76,11 +79,16 @@
   const from = (m, a) => (a.source === 'official' || (m.page === 'search' && m.source === a.source) ? '' : `<span class="pk-store-from">${icon('link', 12)}<span>${esc(m.repo(a.source)?.name)}</span></span>`);
   const tagChips = (tags) => tags.map((t) => `<button type="button" class="pk-store-tag" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
   /** A listing's picture. index.js fills `src` in once PolyKit has it. */
-  const picture = (a, i, alt = '') => `<img data-picture="${esc(a.key)}" data-index="${i}" alt="${esc(alt)}" />`;
+  const picture = (m, a, i, alt = '') => (m.src ? `<img src="${esc(m.src(a, i))}" alt="${esc(alt)}" loading="lazy" />` : `<img data-picture="${esc(a.key)}" data-index="${i}" alt="${esc(alt)}" />`);
+  /** What opens an addon's page. */
+  const opener = (m, a, cls, inner, label = '') => {
+    const more = label ? ` aria-label="${esc(label)}"` : '';
+    return m.link ? `<a class="${cls}" href="${esc(m.link(a))}"${more}>${inner}</a>` : `<button type="button" class="${cls}"${more}>${inner}</button>`;
+  };
 
   /** A card with a picture: the addon's first one, or its logo on its own colour when it has none. */
   const card = (m, a) => `<article class="pk-store-card" data-addon="${esc(a.key)}">
-  <button type="button" class="pk-store-pic${m.hasPicture(a) ? '' : ` is-empty${a.logo ? '' : ` pk-tt-c${tone(a.id)}`}`}" aria-label="${esc(a.name)}">${m.hasPicture(a) ? picture(a, 0) : logo(a, 72)}</button>
+  ${opener(m, a, `pk-store-pic${m.hasPicture(a) ? '' : ` is-empty${a.logo ? '' : ` pk-tt-c${tone(a.id)}`}`}`, m.hasPicture(a) ? picture(m, a, 0) : logo(a, 72), a.name)}
   <div class="pk-store-card-row">
     ${logo(a, 40)}
     <div class="pk-store-card-text"><h3>${esc(a.name)}</h3><p>${esc(a.summary)}</p>${from(m, a)}</div>
@@ -90,7 +98,7 @@
 
   const row = (m, a) => `<article class="pk-store-row" data-addon="${esc(a.key)}">
   ${logo(a, 44)}
-  <div class="pk-store-card-text"><h3><button type="button" class="pk-store-link">${esc(a.name)}</button></h3><p>${esc(a.summary)}</p>${from(m, a)}</div>
+  <div class="pk-store-card-text"><h3>${opener(m, a, 'pk-store-link', esc(a.name))}</h3><p>${esc(a.summary)}</p>${from(m, a)}</div>
   ${action(m, a)}
 </article>`;
 
@@ -99,14 +107,34 @@
     ? `<div class="pk-store-grid ${kind}">${addons.map((a) => card(m, a)).join('')}</div>`
     : `<div class="pk-store-list">${addons.map((a) => row(m, a)).join('')}</div>`);
 
-  /** A shelf of addons, laid out by how many there are: big pictures for a few, a list for many. `all` is where the rest is. */
-  function shelf(m, title, list, { all = '', label = 'See all' } = {}) {
+  /** The arrows of a row that scrolls. Whoever shows the page marks its ends with at-start and at-end. */
+  const arrows = (back, on) => `<button type="button" class="pk-store-step is-back" data-strip="-1" aria-label="${back}">${icon('right', 18)}</button><button type="button" class="pk-store-step" data-strip="1" aria-label="${on}">${icon('right', 18)}</button>`;
+  /** More cards than fit beside each other, as one row that scrolls. */
+  const rail = (m, addons) => `<div class="pk-store-strip"><div class="pk-store-rail is-four">${addons.map((a) => card(m, a)).join('')}</div>${arrows('Earlier addons', 'More addons')}</div>`;
+
+  /** Which shelves a list of addons fills. A shelf needs more than one addon; the ones left over share the last shelf. */
+  function shelvesOf(addons, categories) {
+    const many = categories.filter((c) => addons.filter((a) => a.category === c).length > 1);
+    return [...many.map((c) => ({ title: c, categories: [c] })), { title: 'More', categories: categories.filter((c) => !many.includes(c)) }];
+  }
+
+  /**
+   * A shelf of addons, laid out by how many there are: big pictures for a few, a row or a list for many. `category` or
+   * `page` is where the rest is.
+   */
+  function shelf(m, title, list, { category = '', page: to = '', label = 'See all' } = {}) {
     if (!list.length) return '';
     const addons = list.slice(0, ON_SHELF);
     const n = addons.length;
+    // Most of them need a picture for a row of pictures to say anything.
+    const pictured = addons.filter(m.hasPicture).length * 2 >= n;
+    const words = `${label}${label === 'See all' && list.length > (m.rails ? 4 : n) ? ` ${list.length}` : ''}`;
+    const all = category && m.linkTo ? `<a class="pk-quiet-link" href="${esc(m.linkTo(category))}" data-category="${esc(category)}">${words}</a>`
+      : category || to ? `<button type="button" class="pk-quiet-link" ${category ? `data-category="${esc(category)}"` : `data-page="${to}"`}>${words}</button>` : '';
+    const rows = () => `<div class="pk-store-list">${addons.map((a) => row(m, a)).join('')}</div>`;
     return `<section class="pk-store-shelf">
-  <header><h2>${esc(title)}</h2>${all ? `<button type="button" class="pk-quiet-link" ${all}>${label}${label === 'See all' && list.length > n ? ` ${list.length}` : ''}</button>` : ''}</header>
-  ${n > 4 ? `<div class="pk-store-list">${addons.map((a) => row(m, a)).join('')}</div>` : several(m, addons, `is-${['two', 'two', 'three', 'four'][n - 1]}`)}
+  <header><h2>${esc(title)}</h2>${all}</header>
+  ${n <= 4 ? several(m, addons, `is-${['two', 'two', 'three', 'four'][n - 1]}`) : m.rails && pictured ? rail(m, addons) : rows()}
 </section>`;
   }
 
@@ -142,21 +170,24 @@
   const addButton = `<button type="button" class="btn" data-add-repository>${icon('plus', 14)}Add Repository</button>`;
 
   // ---- discover ----
-  function hero(m) {
-    const stories = m.stories;
-    if (!stories.length) return '';
-    const s = stories[m.slide % stories.length];
+  /** One featured addon, large. `more` goes on top of it. */
+  function slide(m, s, more = '') {
     const { a } = s;
     return `<section class="pk-store-hero" data-addon="${esc(a.key)}" aria-label="Featured">
-  ${a.pictures.length ? picture(a, 0).replace('<img', '<img class="pk-store-hero-pic"') : ''}
+  ${a.pictures.length ? picture(m, a, 0).replace('<img', '<img class="pk-store-hero-pic"') : ''}
   <div class="pk-store-hero-text">
     <span class="pk-store-kicker">${esc(s.kicker)}</span>
-    <h1>${esc(s.title)}</h1>
+    ${m.link ? `<h2>${opener(m, a, 'pk-store-link', esc(s.title))}</h2>` : `<h1>${esc(s.title)}</h1>`}
     <p>${esc(a.summary)}</p>
     <div class="pk-store-hero-who">${logo(a, 40)}<div><b>${esc(a.name)}</b><span>${esc(a.category)}</span></div>${action(m, a, { big: true })}</div>
   </div>
-  ${stories.length > 1 ? `<div class="pk-store-dots">${stories.map((x, i) => `<button type="button" data-slide="${i}" class="${i === m.slide % stories.length ? 'is-on' : ''}" aria-label="${esc(x.a.name)}"></button>`).join('')}</div>` : ''}
+  ${more}
 </section>`;
+  }
+  const dots = (stories, at) => (stories.length > 1 ? `<div class="pk-store-dots">${stories.map((x, i) => `<button type="button" data-slide="${i}" class="${i === at ? 'is-on' : ''}" aria-label="${esc(x.a.name)}"></button>`).join('')}</div>` : '');
+  function hero(m) {
+    const n = m.stories.length;
+    return n ? slide(m, m.stories[m.slide % n], dots(m.stories, m.slide % n)) : '';
   }
 
   /** While there is no list at all: it is on its way, or could not be had. */
@@ -172,8 +203,8 @@
       .sort((a, b) => String(b.versions[0].date).localeCompare(String(a.versions[0].date))).map((a, turn) => ({ a, turn }))))
       .sort((x, y) => x.turn - y.turn).map((x) => x.a);
     return `${hero(m)}
-${m.shelves.map((s) => shelf(m, s.title, official.filter((a) => s.categories.includes(a.category)), { all: s.categories.length === 1 ? `data-category="${esc(s.categories[0])}"` : '' })).join('')}
-${shelf(m, 'From repositories you added', others, { all: 'data-page="repositories"', label: 'Your repositories' })}
+${m.shelves.map((s) => shelf(m, s.title, official.filter((a) => s.categories.includes(a.category)), { category: s.categories.length === 1 ? s.categories[0] : '' })).join('')}
+${shelf(m, 'From repositories you added', others, { page: 'repositories', label: 'Your repositories' })}
 <footer class="pk-store-foot">
   <span class="pk-store-kip" data-face="curious"></span>
   <div><b>Looking for something else?</b><p>Anyone can make addons and share them from a repository. Paste its link, and its addons show up here.</p></div>
@@ -228,7 +259,7 @@ ${m.found.length ? several(m, m.found, 'is-three') : none('confused', 'Nothing l
     <small role="status">${esc(line)}</small>
   </div>
 </header>
-${a.pictures.length ? `<div class="pk-store-shots-wrap"><div class="pk-store-shots${a.pictures.length === 1 ? ' is-one' : ''}">${a.pictures.map((p, i) => `<figure><button type="button" data-shot="${i}" aria-label="Open picture: ${esc(p.caption)}">${picture(a, i, p.caption)}</button><figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}</div>${a.pictures.length > 1 ? `<button type="button" class="pk-store-step is-back" data-strip="-1" aria-label="Earlier pictures">${icon('right', 18)}</button><button type="button" class="pk-store-step" data-strip="1" aria-label="More pictures">${icon('right', 18)}</button>` : ''}</div>` : ''}
+${a.pictures.length ? `<div class="pk-store-strip pk-store-shots-wrap"><div class="pk-store-shots${a.pictures.length === 1 ? ' is-one' : ''}">${a.pictures.map((p, i) => `<figure><button type="button" data-shot="${i}" aria-label="Open picture: ${esc(p.caption)}">${picture(m, a, i, p.caption)}</button><figcaption>${esc(p.caption)}</figcaption></figure>`).join('')}</div>${a.pictures.length > 1 ? arrows('Earlier pictures', 'More pictures') : ''}</div>` : ''}
 <div class="pk-store-cols">
   <div class="pk-store-main">
     <section class="pk-store-about">${(a.description.length ? a.description : [a.summary]).map((p) => `<p>${esc(p)}</p>`).join('')}</section>
@@ -361,11 +392,11 @@ ${recent.length ? `<section class="pk-store-shelf"><header><h2>Updated lately</h
   ${mine.length ? '<div class="pk-store-choose"><button type="button" class="btn" data-drop="keep"><b>Keep the addons</b><span>They go on working, but get no more updates.</span></button><button type="button" class="btn" data-drop="remove"><b>Remove them too</b><span>With everything they saved.</span></button></div>' : ''}
   ${foot(mine.length ? '' : '<button type="button" class="btn btn-danger" data-drop="keep">Remove Repository</button>')}`, `Remove ${r.name}?`);
 
-  const lightbox = (a, at) => `<figure class="pk-store-light" data-at="${at}"><button type="button" data-shot="${at + 1}" aria-label="Next picture">${picture(a, at, a.pictures[at].caption)}</button><figcaption>${esc(a.pictures[at].caption)}<span>${at + 1} of ${a.pictures.length}</span></figcaption></figure>`;
+  const lightbox = (a, at) => `<figure class="pk-store-light" data-at="${at}"><button type="button" data-shot="${at + 1}" aria-label="Next picture">${picture({}, a, at, a.pictures[at].caption)}</button><figcaption>${esc(a.pictures[at].caption)}<span>${at + 1} of ${a.pictures.length}</span></figcaption></figure>`;
 
   const PAGES = { discover, search, addon, installed, updates, repositories };
   const page = (m) => `${bar(m)}<div class="pk-store-page is-${m.page}">${PAGES[m.page](m)}</div>`;
 
-  pkRoot.PolyKitStorePages = { page, addSheet, trustSheet, switchSheet, moreSheet, dropSheet, linkHelp, linkBusy, linkProblem, linkFound, lightbox, notes, TRUST };
+  pkRoot.PolyKitStorePages = { page, addSheet, trustSheet, switchSheet, moreSheet, dropSheet, linkHelp, linkBusy, linkProblem, linkFound, lightbox, notes, shelvesOf, parts: { arrows, dots, logo, several, shelf, slide }, TRUST };
   if (typeof module !== 'undefined' && module.exports) module.exports = pkRoot.PolyKitStorePages;
 })(typeof window !== 'undefined' ? window : globalThis);

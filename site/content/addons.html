@@ -1,28 +1,33 @@
-<main id="main">
-  <section class="news-head market-head">
+<main id="main" class="market">
+  <div class="market-bar">
     <div class="wrap">
-      <h1 class="h-display">Addons</h1>
-      <p class="lead">{{ADDON_COUNT}} official addons add {{ADDON_KINDS}} to PolyKit. All of them are free and open source.</p>
-      <p class="market-how">Get them inside PolyKit, with <b>Addons</b> at the bottom of the sidebar. Other people can make addons too: add their repository in the store by its link. An addon can do anything PolyKit can, so <b>only get ones you trust</b>.</p>
-    </div>
-  </section>
-  <section class="market" aria-label="Addons">
-    <div class="wrap">
-      <ul class="market-stories" data-market-stories aria-label="Featured">{{ADDON_STORIES}}
-      </ul>
-      <div class="market-tools" data-market-tools hidden>
-        <input type="search" class="market-search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" />
-        <div class="market-filter" data-market-filter>
-          <button type="button" class="market-filter-btn" data-market-open aria-haspopup="menu" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><small data-market-count hidden></small></button>
-          <div class="market-menu" data-market-menu role="menu" aria-label="Filter addons" hidden></div>
-        </div>
-        <div class="market-chips" data-market-chips></div>
+      <div class="market-title">
+        <h1>Addons</h1>
+        <p>{{ADDON_COUNT}} official addons, all free and open source.</p>
       </div>
-      <ul class="market-grid" data-market-grid>{{ADDON_CARDS}}
-      </ul>
-      <p class="market-none" data-market-none hidden role="status">No addon fits that. <button type="button" class="text-link" data-market-clear>Show all</button></p>
-      <p class="market-build">Made your own? <a class="text-link" href="docs/addon-guide.html">Build and share an addon</a></p>
-      <script type="application/json" data-market-data>{{ADDON_DATA}}</script>
+      <div class="market-tools" data-market-tools hidden>
+        <div class="pk-store-filter" data-market-filter>
+          <button type="button" class="btn btn-sm pk-store-filter-btn" data-market-open aria-haspopup="menu" aria-expanded="false">{{STORE_ICON:filter:14}}<span>Filter</span><span class="pk-store-count" data-market-count hidden></span></button>
+          <div class="pk-store-filters" data-market-menu role="menu" aria-label="Filter addons" hidden></div>
+        </div>
+        <label class="pk-store-search">{{STORE_ICON:search:15}}<input type="search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" /></label>
+      </div>
     </div>
-  </section>
+  </div>
+  <div class="wrap">
+    <div class="market-store" data-market-discover>
+{{ADDON_DISCOVER}}
+      <footer class="pk-store-foot">
+        <div class="market-kip" data-kip-stand="curious" aria-hidden="true"></div>
+        <div><b>Looking for something else?</b><p>Anyone can make addons and share them from a repository. Add its link in PolyKit, and its addons show up in your store.</p></div>
+        <a class="btn" href="docs/addon-guide.html">Make an Addon</a>
+      </footer>
+    </div>
+    <div class="market-store" data-market-found hidden>
+      <header class="pk-store-found"><h2 data-market-name></h2><span role="status" data-market-n></span><div class="pk-store-chips" data-market-chips></div><button type="button" class="pk-quiet-link" data-market-clear>Clear</button></header>
+      {{ADDON_FOUND}}
+      <div class="pk-store-none" data-market-none hidden><b>Nothing like that here yet</b><p>Try another word, or take a filter away.</p></div>
+    </div>
+    <script type="application/json" data-market-data>{{ADDON_DATA}}</script>
+  </div>
 </main>

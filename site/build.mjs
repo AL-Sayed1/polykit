@@ -631,7 +631,7 @@ function stamped(html, rel) {
   });
 }
 
-function layout({ title, description, rel, body, active = '', bodyClass = '', canonical = '', extraHead = '', scripts = '' }) {
+function layout({ title, description, rel, body, active = '', bodyClass = '', canonical = '', extraHead = '', scripts = '', styles = [] }) {
   return stamped(newTabs(`<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -654,7 +654,8 @@ function layout({ title, description, rel, body, active = '', bodyClass = '', ca
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="${rel}assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="${rel}assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="${rel}assets/app/app.css" />
+  <link rel="stylesheet" href="${rel}assets/app/app.css" />${styles.map((f) => `
+  <link rel="stylesheet" href="${rel}assets/${f}" />`).join('')}
   <link rel="stylesheet" href="${rel}assets/site.css" />${extraHead}
 </head>
 <body class="${bodyClass}">
@@ -801,7 +802,10 @@ async function addonCatalog() {
   const rels = await releases();
   const ADDONS = await addonCatalog();
   const AddonCategories = require(path.join(MAIN_ROOT, 'src', 'shared', 'addonCategories.js'));
-  const Addons = addonPages({ esc, icon, md });
+  // The store is drawn by the app's own code and styles, as they are on main.
+  globalThis.PolyKitIcons = require(path.join(MAIN_ROOT, 'src', 'renderer', 'core', 'icons.js'));
+  const Addons = addonPages({ esc, icon, md, Pages: require(path.join(MAIN_ROOT, 'src', 'renderer', 'features', 'store', 'pages.js')) });
+  write(path.join(OUT, 'assets', 'app', 'addon-store.css'), read(path.join(MAIN_ROOT, 'src', 'renderer', 'styles', '86-addon-store.css')));
   // The page's filter is the app's own.
   write(path.join(OUT, 'assets', 'app', 'addon-filter.js'), ['shared/addonCategories.js', 'renderer/features/store/filter.js'].map((rel) => read(path.join(MAIN_ROOT, 'src', rel))).join('\n'));
   const fmtDate = (iso) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(iso));
@@ -848,11 +852,11 @@ async function addonCatalog() {
     .replaceAll('{{REPO}}', `https://github.com/${REPO}`)
     .replaceAll('{{RELEASE_LIST}}', releaseHtml)
     .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.length)))
-    .replaceAll('{{ADDON_KINDS}}', esc(addonKinds))
     .replaceAll('{{ADDON_DATA}}', Addons.data(ADDONS))
-    .replaceAll('{{ADDON_CARDS}}', Addons.cards(ADDONS))
-    .replaceAll('{{ADDON_STORIES}}', Addons.stories(JSON.parse(read(path.join(MAIN_ROOT, 'official-addons.json'))).featured || [], ADDONS))
+    .replaceAll('{{ADDON_FOUND}}', Addons.found(ADDONS))
+    .replaceAll('{{ADDON_DISCOVER}}', Addons.discover(JSON.parse(read(path.join(MAIN_ROOT, 'official-addons.json'))).featured || [], ADDONS, AddonCategories.CATEGORIES))
     .replaceAll('{{LATEST_DATE}}', esc(fmtDate(rels[0].date)))
+    .replace(/\{\{STORE_ICON:([a-z]+):(\d+)\}\}/g, (_, n, sz) => globalThis.PolyKitIcons.svg(n, Number(sz)))
     .replace(/\{\{ICON:([a-zA-Z]+)(?::(\d+))?\}\}/g, (_, n, sz) => icon(n, Number(sz) || 18))
     .replace(/\{\{KBD:([^}]+)\}\}/g, (_, a) => kbdFor(a))
     .replace(/\{\{ACTION:([^}]+)\}\}/g, (_, id) => kbdForAction(id));
@@ -865,7 +869,7 @@ async function addonCatalog() {
 
   const KIP_SCRIPTS = (rel) => `\n  <script src="${rel}assets/app/kip.js" defer></script>\n  <script src="${rel}assets/kip.js" defer></script>`;
   const PAGES = [
-    { src: 'addons.html', out: 'addons.html', title: 'Addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: see what each official addon adds, with pictures, and get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/app/addon-filter.js" defer></script>\n  <script src="assets/addons.js" defer></script>' },
+    { src: 'addons.html', out: 'addons.html', title: 'Addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: see what each official addon adds, with pictures, and get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', styles: ['app/addon-store.css'], scripts: `${KIP_SCRIPTS('')}\n  <script src="assets/app/addon-filter.js" defer></script>\n  <script src="assets/addons.js" defer></script>` },
     { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro, LMS addons and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/kip.js" defer></script>\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     // The README links here: GitHub allows neither new-tab links nor links that open an app.
@@ -879,7 +883,7 @@ async function addonCatalog() {
   }
   for (const a of ADDONS) {
     const canonical = `addons/${a.id}.html`;
-    const html = layout({ title: `${a.name} · PolyKit addon`, description: a.summary, rel: '../', active: 'addons', bodyClass: 'is-addon', canonical, body: Addons.page(a, ADDONS), scripts: '\n  <script src="../assets/addons.js" defer></script>' });
+    const html = layout({ title: `${a.name} · PolyKit addon`, description: a.summary, rel: '../', active: 'addons', bodyClass: 'is-addon', canonical, body: Addons.page(a, ADDONS), styles: ['app/addon-store.css'], scripts: '\n  <script src="../assets/addons.js" defer></script>' });
     if (hasHiddenWord(html)) throw new Error(`${canonical}: a word it must not have`);
     write(path.join(OUT, canonical), html);
   }

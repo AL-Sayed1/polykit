@@ -324,6 +324,7 @@
     "--amber-soft",
     "--badge-danger-bg",
     "--badge-danger-fg",
+    "--beside",
     "--bg-active-row",
     "--bg-app",
     "--bg-canvas",
