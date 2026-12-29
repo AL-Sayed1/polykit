@@ -35,10 +35,13 @@ function shot(name) {
   run('screencapture', '-x', path.join(process.env.POLYKIT_SHOTS, `${name}.png`));
 }
 
+let lastDataDir = '';
+
 /** Opens PolyKit the way Finder does, with a data folder of its own. */
 async function open(config = {}) {
   await killAll(`${APP}/Contents/`);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'polykit-quit-'));
+  lastDataDir = dataDir;
   fs.writeFileSync(path.join(dataDir, 'config.json'), JSON.stringify({ autostart: false, auto_update: false, mcp: { enabled: true, port: MCP_PORT }, ...config }));
   run('open', '-a', APP, '--env', `POLYKIT_DATA_DIR=${dataDir}`, '--env', 'POLYKIT_ADDONS=off', '--args', `--remote-debugging-port=${PORT}`);
   await loaded(PORT);
@@ -115,8 +118,10 @@ const scenarios = {
     const made = await inPolyKit(`window.polykit.tasks.create(${JSON.stringify(task)})`);
     assert.equal(made.success, true, JSON.stringify(made));
     assert.ok(!fs.existsSync(path.join(dataDir, 'notified.json')) || !sent().length);
+    await inPolyKit('localStorage.setItem("quit-test", "kept")'); // where the page keeps a running Pomodoro
     askToQuit(pid);
     pid = await assertInBackground(pid);
+    assert.equal(await inPolyKit('localStorage.getItem("quit-test")'), 'kept');
     shot('2-background');
     const key = await until('the reminder', () => fs.existsSync(path.join(dataDir, 'notified.json')) && sent().find((k) => k.startsWith('task:')), 40000);
     assert.equal(mainPid(), pid);
@@ -194,7 +199,10 @@ async function main() {
       await check();
     } catch (err) {
       console.log(`[quit test] FAILED: ${title}`);
-      console.log(`  processes:\n${everyProcess().map(command).join('\n').slice(0, 2000) || 'none'}\n  macOS says: ${JSON.stringify(appRecords(BUNDLE_ID))}`);
+      console.log(`  processes:\n${everyProcess().map((p) => command(p).slice(0, 260)).join('\n') || 'none'}\n  macOS says: ${JSON.stringify(appRecords(BUNDLE_ID))}`);
+      console.log(`  pages: ${await fetch(`http://127.0.0.1:${PORT}/json`).then((res) => res.text(), String)}`);
+      const log = path.join(lastDataDir, 'logs', 'main.log');
+      if (fs.existsSync(log)) console.log(fs.readFileSync(log, 'utf8').slice(-4000));
       if (mainPid()) console.log(describeStuck(mainPid()));
       shot('failed');
       throw err;

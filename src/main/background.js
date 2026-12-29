@@ -18,6 +18,7 @@ const childProcess = require('node:child_process');
 const { ADDONS_OFF_FLAG, BACKGROUND_FLAG, NEXT_FLAG, relaunchArgs } = require('./startup');
 
 const LIBRARY = 'libPolyKitBackground.dylib';
+const ON_DISK_IMAGE = /^\/Volumes\/|\/AppTranslocation\//; // opened from the download: staying on would keep it from being ejected
 const PIPE = 3; // between the app that quits and the copy it leaves
 // What the background copy may ask of the app it opens: the messages the menu bar and Kip's panel send the page.
 const PASSED_ON = ['topbar:navigate', 'topbar:refresh', 'topbar:pomodoro', 'shortcuts:run', 'updates:check'];
@@ -40,7 +41,7 @@ function createBackground({
   now = Date.now,
 } = {}) {
   const bundle = platform === 'darwin' ? /^(.*?\.app)\/Contents\/MacOS\//.exec(execPath)?.[1] || '' : '';
-  const available = Boolean(bundle) && env.POLYKIT_SMOKE_MODE !== '1' && exists(path.join(bundle, 'Contents', 'Frameworks', LIBRARY));
+  const available = Boolean(bundle) && !ON_DISK_IMAGE.test(bundle) && env.POLYKIT_SMOKE_MODE !== '1' && exists(path.join(bundle, 'Contents', 'Frameworks', LIBRARY));
   const active = available && argv.includes(BACKGROUND_FLAG);
   let ending = active; // a quit that ends PolyKit for good; asked of the background copy, every quit does
   let poweringOffAt = 0;

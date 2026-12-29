@@ -232,6 +232,7 @@ test('macOS: when quitting leaves a copy', () => {
   assert.equal(stays({ systemVersion: '26.4' }, { topbar: { enabled: false } }), false, 'nothing would show that it runs');
   assert.equal(stays({ platform: 'win32' }), false);
   assert.equal(stays({ exists: () => false }), false, 'a development build');
+  assert.equal(stays({ execPath: '/Volumes/Install PolyKit/PolyKit.app/Contents/MacOS/PolyKit' }), false, 'opened from the DMG');
   assert.equal(stays({ env: { POLYKIT_SMOKE_MODE: '1' } }), false);
   assert.equal(stays({ argv: ['PolyKit', '--background'] }), false);
 });
