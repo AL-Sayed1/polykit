@@ -1,0 +1,9 @@
+.qamus { display: grid; gap: 14px; font-family: 'Segoe UI', 'Geeza Pro', 'Noto Naskh Arabic', var(--font-sans); }
+.qamus .input { width: 100%; font-size: 17px; }
+.qamus-list { display: grid; gap: 8px; }
+.qamus-word { display: grid; grid-template-columns: minmax(120px, 1fr) 2fr auto; align-items: center; gap: 16px; }
+.qamus-word bdi { font-weight: 600; font-family: var(--font-display); font-size: 18px; }
+.qamus-word span { font-size: 18px; }
+.qamus-none { color: var(--text-secondary); }
+.qamus-pop { position: fixed; z-index: 9000; display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--radius-md); background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-lg); font-size: 16px; }
+.qamus-pop.hidden { display: none; }

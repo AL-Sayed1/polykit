@@ -1,0 +1,12 @@
+{
+  "id": "crew-board",
+  "name": "Crew Board",
+  "version": "0.1.0",
+  "description": "One board for a group project: who does what, by when. Shared through a folder all of you can open. Your own cards are also in your Tasks.",
+  "author": "A stranger",
+  "polykit": ">=4.4.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app/app.js"], "styles": ["app/app.css"] },
+  "shortcuts": [{ "name": "open", "label": "Open Crew Board", "keys": "Mod+Alt+G", "view": "crew-board" }],
+  "notifications": [{ "id": "yours", "label": "Crew Board: a card is yours", "description": "When somebody gives you a card" }]
+}

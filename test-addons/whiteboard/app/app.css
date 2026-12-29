@@ -1,0 +1,12 @@
+.whiteboard { display: grid; grid-template-columns: 200px 1fr; height: 100%; min-height: 0; }
+.whiteboard-side { border-inline-end: 1px solid var(--border-hairline); padding: 14px; display: grid; gap: 10px; align-content: start; overflow: auto; }
+.whiteboard-row { display: flex; border-radius: 8px; } .whiteboard-row.is-on { background: var(--bg-active-row); }
+.whiteboard-row button { border: 0; background: none; color: inherit; font: inherit; padding: 8px; cursor: pointer; } .whiteboard-row button:first-child { flex: 1; text-align: start; }
+.whiteboard-main { position: relative; min-width: 0; overflow: hidden; background: radial-gradient(var(--border-medium) 1px, transparent 1px) 0 0 / 24px 24px; }
+.whiteboard-main canvas { position: absolute; inset: 0; outline: 0; touch-action: none; cursor: crosshair; }
+.whiteboard-tools { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 12px; background: var(--bg-elevated); box-shadow: var(--shadow-lg); white-space: nowrap; }
+.whiteboard-tools span { width: 1px; height: 20px; background: var(--border-medium); margin: 0 4px; }
+.whiteboard-tools .is-on.btn { background: var(--accent-soft); color: var(--accent); }
+.whiteboard-ink { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--bg-elevated); cursor: pointer; } .whiteboard-ink.is-on { box-shadow: 0 0 0 2px var(--accent); }
+.whiteboard-block { width: 100%; height: auto; border-radius: 10px; background: var(--bg-card-subtle); }
+.whiteboard-ask { position: fixed; z-index: 9000; top: 30%; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; box-shadow: var(--shadow-sheet); }

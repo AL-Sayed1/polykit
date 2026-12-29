@@ -1,0 +1,12 @@
+.makerspace { display: grid; gap: 16px; }
+.makerspace-in { display: grid; gap: 10px; max-width: 420px; }
+.makerspace-in.hidden, .makerspace-day.hidden { display: none; }
+.makerspace-grid { display: grid; gap: 4px; user-select: none; }
+.makerspace-row { display: grid; grid-template-columns: 150px repeat(12, 1fr); gap: 4px; align-items: center; }
+.makerspace-row span { font-weight: 600; } .makerspace-row small { display: block; font-weight: 400; color: var(--text-tertiary); }
+.makerspace-row b { font-size: 11px; font-weight: 500; color: var(--text-tertiary); }
+.makerspace-row i { height: 38px; border-radius: 7px; background: var(--bg-segment); cursor: pointer; }
+.makerspace-row i:hover, .makerspace-row i.is-picked { background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.makerspace-row i.is-taken { background: repeating-linear-gradient(135deg, var(--bg-segment) 0 5px, transparent 5px 10px); cursor: default; box-shadow: none; }
+.makerspace-row i.is-mine { background: var(--course-c4); }
+.makerspace-hint { margin: 10px 0 0; color: var(--text-tertiary); font-size: 12px; }

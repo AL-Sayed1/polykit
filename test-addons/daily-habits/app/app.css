@@ -1,0 +1,24 @@
+.daily-habits { display: grid; gap: 16px; }
+.daily-habits-grid { width: 100%; border-collapse: collapse; }
+.daily-habits-grid thead th { font-weight: 500; font-size: 12px; color: var(--text-tertiary); padding: 6px; text-align: center; }
+.daily-habits-grid thead th b { display: block; font-size: 15px; color: var(--text-primary); }
+.daily-habits-grid thead .is-today b { color: var(--accent); }
+.daily-habits-grid tbody th { text-align: start; font-weight: 600; padding: 8px 12px 8px 0; }
+.daily-habits-grid tbody th small { display: block; font-weight: 400; color: var(--text-tertiary); }
+.daily-habits-grid td { text-align: center; border-top: 1px solid var(--border-hairline); padding: 6px; }
+.daily-habits-grid tbody th { border-top: 1px solid var(--border-hairline); }
+.daily-habits-dot { width: 30px; height: 30px; border-radius: 10px; border: 1.5px solid var(--border-strong); background: transparent; cursor: pointer; }
+.daily-habits-dot:hover { border-color: var(--c); background: var(--cb); }
+.daily-habits-dot.is-on { background: var(--c); border-color: var(--c); }
+.daily-habits-dot:disabled { opacity: 0.35; cursor: default; }
+.daily-habits-streak { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--c); }
+.daily-habits-new .input[name=name] { flex: 1; min-width: 220px; }
+.daily-habits-days { margin-top: 10px; }
+.daily-habits-empty { color: var(--text-secondary); }
+.daily-habits-line { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text-primary); font: inherit; text-align: start; cursor: pointer; }
+.daily-habits-line:hover { background: var(--bg-hover); }
+.daily-habits-line i { width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--c); flex: none; }
+.daily-habits-line.is-on i { background: var(--c); }
+.daily-habits-line.is-on span { color: var(--text-tertiary); text-decoration: line-through; }
+.daily-habits-line span { flex: 1; }
+.daily-habits-line b { color: var(--c); }

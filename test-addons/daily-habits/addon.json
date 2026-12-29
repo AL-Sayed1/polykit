@@ -1,0 +1,17 @@
+{
+  "id": "daily-habits",
+  "name": "Daily Habits",
+  "version": "0.1.0",
+  "description": "Tick off small things every day, see your streaks, and get a nudge at the time you pick.",
+  "author": "A stranger",
+  "polykit": ">=4.4.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app/app.js"], "styles": ["app/app.css"] },
+  "shortcuts": [
+    { "name": "open", "label": "Open Daily Habits", "keys": "Mod+Alt+Y", "view": "daily-habits" },
+    { "name": "add", "label": "New habit", "keys": "Mod+Alt+N", "when": "daily-habits" }
+  ],
+  "notifications": [
+    { "id": "nudge", "label": "Habit reminders", "description": "At the time you gave a habit, on the days it is for" }
+  ]
+}

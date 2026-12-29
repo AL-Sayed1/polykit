@@ -1,0 +1,12 @@
+{
+  "id": "whiteboard",
+  "name": "Whiteboard",
+  "version": "0.1.0",
+  "description": "Endless boards to draw, plan and think on. Put a board in a note, or save it as a picture.",
+  "author": "A stranger",
+  "polykit": ">=4.4.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app/draw.js", "app/app.js"], "styles": ["app/app.css"] },
+  "shortcuts": [{ "name": "open", "label": "Open Whiteboard", "keys": "Mod+Alt+W", "view": "whiteboard" }],
+  "provides": [{ "name": "whiteboard.boards", "in": "app", "version": "1", "summary": "The person's boards: list, make, open and preview them.", "members": { "list()": "[{ id, title, updatedAt }]", "create(title)": "Makes a board and gives its id.", "open(id)": "Shows the board.", "preview(id, canvas)": "Draws a small picture of it into a canvas." } }]
+}

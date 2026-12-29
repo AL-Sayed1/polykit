@@ -1,0 +1,10 @@
+{
+  "id": "quiet-room",
+  "name": "Quiet Room",
+  "version": "0.1.0",
+  "description": "Rain, wind, a train or plain noise while you work. Made by your computer, nothing to download.",
+  "author": "A stranger",
+  "polykit": ">=4.4.0",
+  "renderer": { "scripts": ["app/sound.js", "app/app.js"], "styles": ["app/app.css"] },
+  "shortcuts": [{ "name": "toggle", "label": "Sound on or off", "keys": "Mod+Alt+M" }]
+}

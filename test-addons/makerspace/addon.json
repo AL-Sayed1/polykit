@@ -1,0 +1,12 @@
+{
+  "id": "makerspace",
+  "name": "Makerspace Booking",
+  "version": "0.1.0",
+  "description": "Book the laser cutter, the printers and the benches of your makerspace, and see your bookings in the Calendar.",
+  "author": "A stranger",
+  "polykit": ">=4.4.0",
+  "main": "main.js",
+  "renderer": { "scripts": ["app/app.js"], "styles": ["app/app.css"] },
+  "shortcuts": [{ "name": "open", "label": "Open Makerspace", "keys": "Mod+Alt+B", "view": "makerspace" }],
+  "notifications": [{ "id": "soon", "label": "Makerspace bookings", "description": "15 minutes before your booking starts" }]
+}
