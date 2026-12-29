@@ -5,6 +5,8 @@
 (function attachPolyKitThemes(root) {
   'use strict';
   const KEY = 'polykit.addonTheme.v1';
+  // The theme the person picked whose addon is off, gone or not here yet. It comes back with its addon.
+  const AWAY_KEY = 'polykit.addonThemeAway.v1';
   const VAR_RE = /^--[a-z0-9-]{1,60}$/i;
   const doc = () => root.document;
   const themes = new Map(); // id -> { id, label, base, vars, swatch }
@@ -56,10 +58,37 @@
     if (id) cards.querySelectorAll('button[data-theme-val]').forEach((b) => b.classList.remove('active'));
   }
 
+  function away() {
+    try {
+      return root.localStorage.getItem(AWAY_KEY) || '';
+    } catch {
+      return '';
+    }
+  }
+  function setAway(id) {
+    try {
+      if (id) root.localStorage.setItem(AWAY_KEY, id);
+      else root.localStorage.removeItem(AWAY_KEY);
+    } catch {
+      // storage off: the theme does not come back by itself
+    }
+  }
+
   /** Picks an addon theme by id (null goes back to PolyKit's own Light, Dark or System). */
   async function use(id) {
     const t = id ? themes.get(id) : null;
     if (id && !t) return false;
+    setAway('');
+    return show(t);
+  }
+
+  /** PolyKit's own theme until the addon of theme `id` is there. */
+  function wait(id) {
+    setAway(id);
+    return show(null);
+  }
+
+  async function show(t) {
     try {
       if (t) root.localStorage.setItem(KEY, JSON.stringify({ id: t.id, base: t.base, vars: t.vars }));
       else root.localStorage.removeItem(KEY);
@@ -123,7 +152,7 @@
     if (applied?.id === t.id) {
       try { root.localStorage.setItem(KEY, JSON.stringify({ id: t.id, base: t.base, vars: t.vars })); } catch { /* keep painting */ }
       paint({ id: t.id, base: t.base, vars: t.vars });
-    }
+    } else if (away() === t.id) use(t.id);
     return t.id;
   }
 
@@ -132,12 +161,12 @@
     themes.delete(String(id));
     const cards = doc()?.getElementById('settings-theme-cards');
     cards?.querySelector(`button[data-addon-theme="${CSS.escape(String(id))}"]`)?.remove();
-    if (applied?.id === String(id)) use(null);
+    if (applied?.id === String(id)) wait(applied.id);
   }
 
-  /** After addons load: a saved theme whose addon is gone or off goes back to PolyKit's own theme. */
+  /** After addons load: a saved theme whose addon is gone or off waits, and PolyKit's own theme shows. */
   function dropMissing() {
-    if (applied && !themes.has(applied.id)) use(null);
+    if (applied && !themes.has(applied.id)) wait(applied.id);
   }
 
   function boot() {
@@ -148,7 +177,7 @@
     // Picking Light, Dark or System leaves the addon theme.
     doc()?.addEventListener('click', (e) => {
       const b = e.target?.closest?.('#settings-theme-cards button[data-theme-val]');
-      if (b && applied) use(null);
+      if (b && (applied || away())) use(null);
     }, true);
     // PolyKit's own theme code marks its cards when the theme changes; keep the addon card marked instead.
     if (typeof root.MutationObserver === 'function' && doc()?.documentElement) {
@@ -162,6 +191,13 @@
     use,
     dropMissing,
     current: () => (applied ? applied.id : null),
+    /** The theme the person picked, also while its addon is not here: '' for PolyKit's own. */
+    picked: () => applied?.id || away(),
+    /** Takes a pick made elsewhere; one whose addon is not here waits for it. */
+    async take(id) {
+      if ((id || '') === (applied?.id || away())) return;
+      await (id && !themes.has(id) ? wait(id) : use(id || null));
+    },
     list: () => [...themes.values()].map((t) => ({ id: t.id, label: t.label, base: t.base })),
     onChange(fn) {
       if (typeof fn !== 'function') return () => {};

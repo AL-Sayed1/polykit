@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('polykit', {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     save: (partial) => ipcRenderer.invoke('settings:save', partial),
+    onChanged: (cb) => subscribe('settings:changed', cb),
     clearCredentials: (target = 'all') => ipcRenderer.invoke('settings:clearCredentials', target),
     getPaths: () => ipcRenderer.invoke('settings:getPaths'),
     getAutostart: () => ipcRenderer.invoke('settings:getAutostart'),
@@ -64,6 +65,12 @@ contextBridge.exposeInMainWorld('polykit', {
     get: () => ipcRenderer.invoke('theme:get'),
     set: (theme) => ipcRenderer.invoke('theme:set', theme),
     onChange: (cb) => subscribe('theme:changed', cb),
+  },
+
+  // The choices this page keeps itself, for addons that carry them elsewhere (core/pagePreferences.js)
+  preferences: {
+    page: (said) => ipcRenderer.invoke('preferences:page', said),
+    onTake: (cb) => subscribe('preferences:take', cb),
   },
 
   // Class timetable (set up by hand in Settings, or synced by an addon)

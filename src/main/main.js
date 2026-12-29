@@ -112,6 +112,7 @@ const { createFileConfinement } = require('./fileConfinement');
 const { createDashboardWatch } = require('./dashboardWatch');
 const { createMcpActivityWatch } = require('./mcpActivityWatch');
 const { createAddonContent } = require('./addonContent');
+const { createPreferences } = require('./preferences');
 const { createNotify } = require('./ipc/notebook/common');
 const { createKipPet } = require('./kipPet');
 const { createKipPanel } = require('./kipPanel');
@@ -172,12 +173,22 @@ let ipcRegistered = false;
 const sharedData = createSharedData({ store });
 let alertNotifier = null; // the DeadlineNotifier below, once it exists
 
+// The person's own choices, for addons that carry them to another computer.
+const preferences = createPreferences({
+  dataDir: store.getUserDataDir(),
+  store,
+  shortcuts: { saved: () => shortcutService.saved(), bring: (changes) => shortcutService.bring(changes) },
+  sendToPage: (values) => withMainContents((contents) => contents.send('preferences:take', values)),
+  log,
+});
+
 // Content API and beforeSave checks for addons, and the watcher that reports changes made by any process.
 const addonContent = createAddonContent({
   dataDir: store.getUserDataDir(),
   stores: { study: () => studyDeckStore, tasks: () => todoStore, notebook: () => ctx.notebookStore, cardSync: () => ctx.notebookCardSync, today: () => ({ layout: ctx.dashboardLayoutStore, notes: ctx.dashboardNoteStore, widgets: ctx.dashboardWidgetStore }), timetable: () => sharedData, companion: () => ctx.companionStore },
   getMainWindow,
   getWindows: () => BrowserWindow?.getAllWindows?.() || [],
+  preferences,
   appVersion: app?.getVersion?.() || APP_VERSION,
   log,
   onNotice: (id, message) => addonHost.addNotice(id, message),
@@ -495,6 +506,7 @@ const shortcutService = createShortcutService({
     topbarManager?.refreshMenu?.();
     refreshWindowsTray?.();
     withMainContents((contents) => contents.send('shortcuts:changed', state));
+    preferences.changed();
   },
   onRecording: (on) => topbarManager?.setRecording?.(on),
 });
@@ -691,6 +703,7 @@ function registerIpc() {
     store,
     studyDeckStore,
     companionStore: ctx.companionStore,
+    preferences,
     kipPet,
     kipPanel,
     shortcutService,

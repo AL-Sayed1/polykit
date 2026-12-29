@@ -31,6 +31,12 @@
     const kept = prefs.get(prefs.KEYS.tasksShow, 'all');
     if (KINDS.some(([id]) => id === kept)) value.show = kept;
 
+    pkRoot.PolyKitPagePreferences?.onTake('tasks.show', (show) => {
+      value.show = KINDS.some(([id]) => id === show) ? show : 'all';
+      draw();
+      onChange();
+    });
+
     const changed = () => {
       prefs.set(prefs.KEYS.tasksShow, value.show);
       draw();

@@ -49,7 +49,7 @@ const WATCH_DEBOUNCE_MS = 120;
 const CHECK_LIMIT = 200; // items checked after one batch of changes, so a large import stays quick
 const CHECK_KINDS = Object.freeze({ card: 'card', deck: 'deck', task: 'task', page: 'page', journal: 'page' });
 
-function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWindows = () => [], log = null, onNotice = null, appVersion = '' }) {
+function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWindows = () => [], preferences = null, log = null, onNotice = null, appVersion = '' }) {
   const journal = createChangeJournal({ dataDir });
   const listeners = new Set(); // { addonId, entities, fn }
   const gateway = createSaveGateway({
@@ -100,6 +100,7 @@ function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWi
     const content = contentFor(addonId);
     const api = {};
     for (const [name, group] of Object.entries(content)) api[name] = { ...group };
+    if (preferences) api.preferences = preferences.apiFor(cleanups);
     for (const [name, entities] of Object.entries(ENTITIES)) {
       if (!api[name]) continue;
       api[name].onChange = (fn) => {

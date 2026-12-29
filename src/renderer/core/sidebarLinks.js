@@ -194,6 +194,7 @@
   function saveState(state) {
     try {
       pkRoot.localStorage?.setItem(STORAGE_KEY, JSON.stringify(state));
+      pkRoot.PolyKitPagePreferences?.changed(STORAGE_KEY);
     } catch {
       /* storage unavailable */
     }
@@ -971,6 +972,10 @@
 
     // Initial render so empty header stays hidden immediately on boot.
     render();
+    pkRoot.PolyKitPagePreferences?.onTake('sidebar.links', () => {
+      state = loadState();
+      render();
+    });
 
     return { registerAddonLink, setArranging, reset, render, openAddModal, getState: () => ({ ...state }) };
   }

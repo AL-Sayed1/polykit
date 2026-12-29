@@ -18,6 +18,11 @@
   const model = pkRoot.PolyKitTaskModel.create({ appApi, onChanged: redrawTasks });
   const calendarItems = pkRoot.PolyKitCalendarItems.create({ state, tasks: model.all, formatHhmm: appApi.formatHhmm, safeText: appApi.safeText });
   const closed = new Set(appCtx.prefs.getJSON(CLOSED, []));
+  pkRoot.PolyKitPagePreferences?.onTake('tasks.finished', (ids) => {
+    closed.clear();
+    for (const id of Array.isArray(ids) ? ids : []) closed.add(id);
+    if (state.view === 'tasks') renderTasksView();
+  });
   let chosenDay = ''; // a day of the strip: only its tasks are shown
   let fresh = ''; // the task just added, marked for a moment
 
