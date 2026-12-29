@@ -108,7 +108,7 @@ jobs:
         if: steps.release.outputs.skip != 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ steps.release.outputs.tag }}
+          ref: refs/tags/${{ steps.release.outputs.tag }} # a branch may have the same name
           path: polykit-release
 
       - name: Checkout gh-pages

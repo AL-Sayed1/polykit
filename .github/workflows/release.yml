@@ -27,7 +27,7 @@ on:
         default: false
         type: boolean
       systems:
-        description: 'What to build. "macos" replaces only the Mac files of a release that is already out'
+        description: 'What to build. For a release that is out, "all" replaces every file and moves its tag, "macos" only the Mac files'
         required: false
         default: all
         type: choice
@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 jobs:
-  # Installers go straight into the release (draft until both builds succeed). Release assets do not
+  # Installers go straight into a draft release until every build succeeds. Release assets do not
   # count against the Actions artifact storage quota.
   prepare:
     runs-on: ubuntu-latest
@@ -46,6 +46,7 @@ jobs:
     outputs:
       tag: ${{ steps.meta.outputs.tag }}
       title: ${{ steps.meta.outputs.title }}
+      into: ${{ steps.into.outputs.into }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -88,24 +89,30 @@ jobs:
       - name: Check that this Electron still gets security fixes
         run: node scripts/check-electron.js
 
-      - name: Create draft release if missing
+      # A release that is out keeps its files until every new one is built and tested: they wait in a draft beside it.
+      - name: Find or make the draft the files go into
+        id: into
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
           TITLE: ${{ steps.meta.outputs.title }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; builds will replace its assets."
-            if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = "true" ]; then
-              # A rebuilt draft points at the commit it was built from, so publishing it tags that commit.
-              gh release edit "$TAG" --target "$GITHUB_SHA"
-            fi
+          INTO="$TAG"
+          if [ "$(gh release view "$TAG" --json isDraft -q .isDraft 2>/dev/null)" = "false" ]; then
+            INTO="${TAG}-next"
+            echo "Release $TAG is out; its files are replaced at the end."
+            if gh release view "$INTO" >/dev/null 2>&1; then gh release delete "$INTO" --yes; fi
+            gh release create "$INTO" --draft --prerelease --target "$GITHUB_SHA" --title "New files for $TITLE" --notes "Filled and removed by the Publish Release workflow."
+          elif gh release view "$TAG" >/dev/null 2>&1; then
+            # A rebuilt draft points at the commit it was built from, so publishing it tags that commit.
+            gh release edit "$TAG" --target "$GITHUB_SHA"
           elif [ -f ".github/release-notes/${TAG}.md" ]; then
             gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TITLE" --notes-file ".github/release-notes/${TAG}.md"
           else
             gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TITLE" --generate-notes
           fi
+          echo "into=${INTO}" >> "$GITHUB_OUTPUT"
 
   build-windows:
     needs: prepare
@@ -147,8 +154,8 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.exe --clobber
+          INTO: ${{ needs.prepare.outputs.into }}
+        run: gh release upload "$INTO" dist/*.exe --clobber
 
   build-macos:
     needs: prepare
@@ -193,8 +200,8 @@ jobs:
       - name: Upload macOS DMG and ZIP to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.dmg dist/*.zip --clobber
+          INTO: ${{ needs.prepare.outputs.into }}
+        run: gh release upload "$INTO" dist/*.dmg dist/*.zip --clobber
 
   build-linux:
     needs: prepare
@@ -224,8 +231,8 @@ jobs:
       - name: Upload Linux AppImage and tar.gz to the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh release upload "$TAG" dist/*.AppImage dist/*.tar.gz --clobber
+          INTO: ${{ needs.prepare.outputs.into }}
+        run: gh release upload "$INTO" dist/*.AppImage dist/*.tar.gz --clobber
 
   publish-release:
     needs: [prepare, build-windows, build-macos, build-linux]
@@ -236,6 +243,15 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Put the new files in the place of the old ones
+        if: ${{ needs.prepare.outputs.into != needs.prepare.outputs.tag }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          INTO: ${{ needs.prepare.outputs.into }}
+          MOVES_TO: ${{ inputs.systems != 'macos' && github.sha || '' }}
+        run: node scripts/replace-release-files.js "$TAG" "$INTO" $MOVES_TO
 
       - name: Publish GitHub Release
         shell: bash

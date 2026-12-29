@@ -160,10 +160,11 @@ test('website builds offline from site/build.mjs, prunes stale docs, and preserv
 test('CI workflows enforce release-locked website docs and tag === package.json version', () => {
   const pagesWf = read('.github/workflows/pages.yml');
   assert.ok(pagesWf.includes('workflow_call:'), 'pages.yml supports workflow_call from release.yml');
-  assert.ok(pagesWf.includes('ref: ${{ steps.release.outputs.tag }}'), 'pages.yml checks out the published release tag');
+  assert.ok(pagesWf.includes('ref: refs/tags/${{ steps.release.outputs.tag }}'), 'pages.yml checks out the published release tag');
   assert.equal(/\n\s*paths:\s*\n\s*-\s*'src\//.test(pagesWf), false, 'pages.yml must not deploy unreleased src/ pushes on main');
 
   const releaseWf = read('.github/workflows/release.yml');
   assert.ok(releaseWf.includes('if [ "$TAG" != "v${PKG_VERSION}" ]; then'), 'release.yml rejects tag/package.json mismatch');
   assert.ok(releaseWf.includes('uses: ./.github/workflows/pages.yml'), 'release.yml deploys website after publishing');
+  assert.equal(/release upload "\$TAG"/.test(releaseWf), false, 'a build never touches the files of a release that is out');
 });
