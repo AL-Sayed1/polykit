@@ -294,3 +294,24 @@ test('a page whose process died in the background is loaded again, but not over 
   await die('oom');
   assert.equal(reloads, 3);
 });
+
+test('reminders are sent without anyone touching their settings, and a change to those is kept', async (t) => {
+  // Until now the alerts had no settings at start: none was sent, and a change lasted only until PolyKit closed.
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  await withApp({ platform: 'win32', config: { notifier: undefined } }, async ({ harness, win }) => {
+    const two = (n) => String(n).padStart(2, '0');
+    const due = new Date(Date.now() + 2 * 3600000);
+    const dueDate = `${due.getFullYear()}-${two(due.getMonth() + 1)}-${two(due.getDate())}`;
+    const call = (channel, ...args) => harness.ipcHandlers.get(channel)({}, ...args);
+    assert.equal((await call('tasks:create', { title: 'Hand in the lab', dueDate, dueTime: `${two(due.getHours())}:${two(due.getMinutes())}` })).success, true);
+    win.close(); // in the background
+    t.mock.timers.tick(20000);
+    assert.equal(harness.notifications.length, 1);
+    assert.match(JSON.stringify(harness.notifications[0]), /Hand in the lab/);
+
+    const { notifier } = await call('notifier:saveSettings', { categories: { classes: false } });
+    assert.deepEqual([notifier.enabled, notifier.categories], [true, { tasks: true, classes: false }]);
+    const file = JSON.parse(fs.readFileSync(path.join(process.env.POLYKIT_DATA_DIR, 'config.json'), 'utf8'));
+    assert.deepEqual(file.notifier.categories, { tasks: true, classes: false });
+  });
+});

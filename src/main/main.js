@@ -290,6 +290,8 @@ const notifier = new DeadlineNotifier(null, {
   notifyFn: showNativeNotification,
   todoStore,
   getSharedSnapshot: sharedData.readAlertSnapshot,
+  config: { notifier: store.loadConfig().notifier },
+  saveConfig: ({ notifier: alerts }) => store.saveConfig({ notifier: alerts }),
 });
 alertNotifier = notifier;
 
