@@ -28,6 +28,6 @@ osascript -e 'tell application "System Events" to tell process "NotificationCent
 for c in 1 2; do
   echo "===== cycle $c"; quit; sleep 0.3; shot quittingA$c; shot quittingB$c; sleep 6; rec quit$c; menu $c; shot quit$c; sleep 2; click; sleep 0.4; shot reopeningA$c; shot reopeningB$c; sleep 5; rec reopened$c; shot reopened$c
 done
-quit; sleep 6; rec quit-last; echo "== stop"; menu Stop "Stop Running in Background"; sleep 6; rec stopped; shot stopped
+quit; sleep 40; rec quit-last; echo "== stop"; menu Stop "Stop Running in Background"; sleep 6; rec stopped; shot stopped
 kill $L; echo "== app log"; cat /tmp/lab-app.log; echo "== system log"; cut -c1-300 out/$N-log.txt | tail -90; show
 pkill -f PolyLab.app; sleep 2

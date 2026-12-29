@@ -23,13 +23,15 @@ app.on('before-quit', (e) => {
   log('before-quit');
   if (bg || stopping) return;
   e.preventDefault(); stopping = true; win?.hide(); app.releaseSingleInstanceLock();
-  const c = spawn(process.execPath.replace(/[^/]+$/, 'PolyLab Background'), ['--background'], { detached: true, stdio: ['pipe', 'pipe', 'ignore'], env: process.env });
+  const c = spawn(process.execPath, ['--background'], { detached: true, stdio: ['pipe', 'pipe', 'ignore'], env: process.env });
   const s = Date.now(); c.stdout.once('data', () => { log('child here after', Date.now() - s); app.exit(0); });
 });
+app.on('child-process-gone', (_e, d) => log('child gone', d.type, d.reason));
 app.on('will-quit', () => log('will-quit'));
 process.on('SIGTERM', () => { log('SIGTERM'); app.exit(0); });
 process.on('exit', (c) => log('exit', c));
 app.whenReady().then(() => {
+  if (bg) { const c = spawn('/bin/cat', { stdio: ['pipe', 'ignore', 'ignore'] }); c.on('exit', (code, sig) => { log('sentinel', code, sig); if (sig === 'SIGKILL') app.quit(); }); }
   log('ready', Date.now() - t0);
   if (process.env.LAB_TRAY !== '0') { tray = new Tray(nativeImage.createEmpty()); tray.setTitle('LAB'); tray.setContextMenu(Menu.buildFromTemplate([{ label: 'x' }])); }
   if (!bg) show();
