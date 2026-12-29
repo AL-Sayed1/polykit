@@ -38,7 +38,8 @@ function main() {
   const hints = loadHints(); // before the slow steps, so a bad text fails at once
 
   // 1. Build unpacked Windows application with electron-builder
-  runStep('Packaging win-unpacked via electron-builder', process.execPath, [tools.ebCli, '--win', '--dir']);
+  // Task Manager and Windows' list of startup apps show the program's description and company as its name and publisher.
+  runStep('Packaging win-unpacked via electron-builder', process.execPath, [tools.ebCli, '--win', '--dir', '-c.extraMetadata.description=PolyKit', '-c.extraMetadata.author.name=PolyKit Community']);
 
   if (!fs.existsSync(path.join(UNPACKED_DIR, `${productName}.exe`))) {
     throw new Error(`Expected ${productName}.exe missing inside ${UNPACKED_DIR}`);

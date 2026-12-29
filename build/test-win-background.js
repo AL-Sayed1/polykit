@@ -103,6 +103,7 @@ const scenarios = {
     console.log(`  Task Manager and Startup read: ${JSON.stringify(info)}`);
     assert.equal(info.FileDescription, 'PolyKit');
     assert.equal(info.ProductName, 'PolyKit');
+    assert.equal(info.CompanyName, 'PolyKit Community');
     assert.ok(info.ProductVersion.startsWith(version));
   },
 
@@ -118,8 +119,10 @@ const scenarios = {
       assert.equal(await inPolyKit('closeTest.saved()'), 'window', 'it saved');
       if (how === 'button') {
         await sleep(1500);
+        desk('notifications');
         shot('1-first-close');
-        assert.equal(config().told_background, true);
+        desk('notifications');
+        assert.equal(config().told_background, true, 'it said that it is still running');
       }
       start(EXE);
       await until('the window to come back', isVisible, 10000);
@@ -154,8 +157,9 @@ const scenarios = {
     desk('close', 'x');
     const sent = path.join(dataDir, 'notified.json');
     await until('the reminder', () => fs.existsSync(sent) && Object.keys(JSON.parse(fs.readFileSync(sent, 'utf8'))).some((key) => key.startsWith('task:')), 40000);
-    await sleep(800);
+    desk('notifications');
     shot('3-reminder');
+    desk('notifications');
   },
 
   'with background running off, closing the window ends it': async () => {

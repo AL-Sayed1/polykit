@@ -14,6 +14,9 @@ public static class Desk {
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint f, uint ms, out IntPtr r);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] static extern void keybd_event(byte k, byte s, uint f, IntPtr e);
+  public static void WinKey(byte k) { keybd_event(0x5B, 0, 0, IntPtr.Zero); keybd_event(k, 0, 0, IntPtr.Zero); keybd_event(k, 0, 2, IntPtr.Zero); keybd_event(0x5B, 0, 2, IntPtr.Zero); }
   [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e);
   [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
@@ -44,10 +47,14 @@ function Tray-Icon {
   $own = { param($e) $e.Current.ClassName -like '*Notify*' -or $e.Current.AutomationId -like '*Notify*' -or $e.Current.ClassName -like 'SystemTray*' }
   $icon = Find-Named (Taskbar) 'PolyKit*' | Where-Object { & $own $_ } | Select-Object -First 1
   if ($icon) { return $icon }
-  $arrow = Find-Named (Taskbar) 'Show Hidden Icons*' | Select-Object -First 1
-  if ($arrow) { Click-On $arrow $false; Start-Sleep -Milliseconds 1200 }
-  $over = $root.FindFirst([Windows.Automation.TreeScope]::Children, (New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::ClassNameProperty, 'TopLevelWindowForOverflowXamlIsland')))
-  if ($over) { return Find-Named $over 'PolyKit*' | Select-Object -First 1 }
+  $none = [NullString]::Value
+  $over = [Desk]::FindWindow('TopLevelWindowForOverflowXamlIsland', $none)
+  if ($over -eq [IntPtr]::Zero -or -not [Desk]::IsWindowVisible($over)) {
+    Click-On (Find-Named (Taskbar) 'Show Hidden Icons*' | Select-Object -First 1) $false
+    Start-Sleep -Milliseconds 1200
+    $over = [Desk]::FindWindow('TopLevelWindowForOverflowXamlIsland', $none)
+  }
+  if ($over -ne [IntPtr]::Zero) { return Find-Named ([Windows.Automation.AutomationElement]::FromHandle($over)) 'PolyKit*' | Select-Object -First 1 }
 }
 
 switch ($What) {
@@ -63,12 +70,13 @@ switch ($What) {
   }
   'tray' {
     $icon = Tray-Icon
-    if (-not $icon) { 'no icon'; Find-Named (Taskbar) '*' | ForEach-Object { "$($_.Current.ClassName) | $($_.Current.AutomationId) | $($_.Current.Name)" }; break }
+    if (-not $icon) { 'no icon'; $root.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition) | ForEach-Object { "$($_.Current.ClassName) | $($_.Current.Name)" }; break }
     "icon: $($icon.Current.Name)"
     if ($Value -eq 'open') { Click-On $icon $false }
     if ($Value -eq 'menu' -or $Value -eq 'quit') { Click-On $icon $true; Start-Sleep -Milliseconds 1200 }
     if ($Value -eq 'quit') { [Windows.Forms.SendKeys]::SendWait('{UP}'); Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait('{ENTER}') }
   }
+  'notifications' { [Desk]::WinKey(0x4E); Start-Sleep -Milliseconds 1500 } # the list by the clock, open or shut
   'press' { # a button in Setup's window
     $button = Find-Named $root $Value | Where-Object { $_.Current.ControlType -eq [Windows.Automation.ControlType]::Button -and -not $_.Current.IsOffscreen -and $_.Current.BoundingRectangle.Width -gt 0 } | Select-Object -First 1
     if ($button) { $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); 'pressed' } else { 'not there' }

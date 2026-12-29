@@ -113,7 +113,7 @@ function register(ctx) {
     });
     return {
       success: true,
-      enabled: Boolean(cfg.autostart),
+      enabled: Boolean(state.enabled), // off when the person turned it off in Windows itself
       osOpenAtLogin: Boolean(state.osOpenAtLogin),
       method: state.method || 'none',
     };
