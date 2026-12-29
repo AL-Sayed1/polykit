@@ -138,6 +138,14 @@ const scenarios = {
     await assertInTray(pid);
     assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
     let seen = '';
+    await sleep(2500);
+    for (const what of [
+      "[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; $h = [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('app.polykit.desktop'); \"kept: $($h.Count)\"; $n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('app.polykit.desktop'); \"setting: $($n.Setting)\"",
+      "Get-Process ShellExperienceHost, explorer, StartMenuExperienceHost, ShellHost -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Name) $($_.Id)\" }",
+      "Get-ItemProperty HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications -ErrorAction SilentlyContinue | Out-String; Get-Service Wpn* | Out-String; Get-ChildItem \"$env:APPDATA\\Microsoft\\Windows\\Start Menu\\Programs\" | ForEach-Object Name",
+      "Get-WinEvent -LogName 'Microsoft-Windows-PushNotification-Platform/Operational' -MaxEvents 25 -ErrorAction SilentlyContinue | ForEach-Object { \"$($_.Id) $($_.Message)\".Substring(0, [Math]::Min(300, \"$($_.Id) $($_.Message)\".Length)) }",
+    ]) { try { console.log(`--- ${ps(what)}`); } catch (err) { console.log(String(err.stderr || err).slice(0, 600)); } }
+    console.log(desk('windows'));
     const pressed = () => { seen = desk('alert', 'Kip has news'); return /pressed/.test(seen); };
     await sleep(1500);
     shot('2-alert');

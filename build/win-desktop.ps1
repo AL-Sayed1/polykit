@@ -27,6 +27,7 @@ public static class Desk {
       if (pids.Contains(p) && t.ToString() == title && c.ToString().StartsWith("Chrome_WidgetWin")) found.Add(h); return true; }, IntPtr.Zero);
     return found;
   }
+  public static string Shown() { var o = new StringBuilder(); EnumWindows((h, l) => { if (!IsWindowVisible(h)) return true; uint p; GetWindowThreadProcessId(h, out p); var t = new StringBuilder(200); GetWindowText(h, t, 200); var c = new StringBuilder(200); GetClassName(h, c, 200); o.AppendLine(p + " | " + c + " | " + t); return true; }, IntPtr.Zero); return o.ToString(); }
   public static void Click(int x, int y, bool right) { SetCursorPos(x, y); System.Threading.Thread.Sleep(150); mouse_event(right ? 8u : 2u, 0, 0, 0, IntPtr.Zero); mouse_event(right ? 16u : 4u, 0, 0, 0, IntPtr.Zero); }
 }
 '@
@@ -77,6 +78,7 @@ switch ($What) {
     if ($Value -eq 'quit') { [Windows.Forms.SendKeys]::SendWait('{UP}'); Start-Sleep -Milliseconds 300; [Windows.Forms.SendKeys]::SendWait('{ENTER}') }
   }
   'notifications' { [Desk]::WinKey(0x4E); Start-Sleep -Milliseconds 1500 } # the list by the clock, open or shut
+  'windows' { [Desk]::Shown() }
   'alert' { # presses the alert with this title, where it pops up or in the list by the clock
     $hit = $null
     foreach ($w in $root.FindAll([Windows.Automation.TreeScope]::Children, [Windows.Automation.Condition]::TrueCondition)) {

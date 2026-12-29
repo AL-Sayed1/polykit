@@ -163,7 +163,11 @@ const scenarios = {
     assert.equal(await inPolyKit('closeTest.alert("Kip has news")'), true, 'it was sent');
     await sleep(3000);
     shot('5-alert');
+    const say = (what, file, ...args) => { const o = spawnSync(file, args, { encoding: 'utf8', timeout: 30000 }); console.log(`--- ${what}\n${(o.stdout + o.stderr).slice(-6000)}`); };
     console.log(alerts());
+    say('processes', 'osascript', '-e', 'tell application "System Events" to get bundle identifier of every process');
+    say('usernoted', '/usr/bin/log', 'show', '--last', '1m', '--info', '--style', 'compact', '--predicate', `(process == "usernoted" OR process == "NotificationCenter" OR process == "UserNotificationCenter") AND eventMessage CONTAINS "${BUNDLE_ID}"`);
+    say('windows', 'osascript', '-l', 'JavaScript', '-e', `ObjC.import('CoreGraphics'); JSON.stringify(ObjC.deepUnwrap(ObjC.castRefToObject($.CGWindowListCopyWindowInfo(1, 0))).map((w) => w.kCGWindowOwnerName + ' ' + w.kCGWindowLayer + ' ' + JSON.stringify(w.kCGWindowBounds)))`);
     await until('the alert', () => pressAlert('Kip has news') === 'pressed', 10000);
     await until('the addon to hear of it', () => inPolyKit('closeTest.clicked'), 10000);
     await until('the window', isShown, 10000);

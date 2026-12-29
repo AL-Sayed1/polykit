@@ -77,7 +77,7 @@ const dockMenu = (name, choose = '') => inDock(`set icon to first UI element of 
   ${choose ? `click menu item "${choose}" of menu 1 of icon` : 'key code 53'}
   return found`);
 
-const inAlerts = (script) => spawnSync('osascript', ['-e', `tell application "System Events" to tell process "NotificationCenter"\n${script}\nend tell`], { encoding: 'utf8', timeout: 20000 });
+const inAlerts = (script) => spawnSync('osascript', ['-e', `tell application "System Events" to tell (first process whose bundle identifier is "com.apple.notificationcenterui")\n${script}\nend tell`], { encoding: 'utf8', timeout: 20000 });
 /** Everything macOS shows as an alert now, a line for each part of it. */
 const alerts = () => { const r = inAlerts(`set out to ""
   repeat with w in windows
