@@ -1548,7 +1548,7 @@
             [
               "list",
               [
-                "`category` is one of **Courses**, **Study tools**, **Question types**, **Themes** and **Miscellaneous**. PolyKit owns this list, so the store stays tidy. Anything more exact is a tag.",
+                "`category` is one of **Courses**, **Study tools**, **Question types**, **Themes** and **Miscellaneous**. PolyKit owns this list, so the store stays tidy. Anything more exact is a tag; a tag that repeats a category is left out.",
                 "`tags`: up to 8 words of up to 24 characters. The filter and the search use them.",
                 "`description`: up to 12 paragraphs of plain text.",
                 "`pictures`: up to 8 PNG, JPEG or WebP files of up to 1 MB, best at 16:10 (1280×800). The first one is on the addon’s card. Keep them in a `store` folder, which is not packed.",

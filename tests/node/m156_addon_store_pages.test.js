@@ -112,3 +112,13 @@ test('the website shows an addon’s own words as text, and links its page, filt
   assert.ok(!site.data(all).includes('</script>'));
   assert.equal(JSON.parse(site.data(all)).length, 3);
 });
+
+test('the filter offers each category once, in the app and on the website, whatever tags the addons bring', () => {
+  const Categories = require('../../src/shared/addonCategories');
+  const Filter = require('../../src/renderer/features/store/filter');
+  assert.deepEqual(['Courses', 'COURSES', 'course', 'Study-tools', 'theme', 'Miscellaneous'].map(Categories.repeats), Array(6).fill(true));
+  assert.deepEqual(['Course planning', 'Dark theme', 'Studying', ''].map(Categories.repeats), Array(4).fill(false));
+  const addons = [['Courses', ['Grades']], ['Themes', ['Dark']]].map(([category, tags], i) => ({ name: `a${i}`, summary: '', category, tags, description: [], source: 'official' }));
+  const { categories, tags } = Filter.options(addons, Filter.NOTHING, []);
+  assert.deepEqual([categories.map((c) => c.label), tags.map((t) => t.label)], [['Courses', 'Themes'], ['Dark', 'Grades']]);
+});

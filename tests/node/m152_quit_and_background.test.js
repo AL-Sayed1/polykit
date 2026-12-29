@@ -16,6 +16,8 @@ const { createBackground } = require('../../src/main/background');
 const { applyAutostart, getAutostartState } = require('../../src/services/osIntegration');
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
+/** Waits for something that has to happen, however busy the computer is. */
+const until = async (test) => { for (let i = 0; i < 250 && !test(); i += 1) await settle(); };
 const BUNDLE = '/Applications/PolyKit.app';
 
 /** A Mac with PolyKit installed, for createBackground: what it starts lands in `started`. */
@@ -118,7 +120,7 @@ test('macOS: quitting the installed app leaves a copy in the background, then en
   await withApp({ platform: 'darwin', mac }, async ({ harness, win, quit }) => {
     assert.equal(quit(), false, 'it first starts the copy');
     assert.equal(win.closed, true);
-    await settle();
+    await until(() => harness.quitCount);
     assert.deepEqual(mac.started, [[`${BUNDLE}/Contents/MacOS/PolyKit`, '--background']]);
     assert.equal(harness.quitCount, 1);
     assert.equal(quit(), true);
@@ -167,7 +169,7 @@ test('macOS: the background copy opens the app afresh, with what it was asked fo
     await withApp({ platform: 'darwin', mac }, async (it) => {
       assert.deepEqual(mac.started, []);
       await ask(it);
-      await settle();
+      await until(() => it.harness.quitCount);
       assert.equal(it.harness.quitCount, 1);
       assert.equal(it.win.hidden, false, 'its own window is never shown');
       assert.equal(it.win.showCount, 0);
