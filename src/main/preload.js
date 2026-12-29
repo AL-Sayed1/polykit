@@ -39,6 +39,7 @@ contextBridge.exposeInMainWorld('polykit', {
   settings: {
     get: () => ipcRenderer.invoke('settings:get'),
     save: (partial) => ipcRenderer.invoke('settings:save', partial),
+    onChanged: (cb) => subscribe('settings:changed', cb),
     clearCredentials: (target = 'all') => ipcRenderer.invoke('settings:clearCredentials', target),
     getPaths: () => ipcRenderer.invoke('settings:getPaths'),
     getAutostart: () => ipcRenderer.invoke('settings:getAutostart'),
@@ -64,6 +65,12 @@ contextBridge.exposeInMainWorld('polykit', {
     get: () => ipcRenderer.invoke('theme:get'),
     set: (theme) => ipcRenderer.invoke('theme:set', theme),
     onChange: (cb) => subscribe('theme:changed', cb),
+  },
+
+  // The choices this page keeps itself, for addons that carry them elsewhere (core/pagePreferences.js)
+  preferences: {
+    page: (said) => ipcRenderer.invoke('preferences:page', said),
+    onTake: (cb) => subscribe('preferences:take', cb),
   },
 
   // Class timetable (set up by hand in Settings, or synced by an addon)
@@ -104,6 +111,11 @@ contextBridge.exposeInMainWorld('polykit', {
     runExport: (id, name, ids) => ipcRenderer.invoke('addons:runExport', String(id), String(name), Array.isArray(ids) ? ids : []),
     onContentProblems: (cb) => subscribe('content:problems', cb),
     onEvent: (cb) => subscribe('addons:event', cb),
+    /** Something of an addon fills the window now, or no longer. */
+    inUse: (id, open) => ipcRenderer.invoke('addons:inUse', String(id), Boolean(open)),
+    /** The addon's page scripts hear of new storage, so it need not wait. */
+    storagePlaced: (placed) => ipcRenderer.invoke('addons:storagePlaced', placed),
+    takesStorage: (id) => ipcRenderer.invoke('addons:takesStorage', String(id)),
     onStorageArrived: (cb) => subscribe('addons:storage-arrived', cb),
     onLoadData: (cb) => subscribe('addons:load-data', cb),
   },
@@ -116,6 +128,7 @@ contextBridge.exposeInMainWorld('polykit', {
     remove: (source, addons = false) => ipcRenderer.invoke('addonStore:remove', String(source), Boolean(addons)),
     setAuto: (source, on) => ipcRenderer.invoke('addonStore:setAuto', String(source), Boolean(on)),
     acceptMove: (source) => ipcRenderer.invoke('addonStore:acceptMove', String(source)),
+    lookup: (wanted) => ipcRenderer.invoke('addonStore:lookup', wanted),
     get: (source, id, agreed = false) => ipcRenderer.invoke('addonStore:get', String(source), String(id), Boolean(agreed)),
     installFile: (bytes) => ipcRenderer.invoke('addonStore:installFile', bytes),
     finish: (id) => ipcRenderer.invoke('addonStore:finish', String(id)),
@@ -307,6 +320,7 @@ contextBridge.exposeInMainWorld('polykit', {
     get: () => ipcRenderer.invoke('companion:get'),
     save: (patch, opts = {}) => ipcRenderer.invoke('companion:save', patch, opts),
     tape: (id) => ipcRenderer.invoke('companion:tape', id),
+    onChanged: (cb) => subscribe('companion:changed', cb),
   },
 
   // Today dashboard: bento layout, AI widgets, sticky notes, approved web origins

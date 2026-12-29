@@ -21,7 +21,7 @@ function resetPartial(scope, defaults) {
 }
 
 function register(ctx) {
-  const { app, ipcMain, Tray, ROOT_DIR, store, offlineVault, addonHost, getMainWindow, syncEmbeddedMcpServer, shortcutService, shell, restartApp, applyNativeTheme, applyAutostartSetting, notifier, destroyWindowsTray, ensureWindowsTray, ensureTopbarManager, getSafeSettings, updates } = ctx;
+  const { app, ipcMain, Tray, ROOT_DIR, store, offlineVault, addonHost, getMainWindow, syncEmbeddedMcpServer, shortcutService, shell, restartApp, applyNativeTheme, applyAutostartSetting, notifier, destroyWindowsTray, ensureWindowsTray, ensureTopbarManager, getSafeSettings, updates, preferences } = ctx;
 
   // Settings & Paths
   ipcMain.handle('settings:get', () => getSafeSettings());
@@ -37,8 +37,17 @@ function register(ctx) {
       ...partial
     } = incoming || {};
     apply(partial);
+    preferences?.changed();
     return getSafeSettings();
   });
+
+  // Choices an addon brought (main/preferences.js): the open page shows them at once.
+  preferences?.saveWith((partial) => {
+    apply(partial);
+    const win = getMainWindow();
+    if (win && !win.isDestroyed?.()) win.webContents.send('settings:changed', getSafeSettings());
+  });
+  ipcMain.handle('preferences:page', (_, said) => preferences?.fromPage(said) || {});
 
   // Saves and then tells whatever is already running about it.
   function apply(partial) {
@@ -84,6 +93,7 @@ function register(ctx) {
     const { userShortcuts, ...rest } = partial;
     apply(rest);
     if (userShortcuts) shortcutService?.reset?.({});
+    preferences?.changed();
     return getSafeSettings();
   });
 

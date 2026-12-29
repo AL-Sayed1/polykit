@@ -531,6 +531,14 @@
       pkRoot.PolyKitKipPetBridge?.publish();
     });
 
+    // So does what was brought from another computer.
+    appCtx.polykit?.companion?.onChanged?.((brought) => {
+      Storage.take(brought);
+      if (c) Channels.CHANNELS.draw.unpack(Voice.kipUi().art);
+      kipDressed();
+      pkRoot.PolyKitKipPetBridge?.publish();
+    });
+
     /** The wardrobe changed something: put it on now. */
     function kipDressed() {
       if (!c) return;

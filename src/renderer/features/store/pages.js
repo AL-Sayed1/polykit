@@ -398,6 +398,6 @@ ${recent.length ? `<section class="pk-store-shelf"><header><h2>Updated lately</h
   const PAGES = { discover, search, addon, installed, updates, repositories };
   const page = (m) => `${bar(m)}<div class="pk-store-page is-${m.page}">${PAGES[m.page](m)}</div>`;
 
-  pkRoot.PolyKitStorePages = { page, addSheet, trustSheet, switchSheet, moreSheet, dropSheet, linkHelp, linkBusy, linkProblem, linkFound, notes, shelvesOf, viewer, parts: { arrows, dots, logo, several, shelf, slide }, TRUST };
+  pkRoot.PolyKitStorePages = { page, sheet, addSheet, trustSheet, switchSheet, moreSheet, dropSheet, linkHelp, linkBusy, linkProblem, linkFound, notes, shelvesOf, viewer, parts: { arrows, dots, logo, several, shelf, slide }, TRUST };
   if (typeof module !== 'undefined' && module.exports) module.exports = pkRoot.PolyKitStorePages;
 })(typeof window !== 'undefined' ? window : globalThis);

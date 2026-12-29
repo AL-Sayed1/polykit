@@ -26,6 +26,7 @@ module.exports = {
       const list = change(noteMaterials.parseList(doc?.data.materials));
       if (list.length > noteMaterials.MAX_MATERIALS) throw new Error(`A note holds at most ${noteMaterials.MAX_MATERIALS} materials`);
       this._writeFile(file, { ...(doc ? {} : meta), materials: list }, doc?.body || '', doc?.entries);
+      this.changes.append([{ entity: target.date ? 'journal' : 'page', kind: 'updated', type: 'materials', id: target.date || target.pageId }]);
       return list;
     });
   },
@@ -40,6 +41,12 @@ module.exports = {
       }
       return list;
     });
+  },
+
+  /** The whole list as another copy of PolyKit has it. */
+  setMaterials(target, entries) {
+    const list = entries.map(noteMaterials.normalize);
+    return this._editMaterials(target, () => noteMaterials.parseList(list));
   },
 
   removeMaterial(target, key) {

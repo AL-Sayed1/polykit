@@ -25,7 +25,7 @@
     // Pinned Assignments Strip
     const pinnedStrip = $('dash-pinned-strip');
     const pinnedBox = $('dash-pinned-cards');
-    const pinnedAssigns = state.pinnedIds.map((pin) => findAssignmentById(appApi.pinKey(pin))).filter(Boolean);
+    const pinnedAssigns = [...new Set(state.pinnedIds.map((pin) => findAssignmentById(appApi.pinKey(pin))).filter(Boolean))];
     if (pinnedStrip && pinnedBox) {
       pinnedStrip.classList.toggle('is-empty', !pinnedAssigns.length);
       pinnedStrip.classList.toggle('card', !pinnedAssigns.length);

@@ -1,7 +1,7 @@
 'use strict';
 
 // The content API in the harness: api.notes, decks, cards, tasks, progress, reviews, attachments, calendar, today,
-// timetable and changes, kept in memory with PolyKit's rules (revisions, REVISION_CONFLICT, ext per addon, change records, beforeSave). Tasks and
+// timetable, documents, exams, stars, calendars and changes, kept in memory with PolyKit's rules (revisions, REVISION_CONFLICT, ext per addon, change records, beforeSave). Tasks and
 // decks are the same ones h.taskList and h.deckList hold.
 const crypto = require('crypto');
 const Repeat = require('./shared/repeat');
@@ -10,7 +10,7 @@ const { cardProgress } = require('./shared/cardProgress');
 const clone = (value) => (value === undefined ? undefined : structuredClone(value));
 const id = (prefix, bytes = 6) => `${prefix}_${crypto.randomBytes(bytes).toString('hex')}`;
 const sha1 = (value) => crypto.createHash('sha1').update(String(value)).digest('hex');
-const ENTITIES = { notes: ['page', 'notebook', 'journal'], decks: ['deck'], cards: ['card'], tasks: ['task'], reviews: ['review', 'exam'], progress: ['progress', 'review'], today: ['today'], timetable: ['timetable'] };
+const ENTITIES = { notes: ['page', 'notebook', 'journal'], decks: ['deck'], cards: ['card'], tasks: ['task'], reviews: ['review', 'exam'], progress: ['progress', 'review'], today: ['today'], timetable: ['timetable'], documents: ['document'], exams: ['exam'], stars: ['star'], calendars: ['calendar'] };
 const SAVE_KIND = { notes: 'page', decks: 'deck', cards: 'card', tasks: 'task' };
 
 class HarnessContentError extends Error {
@@ -45,6 +45,12 @@ function contentState(h) {
     trashedDecks: new Map(),
     today: { layout: { version: 2, breakpoints: { lg: [] }, customWidgets: [] }, saved: false, notes: new Map(), widgets: new Map() },
     timetable: null,
+    materials: new Map(),
+    documents: new Map(),
+    documentFiles: new Map(),
+    exams: new Map(),
+    stars: [],
+    calendars: new Map(),
     files: new Map(),
     records: [],
     epoch: 'harness',
@@ -491,7 +497,80 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     },
   };
 
-  const groups = { notes, decks, cards, tasks, progress, reviews, attachments, calendar, today, timetable, changes };
+  notes.materials = (noteId) => { read(); return clone(state.materials.get(String(noteId)) || []); };
+  notes.setMaterials = async (noteId, list) => {
+    guard('write');
+    need(Array.isArray(list), 'the materials must be a list');
+    state.materials.set(String(noteId), clone(list));
+    record(/^\d{4}-/.test(String(noteId)) ? 'journal' : 'page', 'updated', String(noteId), { type: 'materials' });
+    return clone(list);
+  };
+  const documents = {
+    list() { read(); return [...state.documents].map(([docId, d]) => ({ id: docId, revision: revisionOf(d), highlights: d.highlights.length, openedAt: d.openedAt || null })); },
+    read(docId) { read(); const d = state.documents.get(String(docId)); return d ? { id: String(docId), ...clone(d), revision: revisionOf(d) } : null; },
+    async write(docId, value, options) {
+      guard('write');
+      need(value && typeof value === 'object', 'value must be an object');
+      const old = state.documents.get(String(docId));
+      stale('The document', options?.expectedRevision, old ? revisionOf(old) : null);
+      const { id: _id, revision: _revision, ...rest } = clone(value);
+      const next = { name: '', material: null, file: '', page: 1, pages: 0, openedAt: null, highlights: [], ...rest };
+      state.documents.set(String(docId), next);
+      record('document', old ? 'updated' : 'created', String(docId));
+      return { revision: revisionOf(next) };
+    },
+    readFile(name) { read(); return state.documentFiles.get(String(name)) || null; },
+    hasFile(name) { read(); return state.documentFiles.has(String(name)); },
+    async addFile(bytes) {
+      guard('write');
+      need(bytes?.length, 'bytes of a PDF of at most 200 MB are required');
+      const name = `${crypto.createHash('sha1').update(bytes).digest('hex').slice(0, 24)}.pdf`;
+      state.documentFiles.set(name, Buffer.from(bytes));
+      return { name };
+    },
+  };
+  const exams = {
+    read(deckId) { read(); need(h.deckList.some((d) => d.id === String(deckId)), `Study deck not found: ${deckId}`); return clone(state.exams.get(String(deckId)) || []); },
+    async write(deckId, attempts) {
+      guard('write');
+      need(Array.isArray(attempts), 'attempts must be a list');
+      need(h.deckList.some((d) => d.id === String(deckId)), `Study deck not found: ${deckId}`);
+      const kept = clone(attempts).sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1)).slice(0, 3);
+      state.exams.set(String(deckId), kept);
+      record('exam', 'updated', String(deckId), { deckId: String(deckId) });
+      return { kept: kept.length };
+    },
+  };
+  const stars = {
+    list() { read(); return [...state.stars]; },
+    async set(pin, on) {
+      guard('write');
+      const had = state.stars.includes(String(pin));
+      state.stars = state.stars.filter((p) => p !== String(pin));
+      if (on !== false) state.stars.unshift(String(pin));
+      if (had !== (on !== false)) record('star', on !== false ? 'created' : 'deleted', String(pin));
+      return { pinned: on !== false };
+    },
+  };
+  const calendars = {
+    list() { read(); return clone([...state.calendars.values()]); },
+    async write(value) {
+      guard('write');
+      need(value?.id && ['file', 'feed'].includes(value.kind), 'A calendar needs an id and a kind (file or feed)');
+      const old = state.calendars.has(value.id);
+      state.calendars.set(value.id, clone(value));
+      record('calendar', old ? 'updated' : 'created', value.id);
+      return clone(value);
+    },
+    async remove(calendarId) {
+      guard('remove');
+      if (!state.calendars.delete(String(calendarId))) return { removed: 0 };
+      record('calendar', 'deleted', String(calendarId));
+      return { removed: 1 };
+    },
+  };
+
+  const groups = { notes, decks, cards, tasks, progress, reviews, attachments, documents, calendar, exams, stars, calendars, today, timetable, changes };
   const onChange = (name) => (fn) => {
     if (typeof fn !== 'function') fail('onChange needs a function');
     const listener = { entities: ENTITIES[name], fn, onError };

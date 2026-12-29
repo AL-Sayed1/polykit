@@ -14,6 +14,9 @@ const { ConflictError } = require('../storage/revisionedFile');
 const { ContentAddressedMedia, IMAGE_EXTS } = require('../contentAddressedMedia');
 const { givenId, idTaken, keptDate, CARD_ID_RE } = require('./keep');
 const { createTodayApi } = require('./today');
+const { createCoursesApi } = require('./courses');
+const { createDocumentsApi } = require('./documents');
+const { createKipApi } = require('./kip');
 const { cardProgress } = require('../../shared/cardProgress');
 
 const MAX_REVIEW_APPEND = 500;
@@ -53,7 +56,7 @@ function publicDeck(deck) {
 const publicTask = (task) => structuredClone({ ...task, rev: task.rev || 0, ext: task.ext || {} });
 
 /**
- * stores: { study(), tasks(), notebook(), cardSync(), today(), timetable() }.
+ * stores: { study(), tasks(), notebook(), cardSync(), today(), timetable() }, and in the desktop app companion().
  * guard(op): throws when 'read', 'write' or 'remove' is not allowed here (MCP tool annotations).
  * snapshot: { beforeWrite(addonId) } keeps a copy of the content before an addon changes it.
  * gateway: beforeSave checks (desktop app only).
@@ -82,6 +85,8 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
   };
 
   /* ------------------------------------------------------------ notes */
+
+  const targetOf = (id) => (DATE_RE.test(String(id)) ? { date: String(id) } : { pageId: String(id) });
 
   async function createNote(spec, keep = {}) {
     await prepare('write');
@@ -114,6 +119,17 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
     readJournal(date) {
       read();
       return notebook().readJournal({ date: date || undefined });
+    },
+    /** The documents linked to a note or a journal day (YYYY-MM-DD), as its Materials show them. */
+    materials(id) {
+      read();
+      return structuredClone(notebook().materials(targetOf(id)));
+    },
+    /** Replaces that list. Neither the text nor its revision changes. */
+    async setMaterials(id, list) {
+      await prepare('write');
+      need(Array.isArray(list), 'the materials must be a list');
+      return write(() => structuredClone(notebook().setMaterials(targetOf(id), list)));
     },
     create: (spec) => createNote(spec),
     /** One from another copy of PolyKit, with the id, place and date of creation it has there. */
@@ -552,7 +568,11 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
 
   const { today, timetable } = createTodayApi({ stores, prepare, read, write });
 
-  return { notes, decks, cards, tasks: taskApi, progress, reviews, attachments, calendar, today, timetable, changes };
+  const { exams, stars, calendars } = createCoursesApi({ stores, prepare, read, write });
+  const documents = createDocumentsApi({ stores, prepare, read, write });
+  const kip = stores.companion ? { kip: createKipApi({ stores, prepare, read, write }) } : {};
+
+  return { notes, decks, cards, tasks: taskApi, progress, reviews, attachments, documents, calendar, exams, stars, calendars, today, timetable, ...kip, changes };
 }
 
 module.exports = { createContentApi };

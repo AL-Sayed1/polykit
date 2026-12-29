@@ -158,6 +158,34 @@ api.data.onArrive(() => {
 });
 ```
 
+What only your page scripts keep (`api.storage`) is there at once when they say that they hear of it: `api.storage.onArrive((keys) => draw())`. Read a value again before you change it, instead of keeping it in a variable.
+
+Before you open something that goes on from a save, ask for the newest one. PolyKit waits a moment for it and goes on without when there is no internet: `await api.data.newest()`. While your stage (`api.stage`) is open, nothing is brought unless your `onArrive` takes it, and it is sent on as soon as you close it.
+
+**When both computers changed the same thing**, one version leads and the person is asked. Say how to join them and nobody has to choose. Put a `join.js` beside your `addon.json`:
+
+`join.js`:
+
+```js
+// base: the last version both had, or null when nobody knows it
+exports.storage = {
+  best: ({ older, newer }) => ({ ...older, ...newer, score: Math.max(older.score, newer.score) }),
+  lastGame: 'newer',   // the newer one, without a question
+};
+exports.files = {
+  'save.json': ({ base, older, newer }) => (base
+    ? { ...newer, coins: Math.max(0, older.coins + newer.coins - base.coins) }
+    : { ...newer, coins: Math.max(older.coins, newer.coins) }), // never count twice
+  'options.json': 'keys', // key by key; only for keys that do not depend on each other
+};
+exports.about = { files: { 'save.json': (save) => `level ${save.level}` } }; // for a question, if there is one
+```
+
+- A join gets copies, gives its answer at once and does nothing else: no files, no clock, no dice. The same versions must give the same answer on every computer.
+- It has 5 seconds, in a thread of its own, also while your addon is switched off. One that throws, is late or gives something of another kind counts as not said.
+- Without a base add nothing up, or the same coins count twice: take the higher number.
+- Data that is not JSON cannot be joined.
+
 <a id="other-addons"></a>
 ## Which addons are here
 
@@ -173,7 +201,18 @@ const newest = await api.addons.find('my-addon', repository); // null: none runs
 if (newest) api.addons.show('my-addon', repository);
 ```
 
-`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.
+For several at once, ask in an app script. PolyKit shows them with a tick each, names any repository it would add, and gets what the person leaves ticked:
+
+`app.js`:
+
+```js
+const done = await api.addons.get([{ id: 'my-addon', name: 'My Addon', repository }], { reason: 'You use these on your other computer.' });
+// { 'my-addon': 'ready' }, or restart, have, failed, left
+```
+
+To have saved data in place before one starts for the first time, use `api.addons.beforeFirstStart(async (id) => { await api.addons.putData(id, …); })` in the main module.
+
+`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another by itself. Your settings, data and sign-ins stay yours: this gives nobody a look at them.
 
 > **Note:** Needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that `api.addons` exists.
 

@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { fsrs, createEmptyCard, generatorParameters, Rating, State } = require('ts-fsrs');
@@ -13,6 +12,7 @@ const { keptLogs } = require('./study/reviewLogs');
 const deckTrash = require('./study/deckTrash');
 const { VALID_TYPES, normalizeQuestionType, isAddonQuestionType } = require('./study/questionTypes');
 const { cardFingerprint, mergeIntoExistingCard } = require('./study/questionTypes/dedup');
+const { makeId, normalizeExamAttempt, newestAttempts, MAX_EXAM_HISTORY_PER_DECK } = require('./study/examAttempt');
 const { percentZones } = require('./study/pixelZones');
 const { cardWeight, examMarks } = require('../shared/questionTypes');
 const { numberFromText } = require('../shared/answerCheck');
@@ -20,77 +20,6 @@ const { ContentAddressedMedia, MEDIA_ID_RE } = require('./contentAddressedMedia'
 
 const VALID_DECK_PRIORITIES = new Set(['exam', 'studying', 'maintaining', 'paused']);
 const PRIORITY_ORDER = { exam: 0, studying: 1, maintaining: 2, paused: 3 };
-const MAX_EXAM_HISTORY_PER_DECK = 3;
-
-function normalizeExamAttempt(raw, deckId = '', deckTitle = '') {
-  const src = raw && typeof raw === 'object' ? raw : {};
-  const submittedAt = src.submittedAt ? String(src.submittedAt) : new Date().toISOString();
-  const elapsedSec = Math.max(0, Math.round(Number(src.elapsedSec || 0)));
-  const items = Array.isArray(src.items)
-    ? src.items.map((it, idx) => {
-        const snap = it?.cardSnapshot && typeof it.cardSnapshot === 'object' ? { ...it.cardSnapshot } : null;
-        if (snap && '_calcInstance' in snap) delete snap._calcInstance;
-        const calcInst =
-          it?.calcInstance && typeof it.calcInstance === 'object'
-            ? {
-                vars: it.calcInstance.vars && typeof it.calcInstance.vars === 'object' ? { ...it.calcInstance.vars } : {},
-                renderedPrompt: String(it.calcInstance.renderedPrompt || ''),
-                expected: Number.isFinite(it.calcInstance.expected) ? it.calcInstance.expected : null,
-                tolerance: Number.isFinite(Number(it.calcInstance.tolerance)) ? Math.abs(Number(it.calcInstance.tolerance)) : 0.01,
-                unit: String(it.calcInstance.unit || ''),
-                formula: String(it.calcInstance.formula || ''),
-              }
-            : null;
-        return {
-          cardId: String(it?.cardId || snap?.id || ''),
-          origIdx: Number.isFinite(Number(it?.origIdx)) ? Number(it.origIdx) : idx,
-          cardSnapshot: snap,
-          userAns: it?.userAns !== undefined ? JSON.parse(JSON.stringify(it.userAns)) : null,
-          selfGrade: it?.selfGrade === true ? true : it?.selfGrade === false ? false : null,
-          calcInstance: calcInst,
-          kind: ['correct', 'wrong', 'self', 'ungraded'].includes(it?.kind) ? it.kind : 'ungraded',
-          userText: String(it?.userText || ''),
-          correctText: String(it?.correctText || ''),
-          weight: cardWeight(it?.weight !== undefined ? it : it?.cardSnapshot),
-        };
-      })
-    : [];
-
-  const totalQuestions = Math.max(items.length, Number(src.totalQuestions || 0));
-  const correctCount = items.length
-    ? items.filter((x) => x.kind === 'correct').length
-    : Math.max(0, Number(src.correctCount || 0));
-  const wrongCount = items.length
-    ? items.filter((x) => x.kind === 'wrong').length
-    : Math.max(0, Number(src.wrongCount || 0));
-  const selfCount = items.length
-    ? items.filter((x) => x.kind === 'self' || x.kind === 'ungraded').length
-    : Math.max(0, Number(src.selfCount || 0));
-  const gradedTotal = items.length
-    ? correctCount + wrongCount
-    : Math.max(0, Number(src.gradedTotal ?? correctCount + wrongCount));
-  const marks = examMarks(items);
-  const scorePct = marks.total > 0 ? marks.percent : Math.max(0, Math.min(100, Number(src.scorePct || 0)));
-  const flaggedIds = Array.isArray(src.flaggedIds) ? src.flaggedIds.map((x) => String(x)) : [];
-
-  return {
-    id: String(src.id || makeId('exam')),
-    deckId: String(src.deckId || deckId || ''),
-    deckTitle: String(src.deckTitle || deckTitle || ''),
-    submittedAt,
-    elapsedSec,
-    totalQuestions,
-    correctCount,
-    wrongCount,
-    selfCount,
-    gradedTotal,
-    earnedMarks: marks.earned,
-    totalMarks: marks.total,
-    scorePct,
-    flaggedIds,
-    items,
-  };
-}
 
 function normalizeDeckPriority(raw) {
   const s = String(raw || 'studying').trim().toLowerCase();
@@ -104,10 +33,6 @@ const FSRS_LABELS = {
   [Rating.Good]: 'Good',
   [Rating.Easy]: 'Easy',
 };
-
-function makeId(prefix = 'id') {
-  return `${prefix}_${crypto.randomBytes(6).toString('hex')}`;
-}
 
 function evaluateCalculatedFormula(formula, varMap = {}) {
   const exprStr = String(formula || '').trim();
@@ -868,7 +793,7 @@ class StudyDeckStore {
       return { day, count: perDay.get(day) || 0 };
     });
 
-    return { reviewedToday, newToday, streakDays, lastDays, totalLogged: logs.length };
+    return { reviewedToday, newToday, streakDays, lastDays, totalLogged: logs.length, ownLogged: logs.filter((l) => !l.source).length };
   }
 
   findCard(cardId, deckId = null) {
@@ -1000,6 +925,18 @@ class StudyDeckStore {
     deck.updatedAt = new Date().toISOString();
     this._saveRaw(store);
     return { attempt: normalized, history: next };
+  }
+
+  /** Replaces a deck's attempts with those of another copy of PolyKit. The newest ones stay; returns how many. */
+  writeExamHistory(deckId, attempts) {
+    return this._withLock(() => {
+      const store = this._loadRaw();
+      const deck = store.decks.find((d) => d.id === String(deckId));
+      if (!deck) throw new Error('Study deck not found.');
+      deck.examHistory = newestAttempts(attempts, deck);
+      this._saveRaw(store);
+      return deck.examHistory.length;
+    });
   }
 
   updateExamAttemptSelfGrade(deckId, attemptId, cardId, isOk) {

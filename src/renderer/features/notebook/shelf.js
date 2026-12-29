@@ -64,6 +64,11 @@
       star();
     }
 
+    pkRoot.PolyKitPagePreferences?.onTake('notes.favourites', () => {
+      render();
+      star();
+    });
+
     const menuItem = (id) => ({ label: isFavourite(id) ? 'Remove from Favourites' : 'Add to Favourites', run: () => toggle(id) });
 
     $('nb-shelf')?.addEventListener('click', (e) => {

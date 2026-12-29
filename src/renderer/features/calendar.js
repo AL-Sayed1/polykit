@@ -150,6 +150,16 @@
     prefs.setJSON(prefs.KEYS.calLayers, state.calLayers);
   }
 
+  pkRoot.PolyKitPagePreferences?.onTake('calendar.view', (mode) => {
+    state.calViewMode = ['month', 'week', 'agenda'].includes(mode) ? mode : 'month';
+    renderCalendarView();
+  });
+  pkRoot.PolyKitPagePreferences?.onTake('calendar.layers', (layers) => {
+    for (const key of Object.keys(state.calLayers)) delete state.calLayers[key];
+    Object.assign(state.calLayers, { tasks: true, schedule: true, ics: true }, layers);
+    renderCalendarView();
+  });
+
   $('cal-view-mode').addEventListener('click', (e) => {
     const mode = e.target.closest('[data-cal-mode]')?.dataset.calMode;
     if (!mode) return;

@@ -957,6 +957,7 @@
     window.PolyKitOpenFiles?.attach(appCtx);
     window.PolyKitPomodoroActions?.attach(appCtx);
     // Addons load before the Today grid so their widgets, views and surface actions are in place.
+    await window.PolyKitPagePreferences?.start();
     if (window.PolyKitAddons) await window.PolyKitAddons.load(appCtx).catch(() => null);
     FEAT.storeButton.draw();
     if (window.PolyKitSurfaceActions) {

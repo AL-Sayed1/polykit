@@ -556,6 +556,11 @@
     }
     keys?.onChange?.(refreshTitles);
     render();
+    global.PolyKitPagePreferences?.onTake('sidebar.pages', () => {
+      saved = cleanSaved(prefs?.getJSON?.(STORAGE_KEY, null));
+      render();
+      listeners.forEach((fn) => fn());
+    });
 
     return {
       visible,

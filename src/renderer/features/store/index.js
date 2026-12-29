@@ -364,27 +364,57 @@
     const setOn = (id, on) => change(id, on ? 'Switching on…' : 'Switching off…', () => api().setEnabled(id, on), { waiting: `${nameOf(id)} is ${on ? 'on' : 'off'} after a restart` });
     const finish = (id) => change(id, 'Updating…', () => api().finish(id), { done: `${nameOf(id)} is up to date`, waiting: `${nameOf(id)} updates when PolyKit restarts` });
 
-    /** Installs a .pkaddon the person picked, after showing what it is. */
-    async function installFile(file) {
+    /** A picked .pkaddon once the person said yes to what it is: { bytes, addon }, or null. */
+    async function reviewed(file) {
       const maxMb = pkRoot.PolyKitProjectMeta.ADDON_LIMITS.maxPackageMb;
-      if (!file) return;
-      if (!/\.pkaddon$/i.test(file.name || '')) return toast('Pick a .pkaddon file');
-      if (file.size > maxMb * 1024 * 1024) return toast(`That file is larger than ${maxMb} MB`);
+      const no = (why) => { toast(why); return null; };
+      if (!file) return null;
+      if (!/\.pkaddon$/i.test(file.name || '')) return no('Pick a .pkaddon file');
+      if (file.size > maxMb * 1024 * 1024) return no(`That file is larger than ${maxMb} MB`);
       const bytes = new Uint8Array(await file.arrayBuffer());
       const about = await pkRoot.polykit.addons.describe(bytes).catch((err) => ({ success: false, message: err?.message }));
-      if (!about?.success) return toast(about?.message || 'That file is not a PolyKit addon');
-      if (!(await pkRoot.PolyKitAddonReview.open(about.addon))) return;
+      if (!about?.success) return no(about?.message || 'That file is not a PolyKit addon');
+      return (await pkRoot.PolyKitAddonReview.open(about.addon)) ? { bytes, addon: about.addon } : null;
+    }
+
+    /** Installs a .pkaddon the person picked, after showing what it is. */
+    async function installFile(file) {
+      const picked = await reviewed(file);
+      if (!picked) return;
       await readState(); // the store may not have been opened yet, and an exam only matters to an installed addon
-      const { id, name } = about.addon;
+      const { bytes, addon: { id, name } } = picked;
       await change(id, 'Installing…', () => api().installFile(bytes), { done: `${name} is ready`, waiting: `${name} starts when PolyKit restarts` });
     }
 
-    function pickFile() {
+    function pickFile(take = installFile) {
       const input = doc.createElement('input');
       input.type = 'file';
       input.accept = '.pkaddon';
-      input.addEventListener('change', () => installFile(input.files?.[0]));
+      input.addEventListener('change', () => take(input.files?.[0]));
+      input.addEventListener('cancel', () => take(null));
       input.click();
+    }
+
+    /** Several addons in one question, for api.addons.get (many.js). */
+    function getMany(wanted, reason) {
+      const why = Changes.busyWith();
+      if (why) { toast(why); return Promise.resolve(null); }
+      return pkRoot.PolyKitStoreMany.get(wanted, reason, {
+        ask,
+        api: api(),
+        Pages,
+        icon: (name, size) => pkRoot.PolyKitIcons.svg(name, size),
+        pickFile: (row) => new Promise((resolve) => {
+          pickFile(async (file) => {
+            const picked = await reviewed(file);
+            if (picked && picked.addon.id !== row.id) { toast(`That is ${picked.addon.name}, not ${row.name}`); return resolve(null); }
+            return resolve(picked?.bytes || null);
+          });
+        }),
+        loadOne: (id) => pkRoot.PolyKitAddons.loadOne(id),
+        finish: async (again) => { await Changes.apply(again ? [{ id: '', page: 'reload' }] : []); await readState(); },
+        restart: () => pkRoot.polykit.addons.restart(),
+      });
     }
 
     function openAddon(key) {
@@ -454,7 +484,7 @@
         el.className = 'sheet-backdrop pk-store-sheet-back';
         el.innerHTML = html;
         const close = (answer) => {
-          if (sheet?.el !== el) return;
+          if (sheet?.el !== el || sheet.stays?.()) return;
           sheet = null;
           pkRoot.removeEventListener('keydown', onKey, true);
           el.remove();
@@ -462,6 +492,7 @@
           resolve(answer);
         };
         const onKey = (e) => {
+          if ([...doc.querySelectorAll('.sheet-backdrop')].at(-1) !== el) return; // another question is on top
           if (e.key === 'Escape') close(false);
           else if (e.key === 'Tab') {
             const stops = [...el.querySelectorAll('button:not([disabled]), input')];
@@ -587,7 +618,7 @@
       ['update-all', updateAll],
       ['check', () => check(true)],
       ['refresh', () => check(true)],
-      ['install-file', pickFile],
+      ['install-file', () => pickFile()],
       ['add-repository', () => addRepository()],
       ['accept-move', acceptMove],
       ['homepage', (v) => pkRoot.polykit.openExternal(v)],
@@ -724,7 +755,7 @@
       return a ? open('addon', { addon: `${a.source}/${a.id}` }) : open('search', { query: target.addon });
     }
 
-    return { open, installFile, searchRows, followLink };
+    return { open, installFile, getMany, searchRows, followLink };
   });
 
   if (typeof module !== 'undefined' && module.exports) module.exports = { name: 'addonStore', factory };

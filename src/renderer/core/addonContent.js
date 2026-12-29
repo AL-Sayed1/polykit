@@ -1,19 +1,24 @@
 // The content API in app scripts: api.notes, api.decks, api.cards, api.tasks, api.progress, api.reviews,
-// api.attachments, api.calendar, api.today, api.timetable and api.changes. Each call goes to the main process (src/main/addonContent.js), which checks and
+// api.attachments, api.documents, api.calendar, api.exams, api.stars, api.calendars, api.today, api.timetable and
+// api.changes. Each call goes to the main process (src/main/addonContent.js), which checks and
 // records it as this addon's. Loaded before core/addons.js.
 (function (root) {
   'use strict';
 
   // Kept in step with RENDERER_METHODS in src/main/addonContent.js (tests/node/m115_addon_content.test.js).
   const METHODS = {
-    notes: ['tree', 'journalDays', 'read', 'readJournal', 'create', 'createAs', 'write', 'writeJournal', 'update', 'place', 'remove', 'restore'],
+    notes: ['tree', 'journalDays', 'read', 'readJournal', 'create', 'createAs', 'write', 'writeJournal', 'update', 'place', 'materials', 'setMaterials', 'remove', 'restore'],
     decks: ['read', 'create', 'createAs', 'importCards', 'update', 'remove', 'restore'],
     cards: ['read', 'create', 'createAs', 'update', 'remove'],
     tasks: ['read', 'create', 'createAs', 'update', 'remove'],
     progress: ['read', 'write'],
     reviews: ['list', 'append'],
     attachments: ['read', 'add'],
+    documents: ['list', 'read', 'write', 'readFile', 'hasFile', 'addFile'],
     calendar: ['events'],
+    exams: ['read', 'write'],
+    stars: ['list', 'set'],
+    calendars: ['list', 'write', 'remove'],
     today: ['read', 'write', 'readNote', 'writeNote', 'removeNote', 'widgets', 'writeWidget', 'removeWidget'],
     timetable: ['read', 'write'],
     changes: ['cursor', 'since'],
@@ -25,6 +30,10 @@
     progress: ['progress', 'review'],
     tasks: ['task'],
     reviews: ['review', 'exam'],
+    documents: ['document'],
+    exams: ['exam'],
+    stars: ['star'],
+    calendars: ['calendar'],
     today: ['today'],
     timetable: ['timetable'],
   };

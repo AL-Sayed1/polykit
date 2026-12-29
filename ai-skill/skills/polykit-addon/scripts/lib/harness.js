@@ -28,6 +28,8 @@ const AddonStorage = require('./shared/addonStorage');
 const AnswerCheck = require('./shared/answerCheck');
 const StudyQueue = require('./shared/studyQueue');
 const { contentMembers } = require('./content');
+const { NAMES: preferenceNames } = require('./shared/preferences');
+const { joinTables } = require('./shared/kipXp');
 const { AsyncLocalStorage } = require('async_hooks');
 const KIP = () => require('./shared/kipData');
 const KIP_EXTRAS = () => require('./shared/kipExtras');
@@ -180,8 +182,10 @@ function addSurfaces(api, app, addonId) {
       return list('editorExtensions', factory);
     },
   };
+  // What the reader keeps (api.documents.list, read, write) is part of the content API (content.js).
   const DOCUMENTS = /\.(pdf|pptx?|docx?|odt|odp|rtf|txt|md)$/i;
   api.documents = {
+    ...api.documents,
     canOpen: (file = {}) => DOCUMENTS.test(String(file.name || '')) || /^application\/pdf|(?:presentation|wordprocessing)ml/.test(String(file.mimetype || '')),
     async open(file = {}) {
       if (!String(file.name || '').trim()) throw new AddonApiError("documents.open needs name, the file's name");
@@ -386,6 +390,8 @@ function mainApi(h, opts) {
         fs.writeFileSync(abs, JSON.stringify(value, null, 2));
         return true;
       },
+      /** h.main.newest(within) stands in for whoever brings newer data. */
+      newest: async ({ within = 2000 } = {}) => (await h.main.newest?.(within)) !== false,
       /** h.main.arrive({ files, settings, storage }) asks your handler, as api.addons.putData does. */
       onArrive(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('data.onArrive needs a function');
@@ -614,7 +620,42 @@ function mainApi(h, opts) {
   h.main.repositories = {};
   h.main.storeShown = [];
   h.main.dataPut = [];
+  h.main.dataPlaced = [];
   h.main.addonsChanged = new Set();
+  h.main.newcomers = new Set(); // await each with an id to try addons.beforeFirstStart
+  h.main.used = new Set(); // ids of addons that fill the window now
+  h.main.useListeners = new Set(); // call each with { id, open } to try addons.onUse
+  h.main.wanted = new Set(); // await each with an id to try addons.onWanted
+  // h.main.preferences holds what was set, and h.main.kip what Kip has.
+  h.main.preferences = {};
+  h.main.preferencesChanged = new Set();
+  h.main.kip = { earned: null, look: null };
+  h.main.kipChanged = new Set();
+  api.kip = {
+    read: () => clone(h.main.kip),
+    async write({ earned, look } = {}, { replace = false } = {}) {
+      if (earned) h.main.kip.earned = replace || !h.main.kip.earned ? clone(earned) : joinTables(h.main.kip.earned, earned);
+      if (look) h.main.kip.look = clone(look);
+      for (const fn of h.main.kipChanged) fn({ entity: 'kip', kind: 'updated', id: earned ? 'earned' : 'look', origin: `addon:${h.manifest.id}`, checked: false });
+      return { success: true };
+    },
+    async renew() { return { success: true }; },
+    onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('onChange needs a function'); h.main.kipChanged.add(fn); return () => h.main.kipChanged.delete(fn); },
+  };
+  api.preferences = {
+    read: () => ({ ready: true, values: Object.fromEntries(preferenceNames.map((name) => [name, clone(h.main.preferences[name] ?? (name === 'shortcuts' ? {} : null))])) }),
+    async write(values) {
+      if (!values || typeof values !== 'object' || Array.isArray(values)) throw new AddonApiError('preferences.write needs { name: value }');
+      for (const name of Object.keys(values)) if (!preferenceNames.includes(name)) throw new AddonApiError(`There is no preference "${name}"`);
+      const { shortcuts, ...rest } = clone(values);
+      Object.assign(h.main.preferences, rest);
+      const keys = { ...h.main.preferences.shortcuts };
+      for (const [action, value] of Object.entries(shortcuts || {})) if (value === null) delete keys[action]; else keys[action] = { keys: value, everywhere: true };
+      h.main.preferences.shortcuts = keys;
+      for (const fn of h.main.preferencesChanged) fn();
+    },
+    onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('onChange needs a function'); h.main.preferencesChanged.add(fn); return () => h.main.preferencesChanged.delete(fn); },
+  };
   const addonId = (id, method) => { if (!/^[a-z][a-z0-9-]{1,39}$/.test(String(id))) throw new AddonApiError(`addons.${method} needs an addon id`); return String(id); };
   api.addons = {
     installed: () => clone([{ id: h.manifest.id, name: h.manifest.name, version: h.manifest.version, on: true, error: '', repository: '' }, ...h.main.addons.map((a) => ({ name: a.id, version: '1.0.0', on: true, error: '', repository: 'official', ...a }))]),
@@ -624,9 +665,24 @@ function mainApi(h, opts) {
       if (!h.main.addons.some((a) => a.id === addonId(id, 'putData'))) throw new AddonApiError(`addons.putData: "${id}" is not installed here`);
       if (change?.settings && 'secrets' in change.settings) throw new AddonApiError('addons.putData: saved sign-ins stay on their computer');
       h.main.dataPut.push({ id, change });
-      return h.main.dataPutResult || 'now';
+      const when = h.main.dataPutResult || 'now';
+      if (when === 'now') for (const part of ['files', 'settings', 'storage']) for (const [name, p] of Object.entries(change?.[part] || {})) if (p?.mark) h.main.dataPlaced.push({ id, part, name, mark: p.mark });
+      return when;
     },
+    placed(fn) {
+      if (typeof fn !== 'function') throw new AddonApiError('addons.placed needs a function');
+      if (h.main.dataPlaced.length) fn(clone(h.main.dataPlaced));
+      h.main.dataPlaced = [];
+    },
+    async joinData(id, items) {
+      if (!h.main.addons.some((a) => a.id === addonId(id, 'joinData'))) throw new AddonApiError(`addons.joinData: "${id}" is not installed here`);
+      return clone(await (h.main.joins?.(id, clone(items)) ?? items.map(() => ({ about: ['', ''] }))));
+    },
+    inUse: (id) => h.main.used.has(String(id)),
+    onUse(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onUse needs a function'); h.main.useListeners.add(fn); return () => h.main.useListeners.delete(fn); },
+    onWanted(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onWanted needs a function'); h.main.wanted.add(fn); return () => h.main.wanted.delete(fn); },
     loadData: () => h.main.dataPutResult === 'later',
+    beforeFirstStart(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.beforeFirstStart needs a function'); h.main.newcomers.add(fn); return () => h.main.newcomers.delete(fn); },
     onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onChange needs a function'); h.main.addonsChanged.add(fn); return () => h.main.addonsChanged.delete(fn); },
   };
   api.links = {
@@ -929,6 +985,7 @@ function appWindow(h, opts) {
     sheets: [], // api.ui.sheet calls: { title, text, buttons, root }
     popover: null, // the open api.ui.popover: { root, anchor, close }
     accounts: [],
+    asked: [],
     surfaceActions: [],
     topbarButtons: [], // api.topbar.addButton: { id, key, def, hidden, removed }
     pomodoroListeners: [],
@@ -1461,7 +1518,16 @@ function appWindow(h, opts) {
         ownIds(def.id || m.id, 'Account');
         return keep(app.accounts, def);
       },
-      list: () => app.accounts.map((a) => ({ key: `${m.id}:${a.id || m.id}`, addonId: m.id, id: a.id || m.id, label: a.label || m.name, description: a.description || '' })),
+      list: () => app.accounts.map((a) => ({ key: `${m.id}:${a.id || m.id}`, addonId: m.id, id: a.id || m.id, label: a.label || m.name, description: a.description || '', connected: Boolean(a.isConnected?.()) })),
+      async open(key) { const a = app.accounts.find((x) => `${m.id}:${x.id || m.id}` === key); if (!a?.openConnect) return false; await a.openConnect(); return true; },
+    },
+    // h.app.asked lists the addons it offered; set h.app.answer to what the person then chose.
+    addons: {
+      async get(list, { reason = '' } = {}) {
+        if (!Array.isArray(list) || !list.length || list.some((a) => !/^[a-z][a-z0-9-]{1,39}$/.test(String(a?.id || '')))) throw new AddonApiError('addons.get needs [{ id, repository }]');
+        app.asked.push({ list: clone(list), reason });
+        return app.answer || Object.fromEntries(list.map((a) => [a.id, 'left']));
+      },
     },
     capabilities: capabilityApi(h, (app.capabilities = new Map()), m.id),
     brand: {

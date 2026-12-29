@@ -616,8 +616,19 @@
       ui.panel.update(current.source, res.citations);
     }
 
+    /** Its highlights changed on another computer, or an addon added some. */
+    async function refreshHighlights() {
+      const id = current.source.id;
+      const res = await polykit.reader.source({ sourceId: id }).catch(() => null);
+      if (!res?.success || current?.source.id !== id) return;
+      current.source = { ...current.source, highlights: res.source.highlights };
+      ui.viewer.setHighlights(res.source.highlights);
+      ui.panel.update(current.source, current.citations);
+    }
+
     let citationsTimer = null;
     polykit?.notebook?.onChanged?.((change) => {
+      if (change?.kind === 'source' && change.outside && current?.source.id === change.id) refreshHighlights();
       if (!current || change?.kind === 'materials' || change?.kind === 'source') return;
       clearTimeout(citationsTimer);
       citationsTimer = setTimeout(refreshCitations, 1200);

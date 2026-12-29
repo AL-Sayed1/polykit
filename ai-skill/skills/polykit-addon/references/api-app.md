@@ -124,6 +124,22 @@ Removes all your keys.
 
 Since PolyKit 3.0.3.
 
+### `api.storage.onArrive`
+
+```ts
+onArrive(fn: (keys: string[]) => void): () => void;
+```
+
+Runs fn after values from another computer took the place of yours. With it they need not wait for the window to load again.
+
+Since PolyKit 4.4.0.
+
+Read them with get, and read a value again before you change it.
+
+Throws: storage.onArrive needs a function
+
+Example: guide/addon-extend.md#two-computers
+
 ## api
 
 ### `api.invoke`
@@ -1325,14 +1341,48 @@ Example: guide/addon-extend.md
 ### `api.accounts.list`
 
 ```ts
-list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;
+list(): Array<{ key: string; addonId: string; id: string; label: string; description: string; connected?: boolean }>;
 ```
 
 Lists registered account providers.
 
 Since PolyKit 3.1.0.
 
+connected (PolyKit 4.4.0) says whether the person is signed in there.
+
 Example: guide/addon-extend.md
+
+### `api.accounts.open`
+
+```ts
+open(key: string): Promise<boolean>;
+```
+
+Opens an account's own sign-in, as its button in Settings → Accounts does. Resolves once it has closed.
+
+Since PolyKit 4.4.0.
+
+key as accounts.list gives it. False when that account has no sign-in to open.
+
+Example: guide/addon-extend.md
+
+## api.addons
+
+### `api.addons.get`
+
+```ts
+get(list: Array<{ id: string; name?: string; repository: string }>, options?: { reason?: string }): Promise<{ [id: string]: 'ready' | 'restart' | 'have' | 'failed' | 'left' } | null>;
+```
+
+Offers several addons at once: PolyKit shows them with a tick each, and the person chooses and presses Get.
+
+Since PolyKit 4.4.0.
+
+repository as the main module's addons.installed() gives it; '' for one from a file, which the person then picks. reason is one line about why you ask. A repository they do not have is named and added on their yes. Resolves once the person closes the list; null when PolyKit could not ask, as during a practice exam. Nothing is installed without that yes.
+
+Throws: addons.get needs [{ id, repository }]
+
+Example: guide/addon-extend.md#other-addons
 
 ## api.spotlight
 
@@ -1567,6 +1617,32 @@ place(id: string, change: { order?: string; courseCode?: string | null; deckId?:
 Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.
 
 Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.materials`
+
+```ts
+materials(id: string): Promise<Array<{ [key: string]: Json }>>;
+```
+
+The documents and course files linked to a note, notebook or journal day (its date).
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.notes.setMaterials`
+
+```ts
+setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;
+```
+
+Replaces the list of documents and course files linked to a note, notebook or journal day.
+
+Since PolyKit 4.4.0.
+
+Its text and its revision stay as they are.
 
 Example: guide/addon-content.md
 
@@ -1906,6 +1982,172 @@ Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, we
 
 Example: guide/addon-content.md
 
+## api.documents
+
+### `api.documents.list`
+
+```ts
+list(): Promise<Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>>;
+```
+
+Every document the reader has opened, with how many highlights it has.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.documents.read`
+
+```ts
+read(id: string): Promise<ReaderDocument | null>;
+```
+
+What the reader keeps about one document: its highlights and the page it is open at.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.documents.write`
+
+```ts
+write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+```
+
+Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.
+
+Since PolyKit 4.4.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file.
+
+Example: guide/addon-content.md
+
+### `api.documents.readFile`
+
+```ts
+readFile(name: string): Promise<Uint8Array | null>;
+```
+
+The PDF of a document, by its file name.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.documents.hasFile`
+
+```ts
+hasFile(name: string): Promise<boolean>;
+```
+
+Whether that PDF is kept here.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.documents.addFile`
+
+```ts
+addFile(bytes: Uint8Array): Promise<{ name: string }>;
+```
+
+Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.exams
+
+### `api.exams.read`
+
+```ts
+read(deckId: string): Promise<Array<{ [key: string]: Json }>>;
+```
+
+The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.exams.write`
+
+```ts
+write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;
+```
+
+Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.stars
+
+### `api.stars.list`
+
+```ts
+list(): Promise<string[]>;
+```
+
+Pinned assignments, newest first: "<platform>:<id>", with "@<account>" when it is known whose it is.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.stars.set`
+
+```ts
+set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;
+```
+
+Pins an assignment, or unpins it with on: false.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.calendars
+
+### `api.calendars.list`
+
+```ts
+list(): Promise<ImportedCalendar[]>;
+```
+
+The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.calendars.write`
+
+```ts
+write(calendar: ImportedCalendar): Promise<ImportedCalendar>;
+```
+
+Adds or replaces a calendar, under the id it is given.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+### `api.calendars.remove`
+
+```ts
+remove(id: string): Promise<{ removed: number }>;
+```
+
+Removes a calendar.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
 ## api.calendar
 
 ### `api.calendar.events`
@@ -2187,6 +2429,62 @@ onChange(fn: (change: ChangeRecord) => void): () => void;
 ```
 
 Runs fn for each change to the typed timetable, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.documents
+
+### `api.documents.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to documents in the reader: highlights, and the page one is open at, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.exams
+
+### `api.exams.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to practice exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.stars
+
+### `api.stars.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to pinned assignments, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-content.md
+
+## api.calendars
+
+### `api.calendars.onChange`
+
+```ts
+onChange(fn: (change: ChangeRecord) => void): () => void;
+```
+
+Runs fn for each change to imported and subscribed calendars, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
 
 Since PolyKit 4.4.0.
 

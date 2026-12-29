@@ -16,6 +16,7 @@ const { Readable } = require('stream');
 const { pipeline } = require('stream/promises');
 const { decryptSecret, encryptSecret } = require('./configStore');
 const { writeJsonAtomic } = require('./storage/atomicJson');
+const { renew } = require('../shared/kipXp');
 
 const MAGIC = 'PKBK1\n';
 const FILES = ['config.json', 'todos.json', 'study_decks.json', 'study_review_logs.json', 'companion.json', 'shared_data.json'];
@@ -413,6 +414,9 @@ function applyPendingImport({ dataDir }) {
     if (fs.existsSync(current) && !fs.existsSync(path.join(backup, item))) fs.renameSync(current, path.join(backup, item));
     if (fs.existsSync(staged)) fs.renameSync(staged, current);
   }
+  // What Kip earned since the backup may be known elsewhere under the ledger's id: this copy goes on under a new one.
+  const kip = marker.contains.includes('companion.json') && readJson(path.join(dataDir, 'companion.json'));
+  if (kip) writeJsonAtomic(path.join(dataDir, 'companion.json'), renew(kip), { mode: 0o600 });
   // Addons' change cursors belong to the data that was just replaced: they read CURSOR_EXPIRED and sync again.
   fs.rmSync(path.join(dataDir, 'changes'), { recursive: true, force: true });
   discardImport({ dataDir });

@@ -31,33 +31,37 @@
     const reacted = new Map(); // bank -> when it last answered a touch
 
     // ---- XP and level ------------------------------------------------------------------------------------------------
-    let finishedTasks = new Set(); // the finished tasks seen last, to notice when one is deleted
-
     function computeCompanionProgress() {
       const counts = state.studyHubStats?.todayCounts || {};
       const todos = state.todos || [];
+      const ids = (test) => todos.filter(test).map((t) => t.id);
       // Coursework that was handed in counts below, as coursework.
-      const handedIn = (t) => t.coursework && ['submitted', 'graded'].includes(t.coursework.status);
-      const finished = new Set(todos.filter((t) => t.completed && !handedIn(t)).map((t) => t.id));
-      const kept = new Set(todos.map((t) => t.id));
-      const cleared = [...finishedTasks].filter((id) => !kept.has(id)).length;
+      const handedIn = (t) => Boolean(t.coursework && ['submitted', 'graded'].includes(t.coursework.status));
       const loaded = Storage.isReady(); // what is counted before that must never replace what is stored
-      if (loaded) finishedTasks = finished;
       // A graded quiz counts too: some platforms list it as an assignment, others only as a quiz.
-      const submitted = ['assignments', 'assessments'].flatMap((kind) => pkRoot.PolyKitAddonSlots?.courseworkData?.(kind) || [])
-        .filter((a) => a.status === 'submitted' || a.status === 'graded').length;
-      // XP addons gave Kip (api.kip.awardXp), kept per addon and removed with it.
-      const addonXp = Object.values(Storage.get('addonXp') || {})
-        .reduce((sum, n) => sum + (Number.isFinite(Number(n)) ? Math.max(0, Number(n)) : 0), 0);
+      const submitted = {};
+      for (const a of ['assignments', 'assessments'].flatMap((kind) => pkRoot.PolyKitAddonSlots?.courseworkData?.(kind) || [])) {
+        if (a.status === 'submitted' || a.status === 'graded') submitted[a.providerId] = (submitted[a.providerId] || 0) + 1;
+      }
+      const addonXp = Storage.get('addonXp') || {}; // what addons gave Kip (api.kip.awardXp), kept per addon
 
       const now = new Date();
       const ledger = KipXp.record(Storage.get('earned'), {
         day: `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`,
         focusToday: state.pomodoro?.completedToday,
-        cleared,
+        logged: counts.totalLogged,
+        ownReviews: counts.ownLogged,
+        done: ids((t) => t.completed && !handedIn(t)),
+        handedIn: ids(handedIn),
+        streakDays: counts.streakDays,
+        submitted,
+        addonXp,
       });
+      const elsewhere = Storage.get('elsewhere');
       const totalXp = KipXp.total({
-        reviews: counts.totalLogged, tasksDone: finished.size, submitted, streakDays: counts.streakDays, addonXp, ledger, floor: Storage.get('xp'),
+        table: KipXp.joinTables(KipXp.tableOf(ledger, { addonXp }), elsewhere),
+        open: ids((t) => !t.completed || handedIn(t)),
+        floor: Storage.get('xp'),
       });
       const level = KipXp.levelOf(totalXp);
       const span = KipXp.startOf(level + 1) - KipXp.startOf(level);
@@ -78,7 +82,7 @@
     function noticeLevel() {
       if (!state.studyHubStats) return; // XP is not all there yet
       const { level } = computeCompanionProgress();
-      const told = Math.floor(Number(Storage.get('celebratedLevel')) || 0);
+      const told = Math.max(Math.floor(Number(Storage.get('celebratedLevel')) || 0), Number(Storage.get('elsewhere')?.celebrated) || 0);
       if (!told) Storage.set('celebratedLevel', level);
       else if (level > told && level > announcing) {
         announcing = level;

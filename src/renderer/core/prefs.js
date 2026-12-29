@@ -42,6 +42,7 @@
     try {
       const s = storage();
       if (s) s.setItem(key, String(value));
+      global.PolyKitPagePreferences?.changed(key);
       return true;
     } catch {
       return false;
@@ -52,6 +53,7 @@
     try {
       const s = storage();
       if (s) s.removeItem(key);
+      global.PolyKitPagePreferences?.changed(key);
     } catch {
       /* ignore */
     }

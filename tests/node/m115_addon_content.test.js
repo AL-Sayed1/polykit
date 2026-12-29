@@ -38,7 +38,8 @@ test('app scripts reach the same methods the main process offers over one channe
   const win = {};
   require('vm').runInNewContext(fs.readFileSync(path.join(ROOT, 'src/renderer/core/addonContent.js'), 'utf8'), { window: win, console });
   assert.deepEqual(JSON.parse(JSON.stringify(win.PolyKitAddonContent.METHODS)), RENDERER_METHODS);
-  assert.deepEqual(JSON.parse(JSON.stringify(win.PolyKitAddonContent.ENTITIES)), ENTITIES);
+  const { kip: _mainOnly, ...pageEntities } = ENTITIES;
+  assert.deepEqual(JSON.parse(JSON.stringify(win.PolyKitAddonContent.ENTITIES)), pageEntities);
 
   const { content } = platform(tmp('invoke'));
   const task = await content.invoke('demo', 'tasks', 'create', [{ title: 'From a page', ext: { remote: 1 } }]);

@@ -324,7 +324,7 @@
       },
 
       /** Your own small JSON storage in PolyKit's windows (shared/addonStorage.js). Removing the addon wipes it. */
-      storage: pkRoot.PolyKitAddonStorage ? pkRoot.PolyKitAddonStorage.create(id, pkRoot.localStorage) : null,
+      storage: pkRoot.PolyKitAddonStorage ? pkRoot.PolyKitAddonStorage.create(id, pkRoot.localStorage, { onListen: () => pkRoot.polykit?.addons?.takesStorage?.(id) }) : null,
 
       /** Calls a handler your main module registered with api.ipc.handle(name, fn). */
       invoke: (name, ...args) => polykit.addons.invoke(id, name, args),
@@ -512,11 +512,17 @@
             content,
             className,
             fullScreen: Boolean(def.fullScreen),
-            onClose: def.onClose,
+            onClose: (reason) => {
+              pkRoot.polykit?.addons?.inUse?.(id, false);
+              def.onClose?.(reason);
+            },
             onDismiss: def.onDismiss,
             onFullScreenChange: def.onFullScreenChange,
           });
-          if (handle) cleanups.push(() => handle.close());
+          if (handle) {
+            pkRoot.polykit?.addons?.inUse?.(id, true);
+            cleanups.push(() => handle.close());
+          }
           return handle;
         },
         /** True while any stage is open. */
@@ -901,6 +907,18 @@
         current: () => pkRoot.PolyKitThemes?.current() || null,
       },
 
+      addons: {
+        /**
+         * Offers several addons in one question of PolyKit's own, where the person ticks what they want.
+         * list: [{ id, name?, repository }], repository as api.addons.installed() gives it in the main module.
+         */
+        async get(list, { reason = '' } = {}) {
+          if (!Array.isArray(list) || !list.length || list.some((a) => !ID_RE.test(String(a?.id || '')))) throw new Error('addons.get needs [{ id, repository }]');
+          const wanted = [...new Map(list.slice(0, 100).map((a) => [a.id, { id: a.id, name: cleanText(a.name, 60), repository: String(a.repository || '') }])).values()];
+          return appCtx.features.addonStore.getMany(wanted, cleanText(reason, 160));
+        },
+      },
+
       /** Shows a note under this addon in Settings → Addons (for example, a setting someone should look at). */
       notice: (text) => addNotice(id, text),
 
@@ -1111,7 +1129,19 @@
           });
           return remover(entry);
         },
-        list: () => pkRoot.PolyKitAddonSlots.accountProviders().map(({ key, addonId, id: aid, label, description }) => ({ key, addonId, id: aid, label, description })),
+        list: () => pkRoot.PolyKitAddonSlots.accountProviders().map(({ key, addonId, id: aid, label, description, isConnected }) => {
+          let connected = false;
+          try { connected = Boolean(isConnected?.()); } catch { /* it cannot say: not signed in, as in Settings */ }
+          return { key, addonId, id: aid, label, description, connected };
+        }),
+        /** Opens an account's own sign-in, as its button in Settings → Accounts does. False when there is none. */
+        async open(key) {
+          const provider = pkRoot.PolyKitAddonSlots.accountProviders().find((p) => p.key === key);
+          if (!provider?.openConnect) return false;
+          await provider.openConnect();
+          appCtx.api.renderSettingsAccounts?.();
+          return true;
+        },
       },
       /** Generic renderer capability bus for clean addon-to-addon composition. */
       capabilities: {
@@ -1519,10 +1549,10 @@
       addSuggestion: (def) => undoable(editor.addSuggestion(id, def)),
       addExtension: (factory) => undoable(editor.addExtension(id, factory)),
     };
-    api.documents = {
+    Object.assign(api.documents, {
       canOpen: (file) => surfaces.canReadDocument(file),
       open: (file) => surfaces.openDocument(id, file),
-    };
+    });
     api.navigate = { open: (target) => surfaces.open(target?.kind === 'view' ? { ...target, id: pkRoot.PolyKitAddonSlots.viewFor(id, target.id) } : target) };
     api.app = { on: (event, fn) => undoable(surfaces.onApp(id, event, fn)) };
     api.views.addViewer = (def) => undoable(surfaces.addViewer(id, def));
@@ -1614,6 +1644,12 @@
     }
   }
 
+  /** Values from another computer (main/addonArrivals.js), which hears which of them took their place. */
+  function storageArrived(arrived) {
+    const placed = pkRoot.PolyKitAddonStorage?.arrive(arrived, pkRoot.localStorage) || {};
+    if (Object.keys(placed).length) pkRoot.polykit?.addons?.storagePlaced?.(placed)?.catch?.(() => {});
+  }
+
   /**
    * Starts an addon that was installed or switched on while PolyKit is open. False when this page already ran it once:
    * its old scripts cannot be taken out again, so the page has to load afresh.
@@ -1625,7 +1661,7 @@
     const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
     const addon = list.find((a) => a.id === id);
     forgetRemoved(res?.forgetStorage);
-    pkRoot.PolyKitAddonStorage?.arrive(res?.arrivedStorage, pkRoot.localStorage);
+    storageArrived(res?.arrivedStorage);
     if (!addon) return false;
     registerShortcuts(list);
     addNotificationTypes([addon]);
@@ -1648,8 +1684,8 @@
       const res = await polykit?.addons?.rendererList?.().catch(() => null);
       const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
       forgetRemoved(res?.forgetStorage);
-      pkRoot.PolyKitAddonStorage?.arrive(res?.arrivedStorage, pkRoot.localStorage);
-      polykit?.addons?.onStorageArrived?.((arrived) => pkRoot.PolyKitAddonStorage?.arrive(arrived, pkRoot.localStorage));
+      storageArrived(res?.arrivedStorage);
+      polykit?.addons?.onStorageArrived?.(storageArrived);
       registerShortcuts(list);
       addNotificationTypes(list);
       for (const addon of list) await startAddon(addon);

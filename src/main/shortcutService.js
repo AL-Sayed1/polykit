@@ -122,8 +122,44 @@ function createShortcutService({ store, manager, platform = process.platform, on
     return commit(next);
   }
 
+  /** Whether the same keys work on Mac, Windows and Linux alike. */
+  const everywhere = (id, keys) => typeof keys !== 'string' || !keys || ['darwin', 'win32', 'linux'].every((system) => {
+    const check = shortcuts.validate(keys, system, shortcuts.getAction(shortcuts.baseActionId(id)));
+    return check.ok && check.accelerator === keys;
+  });
+
+  /** The person's own keys: id -> { keys, everywhere }. `keys` is '' for none, true for a global one that follows. */
+  const saved = () => Object.fromEntries(Object.entries(overrides()).map(([id, keys]) => [id, { keys, everywhere: everywhere(id, keys) }]));
+
+  /**
+   * Keys chosen elsewhere: id -> keys, or null to go back to the usual ones. Keys that cannot work here are left out.
+   * Another shortcut of the person's with the same keys gives them up, as when they press Replace.
+   */
+  function bring(changes) {
+    const next = overrides();
+    for (const [id, keys] of Object.entries(changes)) {
+      if (keys === null) delete next[id];
+      else if (keys === true || keys === '') next[id] = keys;
+      else {
+        const check = shortcuts.validate(keys, platform, shortcuts.getAction(shortcuts.baseActionId(id)));
+        if (check.ok) next[id] = check.accelerator;
+      }
+    }
+    for (const [id, keys] of Object.entries(changes)) {
+      if (typeof keys !== 'string' || !keys || !next[id] || !shortcuts.getAction(id)) continue;
+      for (const [other, theirs] of Object.entries(next)) {
+        if (theirs !== next[id] || Object.hasOwn(changes, other) || shortcuts.baseActionId(other) === id) continue;
+        if (!shortcuts.findConflict({ [other]: theirs }, id, next[id], platform)) continue;
+        next[other] = '';
+      }
+    }
+    return commit(next);
+  }
+
   return {
     state,
+    saved,
+    bring,
     bindings,
     globals,
     start: () => applyNow(),

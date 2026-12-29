@@ -80,6 +80,11 @@
     return true;
   }
 
+  /** What was brought here from elsewhere (api.kip.write). Something the person has just changed stays theirs. */
+  function take(state) {
+    for (const [field, value] of Object.entries(state || {})) if (!dirty.has(field)) cache[field] = clone(value);
+  }
+
   function reset() {
     cache = {};
     dirty = new Set();
@@ -92,7 +97,7 @@
   /** True once loading was tried, so nothing is decided from a state that is still empty. */
   const isReady = () => ready;
 
-  const api = { LEGACY_KEYS, get, set, flush, hydrate, isReady, reset };
+  const api = { LEGACY_KEYS, get, set, take, flush, hydrate, isReady, reset };
 
   global.PolyKitCompanionStorage = api;
   global.addEventListener?.('pagehide', () => { flush(); });

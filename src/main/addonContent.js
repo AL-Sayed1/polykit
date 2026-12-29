@@ -18,20 +18,29 @@ const ENTITIES = Object.freeze({
   progress: ['progress', 'review'],
   tasks: ['task'],
   reviews: ['review', 'exam'],
+  documents: ['document'],
+  exams: ['exam'],
+  stars: ['star'],
+  calendars: ['calendar'],
   today: ['today'],
   timetable: ['timetable'],
+  kip: ['kip'],
 });
 const BEFORE_SAVE = Object.freeze({ notes: 'page', decks: 'deck', cards: 'card', tasks: 'task' });
 // What app scripts may call over IPC: <group>.<method>.
 const RENDERER_METHODS = Object.freeze({
-  notes: ['tree', 'journalDays', 'read', 'readJournal', 'create', 'createAs', 'write', 'writeJournal', 'update', 'place', 'remove', 'restore'],
+  notes: ['tree', 'journalDays', 'read', 'readJournal', 'create', 'createAs', 'write', 'writeJournal', 'update', 'place', 'materials', 'setMaterials', 'remove', 'restore'],
   decks: ['read', 'create', 'createAs', 'importCards', 'update', 'remove', 'restore'],
   cards: ['read', 'create', 'createAs', 'update', 'remove'],
   tasks: ['read', 'create', 'createAs', 'update', 'remove'],
   progress: ['read', 'write'],
   reviews: ['list', 'append'],
   attachments: ['read', 'add'],
+  documents: ['list', 'read', 'write', 'readFile', 'hasFile', 'addFile'],
   calendar: ['events'],
+  exams: ['read', 'write'],
+  stars: ['list', 'set'],
+  calendars: ['list', 'write', 'remove'],
   today: ['read', 'write', 'readNote', 'writeNote', 'removeNote', 'widgets', 'writeWidget', 'removeWidget'],
   timetable: ['read', 'write'],
   changes: ['cursor', 'since'],
@@ -40,7 +49,7 @@ const WATCH_DEBOUNCE_MS = 120;
 const CHECK_LIMIT = 200; // items checked after one batch of changes, so a large import stays quick
 const CHECK_KINDS = Object.freeze({ card: 'card', deck: 'deck', task: 'task', page: 'page', journal: 'page' });
 
-function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWindows = () => [], log = null, onNotice = null, appVersion = '' }) {
+function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWindows = () => [], preferences = null, log = null, onNotice = null, appVersion = '' }) {
   const journal = createChangeJournal({ dataDir });
   const listeners = new Set(); // { addonId, entities, fn }
   const gateway = createSaveGateway({
@@ -91,7 +100,9 @@ function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWi
     const content = contentFor(addonId);
     const api = {};
     for (const [name, group] of Object.entries(content)) api[name] = { ...group };
+    if (preferences) api.preferences = preferences.apiFor(cleanups);
     for (const [name, entities] of Object.entries(ENTITIES)) {
+      if (!api[name]) continue;
       api[name].onChange = (fn) => {
         if (typeof fn !== 'function') throw new Error('onChange needs a function');
         const listener = { addonId, entities: new Set(entities), fn };
@@ -137,15 +148,18 @@ function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWi
     const outside = records.filter((r) => !['user', 'import', 'notes-sync', 'system'].includes(r.origin));
     if (!outside.length) return;
     for (const win of alive([getMainWindow()])) {
-      const tasks = outside.filter((r) => r.entity === 'task');
-      if (tasks.length) win.webContents.send('tasks:changed', { ids: tasks.map((r) => r.id) });
-      if (outside.some((r) => ['deck', 'card', 'review', 'progress'].includes(r.entity))) win.webContents.send('study:changed', { action: 'content' });
+      const tasks = outside.filter((r) => ['task', 'star', 'calendar'].includes(r.entity));
+      if (tasks.length) win.webContents.send('tasks:changed', { ids: tasks.filter((r) => r.entity === 'task').map((r) => r.id) });
+      if (outside.some((r) => ['deck', 'card', 'review', 'progress', 'exam'].includes(r.entity))) win.webContents.send('study:changed', { action: 'content' });
       if (outside.some((r) => r.entity === 'notebook' || (r.entity === 'page' && r.kind !== 'updated'))) win.webContents.send('notebook:changed', { kind: 'tree', id: null });
       if (outside.some((r) => r.entity === 'timetable')) win.webContents.send('schedule:changed');
+      if (outside.some((r) => r.entity === 'kip')) win.webContents.send('companion:changed', stores.companion().get().state);
       // Widgets are not here: main/dashboardWatch.js already tells the window about their files.
       for (const r of outside) if (r.entity === 'today' && r.type !== 'widget') win.webContents.send('dashboard:changed', { type: r.type, id: r.id });
+      for (const r of outside) if (r.entity === 'document') win.webContents.send('notebook:changed', { kind: 'source', id: r.id, outside: true });
       for (const r of outside) {
-        if ((r.entity === 'page' && r.kind === 'updated') || r.entity === 'journal') {
+        if (r.type === 'materials') win.webContents.send('notebook:changed', { kind: 'materials', id: r.id });
+        else if ((r.entity === 'page' && r.kind === 'updated') || r.entity === 'journal') {
           win.webContents.send('notebook:changed', { kind: r.entity, id: r.id, revision: r.revision });
         }
       }
@@ -187,7 +201,7 @@ function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWi
    */
   async function checkSaved(records) {
     const due = records
-      .filter((r) => !r.checked && ['created', 'updated'].includes(r.kind) && CHECK_KINDS[r.entity] && gateway.has(CHECK_KINDS[r.entity]))
+      .filter((r) => !r.checked && ['created', 'updated'].includes(r.kind) && CHECK_KINDS[r.entity] && r.type !== 'materials' && gateway.has(CHECK_KINDS[r.entity]))
       .slice(0, CHECK_LIMIT);
     const found = new Map(); // kind -> problems
     for (const record of due) {

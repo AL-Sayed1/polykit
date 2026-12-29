@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { writeJsonAtomic, readJsonStrict, renameWithRetry } = require('../storage/atomicJson');
+const { ConflictError } = require('../storage/revisionedFile');
 const noteMaterials = require('../../shared/noteMaterials');
 const sourceDocs = require('../../shared/sourceDocs');
 
@@ -56,8 +57,82 @@ module.exports = {
       const next = change(before) || before;
       const { id: _id, ...data } = next;
       writeJsonAtomic(this._sourceFile(id), { version: VERSION, ...data });
+      // Turning a page is no change worth telling others about.
+      if (next.file !== before.file || JSON.stringify(next.highlights) !== JSON.stringify(before.highlights)) this._sourceChanged(id);
       return next;
     });
+  },
+
+  _sourceChanged(id) {
+    this.changes.append([{ entity: 'document', kind: 'updated', id }]);
+  },
+
+  /** What tells two versions of a record apart: its content without when it was last opened or on which page. */
+  _sourceRevision(source) {
+    return source && sha1(JSON.stringify([source.name, source.file, source.highlights]));
+  },
+
+  readSourceWithRevision(id) {
+    const source = this.readSource(id);
+    return source && { ...source, revision: this._sourceRevision(source) };
+  },
+
+  /** [{ id, revision, highlights, openedAt }] of every document; a record is only read again when its file changed. */
+  listSourceStamps() {
+    this._sourceStamps ||= new Map();
+    let names = [];
+    try {
+      names = fs.readdirSync(this._sourceDir()).filter((n) => n.endsWith('.json') && sourceDocs.SOURCE_ID_RE.test(n.slice(0, -5)));
+    } catch (err) {
+      if (err?.code !== 'ENOENT') throw err;
+    }
+    const seen = new Map();
+    for (const name of names) {
+      const id = name.slice(0, -5);
+      const st = fs.statSync(path.join(this._sourceDir(), name), { throwIfNoEntry: false });
+      if (!st) continue;
+      const stamp = `${st.mtimeMs}:${st.size}:${st.ino}`;
+      const old = this._sourceStamps.get(id);
+      if (old?.stamp === stamp) { seen.set(id, old); continue; }
+      try {
+        const source = this.readSource(id);
+        seen.set(id, { stamp, entry: { id, revision: sha1(JSON.stringify(source)), highlights: source.highlights.length, openedAt: source.openedAt } });
+      } catch {
+        // damaged: left out, as in listSources()
+      }
+    }
+    this._sourceStamps = seen;
+    return [...seen.values()].map(({ entry }) => ({ ...entry }));
+  },
+
+  /** A document as another copy of PolyKit has it. The same material has the same id there. */
+  writeSource(id, value, { expectedRevision }) {
+    const material = noteMaterials.normalize(value.material);
+    if (sourceIdOf(material) !== id) throw new Error('This document has another id.');
+    return this._locked(() => {
+      const before = this.readSource(id);
+      const actualRevision = this._sourceRevision(before);
+      if (expectedRevision !== actualRevision) throw new ConflictError('The document changed since it was read', { expectedRevision, actualRevision });
+      const has = (name) => Boolean(name && this.sourceFilePath(name));
+      const opened = Date.parse(value.openedAt);
+      const data = {
+        name: String(value.name || material.name).slice(0, 200),
+        material,
+        file: value.file === null ? null : has(value.file) ? value.file : before?.file || null,
+        page: Number.isInteger(value.page) && value.page > 0 ? value.page : before?.page || 1,
+        pages: Number.isInteger(value.pages) && value.pages > 0 ? value.pages : before?.pages || null,
+        highlights: sourceDocs.parseHighlights(value.highlights),
+        openedAt: Number.isNaN(opened) ? before?.openedAt || this._timestamp() : new Date(opened).toISOString(),
+      };
+      writeJsonAtomic(this._sourceFile(id), { version: VERSION, ...data });
+      this._sourceChanged(id);
+      return this._sourceRevision(this.readSource(id));
+    });
+  },
+
+  readSourceFile(name) {
+    const file = this.sourceFilePath(name);
+    return file ? fs.readFileSync(file) : null;
   },
 
   /** Makes sure a linked material has a record; returns it. `patch` replaces parts of an existing one. */

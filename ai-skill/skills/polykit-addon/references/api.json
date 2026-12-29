@@ -130,6 +130,15 @@
           "guide": "guide/addon-extend.md#two-computers"
         },
         {
+          "path": "api.data.newest",
+          "ts": "newest(options?: { within?: number }): Promise<boolean>;",
+          "summary": "Asks for the newest saved data from the person's other computers, before you read yours. True when it was in time.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "within: how many milliseconds to wait at most (2000). Without internet, or with nothing that syncs, it goes on with what is here. What comes later goes to onArrive.",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
           "path": "api.data.deleteFile",
           "ts": "deleteFile(file: string): boolean;",
           "summary": "Deletes a file inside api.dataDir if it exists.",
@@ -423,13 +432,59 @@
         },
         {
           "path": "api.addons.putData",
-          "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;",
+          "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null; mark?: string } }; settings?: { [key: string]: { value: any; was: any; mark?: string } }; storage?: { [key: string]: { value: any; was: any; mark?: string } } }): Promise<'now' | 'later' | 'busy'>;",
           "summary": "Puts saved data in place of another addon's, at a moment when that addon does not write its own.",
           "stability": "stable",
           "since": "4.4.0",
           "guide": "guide/addon-extend.md#two-computers",
           "details": "was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.",
           "throws": "addons.putData needs an addon id | addons.putData: \"<id>\" is not installed here | addons.putData: saved sign-ins stay on their computer"
+        },
+        {
+          "path": "api.addons.placed",
+          "ts": "placed(fn: (list: Array<{ id: string; part: 'files' | 'settings' | 'storage'; name: string; mark: string }>) => void): void;",
+          "summary": "Tells fn at once which marked parts of putData are in place since you last asked, also when that was at PolyKit's start.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "Give a part a mark in putData, such as a hash, and it comes back here. The addon may have saved something newer on top by then: what is there now was made from yours. fn is not called when there is nothing; the list is forgotten once fn is through.",
+          "throws": "addons.placed needs a function"
+        },
+        {
+          "path": "api.addons.joinData",
+          "ts": "joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; rule?: 'newer' | 'keys'; about?: [string, string]; failed?: string }>>;",
+          "summary": "Makes one version out of two of what an addon saved, the way that addon says in its join.js.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "One answer for each item: value when it was joined, with rule when the addon named a ready-made one; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.",
+          "throws": "addons.joinData needs an addon id | addons.joinData: \"<id>\" is not installed here | addons.joinData needs { part, name, base, older, newer }"
+        },
+        {
+          "path": "api.addons.inUse",
+          "ts": "inUse(id: string): boolean;",
+          "summary": "Whether something of an addon fills the window now, such as a game (api.stage).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.addons.onUse",
+          "ts": "onUse(fn: (use: { id: string; open: boolean }) => void): () => void;",
+          "summary": "Runs fn when that begins and when it ends.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "throws": "addons.onUse needs a function"
+        },
+        {
+          "path": "api.addons.onWanted",
+          "ts": "onWanted(fn: (id: string) => void | Promise<void>): () => void;",
+          "summary": "Runs fn when an addon asks for the newest saved data (api.data.newest), for whoever can bring it. The addon waits a moment for the promise.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "throws": "addons.onWanted needs a function"
         },
         {
           "path": "api.addons.loadData",
@@ -439,6 +494,77 @@
           "since": "4.4.0",
           "guide": "guide/addon-extend.md#two-computers",
           "details": "False when nothing waits or no window is open. During a practice exam the person is told to finish it first. Without it, the data goes in place when the window is closed to the tray or PolyKit starts again."
+        },
+        {
+          "path": "api.addons.beforeFirstStart",
+          "ts": "beforeFirstStart(fn: (id: string) => void | Promise<void>): () => void;",
+          "summary": "Runs fn after an addon was installed and before it starts for the first time, for data it should find there (addons.putData). PolyKit waits up to 20 seconds.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "throws": "addons.beforeFirstStart needs a function"
+        },
+        {
+          "path": "api.preferences.read",
+          "ts": "read(): { ready: boolean; values: { [name: string]: any } };",
+          "summary": "The person's own choices in PolyKit: theme, shortcuts, study, timer and reminder settings, and how pages are set up. null is one they never changed.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "What belongs to one computer is not there: start at sign-in, the tray, updates, folders, AI access, zoom. theme is { base, look }, look being the id of an addon's theme or \"\". shortcuts is { [action]: { keys, everywhere } }: everywhere says whether the keys work on Mac, Windows and Linux alike. ready is false until the window has been open once."
+        },
+        {
+          "path": "api.preferences.write",
+          "ts": "write(values: { [name: string]: any }): Promise<void>;",
+          "summary": "Sets some of them, by name; null puts one back to how PolyKit comes. They show at once.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "shortcuts takes { [action]: keys | null } and changes only those. A theme whose addon is not here waits for it.",
+          "throws": "There is no preference \"<name>\" | preferences.write needs { name: value }"
+        },
+        {
+          "path": "api.preferences.onChange",
+          "ts": "onChange(fn: () => void): () => void;",
+          "summary": "Runs fn after one of them changed.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "throws": "onChange needs a function"
+        },
+        {
+          "path": "api.kip.read",
+          "ts": "read(): { earned: any; look: { [field: string]: any } | null };",
+          "summary": "What Kip has earned, as a table that can be added to another computer's, and how he looks.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "Joining two tables is the highest of each number in them and all names of both, in any order and as often as you like. earned is null until the window has been open once. look.at says when it was picked."
+        },
+        {
+          "path": "api.kip.write",
+          "ts": "write(change: { earned?: any; look?: { [field: string]: any } }, options?: { replace?: boolean }): Promise<{ success: true }>;",
+          "summary": "Adds a table to what Kip has earned, which never takes XP away or counts any twice, and puts on a look.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "replace puts the table in the place of everything earned here."
+        },
+        {
+          "path": "api.kip.renew",
+          "ts": "renew(): Promise<{ success: true }>;",
+          "summary": "For a copy of a data folder that goes on beside the one it came from: what each earns from then on adds up.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.kip.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn after Kip earned something (every few minutes at most) or got another look.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
         },
         {
           "path": "api.addons.onChange",
@@ -707,6 +833,23 @@
           "guide": "guide/addon-content.md"
         },
         {
+          "path": "api.notes.materials",
+          "ts": "materials(id: string): Array<{ [key: string]: Json }>;",
+          "summary": "The documents and course files linked to a note, notebook or journal day (its date).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.setMaterials",
+          "ts": "setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;",
+          "summary": "Replaces the list of documents and course files linked to a note, notebook or journal day.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Its text and its revision stay as they are."
+        },
+        {
           "path": "api.notes.remove",
           "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
           "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
@@ -919,6 +1062,111 @@
           "details": "Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name."
         },
         {
+          "path": "api.documents.list",
+          "ts": "list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;",
+          "summary": "Every document the reader has opened, with how many highlights it has.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.read",
+          "ts": "read(id: string): ReaderDocument | null;",
+          "summary": "What the reader keeps about one document: its highlights and the page it is open at.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.write",
+          "ts": "write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file."
+        },
+        {
+          "path": "api.documents.readFile",
+          "ts": "readFile(name: string): Uint8Array | null;",
+          "summary": "The PDF of a document, by its file name.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.hasFile",
+          "ts": "hasFile(name: string): boolean;",
+          "summary": "Whether that PDF is kept here.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.addFile",
+          "ts": "addFile(bytes: Uint8Array): Promise<{ name: string }>;",
+          "summary": "Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.exams.read",
+          "ts": "read(deckId: string): Array<{ [key: string]: Json }>;",
+          "summary": "The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.exams.write",
+          "ts": "write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;",
+          "summary": "Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.stars.list",
+          "ts": "list(): string[];",
+          "summary": "Pinned assignments, newest first: \"<platform>:<id>\", with \"@<account>\" when it is known whose it is.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.stars.set",
+          "ts": "set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;",
+          "summary": "Pins an assignment, or unpins it with on: false.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.list",
+          "ts": "list(): ImportedCalendar[];",
+          "summary": "The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.write",
+          "ts": "write(calendar: ImportedCalendar): Promise<ImportedCalendar>;",
+          "summary": "Adds or replaces a calendar, under the id it is given.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.remove",
+          "ts": "remove(id: string): Promise<{ removed: number }>;",
+          "summary": "Removes a calendar.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.calendar.events",
           "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
           "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.",
@@ -1092,6 +1340,38 @@
           "guide": "guide/addon-content.md"
         },
         {
+          "path": "api.documents.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to documents in the reader: highlights, and the page one is open at, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.exams.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to practice exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.stars.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to pinned assignments, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to imported and subscribed calendars, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.notes.beforeSave",
           "ts": "beforeSave(filter: object | null, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;",
           "summary": "Runs fn before a note is saved (item: { id, title?, markdown }). Returns a function that removes the check.",
@@ -1216,6 +1496,16 @@
           "summary": "Removes all your keys.",
           "stability": "stable",
           "since": "3.0.3"
+        },
+        {
+          "path": "api.storage.onArrive",
+          "ts": "onArrive(fn: (keys: string[]) => void): () => void;",
+          "summary": "Runs fn after values from another computer took the place of yours. With it they need not wait for the window to load again.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Read them with get, and read a value again before you change it.",
+          "throws": "storage.onArrive needs a function",
+          "guide": "guide/addon-extend.md#two-computers"
         },
         {
           "path": "api.invoke",
@@ -2011,11 +2301,31 @@
         },
         {
           "path": "api.accounts.list",
-          "ts": "list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;",
+          "ts": "list(): Array<{ key: string; addonId: string; id: string; label: string; description: string; connected?: boolean }>;",
           "summary": "Lists registered account providers.",
           "stability": "stable",
           "since": "3.1.0",
-          "guide": "guide/addon-extend.md"
+          "guide": "guide/addon-extend.md",
+          "details": "connected (PolyKit 4.4.0) says whether the person is signed in there."
+        },
+        {
+          "path": "api.accounts.open",
+          "ts": "open(key: string): Promise<boolean>;",
+          "summary": "Opens an account's own sign-in, as its button in Settings → Accounts does. Resolves once it has closed.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md",
+          "details": "key as accounts.list gives it. False when that account has no sign-in to open."
+        },
+        {
+          "path": "api.addons.get",
+          "ts": "get(list: Array<{ id: string; name?: string; repository: string }>, options?: { reason?: string }): Promise<{ [id: string]: 'ready' | 'restart' | 'have' | 'failed' | 'left' } | null>;",
+          "summary": "Offers several addons at once: PolyKit shows them with a tick each, and the person chooses and presses Get.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#other-addons",
+          "details": "repository as the main module's addons.installed() gives it; '' for one from a file, which the person then picks. reason is one line about why you ask. A repository they do not have is named and added on their yes. Resolves once the person closes the list; null when PolyKit could not ask, as during a practice exam. Nothing is installed without that yes.",
+          "throws": "addons.get needs [{ id, repository }]"
         },
         {
           "path": "api.spotlight.open",
@@ -2166,6 +2476,23 @@
           "stability": "stable",
           "since": "4.4.0",
           "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.materials",
+          "ts": "materials(id: string): Promise<Array<{ [key: string]: Json }>>;",
+          "summary": "The documents and course files linked to a note, notebook or journal day (its date).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.notes.setMaterials",
+          "ts": "setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;",
+          "summary": "Replaces the list of documents and course files linked to a note, notebook or journal day.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Its text and its revision stay as they are."
         },
         {
           "path": "api.notes.remove",
@@ -2380,6 +2707,111 @@
           "details": "Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name."
         },
         {
+          "path": "api.documents.list",
+          "ts": "list(): Promise<Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>>;",
+          "summary": "Every document the reader has opened, with how many highlights it has.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.read",
+          "ts": "read(id: string): Promise<ReaderDocument | null>;",
+          "summary": "What the reader keeps about one document: its highlights and the page it is open at.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.write",
+          "ts": "write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file."
+        },
+        {
+          "path": "api.documents.readFile",
+          "ts": "readFile(name: string): Promise<Uint8Array | null>;",
+          "summary": "The PDF of a document, by its file name.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.hasFile",
+          "ts": "hasFile(name: string): Promise<boolean>;",
+          "summary": "Whether that PDF is kept here.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.addFile",
+          "ts": "addFile(bytes: Uint8Array): Promise<{ name: string }>;",
+          "summary": "Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.exams.read",
+          "ts": "read(deckId: string): Promise<Array<{ [key: string]: Json }>>;",
+          "summary": "The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.exams.write",
+          "ts": "write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;",
+          "summary": "Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.stars.list",
+          "ts": "list(): Promise<string[]>;",
+          "summary": "Pinned assignments, newest first: \"<platform>:<id>\", with \"@<account>\" when it is known whose it is.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.stars.set",
+          "ts": "set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;",
+          "summary": "Pins an assignment, or unpins it with on: false.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.list",
+          "ts": "list(): Promise<ImportedCalendar[]>;",
+          "summary": "The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.write",
+          "ts": "write(calendar: ImportedCalendar): Promise<ImportedCalendar>;",
+          "summary": "Adds or replaces a calendar, under the id it is given.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.remove",
+          "ts": "remove(id: string): Promise<{ removed: number }>;",
+          "summary": "Removes a calendar.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
           "path": "api.calendar.events",
           "ts": "events(range?: { start?: string; end?: string }): Promise<Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>>;",
           "summary": "Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.",
@@ -2548,6 +2980,38 @@
           "path": "api.timetable.onChange",
           "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
           "summary": "Runs fn for each change to the typed timetable, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.documents.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to documents in the reader: highlights, and the page one is open at, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.exams.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to practice exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.stars.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to pinned assignments, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-content.md"
+        },
+        {
+          "path": "api.calendars.onChange",
+          "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+          "summary": "Runs fn for each change to imported and subscribed calendars, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.",
           "stability": "stable",
           "since": "4.4.0",
           "guide": "guide/addon-content.md"
@@ -2863,6 +3327,23 @@
           "details": "The running tool must not be read-only."
         },
         {
+          "path": "opts.notes.materials",
+          "ts": "materials(id: string): Array<{ [key: string]: Json }>;",
+          "summary": "The documents and course files linked to a note, notebook or journal day (its date).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.notes.setMaterials",
+          "ts": "setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;",
+          "summary": "Replaces the list of documents and course files linked to a note, notebook or journal day.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Its text and its revision stay as they are. The running tool must not be read-only."
+        },
+        {
           "path": "opts.notes.remove",
           "ts": "remove(id: string): Promise<{ trashed: unknown }>;",
           "summary": "Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.",
@@ -3080,6 +3561,116 @@
           "since": "3.1.0",
           "guide": "guide/addon-mcp.md",
           "details": "Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.documents.list",
+          "ts": "list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;",
+          "summary": "Every document the reader has opened, with how many highlights it has.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.documents.read",
+          "ts": "read(id: string): ReaderDocument | null;",
+          "summary": "What the reader keeps about one document: its highlights and the page it is open at.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.documents.write",
+          "ts": "write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+          "summary": "Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file. The running tool must not be read-only."
+        },
+        {
+          "path": "opts.documents.readFile",
+          "ts": "readFile(name: string): Uint8Array | null;",
+          "summary": "The PDF of a document, by its file name.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.documents.hasFile",
+          "ts": "hasFile(name: string): boolean;",
+          "summary": "Whether that PDF is kept here.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.documents.addFile",
+          "ts": "addFile(bytes: Uint8Array): Promise<{ name: string }>;",
+          "summary": "Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.exams.read",
+          "ts": "read(deckId: string): Array<{ [key: string]: Json }>;",
+          "summary": "The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.exams.write",
+          "ts": "write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;",
+          "summary": "Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.stars.list",
+          "ts": "list(): string[];",
+          "summary": "Pinned assignments, newest first: \"<platform>:<id>\", with \"@<account>\" when it is known whose it is.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.stars.set",
+          "ts": "set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;",
+          "summary": "Pins an assignment, or unpins it with on: false.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.calendars.list",
+          "ts": "list(): ImportedCalendar[];",
+          "summary": "The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md"
+        },
+        {
+          "path": "opts.calendars.write",
+          "ts": "write(calendar: ImportedCalendar): Promise<ImportedCalendar>;",
+          "summary": "Adds or replaces a calendar, under the id it is given.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only."
+        },
+        {
+          "path": "opts.calendars.remove",
+          "ts": "remove(id: string): Promise<{ removed: number }>;",
+          "summary": "Removes a calendar.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-mcp.md",
+          "details": "The running tool must not be read-only and must be marked destructive."
         },
         {
           "path": "opts.calendar.events",

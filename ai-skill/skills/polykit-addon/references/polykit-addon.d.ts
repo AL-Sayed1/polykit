@@ -837,6 +837,12 @@ interface TodayLayout { version: number; breakpoints: { [width: string]: Array<{
 /** The class timetable. Times are "HHMM", days are three letters. PolyKit 4.4.0. */
 interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks?: { count: number; names?: string[]; start?: string }; holidays?: Array<{ from: string; to: string; name?: string; pausesWeeks?: boolean }>; courses: Array<{ id?: string; subject?: string; courseNumber?: string; title?: string; instructor?: string; meetings: Array<{ days: string[]; beginTime: string; endTime: string; room?: string; building?: string; weeks?: number[] }> }>; [key: string]: unknown }
 
+/** What the document reader keeps about one document. file names its PDF (documents.readFile); material is what it was opened from. PolyKit 4.4.0. */
+interface ReaderDocument { id: string; name: string; material: { [key: string]: Json } | null; file: string; page: number; pages: number; openedAt: string | null; highlights: Array<{ id: string; page: number; [key: string]: Json }>; revision: string }
+
+/** A calendar the person imported (its events are kept) or subscribed to (url). PolyKit 4.4.0. */
+interface ImportedCalendar { id: string; kind: 'file' | 'feed'; name: string; color?: string; enabled?: boolean; events?: Array<{ [key: string]: Json }>; url?: string }
+
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
 /** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync', 'reminder' or 'system'. */
@@ -844,7 +850,7 @@ interface ChangeRecord {
   epoch: string;
   seq: number;
   at: string;
-  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam' | 'progress' | 'today' | 'timetable';
+  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam' | 'progress' | 'today' | 'timetable' | 'document' | 'star' | 'calendar' | 'kip';
   kind: 'created' | 'updated' | 'deleted' | 'trashed' | 'restored' | 'moved';
   id: string;
   deckId?: string;
@@ -970,6 +976,13 @@ interface MainApi {
      * See references/guide/addon-extend.md#two-computers
      */
     onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;
+    /**
+     * Asks for the newest saved data from the person's other computers, before you read yours. True when it was in time.
+     * Since PolyKit 4.4.0.
+     * within: how many milliseconds to wait at most (2000). Without internet, or with nothing that syncs, it goes on with what is here. What comes later goes to onArrive.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    newest(options?: { within?: number }): Promise<boolean>;
     /**
      * Deletes a file inside api.dataDir if it exists.
      * Since PolyKit 3.0.3.
@@ -1275,7 +1288,43 @@ interface MainApi {
      * Throws: addons.putData needs an addon id | addons.putData: "<id>" is not installed here | addons.putData: saved sign-ins stay on their computer
      * See references/guide/addon-extend.md#two-computers
      */
-    putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
+    putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null; mark?: string } }; settings?: { [key: string]: { value: any; was: any; mark?: string } }; storage?: { [key: string]: { value: any; was: any; mark?: string } } }): Promise<'now' | 'later' | 'busy'>;
+    /**
+     * Tells fn at once which marked parts of putData are in place since you last asked, also when that was at PolyKit's start.
+     * Since PolyKit 4.4.0.
+     * Give a part a mark in putData, such as a hash, and it comes back here. The addon may have saved something newer on top by then: what is there now was made from yours. fn is not called when there is nothing; the list is forgotten once fn is through.
+     * Throws: addons.placed needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    placed(fn: (list: Array<{ id: string; part: 'files' | 'settings' | 'storage'; name: string; mark: string }>) => void): void;
+    /**
+     * Makes one version out of two of what an addon saved, the way that addon says in its join.js.
+     * Since PolyKit 4.4.0.
+     * One answer for each item: value when it was joined, with rule when the addon named a ready-made one; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.
+     * Throws: addons.joinData needs an addon id | addons.joinData: "<id>" is not installed here | addons.joinData needs { part, name, base, older, newer }
+     * See references/guide/addon-extend.md#two-computers
+     */
+    joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; rule?: 'newer' | 'keys'; about?: [string, string]; failed?: string }>>;
+    /**
+     * Whether something of an addon fills the window now, such as a game (api.stage).
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    inUse(id: string): boolean;
+    /**
+     * Runs fn when that begins and when it ends.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.onUse needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onUse(fn: (use: { id: string; open: boolean }) => void): () => void;
+    /**
+     * Runs fn when an addon asks for the newest saved data (api.data.newest), for whoever can bring it. The addon waits a moment for the promise.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.onWanted needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onWanted(fn: (id: string) => void | Promise<void>): () => void;
     /**
      * Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.
      * Since PolyKit 4.4.0.
@@ -1284,12 +1333,71 @@ interface MainApi {
      */
     loadData(): boolean;
     /**
+     * Runs fn after an addon was installed and before it starts for the first time, for data it should find there (addons.putData). PolyKit waits up to 20 seconds.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.beforeFirstStart needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    beforeFirstStart(fn: (id: string) => void | Promise<void>): () => void;
+    /**
      * Runs fn after an addon was installed, updated, switched or removed.
      * Since PolyKit 4.4.0.
      * Throws: addons.onChange needs a function
      * See references/guide/addon-extend.md#other-addons
      */
     onChange(fn: () => void): () => void;
+  };
+  readonly preferences: {
+    /**
+     * The person's own choices in PolyKit: theme, shortcuts, study, timer and reminder settings, and how pages are set up. null is one they never changed.
+     * Since PolyKit 4.4.0.
+     * What belongs to one computer is not there: start at sign-in, the tray, updates, folders, AI access, zoom. theme is { base, look }, look being the id of an addon's theme or "". shortcuts is { [action]: { keys, everywhere } }: everywhere says whether the keys work on Mac, Windows and Linux alike. ready is false until the window has been open once.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    read(): { ready: boolean; values: { [name: string]: any } };
+    /**
+     * Sets some of them, by name; null puts one back to how PolyKit comes. They show at once.
+     * Since PolyKit 4.4.0.
+     * shortcuts takes { [action]: keys | null } and changes only those. A theme whose addon is not here waits for it.
+     * Throws: There is no preference "<name>" | preferences.write needs { name: value }
+     * See references/guide/addon-extend.md#two-computers
+     */
+    write(values: { [name: string]: any }): Promise<void>;
+    /**
+     * Runs fn after one of them changed.
+     * Since PolyKit 4.4.0.
+     * Throws: onChange needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onChange(fn: () => void): () => void;
+  };
+  readonly kip: {
+    /**
+     * What Kip has earned, as a table that can be added to another computer's, and how he looks.
+     * Since PolyKit 4.4.0.
+     * Joining two tables is the highest of each number in them and all names of both, in any order and as often as you like. earned is null until the window has been open once. look.at says when it was picked.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    read(): { earned: any; look: { [field: string]: any } | null };
+    /**
+     * Adds a table to what Kip has earned, which never takes XP away or counts any twice, and puts on a look.
+     * Since PolyKit 4.4.0.
+     * replace puts the table in the place of everything earned here.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    write(change: { earned?: any; look?: { [field: string]: any } }, options?: { replace?: boolean }): Promise<{ success: true }>;
+    /**
+     * For a copy of a data folder that goes on beside the one it came from: what each earns from then on adds up.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    renew(): Promise<{ success: true }>;
+    /**
+     * Runs fn after Kip earned something (every few minutes at most) or got another look.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly fileSources: {
     /**
@@ -1453,6 +1561,19 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;
+    /**
+     * The documents and course files linked to a note, notebook or journal day (its date).
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    materials(id: string): Array<{ [key: string]: Json }>;
+    /**
+     * Replaces the list of documents and course files linked to a note, notebook or journal day.
+     * Since PolyKit 4.4.0.
+     * Its text and its revision stay as they are.
+     * See references/guide/addon-content.md
+     */
+    setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;
     /**
      * Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
      * Since PolyKit 3.1.0.
@@ -1643,6 +1764,117 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+  };
+  readonly documents: {
+    /**
+     * Every document the reader has opened, with how many highlights it has.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;
+    /**
+     * What the reader keeps about one document: its highlights and the page it is open at.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(id: string): ReaderDocument | null;
+    /**
+     * Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file.
+     * See references/guide/addon-content.md
+     */
+    write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * The PDF of a document, by its file name.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    readFile(name: string): Uint8Array | null;
+    /**
+     * Whether that PDF is kept here.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    hasFile(name: string): boolean;
+    /**
+     * Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    addFile(bytes: Uint8Array): Promise<{ name: string }>;
+    /**
+     * Runs fn for each change to documents in the reader: highlights, and the page one is open at, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly exams: {
+    /**
+     * The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(deckId: string): Array<{ [key: string]: Json }>;
+    /**
+     * Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;
+    /**
+     * Runs fn for each change to practice exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly stars: {
+    /**
+     * Pinned assignments, newest first: "<platform>:<id>", with "@<account>" when it is known whose it is.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    list(): string[];
+    /**
+     * Pins an assignment, or unpins it with on: false.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;
+    /**
+     * Runs fn for each change to pinned assignments, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly calendars: {
+    /**
+     * The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    list(): ImportedCalendar[];
+    /**
+     * Adds or replaces a calendar, under the id it is given.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    write(calendar: ImportedCalendar): Promise<ImportedCalendar>;
+    /**
+     * Removes a calendar.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    remove(id: string): Promise<{ removed: number }>;
+    /**
+     * Runs fn for each change to imported and subscribed calendars, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly calendar: {
     /**
@@ -1853,6 +2085,14 @@ interface AppApi {
      * Since PolyKit 3.0.3.
      */
     clear(): void;
+    /**
+     * Runs fn after values from another computer took the place of yours. With it they need not wait for the window to load again.
+     * Since PolyKit 4.4.0.
+     * Read them with get, and read a value again before you change it.
+     * Throws: storage.onArrive needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onArrive(fn: (keys: string[]) => void): () => void;
   };
   readonly views: {
     /**
@@ -2419,6 +2659,49 @@ interface AppApi {
      * See references/guide/addon-extend.md
      */
     open(file: DocumentFile): Promise<boolean>;
+    /**
+     * Every document the reader has opened, with how many highlights it has.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    list(): Promise<Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>>;
+    /**
+     * What the reader keeps about one document: its highlights and the page it is open at.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(id: string): Promise<ReaderDocument | null>;
+    /**
+     * Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file.
+     * See references/guide/addon-content.md
+     */
+    write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * The PDF of a document, by its file name.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    readFile(name: string): Promise<Uint8Array | null>;
+    /**
+     * Whether that PDF is kept here.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    hasFile(name: string): Promise<boolean>;
+    /**
+     * Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    addFile(bytes: Uint8Array): Promise<{ name: string }>;
+    /**
+     * Runs fn for each change to documents in the reader: highlights, and the page one is open at, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly navigate: {
     /**
@@ -2502,9 +2785,27 @@ interface AppApi {
     /**
      * Lists registered account providers.
      * Since PolyKit 3.1.0.
+     * connected (PolyKit 4.4.0) says whether the person is signed in there.
      * See references/guide/addon-extend.md
      */
-    list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;
+    list(): Array<{ key: string; addonId: string; id: string; label: string; description: string; connected?: boolean }>;
+    /**
+     * Opens an account's own sign-in, as its button in Settings → Accounts does. Resolves once it has closed.
+     * Since PolyKit 4.4.0.
+     * key as accounts.list gives it. False when that account has no sign-in to open.
+     * See references/guide/addon-extend.md
+     */
+    open(key: string): Promise<boolean>;
+  };
+  readonly addons: {
+    /**
+     * Offers several addons at once: PolyKit shows them with a tick each, and the person chooses and presses Get.
+     * Since PolyKit 4.4.0.
+     * repository as the main module's addons.installed() gives it; '' for one from a file, which the person then picks. reason is one line about why you ask. A repository they do not have is named and added on their yes. Resolves once the person closes the list; null when PolyKit could not ask, as during a practice exam. Nothing is installed without that yes.
+     * Throws: addons.get needs [{ id, repository }]
+     * See references/guide/addon-extend.md#other-addons
+     */
+    get(list: Array<{ id: string; name?: string; repository: string }>, options?: { reason?: string }): Promise<{ [id: string]: 'ready' | 'restart' | 'have' | 'failed' | 'left' } | null>;
   };
   readonly capabilities: {
     /**
@@ -2598,6 +2899,19 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;
+    /**
+     * The documents and course files linked to a note, notebook or journal day (its date).
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    materials(id: string): Promise<Array<{ [key: string]: Json }>>;
+    /**
+     * Replaces the list of documents and course files linked to a note, notebook or journal day.
+     * Since PolyKit 4.4.0.
+     * Its text and its revision stay as they are.
+     * See references/guide/addon-content.md
+     */
+    setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;
     /**
      * Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
      * Since PolyKit 3.1.0.
@@ -2767,6 +3081,72 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+  };
+  readonly exams: {
+    /**
+     * The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(deckId: string): Promise<Array<{ [key: string]: Json }>>;
+    /**
+     * Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;
+    /**
+     * Runs fn for each change to practice exam attempts, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly stars: {
+    /**
+     * Pinned assignments, newest first: "<platform>:<id>", with "@<account>" when it is known whose it is.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    list(): Promise<string[]>;
+    /**
+     * Pins an assignment, or unpins it with on: false.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;
+    /**
+     * Runs fn for each change to pinned assignments, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly calendars: {
+    /**
+     * The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    list(): Promise<ImportedCalendar[]>;
+    /**
+     * Adds or replaces a calendar, under the id it is given.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    write(calendar: ImportedCalendar): Promise<ImportedCalendar>;
+    /**
+     * Removes a calendar.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    remove(id: string): Promise<{ removed: number }>;
+    /**
+     * Runs fn for each change to imported and subscribed calendars, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly today: {
     /**
@@ -3115,6 +3495,19 @@ interface McpRegisterOptions {
      */
     place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;
     /**
+     * The documents and course files linked to a note, notebook or journal day (its date).
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    materials(id: string): Array<{ [key: string]: Json }>;
+    /**
+     * Replaces the list of documents and course files linked to a note, notebook or journal day.
+     * Since PolyKit 4.4.0.
+     * Its text and its revision stay as they are. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;
+    /**
      * Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
      * Since PolyKit 3.1.0.
      * The running tool must not be read-only and must be marked destructive.
@@ -3259,6 +3652,98 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+  };
+  readonly documents: {
+    /**
+     * Every document the reader has opened, with how many highlights it has.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;
+    /**
+     * What the reader keeps about one document: its highlights and the page it is open at.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    read(id: string): ReaderDocument | null;
+    /**
+     * Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * The PDF of a document, by its file name.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    readFile(name: string): Uint8Array | null;
+    /**
+     * Whether that PDF is kept here.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    hasFile(name: string): boolean;
+    /**
+     * Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    addFile(bytes: Uint8Array): Promise<{ name: string }>;
+  };
+  readonly exams: {
+    /**
+     * The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    read(deckId: string): Array<{ [key: string]: Json }>;
+    /**
+     * Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;
+  };
+  readonly stars: {
+    /**
+     * Pinned assignments, newest first: "<platform>:<id>", with "@<account>" when it is known whose it is.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    list(): string[];
+    /**
+     * Pins an assignment, or unpins it with on: false.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;
+  };
+  readonly calendars: {
+    /**
+     * The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    list(): ImportedCalendar[];
+    /**
+     * Adds or replaces a calendar, under the id it is given.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    write(calendar: ImportedCalendar): Promise<ImportedCalendar>;
+    /**
+     * Removes a calendar.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only and must be marked destructive.
+     * See references/guide/addon-mcp.md
+     */
+    remove(id: string): Promise<{ removed: number }>;
   };
   readonly calendar: {
     /**

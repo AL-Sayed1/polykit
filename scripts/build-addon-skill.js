@@ -322,6 +322,8 @@ function vendored() {
     'scripts/lib/shared/repeat.js': copy('src/shared/repeat.js'),
     'scripts/lib/shared/cardProgress.js': copy('src/shared/cardProgress.js'),
     'scripts/lib/shared/addonStorage.js': copy('src/shared/addonStorage.js'),
+    'scripts/lib/shared/preferences.js': copy('src/shared/preferences.js'),
+    'scripts/lib/shared/kipXp.js': copy('src/shared/kipXp.js'),
     'scripts/lib/shared/answerCheck.js': copy('src/shared/answerCheck.js'),
     'scripts/lib/shared/studyQueue.js': copy('src/shared/studyQueue.js'),
     'scripts/lib/userDataDir.js': `${GENERATED_JS('getUserDataDir from src/services/configStore.js')}'use strict';\nconst os = require('os');\nconst path = require('path');\n\n${cfg.getUserDataDir.toString()}\n\nmodule.exports = { getUserDataDir };\n`,

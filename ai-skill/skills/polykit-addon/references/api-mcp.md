@@ -366,6 +366,32 @@ The running tool must not be read-only.
 
 Example: guide/addon-mcp.md
 
+### `opts.notes.materials`
+
+```ts
+materials(id: string): Array<{ [key: string]: Json }>;
+```
+
+The documents and course files linked to a note, notebook or journal day (its date).
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.notes.setMaterials`
+
+```ts
+setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;
+```
+
+Replaces the list of documents and course files linked to a note, notebook or journal day.
+
+Since PolyKit 4.4.0.
+
+Its text and its revision stay as they are. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
 ### `opts.notes.remove`
 
 ```ts
@@ -713,6 +739,182 @@ Stores a file and returns the reference to put in a note or card.
 Since PolyKit 3.1.0.
 
 Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+## opts.documents
+
+### `opts.documents.list`
+
+```ts
+list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;
+```
+
+Every document the reader has opened, with how many highlights it has.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.documents.read`
+
+```ts
+read(id: string): ReaderDocument | null;
+```
+
+What the reader keeps about one document: its highlights and the page it is open at.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.documents.write`
+
+```ts
+write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+```
+
+Adds or replaces what the reader keeps about a document. highlights is the whole list. An open reader shows it at once.
+
+Since PolyKit 4.4.0.
+
+Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Give expectedRevision null for a document that is not there yet. Keep its PDF first (addFile), and name it as file. The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.documents.readFile`
+
+```ts
+readFile(name: string): Uint8Array | null;
+```
+
+The PDF of a document, by its file name.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.documents.hasFile`
+
+```ts
+hasFile(name: string): boolean;
+```
+
+Whether that PDF is kept here.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.documents.addFile`
+
+```ts
+addFile(bytes: Uint8Array): Promise<{ name: string }>;
+```
+
+Keeps a PDF (up to 200 MB) for the reader and returns the name to give as file.
+
+Since PolyKit 4.4.0.
+
+The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+## opts.exams
+
+### `opts.exams.read`
+
+```ts
+read(deckId: string): Array<{ [key: string]: Json }>;
+```
+
+The latest attempts at a deck's practice exam, newest first. PolyKit keeps three.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.exams.write`
+
+```ts
+write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;
+```
+
+Replaces a deck's practice exam attempts, as exams.read gives them. The newest three stay.
+
+Since PolyKit 4.4.0.
+
+The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+## opts.stars
+
+### `opts.stars.list`
+
+```ts
+list(): string[];
+```
+
+Pinned assignments, newest first: "<platform>:<id>", with "@<account>" when it is known whose it is.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.stars.set`
+
+```ts
+set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;
+```
+
+Pins an assignment, or unpins it with on: false.
+
+Since PolyKit 4.4.0.
+
+The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+## opts.calendars
+
+### `opts.calendars.list`
+
+```ts
+list(): ImportedCalendar[];
+```
+
+The calendars the person imported or subscribed to. The address of a private calendar works like a key: do not show or send it anywhere the person did not ask for.
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-mcp.md
+
+### `opts.calendars.write`
+
+```ts
+write(calendar: ImportedCalendar): Promise<ImportedCalendar>;
+```
+
+Adds or replaces a calendar, under the id it is given.
+
+Since PolyKit 4.4.0.
+
+The running tool must not be read-only.
+
+Example: guide/addon-mcp.md
+
+### `opts.calendars.remove`
+
+```ts
+remove(id: string): Promise<{ removed: number }>;
+```
+
+Removes a calendar.
+
+Since PolyKit 4.4.0.
+
+The running tool must not be read-only and must be marked destructive.
 
 Example: guide/addon-mcp.md
 

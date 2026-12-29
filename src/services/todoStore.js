@@ -5,7 +5,7 @@ const { getUserDataDir } = require('./configStore');
 const { writeJsonAtomic, readJsonStrict } = require('./storage/atomicJson');
 const { withLock, ConflictError } = require('./storage/revisionedFile');
 const { createChangeJournal } = require('./content/journal');
-const { diffTasks } = require('./content/diff');
+const { diffTasks, diffPlanner } = require('./content/diff');
 const { cleanExt, setExt } = require('./content/ext');
 const Repeat = require('../shared/repeat');
 const Plan = require('../shared/taskPlan');
@@ -29,12 +29,18 @@ function writeJsonPrivate(filePath, data) {
   writeJsonAtomic(filePath, data, { mode: 0o600, pretty: true });
 }
 
-/** A pinned assignment: "<source>:<id>", or the bare number older versions saved. Null when it is neither. */
+/**
+ * A pinned assignment: "<source>:<id>", or the bare number older versions saved. Null when it is neither. "@<account>"
+ * at the end says whose coursework it is (courseworkSchema.accountKey): another account has other work by that number.
+ */
 function pinRef(value) {
-  if (/^[a-z][a-z0-9-]{0,39}:\S{1,80}$/.test(String(value))) return String(value);
+  if (/^[a-z][a-z0-9-]{0,39}:\S{1,110}$/.test(String(value))) return String(value);
   const n = Number(value);
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 }
+
+const ACCOUNT_RE = /@[0-9a-z]+\.[0-9a-z]+$/;
+const MAX_CALENDAR_BYTES = 8 * 1024 * 1024;
 
 /** The task's repeat rule, or null. A task without a date has nothing to repeat from, so that throws. */
 function repeatOf(value, dueDate) {
@@ -243,13 +249,14 @@ function createTodoStore(opts = {}) {
 
   // `exact` (undo) writes the tasks as given, revision and all, and still records what changed.
   function save(state, { exact = false } = {}) {
-    const previous = load().todos;
+    const before = load();
+    const previous = before.todos;
     const next = exact ? structuredClone(state.todos) : state.todos;
     let records = diffTasks(previous, next, new Date().toISOString());
     if (exact) records = records.map((r) => ({ ...r, revision: state.todos.find((t) => t.id === r.id)?.rev || r.revision }));
     loadCache = null;
     writeJsonPrivate(resolvePath(), state);
-    createChangeJournal({ dataDir: path.dirname(resolvePath()) }).append(records);
+    createChangeJournal({ dataDir: path.dirname(resolvePath()) }).append([...records, ...diffPlanner(before, state)]);
     return state;
   }
 
@@ -265,7 +272,7 @@ function createTodoStore(opts = {}) {
     const pin = pinRef(ref);
     if (!pin) throw new Error('Invalid assignment ID');
     const state = load();
-    const idOf = (p) => String(p).split(':').slice(1).join(':');
+    const idOf = (p) => String(p).split(':').slice(1).join(':').replace(ACCOUNT_RE, '');
     let at = state.pinnedAssignmentIds.indexOf(pin);
     if (at < 0 && typeof pin === 'number') {
       // Older addons name a pin by its number only: it is the one pin with that number, if there is one.
@@ -277,10 +284,23 @@ function createTodoStore(opts = {}) {
       // Pinning by platform settles an old pin that had only the number.
       state.pinnedAssignmentIds = [pin, ...state.pinnedAssignmentIds.filter((p) => typeof pin === 'number' || String(p) !== idOf(pin))];
     } else {
-      state.pinnedAssignmentIds.splice(at, 1);
+      // The same assignment may also be saved without its account, or by its number only at another place in the list.
+      const own = state.pinnedAssignmentIds[at];
+      const bare = (p) => String(p).replace(ACCOUNT_RE, '');
+      state.pinnedAssignmentIds = state.pinnedAssignmentIds.filter((p, i) => i !== at && (bare(p) !== bare(own) || (String(p) !== bare(p) && String(own) !== bare(own))));
     }
     save(state);
     return { pinned, pinnedAssignmentIds: state.pinnedAssignmentIds };
+  }
+
+  /** Pins or unpins one as another copy of PolyKit has it, account and all. Returns whether it is pinned now. */
+  function setPin(ref, on) {
+    const pin = pinRef(ref);
+    if (!pin) throw new Error('Invalid assignment ID');
+    const state = load();
+    const had = state.pinnedAssignmentIds.includes(pin);
+    if (had !== on) save({ ...state, pinnedAssignmentIds: on ? [pin, ...state.pinnedAssignmentIds] : state.pinnedAssignmentIds.filter((p) => p !== pin) });
+    return on;
   }
 
   function listTodos() {
@@ -704,8 +724,51 @@ function createTodoStore(opts = {}) {
     return { icsSubscriptions: state.icsSubscriptions };
   }
 
+  /** Every calendar, imported or subscribed to, without when a feed was last fetched. */
+  function listCalendars() {
+    const { importedCalendars, icsSubscriptions } = load();
+    return [
+      ...importedCalendars.map(({ id, name, color, enabled, events }) => ({ id, kind: 'file', name, color, enabled, events })),
+      ...icsSubscriptions.map(({ id, name, color, enabled, url }) => ({ id, kind: 'feed', name, color, enabled, url })),
+    ];
+  }
+
+  /** Adds or replaces a calendar of another copy of PolyKit, under the id it has there. */
+  function writeCalendar({ id, kind, name, color, enabled = true, events, url } = {}) {
+    if (!/^(?:ics|sub)_[a-z0-9_]{1,60}$/.test(String(id))) throw new Error('Invalid calendar id');
+    const feed = kind === 'feed';
+    const cleanUrl = feed ? sanitizeFeedUrl(url) : '';
+    if (feed && !cleanUrl) throw new Error('A calendar feed needs its address');
+    if (!feed && JSON.stringify(events || []).length > MAX_CALENDAR_BYTES) throw new Error('This calendar is too large');
+    const state = load();
+    const list = feed ? 'icsSubscriptions' : 'importedCalendars';
+    const old = state[list].find((c) => c.id === id);
+    const now = new Date().toISOString();
+    const next = {
+      ...(old || (feed ? { id, lastSyncedAt: null, createdAt: now } : { id, importedAt: now })),
+      name: String(name || (feed ? 'Calendar Feed' : 'Imported Calendar')).trim(),
+      color: String(color || (feed ? '#58B2BA' : '#A984C9')).trim(),
+      enabled: enabled !== false,
+      ...(feed ? { url: cleanUrl } : { events: (Array.isArray(events) ? events : []).filter((e) => e && e.title && e.startIso) }),
+    };
+    save({ ...state, [list]: old ? state[list].map((c) => (c === old ? next : c)) : [next, ...state[list]] });
+    return { id };
+  }
+
+  function removeCalendar(id) {
+    const state = load();
+    const kept = (list) => list.filter((c) => c.id !== id);
+    const next = { ...state, importedCalendars: kept(state.importedCalendars), icsSubscriptions: kept(state.icsSubscriptions) };
+    const removed = next.importedCalendars.length !== state.importedCalendars.length || next.icsSubscriptions.length !== state.icsSubscriptions.length;
+    if (removed) save(next);
+    return removed;
+  }
+
   const writes = {
     togglePin,
+    setPin,
+    writeCalendar,
+    removeCalendar,
     createTodo,
     updateTodo,
     deleteTodo,
@@ -727,6 +790,7 @@ function createTodoStore(opts = {}) {
     getPath: resolvePath,
     getState,
     getPinnedIds,
+    listCalendars,
     listTodos,
     ...Object.fromEntries(Object.entries(writes).map(([name, fn]) => [name, (...args) => locked(() => fn(...args))])),
   };

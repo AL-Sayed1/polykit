@@ -74,7 +74,17 @@ test('main API catalog matches the real addon host API both ways', async () => {
   fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'probe', name: 'Probe', version: '1.0.0', main: 'main.js' }));
   fs.writeFileSync(path.join(dir, 'main.js'), 'exports.activate = (api) => { globalThis.__pkProbeApi = api; };');
   const moodleClient = { baseUrl: 'https://moodle.example', token: 't', getSiteInfo: async () => ({ userid: 7 }) };
-  const host = createAddonHost({ store: { getUserDataDir: () => dataDir, loadConfig: () => ({}), saveConfig() {} }, appVersion: '3.0.0', env: {}, moodleClient });
+  // As main.js builds it: the preferences and Kip are only there in the desktop app.
+  const { createAddonContent } = require('../../src/main/addonContent');
+  const { createPreferences } = require('../../src/main/preferences');
+  const store = { getUserDataDir: () => dataDir, loadConfig: () => ({}), saveConfig() {}, getDefaultConfig: () => ({}) };
+  const none = () => ({});
+  const content = createAddonContent({
+    dataDir,
+    stores: { study: none, tasks: none, notebook: none, cardSync: none, today: none, timetable: none, companion: none },
+    preferences: createPreferences({ dataDir, store, shortcuts: { saved: none, bring() {} } }),
+  });
+  const host = createAddonHost({ store, content, appVersion: '3.0.0', env: {}, moodleClient });
   host.loadAll();
   await host.activateAll();
   const api = globalThis.__pkProbeApi;

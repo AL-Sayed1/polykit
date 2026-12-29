@@ -36,6 +36,7 @@ const { todayStores } = require('../services/content/today');
 const { createSharedData } = require('./sharedData');
 const { createAddonTransfers } = require('./addonTransfers');
 const { installedAddonsApi } = require('./installedAddons');
+const { joinData } = require('./addonJoin');
 const { createAddonArrivals } = require('./addonArrivals');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { NotebookStore } = require('../services/notebookStore');
@@ -46,6 +47,7 @@ const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
 const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
 const ACTIVATE_TIMEOUT_MS = 8000;
 const STOP_TIMEOUT_MS = 3000;
+const FIRST_START_MS = 20000; // for what another addon brings a new one
 const SHARED_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
 
 function validateSharedSection(addonId, section) {
@@ -193,6 +195,7 @@ function readJson(file, fallback) {
   }
 }
 
+const NEWEST_MS = 2000; // how long an addon that opens waits for newer data (api.data.newest)
 const CLOSED_LOAD_MS = 20 * 1000; // someone who closed the window by mistake opens it again before that
 
 function createAddonHost({
@@ -383,6 +386,35 @@ function createAddonHost({
     },
   });
   let pageStarted = false;
+  const takesStorage = new Set(); // addons whose page scripts hear of new storage (api.storage.onArrive)
+
+  /** Chromium writes page storage to the disk every few seconds. What matters now does not wait for that. */
+  function pageToDisk() {
+    const win = getMainWindow();
+    if (win && !win.isDestroyed?.()) win.webContents.session?.flushStorageData?.();
+  }
+
+  // What fills the window now (api.stage): whoever brings saved data waits until it is closed, and sends it on then.
+  const use = { open: new Set(), listeners: new Set(), wanted: new Set() };
+  function setInUse(id, open) {
+    if ((open && !entries.has(id)) || use.open.has(id) === open) return;
+    if (open) use.open.add(id); else use.open.delete(id);
+    if (!open) pageToDisk();
+    for (const fn of [...use.listeners]) Promise.resolve({ id, open }).then(fn).catch((err) => log?.warn?.('addons', 'addons.onUse', err));
+  }
+  /** An addon is about to read its data. Whoever can bring newer data does, and nobody waits for long. */
+  async function newest(entry, { within = NEWEST_MS } = {}) {
+    if (!use.wanted.size) return true;
+    entry.asks = (entry.asks || 0) + 1;
+    let timer = null;
+    const all = Promise.all([...use.wanted].map(async (fn) => fn(entry.manifest.id))).then(() => true, (err) => { logLine('warn', entry.manifest.id, 'newest data', err?.message || err); return false; });
+    try {
+      return await Promise.race([all, new Promise((resolve) => { timer = setTimeout(() => resolve(false), Math.min(Math.max(Number(within) || 0, 0), 10000)); })]);
+    } finally {
+      clearTimeout(timer);
+      entry.asks -= 1;
+    }
+  }
   async function putData(id, change) {
     const entry = entries.get(String(id));
     if (!entry) throw new Error(`addons.putData: "${id}" is not installed here`);
@@ -390,11 +422,18 @@ function createAddonHost({
     const stops = running && !entry.dev && !pageFiles(entry.manifest) && !windowFiles(entry.manifest) && canStop(entry);
     const when = await arrivals.put(entry.manifest.id, change, {
       running,
-      onArrive: entry.onArrive || null,
+      onArrive: entry.onArrive || (entry.asks ? () => undefined : null), // it waits to read what comes (data.newest)
+      takesStorage: takesStorage.has(entry.manifest.id),
       pause: stops ? (fn) => paused(entry.manifest.id, fn) : null,
     });
     if (when === 'later') loadDataWhenClosed();
     return when;
+  }
+  /** The addon on this computer says how two versions of its data become one, whether it runs or not. */
+  function joinSaved(id, items) {
+    const entry = entries.get(id);
+    if (!entry) throw new Error(`addons.joinData: "${id}" is not installed here`);
+    return joinData(entry.dir, Array.isArray(items) ? items : []);
   }
   /** Whether data waits that goes in place when the app page loads again. */
   const dataWaiting = () => arrivals.ids().some((id) => entries.has(id) && (arrivals.hasStorage(id) || (arrivals.hasFiles(id) && settles(entries.get(id)))));
@@ -578,6 +617,8 @@ function createAddonHost({
         deleteFile(file) {
           return deleteAddonDataFile(dataDir, file);
         },
+        /** Asks for the newest saved data from the person's other computers, and gives up after a moment. */
+        newest: (options) => newest(entry, options),
         /** fn({ files, settings, storage }) runs when saved data is brought from elsewhere (api.addons.putData). */
         onArrive(fn) {
           if (typeof fn !== 'function') throw new Error('data.onArrive needs a function');
@@ -969,7 +1010,7 @@ function createAddonHost({
         return off;
       },
     };
-    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, loadData });
+    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, placed: arrivals.placed, loadData, joinData: joinSaved, newcomers, use });
     api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
     const { tasks: taskContent, ...rest } = platformApi;
     Object.assign(api, rest);
@@ -1137,6 +1178,18 @@ function createAddonHost({
   const pageFiles = (m) => Boolean(m?.renderer?.scripts?.length || m?.renderer?.styles?.length || m?.shortcuts?.length || m?.notifications?.length);
   let changing = Promise.resolve();
 
+  /** Addons that want a word before a new one starts for the first time (api.addons.beforeFirstStart). */
+  const newcomers = new Set();
+  async function greet(id) {
+    let timer = null;
+    const all = [...newcomers].map(async (fn) => fn(id));
+    await Promise.race([
+      Promise.allSettled(all).then((done) => { for (const d of done) if (d.status === 'rejected') logLine('error', id, 'beforeFirstStart', d.reason?.message || d.reason); }),
+      new Promise((resolve) => { timer = setTimeout(resolve, FIRST_START_MS); }),
+    ]);
+    clearTimeout(timer);
+  }
+
   /**
    * Puts what is waiting for one addon (an install, update, removal or switch) into effect now. Resolves to
    * { live, page }: `live` is false when it has to wait for the next start; `page` says what the app page should do:
@@ -1154,6 +1207,7 @@ function createAddonHost({
       entries.delete(id);
       const entry = loadEntry(id);
       registerShortcuts();
+      if (!old && entry) await greet(id);
       if (entry) await activate(entry);
       const running = entry?.status === 'active';
       if ((wasRunning && windowFiles(old.manifest)) || (running && windowFiles(entry.manifest))) {
@@ -1363,11 +1417,18 @@ function createAddonHost({
       // The app window forgets removed addons' page storage before any addon script runs; it asks once per start.
       const forgetStorage = readForget();
       if (forgetStorage.length) fs.rmSync(forgetFile(), { force: true });
-      if (!only) pageStarted = false;
+      if (!only) {
+        pageStarted = false;
+        takesStorage.clear();
+        for (const id of [...use.open]) setInUse(id, false);
+      }
       const arrivedStorage = await settleArrivals(String(only || ''));
       pageStarted = true;
       return { success: true, addons: rendererAddons(''), forgetStorage, arrivedStorage };
     });
+    ipcMain.handle('addons:inUse', (_e, id, open) => setInUse(String(id || ''), Boolean(open)));
+    ipcMain.handle('addons:storagePlaced', (_e, placed) => { arrivals.storagePlaced(placed); pageToDisk(); });
+    ipcMain.handle('addons:takesStorage', (_e, id) => { takesStorage.add(String(id || '')); });
     ipcMain.handle('addons:transfers', () => transfers.list());
     const transfer = (run) => async (_e, id, name, ids) => {
       try {

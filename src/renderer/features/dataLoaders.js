@@ -283,6 +283,13 @@
     pkRoot.PolyKitSettingsTimetable?.refresh();
   });
 
+  // Settings that came from elsewhere (an addon that carries them between computers).
+  polykit.settings?.onChanged?.((settings) => {
+    state.settings = settings;
+    syncPomodoroFromSettings(settings);
+    if (state.view === 'settings') appApi.loadSettingsView();
+  });
+
   async function syncAllPortals(force = false, { reason = 'auto' } = {}) {
     if (syncInFlightPromise && !force) return syncInFlightPromise;
     const syncBtn = $('btn-sync-all');
