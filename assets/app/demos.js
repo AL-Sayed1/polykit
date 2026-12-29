@@ -2976,1055 +2976,6 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   if (root) root.PolyKitKipLevels = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
-/* renderer/kip/screenFace.js */
-// Kip CRT screen face renderer (mood faces and poke faces as SVG).
-// Moved verbatim from deskCompanion.js (Stage R4, move only).
-(function (root) {
-  'use strict';
-
-  function renderScreenFace(mood, vibe, pokeFace) {
-    const face = pokeFace || mood;
-
-    // Interactive poke expressions
-    if (face === 'wink') {
-      return `
-        <rect x="132" y="96" width="12" height="14" rx="4" fill="#FFBE55" />
-        <path d="M167 103 Q175 96 183 103" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" />
-        <path d="M144 121 Q157 129 170 121" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <rect x="122" y="114" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.65" />
-        <rect x="182" y="114" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.65" />
-      `;
-    }
-    if (face === 'surprised') {
-      return `
-        <circle cx="139" cy="102" r="9" fill="none" stroke="#FFBE55" stroke-width="3.8" />
-        <circle cx="175" cy="102" r="9" fill="none" stroke="#FFBE55" stroke-width="3.8" />
-        <circle cx="139" cy="102" r="3" fill="#FFF3D1" />
-        <circle cx="175" cy="102" r="3" fill="#FFF3D1" />
-        <circle cx="157" cy="123" r="5" fill="#FFBE55" />
-      `;
-    }
-    if (face === 'glitch') {
-      return `
-        <rect x="128" y="96" width="18" height="4" fill="#58B2BA" />
-        <rect x="166" y="100" width="18" height="4" fill="#FFBE55" />
-        <rect x="134" y="105" width="12" height="4" fill="#FFBE55" />
-        <path d="M140 122 L150 118 L160 124 L172 118" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <rect x="114" y="88" width="42" height="2" fill="#58B2BA" opacity="0.55" />
-        <rect x="152" y="131" width="48" height="2" fill="#FFBE55" opacity="0.45" />
-      `;
-    }
-    if (face === 'love') {
-      return `
-        <path d="M139 109 C132 103 130 96 135 94 C138 93 139 96 139 96 C139 96 140 93 143 94 C148 96 146 103 139 109 Z" fill="#FF845B" />
-        <path d="M175 109 C168 103 166 96 171 94 C174 93 175 96 175 96 C175 96 176 93 179 94 C184 96 182 103 175 109 Z" fill="#FF845B" />
-        <path d="M145 121 Q157 129 169 121" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-      `;
-    }
-    if (face === 'flustered') {
-      return `
-        <path d="M131 97 L144 103 L131 109" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M183 97 L170 103 L183 109" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M146 123 Q157 116 168 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <rect x="122" y="114" width="11" height="4" rx="2" fill="#E46032" opacity="0.75" />
-        <rect x="181" y="114" width="11" height="4" rx="2" fill="#E46032" opacity="0.75" />
-      `;
-    }
-    if (face === 'dizzy_poke') {
-      return `
-        <circle cx="139" cy="102" r="8.5" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-dasharray="10 4" />
-        <circle cx="139" cy="102" r="3" fill="none" stroke="#58B2BA" stroke-width="2.2" />
-        <circle cx="175" cy="102" r="8.5" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-dasharray="10 4" />
-        <circle cx="175" cy="102" r="3" fill="none" stroke="#58B2BA" stroke-width="2.2" />
-        <path d="M144 122 Q151 118 157 122 Q163 126 170 122" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DEGAUSSING</text>
-      `;
-    }
-    if (face === 'smug_coder') {
-      return `
-        <path d="M128 97 L146 100" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <path d="M168 95 Q176 92 184 96" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <rect x="132" y="103" width="13" height="8" rx="3" fill="#FFBE55" />
-        <rect x="169" y="101" width="13" height="10" rx="3" fill="#FFBE55" />
-        <path d="M148 122 Q161 126 171 118" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#6FB07F" font-family="var(--font-mono)" font-size="8.2" font-weight="700">SHIPPING</text>
-      `;
-    }
-
-    // Pomodoro faces
-    if (face === 'pomodoro_focus') {
-      return `
-        <path d="M129 94 L147 98" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
-        <path d="M185 94 L167 98" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
-        <rect x="132" y="101" width="13" height="11" rx="3" fill="#FFBE55" />
-        <rect x="169" y="101" width="13" height="11" rx="3" fill="#FFBE55" />
-        <line x1="147" y1="122" x2="167" y2="122" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <circle cx="198" cy="83" r="4" fill="#E05246" />
-        <text x="115" y="137" fill="#FF845B" font-family="var(--font-mono)" font-size="8.2" font-weight="700">POMO FOCUS</text>
-      `;
-    }
-    if (face === 'pomodoro_break') {
-      return `
-        <path d="M130 105 Q139 95 148 105" fill="none" stroke="#7AE099" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M166 105 Q175 95 184 105" fill="none" stroke="#7AE099" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M145 120 Q157 128 169 120" fill="none" stroke="#7AE099" stroke-width="3" stroke-linecap="round" />
-        <circle cx="198" cy="83" r="4" fill="#58B87C" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">BREAK TIME</text>
-      `;
-    }
-    if (face === 'pomodoro_done') {
-      return `
-        <path d="M139 92 L141.5 99 L148 101 L141.5 103 L139 110 L136.5 103 L130 101 L136.5 99 Z" fill="#FFBE55" />
-        <path d="M175 92 L177.5 99 L184 101 L177.5 103 L175 110 L172.5 103 L166 101 L172.5 99 Z" fill="#FFBE55" />
-        <path d="M144 120 Q157 130 170 120" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">SPRINT DONE</text>
-      `;
-    }
-
-    // Exam & Urgency faces
-    if (face === 'exam_crunch') {
-      return `
-        <path d="M128 92 L147 97" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
-        <path d="M186 92 L167 97" stroke="#FF845B" stroke-width="3" stroke-linecap="round" />
-        <circle cx="139" cy="105" r="7" fill="none" stroke="#FFBE55" stroke-width="3.2" />
-        <circle cx="175" cy="105" r="7" fill="none" stroke="#FFBE55" stroke-width="3.2" />
-        <circle cx="139" cy="105" r="2.5" fill="#FFF3D1" />
-        <circle cx="175" cy="105" r="2.5" fill="#FFF3D1" />
-        <path d="M147 123 Q157 119 167 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">&lt;24H EXAM</text>
-      `;
-    }
-    if (face === 'streak_fire') {
-      return `
-        <path d="M139 91 C144 97 145 104 139 109 C133 104 134 97 139 91 Z" fill="#FF845B" />
-        <path d="M175 91 C180 97 181 104 175 109 C169 104 170 97 175 91 Z" fill="#FF845B" />
-        <circle cx="139" cy="103" r="2.2" fill="#FFF3D1" />
-        <circle cx="175" cy="103" r="2.2" fill="#FFF3D1" />
-        <path d="M144 120 Q157 129 170 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">STREAK ON</text>
-      `;
-    }
-    if (face === 'victory_stars') {
-      return `
-        <polygon points="139,92 142,99 149,100 144,105 145,111 139,108 133,111 134,105 129,100 136,99" fill="#FFBE55" />
-        <polygon points="175,92 178,99 185,100 180,105 181,111 175,108 169,111 170,105 165,100 172,99" fill="#FFBE55" />
-        <path d="M143 119 Q157 129 171 119" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">QUEUE ZERO</text>
-      `;
-    }
-    if (face === 'morning_yawn') {
-      return `
-        <line x1="130" y1="103" x2="147" y2="103" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
-        <line x1="167" y1="103" x2="184" y2="103" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
-        <ellipse cx="157" cy="121" rx="5.5" ry="6.5" fill="none" stroke="#FFBE55" stroke-width="2.8" />
-        <text x="115" y="137" fill="#F6C87A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">BOOTING AM</text>
-      `;
-    }
-    if (face === 'morning_bright') {
-      return `
-        <g class="crt-eyes-blink">
-          <circle cx="139" cy="102" r="7.5" fill="#FFBE55" />
-          <circle cx="175" cy="102" r="7.5" fill="#FFBE55" />
-          <circle cx="137" cy="99" r="2.4" fill="#FFF8E2" />
-          <circle cx="173" cy="99" r="2.4" fill="#FFF8E2" />
-        </g>
-        <path d="M145 120 Q157 129 169 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">FRESH BOOT</text>
-      `;
-    }
-    if (face === 'afternoon_tea') {
-      return `
-        <path d="M131 102 Q139 97 147 102" fill="none" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
-        <path d="M167 102 Q175 97 183 102" fill="none" stroke="#FFBE55" stroke-width="3.4" stroke-linecap="round" />
-        <path d="M148 121 Q157 126 166 121" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <path d="M194 94 Q191 88 195 82" fill="none" stroke="#F4D3A1" stroke-width="2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#F6C87A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">PM CRUISE</text>
-      `;
-    }
-    if (face === 'weekend_shades') {
-      return `
-        <rect x="125" y="95" width="26" height="14" rx="4" fill="#58B2BA" stroke="#FFBE55" stroke-width="2.4" />
-        <rect x="163" y="95" width="26" height="14" rx="4" fill="#58B2BA" stroke="#FFBE55" stroke-width="2.4" />
-        <line x1="151" y1="100" x2="163" y2="100" stroke="#FFBE55" stroke-width="2.4" />
-        <path d="M148 122 Q160 126 169 119" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">WKND MODE</text>
-      `;
-    }
-    if (face === 'in_class_notes') {
-      return `
-        <g class="crt-eyes-blink">
-          <rect x="131" y="97" width="13" height="13" rx="3.5" fill="#FFBE55" />
-          <rect x="170" y="97" width="13" height="13" rx="3.5" fill="#FFBE55" />
-          <circle cx="140" cy="103" r="2.2" fill="#1C120A" />
-          <circle cx="179" cy="103" r="2.2" fill="#1C120A" />
-        </g>
-        <path d="M148 121 Q157 125 166 121" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">IN LECTURE</text>
-      `;
-    }
-    if (face === 'class_soon') {
-      return `
-        <circle cx="139" cy="101" r="8" fill="none" stroke="#FFBE55" stroke-width="3" />
-        <circle cx="175" cy="101" r="8" fill="none" stroke="#FFBE55" stroke-width="3" />
-        <circle cx="142" cy="101" r="2.8" fill="#FFF3D1" />
-        <circle cx="178" cy="101" r="2.8" fill="#FFF3D1" />
-        <path d="M148 122 Q157 125 167 121" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ROOM SOON</text>
-      `;
-    }
-    if (face === 'addon_alert') {
-      return `
-        <rect x="136" y="92" width="5" height="14" rx="2" fill="#DF6449" />
-        <circle cx="138.5" cy="111" r="2.6" fill="#DF6449" />
-        <rect x="172" y="92" width="5" height="14" rx="2" fill="#DF6449" />
-        <circle cx="174.5" cy="111" r="2.6" fill="#DF6449" />
-        <path d="M146 124 Q157 118 168 124" fill="none" stroke="#FF9B6A" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALERT!</text>
-      `;
-    }
-    if (face === 'addon_ok') {
-      return `
-        <path d="M131 102 L137 108 L147 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M167 102 L173 108 L183 95" fill="none" stroke="#7AE099" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#7AE099" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ALL CLEAR</text>
-      `;
-    }
-    if (face === 'addon_milestone') {
-      return `
-        <polygon points="157,80 176,86 157,92 138,86" fill="#58B2BA" />
-        <path d="M131 105 Q139 98 147 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
-        <path d="M167 105 Q175 98 183 105" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
-        <path d="M145 120 Q157 128 169 120" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">MILESTONE</text>
-      `;
-    }
-    if (face === 'caffeine_wired') {
-      return `
-        <path d="M132 95 L145 101 L133 106 L146 111" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M182 95 L169 101 L181 106 L168 111" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M144 122 L151 119 L157 123 L163 119 L170 122" fill="none" stroke="#FF845B" stroke-width="2.8" stroke-linecap="round" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">KARAK MAX</text>
-      `;
-    }
-    if (face === 'inbox_mail') {
-      return `
-        <rect x="132" y="96" width="12" height="14" rx="4" fill="#FFBE55" />
-        <rect x="170" y="96" width="12" height="14" rx="4" fill="#FFBE55" />
-        <path d="M147 121 Q157 127 167 121" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <rect x="188" y="79" width="18" height="12" rx="2" fill="none" stroke="#58B2BA" stroke-width="1.8" />
-        <path d="M188 80 L197 86 L206 80" fill="none" stroke="#58B2BA" stroke-width="1.6" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">NEW MAIL</text>
-      `;
-    }
-    if (face === 'rainy_cozy') {
-      return `
-        <path d="M130 104 Q139 98 148 104" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M166 104 Q175 98 184 104" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M148 120 Q157 125 166 120" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">RAINY DESK</text>
-      `;
-    }
-    if (face === 'starry_dream') {
-      return `
-        <path d="M131 101 Q139 108 147 101" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M167 101 Q175 108 183 101" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M147 120 Q157 126 167 120" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <circle cx="196" cy="84" r="2" fill="#FFF2CE" />
-        <circle cx="204" cy="91" r="1.5" fill="#8AC7D0" />
-        <text x="115" y="137" fill="#F6C87A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">NIGHT SKY</text>
-      `;
-    }
-    if (face === 'sunset_glow') {
-      return `
-        <rect x="131" y="100" width="14" height="8" rx="3" fill="#FF9B6A" />
-        <rect x="169" y="100" width="14" height="8" rx="3" fill="#FF9B6A" />
-        <path d="M146 120 Q157 127 168 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#FF9B6A" font-family="var(--font-mono)" font-size="8.2" font-weight="700">DUSK GLOW</text>
-      `;
-    }
-    if (face === 'lamp_dark_glow') {
-      return `
-        <circle cx="139" cy="102" r="6" fill="#FFBE55" />
-        <circle cx="175" cy="102" r="6" fill="#FFBE55" />
-        <circle cx="139" cy="102" r="9.5" fill="none" stroke="#FFBE55" stroke-width="1.2" opacity="0.45" />
-        <circle cx="175" cy="102" r="9.5" fill="none" stroke="#FFBE55" stroke-width="1.2" opacity="0.45" />
-        <path d="M147 121 Q157 126 167 121" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">LOW LIGHT</text>
-      `;
-    }
-    if (face === 'deep_think') {
-      return `
-        <path d="M130 95 Q139 91 147 95" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-linecap="round" />
-        <rect x="133" y="101" width="11" height="11" rx="3" fill="#FFBE55" />
-        <rect x="170" y="101" width="11" height="11" rx="3" fill="#FFBE55" />
-        <line x1="149" y1="122" x2="165" y2="122" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <circle cx="192" cy="86" r="2" fill="#58B2BA" />
-        <circle cx="199" cy="82" r="2.5" fill="#FFBE55" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">THINKING</text>
-      `;
-    }
-
-    // Core semester mood faces
-    if (face === 'late_sleep') {
-      return `
-        <path d="M130 104 Q139 111 148 104" fill="none" stroke="#E09132" stroke-width="3.4" stroke-linecap="round" />
-        <path d="M166 104 Q175 111 184 104" fill="none" stroke="#E09132" stroke-width="3.4" stroke-linecap="round" />
-        <path d="M151 121 Q157 125 163 121" fill="none" stroke="#E09132" stroke-width="2.6" stroke-linecap="round" />
-        <text class="crt-zzz" x="186" y="92" fill="#F6C87A" font-family="var(--font-mono)" font-size="11" font-weight="700">z</text>
-        <text class="crt-zzz crt-zzz-2" x="195" y="83" fill="#FFBE55" font-family="var(--font-mono)" font-size="13" font-weight="700">Z</text>
-      `;
-    }
-    if (face === 'urgent_sweat') {
-      return `
-        <path d="M130 96 L145 103 L130 110" fill="none" stroke="#FF9B6A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M184 96 L169 103 L184 110" fill="none" stroke="#FF9B6A" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M148 123 L166 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <path class="crt-sweat" d="M196 86 C196 86 201 92 201 95 A5 5 0 1 1 191 95 C191 92 196 86 196 86 Z" fill="#58B2BA" />
-        <text x="115" y="137" fill="#DF6449" font-family="var(--font-mono)" font-size="8.5" font-weight="700">&lt;24H ALERT</text>
-      `;
-    }
-    if (face === 'addon_warn') {
-      return `
-        <path d="M128 94 L147 97" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <rect x="132" y="100" width="12" height="12" rx="3" fill="#FFBE55" />
-        <rect x="169" y="98" width="12" height="14" rx="3" fill="#FFBE55" />
-        <line x1="147" y1="122" x2="168" y2="120" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#E5A93B" font-family="var(--font-mono)" font-size="8.5" font-weight="700">HEADS UP</text>
-      `;
-    }
-    if (face === 'exam_coffee') {
-      return `
-        <g class="crt-eyes-blink">
-          <rect x="130" y="95" width="16" height="16" rx="4" fill="none" stroke="#FFBE55" stroke-width="3" />
-          <rect x="168" y="95" width="16" height="16" rx="4" fill="none" stroke="#FFBE55" stroke-width="3" />
-          <circle cx="138" cy="103" r="3.4" fill="#FFF3D1" />
-          <circle cx="176" cy="103" r="3.4" fill="#FFF3D1" />
-        </g>
-        <line x1="146" y1="102" x2="168" y2="102" stroke="#FFBE55" stroke-width="2.2" />
-        <path d="M148 122 Q157 126 166 122" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.5" font-weight="700">EXAM_MODE.SH</text>
-      `;
-    }
-    if (face === 'chill_headphones' || (vibe === 'lofi' && face === 'due_study')) {
-      return `
-        <path d="M130 106 Q139 96 148 106" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M166 106 Q175 96 184 106" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M148 120 Q157 127 166 120" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <g fill="#58B2BA" opacity="0.88">
-          <rect class="crt-eq-1" x="116" y="131" width="5" height="8" rx="1.5" />
-          <rect class="crt-eq-2" x="124" y="127" width="5" height="12" rx="1.5" />
-          <rect class="crt-eq-3" x="132" y="130" width="5" height="9" rx="1.5" />
-          <rect class="crt-eq-2" x="140" y="128" width="5" height="11" rx="1.5" />
-          <rect class="crt-eq-1" x="148" y="132" width="5" height="7" rx="1.5" />
-        </g>
-      `;
-    }
-
-    if (face === 'level_up_party') {
-      return `
-        <polygon points="139,90 142,98 150,99 144,104 146,112 139,108 132,112 134,104 128,99 136,98" fill="#FFBE55" />
-        <polygon points="175,90 178,98 186,99 180,104 182,112 175,108 168,112 170,104 164,99 172,98" fill="#FFBE55" />
-        <path d="M142 119 Q157 132 172 119" fill="none" stroke="#7AE099" stroke-width="3.6" stroke-linecap="round" />
-        <circle cx="122" cy="83" r="2.2" fill="#7AE099" />
-        <circle cx="195" cy="83" r="2.2" fill="#FF845B" />
-        <text x="115" y="138" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">LEVEL UP!</text>
-      `;
-    }
-    if (face === 'starry_eyed') {
-      return `
-        <path d="M139 91 L142 100 L151 102 L142 104 L139 113 L136 104 L127 102 L136 100 Z" fill="#FFBE55" />
-        <path d="M175 91 L178 100 L187 102 L178 104 L175 113 L172 104 L163 102 L172 100 Z" fill="#FFBE55" />
-        <path d="M147 121 Q157 128 167 121" fill="none" stroke="#FFBE55" stroke-width="3.2" stroke-linecap="round" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">STARLIGHT</text>
-      `;
-    }
-    if (face === 'artisan_sip') {
-      return `
-        <path d="M130 103 Q139 97 148 103" fill="none" stroke="#FFBE55" stroke-width="3.3" stroke-linecap="round" />
-        <path d="M166 103 Q175 97 184 103" fill="none" stroke="#FFBE55" stroke-width="3.3" stroke-linecap="round" />
-        <path d="M148 120 Q157 126 166 120" fill="none" stroke="#FFBE55" stroke-width="2.9" stroke-linecap="round" />
-        <rect x="190" y="122" width="11" height="10" rx="2.5" fill="none" stroke="#FFBE55" stroke-width="1.8" />
-        <text x="115" y="137" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.2" font-weight="700">ARTISAN SIP</text>
-      `;
-    }
-    if (face === 'scholar_wink') {
-      return `
-        <rect x="132" y="96" width="12" height="13" rx="4" fill="#FFBE55" />
-        <path d="M167 103 Q175 95 183 103" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
-        <path d="M145 121 Q158 128 170 119" fill="none" stroke="#FFBE55" stroke-width="3.1" stroke-linecap="round" />
-        <path d="M196 81 L198 85 L202 87 L198 89 L196 93 L194 89 L190 87 L194 85 Z" fill="#58B2BA" />
-        <text x="115" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="8.2" font-weight="700">SCHOLAR PRO</text>
-      `;
-    }
-    if (face === 'vibing_beats') {
-      return `
-        <path d="M129 104 Q138 93 147 104" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
-        <path d="M167 104 Q176 93 185 104" fill="none" stroke="#FFBE55" stroke-width="3.5" stroke-linecap="round" />
-        <path d="M147 119 Q157 127 167 119" fill="none" stroke="#FFBE55" stroke-width="3.1" stroke-linecap="round" />
-        <g fill="#FFBE55" opacity="0.88">
-          <rect class="crt-eq-1" x="116" y="130" width="4" height="8" rx="1.5" />
-          <rect class="crt-eq-2" x="123" y="126" width="4" height="12" rx="1.5" />
-          <rect class="crt-eq-3" x="130" y="128" width="4" height="10" rx="1.5" />
-          <rect class="crt-eq-2" x="137" y="131" width="4" height="7" rx="1.5" />
-        </g>
-        <text x="148" y="137" fill="#58B2BA" font-family="var(--font-mono)" font-size="7.8" font-weight="700">SYNTH WAVE</text>
-      `;
-    }
-
-    // Default signature >_ Warm-Studio prompt face (due_study / study)
-    return `
-      <g class="crt-eyes-blink">
-        <path d="M128 96 L144 103 L128 110" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
-        <rect x="163" y="108" width="18" height="4.5" rx="2" fill="#FFBE55" class="crt-cursor-blink" />
-      </g>
-      <path d="M146 122 Q157 128 168 122" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-      <rect x="120" y="114" width="9" height="4" rx="2" fill="#E46032" opacity="0.55" />
-      <rect x="184" y="114" width="9" height="4" rx="2" fill="#E46032" opacity="0.55" />
-    `;
-  }
-
-
-  const api = { renderScreenFace };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.PolyKitKipScreenFace = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
-/* renderer/kip/petFaces.js */
-// Extra CRT faces for desktop Kip (curious, sleepy, playful, carried) in the same screen coordinate space
-// as kip/screenFace.js (about x 114-200, y 88-133). Eyes sit in `.pet-eyes` so the pet page can steer them.
-(function (root) {
-  'use strict';
-
-  const PET_FACES = ['curious', 'sleepy', 'playful', 'carried', 'dizzy'];
-
-  function renderPetFace(face) {
-    if (face === 'curious') {
-      return `
-        <g class="pet-eyes">
-          <circle cx="139" cy="103" r="10" fill="none" stroke="#FFBE55" stroke-width="3.4" />
-          <circle class="pet-pupil" cx="139" cy="103" r="4" fill="#FFF3D1" />
-          <rect x="169" y="98" width="13" height="11" rx="4" fill="#FFBE55" />
-        </g>
-        <path d="M165 92 Q175 87 186 91" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-        <path d="M148 123 Q157 119 166 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-      `;
-    }
-    if (face === 'sleepy') {
-      return `
-        <g class="pet-eyes">
-          <path d="M131 103 Q139 110 147 103" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
-          <path d="M167 103 Q175 110 183 103" fill="none" stroke="#FFBE55" stroke-width="3.6" stroke-linecap="round" />
-        </g>
-        <ellipse cx="157" cy="123" rx="4" ry="2.6" fill="none" stroke="#FFBE55" stroke-width="2.6" />
-        <text x="186" y="97" fill="#58B2BA" font-family="var(--font-mono)" font-size="9" font-weight="700">z</text>
-        <text x="192" y="90" fill="#58B2BA" font-family="var(--font-mono)" font-size="7" font-weight="700">Z</text>
-      `;
-    }
-    if (face === 'playful') {
-      return `
-        <g class="pet-eyes">
-          <path d="M131 106 Q139 94 147 106" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" />
-          <path d="M167 106 Q175 94 183 106" fill="none" stroke="#FFBE55" stroke-width="4" stroke-linecap="round" />
-        </g>
-        <path d="M142 117 Q157 134 172 117 Z" fill="#FFBE55" />
-        <rect x="120" y="113" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.7" />
-        <rect x="184" y="113" width="10" height="5" rx="2.5" fill="#E46032" opacity="0.7" />
-        <path d="M193 92 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2 z" fill="#FFF3D1" />
-      `;
-    }
-    if (face === 'carried') {
-      return `
-        <g class="pet-eyes">
-          <circle cx="139" cy="102" r="7.5" fill="none" stroke="#FFBE55" stroke-width="3.4" />
-          <circle class="pet-pupil" cx="139" cy="102" r="2.6" fill="#FFF3D1" />
-          <circle cx="175" cy="102" r="7.5" fill="none" stroke="#FFBE55" stroke-width="3.4" />
-          <circle class="pet-pupil" cx="175" cy="102" r="2.6" fill="#FFF3D1" />
-        </g>
-        <path d="M146 123 Q151.5 118 157 123 Q162.5 128 168 123" fill="none" stroke="#FFBE55" stroke-width="3" stroke-linecap="round" />
-        <path d="M193 94 Q196 99 193 102 Q190 99 193 94 Z" fill="#58B2BA" />
-      `;
-    }
-    if (face === 'dizzy') {
-      const swirl = (x) => `M${x} 103 a2.5 2.5 0 0 1 5 0 a5 5 0 0 1 -10 0 a7.5 7.5 0 0 1 15 0`;
-      return `
-        <g class="pet-eyes">
-          <path d="${swirl(137)}" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-linecap="round" />
-          <path d="${swirl(173)}" fill="none" stroke="#FFBE55" stroke-width="2.6" stroke-linecap="round" />
-        </g>
-        <path d="M143 124 q5 -6 9 0 t9 0 t9 0" fill="none" stroke="#FFBE55" stroke-width="2.8" stroke-linecap="round" />
-      `;
-    }
-    return null;
-  }
-
-  const api = { PET_FACES, renderPetFace };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.PolyKitKipPetFaces = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
-/* renderer/kip/pomodoroScreen.js */
-// Kip's CRT Pomodoro screen (B7): live countdown, phase and progress in phosphor colours. Used by the Today
-// card and by desktop Kip. `renderPomodoroScreen` draws it once; `updatePomodoroScreen` then edits the text and
-// bar in place every second, so the scene is never rebuilt on a tick.
-(function (root) {
-  'use strict';
-
-  const PHASE_TEXT = { focus: 'FOCUS', short_break: 'BREAK', long_break: 'LONG BREAK', timer: 'TIMER' };
-  const BAR_X = 129.5;
-  const BAR_W = 69;
-  const noDashes = (s) => String(s == null ? '' : s).replace(/\s*[\u2013\u2014]\s*/g, ', ');
-  const escXml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const clock = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-
-  /** Seconds left, from the app's Pomodoro state (derived from the end time while it runs). */
-  function secondsLeft(p, now = Date.now()) {
-    if (p.active && !p.paused && p.endTs) return Math.max(0, Math.ceil((p.endTs - now) / 1000));
-    return Math.max(0, Number(p.remainingSec) || 0);
-  }
-
-  /** What the screen shows. Input is a plain summary: { active, paused, phase, left, total, label, cycle, cycles }. */
-  function viewFrom(p = {}) {
-    const running = Boolean(p.active || p.paused);
-    const total = Math.max(1, Number(p.total) || 1);
-    const left = Math.min(total, Math.max(0, Number(p.left) || 0));
-    const base = running ? PHASE_TEXT[p.phase] || 'FOCUS' : 'READY';
-    const label = noDashes(p.label).trim().toUpperCase().slice(0, 22);
-    return {
-      state: !running ? 'ready' : p.phase === 'focus' || !PHASE_TEXT[p.phase] ? 'focus' : 'break',
-      paused: Boolean(p.paused),
-      phaseText: p.paused ? `${base} PAUSED` : base,
-      timeText: clock(left),
-      pct: running ? Math.round(((total - left) / total) * 1000) / 10 : 0,
-      sub: !running ? 'PRESS START' : label || `ROUND ${Number(p.cycle) || 1} OF ${Number(p.cycles) || 4}`,
-    };
-  }
-
-  function fromAppState(p, now = Date.now()) {
-    const cfg = (p && p.config) || {};
-    return viewFrom({
-      active: p.active, paused: p.paused, phase: p.phase, left: secondsLeft(p, now),
-      total: p.totalSec || (Number(cfg.focus_minutes) || 25) * 60, label: p.label, cycle: p.cycle, cycles: cfg.cycles_before_long_break,
-    });
-  }
-
-  /** The view while a timer or countdown is running or paused, else null (Kip keeps his face). */
-  function timeScreen(p, countdown = null, now = Date.now()) {
-    if (p && (p.active || p.paused)) return fromAppState(p, now);
-    const left = countdown ? Math.ceil((countdown.endTs - now) / 1000) : 0;
-    return timeScreenFrom(null, left > 0 ? { left, total: countdown.totalSec } : null);
-  }
-
-  /** Pomodoro first, else desktop Kip's countdown ({ left, total }), else null. */
-  function timeScreenFrom(pomodoro, countdown) {
-    if (pomodoro && (pomodoro.active || pomodoro.paused)) return viewFrom(pomodoro);
-    if (countdown && countdown.left > 0) return viewFrom({ active: true, phase: 'timer', left: countdown.left, total: countdown.total, label: 'COUNTDOWN' });
-    return null;
-  }
-
-  function renderPomodoroScreen(view) {
-    const v = view || viewFrom({});
-    return `
-      <g class="pomo-screen ${v.paused ? 'is-paused' : ''}" data-state="${v.state}">
-        <text data-pomo-phase x="164" y="91" text-anchor="middle" fill="#FFBE55" font-family="var(--font-mono)" font-size="8.4" font-weight="700" letter-spacing="1.3">${escXml(v.phaseText)}</text>
-        <text data-pomo-time x="164" y="126" text-anchor="middle" fill="#FFF3D1" font-family="var(--font-mono)" font-size="29" font-weight="700">${escXml(v.timeText)}</text>
-        <rect x="128" y="134" width="72" height="6" rx="3" fill="none" stroke="#FFBE55" stroke-width="1.2" opacity="0.75" />
-        <rect data-pomo-fill x="${BAR_X}" y="135.5" width="${(BAR_W * v.pct / 100).toFixed(1)}" height="3" rx="1.5" fill="#FFBE55" />
-        <text data-pomo-sub x="164" y="150" text-anchor="middle" fill="#E09132" font-family="var(--font-mono)" font-size="6.8" font-weight="700" letter-spacing="0.8">${escXml(v.sub)}</text>
-      </g>`;
-  }
-
-  /** Edits an existing Pomodoro screen. Returns false when the element does not hold one (caller redraws). */
-  function updatePomodoroScreen(contentEl, view) {
-    const screen = contentEl && contentEl.querySelector && contentEl.querySelector('.pomo-screen');
-    if (!screen) return false;
-    const setText = (sel, text) => {
-      const el = screen.querySelector(sel);
-      if (el && el.textContent !== text) el.textContent = text;
-    };
-    setText('[data-pomo-phase]', view.phaseText);
-    setText('[data-pomo-time]', view.timeText);
-    setText('[data-pomo-sub]', view.sub);
-    const fill = screen.querySelector('[data-pomo-fill]');
-    const width = (BAR_W * view.pct / 100).toFixed(1);
-    if (fill && fill.getAttribute('width') !== width) fill.setAttribute('width', width);
-    screen.classList.toggle('is-paused', view.paused);
-    if (screen.getAttribute('data-state') !== view.state) screen.setAttribute('data-state', view.state);
-    return true;
-  }
-
-  const api = { viewFrom, fromAppState, timeScreen, timeScreenFrom, secondsLeft, renderPomodoroScreen, updatePomodoroScreen, clock };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.PolyKitKipPomodoroScreen = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
-/* renderer/kip/scene.js */
-// Kip desk scene builder: phosphor tint, window backdrop, desk upgrades, accessories, full scene SVG.
-// Moved verbatim from deskCompanion.js (Stage R4, move only). Keep `idPrefix` namespacing and scene-cache keys.
-(function (root) {
-  'use strict';
-  const { KIP_ACCESSORIES, unlockLevelOf } = root.PolyKitKipData || require('./data.js');
-  const { resolvePhosphorTheme, loadKipCustomization } = root.PolyKitKipLevels || require('./levels.js');
-  const { renderScreenFace } = root.PolyKitKipScreenFace || require('./screenFace.js');
-
-  function applyPhosphorTint(svgHtml, phosphorThemeId = 'amber') {
-    const theme = resolvePhosphorTheme(phosphorThemeId);
-    if (!theme || theme.id === 'amber') return svgHtml;
-    return String(svgHtml)
-      .replace(/#FFBE55/gi, theme.primary)
-      .replace(/#E09132/gi, theme.glow)
-      .replace(/#FFF3D1/gi, theme.secondary);
-  }
-
-  function buildScreenFaceContent(mood, opts = {}) {
-    // Desktop-pet faces (curious, sleepy, playful, carried) come from kip/petFaces.js.
-    const pet = root.PolyKitKipPetFaces || (typeof require === 'function' ? require('./petFaces.js') : null);
-    // B7: the CRT can show the Pomodoro countdown instead of a face.
-    const pomoScreen = opts.screenMode === 'pomodoro' && opts.pomo && !opts.pokeFace
-      ? (root.PolyKitKipPomodoroScreen || (typeof require === 'function' ? require('./pomodoroScreen.js') : null))
-      : null;
-    if (pomoScreen) return applyPhosphorTint(pomoScreen.renderPomodoroScreen(opts.pomo), opts.phosphorTheme || 'amber');
-    const raw = (pet && pet.renderPetFace(opts.pokeFace || mood)) || renderScreenFace(mood, opts.vibe || 'study', opts.pokeFace || null);
-    return applyPhosphorTint(raw, opts.phosphorTheme || 'amber');
-  }
-
-  // Painted Stage K7 art, placed in the scene's own 360x214 units.
-  function art(name, x, y, width, height) {
-    return `<image href="${PK_ASSETS}/kip/${name}.png" x="${x}" y="${y}" width="${width}" height="${height}" />`;
-  }
-
-  function renderWindowBackdrop(weather, lampOn, p = '', level = 1) {
-    const skyFill =
-      weather === 'sunset'
-        ? `url(#${p}crtSkySunset)`
-        : weather === 'stars' || weather === 'shooting_stars' || weather === 'skyline_lights'
-          ? `url(#${p}crtSkyStars)`
-          : `url(#${p}crtSkyRain)`;
-
-    let skyDetails = '';
-    if (weather === 'rain') {
-      skyDetails = `
-        <path d="M254 34 A10 10 0 1 0 266 46 A8 8 0 1 1 254 34 Z" fill="#D5E4E8" opacity="0.45" />
-        <g stroke="#8AC7D0" stroke-width="1.4" stroke-linecap="round" opacity="0.65">
-          <line class="crt-rain crt-rain-1" x1="205" y1="24" x2="198" y2="42" />
-          <line class="crt-rain crt-rain-2" x1="224" y1="30" x2="217" y2="50" />
-          <line class="crt-rain crt-rain-3" x1="244" y1="22" x2="237" y2="40" />
-          <line class="crt-rain crt-rain-1" x1="264" y1="36" x2="257" y2="56" />
-          <line class="crt-rain crt-rain-2" x1="215" y1="56" x2="208" y2="74" />
-          <line class="crt-rain crt-rain-3" x1="250" y1="54" x2="243" y2="74" />
-        </g>
-      `;
-    } else if (weather === 'shooting_stars') {
-      skyDetails = `
-        ${art('window_shooting_stars', 195, 19, 78, 62)}
-        <circle class="crt-star" cx="204" cy="27" r="1.2" fill="#FFF2CE" />
-        <circle class="crt-star crt-star-2" cx="225" cy="48" r="1" fill="#8AC7D0" />
-        <g class="crt-shooting-star" stroke="#FFF3D1" stroke-linecap="round">
-          <line x1="209" y1="36" x2="225" y2="27" stroke-width="1" />
-          <circle cx="209" cy="36" r="1.4" fill="#FFBE55" stroke="none" />
-        </g>
-        <g class="crt-shooting-star crt-shooting-star-2" stroke="#8AC7D0" stroke-linecap="round">
-          <line x1="237" y1="58" x2="251" y2="50" stroke-width="1" />
-          <circle cx="237" cy="58" r="1.3" fill="#E5F7FF" stroke="none" />
-        </g>
-      `;
-    } else if (weather === 'skyline_lights') {
-      skyDetails = `
-        ${art('window_skyline', 195, 19, 78, 62)}
-        <circle class="crt-star" cx="204" cy="25" r="1.1" fill="#FFF2CE" />
-        <circle class="crt-star crt-star-2" cx="258" cy="28" r="1.2" fill="#FFF2CE" />
-        <rect class="crt-star" x="230" y="55" width="1.8" height="2.4" fill="#FFBE55" />
-        <rect class="crt-star crt-star-2" x="257" y="64" width="1.8" height="2.4" fill="#8AC7D0" />
-      `;
-    } else if (weather === 'stars') {
-      skyDetails = `
-        <path d="M250 28 A11 11 0 1 0 264 42 A9 9 0 1 1 250 28 Z" fill="#F8CB77" />
-        <circle class="crt-star" cx="204" cy="30" r="1.5" fill="#FFF2CE" />
-        <circle class="crt-star crt-star-2" cx="223" cy="24" r="1.2" fill="#FFF2CE" />
-        <circle class="crt-star" cx="234" cy="44" r="1.4" fill="#8AC7D0" />
-        <circle class="crt-star crt-star-2" cx="212" cy="54" r="1.1" fill="#FFF2CE" />
-        <circle class="crt-star" cx="262" cy="58" r="1.5" fill="#FFF2CE" />
-      `;
-    } else {
-      skyDetails = `
-        <circle cx="235" cy="60" r="18" fill="#F29B4B" opacity="0.65" />
-        <path d="M196 50 Q212 44 228 51 Q244 46 270 53 L270 64 L196 64 Z" fill="#8A3D28" opacity="0.45" />
-      `;
-    }
-
-    const stringLights =
-      level >= unlockLevelOf('string_lights')
-        ? `
-          <g class="crt-string-lights">
-            ${art('string_lights', 194, 18, 80, 14)}
-            <circle class="crt-string-bulb" cx="204" cy="26" r="2.4" fill="#FFBE55" fill-opacity="0.45" />
-            <circle class="crt-string-bulb is-alt" cx="216" cy="27" r="2.4" fill="#FF9678" fill-opacity="0.45" />
-            <circle class="crt-string-bulb" cx="226" cy="25" r="2.4" fill="#7CF2B8" fill-opacity="0.45" />
-            <circle class="crt-string-bulb is-alt" cx="243" cy="25" r="2.4" fill="#84D9FF" fill-opacity="0.45" />
-            <circle class="crt-string-bulb" cx="255" cy="27" r="2.4" fill="#FFBE55" fill-opacity="0.45" />
-            <circle class="crt-string-bulb is-alt" cx="266" cy="26" r="2.4" fill="#FF9678" fill-opacity="0.45" />
-          </g>
-        `
-        : '';
-
-    // Distant campus roofline silhouette
-    const roofline = `
-        <path d="M195 72 L206 72 L206 62 L220 62 L220 69 L236 69 L236 58 L252 58 L252 68 L273 68 L273 81 L195 81 Z" fill="#10171A" opacity="0.88" />
-        <rect x="240" y="62" width="3" height="4" fill="#E09132" opacity="0.7" />
-        <rect x="246" y="62" width="3" height="4" fill="#58B2BA" opacity="0.6" />
-        <rect x="210" y="66" width="3" height="3" fill="#E09132" opacity="0.55" />
-    `;
-
-    return `
-      <g class="comp-hit" data-comp-hit="window" role="button" tabindex="0" aria-label="Change window weather">
-        <rect x="190" y="14" width="88" height="72" rx="7" fill="${lampOn ? '#2A221E' : '#181412'}" stroke="#3E3028" stroke-width="2" />
-        <rect x="195" y="19" width="78" height="62" rx="4" fill="${skyFill}" />
-        ${skyDetails}
-        ${weather === 'skyline_lights' ? '' : roofline}
-        <!-- Window frame mullions -->
-        <line x1="234" y1="19" x2="234" y2="81" stroke="#2D231D" stroke-width="2" />
-        <line x1="195" y1="52" x2="273" y2="52" stroke="#2D231D" stroke-width="1.6" />
-        ${stringLights}
-      </g>
-    `;
-  }
-
-  function renderDeskUpgradesSvg(level = 1, p = '') {
-    let out = '';
-
-    // Lv 8+: Cozy stitched desk keyboard/wristpad accent along front mat edge
-    if (level >= unlockLevelOf('desk_mat_accent')) {
-      out += `
-        <g class="crt-prop-desk-keys">
-          ${art('desk_keys', 126, 184, 100, 18)}
-        </g>
-      `;
-    }
-
-    // Lv 14+: Campus Polaroids pinned beside the window
-    if (level >= unlockLevelOf('polaroids')) {
-      out += `
-        <g class="crt-prop-polaroids">
-          ${art('polaroids', 276, 75, 52, 36)}
-        </g>
-      `;
-    }
-
-    // Lv 17+: Floating wood wall shelf + campus Trophy Cup
-    if (level >= unlockLevelOf('shelf_trophy')) {
-      out += `
-        <g class="crt-prop-shelf-trophy">
-          ${art('shelf_trophy', 76, 10, 50, 32)}
-        </g>
-      `;
-    }
-
-    return out;
-  }
-
-  // Lv 2+: the evolving succulent sits front-right of Kip, so it is drawn after the CRT.
-  function renderSucculentSvg(level = 1) {
-    if (level < unlockLevelOf('succulent_1')) return '';
-    const stage = level >= unlockLevelOf('succulent_3') ? 3 : level >= unlockLevelOf('succulent_2') ? 2 : 1;
-    return `
-      <g class="crt-succulent is-stage-${stage}">
-        ${art(`succulent_${stage}`, 228, 164, 40, 44)}
-      </g>
-    `;
-  }
-
-  function renderKipAccessoriesSvg(accessories = {}, level = 1, p = '') {
-    let out = '';
-    const hasGlasses = Boolean(accessories.glasses) && level >= KIP_ACCESSORIES.glasses.unlockLevel;
-    const hasHeadphones = Boolean(accessories.headphones) && level >= KIP_ACCESSORIES.headphones.unlockLevel;
-    const hasGradCap = Boolean(accessories.grad_cap) && level >= KIP_ACCESSORIES.grad_cap.unlockLevel;
-
-    if (hasHeadphones) {
-      out += `
-        <g class="crt-acc-headphones">
-          ${art('headphones', 82, 38, 188, 86)}
-        </g>
-      `;
-    }
-
-    if (hasGlasses) {
-      out += `
-        <g class="crt-acc-glasses">
-          ${art('glasses', 113, 85, 96, 36)}
-        </g>
-      `;
-    }
-
-    if (hasGradCap) {
-      out += `
-        <g class="crt-acc-gradcap">
-          ${art('grad_cap', 122, 18, 108, 52)}
-        </g>
-      `;
-    }
-
-    return out;
-  }
-
-  function buildCompanionSceneSvg(opts = {}) {
-    const mood = opts.mood || 'due_study';
-    const vibe = opts.vibe || 'study';
-    const lampOn = opts.lampOn !== false;
-    const level = Math.max(1, Number(opts.level) || 1);
-    const custom = opts.custom || loadKipCustomization(level);
-    const weather =
-      opts.windowScene && opts.windowScene !== 'auto'
-        ? opts.windowScene
-        : custom.windowScene && custom.windowScene !== 'auto'
-          ? custom.windowScene
-          : opts.weather || 'rain';
-    const phosphorThemeId = opts.phosphorTheme || custom.phosphorTheme || 'amber';
-    const phosphor = resolvePhosphorTheme(phosphorThemeId);
-    const accessories = opts.accessories || custom.accessories || {};
-    const speakerOn = opts.speakerOn !== false;
-    const pokeFace = opts.pokeFace || null;
-    const steamBoost = Boolean(opts.steamBoost);
-    const tasselSwing = Boolean(opts.tasselSwing);
-    const noteFlip = Boolean(opts.noteFlip);
-    const dialAngle = (Number(opts.dialStep || 0) * 72) - 35;
-    const p = String(opts.idPrefix || '').replace(/[^A-Za-z0-9_-]/g, '');
-
-    const crtClass = pokeFace ? 'is-crt-poke' : '';
-    const steamClass = steamBoost || vibe === 'caffeine' || vibe === 'brew' ? 'is-steam-heavy' : '';
-    const speakerClass = speakerOn || vibe === 'lofi' || vibe === 'synth' ? 'is-speaker-active' : '';
-    const tasselClass = tasselSwing ? 'is-tassel-swing' : '';
-    const noteClass = noteFlip ? 'is-note-flip' : '';
-    const useGoldMug = level >= unlockLevelOf('golden_mug');
-
-    return `
-      <svg viewBox="0 0 360 214" class="crt-scene-svg ${crtClass}" data-scene-level="${level}" data-phosphor-theme="${phosphor.id}" role="img" aria-label="PolyKit Warm-Studio CRT Companion">
-        <defs>
-          <linearGradient id="${p}crtSkyRain" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#11242B" />
-            <stop offset="100%" stop-color="#1D363D" />
-          </linearGradient>
-          <linearGradient id="${p}crtSkyStars" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#0E1821" />
-            <stop offset="100%" stop-color="#192A33" />
-          </linearGradient>
-          <linearGradient id="${p}crtSkySunset" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#362228" />
-            <stop offset="55%" stop-color="#9A4528" />
-            <stop offset="100%" stop-color="#E08E3B" />
-          </linearGradient>
-          <radialGradient id="${p}crtLampCone" cx="50%" cy="0%" r="92%">
-            <stop offset="0%" stop-color="#FFCA70" stop-opacity="0.46" />
-            <stop offset="55%" stop-color="#E09132" stop-opacity="0.16" />
-            <stop offset="100%" stop-color="#E09132" stop-opacity="0" />
-          </radialGradient>
-          <linearGradient id="${p}crtChassisGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#D9643A" />
-            <stop offset="55%" stop-color="#B04221" />
-            <stop offset="100%" stop-color="#742812" />
-          </linearGradient>
-          <linearGradient id="${p}crtBezelGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2B211C" />
-            <stop offset="100%" stop-color="#191310" />
-          </linearGradient>
-          <radialGradient id="${p}crtPhosphorGrad" cx="48%" cy="44%" r="60%">
-            <stop offset="0%" stop-color="${phosphor.screenTop}" />
-            <stop offset="70%" stop-color="${phosphor.screenMid}" />
-            <stop offset="100%" stop-color="${phosphor.screenBot}" />
-          </radialGradient>
-          <linearGradient id="${p}crtBrassGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#F7D382" />
-            <stop offset="55%" stop-color="#D99B38" />
-            <stop offset="100%" stop-color="#8C5B14" />
-          </linearGradient>
-          <linearGradient id="${p}crtDeskGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#33221A" />
-            <stop offset="100%" stop-color="#1B120E" />
-          </linearGradient>
-          <radialGradient id="${p}crtScreenGlow" cx="50%" cy="50%" r="52%">
-            <stop offset="0%" stop-color="${phosphor.primary}" stop-opacity="0.28" />
-            <stop offset="100%" stop-color="${phosphor.primary}" stop-opacity="0" />
-          </radialGradient>
-        </defs>
-
-        <!-- Studio Evening Window -->
-        ${renderWindowBackdrop(weather, lampOn, p, level)}
-
-        <!-- Sticky notes pinned beside window -->
-        <g class="comp-hit ${noteClass}" data-comp-hit="notes" role="button" tabindex="0" aria-label="Read sticky note tip">
-          <g transform="translate(291, 22) rotate(4)">
-            <rect x="0" y="0" width="26" height="24" rx="2" fill="#E8B85A" />
-            <line x1="4" y1="7" x2="21" y2="7" stroke="#5E4114" stroke-width="1.6" stroke-linecap="round" />
-            <line x1="4" y1="12" x2="18" y2="12" stroke="#5E4114" stroke-width="1.5" stroke-linecap="round" />
-            <line x1="4" y1="17" x2="14" y2="17" stroke="#5E4114" stroke-width="1.5" stroke-linecap="round" />
-            <circle cx="13" cy="2.5" r="1.6" fill="#C94B29" />
-          </g>
-          <g transform="translate(310, 48) rotate(-5)">
-            <rect x="0" y="0" width="24" height="22" rx="2" fill="#58B2BA" />
-            <line x1="4" y1="8" x2="19" y2="8" stroke="#12383D" stroke-width="1.5" stroke-linecap="round" />
-            <line x1="4" y1="13" x2="16" y2="13" stroke="#12383D" stroke-width="1.5" stroke-linecap="round" />
-            <circle cx="12" cy="2.2" r="1.5" fill="#F7D382" />
-          </g>
-        </g>
-
-        <!-- Lamp spotlight cone -->
-        ${lampOn ? `<polygon points="56,74 148,186 2,186" fill="url(#${p}crtLampCone)" />` : ''}
-
-        <!-- Desk Surface & Cutting Mat -->
-        <rect x="0" y="176" width="360" height="38" fill="url(#${p}crtDeskGrad)" />
-        <line x1="0" y1="176" x2="360" y2="176" stroke="rgba(245, 212, 168, 0.16)" stroke-width="1.2" />
-        <rect x="86" y="182" width="186" height="22" rx="4" fill="#172427" stroke="rgba(88, 178, 186, 0.25)" stroke-width="1" />
-
-        <!-- Level-unlocked desk & shelf props -->
-        ${renderDeskUpgradesSvg(level, p)}
-
-        <!-- Pullable Brass Studio Desk Lamp -->
-        <g class="comp-hit" data-comp-hit="lamp" role="button" tabindex="0" aria-label="Toggle brass desk lamp">
-          <ellipse cx="38" cy="182" rx="20" ry="5" fill="url(#${p}crtBrassGrad)" />
-          <path d="M32 180 L32 106 Q32 76 54 66" fill="none" stroke="#C88D32" stroke-width="4.5" stroke-linecap="round" />
-          <circle cx="32" cy="108" r="3.5" fill="#F2C873" />
-          <!-- Shade -->
-          <path d="M40 58 C50 48 68 50 74 62 L78 76 L35 76 Z" fill="url(#${p}crtBrassGrad)" stroke="#6E4511" stroke-width="1.4" />
-          <ellipse cx="56" cy="76" rx="21" ry="4" fill="${lampOn ? '#FFE29E' : '#3C2B1A'}" />
-          <!-- Pull chain + bead -->
-          <line x1="44" y1="76" x2="44" y2="96" stroke="#D9A84E" stroke-width="1.5" stroke-dasharray="2,1.5" />
-          <circle cx="44" cy="98" r="2.8" fill="#F7D382" stroke="#6E4511" stroke-width="1" />
-        </g>
-
-        <!-- Hero Warm-Studio CRT Terminal -->
-        <ellipse class="crt-kip-cast" cx="176" cy="186" rx="84" ry="8" fill="rgba(0, 0, 0, 0.45)" />
-        <ellipse class="crt-kip-cast" cx="176" cy="126" rx="108" ry="64" fill="url(#${p}crtScreenGlow)" />
-
-        <g class="crt-chassis-group">
-          <!-- Rubber feet -->
-          <rect x="112" y="175" width="22" height="9" rx="3" fill="#17120F" />
-          <rect x="218" y="175" width="22" height="9" rx="3" fill="#17120F" />
-
-          <!-- Squat rounded terracotta & espresso CRT housing -->
-          <rect x="96" y="48" width="160" height="130" rx="24" fill="url(#${p}crtChassisGrad)" stroke="#3D170C" stroke-width="2" />
-          <!-- Subtle top ventilation grooves -->
-          <g stroke="#5A1F0E" stroke-width="2" stroke-linecap="round" opacity="0.65">
-            <line x1="126" y1="56" x2="144" y2="56" />
-            <line x1="150" y1="56" x2="168" y2="56" />
-            <line x1="174" y1="56" x2="192" y2="56" />
-            <line x1="198" y1="56" x2="216" y2="56" />
-          </g>
-
-          <!-- Clickable Screen Area -->
-          <g class="comp-hit" data-comp-hit="screen" role="button" tabindex="0" aria-label="Poke CRT screen">
-            <!-- Recessed dark espresso bezel -->
-            <rect x="107" y="64" width="114" height="96" rx="15" fill="url(#${p}crtBezelGrad)" stroke="#4A271B" stroke-width="1.5" />
-            <!-- Curved phosphor glass -->
-            <rect x="113" y="70" width="102" height="84" rx="11" fill="url(#${p}crtPhosphorGrad)" stroke="#703E1A" stroke-width="1.4" />
-
-            <!-- Face / Mood on Phosphor Screen -->
-            <g class="crt-screen-content" data-mood="${mood}" data-poke="${pokeFace || ''}">
-              ${buildScreenFaceContent(mood, { vibe, pokeFace, phosphorTheme: phosphor.id, screenMode: opts.screenMode, pomo: opts.pomo })}
-            </g>
-
-            <!-- Scanlines overlay -->
-            <g opacity="0.14" stroke="${phosphor.primary}" stroke-width="0.7">
-              <line x1="115" y1="78" x2="213" y2="78" />
-              <line x1="115" y1="84" x2="213" y2="84" />
-              <line x1="115" y1="90" x2="213" y2="90" />
-              <line x1="115" y1="96" x2="213" y2="96" />
-              <line x1="115" y1="102" x2="213" y2="102" />
-              <line x1="115" y1="108" x2="213" y2="108" />
-              <line x1="115" y1="114" x2="213" y2="114" />
-              <line x1="115" y1="120" x2="213" y2="120" />
-              <line x1="115" y1="126" x2="213" y2="126" />
-              <line x1="115" y1="132" x2="213" y2="132" />
-              <line x1="115" y1="138" x2="213" y2="138" />
-              <line x1="115" y1="144" x2="213" y2="144" />
-            </g>
-            <!-- Glass highlight reflection -->
-            <path d="M120 75 Q148 72 192 75" fill="none" stroke="rgba(255, 240, 210, 0.16)" stroke-width="2" stroke-linecap="round" />
-          </g>
-
-          <!-- Bottom-left tiny PolyKit badge + LED power dot -->
-          <rect x="114" y="164" width="32" height="6" rx="3" fill="#2A1812" />
-          <circle cx="204" cy="167" r="2.6" fill="${lampOn || pokeFace ? '#6FB07F' : phosphor.glow}" />
-
-          <!-- Brushed-Brass Rotary Dial on right bezel -->
-          <g class="comp-hit" data-comp-hit="dial" role="button" tabindex="0" aria-label="Turn brass vibe dial">
-            <rect x="225" y="69" width="24" height="86" rx="8" fill="#241914" stroke="#4D291C" stroke-width="1" />
-            <circle cx="237" cy="92" r="9.5" fill="url(#${p}crtBrassGrad)" stroke="#5A390D" stroke-width="1.3" />
-            <g transform="translate(237, 92) rotate(${dialAngle})" class="crt-dial-knob">
-              <line x1="0" y1="-2" x2="0" y2="-7.5" stroke="#241508" stroke-width="2.2" stroke-linecap="round" />
-            </g>
-            <!-- Secondary small brass button + speaker grille slits -->
-            <circle cx="237" cy="114" r="4.2" fill="#8C5B14" stroke="#E0A545" stroke-width="1" />
-            <g stroke="#0E0A08" stroke-width="1.8" stroke-linecap="round">
-              <line x1="230" y1="130" x2="244" y2="130" />
-              <line x1="230" y1="136" x2="244" y2="136" />
-              <line x1="230" y1="142" x2="244" y2="142" />
-              <line x1="230" y1="148" x2="244" y2="148" />
-            </g>
-          </g>
-
-          <!-- Golden Graduation Tassel draped off top-left corner -->
-          <g class="comp-hit ${tasselClass}" data-comp-hit="tassel" role="button" tabindex="0" aria-label="Flick golden graduation tassel">
-            <circle cx="110" cy="52" r="4.5" fill="url(#${p}crtBrassGrad)" stroke="#6B420D" stroke-width="1.2" />
-            <g class="crt-tassel-pendulum" style="transform-origin: 110px 52px;">
-              <path d="M108 55 Q95 66 94 84" fill="none" stroke="#E5A93B" stroke-width="3.2" stroke-linecap="round" />
-              <path d="M89 84 L99 84 L102 100 Q94 103 86 100 Z" fill="url(#${p}crtBrassGrad)" stroke="#70470F" stroke-width="1" />
-            </g>
-          </g>
-
-          <!-- Unlockable Wearable Kip Accessories -->
-          ${renderKipAccessoriesSvg(accessories, level, p)}
-        </g>
-
-        <!-- Steaming Stoneware / Golden Artisan Espresso Mug -->
-        <g class="comp-hit ${steamClass}" data-comp-hit="mug" role="button" tabindex="0" aria-label="Click espresso mug">
-          <ellipse cx="70" cy="184" rx="16" ry="3.5" fill="rgba(0, 0, 0, 0.36)" />
-          <path class="crt-steam" d="M65 147 Q61 139 66 132" fill="none" stroke="#F4D3A1" stroke-width="1.8" stroke-linecap="round" />
-          <path class="crt-steam crt-steam-2" d="M73 145 Q77 137 72 129" fill="none" stroke="${phosphor.glow}" stroke-width="1.8" stroke-linecap="round" />
-          ${art(useGoldMug ? 'mug_gold' : 'mug_stoneware', 54, 150, 36, 35)}
-        </g>
-
-        ${renderSucculentSvg(level)}
-
-        <!-- Compact Cassette / Lo-Fi Speaker -->
-        <g class="comp-hit ${speakerClass}" data-comp-hit="speaker" role="button" tabindex="0" aria-label="Toggle cassette lo-fi speaker">
-          <ellipse cx="305" cy="184" rx="34" ry="4" fill="rgba(0, 0, 0, 0.36)" />
-          <rect x="274" y="128" width="64" height="54" rx="9" fill="#231B18" stroke="#54382A" stroke-width="1.8" />
-          <!-- Top cassette window -->
-          <rect x="282" y="136" width="48" height="22" rx="4" fill="#14100E" stroke="#3E2D25" stroke-width="1.2" />
-          <g class="crt-reel-left" style="transform-origin: 295px 147px;">
-            <circle cx="295" cy="147" r="6" fill="#D99B38" />
-            <circle cx="295" cy="147" r="2.2" fill="#14100E" />
-            <line x1="295" y1="141" x2="295" y2="153" stroke="#14100E" stroke-width="1.2" />
-          </g>
-          <g class="crt-reel-right" style="transform-origin: 317px 147px;">
-            <circle cx="317" cy="147" r="6" fill="#D99B38" />
-            <circle cx="317" cy="147" r="2.2" fill="#14100E" />
-            <line x1="317" y1="141" x2="317" y2="153" stroke="#14100E" stroke-width="1.2" />
-          </g>
-          <!-- Mini speaker cone + status LED -->
-          <circle cx="294" cy="170" r="7.5" fill="#161210" stroke="#4D382B" stroke-width="1.2" />
-          <circle cx="294" cy="170" r="3.5" fill="#3B2A22" />
-          <rect x="307" y="166" width="21" height="8" rx="3" fill="#161210" />
-          <circle cx="313" cy="170" r="2" fill="${speakerOn ? '#58B2BA' : '#5E5046'}" />
-          <circle cx="321" cy="170" r="2" fill="${speakerOn ? phosphor.glow : '#5E5046'}" />
-          ${
-            speakerOn
-              ? `<g class="crt-notes-group">
-                   <text class="crt-note" x="333" y="124" fill="#E09132" font-size="13" font-weight="700">♪</text>
-                   <text class="crt-note crt-note-2" x="274" y="120" fill="#58B2BA" font-size="13" font-weight="700">♫</text>
-                 </g>`
-              : ''
-          }
-        </g>
-      </svg>
-    `;
-  }
-
-
-  const api = { buildScreenFaceContent, buildCompanionSceneSvg };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  if (root) root.PolyKitKipScene = api;
-})(typeof window !== 'undefined' ? window : globalThis);
-
 /* renderer/kip/pixel.js */
 // The pixel grid Kip lives on: palette, a small drawing class for whole pixels, two fonts and icons.
 // Everything he is and shows is drawn with it (sprite.js, wear.js, channels.js, room.js, bubble.js).
@@ -7241,6 +6192,296 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   const api = { Room, KIP, FACE, SPOTS, WORLD, THINGS, STUDIO_ONLY, PLANTS, frame, placeOfPiece };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.PolyKitKipRoom = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/life.js */
+// What Kip does when nobody is asking: he looks around, twitches an antenna, plays himself at Pong, yawns late at
+// night, hums along to a tape, and turns on his screensaver when he is left alone. Never words, only behaviour.
+(function (root) {
+  'use strict';
+  const { rnd, pickOne } = root.PolyKitKipPixel || require('./pixel.js');
+
+  const WANDER_AFTER = 2600; // his eyes follow the pointer, then drift
+  const SAVER_AFTER = 45 * 1000;
+  const CHANNEL_BACK = 9000; // a channel he chose himself gives way to his face again
+
+  /**
+   * o: { kip, emote(icon, face), has(channel): whether he owns it, busy(): a bubble is up or he is being carried,
+   *   late(): it is the middle of the night, music(): a tape is on, more(): extra [behaviour, ...], saver: true to use it }
+   */
+  class Life {
+    constructor(o) {
+      Object.assign(this, o);
+      this.touchedAt = 0;
+      this.lookedAt = 0;
+      this.wanderedAt = 0;
+      this.nextAct = 6000;
+      this.backAt = 0; // when to go back to his face
+      this.saving = false;
+    }
+
+    /** The person did something with him. Returns true when that woke him from his screensaver or a nap. */
+    touched() {
+      const { kip } = this;
+      this.touchedAt = kip.t;
+      const slept = this.saving || kip.expr === 'asleep';
+      if (this.saving) {
+        this.saving = false;
+        kip.tune('kip', true);
+      }
+      if (slept) kip.feel('wow', 900);
+      return slept;
+    }
+
+    /** Points his eyes from his middle to a place dx, dy away (any unit), `reach` being a full glance. */
+    look(dx, dy, reach) {
+      const far = Math.hypot(dx, dy) || 1;
+      const f = Math.min(1, far / reach);
+      this.kip.lookTo = [(dx / far) * f, (dy / far) * f];
+      this.lookedAt = this.kip.t;
+    }
+
+    /** Shows a channel for a while, then his face (or the timer) again. */
+    visit(id, ms = CHANNEL_BACK) {
+      this.kip.tune(id, true);
+      this.backAt = this.kip.t + ms;
+    }
+
+    /** The channel he rests on: the timer while one runs, else his face. */
+    home() { return this.kip.ctx.timer ? 'timer' : 'kip'; }
+
+    step() {
+      const { kip } = this;
+      const busy = this.busy();
+      if (this.backAt && kip.t > this.backAt && !busy) {
+        this.backAt = 0;
+        kip.tune(this.home(), true);
+      }
+      const alone = kip.t - Math.max(this.touchedAt, this.lookedAt);
+      if (alone > WANDER_AFTER && kip.t - this.wanderedAt > 1500) {
+        this.wanderedAt = kip.t;
+        kip.lookTo = Math.random() < 0.5 ? [rnd(-0.8, 0.8), rnd(-0.5, 0.5)] : [0, 0];
+      }
+      if (kip.still || busy || kip.ctx.timer || kip.chan !== 'kip') return;
+      if (this.saver && alone > SAVER_AFTER) {
+        this.saving = true;
+        kip.tune('saver', true);
+        return;
+      }
+      if (kip.t < this.nextAct) return;
+      this.nextAct = kip.t + rnd(5000, 12000);
+      pickOne(this.acts())();
+    }
+
+    acts() {
+      const { kip } = this;
+      const list = [
+        () => { kip.twang(0, 9); kip.feel('curious', 1500); },
+        () => { kip.twang(1, 9); kip.feel('wink', 900); },
+        () => { kip.feel('think', 2400); kip.lookTo = [0.3, -0.9]; },
+        () => { kip.feel('side', 1800); kip.lookTo = [1, 0.4]; },
+        () => this.emote('note', 'happy'),
+      ];
+      for (const id of ['pong', 'fish', 'fire', 'space']) if (this.has(id)) list.push(() => this.visit(id));
+      if (kip.ctx.pages?.length) list.push(() => this.visit('next'));
+      if (kip.ctx.due) list.push(() => this.visit('cards'));
+      if (this.has('draw') && kip.channels.CHANNELS.draw.count) list.push(() => this.visit('draw')); // showing off your drawing
+      if (this.late()) list.push(() => kip.feel('yawn', 1900), () => kip.feel('sleepy', 5000), () => kip.feel('asleep', 6000));
+      if (this.music()) list.push(() => this.emote('note', 'cool'), () => this.emote('note', 'cool'));
+      return [...list, ...(this.more?.() || [])];
+    }
+  }
+
+  const api = { Life, SAVER_AFTER };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipLife = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* renderer/kip/stage.js */
+// A room with Kip in it, alive inside any element: his canvas, his bubble, his eyes on the pointer and one draw loop.
+// Used by his Today card and by the wardrobe.
+(function (root) {
+  'use strict';
+  const { Kip } = root.PolyKitKipSprite || require('./sprite.js');
+  const { clamp } = root.PolyKitKipPixel || require('./pixel.js');
+  const { Room, KIP, FACE, WORLD } = root.PolyKitKipRoom || require('./room.js');
+  const { Bubble } = root.PolyKitKipBubble || require('./bubble.js');
+  const { Life } = root.PolyKitKipLife || require('./life.js');
+
+  const FRAME_MS = 30;
+  const STILL_FRAME_MS = 120; // with less motion he only needs to react
+
+  class Stage {
+    /**
+     * scene: the element to fill; canvas and live (aria-live) are inside it. seen(): whether anybody can see it now.
+     * life: options for kip/life.js. onStep(ms): each drawn frame. onFit(): the scene has a new size.
+     */
+    constructor({ scene, canvas, live, sound, channels, seen, life, onStep, onFit }) {
+      Object.assign(this, { scene, sound, seen, onStep, onFit });
+      this.kip = new Kip({ channels });
+      this.room = new Room(canvas, this.kip);
+      this.bubble = new Bubble({ host: scene, live, sound });
+      this.life = new Life({
+        kip: this.kip,
+        emote: (icon, face) => this.emote(icon, face),
+        music: () => this.room.playing,
+        ...life,
+        more: () => [() => { this.room.hop = 300; }, () => { this.room.wave = 1200; }],
+      });
+      this.raf = 0;
+      this.last = 0;
+      this.words = null; // what his bubble says, null for a picture
+      this.beside = null; // what the view is turned to, next to Kip
+      this.off = new AbortController();
+      this.frame = this.frame.bind(this);
+      this.fitter = new root.ResizeObserver(() => this.fit());
+      this.fitter.observe(scene);
+      root.addEventListener('pointermove', (e) => this.look(e), { signal: this.off.signal, passive: true });
+    }
+
+    fit() {
+      const { clientWidth: w, clientHeight: h } = this.scene;
+      if (w < 40 || h < 40) return;
+      this.room.resize(w, h);
+      this.room.cam.x = this.viewX();
+      this.onFit?.();
+      if (this.bubble.open) this.bubble.refit(this.words ? this.bubbleSpot(this.words) : {});
+      this.room.draw();
+      this.wake();
+    }
+
+    /** Turns the view so x (in world pixels) is in it as well as Kip. Without x, back to Kip in the middle. */
+    lookBeside(x = null) {
+      this.beside = x;
+      if (this.kip.still && this.room.cam) this.fit();
+    }
+
+    viewX() {
+      const { cam } = this.room;
+      if (this.beside === null) return cam.home;
+      const want = clamp(Math.round(this.beside - cam.w / 2), WORLD.x, WORLD.x + WORLD.w - cam.w);
+      const ends = [KIP.x + 104 - cam.w, KIP.x]; // Kip at the right edge, or at the left one
+      return clamp(want, Math.min(...ends), Math.max(...ends));
+    }
+
+    /** One step of turning the view. */
+    pan() {
+      const { cam } = this.room;
+      const left = this.viewX() - cam.x;
+      if (!left) return;
+      cam.x += Math.sign(left) * Math.max(1, Math.round(Math.abs(left) * 0.22));
+      if (this.bubble.open) this.bubble.paint();
+      this.onFit?.();
+    }
+
+    /** His eyes follow the pointer, wherever in the window it is. */
+    look(e) {
+      const { room } = this;
+      if (!this.seen() || !room.cam) return;
+      const r = this.scene.getBoundingClientRect();
+      const [x, y] = room.toBox(FACE.x, FACE.y);
+      this.life.look(e.clientX - r.left - x, e.clientY - r.top - y, 170 * Math.min(room.cam.scale, 2));
+    }
+
+    // ---- the loop ----
+    wake() {
+      if (this.raf || !this.room.cam || !this.seen()) return; // without a size yet, fit() starts it
+      this.last = root.performance.now();
+      this.raf = root.requestAnimationFrame(this.frame);
+    }
+
+    frame(now) {
+      this.raf = 0;
+      if (!this.seen()) return;
+      this.raf = root.requestAnimationFrame(this.frame);
+      const dt = now - this.last;
+      if (dt < (this.kip.still ? STILL_FRAME_MS : FRAME_MS)) return;
+      this.last = now;
+      const ms = Math.min(120, dt);
+      this.kip.update(ms);
+      this.room.step(ms);
+      this.life.step();
+      this.pan();
+      this.onStep?.(ms);
+      this.room.draw();
+    }
+
+    // ---- speaking ----
+    move(el, x, y, w, h) {
+      const { scene } = this;
+      const edge = 5 * this.bubbleScale(); // the frame is drawn outside the box
+      el.style.left = `${Math.round(clamp(x, edge, Math.max(edge, scene.clientWidth - w - edge)))}px`;
+      el.style.top = `${Math.round(clamp(y, edge, Math.max(edge, scene.clientHeight - h - edge)))}px`;
+    }
+
+    bubbleScale() {
+      const ratio = root.devicePixelRatio || 1;
+      return Math.max(1, Math.round(Math.min(this.room.cam.scale, 2) * ratio)) / ratio;
+    }
+
+    /** Where a bubble goes: over his head when there is room, beside him in a short scene. */
+    bubbleSpot(words) {
+      const { room, scene, kip } = this;
+      const w = scene.clientWidth;
+      const head = () => room.toBox(KIP.x + 50, KIP.y + (kip.wear.head ? -5 : 5)); // asked again whenever the view moves
+      const mouth = () => room.toBox(KIP.x + 99, FACE.y + 6);
+      const wide = Math.min(360, w - 28);
+      const lines = Math.ceil((words.text.length * 7.4) / (wide - 34));
+      const tall = lines * 20 + 24 + (words.title ? 26 : 0) + (words.buttons?.length ? 40 : 0);
+      const beside = w - mouth()[0];
+      const maxHeight = scene.clientHeight - 10 * this.bubbleScale();
+      if (tall > head()[1] - 4 && beside >= 150) {
+        return { tail: 'left', maxHeight, maxWidth: Math.min(300, beside - 24), place: (el, bw, bh) => this.move(el, mouth()[0] + 12, mouth()[1] - bh + 22, bw, bh) };
+      }
+      const left = (bw) => Math.max(8, Math.min(head()[0] - bw * 0.6, scene.clientWidth - bw - 8));
+      return {
+        tail: 'down',
+        tailAt: (bw) => (head()[0] - left(bw)) / bw,
+        maxHeight,
+        maxWidth: wide,
+        place: (el, bw, bh) => this.move(el, left(bw), head()[1] - bh - 6 * Math.min(room.cam.scale, 2), bw, bh),
+      };
+    }
+
+    /** words: what kipVoice.js gives a stage. */
+    say(words, onButton) {
+      if (!words.quiet) this.kip.feel(words.face, 2600 + words.text.length * 40);
+      if (words.party) this.party();
+      this.words = words;
+      this.bubble.show(this.kip, { ...words, scale: this.bubbleScale(), onButton, ...this.bubbleSpot(words) });
+    }
+
+    /** A small picture instead of words. */
+    emote(icon, face) {
+      if (this.bubble.open || !this.room.cam) return;
+      if (face) this.kip.feel(face, 1800);
+      this.words = null;
+      const place = (el, w, h) => {
+        const [x, y] = this.room.toBox(KIP.x + 76, KIP.y + 8);
+        this.move(el, x, y - h, w, h);
+      };
+      this.bubble.show(this.kip, { icon, scale: this.bubbleScale(), tail: 'down', tailAt: 0.3, maxWidth: 200, place });
+    }
+
+    party(pieces = 34) {
+      this.room.hop = 900;
+      this.room.puff(FACE.x, KIP.y + 18, 'confetti', pieces);
+      this.kip.shake(4, 2);
+      this.sound.fanfare();
+    }
+
+    dispose() {
+      root.cancelAnimationFrame(this.raf);
+      this.off.abort();
+      this.fitter.disconnect();
+      this.bubble.dispose();
+      this.sound.dispose();
+    }
+  }
+
+  const api = { Stage };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  root.PolyKitKipStage = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 
 /* renderer/kip/shelf.js */

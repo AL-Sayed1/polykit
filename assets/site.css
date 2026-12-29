@@ -946,6 +946,9 @@ html.film-open { overflow: hidden; }
     linear-gradient(165deg, #2C1D13 0%, #1B130D 60%, #130E0A 100%);
   clip-path: circle(var(--r, 12%) at 50% var(--cy, 50%));
 }
+/* Kip (assets/kip.js) is drawn on a canvas in whole pixels, from the box's left edge down to its bottom one */
+[data-iris-peek] > canvas, [data-kip-stand] > canvas, [data-kip-guide] > canvas { position: absolute; left: 0; bottom: 0; max-width: none; image-rendering: pixelated; }
+[data-iris-room] > canvas { position: absolute; left: 0; top: 0; max-width: none; image-rendering: pixelated; }
 /* Kip peeks over the bottom of the closed iris: the same circle, so the rim hides the rest of him */
 .iris-peek {
   position: absolute;
@@ -957,19 +960,6 @@ html.film-open { overflow: hidden; }
   transform: translate(-50%, -50%);
   pointer-events: none;
   opacity: var(--peek-fade, 1);
-}
-.iris-peek .pk-kip-art {
-  position: absolute;
-  left: 14%; bottom: 0;
-  width: 72%; height: auto;
-  transform: translateY(calc(112% - var(--peek, 0) * 98%)) rotate(calc(var(--peek, 0) * -5deg));
-}
-.iris-peek .crt-chassis-group { animation: iris-peek-bob 4.8s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
-@keyframes iris-peek-bob {
-  0%, 52%, 100% { transform: translateY(0) rotate(0); }
-  60% { transform: translateY(9px) rotate(0); }
-  70% { transform: translateY(-3px) rotate(4deg); }
-  82% { transform: translateY(0) rotate(4deg); }
 }
 .iris-ring {
   position: absolute;
@@ -994,8 +984,8 @@ html.film-open { overflow: hidden; }
   transform: scale(calc(.96 + var(--in, 0) * .04));
 }
 .iris-art { grid-column: 1 / span 6; position: relative; }
-.iris-art .iris-room { width: 100%; border-radius: 22px; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 210, 160, .14), 0 40px 80px -30px rgba(0, 0, 0, .8); background: var(--kip-room); }
-.iris-art .crt-scene-svg { width: 100%; height: auto; display: block; }
+.iris-art .iris-room { width: 100%; border-radius: 22px; overflow: hidden; box-shadow: 0 40px 80px -30px rgba(0, 0, 0, .8); }
+.iris-art .iris-room { aspect-ratio: 16 / 10; }
 .iris-text { grid-column: 8 / span 5; }
 .iris-text .kicker { color: #FFBE55; }
 .iris-text .h-display { margin-top: 14px; color: #F6F1EA; font-size: clamp(40px, 5vw, 72px); }
@@ -1615,8 +1605,8 @@ a.make-q:hover .make-q-shot img { transform: scale(1.03); }
 /* ================================================================== 404 */
 .lost { padding: clamp(72px, 14vh, 160px) 0; }
 .lost-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: center; }
-.lost-kip { padding: 28px; border-radius: 24px; background: var(--kip-room); box-shadow: inset 0 0 0 1px var(--kip-room-edge); }
-.lost-kip svg { width: 100%; height: auto; }
+.lost-kip { position: relative; overflow: hidden; aspect-ratio: 6 / 5; border-radius: 24px; background: var(--kip-room); box-shadow: inset 0 0 0 1px var(--kip-room-edge); }
+.lost-kip img { width: 100%; height: 100%; padding: 28px; object-fit: contain; }
 .lost .h-display { margin-top: 14px; font-size: clamp(40px, 5vw, 72px); }
 .lost .lead { margin-top: 18px; }
 .lost .hero-actions { margin-top: 32px; justify-content: flex-start; }
@@ -1669,3 +1659,6 @@ p, li, .lead { text-wrap: pretty; }
 input::placeholder { color: var(--text-tertiary); opacity: 1; }
 /* With the phone menu open the nav turns solid, so the page does not show through above the menu. */
 .site-nav:has(.phone-menu:not([hidden]))::before { background: var(--bg-app); }
+
+/* Kip next to a docs page's tip: the app's box, sized to his pixels */
+.pk-doc-guide-peek { width: 92px; height: 70px; }

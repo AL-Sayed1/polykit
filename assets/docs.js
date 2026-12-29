@@ -41,6 +41,8 @@
   // ---------------------------------------------------------------- Kip's tip
   const guide = article.querySelector('[data-guide]');
   if (guide) {
+    // He peeks over the bottom edge of the page's header, his glass and all above it.
+    window.PolyKitSiteKip?.puppet(guide.querySelector('[data-kip-guide]'), { across: 92, sink: 75 }).popUp();
     requestAnimationFrame(() => guide.classList.add('is-play'));
   }
 
@@ -92,7 +94,7 @@
   const input = $('help-search-input');
   const results = $('help-search-results');
   const nav = $('help-doc-nav');
-  const base = document.querySelector('script[src$="docs.js"]').src.replace(/assets\/docs\.js.*$/, 'docs/');
+  const base = document.querySelector('script[src*="assets/docs.js"]').src.replace(/assets\/docs\.js.*$/, 'docs/');
   let index = null;
   let loading = null;
   const load = () => loading || (loading = fetch(`${base}search.json`).then((r) => r.json()).then((d) => { index = d; renderSearch(); }).catch(() => { index = []; }));
