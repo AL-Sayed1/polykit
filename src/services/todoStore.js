@@ -317,6 +317,7 @@ function createTodoStore(opts = {}) {
     return back;
   }
 
+  /** `keep` ({ id, createdAt, completed, seriesId, nextId }): the task is one from another copy of PolyKit and keeps those. */
   function createTodo({
     title,
     notes = '',
@@ -330,7 +331,7 @@ function createTodoStore(opts = {}) {
     repeat = null,
     steps = [],
     ext,
-  } = {}) {
+  } = {}, keep = {}) {
     const cleanTitle = String(title || '').trim();
     if (!cleanTitle) {
       throw new Error('Task title is required.');
@@ -343,7 +344,7 @@ function createTodoStore(opts = {}) {
     const rule = repeatOf(repeat, dueDate);
     const cleanSteps = stepsOf(steps);
     const todo = {
-      id: `todo_${crypto.randomBytes(6).toString('hex')}`,
+      id: keep.id || `todo_${crypto.randomBytes(6).toString('hex')}`,
       title: cleanTitle,
       notes: String(notes || '').trim(),
       dueDate: String(dueDate || '').trim(),
@@ -353,15 +354,17 @@ function createTodoStore(opts = {}) {
       assignmentId: assignmentId ? Number(assignmentId) : null,
       isExam: Boolean(isExam),
       linkedDeckIds: cleanDeckIds,
-      completed: false,
+      completed: Boolean(keep.completed),
       ...(rule ? { repeat: rule } : {}),
+      ...(keep.seriesId ? { seriesId: keep.seriesId } : {}),
+      ...(keep.nextId ? { nextId: keep.nextId } : {}),
       ...(cleanSteps.length ? { steps: cleanSteps } : {}),
       ...(cleanExt(ext) ? { ext: cleanExt(ext) } : {}),
       googleEventId: null,
       googleSyncedAt: null,
       outlookEventId: null,
       outlookSyncedAt: null,
-      createdAt: now,
+      createdAt: keep.createdAt || now,
       updatedAt: now,
     };
     state.todos.unshift(todo);
@@ -415,6 +418,11 @@ function createTodoStore(opts = {}) {
       for (const [addonId, value] of Object.entries(patch.ext || {})) ext = setExt(ext, addonId, value);
       if (ext) next.ext = ext;
       else delete next.ext;
+    }
+    // Which tasks are one repeating task, as another copy of PolyKit has it.
+    for (const key of ['seriesId', 'nextId']) {
+      if (patch[key]) next[key] = String(patch[key]);
+      else if (patch[key] === null) delete next[key];
     }
     if (patch.googleEventId !== undefined) next.googleEventId = patch.googleEventId || null;
     if (patch.googleSyncedAt !== undefined) next.googleSyncedAt = patch.googleSyncedAt;

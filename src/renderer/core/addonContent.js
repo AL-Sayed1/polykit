@@ -1,26 +1,32 @@
-// The content API in app scripts: api.notes, api.decks, api.cards, api.tasks, api.reviews, api.attachments,
-// api.calendar and api.changes. Each call goes to the main process (src/main/addonContent.js), which checks and
+// The content API in app scripts: api.notes, api.decks, api.cards, api.tasks, api.progress, api.reviews,
+// api.attachments, api.calendar, api.today, api.timetable and api.changes. Each call goes to the main process (src/main/addonContent.js), which checks and
 // records it as this addon's. Loaded before core/addons.js.
 (function (root) {
   'use strict';
 
   // Kept in step with RENDERER_METHODS in src/main/addonContent.js (tests/node/m115_addon_content.test.js).
   const METHODS = {
-    notes: ['tree', 'read', 'readJournal', 'create', 'write', 'writeJournal', 'update', 'remove'],
-    decks: ['read', 'create', 'importCards', 'update', 'remove'],
-    cards: ['read', 'create', 'update', 'remove'],
-    tasks: ['read', 'create', 'update', 'remove'],
+    notes: ['tree', 'journalDays', 'read', 'readJournal', 'create', 'createAs', 'write', 'writeJournal', 'update', 'place', 'remove', 'restore'],
+    decks: ['read', 'create', 'createAs', 'importCards', 'update', 'remove', 'restore'],
+    cards: ['read', 'create', 'createAs', 'update', 'remove'],
+    tasks: ['read', 'create', 'createAs', 'update', 'remove'],
+    progress: ['read', 'write'],
     reviews: ['list', 'append'],
     attachments: ['read', 'add'],
     calendar: ['events'],
+    today: ['read', 'write', 'readNote', 'writeNote', 'removeNote', 'widgets', 'writeWidget', 'removeWidget'],
+    timetable: ['read', 'write'],
     changes: ['cursor', 'since'],
   };
   const ENTITIES = {
     notes: ['page', 'notebook', 'journal'],
     decks: ['deck'],
     cards: ['card'],
+    progress: ['progress', 'review'],
     tasks: ['task'],
     reviews: ['review', 'exam'],
+    today: ['today'],
+    timetable: ['timetable'],
   };
 
   function create(addonId, { polykit, cleanups }) {

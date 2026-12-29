@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { writeJsonAtomic, readJsonStrict, StoreReadError } = require('../services/storage/atomicJson');
 const { meetsOn, keepTermSettings } = require('../shared/classSchedule');
+const { createChangeJournal } = require('../services/content/journal');
 
 const SECTION_RE = /^[a-zA-Z][a-zA-Z0-9_:.-]{0,79}$/;
 const MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024;
@@ -160,11 +161,44 @@ function createSharedData({ store }) {
       writeJsonAtomic(snapPath, cur, { mode: 0o600, pretty: true });
       cachedSnap = null;
       cachedStamp = '';
+      if (key === 'schedule' && !isAddonSource(cur.scheduleSource)) noteTimetable();
       return true;
     } catch {
       return false;
     }
   }
+
+  /** The timetable the person typed: { schedule, shown }. `shown` is false while an addon's is in its place. */
+  function readTyped() {
+    const snap = readSnapshot() || {};
+    if (snap.manualSchedule !== undefined) return { schedule: snap.manualSchedule, shown: false };
+    if (isAddonSource(snap.scheduleSource)) return { schedule: null, shown: false };
+    return { schedule: Array.isArray(snap.schedule?.courses) && snap.schedule.courses.length ? snap.schedule : null, shown: true };
+  }
+
+  /** Replaces the typed timetable, on show or kept aside. Returns false when it could not be saved. */
+  function writeTyped(schedule) {
+    if (readTyped().shown) return updateSection('schedule', schedule, schedule ? { scheduleSource: 'manual' } : {});
+    try {
+      const snapPath = snapshotPath();
+      const cur = readJsonStrict(snapPath, { fallback: {} });
+      if (schedule) Object.assign(cur, { manualSchedule: schedule, manualScheduleSavedAt: new Date().toISOString() });
+      else {
+        delete cur.manualSchedule;
+        delete cur.manualScheduleSavedAt;
+      }
+      writeJsonAtomic(snapPath, cur, { mode: 0o600, pretty: true });
+      cachedSnap = null;
+      cachedStamp = '';
+      noteTimetable();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  const noteTimetable = () => createChangeJournal({ dataDir: store.getUserDataDir() })
+    .append([{ entity: 'timetable', kind: 'updated', id: 'typed' }]);
 
   /** Removes every section belonging to an uninstalled addon, leaving other addons intact; a typed timetable kept aside comes back. */
   function clearAddonSections(addonId) {
@@ -214,7 +248,7 @@ function createSharedData({ store }) {
     cachedStamp = '';
   }
 
-  return { snapshotPath, readSnapshot, readAlertSnapshot, updateSection, clearAddonSections, clearSnapshot };
+  return { snapshotPath, readSnapshot, readAlertSnapshot, updateSection, clearAddonSections, clearSnapshot, readTyped, writeTyped };
 }
 
 module.exports = { createSharedData };

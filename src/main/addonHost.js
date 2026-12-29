@@ -32,6 +32,8 @@ const StudyQueue = require('../shared/studyQueue');
 const shortcutRegistry = require('../shared/shortcuts');
 const { normalizeClassSchedule } = require('../shared/classSchedule');
 const { createAddonContent } = require('./addonContent');
+const { todayStores } = require('../services/content/today');
+const { createSharedData } = require('./sharedData');
 const { createAddonTransfers } = require('./addonTransfers');
 const { StudyDeckStore } = require('../services/studyDeckStore');
 const { NotebookStore } = require('../services/notebookStore');
@@ -362,6 +364,8 @@ function createAddonHost({
       tasks: () => (todos = todos || createTodoStore({ dataDir })),
       notebook: () => (notebook = notebook || new NotebookStore({ dataDir })),
       cardSync: () => (cards = cards || createNotebookCardSync({ notebookStore: stores.notebook(), studyDeckStore: stores.study() })),
+      today: todayStores(dataDir),
+      timetable: () => sharedData || createSharedData({ store }),
     };
     contentPlatform = createAddonContent({ dataDir, stores, getMainWindow, getWindows: allWindows, log, onNotice: addNotice });
     return contentPlatform;

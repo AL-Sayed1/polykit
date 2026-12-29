@@ -1,7 +1,7 @@
 'use strict';
 
-// The content API in the harness: api.notes, decks, cards, tasks, reviews, attachments, calendar and changes, kept in
-// memory with PolyKit's rules (revisions, REVISION_CONFLICT, ext per addon, change records, beforeSave). Tasks and
+// The content API in the harness: api.notes, decks, cards, tasks, progress, reviews, attachments, calendar, today,
+// timetable and changes, kept in memory with PolyKit's rules (revisions, REVISION_CONFLICT, ext per addon, change records, beforeSave). Tasks and
 // decks are the same ones h.taskList and h.deckList hold.
 const crypto = require('crypto');
 const Repeat = require('./shared/repeat');
@@ -10,7 +10,7 @@ const { cardProgress } = require('./shared/cardProgress');
 const clone = (value) => (value === undefined ? undefined : structuredClone(value));
 const id = (prefix, bytes = 6) => `${prefix}_${crypto.randomBytes(bytes).toString('hex')}`;
 const sha1 = (value) => crypto.createHash('sha1').update(String(value)).digest('hex');
-const ENTITIES = { notes: ['page', 'notebook', 'journal'], decks: ['deck'], cards: ['card'], tasks: ['task'], reviews: ['review', 'exam'] };
+const ENTITIES = { notes: ['page', 'notebook', 'journal'], decks: ['deck'], cards: ['card'], tasks: ['task'], reviews: ['review', 'exam'], progress: ['progress', 'review'], today: ['today'], timetable: ['timetable'] };
 const SAVE_KIND = { notes: 'page', decks: 'deck', cards: 'card', tasks: 'task' };
 
 class HarnessContentError extends Error {
@@ -26,6 +26,15 @@ const stale = (label, expected, actual) => {
   if (String(expected) !== String(actual)) fail(`${label} changed since it was read`, 'REVISION_CONFLICT');
 };
 
+/** createAs: the id, unless `there` (what has it already) stands in the way. */
+function freeId(itemId, label, there) {
+  need(typeof itemId === 'string' && /^\S{1,200}$/.test(itemId), `Not the id of a ${label}: ${itemId}`);
+  if (!there) return itemId;
+  const err = new HarnessContentError(`There is already a ${label} "${itemId}"${there.trashed ? ' in the trash' : ''}`, 'ID_TAKEN');
+  err.trashed = Boolean(there.trashed);
+  throw err;
+}
+
 /** Shared state, created once per harness. */
 function contentState(h) {
   if (h.content) return h.content;
@@ -33,6 +42,9 @@ function contentState(h) {
     notes: new Map([['pg_0000000000000001', { id: 'pg_0000000000000001', kind: 'page', parentId: null, title: 'Sample note', markdown: 'A sample note.', tags: [], ext: {} }]]),
     journals: new Map(),
     reviews: [],
+    trashedDecks: new Map(),
+    today: { layout: { version: 2, breakpoints: { lg: [] }, customWidgets: [] }, saved: false, notes: new Map(), widgets: new Map() },
+    timetable: null,
     files: new Map(),
     records: [],
     epoch: 'harness',
@@ -71,12 +83,23 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
   const own = (value) => (value === undefined ? undefined : { [addonId]: clone(value) });
   const read = () => guard('read');
 
+  async function createNote(spec = {}, kept) {
+    guard('write');
+    need(String(spec.title || '').trim(), 'title is required');
+    const draft = await check(state, 'page', { title: spec.title, markdown: String(spec.markdown || '') }, origin);
+    const node = { id: kept || id(spec.kind === 'notebook' ? 'nb' : 'pg', 8), order: kept && spec.order ? spec.order : 'V', courseCode: spec.courseCode || null, kind: spec.kind === 'notebook' ? 'notebook' : 'page', parentId: spec.parentId || null, title: draft.title, markdown: draft.markdown, tags: [], ext: {} };
+    state.notes.set(node.id, node);
+    record(node.kind, 'created', node.id);
+    return clone({ id: node.id, kind: node.kind, parentId: node.parentId, title: node.title });
+  }
+
   const notes = {
-    tree() { read(); return [...state.notes.values()].filter((n) => !n.trashed).map((n) => ({ id: n.id, kind: n.kind, parentId: n.parentId, title: n.title, courseCode: null, updatedAt: new Date().toISOString() })); },
+    tree() { read(); return [...state.notes.values()].filter((n) => !n.trashed).map((n) => ({ id: n.id, kind: n.kind, parentId: n.parentId, title: n.title, courseCode: n.courseCode || null, updatedAt: new Date().toISOString(), order: n.order || 'V', deckId: n.deckId || null })); },
+    journalDays() { read(); return [...state.journals.keys()].sort().reverse(); },
     read(noteId) {
       read();
       const n = state.notes.get(String(noteId));
-      need(n && n.kind === 'page', 'Note not found');
+      need(n && n.kind === 'page' && !n.trashed, 'Note not found');
       return clone({ id: n.id, title: n.title, parentId: n.parentId, markdown: n.markdown, revision: sha1(n.markdown), tags: n.tags, ext: n.ext });
     },
     readJournal(date) {
@@ -85,15 +108,8 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       const markdown = state.journals.get(day) || '';
       return { date: day, markdown, revision: state.journals.has(day) ? sha1(markdown) : null };
     },
-    async create(spec = {}) {
-      guard('write');
-      need(String(spec.title || '').trim(), 'title is required');
-      const draft = await check(state, 'page', { title: spec.title, markdown: String(spec.markdown || '') }, origin);
-      const node = { id: id(spec.kind === 'notebook' ? 'nb' : 'pg', 8), kind: spec.kind === 'notebook' ? 'notebook' : 'page', parentId: spec.parentId || null, title: draft.title, markdown: draft.markdown, tags: [], ext: {} };
-      state.notes.set(node.id, node);
-      record(node.kind, 'created', node.id);
-      return clone({ id: node.id, kind: node.kind, parentId: node.parentId, title: node.title });
-    },
+    create: (spec) => createNote(spec),
+    createAs: async (noteId, spec) => createNote(spec, freeId(noteId, 'note', state.notes.get(noteId))),
     async write(noteId, { markdown, expectedRevision } = {}) {
       guard('write');
       need(typeof markdown === 'string', 'markdown is required');
@@ -125,6 +141,18 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       record(n.kind, 'updated', n.id);
       return clone({ id: n.id, kind: n.kind, parentId: n.parentId, title: n.title });
     },
+    async place(noteId, { order, courseCode, deckId } = {}) {
+      guard('write');
+      const n = state.notes.get(String(noteId));
+      need(n, 'Note not found');
+      if (deckId) need(deckOf(deckId), `Study deck not found: ${deckId}`);
+      if (order !== undefined) need(/^[0-9A-Za-z]{0,99}[1-9A-Za-z]$/.test(order), 'Invalid order');
+      if (order !== undefined) n.order = order;
+      if (courseCode !== undefined) n.courseCode = courseCode || null;
+      if (deckId !== undefined) n.deckId = deckId || null;
+      record(n.kind, 'updated', n.id);
+      return clone({ id: n.id, kind: n.kind, parentId: n.parentId, title: n.title });
+    },
     async remove(noteId) {
       guard('remove');
       const n = state.notes.get(String(noteId));
@@ -132,6 +160,14 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       n.trashed = true;
       record(n.kind, 'trashed', n.id);
       return { trashed: 1 };
+    },
+    async restore(noteId) {
+      guard('write');
+      const n = state.notes.get(String(noteId));
+      need(n, 'Note not found');
+      if (n.trashed) record(n.kind, 'restored', n.id);
+      delete n.trashed;
+      return clone({ id: n.id, kind: n.kind, parentId: n.parentId, title: n.title });
     },
   };
 
@@ -146,28 +182,31 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     need(card, `Card not found: ${cardId}`);
     return { deck, card };
   };
-  const newCard = async (card) => {
+  const newCard = async (card, kept) => {
     const { fsrs, ...given } = card;
     const progress = cardProgress(fsrs);
     const draft = await check(state, 'card', { ...given, ext: own(given.ext) }, origin);
     need(String(draft.prompt || '').trim(), 'The card needs a prompt');
-    return { ...draft, ...(progress ? { fsrs: progress } : {}), id: id('card'), type: draft.type || 'flashcard', rev: 1 };
+    return { ...draft, ...(progress ? { fsrs: progress } : {}), id: kept || id('card'), type: draft.type || 'flashcard', rev: 1 };
   };
+
+  async function createDeck(spec = {}, kept) {
+    guard('write');
+    need(String(spec.title || '').trim(), 'title is required');
+    const draft = await check(state, 'deck', spec, origin);
+    const cards = [];
+    for (const c of draft.cards || []) cards.push(await newCard(c, c.id));
+    const deck = { id: kept || id('deck'), title: draft.title, courseCode: draft.courseCode || 'GENERAL', tags: draft.tags || [], priority: draft.priority || 'studying', description: draft.description || '', cards, rev: 1, ext: own(spec.ext) || {} };
+    h.deckList.push(deck);
+    record('deck', 'created', deck.id, { revision: 1 });
+    for (const c of cards) record('card', 'created', c.id, { deckId: deck.id, type: c.type, revision: 1 });
+    return publicDeck(deck);
+  }
 
   const decks = {
     read(deckId) { read(); const d = deckOf(deckId); return d ? publicDeck(d) : null; },
-    async create(spec = {}) {
-      guard('write');
-      need(String(spec.title || '').trim(), 'title is required');
-      const draft = await check(state, 'deck', spec, origin);
-      const cards = [];
-      for (const c of draft.cards || []) cards.push(await newCard(c));
-      const deck = { id: id('deck'), title: draft.title, courseCode: draft.courseCode || 'GENERAL', tags: draft.tags || [], priority: draft.priority || 'studying', description: draft.description || '', cards, rev: 1, ext: own(spec.ext) || {} };
-      h.deckList.push(deck);
-      record('deck', 'created', deck.id, { revision: 1 });
-      for (const c of cards) record('card', 'created', c.id, { deckId: deck.id, type: c.type, revision: 1 });
-      return publicDeck(deck);
-    },
+    create: (spec) => createDeck(spec),
+    createAs: async (deckId, spec) => createDeck(spec, freeId(deckId, 'deck', deckOf(deckId) || (state.trashedDecks.has(deckId) && { trashed: true }))),
     async importCards(spec = {}) {
       guard('write');
       need(Array.isArray(spec.cards) && spec.cards.length, 'cards are required');
@@ -210,23 +249,35 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       guard('remove');
       const at = h.deckList.findIndex((d) => d.id === String(deckId));
       need(at >= 0, `Study deck not found: ${deckId}`);
-      h.deckList.splice(at, 1);
+      state.trashedDecks.set(String(deckId), h.deckList.splice(at, 1)[0]);
       record('deck', 'trashed', String(deckId));
       return { trashed: 1 };
     },
+    async restore(deckId) {
+      guard('write');
+      const deck = state.trashedDecks.get(String(deckId));
+      need(deck, 'Trashed study deck not found.');
+      state.trashedDecks.delete(deck.id);
+      h.deckList.push(deck);
+      record('deck', 'restored', deck.id);
+      return publicDeck(deck);
+    },
   };
+
+  async function createCard(deckId, card = {}, kept) {
+    guard('write');
+    const deck = deckOf(deckId);
+    need(deck, `Study deck not found: ${deckId}`);
+    const made = await newCard(card, kept);
+    (deck.cards = deck.cards || []).push(made);
+    record('card', 'created', made.id, { deckId: deck.id, type: made.type, revision: 1 });
+    return withRev(made);
+  }
 
   const cards = {
     read(deckId, cardId) { read(); return withRev(findCard(deckId, cardId).card); },
-    async create(deckId, card = {}) {
-      guard('write');
-      const deck = deckOf(deckId);
-      need(deck, `Study deck not found: ${deckId}`);
-      const made = await newCard(card);
-      (deck.cards = deck.cards || []).push(made);
-      record('card', 'created', made.id, { deckId: deck.id, type: made.type, revision: 1 });
-      return withRev(made);
-    },
+    create: (deckId, card) => createCard(deckId, card),
+    createAs: async (deckId, cardId, card) => createCard(deckId, card, freeId(cardId, 'card', deckOf(deckId)?.cards?.find((c) => c.id === cardId))),
     async update(deckId, cardId, patch = {}, { expectedRevision } = {}) {
       guard('write');
       const { card } = findCard(deckId, cardId);
@@ -263,18 +314,21 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     h.taskList.unshift(next);
     record('task', 'created', next.id, { revision: 1 });
   }
+  async function createTask(spec = {}, kept) {
+    guard('write');
+    need(String(spec.title || '').trim(), 'Task title is required.');
+    const draft = await check(state, 'task', spec, origin);
+    checkRepeat(draft);
+    const task = { notes: '', dueDate: '', dueTime: '', courseCode: '', priority: 'normal', ...draft, completed: kept ? spec.completed === true : false, id: kept || id('todo'), rev: 1, ext: own(spec.ext) || {} };
+    h.taskList.unshift(task);
+    record('task', 'created', task.id, { revision: 1 });
+    return publicTask(task);
+  }
+
   const tasks = {
     read(taskId) { read(); const t = findTask(taskId); return t ? publicTask(t) : null; },
-    async create(spec = {}) {
-      guard('write');
-      need(String(spec.title || '').trim(), 'Task title is required.');
-      const draft = await check(state, 'task', spec, origin);
-      checkRepeat(draft);
-      const task = { notes: '', dueDate: '', dueTime: '', courseCode: '', priority: 'normal', completed: false, ...draft, id: id('todo'), rev: 1, ext: own(spec.ext) || {} };
-      h.taskList.unshift(task);
-      record('task', 'created', task.id, { revision: 1 });
-      return publicTask(task);
-    },
+    create: (spec) => createTask(spec),
+    createAs: async (taskId, spec) => createTask(spec, freeId(taskId, 'task', findTask(taskId))),
     async update(taskId, patch = {}, { expectedRevision } = {}) {
       guard('write');
       const task = findTask(taskId);
@@ -296,6 +350,36 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
       const [task] = h.taskList.splice(at, 1);
       record('task', 'deleted', task.id, { before: clone(task) });
       return { removed: 1 };
+    },
+  };
+
+  const sameJson = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+  const progress = {
+    read(deckId) {
+      read();
+      const deck = deckOf(deckId);
+      need(deck, `Study deck not found: ${deckId}`);
+      return clone((deck.cards || []).map((c) => ({ cardId: c.id, fsrs: c.fsrs?.state ? c.fsrs : null, stats: { reviews: c.stats?.reviews || 0, easyCount: c.stats?.easyCount || 0, lastReviewedAt: c.stats?.lastReviewedAt || null } })));
+    },
+    async write(deckId, entries) {
+      guard('write');
+      need(Array.isArray(entries) && entries.length <= 5000, 'entries must be a list of at most 5000');
+      const wanted = entries.map((e) => {
+        const { card } = findCard(deckId, e?.cardId);
+        need(e.fsrs !== undefined, 'fsrs is required (null starts the card over)');
+        return { card, fsrs: cardProgress(e.fsrs, Date.now(), { exact: true }) || null, stats: e.stats };
+      });
+      let updated = 0;
+      for (const { card, fsrs, stats } of wanted) {
+        const was = card.fsrs?.state ? card.fsrs : null;
+        if (sameJson(was, fsrs) && (!stats || sameJson(card.stats, stats))) continue;
+        if (fsrs) card.fsrs = fsrs;
+        else delete card.fsrs;
+        if (stats) card.stats = clone(stats);
+        updated += 1;
+      }
+      if (updated) record('progress', 'updated', String(deckId), { deckId: String(deckId) });
+      return { updated };
     },
   };
 
@@ -340,6 +424,61 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
 
   const calendar = { events() { read(); return clone(h.opts.calendarEvents || []); } };
 
+  const revisionOf = (value) => (value === undefined || value === null ? null : sha1(JSON.stringify(value)));
+  const today = {
+    read() { read(); return { layout: clone(state.today.layout), revision: state.today.saved ? revisionOf(state.today.layout) : null, isDefault: !state.today.saved }; },
+    async write(layout, options) {
+      guard('write');
+      stale('The layout', options?.expectedRevision, state.today.saved ? revisionOf(state.today.layout) : null);
+      need(layout?.breakpoints && typeof layout.breakpoints === 'object', 'Invalid layout: layout.breakpoints is required');
+      Object.assign(state.today, { layout: clone(layout), saved: true });
+      record('today', 'updated', 'layout', { type: 'layout' });
+      return { revision: revisionOf(layout) };
+    },
+    readNote(noteId) { read(); const text = state.today.notes.get(String(noteId)); return { text: text ?? '', revision: revisionOf(text) }; },
+    async writeNote(noteId, text, options) {
+      guard('write');
+      need(typeof text === 'string', 'Note text must be a string');
+      const old = state.today.notes.get(String(noteId));
+      stale('The sticky note', options?.expectedRevision, revisionOf(old));
+      state.today.notes.set(String(noteId), text);
+      record('today', old === undefined ? 'created' : 'updated', String(noteId), { type: 'note' });
+      return { revision: revisionOf(text) };
+    },
+    async removeNote(noteId) {
+      guard('remove');
+      if (!state.today.notes.delete(String(noteId))) return { removed: 0 };
+      record('today', 'deleted', String(noteId), { type: 'note' });
+      return { removed: 1 };
+    },
+    widgets() { read(); return [...state.today.widgets].map(([widgetId, pkg]) => ({ id: widgetId, revision: revisionOf(pkg), package: clone(pkg) })); },
+    async writeWidget(widgetId, pkg, options) {
+      guard('write');
+      need(String(pkg?.title || '').trim() && String(pkg?.html || '').trim(), 'Invalid widget package: title and html are required');
+      const old = state.today.widgets.get(String(widgetId));
+      stale('The widget', options?.expectedRevision, revisionOf(old));
+      state.today.widgets.set(String(widgetId), clone(pkg));
+      record('today', old ? 'updated' : 'created', String(widgetId), { type: 'widget' });
+      return { id: String(widgetId), revision: revisionOf(pkg), approved: false };
+    },
+    async removeWidget(widgetId) {
+      guard('remove');
+      if (!state.today.widgets.delete(String(widgetId))) return { removed: 0 };
+      record('today', 'deleted', String(widgetId), { type: 'widget' });
+      return { removed: 1 };
+    },
+  };
+  const timetable = {
+    read() { read(); return { schedule: clone(state.timetable), revision: revisionOf(state.timetable), shown: true }; },
+    async write(schedule, options) {
+      guard('write');
+      stale('The timetable', options?.expectedRevision, revisionOf(state.timetable));
+      state.timetable = schedule?.courses?.length ? clone(schedule) : null;
+      record('timetable', 'updated', 'typed');
+      return { revision: revisionOf(state.timetable) };
+    },
+  };
+
   const changes = {
     cursor() { read(); return `${state.epoch}:${state.records.length}`; },
     since(cursor) {
@@ -351,7 +490,7 @@ function createContent(h, addonId, { guard = () => {}, onError = () => {} } = {}
     },
   };
 
-  const groups = { notes, decks, cards, tasks, reviews, attachments, calendar, changes };
+  const groups = { notes, decks, cards, tasks, progress, reviews, attachments, calendar, today, timetable, changes };
   const onChange = (name) => (fn) => {
     if (typeof fn !== 'function') fail('onChange needs a function');
     const listener = { entities: ENTITIES[name], fn, onError };

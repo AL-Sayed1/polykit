@@ -704,7 +704,7 @@ interface ActionContext { kind: 'page' | 'notebook' | 'deck' | 'card' | 'task' |
 interface PrintBlock { kind: string; [key: string]: unknown }
 
 /** A note's place in the tree. */
-interface NoteNode { id: string; kind: 'notebook' | 'page'; parentId: string | null; title: string; courseCode: string | null; updatedAt: string }
+interface NoteNode { id: string; kind: 'notebook' | 'page'; parentId: string | null; title: string; courseCode: string | null; updatedAt: string; /** Sorts it among its siblings, as text. PolyKit 4.4.0. */ order: string; /** The deck a notebook's cards go to. PolyKit 4.4.0. */ deckId: string | null }
 
 /** A note page. revision changes with its text; send it back when you write. ext holds addons' own data, by addon id. */
 interface Note { id: string; title: string; parentId: string | null; markdown: string; revision: string; updatedAt: string; tags: string[]; ext: { [addonId: string]: Json }; [key: string]: unknown }
@@ -740,6 +740,15 @@ interface CardInput { type?: string; prompt?: string; promptImage?: string; prom
 /** Review progress a new card brings from another app that schedules cards (FSRS). state: 0 new, 1 learning, 2 review, 3 relearning. Dates are ISO strings. PolyKit 4.2.0. */
 interface CardProgress { state: 0 | 1 | 2 | 3; due?: string; last_review?: string; stability?: number; difficulty?: number; reps?: number; lapses?: number }
 
+/** How far one card is. fsrs is null for a card nobody has studied yet. PolyKit 4.4.0. */
+interface CardProgressEntry { cardId: string; fsrs: (CardProgress & { elapsed_days?: number; scheduled_days?: number; learning_steps?: number }) | null; stats?: { reviews: number; easyCount: number; lastReviewedAt: string | null } }
+
+/** Today: the cards per screen width, on a grid. i names one card, widget says what it is ('sticky-note', 'web-page', 'custom:<AI widget id>', 'addon:…'). PolyKit 4.4.0. */
+interface TodayLayout { version: number; breakpoints: { [width: string]: Array<{ i: string; widget: string; x: number; y: number; w: number; h: number; config?: { [key: string]: Json } }> }; customWidgets?: string[]; [key: string]: unknown }
+
+/** The class timetable. Times are "HHMM", days are three letters. PolyKit 4.4.0. */
+interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks?: { count: number; names?: string[]; start?: string }; holidays?: Array<{ from: string; to: string; name?: string; pausesWeeks?: boolean }>; courses: Array<{ id?: string; subject?: string; courseNumber?: string; title?: string; instructor?: string; meetings: Array<{ days: string[]; beginTime: string; endTime: string; room?: string; building?: string; weeks?: number[] }> }>; [key: string]: unknown }
+
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
 /** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
@@ -747,7 +756,7 @@ interface ChangeRecord {
   epoch: string;
   seq: number;
   at: string;
-  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam';
+  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam' | 'progress' | 'today' | 'timetable';
   kind: 'created' | 'updated' | 'deleted' | 'trashed' | 'restored' | 'moved';
   id: string;
   deckId?: string;
@@ -1019,6 +1028,13 @@ interface MainApi {
      */
     create(spec: TaskInput & { title: string }): Promise<ContentTask>;
     /**
+     * Creates a task under the id it has in another copy of PolyKit, done or not as completed says.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. seriesId and nextId say which repeating task it belongs to; tasks.update takes them too.
+     * See references/guide/addon-content.md
+     */
+    createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;
+    /**
      * Changes a task.
      * Since PolyKit 3.1.0.
      * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
@@ -1194,6 +1210,12 @@ interface MainApi {
      */
     tree(): NoteNode[];
     /**
+     * The dates of the journal days that exist, newest first.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    journalDays(): string[];
+    /**
      * One page with its markdown and revision.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-content.md
@@ -1211,6 +1233,13 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;
+    /**
+     * Creates a page or notebook under the id it has in another copy of PolyKit.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. Create a notebook before the pages in it.
+     * See references/guide/addon-content.md
+     */
+    createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;
     /**
      * Replaces a page's markdown.
      * Since PolyKit 3.1.0.
@@ -1233,11 +1262,23 @@ interface MainApi {
      */
     update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;
     /**
+     * Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;
+    /**
      * Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-content.md
      */
     remove(id: string): Promise<{ trashed: unknown }>;
+    /**
+     * Takes a note or notebook out of the trash, with what was trashed along with it and its cards.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    restore(id: string): Promise<NoteNode>;
     /**
      * Runs fn for each change to pages, notebooks and journal days, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
      * Since PolyKit 3.1.0.
@@ -1267,6 +1308,13 @@ interface MainApi {
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
     /**
+     * Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+     * See references/guide/addon-content.md
+     */
+    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
+    /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
      * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
@@ -1286,6 +1334,12 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     remove(deckId: string): Promise<{ trashed: number }>;
+    /**
+     * Takes a deck out of the trash, with its cards and their progress.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    restore(deckId: string): Promise<ContentDeck>;
     /**
      * Runs fn for each change to decks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
      * Since PolyKit 3.1.0.
@@ -1315,6 +1369,13 @@ interface MainApi {
      */
     create(deckId: string, card: CardInput): Promise<ContentCard>;
     /**
+     * Adds a card to a deck under the id it has in another copy of PolyKit.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+     * See references/guide/addon-content.md
+     */
+    createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;
+    /**
      * Changes a card; its study history stays. A card made from a note is changed in the note.
      * Since PolyKit 3.1.0.
      * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value.
@@ -1340,6 +1401,27 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     beforeSave(filter: { types?: string[] }, fn: (item: any, context: SaveContext) => SaveCheck | void | Promise<SaveCheck | void>): () => void;
+  };
+  readonly progress: {
+    /**
+     * How far each card of a deck is: its FSRS schedule and counts.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(deckId: string): CardProgressEntry[];
+    /**
+     * Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.
+     * Since PolyKit 4.4.0.
+     * All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision.
+     * See references/guide/addon-content.md
+     */
+    write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;
+    /**
+     * Runs fn for each change to how far cards are: a review, or progress an addon set or the person started over, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly reviews: {
     /**
@@ -1383,6 +1465,86 @@ interface MainApi {
      * See references/guide/addon-content.md
      */
     events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;
+  };
+  readonly today: {
+    /**
+     * How the Today page is arranged. revision is null until the person changes it.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(): { layout: TodayLayout; revision: string | null; isDefault: boolean };
+    /**
+     * Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+     * See references/guide/addon-content.md
+     */
+    write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * What a sticky note says. id is the i of its card.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    readNote(id: string): { text: string; revision: string | null };
+    /**
+     * Replaces the text of a sticky note (20 KB).
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+     * See references/guide/addon-content.md
+     */
+    writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * Deletes the text of a sticky note. Its card stays until the layout changes.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    removeNote(id: string): Promise<{ removed: number }>;
+    /**
+     * The AI widgets, as packages, without what the person approved.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    widgets(): Array<{ id: string; revision: string; package: { [key: string]: Json } }>;
+    /**
+     * Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Write a widget before a layout that shows it.
+     * See references/guide/addon-content.md
+     */
+    writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;
+    /**
+     * Deletes an AI widget, and its card leaves Today.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    removeWidget(id: string): Promise<{ removed: number }>;
+    /**
+     * Runs fn for each change to the Today layout, sticky notes and AI widgets (type says which: layout, note or widget), whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly timetable: {
+    /**
+     * The timetable the person typed in Settings. shown is false while an addon's timetable is in its place.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(): { schedule: Timetable | null; revision: string | null; shown: boolean };
+    /**
+     * Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+     * See references/guide/addon-content.md
+     */
+    write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;
+    /**
+     * Runs fn for each change to the typed timetable, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly changes: {
     /**
@@ -1580,6 +1742,13 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     create(spec: TaskInput & { title: string }): Promise<ContentTask>;
+    /**
+     * Creates a task under the id it has in another copy of PolyKit, done or not as completed says.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. seriesId and nextId say which repeating task it belongs to; tasks.update takes them too.
+     * See references/guide/addon-content.md
+     */
+    createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;
     /**
      * Changes a task.
      * Since PolyKit 3.1.0.
@@ -2154,6 +2323,12 @@ interface AppApi {
      */
     tree(): Promise<NoteNode[]>;
     /**
+     * The dates of the journal days that exist, newest first.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    journalDays(): Promise<string[]>;
+    /**
      * One page with its markdown and revision.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-content.md
@@ -2171,6 +2346,13 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;
+    /**
+     * Creates a page or notebook under the id it has in another copy of PolyKit.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. Create a notebook before the pages in it.
+     * See references/guide/addon-content.md
+     */
+    createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;
     /**
      * Replaces a page's markdown.
      * Since PolyKit 3.1.0.
@@ -2193,11 +2375,23 @@ interface AppApi {
      */
     update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;
     /**
+     * Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;
+    /**
      * Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-content.md
      */
     remove(id: string): Promise<{ trashed: unknown }>;
+    /**
+     * Takes a note or notebook out of the trash, with what was trashed along with it and its cards.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    restore(id: string): Promise<NoteNode>;
     /**
      * Runs fn for each change to pages, notebooks and journal days, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
      * Since PolyKit 3.1.0.
@@ -2220,6 +2414,13 @@ interface AppApi {
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
     /**
+     * Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+     * See references/guide/addon-content.md
+     */
+    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
+    /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
      * With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card's drop zones may be given in picture pixels, as coords starting with "px:". A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.
@@ -2239,6 +2440,12 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     remove(deckId: string): Promise<{ trashed: number }>;
+    /**
+     * Takes a deck out of the trash, with its cards and their progress.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    restore(deckId: string): Promise<ContentDeck>;
     /**
      * Runs fn for each change to decks, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
      * Since PolyKit 3.1.0.
@@ -2261,6 +2468,13 @@ interface AppApi {
      */
     create(deckId: string, card: CardInput): Promise<ContentCard>;
     /**
+     * Adds a card to a deck under the id it has in another copy of PolyKit.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.
+     * See references/guide/addon-content.md
+     */
+    createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;
+    /**
      * Changes a card; its study history stays. A card made from a note is changed in the note.
      * Since PolyKit 3.1.0.
      * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value.
@@ -2276,6 +2490,27 @@ interface AppApi {
     /**
      * Runs fn for each change to cards, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
      * Since PolyKit 3.1.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly progress: {
+    /**
+     * How far each card of a deck is: its FSRS schedule and counts.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(deckId: string): Promise<CardProgressEntry[]>;
+    /**
+     * Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.
+     * Since PolyKit 4.4.0.
+     * All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision.
+     * See references/guide/addon-content.md
+     */
+    write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;
+    /**
+     * Runs fn for each change to how far cards are: a review, or progress an addon set or the person started over, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
      * See references/guide/addon-content.md
      */
     onChange(fn: (change: ChangeRecord) => void): () => void;
@@ -2314,6 +2549,86 @@ interface AppApi {
      * See references/guide/addon-content.md
      */
     add(file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }): Promise<{ ref: string; mime: string; bytes: number }>;
+  };
+  readonly today: {
+    /**
+     * How the Today page is arranged. revision is null until the person changes it.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(): Promise<{ layout: TodayLayout; revision: string | null; isDefault: boolean }>;
+    /**
+     * Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+     * See references/guide/addon-content.md
+     */
+    write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * What a sticky note says. id is the i of its card.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    readNote(id: string): Promise<{ text: string; revision: string | null }>;
+    /**
+     * Replaces the text of a sticky note (20 KB).
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+     * See references/guide/addon-content.md
+     */
+    writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * Deletes the text of a sticky note. Its card stays until the layout changes.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    removeNote(id: string): Promise<{ removed: number }>;
+    /**
+     * The AI widgets, as packages, without what the person approved.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    widgets(): Promise<Array<{ id: string; revision: string; package: { [key: string]: Json } }>>;
+    /**
+     * Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Write a widget before a layout that shows it.
+     * See references/guide/addon-content.md
+     */
+    writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;
+    /**
+     * Deletes an AI widget, and its card leaves Today.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    removeWidget(id: string): Promise<{ removed: number }>;
+    /**
+     * Runs fn for each change to the Today layout, sticky notes and AI widgets (type says which: layout, note or widget), whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
+  };
+  readonly timetable: {
+    /**
+     * The timetable the person typed in Settings. shown is false while an addon's timetable is in its place.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    read(): Promise<{ schedule: Timetable | null; revision: string | null; shown: boolean }>;
+    /**
+     * Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.
+     * See references/guide/addon-content.md
+     */
+    write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;
+    /**
+     * Runs fn for each change to the typed timetable, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-content.md
+     */
+    onChange(fn: (change: ChangeRecord) => void): () => void;
   };
   readonly changes: {
     /**
@@ -2478,6 +2793,13 @@ interface McpRegisterOptions {
      */
     create(spec: TaskInput & { title: string }): Promise<ContentTask>;
     /**
+     * Creates a task under the id it has in another copy of PolyKit, done or not as completed says.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. seriesId and nextId say which repeating task it belongs to; tasks.update takes them too. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    createAs(taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }): Promise<ContentTask>;
+    /**
      * Changes a task.
      * Since PolyKit 3.1.0.
      * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
@@ -2510,6 +2832,12 @@ interface McpRegisterOptions {
      */
     tree(): NoteNode[];
     /**
+     * The dates of the journal days that exist, newest first.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    journalDays(): string[];
+    /**
      * One page with its markdown and revision.
      * Since PolyKit 3.1.0.
      * See references/guide/addon-mcp.md
@@ -2528,6 +2856,13 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     create(spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }): Promise<NoteNode>;
+    /**
+     * Creates a page or notebook under the id it has in another copy of PolyKit.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. Create a notebook before the pages in it. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    createAs(id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }): Promise<NoteNode>;
     /**
      * Replaces a page's markdown.
      * Since PolyKit 3.1.0.
@@ -2550,12 +2885,26 @@ interface McpRegisterOptions {
      */
     update(id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }): Promise<NoteNode>;
     /**
+     * Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook's cards go to.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    place(id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }): Promise<NoteNode>;
+    /**
      * Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.
      * Since PolyKit 3.1.0.
      * The running tool must not be read-only and must be marked destructive.
      * See references/guide/addon-mcp.md
      */
     remove(id: string): Promise<{ trashed: unknown }>;
+    /**
+     * Takes a note or notebook out of the trash, with what was trashed along with it and its cards.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    restore(id: string): Promise<NoteNode>;
   };
   readonly decks: {
     /**
@@ -2571,6 +2920,13 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     create(spec: DeckInput & { title: string; cards?: CardInput[] }): Promise<ContentDeck>;
+    /**
+     * Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    createAs(deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }): Promise<ContentDeck>;
     /**
      * Adds cards to a deck and leaves out questions it already has. Never removes a card.
      * Since PolyKit 4.0.0.
@@ -2592,6 +2948,13 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     remove(deckId: string): Promise<{ trashed: number }>;
+    /**
+     * Takes a deck out of the trash, with its cards and their progress.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    restore(deckId: string): Promise<ContentDeck>;
   };
   readonly cards: {
     /**
@@ -2608,6 +2971,13 @@ interface McpRegisterOptions {
      */
     create(deckId: string, card: CardInput): Promise<ContentCard>;
     /**
+     * Adds a card to a deck under the id it has in another copy of PolyKit.
+     * Since PolyKit 4.4.0.
+     * For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    createAs(deckId: string, cardId: string, card: CardInput): Promise<ContentCard>;
+    /**
      * Changes a card; its study history stays. A card made from a note is changed in the note.
      * Since PolyKit 3.1.0.
      * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. ext: null removes your value. The running tool must not be read-only.
@@ -2621,6 +2991,21 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     remove(deckId: string, cardId: string): Promise<{ removed: number }>;
+  };
+  readonly progress: {
+    /**
+     * How far each card of a deck is: its FSRS schedule and counts.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    read(deckId: string): CardProgressEntry[];
+    /**
+     * Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.
+     * Since PolyKit 4.4.0.
+     * All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    write(deckId: string, entries: CardProgressEntry[]): Promise<{ updated: number }>;
   };
   readonly reviews: {
     /**
@@ -2659,6 +3044,76 @@ interface McpRegisterOptions {
      * See references/guide/addon-mcp.md
      */
     events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;
+  };
+  readonly today: {
+    /**
+     * How the Today page is arranged. revision is null until the person changes it.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    read(): { layout: TodayLayout; revision: string | null; isDefault: boolean };
+    /**
+     * Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    write(layout: TodayLayout, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * What a sticky note says. id is the i of its card.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    readNote(id: string): { text: string; revision: string | null };
+    /**
+     * Replaces the text of a sticky note (20 KB).
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    writeNote(id: string, text: string, options: { expectedRevision: string | null }): Promise<{ revision: string }>;
+    /**
+     * Deletes the text of a sticky note. Its card stays until the layout changes.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only and must be marked destructive.
+     * See references/guide/addon-mcp.md
+     */
+    removeNote(id: string): Promise<{ removed: number }>;
+    /**
+     * The AI widgets, as packages, without what the person approved.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    widgets(): Array<{ id: string; revision: string; package: { [key: string]: Json } }>;
+    /**
+     * Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. Write a widget before a layout that shows it. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    writeWidget(id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ id: string; revision: string; approved: boolean }>;
+    /**
+     * Deletes an AI widget, and its card leaves Today.
+     * Since PolyKit 4.4.0.
+     * The running tool must not be read-only and must be marked destructive.
+     * See references/guide/addon-mcp.md
+     */
+    removeWidget(id: string): Promise<{ removed: number }>;
+  };
+  readonly timetable: {
+    /**
+     * The timetable the person typed in Settings. shown is false while an addon's timetable is in its place.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-mcp.md
+     */
+    read(): { schedule: Timetable | null; revision: string | null; shown: boolean };
+    /**
+     * Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.
+     * Since PolyKit 4.4.0.
+     * Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry. The running tool must not be read-only.
+     * See references/guide/addon-mcp.md
+     */
+    write(schedule: Timetable | null, options: { expectedRevision: string | null }): Promise<{ revision: string | null }>;
   };
   readonly changes: {
     /**

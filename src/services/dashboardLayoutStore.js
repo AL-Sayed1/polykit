@@ -6,6 +6,7 @@ const path = require('path');
 const revisioned = require('./storage/revisionedFile');
 const { runMigrations } = require('./storage/migrations');
 const bento = require('../shared/bentoGrid');
+const { createChangeJournal } = require('./content/journal');
 
 // Cards that changed id: saved layouts keep them in place under the new one.
 const RENAMED_WIDGETS = Object.freeze({ 'moodle-updates': 'coursework-updates' });
@@ -33,6 +34,7 @@ class DashboardLayoutStore {
   constructor({ dataDir } = {}) {
     if (!dataDir) throw new Error('DashboardLayoutStore: dataDir required');
     this.file = path.join(dataDir, 'dashboard', 'layout.json');
+    this.changes = createChangeJournal({ dataDir });
   }
 
   /** { layout, revision, isDefault }. Unreadable JSON throws StoreReadError; an invalid layout is backed up. */
@@ -52,14 +54,20 @@ class DashboardLayoutStore {
   save(layout, { expectedRevision } = {}) {
     const checked = bento.validateLayout(layout);
     if (!checked.ok) throw new Error(`Invalid layout: ${checked.message}`);
+    const before = revisioned.revisionOf(this.file);
     const { revision } = revisioned.write(this.file, checked.layout, { expectedRevision });
+    if (revision !== before) this._note(revision);
     return { layout: checked.layout, revision, isDefault: false };
   }
 
   /** Removes the saved layout; the default arrangement applies again. */
   reset() {
-    revisioned.remove(this.file);
+    if (revisioned.remove(this.file)) this._note(null);
     return this.get();
+  }
+
+  _note(revision) {
+    this.changes.append([{ entity: 'today', kind: 'updated', id: 'layout', type: 'layout', revision }]);
   }
 }
 

@@ -85,6 +85,13 @@
                 "`api.tasks.addAction`"
               ],
               [
+                "Study progress (how far each card is)",
+                "`api.progress.onChange`",
+                "`api.progress.write`",
+                "`api.progress.write`",
+                "`api.study.mountQuestion`"
+              ],
+              [
                 "Reviews and exam attempts",
                 "Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read",
                 "`api.reviews.append`",
@@ -114,7 +121,7 @@
               ],
               [
                 "Class schedule",
-                "`api.schedule.get`",
+                "`api.timetable.onChange`",
                 "`api.schedule.set`",
                 "`api.schedule.set`",
                 "`api.schedule.decorateCourse`"
@@ -160,9 +167,9 @@
             [
               [
                 "Today",
-                "Partly: `api.widgets.register`, your own card; nothing about PolyKit’s cards",
+                "`api.today.onChange`",
                 "`api.widgets.register`",
-                "No: PolyKit's own cards are not replaced",
+                "Partly: `api.today.write`, where cards are, sticky notes and AI widgets; what PolyKit's own cards show is PolyKit's",
                 "`api.widgets.addUpNextAction`"
               ],
               [

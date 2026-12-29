@@ -14,20 +14,23 @@
       kicker: 'Developer guide',
       icon: 'puzzle',
       summary: 'Read, create, change and remove notes, decks, cards and tasks, follow what changes, and check what is saved.',
-      keywords: ['content', 'notes', 'decks', 'cards', 'tasks', 'reviews', 'attachments', 'calendar', 'revision', 'conflict', 'ext', 'changes', 'onChange', 'beforeSave', 'sync'],
+      keywords: ['content', 'notes', 'decks', 'cards', 'tasks', 'reviews', 'attachments', 'calendar', 'progress', 'today', 'timetable', 'createAs', 'revision', 'conflict', 'ext', 'changes', 'onChange', 'beforeSave', 'sync'],
       related: ['addon-main-api', 'addon-app-api', 'addon-mcp'],
       sections: [
         {
           id: 'where',
           title: 'Where it is',
           blocks: [
-            ['p', 'Main modules have `api.notes`, `api.decks`, `api.cards`, `api.tasks`, `api.reviews`, `api.attachments`, `api.calendar` and `api.changes`. App scripts have the same names; each call goes to PolyKit and returns a promise. MCP modules get them on `opts`. Never open PolyKit\'s data files: they are locked, journalled and can change shape.'],
+            ['p', 'Main modules have `api.notes`, `api.decks`, `api.cards`, `api.tasks`, `api.progress`, `api.reviews`, `api.attachments`, `api.calendar`, `api.today`, `api.timetable` and `api.changes`. App scripts have the same names; each call goes to PolyKit and returns a promise. MCP modules get them on `opts`. Never open PolyKit\'s data files: they are locked, journalled and can change shape.'],
             ['table', ['What', 'Read', 'Change'], [
-              ['Notes and journal', '`notes.tree`, `notes.read`, `notes.readJournal`', '`notes.create`, `notes.write`, `notes.writeJournal`, `notes.update`, `notes.remove`'],
-              ['Decks', '`study.decks`, `decks.read`', '`decks.create`, `decks.update`, `decks.remove`'],
+              ['Notes and journal', '`notes.tree`, `notes.read`, `notes.journalDays`, `notes.readJournal`', '`notes.create`, `notes.write`, `notes.writeJournal`, `notes.update`, `notes.place`, `notes.remove`, `notes.restore`'],
+              ['Decks', '`study.decks`, `decks.read`', '`decks.create`, `decks.update`, `decks.remove`, `decks.restore`'],
               ['Cards', '`cards.read`', '`cards.create`, `cards.update`, `cards.remove`'],
               ['Tasks', '`tasks.list`, `tasks.read`', '`tasks.create`, `tasks.update`, `tasks.remove`'],
+              ['How far each card is', '`progress.read`', '`progress.write`'],
               ['Review history', '`reviews.list`', '`reviews.append`'],
+              ['Today', '`today.read`, `today.readNote`, `today.widgets`', '`today.write`, `today.writeNote`, `today.removeNote`, `today.writeWidget`, `today.removeWidget`'],
+              ['The timetable the person typed', '`timetable.read`', '`timetable.write`'],
               ['Files', '`attachments.read`', '`attachments.add`'],
               ['Imported and subscribed calendars', '`calendar.events`', 'Read only, without events an LMS addon adds. Feeds are as last fetched. Add your own dated things as tasks or a Calendar layer.'],
             ]],
@@ -57,6 +60,21 @@
             ['p', '`api.tasks.onChange(fn)` (and the same on notes, decks, cards and reviews) runs while PolyKit is open, for changes from the person, AI tools and addons alike. For what happened while it was closed, keep a cursor:'],
             ['code', 'main.js', "let cursor = api.data.readJson('cursor.json', null);\nif (!cursor) cursor = api.changes.cursor(); // first run: read everything once\ntry {\n  const page = api.changes.since(cursor, { entities: ['task'] });\n  for (const change of page.changes) handle(change);\n  cursor = page.cursor; // page.more says there is another page\n} catch (err) {\n  if (err.code !== 'CURSOR_EXPIRED') throw err;\n  resyncEverything();\n  cursor = api.changes.cursor();\n}\napi.data.writeJson('cursor.json', cursor);"],
             ['note', 'Each record says who made it (`origin`). Skip your own (`addon:<your id>`), or a two-way sync will chase itself.'],
+          ],
+        },
+        {
+          id: 'two-computers',
+          title: 'The same item in two places',
+          blocks: [
+            ['p', 'An addon that keeps two copies of PolyKit alike, or puts an export back, needs an item to be the same item in both. `createAs` makes it under the id it already has:'],
+            ['code', 'main.js', "try {\n  await api.tasks.createAs(task.id, task);\n} catch (err) {\n  if (err.code !== 'ID_TAKEN') throw err;\n  // it is here already; err.trashed says it is in the trash (notes.restore, decks.restore)\n}"],
+            ['list', [
+              '`notes`, `decks`, `cards` and `tasks` have it. `create` gives you a new item with a new id, as always.',
+              'Create a notebook before the pages in it, and a widget before a Today layout that shows it.',
+              'How far a card is travels by itself: `progress.read` gives it, `progress.write` sets it, and neither touches the card or the history of reviews.',
+              'An AI widget you write runs only once the person has approved it on that computer.',
+            ]],
+            ['note', 'Needs PolyKit 4.4.0: set `"polykit": ">=4.4.0"`.'],
           ],
         },
         {

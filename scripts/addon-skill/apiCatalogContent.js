@@ -7,7 +7,7 @@ const SINCE = '3.1.0';
 
 const CONTENT_TYPES = String.raw`
 /** A note's place in the tree. */
-interface NoteNode { id: string; kind: 'notebook' | 'page'; parentId: string | null; title: string; courseCode: string | null; updatedAt: string }
+interface NoteNode { id: string; kind: 'notebook' | 'page'; parentId: string | null; title: string; courseCode: string | null; updatedAt: string; /** Sorts it among its siblings, as text. PolyKit 4.4.0. */ order: string; /** The deck a notebook's cards go to. PolyKit 4.4.0. */ deckId: string | null }
 
 /** A note page. revision changes with its text; send it back when you write. ext holds addons' own data, by addon id. */
 interface Note { id: string; title: string; parentId: string | null; markdown: string; revision: string; updatedAt: string; tags: string[]; ext: { [addonId: string]: Json }; [key: string]: unknown }
@@ -43,6 +43,15 @@ interface CardInput { type?: string; prompt?: string; promptImage?: string; prom
 /** Review progress a new card brings from another app that schedules cards (FSRS). state: 0 new, 1 learning, 2 review, 3 relearning. Dates are ISO strings. PolyKit 4.2.0. */
 interface CardProgress { state: 0 | 1 | 2 | 3; due?: string; last_review?: string; stability?: number; difficulty?: number; reps?: number; lapses?: number }
 
+/** How far one card is. fsrs is null for a card nobody has studied yet. PolyKit 4.4.0. */
+interface CardProgressEntry { cardId: string; fsrs: (CardProgress & { elapsed_days?: number; scheduled_days?: number; learning_steps?: number }) | null; stats?: { reviews: number; easyCount: number; lastReviewedAt: string | null } }
+
+/** Today: the cards per screen width, on a grid. i names one card, widget says what it is ('sticky-note', 'web-page', 'custom:<AI widget id>', 'addon:…'). PolyKit 4.4.0. */
+interface TodayLayout { version: number; breakpoints: { [width: string]: Array<{ i: string; widget: string; x: number; y: number; w: number; h: number; config?: { [key: string]: Json } }> }; customWidgets?: string[]; [key: string]: unknown }
+
+/** The class timetable. Times are "HHMM", days are three letters. PolyKit 4.4.0. */
+interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks?: { count: number; names?: string[]; start?: string }; holidays?: Array<{ from: string; to: string; name?: string; pausesWeeks?: boolean }>; courses: Array<{ id?: string; subject?: string; courseNumber?: string; title?: string; instructor?: string; meetings: Array<{ days: string[]; beginTime: string; endTime: string; room?: string; building?: string; weeks?: number[] }> }>; [key: string]: unknown }
+
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
 /** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
@@ -50,7 +59,7 @@ interface ChangeRecord {
   epoch: string;
   seq: number;
   at: string;
-  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam';
+  entity: 'page' | 'notebook' | 'journal' | 'deck' | 'card' | 'task' | 'review' | 'exam' | 'progress' | 'today' | 'timetable';
   kind: 'created' | 'updated' | 'deleted' | 'trashed' | 'restored' | 'moved';
   id: string;
   deckId?: string;
@@ -72,36 +81,57 @@ interface SaveCheck { item?: any; problems?: string[]; refuse?: boolean }
 
 const REVISION = 'Throws REVISION_CONFLICT (err.code) when the item changed since you read it: read it again, merge, and retry.';
 const PROGRESS = 'A card with fsrs keeps that review progress (all of its fields, unless state is 0). Values that do not fit throw: a last_review in the future, stability outside 0.001 to 36500, difficulty outside 1 to 10. Reading a card never gives its progress.';
+const AS = 'For keeping two copies of PolyKit alike, or putting an export back: both then mean the same item by the id. Throws ID_TAKEN (err.code) when that id is here already; err.trashed says it is in the trash, where restore brings it back.';
 const EXT = 'ext takes YOUR value only; reading gives { "<addon id>": value } for every addon.';
 
 /** [group, method, parameters, result, summary, more, writes] */
 const MEMBERS = [
   ['notes', 'tree', '', 'NoteNode[]', 'Every notebook and page.', {}, false],
+  ['notes', 'journalDays', '', 'string[]', 'The dates of the journal days that exist, newest first.', { since: '4.4.0' }, false],
   ['notes', 'read', 'id: string', 'Note', "One page with its markdown and revision.", {}, false],
   ['notes', 'readJournal', 'date?: string', 'JournalDay', "A journal day (YYYY-MM-DD; today when left out).", {}, false],
   ['notes', 'create', "spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string }", 'NoteNode', 'Creates a page or notebook. Card lines in the markdown sync to the Study Hub.', {}, true],
+  ['notes', 'createAs', "id: string, spec: { title: string; kind?: 'page' | 'notebook'; parentId?: string | null; markdown?: string; courseCode?: string; order?: string; createdAt?: string }", 'NoteNode', 'Creates a page or notebook under the id it has in another copy of PolyKit.', { since: '4.4.0', details: `${AS} Create a notebook before the pages in it.` }, true],
   ['notes', 'write', 'id: string, change: { markdown: string; expectedRevision: string }', 'NoteWriteResult', "Replaces a page's markdown.", { details: `${REVISION} Keep the ^b-... anchors of card lines, or their study history is lost.` }, true],
   ['notes', 'writeJournal', 'date: string, change: { markdown: string; expectedRevision: string | null }', 'NoteWriteResult', 'Replaces a journal day (expectedRevision null for a day with no text yet).', { details: REVISION }, true],
   ['notes', 'update', 'id: string, change: { title?: string; parentId?: string | null; tags?: string[]; ext?: Json }', 'NoteNode', 'Renames or moves a note, or sets its tags or your ext. None of these changes the text or its revision.', { details: EXT }, true],
+  ['notes', 'place', 'id: string, change: { order?: string; courseCode?: string | null; deckId?: string | null }', 'NoteNode', 'Sets where a note comes among its siblings (order, as notes.tree gives it), its course, and the deck a notebook\'s cards go to.', { since: '4.4.0' }, true],
   ['notes', 'remove', 'id: string', '{ trashed: unknown }', 'Moves a note or notebook to the Notes trash, where the person can restore it for 30 days.', {}, true],
+  ['notes', 'restore', 'id: string', 'NoteNode', 'Takes a note or notebook out of the trash, with what was trashed along with it and its cards.', { since: '4.4.0' }, true],
   ['decks', 'read', 'deckId: string', 'ContentDeck | null', 'One deck with its cards. List decks with study.decks().', {}, false],
   ['decks', 'create', 'spec: DeckInput & { title: string; cards?: CardInput[] }', 'ContentDeck', 'Creates a deck, with cards.', { details: `${EXT} ${PROGRESS}` }, true],
+  ['decks', 'createAs', 'deckId: string, spec: DeckInput & { title: string; cards?: Array<CardInput & { id?: string }>; createdAt?: string }', 'ContentDeck', 'Creates a deck under the id it has in another copy of PolyKit. Its cards keep theirs too.', { since: '4.4.0', details: AS }, true],
   ['decks', 'importCards', 'spec: { deckId?: string; title?: string; courseCode?: string; description?: string; tags?: string[]; createNew?: boolean; dedupe?: boolean; cards: CardInput[] }', '{ deck: ContentDeck; added: number; updated: number; skippedDuplicates: number; total: number }', 'Adds cards to a deck and leaves out questions it already has. Never removes a card.', { since: '4.0.0', details: 'With deckId, into that deck. Without it, into the deck with this title and courseCode, made when there is none (createNew: true always makes one). dedupe: false adds every card. A question already there takes on what the new copy knows better (updated) or is skipped. A picture card\'s drop zones may be given in picture pixels, as coords starting with "px:". ' + PROGRESS }, true],
   ['decks', 'update', 'deckId: string, patch: DeckInput, options: { expectedRevision: number }', 'ContentDeck', "Changes a deck's title, course, description, tags, priority or your ext.", { details: REVISION }, true],
   ['decks', 'remove', 'deckId: string', '{ trashed: number }', 'Moves a deck to the Study Hub trash, where the person can restore it for 30 days.', {}, true],
+  ['decks', 'restore', 'deckId: string', 'ContentDeck', 'Takes a deck out of the trash, with its cards and their progress.', { since: '4.4.0' }, true],
   ['cards', 'read', 'deckId: string, cardId: string', 'ContentCard', 'One card.', {}, false],
   ['cards', 'create', 'deckId: string, card: CardInput', 'ContentCard', 'Adds a card to a deck.', { details: EXT }, true],
+  ['cards', 'createAs', 'deckId: string, cardId: string, card: CardInput', 'ContentCard', 'Adds a card to a deck under the id it has in another copy of PolyKit.', { since: '4.4.0', details: AS }, true],
   ['cards', 'update', 'deckId: string, cardId: string, patch: CardInput, options: { expectedRevision: number }', 'ContentCard', 'Changes a card; its study history stays. A card made from a note is changed in the note.', { details: `${REVISION} ext: null removes your value.` }, true],
   ['cards', 'remove', 'deckId: string, cardId: string', '{ removed: number }', 'Deletes a card for good. The change record keeps a copy for 30 days. A card made from a note cannot be removed here.', {}, true],
   ['tasks', 'read', 'taskId: string', 'ContentTask | null', 'One task with its revision and ext.', {}, false],
   ['tasks', 'create', 'spec: TaskInput & { title: string }', 'ContentTask', 'Creates a task.', { details: EXT }, true],
+  ['tasks', 'createAs', 'taskId: string, spec: TaskInput & { title: string; createdAt?: string; seriesId?: string; nextId?: string }', 'ContentTask', 'Creates a task under the id it has in another copy of PolyKit, done or not as completed says.', { since: '4.4.0', details: `${AS} seriesId and nextId say which repeating task it belongs to; tasks.update takes them too.` }, true],
   ['tasks', 'update', 'taskId: string, patch: TaskInput, options: { expectedRevision: number }', 'ContentTask', 'Changes a task.', { details: REVISION }, true],
   ['tasks', 'remove', 'taskId: string', '{ removed: number }', 'Deletes a task for good. The change record keeps a copy for 30 days.', {}, true],
+  ['progress', 'read', 'deckId: string', 'CardProgressEntry[]', 'How far each card of a deck is: its FSRS schedule and counts.', { since: '4.4.0' }, false],
+  ['progress', 'write', 'deckId: string, entries: CardProgressEntry[]', '{ updated: number }', 'Sets how far cards are (at most 5000 at once). fsrs: null starts a card over; cards you leave out stay as they are.', { since: '4.4.0', details: 'All entries are checked first: one that does not fit throws and nothing changes. It adds no review history and changes no card revision.' }, true],
   ['reviews', 'list', 'filter?: { since?: string; deckId?: string; limit?: number }', 'ReviewEntry[]', 'Review history, oldest first (up to 10000; 1000 by default).', {}, false],
   ['reviews', 'append', 'entries: ReviewEntry[]', '{ added: number }', 'Adds review history from elsewhere (at most 500 at once), for decks and cards that exist, dated no later than now. Only these fields are kept, and `added` counts what was kept: a full history drops added entries first. It does not reschedule any card.', {}, true],
   ['attachments', 'read', 'ref: string', '{ name: string; ext: string; bytes: Uint8Array } | null', 'A file a note links ("assets/<id>") or a deck picture ("<id>").', {}, false],
   ['attachments', 'add', "file: { name: string; bytes: Uint8Array; target?: 'notes' | 'deck' }", '{ ref: string; mime: string; bytes: number }', 'Stores a file and returns the reference to put in a note or card.', { details: 'Notes take pictures (10 MB), documents (50 MB) and audio: mp3, m4a, ogg, wav, webm (100 MB). Decks take pictures. The content must match the name.' }, true],
   ['calendar', 'events', 'range?: { start?: string; end?: string }', 'Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>', 'Events of imported calendar files, and of subscribed feeds as PolyKit last fetched them (read only; it does not go online). Events an LMS addon adds are not included. start and end are ISO dates.', {}, false],
+  ['today', 'read', '', '{ layout: TodayLayout; revision: string | null; isDefault: boolean }', 'How the Today page is arranged. revision is null until the person changes it.', { since: '4.4.0' }, false],
+  ['today', 'write', 'layout: TodayLayout, options: { expectedRevision: string | null }', '{ revision: string }', 'Arranges Today. An open Today page shows it at once, unless the person is arranging it: then theirs is saved over it.', { since: '4.4.0', details: REVISION }, true],
+  ['today', 'readNote', 'id: string', '{ text: string; revision: string | null }', 'What a sticky note says. id is the i of its card.', { since: '4.4.0' }, false],
+  ['today', 'writeNote', 'id: string, text: string, options: { expectedRevision: string | null }', '{ revision: string }', 'Replaces the text of a sticky note (20 KB).', { since: '4.4.0', details: REVISION }, true],
+  ['today', 'removeNote', 'id: string', '{ removed: number }', 'Deletes the text of a sticky note. Its card stays until the layout changes.', { since: '4.4.0' }, true],
+  ['today', 'widgets', '', 'Array<{ id: string; revision: string; package: { [key: string]: Json } }>', 'The AI widgets, as packages, without what the person approved.', { since: '4.4.0' }, false],
+  ['today', 'writeWidget', 'id: string, widget: { [key: string]: Json }, options: { expectedRevision: string | null }', '{ id: string; revision: string; approved: boolean }', 'Adds or replaces an AI widget. It runs only after the person has looked at it and approved it on this computer.', { since: '4.4.0', details: `${REVISION} Write a widget before a layout that shows it.` }, true],
+  ['today', 'removeWidget', 'id: string', '{ removed: number }', 'Deletes an AI widget, and its card leaves Today.', { since: '4.4.0' }, true],
+  ['timetable', 'read', '', '{ schedule: Timetable | null; revision: string | null; shown: boolean }', 'The timetable the person typed in Settings. shown is false while an addon\'s timetable is in its place.', { since: '4.4.0' }, false],
+  ['timetable', 'write', 'schedule: Timetable | null, options: { expectedRevision: string | null }', '{ revision: string | null }', 'Replaces the typed timetable; null clears it. A timetable an addon supplies stays on show. To supply one yourself, use schedule.set.', { since: '4.4.0', details: REVISION }, true],
   ['changes', 'cursor', '', 'string', 'Where the change log is now. Save it, then ask since(cursor) later.', {}, false],
   ['changes', 'since', 'cursor: string | null, options?: { entities?: string[]; limit?: number }', '{ changes: ChangeRecord[]; cursor: string; more: boolean }', 'What changed since a cursor, from every process. Records are kept 30 days.', { details: 'Throws CURSOR_EXPIRED (err.code) when the cursor is older than the log or from before a restored backup: read everything again and take a new cursor(). Keep your cursor in api.data.' }, false],
 ];
@@ -112,7 +142,11 @@ const ON_CHANGE = {
   cards: 'cards',
   tasks: 'tasks',
   reviews: 'reviews and exam attempts',
+  progress: 'how far cards are: a review, or progress an addon set or the person started over',
+  today: 'the Today layout, sticky notes and AI widgets (type says which: layout, note or widget)',
+  timetable: 'the typed timetable',
 };
+const ON_CHANGE_SINCE = { progress: '4.4.0', today: '4.4.0', timetable: '4.4.0' };
 
 const BEFORE_SAVE = {
   notes: ['{ }', 'a note is saved (item: { id, title?, markdown })', 'Text the person types in the editor is checked but never changed.'],
@@ -130,12 +164,12 @@ function contentEntries(context, M) {
   const out = [];
   for (const [group, method, params, result, summary, more, writes] of MEMBERS) {
     const promised = context === 'app' || writes;
-    const details = [more.details, context === 'mcp' && writes ? `The running tool must not be read-only${method === 'remove' ? ' and must be marked destructive' : ''}.` : ''].filter(Boolean).join(' ');
+    const details = [more.details, context === 'mcp' && writes ? `The running tool must not be read-only${method.startsWith('remove') ? ' and must be marked destructive' : ''}.` : ''].filter(Boolean).join(' ');
     out.push(M(`${root}.${group}.${method}`, `${method}(${params}): ${promised ? `Promise<${result}>` : result};`, summary, { since: more.since || SINCE, guide, ...(details ? { details } : {}) }));
   }
   if (context !== 'mcp') {
     for (const [group, what] of Object.entries(ON_CHANGE)) {
-      out.push(M(`${root}.${group}.onChange`, 'onChange(fn: (change: ChangeRecord) => void): () => void;', `Runs fn for each change to ${what}, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.`, { since: SINCE, guide }));
+      out.push(M(`${root}.${group}.onChange`, 'onChange(fn: (change: ChangeRecord) => void): () => void;', `Runs fn for each change to ${what}, whoever made it (the person, an AI tool, an addon). Returns a function that stops listening.`, { since: ON_CHANGE_SINCE[group] || SINCE, guide }));
     }
   }
   if (context === 'main') {

@@ -2,7 +2,8 @@
 'use strict';
 
 // Review progress given with a new card (`fsrs` in the content API's CardInput), for importers of apps that schedule
-// cards too. What does not fit is refused: a review in the future, for one, breaks the card's next review.
+// cards too, and progress set on its own (api.progress.write, `exact`: it is PolyKit's own, so its learning step stays).
+// What does not fit is refused: a review in the future, for one, breaks the card's next review.
 
 const DAY = 24 * 60 * 60 * 1000;
 const FARTHEST = 36500 * DAY;
@@ -23,7 +24,7 @@ function date(raw, key) {
 }
 
 /** The progress to store, or undefined for a card that starts as new. */
-function cardProgress(raw, now = Date.now()) {
+function cardProgress(raw, now = Date.now(), { exact = false } = {}) {
   if (raw === undefined || raw === null) return undefined;
   if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error('fsrs must be an object');
   const state = number(raw, 'state', 0, 3, true);
@@ -38,9 +39,9 @@ function cardProgress(raw, now = Date.now()) {
     due: new Date(due).toISOString(),
     stability: number(raw, 'stability', 0.001, 36500),
     difficulty: number(raw, 'difficulty', 1, 10),
-    elapsed_days: 0,
-    scheduled_days: Math.round((due - last) / DAY),
-    learning_steps: 0,
+    elapsed_days: exact && raw.elapsed_days !== undefined ? number(raw, 'elapsed_days', 0, 36500) : 0,
+    scheduled_days: exact && raw.scheduled_days !== undefined ? number(raw, 'scheduled_days', 0, 36500) : Math.round((due - last) / DAY),
+    learning_steps: exact && raw.learning_steps !== undefined ? number(raw, 'learning_steps', 0, 100, true) : 0,
     reps,
     lapses: number(raw, 'lapses', 0, reps, true),
     state,

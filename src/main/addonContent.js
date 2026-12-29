@@ -15,19 +15,25 @@ const ENTITIES = Object.freeze({
   notes: ['page', 'notebook', 'journal'],
   decks: ['deck'],
   cards: ['card'],
+  progress: ['progress', 'review'],
   tasks: ['task'],
   reviews: ['review', 'exam'],
+  today: ['today'],
+  timetable: ['timetable'],
 });
 const BEFORE_SAVE = Object.freeze({ notes: 'page', decks: 'deck', cards: 'card', tasks: 'task' });
 // What app scripts may call over IPC: <group>.<method>.
 const RENDERER_METHODS = Object.freeze({
-  notes: ['tree', 'read', 'readJournal', 'create', 'write', 'writeJournal', 'update', 'remove'],
-  decks: ['read', 'create', 'importCards', 'update', 'remove'],
-  cards: ['read', 'create', 'update', 'remove'],
-  tasks: ['read', 'create', 'update', 'remove'],
+  notes: ['tree', 'journalDays', 'read', 'readJournal', 'create', 'createAs', 'write', 'writeJournal', 'update', 'place', 'remove', 'restore'],
+  decks: ['read', 'create', 'createAs', 'importCards', 'update', 'remove', 'restore'],
+  cards: ['read', 'create', 'createAs', 'update', 'remove'],
+  tasks: ['read', 'create', 'createAs', 'update', 'remove'],
+  progress: ['read', 'write'],
   reviews: ['list', 'append'],
   attachments: ['read', 'add'],
   calendar: ['events'],
+  today: ['read', 'write', 'readNote', 'writeNote', 'removeNote', 'widgets', 'writeWidget', 'removeWidget'],
+  timetable: ['read', 'write'],
   changes: ['cursor', 'since'],
 });
 const WATCH_DEBOUNCE_MS = 120;
@@ -121,8 +127,11 @@ function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWi
     for (const win of alive([getMainWindow()])) {
       const tasks = outside.filter((r) => r.entity === 'task');
       if (tasks.length) win.webContents.send('tasks:changed', { ids: tasks.map((r) => r.id) });
-      if (outside.some((r) => r.entity === 'deck' || r.entity === 'card' || r.entity === 'review')) win.webContents.send('study:changed', { action: 'content' });
+      if (outside.some((r) => ['deck', 'card', 'review', 'progress'].includes(r.entity))) win.webContents.send('study:changed', { action: 'content' });
       if (outside.some((r) => r.entity === 'notebook' || (r.entity === 'page' && r.kind !== 'updated'))) win.webContents.send('notebook:changed', { kind: 'tree', id: null });
+      if (outside.some((r) => r.entity === 'timetable')) win.webContents.send('schedule:changed');
+      // Widgets are not here: main/dashboardWatch.js already tells the window about their files.
+      for (const r of outside) if (r.entity === 'today' && r.type !== 'widget') win.webContents.send('dashboard:changed', { type: r.type, id: r.id });
       for (const r of outside) {
         if ((r.entity === 'page' && r.kind === 'updated') || r.entity === 'journal') {
           win.webContents.send('notebook:changed', { kind: r.entity, id: r.id, revision: r.revision });

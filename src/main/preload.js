@@ -67,6 +67,7 @@ contextBridge.exposeInMainWorld('polykit', {
   schedule: {
     get: () => ipcRenderer.invoke('schedule:get'),
     save: (data) => ipcRenderer.invoke('schedule:save', data),
+    onChanged: (cb) => subscribe('schedule:changed', cb),
   },
 
   // Addons (see src/main/addonHost.js)
