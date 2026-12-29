@@ -45,6 +45,8 @@ test('versions: plain tags only, compared by number', () => {
   assert.equal(U.compareVersions('v3.0.10', '3.0.9'), 1);
   assert.equal(U.compareVersions('3.0.0', 'v3.0.0'), 0);
   assert.equal(U.compareVersions('2.9.9', '3.0.0'), -1);
+  const inOrder = ['trailer-assets', '3.0.9', '3.1.0-alpha.3', '3.1.0-beta', '3.1.0-beta.2', '3.1.0-beta.10', '3.1.0', '3.1.1-beta.1'];
+  for (let i = 0; i < inOrder.length; i += 1) for (let j = 0; j < inOrder.length; j += 1) assert.equal(U.compareVersions(inOrder[i], inOrder[j]), Math.sign(i - j), `${inOrder[i]} and ${inOrder[j]}`);
 });
 
 test('the repository comes from package.json', () => {
@@ -147,6 +149,15 @@ test('up to date when GitHub has nothing newer, and the feed is the repo\'s rele
   assert.equal(s.status, 'up-to-date');
   assert.equal(calls.fetch[0], 'https://api.github.com/repos/AL-Sayed1/polykit/releases?per_page=30');
   assert.ok(calls.sent.some(([ch, st]) => ch === 'updates:status' && st === 'checking'));
+});
+
+test('a test build moves on to its release by itself, and is not offered the version before it', async () => {
+  const pkg = { version: '3.1.0-beta.2', repository: { url: 'https://github.com/AL-Sayed1/polykit' } };
+  const before = makeManager({ releases: [release('v3.0.9'), release('v3.1.0-beta.3', { prerelease: true })], extra: { inject: { pkg } } });
+  assert.equal((await before.mgr.check()).status, 'up-to-date');
+  const { mgr } = makeManager({ releases: [release('v3.1.0'), release('v3.0.9')], auto: false, extra: { inject: { pkg } } });
+  const s = await mgr.check();
+  assert.deepEqual([s.status, s.latest.version], ['available', '3.1.0']);
 });
 
 test('a repo with no releases yet: quiet when automatic, explained when manual', async () => {
