@@ -69,9 +69,10 @@ function diffDecks(prev, next, at) {
     if (changed) records.push({ entity: 'deck', kind: old ? 'updated' : 'created', id: deck.id, revision: deck.rev });
     cardRecords(deck, old, at, records);
     if ((deck.examHistory || []).length > 0) {
-      const seen = new Set((old?.examHistory || []).map((a) => a.id));
+      const seen = byId(old?.examHistory);
       for (const attempt of deck.examHistory) {
-        if (!seen.has(attempt.id)) records.push({ entity: 'exam', kind: 'created', id: attempt.id, deckId: deck.id });
+        const was = seen.get(attempt.id);
+        if (!was || json(was) !== json(attempt)) records.push({ entity: 'exam', kind: was ? 'updated' : 'created', id: attempt.id, deckId: deck.id });
       }
     }
   }
@@ -106,6 +107,26 @@ function diffTasks(prev, next, at) {
   return records;
 }
 
+/** prev/next: whole states of todos.json. Pinned assignments and calendars; when a feed was last fetched is no change. */
+function diffPlanner(prev, next) {
+  const records = [];
+  const had = new Set((prev.pinnedAssignmentIds || []).map(String));
+  const has = new Set((next.pinnedAssignmentIds || []).map(String));
+  for (const id of has) if (!had.has(id)) records.push({ entity: 'star', kind: 'created', id });
+  for (const id of had) if (!has.has(id)) records.push({ entity: 'star', kind: 'deleted', id });
+  const says = ({ lastSyncedAt: _fetched, ...calendar }) => json(calendar);
+  for (const list of ['importedCalendars', 'icsSubscriptions']) {
+    const before = byId(prev[list]);
+    for (const calendar of next[list] || []) {
+      const old = before.get(calendar.id);
+      before.delete(calendar.id);
+      if (!old || says(old) !== says(calendar)) records.push({ entity: 'calendar', kind: old ? 'updated' : 'created', id: calendar.id });
+    }
+    for (const id of before.keys()) records.push({ entity: 'calendar', kind: 'deleted', id });
+  }
+  return records;
+}
+
 const NODE_FIELDS = ['title', 'name', 'parentId', 'order', 'deletedAt', 'courseCode', 'deckId', 'links', 'updatedAt'];
 
 /** prev/next: the `nodes` maps of notes/index.json. Page text changes are recorded separately. */
@@ -127,4 +148,4 @@ function diffNodes(prev, next) {
   return records;
 }
 
-module.exports = { diffDecks, diffTasks, diffNodes };
+module.exports = { diffDecks, diffTasks, diffPlanner, diffNodes };

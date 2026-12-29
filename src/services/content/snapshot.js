@@ -7,8 +7,8 @@ const fs = require('fs');
 const path = require('path');
 const backups = require('../backupService');
 
-// Everything the content API can change: Today is a folder, and the timetable is in shared_data.json.
-const BEFORE_WRITE_ITEMS = [...backups.CONTENT_ITEMS, 'dashboard', 'shared_data.json'];
+// Everything the content API can change: Today is a folder, the timetable is in shared_data.json, Kip in companion.json.
+const BEFORE_WRITE_ITEMS = [...backups.CONTENT_ITEMS, 'dashboard', 'shared_data.json', 'companion.json'];
 // Everything of the person's but the addons themselves: settings, and what addons saved.
 const WHOLE_ITEMS = backups.ITEMS.filter((item) => item !== 'addons');
 const KEEP = 5;

@@ -98,6 +98,9 @@
     const worn = merged.accessories;
     const used = Object.keys(worn).filter((id) => worn[id] && slotOf(id)).map(slotOf);
     for (const id of Object.keys(worn)) if (id.includes(':') && worn[id]) worn[id] = slotOf(id) || (used.includes(worn[id]) ? false : worn[id]);
+    const { at: _at, ...before } = plain(storage.get('custom'));
+    const { at: _was, ...after } = merged;
+    if (JSON.stringify(before) !== JSON.stringify(after)) merged.at = Date.now(); // the last pick wins on another computer
     storage.set('custom', merged);
     return loadKipCustomization(level);
   }

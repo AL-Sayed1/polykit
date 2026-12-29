@@ -868,7 +868,7 @@ class StudyDeckStore {
       return { day, count: perDay.get(day) || 0 };
     });
 
-    return { reviewedToday, newToday, streakDays, lastDays, totalLogged: logs.length };
+    return { reviewedToday, newToday, streakDays, lastDays, totalLogged: logs.length, ownLogged: logs.filter((l) => !l.source).length };
   }
 
   findCard(cardId, deckId = null) {
@@ -1000,6 +1000,19 @@ class StudyDeckStore {
     deck.updatedAt = new Date().toISOString();
     this._saveRaw(store);
     return { attempt: normalized, history: next };
+  }
+
+  /** Replaces a deck's attempts with those of another copy of PolyKit. The newest ones stay; returns how many. */
+  writeExamHistory(deckId, attempts) {
+    return this._withLock(() => {
+      const store = this._loadRaw();
+      const deck = store.decks.find((d) => d.id === String(deckId));
+      if (!deck) throw new Error('Study deck not found.');
+      deck.examHistory = attempts.map((a) => normalizeExamAttempt({ ...a, deckId: deck.id, deckTitle: deck.title }))
+        .sort((a, b) => (a.submittedAt < b.submittedAt ? 1 : -1)).slice(0, MAX_EXAM_HISTORY_PER_DECK);
+      this._saveRaw(store);
+      return deck.examHistory.length;
+    });
   }
 
   updateExamAttemptSelfGrade(deckId, attemptId, cardId, isOk) {

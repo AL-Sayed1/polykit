@@ -22,23 +22,31 @@
   // =========================================================================
   // TODAY: DASHBOARD CORE (WIDGET LOOP, PINNING HELPERS, DYNAMIC TRIGGERS)
   // =========================================================================
+  const OWNER_RE = /@([0-9a-z]+\.[0-9a-z]+)$/;
+  const accountFor = (key) => pkRoot.PolyKitAddonSlots?.courseworkAccount?.(String(key).split(':')[0]) || '';
   /**
    * The key ("<source>:<id>") of a saved pin. Versions before 4.2 saved only the number, which two platforms can share:
    * it belongs to the one that has such an assignment, and stays as it is while more than one does.
    */
   function pinKey(pin) {
-    if (String(pin).includes(':')) return pin;
+    if (String(pin).includes(':')) {
+      const [key, owner] = [String(pin).replace(OWNER_RE, ''), OWNER_RE.exec(String(pin))?.[1]];
+      const account = owner && accountFor(key);
+      return account && account !== owner ? null : key; // it came from another computer, about another account's work
+    }
     const sources = new Set((pkRoot.PolyKitAddonSlots?.courseworkData?.('assignments') || []).filter((a) => String(a.id) === String(pin)).map((a) => a.key));
     return sources.size === 1 ? [...sources][0] : null;
   }
 
+  const findPin = (key) => state.pinnedIds.find((pin) => pinKey(pin) === key);
+
   function isPinned(key) {
-    return state.pinnedIds.some((pin) => pinKey(pin) === key);
+    return findPin(key) !== undefined;
   }
 
   async function togglePinAssignment(key) {
     if (!polykit?.tasks?.togglePin) return;
-    const res = await polykit.tasks.togglePin(state.pinnedIds.find((pin) => pinKey(pin) === key) ?? key);
+    const res = await polykit.tasks.togglePin(findPin(key) ?? (accountFor(key) ? `${key}@${accountFor(key)}` : key));
     if (res?.success) {
       state.pinnedIds = res.pinnedAssignmentIds || [];
       toast(res.pinned ? 'Assignment pinned to Today' : 'Assignment unpinned');

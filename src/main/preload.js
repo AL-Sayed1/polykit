@@ -307,6 +307,7 @@ contextBridge.exposeInMainWorld('polykit', {
     get: () => ipcRenderer.invoke('companion:get'),
     save: (patch, opts = {}) => ipcRenderer.invoke('companion:save', patch, opts),
     tape: (id) => ipcRenderer.invoke('companion:tape', id),
+    onChanged: (cb) => subscribe('companion:changed', cb),
   },
 
   // Today dashboard: bento layout, AI widgets, sticky notes, approved web origins
