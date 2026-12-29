@@ -77,7 +77,10 @@
   }
 
   function resolveActiveAccountUser(providersList) {
-    const providers = providersList || pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    const all = providersList || pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    // The name on the student's course site comes before the one on a library card.
+    const courses = pkRoot.PolyKitAddonSlots?.courseAccounts?.() || [];
+    const providers = [...all].sort((a, b) => courses.includes(b) - courses.includes(a));
     for (const p of providers) {
       let ok = false;
       try { ok = Boolean(p.isConnected?.()); } catch {}
@@ -154,10 +157,9 @@
       // The row of status dots under the name already says which accounts are connected.
       if (connectedCount >= 1) {
         metaEl.textContent = activeUser?.username || (connectedCount === 1 ? `${connectedLabels[0]} · Connected` : `${connectedCount} accounts connected`);
-      } else if (!providers.length) {
-        metaEl.textContent = 'No courses connected';
       } else {
-        metaEl.textContent = providers.length === 1 ? `${providers[0].label} not connected` : 'Not connected';
+        const courses = pkRoot.PolyKitAddonSlots?.courseAccounts?.() || [];
+        metaEl.textContent = !courses.length ? 'No courses connected' : courses.length === 1 ? `${courses[0].label} not connected` : 'Not connected';
       }
     }
     if (!opts?.skipStatusChips) {
@@ -189,11 +191,13 @@
   }
 
   function updateTasksBadge() {
-    const activeCount = state.todos.filter((t) => !t.completed).length;
+    // What wants doing today, late work included: a number to act on, not the length of the whole list.
+    const count = appCtx.features.tasks.model.forToday().length;
     const badge = $('nav-tasks-badge');
     if (badge) {
-      badge.textContent = String(activeCount);
-      badge.classList.toggle('hidden', activeCount <= 0);
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count <= 0);
+      badge.title = `${count} for today`;
     }
   }
 
@@ -206,11 +210,8 @@
   function armHourlyAutoSync() {
     if (hourlySyncTimer) APP_TIMERS.clearInterval(hourlySyncTimer);
     hourlySyncTimer = APP_TIMERS.setInterval(() => {
-      const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
-      const anyConnected = providers.some((p) => {
-        try { return Boolean(p.isConnected?.()); } catch { return false; }
-      });
-      if (state.scheduleLinked || anyConnected) {
+      // An addon that syncs is asked every hour, whether or not it has an account or a timetable.
+      if (state.scheduleLinked || pkRoot.PolyKitAddons?.hasSyncHooks?.()) {
         syncAllPortals(false, { reason: 'auto' });
       }
     }, HOURLY_AUTO_SYNC_MS);
@@ -328,8 +329,10 @@
 
       await Promise.allSettled(tasks);
       refreshCourseDatalist();
+      updateTasksBadge();
       renderDashboard();
       if (state.view === 'tasks') renderTasksView();
+      appCtx.features.tasks.model.follow(); // what the courses changed reaches the tasks that stand for it
       if (state.view === 'calendar') renderCalendarView();
       if (state.view === 'settings') loadSettingsView();
       updatePortalStatusUI();
@@ -391,14 +394,14 @@
   function pushTopbarSummary({ ifChanged = false } = {}) {
     if (!polykit?.topbar?.updateSummary) return;
     const nextClass = findNextUniversityClass();
-    const nextUp = pkRoot.PolyKitAddonSlots?.nextDeadline?.();
+    const nextUp = pkRoot.PolyKitAddonSlots?.nextDeadline?.(Date.now(), appCtx.features.tasks.model.all());
     const nextDeadline = nextUp
       ? { title: nextUp.name, hoursLeft: nextUp.hours_left }
       : null;
     const summary = {
       nextClass,
       nextDeadline,
-      openTasks: (state.todos || []).filter((t) => !t.completed).length,
+      openTasks: appCtx.features.tasks.model.all().filter((t) => !t.completed).length,
       dueCards: Number(state.studyHubStats?.dueCount || 0),
       show_next_event: state.settings?.topbar?.show_next_event !== false,
     };
@@ -443,7 +446,7 @@
 
 
   pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
-    if (what === 'accountProviders' || what === 'rollback') updatePortalStatusUI();
+    if (['accountProviders', 'courseworkProviders', 'rollback'].includes(what)) updatePortalStatusUI();
   });
   pkRoot.document?.addEventListener?.('polykit:addons-changed', updatePortalStatusUI);
 

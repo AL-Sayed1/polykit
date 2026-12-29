@@ -810,7 +810,7 @@
                 ],
                 [
                   "`api.notifier.addSource({ id, check })`",
-                  "Registers scheduled deadline/event notification checks."
+                  "Lets PolyKit ask your addon for alerts every 15 to 45 minutes, also while its window is closed. `id` is one of your manifest `notifications`. For an exact time, keep your own timer and call `api.notify`."
                 ],
                 [
                   "`api.study.addImportSource(def)` / `.registerQuestionParser(format, qtype, fn)`",
@@ -1122,7 +1122,7 @@
             ],
             [
               "p",
-              "`api.views.show(id)` opens any page, yours or PolyKit's (`dashboard`, `tasks`, `calendar`, `study`, `ide`, `settings`, `help`). Use `layout: 'full'` on `api.views.add` for full-bleed split-view hubs, and strictly scope all addon CSS under `#view-<id>` or a unique widget prefix so styles never leak into core or Spotlight."
+              "`api.views.show(id)` opens any page, yours or PolyKit's (`dashboard`, `tasks`, `calendar`, `study`, `ide`, `settings`, `help`). With `layout: 'full'`, a page gets the whole area and scrolls itself, as a board or a map needs. Your ids are your own: when another addon has a page or a card with the same id, both stay, and yours goes by `<addon id>-<id>` on the page. So write your CSS for classes that start with your addon id, not for `#view-<id>`, and your styles never touch PolyKit or another addon."
             ],
             [
               "p",
@@ -1190,7 +1190,7 @@
                 ],
                 [
                   "`api.surfaces.addAction(def)` / `.list()`",
-                  "Injects buttons into host UI surfaces such as `study.sidebar.create`, `study.ribbon.study`, `study.overview.empty` and `study.decks.empty`."
+                  "Puts a button on top of Tasks or Today, or in the Study Hub. The places are in [[addon-places#surfaces]]."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -1201,8 +1201,8 @@
                   "Publishes or consumes renderer capabilities such as `coursework-hub`. `when(name, fn)` runs for every provider, now and later; `list(name)` gives those there now. See [[addon-login]]."
                 ],
                 [
-                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
-                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires a shared resizable/collapsible split-view sidebar (`syncGroup`)."
+                  "`api.ui.sheet(opts)` / `api.ui.popover(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
+                  "Opens sheets, small panels under a button or selected words, guarded submission confirmations and sanitized document viewers, or wires a shared resizable/collapsible split-view sidebar (`syncGroup`)."
                 ]
               ]
             ],
@@ -1334,7 +1334,7 @@
           "blocks": [
             [
               "p",
-              "`api.accounts.register` adds a card under Settings → **Accounts** and feeds the Account card in the sidebar."
+              "`api.accounts.register` adds a card under Settings → **Accounts** and feeds the Account card in the sidebar. It is for any kind of account: a course site, a club, a cloud drive. When it brings the person's courses and your addon has no `api.coursework.registerProvider`, add `courses: true`, so Today asks to connect it. (PolyKit 4.4)"
             ],
             [
               "code",

@@ -70,7 +70,7 @@ function loadSpotlight() {
   global.window = { PolyKitSpotlightView: loadView() };
   global.document = { addEventListener() {}, querySelectorAll: () => [] };
   const { factory } = require('../../src/renderer/features/spotlight.js');
-  const feature = factory({ api: appApi, features: {} });
+  const feature = factory({ api: appApi, features: { tasks: require('../shared/taskModel').tasksFeature(appApi) } });
   return {
     feature,
     searches,

@@ -45,7 +45,7 @@
       { id: 'create', title: 'Make things in one line', blocks: [
         ['p', 'Start with a plus and Spotlight turns the line into something new. A preview shows what it understood before anything is saved.'],
         ['table', ['Start with', 'What you get'], [
-          ['`+task`', 'A task. Write the date the way you would say it: `+task IT6012 report Friday 2pm !high`. Words like midterm, final or viva make it an exam by themselves.'],
+          ['`+task`', 'A task. Write the date the way you would say it: `+task IT6012 report Friday 2pm !high`. Words like test, midterm or viva make it an exam by themselves.'],
           ['`+exam`', 'Always an exam, whatever the words.'],
           ['`+note`', 'A line in today\'s journal. Course codes become tags.'],
           ['`+pomo`', 'A focus session. Try `+pomo deep` for 50 minutes, `+pomo sprint` for 15, or `+pomo 45/10 4 cycles`.'],

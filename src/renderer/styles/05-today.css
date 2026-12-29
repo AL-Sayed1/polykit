@@ -235,8 +235,7 @@ button.pill.spotlight-chip:hover {
 }
 
 .stats-grid > *,
-.settings-grid > *,
-.tasks-layout > * {
+.settings-grid > * {
   min-width: 0;
 }
 
@@ -453,4 +452,3 @@ button.pill.spotlight-chip:hover {
   margin-top: 5px;
   flex-shrink: 0;
 }
-

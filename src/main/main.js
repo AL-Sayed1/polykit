@@ -291,6 +291,7 @@ const { showNativeNotification, showNativeNotificationAsync } = createNotificati
   nativeImage,
   rootDir: ROOT_DIR,
   focusMainWindow: () => focusMainWindow(),
+  openLink: (url) => deepLinks.add(url), // brings the window forward at what it names
 });
 
 const { applyNativeTheme, applyAutostartSetting, getSafeSettings } = createAppSettings({

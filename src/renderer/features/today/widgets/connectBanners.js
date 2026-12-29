@@ -59,7 +59,7 @@
   function renderConnectBanners() {
     const host = pkRoot.document?.getElementById('dash-connect-banners');
     if (!host) return;
-    const providers = pkRoot.PolyKitAddonSlots?.accountProviders?.() || [];
+    const providers = pkRoot.PolyKitAddonSlots?.courseAccounts?.() || [];
     const kind = providers.length ? 'sign_in' : 'install';
     if (isDismissed(kind)) {
       askAboutLogin(host);
@@ -121,7 +121,7 @@
     mount: () => {
       renderConnectBanners();
       pkRoot.PolyKitAddonSlots?.onChange?.((what) => {
-        if (what === 'accountProviders' || what === 'rollback') renderConnectBanners();
+        if (['accountProviders', 'courseworkProviders', 'rollback'].includes(what)) renderConnectBanners();
       });
     },
     update: () => renderConnectBanners(),

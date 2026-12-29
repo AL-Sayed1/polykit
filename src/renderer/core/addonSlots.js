@@ -27,15 +27,17 @@
   const studyImportSources = []; // { key, addonId, id, label, description, open }
   const capabilities = new Map(); // name -> { addonId, impl }
   const capabilityWatchers = []; // { addonId, name, fn } from api.capabilities.when
+  const viewNames = new Map(); // "<addonId> <id it asked for>" -> the page's id, when another page had that id
   const SURFACES = Object.freeze([
     'study.sidebar.create',
     'study.overview.empty',
     'study.decks.empty',
     'study.ribbon.study',
-    'course.header.actions',
     'dashboard.toolbar',
     'tasks.toolbar',
   ]);
+  // Named before 4.0 took course pages out of PolyKit: accepted for addons that still ask, and drawn nowhere.
+  const RETIRED_SURFACES = Object.freeze(['course.header.actions']);
   const listeners = new Set();
   const changed = (what) => listeners.forEach((fn) => {
     try {
@@ -49,6 +51,13 @@
   const kipExpressions = () => (global.PolyKitKipData || (typeof require === 'function' ? require('../kip/data.js') : null))?.EXPRESSION_CATALOG || [];
   const KIP_TONES = Object.freeze(['pill-urgent', 'pill-warning', 'pill-ok', 'pill-accent', 'pill-neutral']);
   const BADGE_TONES = Object.freeze(['ok', 'warning', 'critical', 'submitted', 'neutral', 'upcoming']);
+
+  /** An addon's page id is its own: when another page has it already, the page is called "<addon id>-<id>". */
+  function nameView(addonId, wanted, actual) {
+    viewNames.set(`${addonId} ${wanted}`, actual);
+  }
+  /** The page an addon means by `view`: its own first, else the one with that id. */
+  const viewFor = (addonId, view) => viewNames.get(`${addonId} ${view}`) || view;
 
   function addCalendarLayer(def) {
     if (['tasks', 'schedule', 'moodle', 'ics'].includes(def.key) || calendarLayers.some((l) => l.key === def.key)) {
@@ -284,7 +293,7 @@
   }
 
   function addSurfaceAction(def) {
-    if (!SURFACES.includes(def.surface)) throw new Error(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
+    if (![...SURFACES, ...RETIRED_SURFACES].includes(def.surface)) throw new Error(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
     if (surfaceActions.some((a) => a.key === def.key)) throw new Error(`Surface "${def.surface}" already has an action called "${def.key}"`);
     surfaceActions.push(def);
     changed('surfaceActions');
@@ -299,14 +308,14 @@
     }
   }
 
-  function getSurfaceActions(surface, ctx) {
+  function getSurfaceActions(surface) {
     return surfaceActions
       .filter((a) => a.surface === surface)
       .filter((a) => {
         if (!a.when) return true;
-        try { return Boolean(a.when(ctx)); } catch { return false; }
+        try { return Boolean(a.when()); } catch { return false; }
       })
-      .sort((a, b) => (Number(a.order) || 100) - (Number(b.order) || 100));
+      .sort((a, b) => a.order - b.order || a.key.localeCompare(b.key));
   }
 
   function addHubTab(def) {
@@ -332,6 +341,13 @@
 
   const courseworkSchema = () => global.PolyKitCourseworkSchema || require('../../shared/courseworkSchema');
 
+  /** Whose coursework a provider gives now ('' when it does not say), and how new its data is (epoch seconds, or 0). */
+  function courseworkSource(p) {
+    const read = (fn) => { try { return fn?.(); } catch (err) { console.error(`[addons] ${p.addonId} coursework provider:`, err); return null; } };
+    const schema = courseworkSchema();
+    return { account: schema.accountKey(read(p?.account)), asOf: schema.toEpochSec(read(p?.syncedAt)) };
+  }
+
   function courseworkData(kind, ctx) {
     const schema = courseworkSchema();
     const out = [];
@@ -340,7 +356,9 @@
       try {
         const raw = p.getData?.(kind, ctx);
         const list = schema?.normalizeList ? schema.normalizeList(kind, p.id, raw) : (Array.isArray(raw) ? raw : []);
-        out.push(...list);
+        // Work to hand in belongs to one account: the same number is other work at another school.
+        const source = kind === 'assignments' || kind === 'assessments' ? courseworkSource(p) : null;
+        out.push(...(source ? list.map((it) => ({ ...it, ...source })) : list));
       } catch (err) {
         console.error(`[addons] ${p.addonId} coursework provider ${kind}:`, err);
       }
@@ -355,6 +373,15 @@
     return def;
   }
 
+  /**
+   * The accounts that bring courses: of an addon that supplies coursework, or that says so. An account can be anything
+   * (a library card, a music service), so only these are named where PolyKit speaks of courses.
+   */
+  function courseAccounts() {
+    const suppliers = new Set([...courseworkProviders.values()].map((p) => p.addonId));
+    return accountProviders.filter((a) => a.courses ?? suppliers.has(a.addonId));
+  }
+
   function addSpotlightScope(def) {
     if (spotlightScopes.some((s) => s.key === def.key)) {
       throw new Error(`Spotlight already has a scope called "${def.key}"`);
@@ -364,19 +391,23 @@
     return def;
   }
 
-  /** Assignments and quizzes still to do with a due time after `after`, soonest first: [{ item, kind, due }]. */
-  function openDeadlines(after = Date.now()) {
+  /** Assignments and quizzes still to do with a due time after `after`, soonest first, without the ones ticked off in `tasks`: [{ item, kind, due }]. */
+  function openDeadlines(after = Date.now(), tasks = []) {
     const { isOpen } = courseworkSchema();
+    const ticked = tasks.filter((t) => t.completed && t.coursework);
     return [
       ...courseworkData('assignments').map((a) => ({ item: a, kind: 'assignments', due: a.dueAt })),
       ...courseworkData('assessments').map((q) => ({ item: q, kind: 'assessments', due: q.closeAt })),
-    ].filter((d) => d.due > after / 1000 && isOpen(d.item)).sort((a, b) => a.due - b.due);
+    ]
+      .filter((d) => d.due > after / 1000 && isOpen(d.item))
+      .filter(({ item, kind, due }) => !ticked.some((t) => global.PolyKitDueDate.isCopyOf(t, { id: item.id, provider: item.providerId, kind, account: item.account, title: item.title, due: due * 1000 })))
+      .sort((a, b) => a.due - b.due);
   }
 
   /** The open assignment or quiz due soonest across every coursework provider, or null. */
-  function nextDeadline(now = Date.now()) {
+  function nextDeadline(now = Date.now(), tasks = []) {
     const nowSec = now / 1000;
-    const soonest = openDeadlines(now)[0];
+    const soonest = openDeadlines(now, tasks)[0];
     if (!soonest) return null;
     const { item, kind, due } = soonest;
     return {
@@ -511,11 +542,15 @@
       const hh = String(when.getHours()).padStart(2, '0');
       const mm = String(when.getMinutes()).padStart(2, '0');
       const allDay = Boolean(it.allDay) || bareDay;
+      const until = it.end && !allDay ? new Date(it.end) : null;
+      const endTime = until > when && toDateKey(until) === toDateKey(when) ? `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}` : '';
       const coursework = it.coursework?.id ? courseworkRef(layer.addonId, it.coursework) : null;
       out.push({
         type: layer.key,
         dateKey: toDateKey(when),
         sortTime: allDay ? '00:00' : `${hh}:${mm}`,
+        allDay,
+        endTime,
         timeLabel: String(it.timeLabel || (allDay ? 'All Day' : `${hh}:${mm}`)).slice(0, 30),
         title: String(it.title).slice(0, 200),
         sub: String(it.sub || layer.label).slice(0, 120),
@@ -523,7 +558,7 @@
         color: layer.color,
         completed: it.completed === true,
         url: /^https:\/\//i.test(String(it.url || '')) ? String(it.url) : undefined,
-        view: typeof it.view === 'string' ? it.view : undefined,
+        view: typeof it.view === 'string' ? viewFor(layer.addonId, it.view) : undefined,
         ...coursework,
       });
     }
@@ -534,11 +569,13 @@
   function courseworkRef(addonId, { kind, id, providerId }) {
     const provider = [...courseworkProviders.values()].find((p) => p.addonId === addonId && (!providerId || p.id === String(providerId)));
     if (typeof provider?.openItem !== 'function') return null;
-    return { providerId: provider.id, itemKind: String(kind || 'assignments').slice(0, 24), itemId: String(id).slice(0, 80) };
+    return { providerId: provider.id, itemKind: String(kind || 'assignments').slice(0, 24), itemId: String(id).slice(0, 80), account: courseworkSource(provider).account };
   }
 
   global.PolyKitAddonSlots = {
     kipExpressions: () => [...kipExpressions()],
+    nameView,
+    viewFor,
     addCalendarLayer,
     addTaskAction,
     removeTaskAction,
@@ -573,6 +610,7 @@
     updateKipCosmetic,
     removeKipCosmetics,
     SURFACES,
+    RETIRED_SURFACES,
     addSurfaceAction,
     removeSurfaceAction,
     surfaceActions: getSurfaceActions,
@@ -580,12 +618,14 @@
     hubTabs: () => hubTabs.slice(),
     addCourseworkProvider,
     courseworkProviders: () => [...courseworkProviders.values()],
+    courseworkAccount: (providerId) => (courseworkProviders.has(providerId) ? courseworkSource(courseworkProviders.get(providerId)).account : null),
     courseworkData,
     openDeadlines,
     nextDeadline,
     courseworkOpenItem,
     addAccountProvider,
     accountProviders: () => accountProviders.slice(),
+    courseAccounts,
     addSpotlightScope,
     spotlightScopes: () => spotlightScopes.slice(),
     addCourseProvider,
@@ -652,6 +692,7 @@
       for (const [k, v] of widgetScopes.entries()) {
         if (v?.addonId === addonId) widgetScopes.delete(k);
       }
+      for (const k of [...viewNames.keys()]) if (k.startsWith(`${addonId} `)) viewNames.delete(k);
       changed('rollback');
     },
   };

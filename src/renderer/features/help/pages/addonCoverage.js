@@ -321,7 +321,7 @@
                 "Not yet",
                 "`api.notify`",
                 "No: the person's notification settings win",
-                "Not yet"
+                "`api.notify`"
               ],
               [
                 "Start, quit and sign-out",

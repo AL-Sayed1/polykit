@@ -15,7 +15,7 @@ PolyKit has no LMS client of its own: every LMS is an addon. Build any LMS integ
 | `api.net.addHeaderRule({ urls, isActive?, setHeaders })` | Adds request headers (such as `Referer`) for matching URL patterns. Pass `isActive()` so multiple LMS addons only apply rules while connected. |
 | `api.downloads.*` | Confined course-file downloads through `DownloadManager`: `available()`, `offlineVaultAvailable()`, `toAssetUrl(path)`, `fetchToCache(opts)`, `downloadToPath(opts)` and `saveWithDialog(opts)`. |
 | `api.html.parse(html)` / `.parseFragment(html)` | Parses HTML with PolyKit's bundled cheerio (`parseFragment` avoids wrapping snippets in `<html>`/`<body>`). |
-| `api.notifier.addSource({ id, check })` | Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier. |
+| `api.notifier.addSource({ id, check })` | Lets PolyKit ask for alerts every 15 to 45 minutes: return `[{ key, title, body?, onClick? }]`. `id` is one of your manifest `notifications`. For an exact time, keep your own timer and call `api.notify`. |
 | `api.study.addImportSource(def)` | Registers a quiz/assessment importer (`id`, `importSelection`, optional `listCourses`, `listAssessments`). |
 | `api.decks.importCards(spec)` | Saves imported questions: adds cards to a deck (by `deckId`, or by `title` and `courseCode`), leaving out questions it already has and never removing a card. Returns `{ deck, added, updated, skippedDuplicates, total }`. Picture data URLs are stored for you. |
 | `data-offline-sync="<course id>"` on a button | While `window.polykit.vault.syncCourse` downloads that course, PolyKit fills the button with green and shows the percentage, even if the page is drawn again after navigating away. Use the same course id you pass to `syncCourse`. |
@@ -35,11 +35,11 @@ In your app script, register the UI and data surfaces that connect your LMS to T
 | `api.coursework.registerProvider(def)` / `.list(kind, ctx)` / `.providers()` | Feeds normalized `courses`, `assignments`, `assessments`, `grades`, `announcements`, `updates`, `teachers`, `materials`, `messages` and `quizzes` into PolyKit. An assignment or quiz whose `status` is `submitted` or `graded` leaves the lists of what is still due. |
 | `api.accounts.register(def)` / `.list()` | Adds an account card under Settings → **Accounts** with connect and sign-out actions. Optional `getUser()` populates the sidebar Account card name, initials and Today greeting. |
 | `api.hub.addTab(def)` / `.show(tab)` | Adds a tab to whichever addon provides the `coursework-hub` capability. |
-| `api.surfaces.addAction(def)` / `.list()` | Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`). |
+| `api.surfaces.addAction(def)` / `.list()` | Puts a button on top of Tasks or Today, or in the Study Hub. See guide/addon-places.md#surfaces. |
 | `api.study.addImportSource(def)` | Adds an import option inside Study Hub. |
 | `api.spotlight.addScope(def)` / `.addCourseProvider(fn)` / `.open(query)` | Adds Spotlight search scopes (e.g. `course`, `assign`, `quiz`) and course results, and opens Spotlight with a search typed in. |
 | `api.capabilities.provide(name, impl)` / `.get(name)` / `.list(name)` | Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons. |
-| `api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`). |
+| `api.ui.sheet(opts)` / `api.ui.popover(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)` | Opens sheets, small panels under a button or selected words, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`). |
 
 `app.js`:
 
@@ -50,6 +50,9 @@ api.coursework.registerProvider({
   capabilities: ['courses', 'assignments', 'quizzes', 'grades'],
   getData: (kind) => cache[kind] || [],
   openItem: () => api.views.show('my-lms'),
+  // Whose work it is and how new, so tasks stay right on two computers (PolyKit 4.4.0)
+  account: () => (auth.authenticated ? { site: auth.baseUrl, user: auth.userId } : null),
+  syncedAt: () => cache.syncedAt,
 });
 
 api.accounts.register({

@@ -8,10 +8,11 @@ const EARLIER_SINCE = require('./apiSince');
 // API objects (src/main/addonHost.js, src/renderer/core/addons.js, src/renderer/boot/addonWindow.js,
 // src/mcp/createServer.js) and that every real member is listed here, so this file cannot drift from the code.
 //
-// Entry: { path, ts, summary, details?, guide?, throws?, returns? }
+// Entry: { path, ts, summary, more?, details?, guide?, throws?, returns? }
 //   path     where the member is reached, from the context's root object (`api.views.add`)
 //   ts       its TypeScript declaration inside the parent interface (used for the .d.ts file)
 //   summary  one line: what it does
+//   more     a second signature a later version added; `ts` itself never changes once released
 //   details  anything an addon author must know to use it right (limits, order, what is clamped or ignored)
 //   throws   when it throws, in the words of the error
 //   guide    the guide page and section that shows it in use
@@ -102,7 +103,7 @@ interface Schedule {
 }
 
 interface ViewDef {
-  /** Lower-case letters, digits and dashes, up to 40. Must not be a view that exists (dashboard, tasks, calendar, study, ide, settings, help or another addon's). */
+  /** Lower-case letters, digits and dashes, up to 40. It is yours alone: use it with every api call. When another page has the same id, both stay and yours goes by "<addon id>-<id>" in the page (its section is #view-<addon id>-<id>), so style your own classes, not #view-<id>. (Before PolyKit 4.4 such an addon did not start.) */
   id: string;
   title: string;
   navLabel?: string;
@@ -115,7 +116,10 @@ interface ViewDef {
   spotlight?: Array<{ label: string; run?: () => void }>;
   onShow?: () => void;
   onHide?: () => void;
+  /** Runs once, the first time the page is shown. */
   lazyLoad?: () => void;
+  /** 'full': your page gets the whole area, without PolyKit's margins and scrolling. For a canvas, a map or a board that scrolls itself. */
+  layout?: 'full';
 }
 
 interface WidgetContext {
@@ -130,7 +134,7 @@ interface WidgetContext {
 }
 
 interface WidgetSpec {
-  /** kebab-case, unique among all Today cards. Prefix it with your addon id. */
+  /** kebab-case. Keep it across versions. When another card has the same id, both stay and yours goes by "<addon id>-<id>". */
   id: string;
   title: string;
   description?: string;
@@ -368,11 +372,67 @@ interface TopbarButtonUpdate {
 /** A button you added to the top bar. */
 interface TopbarButtonHandle {
   readonly id: string;
+  /** The button on the page, to open your api.ui.popover under it. (PolyKit 4.4) */
+  readonly element: HTMLElement;
   /** Hides (true) or shows (false) the button. You decide when it shows; PolyKit never does. */
   setHidden(on: boolean): void;
   isHidden(): boolean;
   update(next: TopbarButtonUpdate): void;
   remove(): void;
+}
+
+interface PopoverOptions {
+  /** What it opens under: an element, or a box on screen ({ left, top, right, bottom }), like the "at" of an action on selected words. */
+  anchor: HTMLElement | { left: number; top: number; right: number; bottom: number };
+  /** What the panel is, for screen readers. */
+  label: string;
+  html?: string;
+  onClose?: () => void;
+}
+
+interface SheetButton {
+  label: string;
+  /** What the sheet gives back when this button is pressed. A function runs first, may be async, and keeps the sheet open by returning undefined (a field is still empty). */
+  value?: unknown | (() => unknown);
+  primary?: boolean;
+  danger?: boolean;
+}
+interface SheetOptions {
+  title?: string;
+  text?: string;
+  /** Your own markup under the text. Give the elements you need an id or class of your own and read them in a button's value function. */
+  html?: string;
+  /** Left out, the sheet has one Close button. */
+  buttons?: SheetButton[];
+  wide?: boolean;
+}
+
+/** An account of any kind: a course site, a cloud drive, a club's website. */
+interface AccountDef {
+  id?: string;
+  label?: string;
+  description?: string;
+  isConnected?: () => boolean;
+  statusLabel?: () => string;
+  openConnect?: () => void | Promise<unknown>;
+  signOut?: () => void | Promise<void>;
+  getUser?: () => { fullname?: string; displayName?: string; name?: string; username?: string; avatarUrl?: string; siteUrl?: string } | null;
+  /** Whether this account brings the person's courses. Today then asks to connect it while no course account is, and its name is the one shown first. Left out, it is true when your addon calls api.coursework.registerProvider. (PolyKit 4.4) */
+  courses?: boolean;
+}
+
+interface SurfaceActionDef {
+  /** One of api.surfaces.list(). */
+  surface: string;
+  id: string;
+  label?: string;
+  title?: string;
+  icon?: string;
+  tone?: 'neutral' | 'primary' | 'accent';
+  /** Lower comes first (default 100). A crowded place shows the first few and keeps the rest in a menu. */
+  order?: number;
+  when?: () => boolean;
+  run: () => void | Promise<void>;
 }
 
 /** Kip's level now. */
@@ -482,6 +542,12 @@ interface CalendarLayerDef {
 }
 
 /** A task as PolyKit keeps it (todos.json). */
+/** At a moment ('YYYY-MM-DDTHH:MM', local time), or some days before the due date. PolyKit 4.4.0. */
+type TaskReminder = { at: string } | { daysBefore: number; time: string };
+
+/** A note page, a web address, or a file. PolyKit 4.4.0. */
+type TaskLink = { kind: 'page'; id: string; title: string } | { kind: 'web'; url: string; title: string } | { kind: 'attachment' | 'remote'; name: string; [key: string]: unknown };
+
 interface Task {
   id: string;
   title: string;
@@ -497,6 +563,16 @@ interface Task {
   isExam: boolean;
   /** Set when the task came from a Moodle assignment. */
   assignmentId: number | null;
+  /** The day the person means to do it, 'YYYY-MM-DD'; the due date stays apart. This and the next four: PolyKit 4.4.0, absent when empty. */
+  planDate?: string;
+  reminders?: TaskReminder[];
+  links?: TaskLink[];
+  /** The assignment or quiz it stands for. PolyKit makes such a task by itself when the person adds something to one, and keeps its due date and status in step. */
+  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string; account?: string; asOf?: number };
+  /** When it was finished (ISO). */
+  completedAt?: string;
+  /** The moment of the last reminder PolyKit gave for it, 'YYYY-MM-DDTHH:MM'. */
+  reminded?: string;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -728,7 +804,7 @@ interface StatusChip {
 interface StudyCard { type: string; prompt: string; answerText?: string; data?: Json; [key: string]: unknown }
 
 /** What an addon action is told it was chosen for. */
-interface ActionContext { kind: 'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'; ids: string[]; text?: string }
+interface ActionContext { kind: 'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'; ids: string[]; text?: string; at?: { left: number; top: number; right: number; bottom: number } }
 
 /** One block on paper: { kind: 'text' | 'note', text } | { kind: 'lines', count } | { kind: 'options', items } | { kind: 'rows', rows } | { kind: 'bank', title, items } | { kind: 'code', title, text } | { kind: 'drawing', svg } | { kind: 'picture', src, zones }. */
 interface PrintBlock { kind: string; [key: string]: unknown }
@@ -829,7 +905,8 @@ const MAIN = [
     throws: 'sharedData section "<section>" must be "schedule" or start with "<addon id>:" | Cannot clear "schedule": it belongs to "<owner>", not "<addon id>".',
   }),
   M('api.notify', "notify(title: string, body?: string, opts?: { category?: string; once?: string }): boolean;", 'Shows a desktop notification. Returns false when it was not shown.', {
-    details: 'category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit\'s own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself.',
+    more: 'notify(title: string, body?: string, opts?: { category?: string; once?: string; onClick?: () => void }): boolean;',
+    details: 'category: an id from addon.json `notifications`. The alert then follows its switch in Settings → Notifications and PolyKit\'s own "Desktop alerts" switch (false when either is off). once: a key you choose, like "low-balance:2026-12"; PolyKit shows each key only once, even after a restart, so a background check can run often without repeating itself. onClick (PolyKit 4.4) runs in your main module when the person clicks the alert, after PolyKit came to the front: tell your app script where to go with api.emit.',
     throws: '"<category>" is not in this addon\'s manifest notifications',
     guide: 'guide/addon-places.md#notifications',
   }),
@@ -875,7 +952,7 @@ const APP = [
   M('api.on', 'on(name: string, fn: (payload: any) => void): () => void;', 'Listens for api.emit(name, payload) from your main module. Returns a function that stops listening.'),
   M('api.views.add', 'add(def: ViewDef): HTMLElement;', 'Adds a page with a button in the sidebar, after PolyKit\'s own pages. People can move or remove it in Today\'s Customize mode. Returns its <section> element.', {
     details: 'Pass onShow, onHide, and lazyLoad directly in def to hook page lifecycle without reaching into internal view registries.',
-    throws: 'View id must be lower-case letters, digits and dashes | A view called "<id>" already exists',
+    throws: 'View id must be lower-case letters, digits and dashes | A view called "<id>" already exists (you added it twice)',
     guide: 'guide/addon-app-api.md#views',
   }),
   M('api.views.show', 'show(viewId: string): void;', "Opens any page: yours or PolyKit's (dashboard, tasks, calendar, study, ide, settings, help)."),
@@ -889,8 +966,14 @@ const APP = [
   M('api.shortcuts.onChange', 'onChange(fn: () => void): () => void;', 'Runs fn when any shortcut keys change.'),
   M('api.calendar.addLayer', 'addLayer(def: CalendarLayerDef): () => void;', 'Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.', { throws: 'calendar.addLayer needs items(start, end)', guide: 'guide/addon-places.md#calendar' }),
   M('api.calendar.refresh', 'refresh(): void;', 'Draws the Calendar again (after your data changed).'),
-  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
+  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds an entry to the menu of each task. run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
   M('api.tasks.list', 'list(): Task[];', 'Copies of all tasks.'),
+  M('api.tasks.open', "open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;", 'Shows a task beside the page the person is on: by its id, or the one that stands for an assignment or quiz of yours. There the person plans a day, sets reminders, adds a checklist, notes and links. False when there is none.', {
+    since: '4.4.0',
+    details: 'Coursework from your provider is in Tasks and the Calendar by itself, so do not copy it there. provider is only needed when your addon registered more than one.',
+    throws: 'tasks.open needs a task id or { kind, id }',
+    guide: 'guide/addon-places.md#tasks',
+  }),
   M('api.overlays.add', 'add(html: string): HTMLElement;', 'Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.'),
   M('api.stage.open', 'open(def: StageDef): StageHandle;', 'Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.', {
     details: "Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it, and so does closing PolyKit's window, though PolyKit stays in the tray (onClose('window')): stop your sounds and save there.",
@@ -1075,7 +1158,7 @@ MAIN.push(
   NEW('api.fileSources.register', 'register(def: { id?: string; label?: string; isAuthenticated?: () => boolean; matchesUrl?: (url: string) => boolean; normalizeUrl?: (url: string) => string; allowedOrigin?: () => string; listCourses?: () => Promise<any[]>; listCourseFiles?: (courseId: string, opts?: any) => Promise<any[]>; buildDownloadRequest: (fileRef: any) => any; fetchDataUrl?: (fileRef: any) => Promise<any> }): () => void;', 'Registers a remote course-file source backing OfflineVault, DownloadManager and note materials.'),
   NEW('api.fileSources.list', 'list(): Array<{ id: string; addonId: string; label: string }>;', 'Lists active remote course-file sources.'),
   NEW('api.net.addHeaderRule', 'addHeaderRule(def: { urls: string[]; setHeaders: { Referer?: string } | ((ctx: { url: string; headers: any }) => { Referer?: string }) }): () => void;', 'Adds a scoped https Referer header rule for embedded media frames.'),
-  NEW('api.notifier.addSource', 'addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;', 'Registers a scheduled alert source polled by DeadlineNotifier using its shared interval and thresholds.'),
+  NEW('api.notifier.addSource', 'addSource(def: { id: string; check: (ctx: { now: Date; nowSec: number; thresholdsHours: number[] }) => Promise<Array<{ key: string; title: string; body?: string }>> }): () => void;', 'Lets PolyKit ask your addon for alerts in the background, also while its window is closed.', { details: "id is one of addon.json \u0060notifications\u0060, whose switch in Settings then rules these alerts. PolyKit asks every 15 to 45 minutes and shows each key once. For an alert at an exact time, keep your own timer in main and call api.notify. thresholdsHours are the hours before a deadline the person chose. An alert may have onClick: () => void (PolyKit 4.4).", throws: '"<id>" is not in this addon\'s manifest notifications | notifier.addSource needs check(ctx)' }),
   NEW('api.capabilities.provide', 'provide(name: string, impl: any): () => void;', 'Exposes a named capability object in the main process for clean addon-to-addon composition.'),
   NEW('api.capabilities.get', 'get(name: string): any;', 'Reads a named capability registered by another addon in the main process, or null.'),
   NEW('api.capabilities.list', 'list(): Array<{ name: string; addonId: string }>;', 'Lists active main-process capabilities.'),
@@ -1091,7 +1174,7 @@ MAIN.push(
 
 APP.push(
   NEW('api.content.addBlock', 'addBlock(def: { lang: string; label?: string; template?: string; render: (el: HTMLElement, source: string) => void | (() => void); print?: (source: string) => PrintBlock[] | null }): () => void;', 'Draws a \u0060\u0060\u0060<your addon id>:<lang> code block in notes, under its text. The note stays plain Markdown.', { details: 'render may return a cleanup function. It draws again when the text changes. print returns paper blocks for Export to PDF (the same kinds as question printing); without it the code is printed as text. The block also appears in the / menu.', throws: 'content.addBlock needs render(el, source)' }),
-  NEW('api.content.addAction', "addAction(def: { id: string; label: string; on: Array<'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'>; when?: (context: ActionContext) => boolean; run: (context: ActionContext) => void | Promise<void> }): () => void;", 'Adds an entry to the menus of notes, notebooks, decks, the open question, task rows, or selected note text.', { details: 'ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note and text the selected words.', throws: 'content.addAction: on is one or more of page, notebook, deck, card, task, selection' }),
+  NEW('api.content.addAction', "addAction(def: { id: string; label: string; on: Array<'page' | 'notebook' | 'deck' | 'card' | 'task' | 'selection'>; when?: (context: ActionContext) => boolean; run: (context: ActionContext) => void | Promise<void> }): () => void;", 'Adds an entry to the menus of notes, notebooks, decks, the open question, task rows, or selected note text.', { details: 'ids are the ids of what was chosen (several decks at once are possible); for selection, ids is the note, text the selected words and at where they are on screen (PolyKit 4.4), which api.ui.popover takes as its anchor.', throws: 'content.addAction: on is one or more of page, notebook, deck, card, task, selection' }),
   NEW('api.editor.addSuggestion', 'addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;', "A typing menu in notes, opened by char. Picking an item inserts its text.", { details: "char is 1 to 3 characters and cannot be one of PolyKit's own (/, [[, @, #). At most 12 items are shown.", throws: 'editor.addSuggestion: char is 1 to 3 characters without spaces | editor.addSuggestion needs items(query)' }),
   NEW('api.editor.addExtension', 'addExtension(factory: (Kit: any) => any): () => void;', 'Adds a raw TipTap extension to note editors: return Kit.Extension.create(...). Kit is PolyKit\'s editor bundle.', { stability: 'unstable', details: 'Nodes, marks and addExtensions are refused: the note is saved as Markdown, which would drop them. Kit follows the TipTap version PolyKit ships and can change in any release.' }),
   NEW('api.views.addViewer', 'addViewer(def: { extensions: string[]; label?: string; open: (el: HTMLElement, file: { url: string; name: string; ext: string }) => void }): () => void;', 'Shows file types PolyKit has no preview for (not PDF, pictures or text) in the file preview.', { details: 'url is a polykit-asset: address of the cached file. With several viewers for one type, the addon loaded first wins.' }),
@@ -1104,17 +1187,18 @@ APP.push(
   NEW('api.study.extendType', 'extendType(type: string, def: { render?: (el: HTMLElement, card: any, context: { mode: \'practice\' | \'exam\' | \'review\' }) => void; editor?: { render: (el: HTMLElement) => void; populate?: (card: any | null) => void; collect: () => { ext: Json } | { error: string } }; print?: (card: any) => PrintBlock[] | null }): () => void;', "Adds to one of PolyKit's own question types: a panel under the question, fields in the editor saved in card.ext, and blocks on paper. It never changes grading or what PolyKit draws.", { throws: 'study.extendType: "<type>" is not one of PolyKit\'s question types' }),
   NEW('api.study.addImportSource', 'addImportSource(def: { id: string; label?: string; description?: string; open: (ctx?: any) => void | Promise<void> }): () => void;', 'Registers an assessment/question-bank importer entry in Study Hub.'),
   NEW('api.app.on', "on(event: 'ready' | 'quit', fn: () => void): () => void;", 'ready: every addon has started (runs at once if they already have). quit: the window is closing.'),
-  NEW('api.ui.sheet', 'sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;', 'Opens a themed modal sheet using PolyKitSheet.'),
+  NEW('api.ui.sheet', 'sheet(opts: { title?: string; text?: string; html?: string; buttons?: any[]; wide?: boolean }): Promise<unknown>;', 'Opens a sheet over the page with your text, markup and buttons, and gives back the value of the button pressed, or null when it was closed.', { more: 'sheet(opts: SheetOptions): Promise<any>;', guide: 'guide/addon-extend.md#ask-something' }),
+  NEW('api.ui.popover', 'popover(opts: PopoverOptions): { readonly root: HTMLElement; close(): void } | null;', 'Opens a small panel under a button, a card or selected words.', { since: '4.4.0', details: 'PolyKit places it inside the window and closes it on Escape, a press outside or when your addon goes. Only one is open at a time. Calling it again for the element it is already open under closes it and gives null, so a button needs no state of its own. root is the panel, with your html inside.', throws: 'ui.popover needs an anchor: an element, or { left, top, right, bottom } | ui.popover needs a label (what the panel is, for screen readers)', guide: 'guide/addon-extend.md#ask-something' }),
   NEW('api.ui.confirmSubmission', 'confirmSubmission(opts: { title?: string; summary?: string; warning?: string; confirmLabel?: string }): Promise<boolean>;', 'Opens a guarded confirmation sheet requiring an explicit checkbox and click.'),
   NEW('api.ui.openDocumentViewer', 'openDocumentViewer(opts: { title?: string; subtitle?: string; html?: string }): Promise<unknown>;', 'Opens a sanitized in-app HTML reader sheet.'),
-  NEW('api.surfaces.list', 'list(): string[];', 'Lists the named host surface slots where addons can inject actions.'),
-  NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.'),
+  NEW('api.surfaces.list', 'list(): string[];', 'The places in PolyKit that take a button of yours.'),
+  NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button to one of the places in api.surfaces.list(), like the toolbar of Tasks or Today.', { more: 'addAction(def: SurfaceActionDef): () => void;', details: 'study.sidebar.create: under Create in the Study Hub sidebar. study.overview.empty and study.decks.empty: while there is nothing there yet. study.ribbon.study: the Study tab of the ribbon. dashboard.toolbar and tasks.toolbar: beside the buttons on top of Today and Tasks (PolyKit 4.4). run() and when() get nothing: read what you need with the api.', guide: 'guide/addon-places.md#surfaces', throws: 'Unknown surface "<name>" | surfaces.addAction needs run()' }),
   NEW('api.hub.addTab', 'addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;', 'Adds a tab to the generic Coursework Hub shared across LMS and campus addons.'),
   NEW('api.hub.show', 'show(tab: string): void;', 'Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.'),
-  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { details: "Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
+  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { more: 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void; account?: () => { site: string; user: string | number } | null; syncedAt?: () => string | number }): () => void;', details: "From PolyKit 4.4.0, account() says whose work getData gives: the site's address and the person's id there, or null when nobody is signed in. PolyKit keeps only a short code made from them with a task, so a task that comes from the person's other computer, with another account or at another school, is never mistaken for the work here. syncedAt() is when your data was read (ISO, or epoch): older data then never undoes what another computer heard since. Older versions ignore both. Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
   NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
   NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),
-  NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.', { details: 'May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card\'s Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.' }),
+  NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Adds an account of any kind (a course site, a club, a cloud drive) to Settings → Accounts.', { more: 'register(def: AccountDef): () => void;', details: 'getUser populates the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card\'s Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.' }),
   NEW('api.accounts.list', 'list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;', 'Lists registered account providers.'),
   NEW('api.spotlight.open', 'open(query?: string): void;', 'Opens Spotlight, with query already typed.', { since: '4.2.0', details: "Use it for a search button: api.spotlight.open('in:PHY101 files: '). Check that api.spotlight.open exists if your addon supports older versions." }),
   NEW('api.spotlight.addScope', 'addScope(def: { id: string; aliases?: string[]; label?: string; description?: string; search: (query: string, ctx?: any) => any[] }): () => void;', 'Registers a named Spotlight filter scope prefix.'),

@@ -4,8 +4,33 @@
 
 Add a tab to the active Coursework Hub, inject action buttons into Study Hub surfaces, add a layer to the Calendar, a button on every task, a card, figure or Up Next button on Today, your own kind of alert, a stage over the whole window, something to do in a Pomodoro break, or rewards and XP for Kip.
 
+<a id="surfaces"></a>
+## Buttons on PolyKit's pages
+
+`api.surfaces.addAction` puts a button of yours beside PolyKit's own. `run` gets nothing: read what you need with the api.
+
+`app.js`:
+
+```js
+api.surfaces.addAction({
+  surface: 'tasks.toolbar',
+  id: 'print-week',
+  label: 'Print week',
+  run: () => printWeek(api.tasks.list()),
+});
+```
+
+- **tasks.toolbar:** On top of Tasks, beside Add task. (PolyKit 4.4)
+- **dashboard.toolbar:** On top of Today, beside Customize. (PolyKit 4.4)
+- **study.sidebar.create:** Under Create in the Study Hub sidebar.
+- **study.ribbon.study:** The Study tab of the ribbon.
+- **study.overview.empty:** Study Hub, while there is nothing in it.
+- **study.decks.empty:** The decks list, while there are none.
+
+The toolbars have room for three. When addons bring more, the first two show, in `order`, and a menu holds the rest. For something people need on every page, use `api.topbar.addButton`.
+
 <a id="moodle-tabs"></a>
-## Coursework Hub tabs & host surfaces
+## Coursework Hub tabs
 
 In PolyKit 4.0+, the Coursework Hub is provided by whichever LMS addon owns the `coursework-hub` capability. Add tabs with `api.hub.addTab(...)` and switch to them with `api.hub.show(tab)`:
 
@@ -22,21 +47,6 @@ const panel = api.hub.addTab({
   onShow: (panel) => loadFiles(panel),
 });
 api.hub.show('files');  // opens the Coursework Hub that shows your tab
-```
-
-To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:
-
-`app.js`:
-
-```js
-api.surfaces.addAction({
-  surface: 'study.sidebar.create',
-  id: 'pull-quiz',
-  label: 'Pull Quiz',
-  tone: 'primary',
-  run: () => openQuizImporter(),
-});
-api.surfaces.list(); // lists every available host surface
 ```
 
 <a id="calendar"></a>
@@ -61,9 +71,9 @@ api.calendar.addLayer({
 An item needs `title` and `start` (a Date, an ISO time, or `YYYY-MM-DD` for all day). It can add `end`, `allDay`, `sub`, `location`, an `https://` `url`, `view` for an Open button, and `coursework: { kind, id }` when it is one of your own coursework provider's assignments or quizzes: Open then calls that provider's `openItem`. `completed: true` strikes out work that is done. Items without a title or a real date are skipped.
 
 <a id="tasks"></a>
-## Task buttons
+## Tasks
 
-A task button appears on each task, next to its other buttons. `when` decides which tasks get it, and `run` gets a copy of the task.
+A task action is an entry in the menu of each task. `when` decides which tasks get it, and `run` gets a copy of the task.
 
 `app.js`:
 
@@ -78,6 +88,8 @@ api.tasks.addAction({
 ```
 
 If `run` throws, PolyKit shows the error as a short message and nothing else changes. `api.tasks.list()` gives copies of all tasks.
+
+Assignments and quizzes from your coursework provider are in Tasks, the Calendar and Quick Tasks by themselves, follow a moved due date and are finished when handed in. Do not copy them. To let the person plan one from your own page, open its task: `api.tasks.open({ kind: 'assignments', id: 42 })` shows it beside the page, with its day, reminders, checklist, notes and links. It returns `false` when there is none. (PolyKit 4.4.0)
 
 <a id="today"></a>
 ## Cards on Today

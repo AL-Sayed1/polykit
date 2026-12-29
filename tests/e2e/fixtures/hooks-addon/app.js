@@ -48,6 +48,12 @@ PolyKitAddons.register('hooks-demo', (api) => {
     icon: '<svg viewBox="0 0 24 24" width="14" height="14"><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>', onClick: openStretch });
   api.pomodoro.onChange((now) => top.setHidden(!now.focusCompleted));
   api.kip.addUnlocks([{ id: 'stretch', level: 3, name: 'Demo Stretch Mat', description: 'From the demo.' }]);
+  // Buttons on PolyKit's pages (more than the toolbar shows), a small panel, and a plain key on the addon's own page.
+  window.__hooksDemo.surface = [];
+  for (const n of [1, 2, 3, 4]) api.surfaces.addAction({ surface: 'tasks.toolbar', id: `tool-${n}`, label: `Demo ${n}`, order: n, run: (...args) => window.__hooksDemo.surface.push([n, args.length]) });
+  window.__hooksDemo.top = top;
+  window.__hooksDemo.nexts = 0;
+  api.shortcuts.on('next', () => { window.__hooksDemo.nexts += 1; });
   let mat = 'plain';
   api.kip.addChoice({ id: 'mat', tab: 'studio', title: 'Demo Mat', options: [{ id: 'plain', label: 'Plain Mat' }, { id: 'gold', label: 'Gold Mat', level: 40 }], value: () => mat, choose: (id) => { mat = id; } });
   // Things for Kip's wardrobe, as pictures in plain data: a hat, a plant he waters and flags for his ceiling.

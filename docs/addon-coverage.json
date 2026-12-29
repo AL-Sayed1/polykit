@@ -361,7 +361,7 @@
           "observe": "missing",
           "add": "supported:api.notify",
           "change": "refused:the person's notification settings win",
-          "act": "missing"
+          "act": "supported:api.notify"
         },
         {
           "id": "lifecycle",

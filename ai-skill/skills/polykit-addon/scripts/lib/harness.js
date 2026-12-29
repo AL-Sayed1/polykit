@@ -20,6 +20,7 @@ const os = require('os');
 const path = require('path');
 const vm = require('vm');
 const { createDocument, Event, CustomEvent } = require('./dom');
+const { standIns } = require('./browser');
 const Catalog = require('./catalog');
 const { normalizeManifest, validateAddonCardData } = require('./addonPackage');
 const ClassSchedule = require('./shared/classSchedule');
@@ -498,8 +499,10 @@ function mainApi(h, opts) {
     },
     notifier: {
       addSource(def = {}) {
+        const sid = String(def.id || '').trim();
+        if (!(m.notifications || []).some((n) => n.id === sid)) throw new AddonApiError(`"${sid}" is not in this addon's manifest notifications`);
         if (typeof def.check !== 'function') throw new AddonApiError('notifier.addSource needs check(ctx)');
-        return () => {};
+        return keep(h.main.alertSources, { ...def, id: sid });
       },
     },
     capabilities: capabilityApi(h, (h.main.capabilities = new Map()), m.id),
@@ -557,7 +560,7 @@ function mainApi(h, opts) {
         if (h.notifyOnce.has(once)) return false;
         h.notifyOnce.add(once);
       }
-      h.notifications.push({ title: String(title), body: body === undefined ? '' : String(body), ...(category ? { category } : {}) });
+      h.notifications.push({ title: String(title), body: body === undefined ? '' : String(body), ...(category ? { category } : {}), ...(typeof opts?.onClick === 'function' ? { click: () => h.call('api.notify onClick', opts.onClick) } : {}) });
       return true;
     },
     menu: {
@@ -888,6 +891,8 @@ function appWindow(h, opts) {
     tabs: new Map(),
     layers: [],
     taskActions: [],
+    openedTasks: [], // what api.tasks.open was called for
+    coursework: [],
     blocks: new Map(),
     actions: [],
     suggestions: [],
@@ -921,6 +926,10 @@ function appWindow(h, opts) {
     stages: [], // every stage opened
     questions: [], // every card asked with api.study.mountQuestion: { deckId, cardId, card, panel, answer(value), rate(n), rating, closed }
     pomodoroActions: [],
+    sheets: [], // api.ui.sheet calls: { title, text, buttons, root }
+    popover: null, // the open api.ui.popover: { root, anchor, close }
+    accounts: [],
+    surfaceActions: [],
     topbarButtons: [], // api.topbar.addButton: { id, key, def, hidden, removed }
     pomodoroListeners: [],
     kipUnlocks: [],
@@ -997,7 +1006,37 @@ function appWindow(h, opts) {
         const c = (h.opts.dialogs || {}).confirm;
         return Boolean(typeof c === 'function' ? await c(opts) : c !== undefined ? c : true);
       },
-      async sheet() { return null; },
+      // dialogs: { sheet: 'its value' | (options, root) => value } answers a sheet; without it the person closes it (null).
+      async sheet(opts = {}) {
+        optionKeys(h, 'api.ui.sheet', 'SheetOptions', opts);
+        const root = doc.createElement('div');
+        root.innerHTML = String(opts.html || '');
+        app.sheets.push({ ...opts, root });
+        const s = (h.opts.dialogs || {}).sheet;
+        const value = typeof s === 'function' ? await s(opts, root) : s;
+        return value === undefined ? null : value;
+      },
+      popover(opts = {}) {
+        optionKeys(h, 'api.ui.popover', 'PopoverOptions', opts);
+        const { anchor, label, html, onClose } = opts;
+        const isBox = anchor && [anchor.left, anchor.top, anchor.right, anchor.bottom].every(Number.isFinite);
+        if (!isBox && typeof anchor?.getBoundingClientRect !== 'function') throw new AddonApiError('ui.popover needs an anchor: an element, or { left, top, right, bottom }');
+        if (!String(label || '').trim()) throw new AddonApiError('ui.popover needs a label (what the panel is, for screen readers)');
+        const again = app.popover?.anchor === anchor;
+        app.popover?.close();
+        if (again) return null;
+        const root = doc.createElement('div');
+        root.innerHTML = String(html || '');
+        doc.body.appendChild(root);
+        const close = () => {
+          if (app.popover?.root !== root) return;
+          app.popover = null;
+          root.remove();
+          if (typeof onClose === 'function') h.call('api.ui.popover onClose', onClose);
+        };
+        app.popover = { root, anchor, close };
+        return Object.freeze({ root, close });
+      },
       async confirmSubmission() { return true; },
       async openDocumentViewer() { return null; },
       wireSplitSidebar: () => null,
@@ -1012,8 +1051,9 @@ function appWindow(h, opts) {
     views: {
       add(def) {
         optionKeys(h, 'api.views.add', 'ViewDef', def);
-        const viewId = ownIds(def && def.id, 'View');
-        if (BUILTINS.views.includes(viewId) || app.views.has(viewId)) throw new AddonApiError(`A view called "${viewId}" already exists`);
+        const wanted = ownIds(def && def.id, 'View');
+        const viewId = BUILTINS.views.includes(wanted) ? `${m.id}-${wanted}` : wanted;
+        if (app.views.has(viewId)) throw new AddonApiError(`A view called "${viewId}" already exists`);
         if (!def.html) h.warn('api.views.add', `api.views.add("${viewId}") has no html, so the page is empty.`);
         const section = doc.createElement('section');
         section.id = `view-${viewId}`;
@@ -1054,6 +1094,18 @@ function appWindow(h, opts) {
         if (typeof def.run !== 'function') throw new AddonApiError('tasks.addAction needs run(task)');
         ownIds(def.id, 'Action');
         return keep(app.taskActions, def);
+      },
+      open(ref) {
+        if (typeof ref === 'string') {
+          if (!(state.todos || []).some((t) => t.id === ref)) return false;
+          app.openedTasks.push(ref);
+          return true;
+        }
+        if (!['assignments', 'assessments'].includes(ref?.kind) || ref.id === undefined) throw new AddonApiError('tasks.open needs a task id or { kind, id }');
+        const provider = app.coursework.find((p) => !ref.provider || p.id === ref.provider);
+        const known = (provider?.getData?.(ref.kind, {}) || []).some((it) => String(it.id) === String(ref.id));
+        if (known) app.openedTasks.push({ provider: provider.id, kind: ref.kind, id: String(ref.id) });
+        return known;
       },
       list: () => (state.todos || []).map((t) => ({ ...t })),
     },
@@ -1150,10 +1202,14 @@ function appWindow(h, opts) {
         if (String(def.label).length > 40) h.warn('api.topbar.addButton', `Topbar button "${buttonId}": the label is cut at 40 characters.`);
         if (def.text !== undefined && String(def.text).trim().length > 12) h.warn('api.topbar.addButton', `Topbar button "${buttonId}": text is cut at 12 characters; keep it to a word.`);
         if (!def.icon && !def.text) h.warn('api.topbar.addButton', `Topbar button "${buttonId}" has no icon or text, so it shows the start of its label.`);
-        const rec = { id: buttonId, key, def: { ...def }, hidden: Boolean(def.hidden), removed: false };
+        const element = doc.createElement('button');
+        element.addEventListener('click', () => rec.def.onClick());
+        doc.body.appendChild(element);
+        const rec = { id: buttonId, key, def: { ...def }, hidden: Boolean(def.hidden), removed: false, element };
         app.topbarButtons.push(rec);
         return Object.freeze({
           id: buttonId,
+          element,
           setHidden: (on) => { rec.hidden = Boolean(on); },
           isHidden: () => rec.hidden,
           update: (next = {}) => {
@@ -1161,7 +1217,7 @@ function appWindow(h, opts) {
             if (next.badge && !badges.includes(next.badge)) h.warn('topbar button update', `Topbar button "${buttonId}": there is no badge "${next.badge}" (${badges.join(', ')}, or '' for none).`);
             Object.assign(rec.def, next);
           },
-          remove: () => { rec.removed = true; },
+          remove: () => { rec.removed = true; element.remove(); },
         });
       },
     },
@@ -1171,7 +1227,8 @@ function appWindow(h, opts) {
         if (!Array.isArray(formerIds) || formerIds.some((f) => typeof f !== 'string' || !/^[a-z][a-z0-9-]*$/.test(f))) throw new AddonApiError('registerWidget: formerIds must be kebab-case ids');
         if (formerIds.length > 5) h.warn('api.widgets.register', `${spec && spec.id}: only the first 5 formerIds are used.`);
         if (!spec || typeof spec.id !== 'string' || !/^[a-z][a-z0-9-]*$/.test(spec.id)) throw new AddonApiError('registerWidget: id must be kebab-case');
-        if (BUILTINS.widgets.includes(spec.id) || app.widgets.has(spec.id)) throw new AddonApiError(`registerWidget: "${spec.id}" already registered`);
+        if (BUILTINS.widgets.includes(spec.id)) spec = { ...spec, id: `${m.id}-${spec.id}` };
+        if (app.widgets.has(spec.id)) throw new AddonApiError(`registerWidget: "${spec.id}" already registered`);
         if (typeof spec.title !== 'string' || !spec.title) throw new AddonApiError(`registerWidget(${spec.id}): title required`);
         for (const hook of ['mount', 'update', 'unmount', 'onShow', 'onHide', 'root', 'create']) {
           if (spec[hook] !== undefined && typeof spec[hook] !== 'function') throw new AddonApiError(`registerWidget(${spec.id}): ${hook} must be a function`);
@@ -1372,10 +1429,14 @@ function appWindow(h, opts) {
       },
     },
     surfaces: {
-      list: () => ['study.sidebar.create', 'study.overview.empty', 'study.decks.empty', 'study.ribbon.study', 'course.header.actions', 'dashboard.toolbar', 'tasks.toolbar'],
+      list: () => [...SURFACES],
       addAction(def = {}) {
-        if (typeof def.run !== 'function') throw new AddonApiError('surfaces.addAction needs run(ctx)');
-        return () => {};
+        optionKeys(h, 'api.surfaces.addAction', 'SurfaceActionDef', def);
+        ownIds(def.id, 'Surface action');
+        if (typeof def.run !== 'function') throw new AddonApiError('surfaces.addAction needs run()');
+        if (def.surface === 'course.header.actions') h.warn('api.surfaces.addAction', 'PolyKit has no place called "course.header.actions" any more, so this button shows nowhere.');
+        else if (!SURFACES.includes(def.surface)) throw new AddonApiError(`Unknown surface "${def.surface}". Use one of: ${SURFACES.join(', ')}`);
+        return keep(app.surfaceActions, def);
       },
     },
     hub: {
@@ -1389,14 +1450,18 @@ function appWindow(h, opts) {
     coursework: {
       registerProvider(def = {}) {
         if (typeof def.getData !== 'function') throw new AddonApiError('coursework.registerProvider needs getData(kind, ctx)');
-        return () => {};
+        return keep(app.coursework, { ...def, id: def.id || m.id });
       },
       providers: () => [],
       list: () => [],
     },
     accounts: {
-      register() { return () => {}; },
-      list: () => [],
+      register(def = {}) {
+        optionKeys(h, 'api.accounts.register', 'AccountDef', def);
+        ownIds(def.id || m.id, 'Account');
+        return keep(app.accounts, def);
+      },
+      list: () => app.accounts.map((a) => ({ key: `${m.id}:${a.id || m.id}`, addonId: m.id, id: a.id || m.id, label: a.label || m.name, description: a.description || '' })),
     },
     capabilities: capabilityApi(h, (app.capabilities = new Map()), m.id),
     brand: {
@@ -1550,6 +1615,8 @@ function appWindow(h, opts) {
   return { api: frozen, doc, timers, switchView };
 }
 
+const SURFACES = ['study.sidebar.create', 'study.overview.empty', 'study.decks.empty', 'study.ribbon.study', 'dashboard.toolbar', 'tasks.toolbar'];
+
 /** Adds to a harness list and returns the remover PolyKit would return. */
 function keep(list, entry) {
   list.push(entry);
@@ -1567,7 +1634,8 @@ function browserGlobals(h, doc, timers, where) {
     err.pkReported = true;
     return Promise.reject(err);
   };
-  const g = {
+  const g = standIns(doc, Event, (name) => h.warn(where, `The test has no ${name}: code that waits for it stops there. Try that part in PolyKit (pkaddon dev); api.storage is the easy way to save things.`));
+  Object.assign(g, {
     document: doc,
     console: {
       log: (...a) => h.log('info', ...a),
@@ -1605,10 +1673,10 @@ function browserGlobals(h, doc, timers, where) {
     confirm: () => true,
     prompt: () => null,
     open: () => { h.warn(where, 'window.open() is blocked in PolyKit; open links with an <a href> (they open in the browser) or api.links.add.'); return null; },
-    performance: { now: () => performance.now() },
-    crypto: { randomUUID: () => require('crypto').randomUUID(), getRandomValues: (a) => require('crypto').getRandomValues(a) },
+    performance: { now: () => performance.now(), mark() {}, measure() {} },
+    crypto: { randomUUID: () => require('crypto').randomUUID(), getRandomValues: (a) => require('crypto').getRandomValues(a), subtle: require('crypto').webcrypto.subtle },
     ...timers,
-  };
+  });
   g.window = g;
   g.self = g;
   g.globalThis = g;
@@ -1845,7 +1913,7 @@ async function loadAddon(dir, opts = {}) {
     electronCalls: [],
     logins: [],
     pending: new Set(),
-    main: { handlers: new Map(), parsers: new Map(), exports: null, api: null },
+    main: { handlers: new Map(), parsers: new Map(), alertSources: [], exports: null, api: null },
     clock: createClock(),
     taskList: clone(opts.tasks || sampleTasks()),
     deckList: clone(opts.decks || sampleDecks()),

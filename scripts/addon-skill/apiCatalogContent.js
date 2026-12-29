@@ -33,7 +33,7 @@ interface TaskStep { id?: string; text: string; done?: boolean }
 interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; repeat?: TaskRepeat; seriesId?: string; steps?: TaskStep[]; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
 
 /** ext is YOUR addon's own value (any JSON up to 64 KB; null removes it); other addons' values are untouched. */
-interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; repeat?: TaskRepeat | null; steps?: TaskStep[]; ext?: Json }
+interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; repeat?: TaskRepeat | null; steps?: TaskStep[]; /** The day to do it. This and the next three: PolyKit 4.4.0. */ planDate?: string; reminders?: TaskReminder[]; links?: TaskLink[]; coursework?: Task['coursework']; ext?: Json }
 
 interface DeckInput { title?: string; courseCode?: string; description?: string; tags?: string[]; priority?: ContentDeck['priority']; ext?: Json }
 
@@ -54,7 +54,7 @@ interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks
 
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
-/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
+/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync', 'reminder' or 'system'. */
 interface ChangeRecord {
   epoch: string;
   seq: number;

@@ -15,8 +15,8 @@
     'kip-customize': { view: 'dashboard', selector: '#btn-kip-customize', label: "Kip's level, the way into his wardrobe" },
     'spotlight-search': { view: null, selector: '#btn-spotlight', label: 'Quick search' },
     'pomodoro-start': { view: null, sheet: 'pomodoro', selector: '#btn-pomo-footer-start:not(.hidden), #btn-pomo-pause:not(.hidden)', label: 'Start Focus' },
-    'tasks-add': { view: 'tasks', selector: '#btn-tasks-open-add', label: 'New task' },
-    'calendar-layers': { view: 'calendar', selector: '#cal-filter-bar .row-flex', label: 'Layers' },
+    'tasks-add': { view: 'tasks', selector: '#tasks-add-input', label: 'Add a task' },
+    'calendar-layers': { view: 'calendar', selector: '#btn-cal-sources', label: 'Calendars' },
     'deck-new': { view: 'study', section: 'practice', selector: '#btn-study-new-deck', label: 'New Deck' },
     'notebook-new-page': { view: 'study', section: 'notes', selector: '#nb-new-page', label: 'New page' },
     'course-keep-offline': { view: 'settings', selector: '#set-sec-data', label: 'Offline Storage' },
@@ -96,10 +96,7 @@
   // Keys on a page that can be tried with a click.
   const RUN = {
     'nav.spotlight': () => openSpotlight(),
-    'general.newTask': () => {
-      switchView('tasks');
-      setTimeout(() => openTaskCreateSheet(), 40);
-    },
+    'general.newTask': () => openTaskCreateSheet(),
     'study.pomodoro': () => openPomodoroSheet(),
     'notebook.quickCapture': () => appCtx.features.notebookCapture?.open(),
     'general.sync': () => triggerManualSync(),

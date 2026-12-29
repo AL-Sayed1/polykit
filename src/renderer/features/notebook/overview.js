@@ -216,7 +216,6 @@
       if (emptyHost && pkRoot.PolyKitSurfaceActions?.renderInto) {
         pkRoot.PolyKitSurfaceActions.renderInto(emptyHost, 'study.overview.empty', {
           style: 'button',
-          data: { state: appCtx.state },
         });
       }
     }
@@ -351,13 +350,12 @@
       if (Number(e.currentTarget.dataset.waiting)) $('ribbon-daily-review')?.click();
       else features().notebook.show('practice');
     });
-    // A deck or exam made from here shows up as soon as its sheet closes.
-    for (const id of ['study-deck-sheet', 'task-create-sheet']) {
-      const sheet = $(id);
-      if (!sheet || !pkRoot.MutationObserver) continue;
+    // A deck made from here shows up as soon as its sheet closes. (Tasks draw this page again themselves.)
+    const deckSheet = $('study-deck-sheet');
+    if (deckSheet && pkRoot.MutationObserver) {
       new pkRoot.MutationObserver(() => {
-        if (sheet.classList.contains('hidden') && !$('study-section-overview')?.classList.contains('hidden')) render();
-      }).observe(sheet, { attributes: true, attributeFilter: ['class'] });
+        if (deckSheet.classList.contains('hidden') && !$('study-section-overview')?.classList.contains('hidden')) render();
+      }).observe(deckSheet, { attributes: true, attributeFilter: ['class'] });
     }
     $('ov-journal')?.addEventListener('click', () => features().notebook.openDoc({ kind: 'journal', id: null }));
     $('ov-open-practice')?.addEventListener('click', () => features().notebook.show('practice'));

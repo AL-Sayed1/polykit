@@ -176,21 +176,52 @@ describe('Tier 3: addon extension points in the real app', () => {
         // Calendar: its own pill, and the item on the page.
         demo.api.views.show('calendar');
         await sleep(600);
-        out.layerPill = Boolean(document.querySelector('#cal-filter-bar [data-cal-layer="addon:hooks-demo:exams"]'));
+        $('btn-cal-sources').click();
+        await sleep(100);
+        out.layerPill = Boolean(document.querySelector('.pk-popover [data-cal-layer="addon:hooks-demo:exams"]'));
+        window.PolyKitPopover.close();
         out.calendarText = $('cal-main-stage')?.innerText || '';
 
-        // Tasks: a button on each task, before Edit.
-        // Added through the New Task sheet, the way a person adds one.
+        // Tasks: an entry in the menu of each task, and the panel. Added through the form, the way a person adds one.
         demo.api.views.show('tasks');
         await sleep(400);
-        $('task-title-input').value = 'Demo task';
-        $('task-create-form').requestSubmit();
+        $('btn-tasks-new').click();
+        document.querySelector('[data-tp-title]').value = 'Demo task';
+        document.querySelector('[data-tp-title]').dispatchEvent(new Event('input', { bubbles: true }));
+        document.querySelector('[data-tp="add"]').click();
         await sleep(800);
-        const btn = document.querySelector('[data-t-addon="hooks-demo:portal"]');
+        const made = demo.api.tasks.list().find((t) => t.title === 'Demo task');
+        out.taskOpened = [demo.api.tasks.open(made.id), $('task-panel').dataset.taskOpen === made.id, demo.api.tasks.open('nothing')];
+        document.querySelector('[data-tp="close"]').click();
+        document.querySelector('[data-t-more]').click();
+        await sleep(100);
+        const menuLabel = 'To portal';
+        const btn = [...document.querySelectorAll('.pk-menu button, .pk-menu [role="menuitem"]')].find((b) => b.textContent.trim() === menuLabel);
         out.taskButton = Boolean(btn);
         btn?.click();
         await sleep(200);
         out.taskRuns = demo.taskRuns;
+        const tools = [...document.querySelectorAll('[data-surface-host="tasks.toolbar"] button')];
+        out.toolbar = tools.map((b) => b.textContent.trim());
+        tools[0]?.click();
+        tools.at(-1)?.click();
+        await sleep(100);
+        [...document.querySelectorAll('.pk-menu [role="menuitem"]')].at(-1)?.click();
+        out.toolbarRuns = demo.surface;
+        press('n', 'KeyN', {});
+        await sleep(20);
+        const elsewhere = demo.nexts;
+        demo.api.views.show('hooks-demo');
+        await sleep(200);
+        press('n', 'KeyN', {});
+        await sleep(20);
+        out.pageKey = [elsewhere, demo.nexts];
+        demo.api.views.show('tasks');
+        const panel = demo.api.ui.popover({ anchor: $('btn-tasks-new'), label: 'Demo panel', html: '<button type="button" id="hooks-demo-panel-btn">Hi</button>' });
+        const under = panel.root.getBoundingClientRect().top >= $('btn-tasks-new').getBoundingClientRect().bottom;
+        const focused = document.activeElement?.id;
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        out.popover = [under, focused, panel.root.isConnected];
 
         // Today: figures in Stat Cards, after PolyKit's own, and a button on Up Next.
         out.statLabels = [...($('dash-stats-grid')?.querySelectorAll('.stat-label') || [])].map((n) => n.textContent);
@@ -377,7 +408,12 @@ describe('Tier 3: addon extension points in the real app', () => {
       assert.match(out.calendarText, /Demo exam/);
 
       assert.equal(out.taskButton, true);
+      assert.deepEqual(out.taskOpened, [true, true, false]);
       assert.deepEqual(out.taskRuns, ['Demo task']);
+      assert.deepEqual(out.toolbar, ['Demo 1', 'Demo 2', 'From your addons']);
+      assert.deepEqual(out.toolbarRuns, [[1, 0], [4, 0]]);
+      assert.deepEqual(out.pageKey, [0, 1], 'a plain key works on the addon\'s own page only');
+      assert.deepEqual(out.popover, [true, 'hooks-demo-panel-btn', false]);
 
       assert.deepEqual(out.statLabels, ['Classes', 'Due within 48h', 'Due This Week', 'Demo GPA', 'Demo classes']);
       assert.deepEqual(out.renamedCard, [['hooks-demo-card', 'hooks-demo-card', 4, 5]], 'formerIds moved the saved card and kept its size');

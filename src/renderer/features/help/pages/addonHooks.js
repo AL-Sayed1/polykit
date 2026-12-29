@@ -351,8 +351,56 @@
       ],
       "sections": [
         {
+          "id": "surfaces",
+          "title": "Buttons on PolyKit's pages",
+          "blocks": [
+            [
+              "p",
+              "`api.surfaces.addAction` puts a button of yours beside PolyKit's own. `run` gets nothing: read what you need with the api."
+            ],
+            [
+              "code",
+              "app.js",
+              "api.surfaces.addAction({\n  surface: 'tasks.toolbar',\n  id: 'print-week',\n  label: 'Print week',\n  run: () => printWeek(api.tasks.list()),\n});"
+            ],
+            [
+              "facts",
+              [
+                [
+                  "tasks.toolbar",
+                  "On top of Tasks, beside Add task. (PolyKit 4.4)"
+                ],
+                [
+                  "dashboard.toolbar",
+                  "On top of Today, beside Customize. (PolyKit 4.4)"
+                ],
+                [
+                  "study.sidebar.create",
+                  "Under Create in the Study Hub sidebar."
+                ],
+                [
+                  "study.ribbon.study",
+                  "The Study tab of the ribbon."
+                ],
+                [
+                  "study.overview.empty",
+                  "Study Hub, while there is nothing in it."
+                ],
+                [
+                  "study.decks.empty",
+                  "The decks list, while there are none."
+                ]
+              ]
+            ],
+            [
+              "p",
+              "The toolbars have room for three. When addons bring more, the first two show, in `order`, and a menu holds the rest. For something people need on every page, use `api.topbar.addButton`."
+            ]
+          ]
+        },
+        {
           "id": "moodle-tabs",
-          "title": "Coursework Hub tabs & host surfaces",
+          "title": "Coursework Hub tabs",
           "blocks": [
             [
               "p",
@@ -366,15 +414,6 @@
               "code",
               "app.js",
               "const panel = api.hub.addTab({\n  id: 'files',\n  label: 'Private files',\n  after: 'inbox',            // or any hub tab, or leave out for the end\n  html: '<div class=\"card\" id=\"myuni-files\"></div>',\n  onShow: (panel) => loadFiles(panel),\n});\napi.hub.show('files');  // opens the Coursework Hub that shows your tab"
-            ],
-            [
-              "p",
-              "To place a button inside a PolyKit surface such as Study Hub (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`), register a surface action:"
-            ],
-            [
-              "code",
-              "app.js",
-              "api.surfaces.addAction({\n  surface: 'study.sidebar.create',\n  id: 'pull-quiz',\n  label: 'Pull Quiz',\n  tone: 'primary',\n  run: () => openQuizImporter(),\n});\napi.surfaces.list(); // lists every available host surface"
             ]
           ]
         },
@@ -399,11 +438,11 @@
         },
         {
           "id": "tasks",
-          "title": "Task buttons",
+          "title": "Tasks",
           "blocks": [
             [
               "p",
-              "A task button appears on each task, next to its other buttons. `when` decides which tasks get it, and `run` gets a copy of the task."
+              "A task action is an entry in the menu of each task. `when` decides which tasks get it, and `run` gets a copy of the task."
             ],
             [
               "code",
@@ -413,6 +452,10 @@
             [
               "p",
               "If `run` throws, PolyKit shows the error as a short message and nothing else changes. `api.tasks.list()` gives copies of all tasks."
+            ],
+            [
+              "p",
+              "Assignments and quizzes from your coursework provider are in Tasks, the Calendar and Quick Tasks by themselves, follow a moved due date and are finished when handed in. Do not copy them. To let the person plan one from your own page, open its task: `api.tasks.open({ kind: 'assignments', id: 42 })` shows it beside the page, with its day, reminders, checklist, notes and links. It returns `false` when there is none. (PolyKit 4.4.0)"
             ]
           ]
         },
@@ -631,7 +674,7 @@
                 ],
                 [
                   "`api.notifier.addSource({ id, check })`",
-                  "Registers scheduled deadline checks returning `[{ key, title, body? }]` for PolyKit's notifier."
+                  "Lets PolyKit ask for alerts every 15 to 45 minutes: return `[{ key, title, body?, onClick? }]`. `id` is one of your manifest `notifications`. For an exact time, keep your own timer and call `api.notify`."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -694,7 +737,7 @@
                 ],
                 [
                   "`api.surfaces.addAction(def)` / `.list()`",
-                  "Injects buttons into host slots (`study.sidebar.create`, `study.ribbon.study`, `study.overview.empty`, `study.decks.empty`)."
+                  "Puts a button on top of Tasks or Today, or in the Study Hub. See [[addon-places#surfaces]]."
                 ],
                 [
                   "`api.study.addImportSource(def)`",
@@ -709,15 +752,15 @@
                   "Publishes or consumes renderer capabilities such as `coursework-hub` across coexisting LMS addons."
                 ],
                 [
-                  "`api.ui.sheet(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
-                  "Opens shared modal sheets, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
+                  "`api.ui.sheet(opts)` / `api.ui.popover(opts)` / `api.ui.confirmSubmission(opts)` / `api.ui.openDocumentViewer(opts)` / `api.ui.wireSplitSidebar(opts)`",
+                  "Opens sheets, small panels under a button or selected words, guarded submission confirmations and sanitized document viewers, or wires the shared resizable split sidebar (`syncGroup`)."
                 ]
               ]
             ],
             [
               "code",
               "app.js",
-              "api.coursework.registerProvider({\n  id: 'my-lms',\n  label: 'My LMS',\n  capabilities: ['courses', 'assignments', 'quizzes', 'grades'],\n  getData: (kind) => cache[kind] || [],\n  openItem: () => api.views.show('my-lms'),\n});\n\napi.accounts.register({\n  id: 'my-lms',\n  label: 'My LMS',\n  isConnected: () => Boolean(auth.authenticated),\n  openConnect: () => openConnectSheet(),\n  signOut: () => api.invoke('logout'),\n});"
+              "api.coursework.registerProvider({\n  id: 'my-lms',\n  label: 'My LMS',\n  capabilities: ['courses', 'assignments', 'quizzes', 'grades'],\n  getData: (kind) => cache[kind] || [],\n  openItem: () => api.views.show('my-lms'),\n  // Whose work it is and how new, so tasks stay right on two computers (PolyKit 4.4.0)\n  account: () => (auth.authenticated ? { site: auth.baseUrl, user: auth.userId } : null),\n  syncedAt: () => cache.syncedAt,\n});\n\napi.accounts.register({\n  id: 'my-lms',\n  label: 'My LMS',\n  isConnected: () => Boolean(auth.authenticated),\n  openConnect: () => openConnectSheet(),\n  signOut: () => api.invoke('logout'),\n});"
             ]
           ]
         }

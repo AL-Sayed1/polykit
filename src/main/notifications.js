@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { sendDesktopNotification } = require('../services/osIntegration');
 
-function createNotifications({ Notification, nativeImage, rootDir, focusMainWindow }) {
+function createNotifications({ Notification, nativeImage, rootDir, focusMainWindow, openLink = focusMainWindow }) {
   const activeNotifications = new Set();
   let cachedNotificationIcon = null;
 
@@ -28,6 +28,7 @@ function createNotifications({ Notification, nativeImage, rootDir, focusMainWind
     return null;
   }
 
+  /** opts.task: the id of the task it is about, which a click opens. opts.onClick: what an addon does on a click, once PolyKit is in front. */
   function showNativeNotification(title, body, opts = {}) {
     const res = sendDesktopNotification({
       title,
@@ -36,7 +37,11 @@ function createNotifications({ Notification, nativeImage, rootDir, focusMainWind
       icon: getNotificationIcon(),
       Notification,
       platform: process.platform,
-      onClick: () => focusMainWindow(),
+      onClick: () => {
+        if (opts.task) return openLink(`polykit://open/task/${encodeURIComponent(opts.task)}`);
+        focusMainWindow();
+        return opts.onClick?.();
+      },
       isSmokeMode: process.env.POLYKIT_SMOKE_MODE === '1',
       allowFallback: opts.allowFallback !== false,
       activeSet: activeNotifications,

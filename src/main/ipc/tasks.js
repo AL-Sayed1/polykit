@@ -95,6 +95,14 @@ function register(ctx) {
   };
   ipcMain.handle('tasks:deleteMany', batch((ids, options) => todoStore.deleteTodos(ids, { skip: options?.skip === true })));
   ipcMain.handle('tasks:completeMany', batch((ids) => todoStore.completeTodos(ids)));
+  ipcMain.handle('tasks:planMany', (_, days) => {
+    try {
+      if (!Array.isArray(days) || !days.length || days.length > 5000 || !days.every((d) => typeof d?.id === 'string' && d.id.length <= 80)) throw new Error('No tasks to change.');
+      return { success: true, ...todoStore.planTodos(days) };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
+  });
   ipcMain.handle('tasks:undoDelete', (_, token) => {
     const previous = undoable.get(token);
     if (!previous) return { success: false, message: 'There is nothing left to undo.' };

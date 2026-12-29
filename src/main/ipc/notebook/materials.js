@@ -22,7 +22,7 @@ const idOf = (target) => target.pageId || target.date;
 
 /** Where each linked material is on this computer. */
 function createMaterialFiles(ctx) {
-  const { notebookStore, offlineVault, downloadManager, addonHost } = ctx;
+  const { app, dialog, shell, getMainWindow, notebookStore, offlineVault, downloadManager, addonHost } = ctx;
   const confinement = createFileConfinement(ctx);
 
   /** The local file of an entry, downloading a course file that is not on this computer yet. */
@@ -46,14 +46,74 @@ function createMaterialFiles(ctx) {
     return (await downloadManager.fetchToCache(source, { ...request, bypassCache: Boolean(hit) })).localPath;
   }
 
-  return { localFile };
+  /** A copy under its real name, so another app never edits the content-addressed original. */
+  function namedCopy(source, name) {
+    const ext = path.extname(source);
+    const base = path.basename(name, path.extname(name)).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 100) || 'document';
+    const dir = path.join(app.getPath('userData'), 'preview_cache', crypto.createHash('sha1').update(source).digest('hex').slice(0, 12));
+    fs.mkdirSync(dir, { recursive: true });
+    const copy = path.join(dir, `${base}${ext}`);
+    if (!fs.existsSync(copy)) fs.copyFileSync(source, copy);
+    return copy;
+  }
+
+  /** Opens an entry in its default app (`mode` 'external'), or says where it is so the page can show it. */
+  async function openEntry(entry, mode) {
+    let file = await localFile(entry);
+    if (!confinement.isPathInsideAllowedRoots(file)) throw new Error('Access denied: file is outside PolyKit folders.');
+    if (entry.kind === 'attachment') file = namedCopy(file, entry.name);
+    if (mode === 'external') {
+      if (noteMaterials.isRunnable(file)) shell.showItemInFolder(file);
+      else {
+        const problem = await shell.openPath(file);
+        if (problem) throw new Error(problem);
+      }
+      return { success: true };
+    }
+    return {
+      success: true,
+      localPath: file,
+      previewUrl: confinement.toAssetUrl(file),
+      filename: entry.name,
+      ext: path.extname(file).toLowerCase(),
+      mimetype: entry.mimetype || '',
+      size: fs.statSync(file).size,
+    };
+  }
+
+  const attachOne = (name, buffer) => ({ kind: 'attachment', ref: notebookStore.attachFile({ buffer, filename: name }).ref, name });
+
+  /** Copies of the files the person picks, as entries, or null when they picked none. */
+  async function pickFiles(title) {
+    const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
+      title,
+      properties: ['openFile', 'multiSelections'],
+      filters: [{ name: 'Documents and images', extensions: ATTACH_EXTS }],
+    });
+    if (canceled || !filePaths?.length) return null;
+    return filePaths.slice(0, MAX_ATTACH).map((filePath) => {
+      if (fs.statSync(filePath).size > MAX_ATTACH_BYTES) throw new Error(`"${path.basename(filePath)}" is larger than 50 MB.`);
+      return attachOne(path.basename(filePath), fs.readFileSync(filePath));
+    });
+  }
+
+  /** Copies of files dropped on the page, which sends their bytes and never a path. */
+  function keepFiles(files) {
+    if (!Array.isArray(files) || !files.length || files.length > MAX_ATTACH) throw new Error('Invalid files');
+    return files.map((file) => {
+      const name = path.basename(check.text(file?.name, 'name', 255));
+      if (!(file.bytes instanceof Uint8Array) || !file.bytes.length) throw new Error(`"${name}" is empty.`);
+      if (file.bytes.length > MAX_ATTACH_BYTES) throw new Error(`"${name}" is larger than 50 MB.`);
+      return attachOne(name, Buffer.from(file.bytes));
+    });
+  }
+
+  return { localFile, openEntry, pickFiles, keepFiles };
 }
 
 function register(ctx) {
-  const { app, ipcMain, dialog, shell, notebookStore, getMainWindow } = ctx;
-  const { localFile } = createMaterialFiles(ctx);
-  const { addonHost } = ctx;
-  const confinement = createFileConfinement(ctx);
+  const { ipcMain, notebookStore, addonHost } = ctx;
+  const { openEntry, pickFiles, keepFiles } = createMaterialFiles(ctx);
   const notify = createNotify(ctx);
 
   const describe = (list) => list.map((m) => ({ ...m, key: noteMaterials.keyOf(m), previewable: noteMaterials.canPreview(m), readable: sourceDocs.isDocument(m.kind === 'attachment' ? m.ref : m.name) || /^application\/pdf/.test(m.mimetype || '') }));
@@ -61,8 +121,6 @@ function register(ctx) {
     notify({ kind: 'materials', id: idOf(target) });
     return { materials: describe(list) };
   };
-
-  const attachOne = (name, buffer) => ({ kind: 'attachment', ref: notebookStore.attachFile({ buffer, filename: name }).ref, name });
 
   // The course files of every connected LMS, from the same file sources the Offline Vault reads.
   const connectedSources = () => {
@@ -117,16 +175,8 @@ function register(ctx) {
   ipcMain.handle('notebook:attachMaterial', async (_event, payload) => {
     try {
       const where = targetOf(payload?.target);
-      const { canceled, filePaths } = await dialog.showOpenDialog(getMainWindow(), {
-        title: 'Attach course materials',
-        properties: ['openFile', 'multiSelections'],
-        filters: [{ name: 'Documents and images', extensions: ATTACH_EXTS }],
-      });
-      if (canceled || !filePaths?.length) return { success: false, canceled: true };
-      const entries = filePaths.slice(0, MAX_ATTACH).map((filePath) => {
-        if (fs.statSync(filePath).size > MAX_ATTACH_BYTES) throw new Error(`"${path.basename(filePath)}" is larger than 50 MB.`);
-        return attachOne(path.basename(filePath), fs.readFileSync(filePath));
-      });
+      const entries = await pickFiles('Attach course materials');
+      if (!entries) return { success: false, canceled: true };
       return { success: true, added: entries.map(noteMaterials.keyOf), ...changed(where, notebookStore.addMaterials(where, entries)) };
     } catch (err) {
       return { success: false, message: err.message };
@@ -136,52 +186,16 @@ function register(ctx) {
   // Files dropped on a note. The page sends their bytes, never a path.
   ipcMain.handle('notebook:attachFiles', reply(({ target, files }) => {
     const where = targetOf(target);
-    if (!Array.isArray(files) || !files.length || files.length > MAX_ATTACH) throw new Error('Invalid files');
-    const entries = files.map((file) => {
-      const name = path.basename(check.text(file?.name, 'name', 255));
-      if (!(file.bytes instanceof Uint8Array) || !file.bytes.length) throw new Error(`"${name}" is empty.`);
-      if (file.bytes.length > MAX_ATTACH_BYTES) throw new Error(`"${name}" is larger than 50 MB.`);
-      return attachOne(name, Buffer.from(file.bytes));
-    });
+    const entries = keepFiles(files);
     return { added: entries.map(noteMaterials.keyOf), ...changed(where, notebookStore.addMaterials(where, entries)) };
   }));
-
-  /** A copy under its real name, so another app never edits the content-addressed original. */
-  function namedCopy(source, name) {
-    const ext = path.extname(source);
-    const base = path.basename(name, path.extname(name)).replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 100) || 'document';
-    const dir = path.join(app.getPath('userData'), 'preview_cache', crypto.createHash('sha1').update(source).digest('hex').slice(0, 12));
-    fs.mkdirSync(dir, { recursive: true });
-    const copy = path.join(dir, `${base}${ext}`);
-    if (!fs.existsSync(copy)) fs.copyFileSync(source, copy);
-    return copy;
-  }
 
   ipcMain.handle('notebook:openMaterial', async (_event, payload) => {
     try {
       const where = targetOf(payload?.target);
       const entry = notebookStore.materials(where).find((m) => noteMaterials.keyOf(m) === payload?.key);
       if (!entry) throw new Error('That material is no longer linked.');
-      let file = await localFile(entry);
-      if (!confinement.isPathInsideAllowedRoots(file)) throw new Error('Access denied: file is outside PolyKit folders.');
-      if (entry.kind === 'attachment') file = namedCopy(file, entry.name);
-      if (payload.mode === 'external') {
-        if (noteMaterials.isRunnable(file)) shell.showItemInFolder(file);
-        else {
-          const problem = await shell.openPath(file);
-          if (problem) throw new Error(problem);
-        }
-        return { success: true };
-      }
-      return {
-        success: true,
-        localPath: file,
-        previewUrl: confinement.toAssetUrl(file),
-        filename: entry.name,
-        ext: path.extname(file).toLowerCase(),
-        mimetype: entry.mimetype || '',
-        size: fs.statSync(file).size,
-      };
+      return await openEntry(entry, payload.mode);
     } catch (err) {
       return { success: false, message: err.message };
     }

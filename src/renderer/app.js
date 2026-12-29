@@ -48,15 +48,7 @@
       }
       return { tasks: true, schedule: true, ics: true };
     })(),
-    calSubColor: '#58B2BA',
     taskFilter: 'active',
-    taskSearch: '',
-    taskDueFilter: 'all',
-    taskPriorityFilter: 'all',
-    taskSourceFilter: 'all',
-    editingTaskId: null,
-    newTaskLinkedDeckIds: new Set(),
-    editTaskLinkedDeckIds: new Set(),
 
     // Study Hub & Offline Vault
     studyDecks: [],
@@ -598,6 +590,45 @@
   // Extracted to src/renderer/features/dataLoaders.js (Stage 12); runs with "AUTH & PORTAL HYDRATION".
 
   // =========================================================================
+  // TASKS
+  // =========================================================================
+  // src/renderer/features/tasks.js. Before the Today widgets: they show and change the same tasks through it.
+  window.PolyKitFeatures.create('tasks', appCtx);
+  function refreshCourseDatalist() {
+    return FEAT.tasks.refreshCourseDatalist.apply(this, arguments);
+  }
+  function toggleTodoCompleted() {
+    return FEAT.tasks.toggleTodoCompleted.apply(this, arguments);
+  }
+  function sendTodoToOutlook() {
+    return FEAT.tasks.sendTodoToOutlook.apply(this, arguments);
+  }
+  function renderTasksView() {
+    return FEAT.tasks.renderTasksView.apply(this, arguments);
+  }
+  function loadCalendarEvents() {
+    return FEAT.tasks.loadCalendarEvents.apply(this, arguments);
+  }
+  function openTaskCreateSheet() {
+    return FEAT.tasks.openTaskCreateSheet.apply(this, arguments);
+  }
+  function closeTaskCreateSheet() {
+    return FEAT.tasks.closeTaskCreateSheet.apply(this, arguments);
+  }
+
+  // =========================================================================
+  // INTERACTIVE CALENDAR PAGE
+  // =========================================================================
+  // src/renderer/features/calendar.js, on top of the tasks feature.
+  window.PolyKitFeatures.create('calendar', appCtx);
+  function renderCalendarView() {
+    return FEAT.calendar.renderCalendarView.apply(this, arguments);
+  }
+  function armOutlookFeedAutoSync() {
+    return FEAT.calendar.armOutlookFeedAutoSync.apply(this, arguments);
+  }
+
+  // =========================================================================
   // TODAY: DASHBOARD CORE (WIDGET LOOP, PINNING HELPERS, DYNAMIC TRIGGERS)
   // =========================================================================
   // Extracted to src/renderer/features/today/index.js (Stage 15). The factory runs HERE so the
@@ -733,47 +764,6 @@
   // Extracted to src/renderer/features/help.js (Stage 9). The factory runs HERE so the
   // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
   window.PolyKitFeatures.create('help', appCtx);
-
-  // =========================================================================
-  // TASKS VIEW (SEARCH, MULTI-FILTERS & READ-ONLY CALENDAR PREVIEW)
-  // =========================================================================
-  // Extracted to src/renderer/features/tasks.js (Stage 10). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('tasks', appCtx);
-  function refreshCourseDatalist() {
-    return FEAT.tasks.refreshCourseDatalist.apply(this, arguments);
-  }
-  function toggleTodoCompleted() {
-    return FEAT.tasks.toggleTodoCompleted.apply(this, arguments);
-  }
-  function sendTodoToOutlook() {
-    return FEAT.tasks.sendTodoToOutlook.apply(this, arguments);
-  }
-  function renderTasksView() {
-    return FEAT.tasks.renderTasksView.apply(this, arguments);
-  }
-  function loadCalendarEvents() {
-    return FEAT.tasks.loadCalendarEvents.apply(this, arguments);
-  }
-  function openTaskCreateSheet() {
-    return FEAT.tasks.openTaskCreateSheet.apply(this, arguments);
-  }
-  function closeTaskCreateSheet() {
-    return FEAT.tasks.closeTaskCreateSheet.apply(this, arguments);
-  }
-
-  // =========================================================================
-  // INTERACTIVE CALENDAR PAGE
-  // =========================================================================
-  // Extracted to src/renderer/features/calendar.js (Stage 10). The factory runs HERE so the
-  // moved top-level wiring keeps its original order; hoisted stubs keep existing call sites unchanged.
-  window.PolyKitFeatures.create('calendar', appCtx);
-  function renderCalendarView() {
-    return FEAT.calendar.renderCalendarView.apply(this, arguments);
-  }
-  function armOutlookFeedAutoSync() {
-    return FEAT.calendar.armOutlookFeedAutoSync.apply(this, arguments);
-  }
 
   // Moodle/Canvas Hub views live in their respective LMS addons.
 
@@ -971,7 +961,8 @@
       document.querySelectorAll('[data-surface-host]').forEach((host) => {
         window.PolyKitSurfaceActions.bindHost(host, host.dataset.surfaceHost, () => ({
           style: host.dataset.surfaceStyle || 'create',
-          data: { state },
+          size: host.dataset.surfaceSize || '',
+          max: Number(host.dataset.surfaceMax) || Infinity,
         }));
       });
     }

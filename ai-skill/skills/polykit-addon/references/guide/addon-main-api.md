@@ -41,7 +41,7 @@ exports.deactivate = async () => {};
 | `api.net.addHeaderRule({ urls, isActive?, setHeaders })` | Injects request headers (such as `Referer`) for matching URL patterns. Pass `isActive()` so multiple LMS addons never override each other's rules when signed out. |
 | `api.downloads.*` | Confined course-file download helpers backed by PolyKit's `DownloadManager`: `available()`, `offlineVaultAvailable()`, `toAssetUrl(localPath)`, `fetchToCache(opts)`, `downloadToPath(opts)` and `saveWithDialog(opts)`. |
 | `api.html.parse(html)` / `.parseFragment(html)` | Parses HTML using PolyKit's bundled cheerio. Use `parseFragment` for snippets so fragments are not wrapped in `<html>`/`<body>`. |
-| `api.notifier.addSource({ id, check })` | Registers scheduled deadline/event notification checks. |
+| `api.notifier.addSource({ id, check })` | Lets PolyKit ask your addon for alerts every 15 to 45 minutes, also while its window is closed. `id` is one of your manifest `notifications`. For an exact time, keep your own timer and call `api.notify`. |
 | `api.study.addImportSource(def)` / `.registerQuestionParser(format, qtype, fn)` | Registers an assessment importer and LMS-specific question parsers for Study Hub. |
 | `api.capabilities.provide(name, impl)` / `.get(name)` / `.list()` | Publishes or reads inter-addon capabilities (for example `coursework-hub`). Multiple providers can coexist under one name, and `when(name, fn)` runs for each one, now and later. See guide/addon-extend.md. |
 | `api.log.redact(secret)` | Scrubs a token or password from PolyKit logs. |

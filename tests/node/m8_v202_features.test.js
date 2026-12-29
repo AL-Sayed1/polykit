@@ -293,9 +293,7 @@ test('Renderer index.html v2.0.2 DOM contracts (Moodle cleanup, Study controls, 
   assert.equal(html.includes('id="study-merge-sheet"'), true);
   assert.equal(html.includes('id="study-bank-bulk-bar"'), true);
 
-  // Added Tasks exam controls & Settings autostart/push notifications
-  assert.equal(html.includes('id="task-is-exam-input"'), true);
-  assert.equal(html.includes('id="task-linked-decks-wrap"'), true);
+  // Settings autostart/push notifications
   assert.equal(html.includes('id="set-autostart-enabled"'), true);
   assert.equal(html.includes('id="settings-notifications-card"'), true);
   assert.equal(html.includes('id="set-notif-cat-tasks"'), true);

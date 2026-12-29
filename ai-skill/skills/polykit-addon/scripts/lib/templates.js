@@ -168,7 +168,9 @@ const PARTS = {
     items(start, end) {
       const out = [];
       for (let d = new Date(start); d < end; d.setDate(d.getDate() + 1)) {
-        if (d.getDay() === 1) out.push({ title: 'Plan the week', start: d.toISOString().slice(0, 10), allDay: true });
+        // The day as the person has it: toISOString() would give the day before, east of London.
+        const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+        if (d.getDay() === 1) out.push({ title: 'Plan the week', start: day, allDay: true });
       }
       return out;
     },

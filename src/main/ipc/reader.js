@@ -1,7 +1,7 @@
 'use strict';
 
 // The document reader: opens a linked document as a PDF and keeps its highlights (services/notes/sources.js).
-// The page never sends a path. It names a source, an entry of a note's materials, or a course file whose link the
+// The page never sends a path. It names a source, an entry of a note's materials, a file linked to a task, or a course file whose link the
 // file source of that addon accepts; the file itself always comes from the notes folder, the vault or the download cache.
 const fs = require('fs');
 const path = require('path');
@@ -12,6 +12,7 @@ const { check, reply, createNotify } = require('./notebook/common');
 const { registerReaderTools } = require('./readerTools');
 const noteMaterials = require('../../shared/noteMaterials');
 const sourceDocs = require('../../shared/sourceDocs');
+const Plan = require('../../shared/taskPlan');
 
 const MAX_PDF_BYTES = 200 * 1024 * 1024;
 
@@ -61,11 +62,16 @@ function register(ctx) {
   };
 
   /** The material a request names. */
-  function materialOf({ sourceId, target, key, material }) {
+  function materialOf({ sourceId, task, target, key, material }) {
     if (sourceId !== undefined) {
       const source = notebookStore.readSource(sourceIdOf(sourceId));
       if (!source) throw new Error('This document is not on this computer. Open it once from its course or note, and its citations work again.');
       return source.material;
+    }
+    if (task !== undefined) {
+      const entry = Plan.links(ctx.todoStore.listTodos().find((t) => t.id === task)?.links).find((l) => Plan.linkKey(l) === key);
+      if (!entry || !['attachment', 'remote'].includes(entry.kind)) throw new Error('That file is no longer linked.');
+      return entry;
     }
     if (key !== undefined) {
       const entry = notebookStore.materials(targetOf(target)).find((m) => noteMaterials.keyOf(m) === key);

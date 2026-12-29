@@ -201,15 +201,16 @@ test('every template part passes check and the harness smoke test', () => {
   assert.equal(t.code, 0, t.out);
 });
 
-test('pkaddon check fails with PK028 on PolyKit internals (api.app, api.state, api.polykit, api.$) and builtins.json lists Kip banks/paths', () => {
+test('pkaddon check fails with PK028 on PolyKit internals (api.state, api.polykit, api.$) and builtins.json lists Kip banks/paths', () => {
   const work = tmp('pk028');
   const r = run(['new', 'legacy-warn', '--parts', 'view', '--dir', work, '--yes']);
   assert.equal(r.code, 0, r.out);
   const app = path.join(work, 'app', 'app.js');
-  fs.writeFileSync(app, `${fs.readFileSync(app, 'utf8')}\nPolyKitAddons.register('legacy-warn-2', (api) => { void api.app; void api.state; void api.polykit; void api.$('x'); });`);
+  fs.writeFileSync(app, `${fs.readFileSync(app, 'utf8')}\nPolyKitAddons.register('legacy-warn-2', (api) => { api.app.on('ready', () => {}); void api.state; void api.polykit; void api.$('x'); });`);
   const chk = JSON.parse(run(['check', work, '--json']).out);
   const warns = chk.issues.filter((i) => i.code === 'PK028');
-  assert.ok(warns.length >= 4 && warns.every((w) => w.severity === 'error'), JSON.stringify(warns));
+  assert.ok(warns.length >= 3 && warns.every((w) => w.severity === 'error'), JSON.stringify(warns));
+  assert.ok(!chk.issues.some((i) => /api\.app/.test(i.message)), 'api.app.on is part of the API');
   assert.equal(chk.ok, false);
 
   const builtins = JSON.parse(fs.readFileSync(path.join(SKILL, 'references', 'builtins.json'), 'utf8'));

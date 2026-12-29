@@ -118,7 +118,7 @@
       const candidates = [];
       if (pos >= 0 && pos < count) candidates.push(shortcuts?.pageActionId?.(pos + 1) || `nav.page${pos + 1}`);
       candidates.push(`view.${id}`);
-      for (const a of shortcuts?.ACTIONS || []) if (a.view === id) candidates.push(a.id);
+      for (const a of shortcuts?.ACTIONS || []) if (a.view && (a.addonId ? global.PolyKitAddonSlots?.viewFor(a.addonId, a.view) ?? a.view : a.view) === id) candidates.push(a.id);
       return candidates.find((a) => keys?.binding?.(a)) || '';
     }
 

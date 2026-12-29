@@ -36,7 +36,9 @@
     function computeCompanionProgress() {
       const counts = state.studyHubStats?.todayCounts || {};
       const todos = state.todos || [];
-      const finished = new Set(todos.filter((t) => t.completed).map((t) => t.id));
+      // Coursework that was handed in counts below, as coursework.
+      const handedIn = (t) => t.coursework && ['submitted', 'graded'].includes(t.coursework.status);
+      const finished = new Set(todos.filter((t) => t.completed && !handedIn(t)).map((t) => t.id));
       const kept = new Set(todos.map((t) => t.id));
       const cleared = [...finishedTasks].filter((id) => !kept.has(id)).length;
       const loaded = Storage.isReady(); // what is counted before that must never replace what is stored
@@ -103,7 +105,8 @@
       day = buildDay({
         now,
         schedule: state.classSchedule,
-        todos: state.tasksLoaded ? state.todos : null,
+        todos: state.tasksLoaded ? appCtx.features.tasks.model.all() : null,
+        forToday: appCtx.features.tasks.model.forToday().length,
         stats: state.studyHubStats,
         coursework: Object.fromEntries(['assignments', 'assessments', 'messages', 'courses'].map((kind) => [kind, slots?.courseworkData?.(kind) || []])),
         pomodoro: state.pomodoro,

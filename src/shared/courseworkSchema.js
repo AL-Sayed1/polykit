@@ -46,6 +46,30 @@
 
   const finiteOrNull = (value) => (value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Number(value));
 
+  /** 53 bits of a text, as letters and digits (cyrb53). */
+  function shortHash(value) {
+    let a = 0xdeadbeef;
+    let b = 0x41c6ce57;
+    for (let i = 0; i < value.length; i += 1) {
+      const c = value.charCodeAt(i);
+      a = Math.imul(a ^ c, 2654435761);
+      b = Math.imul(b ^ c, 1597334677);
+    }
+    a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+    b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  }
+
+  /**
+   * Whose coursework it is, as a short text to keep with a task: "<site>.<user>", or '' when the provider does not say.
+   * It is the same on every computer and holds no address or name.
+   */
+  function accountKey(account) {
+    const site = String(account?.site ?? '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const user = String(account?.user ?? '').trim();
+    return site && user ? `${shortHash(site)}.${shortHash(`${site}|${user}`)}` : '';
+  }
+
   function assertProviderId(providerId) {
     const id = String(providerId ?? '').trim();
     if (!PROVIDER_ID_RE.test(id)) throw new Error(`Invalid coursework providerId "${id}"`);
@@ -237,6 +261,8 @@
     CAPABILITIES,
     ASSIGNMENT_STATUSES,
     isOpen,
+    accountKey,
+    toEpochSec,
     assertProviderId,
     entityKey,
     toEpochSec,
