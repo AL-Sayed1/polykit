@@ -24,7 +24,8 @@ const PIPE = 3; // between the app that quits and the copy it leaves
 // What the background copy may ask of the app it opens: the messages the menu bar and Kip's panel send the page.
 const PASSED_ON = ['topbar:navigate', 'topbar:refresh', 'topbar:pomodoro', 'shortcuts:run', 'updates:check'];
 // Waits until the copy ($1) has ended, then lets macOS open the app.
-const OPEN_AFTER = 'i=0; while kill -0 "$1" 2>/dev/null; do i=$((i+1)); [ $i -gt 200 ] && kill -9 "$1"; sleep 0.05; done; shift; exec /usr/bin/open "$@"';
+// macOS can still be putting the old copy away, and then refuses to open the app; so it is asked again for a few seconds.
+const OPEN_AFTER = 'i=0; while kill -0 "$1" 2>/dev/null; do i=$((i+1)); [ $i -gt 200 ] && kill -9 "$1"; sleep 0.05; done; shift; for wait in 0.3 0.7 1.5 3; do /usr/bin/open "$@" && exit; sleep $wait; done; exec /usr/bin/open "$@"';
 
 function createBackground({
   app,
