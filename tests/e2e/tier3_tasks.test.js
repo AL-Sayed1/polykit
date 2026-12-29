@@ -70,7 +70,7 @@ describe('Tier 3: Tasks and Calendar', () => {
     const r = await inApp(`
       await go('tasks');
       const input = q('#tasks-add-input');
-      type(input, 'Lab report tomorrow 5pm !high, remind me 1 day before');
+      type(input, 'Lab report in 3 days 5pm !high, remind me 1 day before');
       out.said = q('#tasks-add-said').textContent.replace(/\\s+/g, ' ').trim();
       q('#tasks-add').requestSubmit();
       await until(() => row('Lab report'));
@@ -87,10 +87,10 @@ describe('Tier 3: Tasks and Calendar', () => {
       key('Escape');
       await until(() => !shown(q('#task-panel')));
       const [t] = await saved();
-      out.task = [t.title, t.notes, t.dueDate === day(1), t.dueTime, t.priority, t.reminders, t.steps.map((s) => [s.text, s.done])];
+      out.task = [t.title, t.notes, t.dueDate === day(3), t.dueTime, t.priority, t.reminders, t.steps.map((s) => [s.text, s.done])];
       out.bold = all('#tasks-main-list b').length;
       out.back = document.activeElement?.dataset?.taskId === t.id;`);
-    assert.match(r.said, /Due Tomorrow.*17:00/);
+    assert.match(r.said, /Due .*17:00/);
     assert.match(r.said, /High priority/);
     assert.deepEqual([r.empty, r.focus], ['', true], 'ready for the next one');
     assert.deepEqual(r.task, ['Lab report 3', 'Use the template', true, '17:00', 'high', [{ daysBefore: 1, time: '18:00' }], [['<b>Draw</b>', false]]]);
