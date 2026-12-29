@@ -51,14 +51,15 @@
   }
 
   /**
-   * parse(text, { courses, forceExam, now }) → the fields of a task: title, courseCode, courseName, dueDate, dueTime,
-   * priority, isExam, examDetectedBy, and repeat, planDate and reminders when they were said.
+   * parse(text, { courses, forceExam, now, skip }) → the fields of a task: title, courseCode, courseName, dueDate, dueTime,
+   * priority, isExam, examDetectedBy, and repeat, planDate and reminders when they were said. `skip` names the kinds that
+   * were read wrong ('due', 'plan', 'remind', 'course', 'exam', 'priority'): those words stay in the title.
    */
-  function parse(text, { courses = [], forceExam = false, now = new Date() } = {}) {
+  function parse(text, { courses = [], forceExam = false, now = new Date(), skip = [] } = {}) {
     const today = Plan.dayOf(now);
-    const asked = REMIND_TO_RE.exec(text); // "remind me to call the library at 4pm" is a task and its reminder
+    const asked = !skip.includes('remind') && REMIND_TO_RE.exec(text); // "remind me to call the library at 4pm" is a task and its reminder
     if (asked) {
-      const task = parse(asked[1], { courses, forceExam, now });
+      const task = parse(asked[1], { courses, forceExam, now, skip });
       if (task.title && !task.reminders) {
         if (task.dueTime) {
           const at = moment(task, now);
@@ -68,10 +69,10 @@
         return task;
       }
     }
-    const reminded = takeReminder(text, now);
-    const planned = takePlan(reminded ? reminded.rest : text, now);
+    const reminded = skip.includes('remind') ? null : takeReminder(text, now);
+    const planned = skip.includes('plan') ? null : takePlan(reminded ? reminded.rest : text, now);
     const body = planned ? planned.rest : reminded ? reminded.rest : text;
-    const task = Spotlight.parseSpotlightTaskInput(squash(body), { courses, forceExam, now });
+    const task = Spotlight.parseSpotlightTaskInput(squash(body), { courses, forceExam, now, skip });
     // "at 5pm" with no day: the next time the clock says so.
     if (task.dueTime && !task.dueDate) task.dueDate = task.dueTime > Plan.timeOf(now) ? today : Plan.addDays(today, 1);
     if (planned) task.planDate = planned.planDate;

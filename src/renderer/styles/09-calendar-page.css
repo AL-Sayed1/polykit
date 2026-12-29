@@ -76,7 +76,7 @@
 .pk-cp-block em { font-style: normal; }
 .pk-cp-block .pk-cp-place { white-space: normal; }
 .pk-cp-block:is(.is-short, .is-slim) .pk-cp-place { display: none; }
-.pk-cp-block.is-slim { padding: 4px 2px 4px 4px; font-size: 11px; }
+.pk-cp-block.is-slim { padding: 4px 0 4px 3px; font-size: 10.5px; }
 .pk-cp-block.is-slim:not(.is-short) b { flex: none; }
 @container week (max-width: 860px) { .pk-cp-block em { display: none; } }
 .pk-cp-block.is-task { flex-direction: row; align-items: center; gap: 6px; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); background: var(--bg-card); }

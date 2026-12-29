@@ -7,8 +7,11 @@
   const { esc } = pkRoot.PolyKitEscape || require('../../../shared/escape');
   const ICON = { due: 'clock', plan: 'calendar', remind: 'bell', repeat: 'repeat', priority: 'flag', exam: 'book' };
 
-  /** The understood parts as small labels. */
-  const saidHtml = (task) => Words.said(task).map(({ kind, text }) => `<span class="pk-said is-${kind}">${ICON[kind] ? pkRoot.PolyKitIcons.svg(ICON[kind], 12) : ''}${esc(text)}</span>`).join('');
+  const KINDS = ['due', 'plan', 'repeat', 'remind', 'course', 'exam', 'priority'];
+  const label = ({ kind, text }) => `${ICON[kind] ? pkRoot.PolyKitIcons.svg(ICON[kind], 12) : ''}${esc(text)}`;
+
+  /** The understood parts as small labels; one press takes a wrong one off (data-unread). */
+  const saidHtml = (said) => said.map((s) => `<button type="button" class="pk-said is-${s.kind}" data-unread="${s.kind}" title="Not this" aria-label="${esc(s.text)}: take this off">${label(s)}${pkRoot.PolyKitIcons.svg('close', 10)}</button>`).join('');
 
   /**
    * mount({ form, input, said, courses(), defaults(), add(fields) → success, details(fields) }) wires a line that is in the
@@ -16,13 +19,10 @@
    */
   function mount({ form, input, said, courses, defaults = () => ({}), add, details, signal }) {
     const doc = pkRoot.document;
-    let asTyped = false; // the person wants their words left alone
+    const wrong = new Set(); // the kinds the person took off: those words stay in the title
+    const more = form.querySelector('[data-quick-details]');
 
-    function read() {
-      const text = input.value.trim();
-      if (asTyped) return { title: text, courseCode: '', dueDate: '', dueTime: '', priority: 'normal', isExam: false };
-      return Words.parse(text, { courses: courses() });
-    }
+    const read = () => Words.parse(input.value.trim(), { courses: courses(), skip: [...wrong] });
 
     function fields() {
       const task = read();
@@ -37,20 +37,21 @@
 
     function draw() {
       const text = input.value.trim();
-      if (!text) asTyped = false;
-      const task = text ? Words.parse(text, { courses: courses() }) : null;
-      const found = task && Words.said(task).length;
-      said.hidden = !found;
-      if (!found) return said.replaceChildren();
-      said.innerHTML = asTyped
-        ? '<span class="pk-said-note">Added exactly as you typed it.</span><button type="button" class="pk-quiet-link" data-said-toggle>Read the date and course</button>'
-        : `${saidHtml(task)}<button type="button" class="pk-quiet-link" data-said-toggle>Keep my words</button>`;
-      return undefined;
+      if (!text) wrong.clear();
+      if (more && more.dataset.quickDetails !== 'always') more.hidden = !text;
+      const found = text ? Words.said(read()) : [];
+      said.hidden = !found.length && !wrong.size;
+      said.innerHTML = [
+        saidHtml(found),
+        !found.length && wrong.size ? '<span class="pk-said-note">Added exactly as you typed it.</span>' : '',
+        wrong.size ? '<button type="button" class="pk-quiet-link" data-said="again">Read it again</button>' : '',
+        found.length > 1 ? '<button type="button" class="pk-quiet-link" data-said="none">Keep my words</button>' : '',
+      ].join('');
     }
 
     const clear = () => {
       input.value = '';
-      asTyped = false;
+      wrong.clear();
       draw();
     };
 
@@ -77,12 +78,15 @@
     }, { signal });
     said.addEventListener('mousedown', (e) => e.preventDefault(), { signal }); // the line keeps the focus
     said.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-said-toggle]')) return;
-      asTyped = !asTyped;
+      const { unread, said: all } = e.target.closest('button')?.dataset || {};
+      if (!unread && !all) return;
+      if (all === 'again') wrong.clear();
+      else for (const kind of unread ? [unread] : KINDS) wrong.add(kind);
+      if (wrong.has('repeat')) wrong.add('due'); // "every monday" is both
       draw();
       input.focus();
     }, { signal });
-    form.querySelector('[data-quick-details]')?.addEventListener('click', () => {
+    more?.addEventListener('click', () => {
       const spec = input.value.trim() ? fields() : defaults();
       clear();
       details(spec);
@@ -91,6 +95,6 @@
     return { clear, focus: () => input.focus(), isBusy: () => doc.activeElement === input && Boolean(input.value) };
   }
 
-  pkRoot.PolyKitTaskQuickAdd = { mount, saidHtml };
+  pkRoot.PolyKitTaskQuickAdd = { mount, label };
   if (typeof module !== 'undefined' && module.exports) module.exports = pkRoot.PolyKitTaskQuickAdd;
 })(typeof window !== 'undefined' ? window : globalThis);

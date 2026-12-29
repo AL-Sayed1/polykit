@@ -281,6 +281,7 @@
 
   /* ------------------------------------------------------------ wiring */
 
+  $('btn-tasks-new').addEventListener('click', () => panel.openNew(chosenDay ? { dueDate: chosenDay } : null));
   const list = $('tasks-main-list');
   Rows.wire(list, { ...rowApi, select: (id) => selection.start(id) });
   Checklist.wire(list, { find: model.find, save: saveSteps, redraw: () => renderTasksView() });

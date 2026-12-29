@@ -35,6 +35,7 @@
     let chain = Promise.resolve();
     let busy = 0;
     let backTo = null;
+    let filled = null; // a new task as it was before its title filled in the rest
     let kept = null; // a new task closed half way: it is there again next time
 
     const q = (sel) => root.querySelector(sel);
@@ -78,7 +79,10 @@
         }
         if (mine !== task) return;
         pending = { ...patch, ...pending };
-        if (res?.code === 'REVISION_CONFLICT') refresh();
+        if (res?.code === 'REVISION_CONFLICT') {
+          await appApi.loadTasksState();
+          refresh();
+        }
       });
       return chain;
     }
@@ -200,6 +204,7 @@
         if (given.some(([k]) => k === 'title') && given.length > 1) set.add('words'); // these words were read already
       }
       kept = null;
+      filled = null;
       isNew = true;
       pending = {};
       if (task.isExam) loadDecks();
@@ -208,34 +213,31 @@
       api.onToggle?.();
     }
 
-    /* ------------------------------------------------------------ a new task's title is read as it is typed */
+    /* ------------------------------------------------------------ a new task's title stays as typed; what it says is offered */
 
-    const readTitle = () => (set.has('words') ? null : Words.parse(task.title, { courses: model.spokenCourses() }));
+    const SAYS = { due: ['dueDate', 'dueTime'], plan: ['planDate'], repeat: ['repeat'], remind: ['reminders'], course: ['courseCode'], exam: ['isExam'], priority: ['priority'] };
+    const isBlank = (k) => JSON.stringify(task[k]) === JSON.stringify(BLANK[k]);
 
-    function followTitle() {
-      const said = readTitle();
-      if (!said) return;
-      for (const key of ['dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'repeat', 'planDate', 'reminders']) {
-        if (!set.has(key)) task[key] = said[key] ?? structuredClone(BLANK[key]);
-      }
-      if (task.isExam) loadDecks();
-      drawFields();
-      drawExtras();
-      drawSaid(said);
+    /** What the title says about fields that are still empty: { task, said }, or null. */
+    function heard() {
+      if (!isNew || set.has('words') || !task.title.trim()) return null;
+      const skip = Object.keys(SAYS).filter((kind) => SAYS[kind].some((k) => set.has(k) || !isBlank(k)));
+      const read = Words.parse(task.title, { courses: model.spokenCourses(), skip });
+      const said = Words.said(read);
+      return said.length ? { task: read, said } : null;
     }
 
-    function drawSaid(said = isNew ? readTitle() : null) {
+    function drawSaid() {
       const el = q('.pk-tp-said');
       if (!el) return;
-      const read = said && task.title.trim() && said.title !== task.title.trim() && Words.said(said).length;
-      el.hidden = !read;
-      el.innerHTML = read ? `<span>Will be called <b>${esc(said.title)}</b></span><button type="button" class="pk-quiet-link" data-tp="words">Keep my words</button>` : '';
+      const offer = heard();
+      el.hidden = !offer && !filled;
+      if (filled) el.innerHTML = '<span>Filled in from your title.</span><button type="button" class="pk-quiet-link" data-tp="unfill">Undo</button>';
+      else el.innerHTML = offer ? `${offer.said.map((s) => `<span class="pk-said is-${s.kind}">${pkRoot.PolyKitTaskQuickAdd.label(s)}</span>`).join('')}<button type="button" class="pk-quiet-link" data-tp="fill">Fill in from the title</button>` : '';
     }
 
     async function add() {
-      const typed = task.title.trim();
-      const said = readTitle();
-      const title = said?.title || typed;
+      const title = task.title.trim();
       if (!title) return q('[data-tp-title]').focus();
       const steps = parts.steps?.read() || task.steps;
       const res = await model.add({ ...Object.fromEntries(FIELDS.map((k) => [k, task[k]])), title, steps, repeat: task.dueDate ? task.repeat : null });
@@ -305,15 +307,15 @@
       const today = Plan.dayOf(Date.now());
       const plan = Plan.day(task.planDate);
       const late = !isNew && Due.isOverdue(task);
-      const due = task.dueDate ? esc(Due.label(task)) : 'No date';
+      const due = task.dueDate ? esc(Due.label(task)) : 'Set a date';
       const days = task.dueDate ? Plan.daysBetween(today, task.dueDate) : 0;
       const left = task.completed || !task.dueDate ? '' : days > 1 ? `in ${days} days` : days < -1 ? `${-days} days ago` : '';
       const after = plan && task.dueDate && plan > task.dueDate ? 'After it is due' : '';
       q('.pk-tp-fields').innerHTML = [
-        field('plan', 'calendar', 'Do on', plan ? esc(Due.label({ dueDate: plan })) : 'Any day', { empty: !plan, note: after, late: Boolean(after) }),
         task.coursework
           ? field('due', 'clock', 'Due', due, { fixed: true, note: [left, `set in ${provider()}`].filter(Boolean).join(', '), late })
           : field('due', 'clock', 'Due', due, { empty: !task.dueDate, note: left, late }),
+        field('plan', 'calendar', 'Do on', plan ? esc(Due.label({ dueDate: plan })) : 'Any day', { empty: !plan, note: after, late: Boolean(after) }),
         field('course', 'book', 'Course', task.courseCode ? `<i class="pk-dot" style="background:${appApi.courseColor(task.courseCode)}"></i>${esc(task.courseCode)}` : 'None', { empty: !task.courseCode }),
         `<div class="pk-tp-field"><span>${icon('flag')}Priority</span><div class="pk-tp-prio" role="radiogroup" aria-label="Priority">${PRIORITIES.map(([id, label]) => `<button type="button" role="radio" data-tp-prio="${id}" aria-checked="${task.priority === id}" tabindex="${task.priority === id ? 0 : -1}">${label}</button>`).join('')}</div></div>`,
       ].join('');
@@ -441,12 +443,21 @@
         await flush();
         await remove([task?.id || id]);
       },
-      words() {
+      fill() {
+        const offer = heard();
+        if (!offer) return;
+        filled = { task: structuredClone(task), set: new Set(set) };
+        for (const { kind } of offer.said) for (const key of SAYS[kind]) task[key] = structuredClone(offer.task[key] ?? BLANK[key]);
+        task.title = offer.task.title;
         set.add('words');
-        for (const key of ['dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'repeat', 'planDate', 'reminders']) if (!set.has(key)) task[key] = structuredClone(BLANK[key]);
-        drawFields();
-        drawExtras();
-        drawSaid(null);
+        if (task.isExam) loadDecks();
+        draw();
+        q('[data-tp-title]').focus();
+      },
+      unfill() {
+        ({ task, set } = filled);
+        filled = null;
+        draw();
         q('[data-tp-title]').focus();
       },
       plan: (btn) => pkRoot.PolyKitTaskDatePick.open({
@@ -557,7 +568,8 @@
         else {
           const title = e.target.value.replace(/\s*\n\s*/g, ' ');
           put({ title }, { typed: true });
-          if (isNew) followTitle();
+          filled = null;
+          drawSaid();
         }
       });
       root.addEventListener('focusout', (e) => {
@@ -579,7 +591,7 @@
           if (isNew) add();
           else {
             flush();
-            q('[data-tp="plan"]').focus();
+            q('[data-tp="due"], [data-tp="plan"]').focus();
           }
         } else if (e.target.matches('[data-tp-prio]') && ['ArrowLeft', 'ArrowRight'].includes(e.key)) {
           e.preventDefault();

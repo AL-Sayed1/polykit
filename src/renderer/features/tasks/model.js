@@ -129,6 +129,13 @@
       });
     }
 
+    /** Gives a task another due date, with Undo. */
+    async function moveDue(id, day) {
+      const { dueDate } = find(id);
+      const res = await change(id, { dueDate: day });
+      if (res?.success) toast(`Due ${Due.label(res.todo).replace(/^(Today|Tomorrow)/, (w) => w.toLowerCase())}`, { actionLabel: 'Undo', onAction: () => change(id, { dueDate }) });
+    }
+
     /* ------------------------------------------------------------ following the courses */
 
     const sent = new Map(); // task id -> the last change written for it, so a refused one is not tried again and again
@@ -158,7 +165,7 @@
     const openCoursework = ({ provider, kind, id }) => slots()?.courseworkOpenItem?.({ providerId: provider, kind, id });
     const providerLabel = (id) => (slots()?.courseworkProviders?.() || []).find((p) => p.id === id)?.label || 'your course';
 
-    return { all, find, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, follow, openCoursework, providerLabel };
+    return { all, find, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, openCoursework, providerLabel };
   }
 
   pkRoot.PolyKitTaskModel = { create };

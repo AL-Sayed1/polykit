@@ -349,8 +349,8 @@
               </div>
               <form id="dash-todo-form" class="pk-quick is-small">
                 <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                <input type="text" id="dash-todo-input" placeholder="Quiz tomorrow 8pm" aria-label="Add a task" maxlength="500" autocomplete="off" />
-                <button type="button" class="pk-quick-more" id="btn-dash-todo-details" data-quick-details title="Add with every detail">Details</button>
+                <input type="text" id="dash-todo-input" placeholder="Quiz tomorrow 8pm" aria-label="Quick add a task in your own words" maxlength="500" autocomplete="off" />
+                <button type="button" class="pk-quick-more" id="btn-dash-todo-details" data-quick-details="always" title="Fill in the full form">Details</button>
                 <div class="pk-quick-said" id="dash-todo-said" aria-live="polite" hidden></div>
               </form>
               <div id="dash-todo-list"></div>
@@ -398,12 +398,13 @@
                 </label>
                 <button type="button" class="btn btn-sm pk-filter-btn" id="btn-tasks-filter"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><span class="pk-filter-count" hidden></span></button>
                 <button type="button" class="btn btn-sm pk-icon-btn" id="btn-tasks-more" aria-label="More for tasks" title="More"><svg class="pk-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+                <button type="button" class="btn btn-primary btn-sm pk-add-btn" id="btn-tasks-new" data-title-tpl="A new task, filled in by hand ({KBD:Mod+Shift+N})"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add task</span></button>
               </div>
             </header>
             <form class="pk-quick" id="tasks-add">
               <svg class="pk-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-              <input type="text" id="tasks-add-input" placeholder="Add a task, like “lab report friday 5pm”" aria-label="Add a task" maxlength="500" autocomplete="off" />
-              <button type="button" class="pk-quick-more" data-quick-details data-title-tpl="Add with every detail ({KBD:Mod+Shift+N})">Details</button>
+              <input type="text" id="tasks-add-input" placeholder="Quick add: lab report friday 5pm" aria-label="Quick add a task in your own words" maxlength="500" autocomplete="off" />
+              <button type="button" class="pk-quick-more" data-quick-details title="Go on in the full form" hidden>Details</button>
               <div class="pk-quick-said" id="tasks-add-said" aria-live="polite" hidden></div>
             </form>
             <div class="pk-week" id="tasks-week" role="group" aria-label="The next 7 days" hidden></div>
@@ -435,7 +436,7 @@
                 <button type="button" data-cal-mode="agenda" title="Agenda (A)">Agenda</button>
               </div>
               <button type="button" class="btn btn-sm" id="btn-cal-sources"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></svg><span>Calendars</span></button>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-cal-new-task">+ Task</button>
+              <button type="button" class="btn btn-primary btn-sm pk-add-btn" id="btn-cal-new-task" title="A new task on the chosen day"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add task</span></button>
             </div>
           </header>
           <div class="pk-cp-page">
@@ -444,7 +445,7 @@
               <header><h2 id="cal-day-title"></h2><small id="cal-day-note"></small></header>
               <form class="pk-quick is-small" id="cal-add">
                 <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                <input type="text" id="cal-add-input" placeholder="Add a task for this day" aria-label="Add a task for this day" maxlength="500" autocomplete="off" />
+                <input type="text" id="cal-add-input" placeholder="Quick add for this day" aria-label="Quick add a task for this day" maxlength="500" autocomplete="off" />
                 <div class="pk-quick-said" id="cal-add-said" aria-live="polite" hidden></div>
               </form>
               <div id="cal-day-list"></div>
@@ -2018,7 +2019,7 @@
   <script src="./kip/pixel.js"></script><script src="./kip/icons.js"></script><script src="./kip/looks.js"></script><script src="./kip/extras.js"></script><script src="./kip/wear.js"></script><script src="./kip/faces.js"></script><script src="./kip/channels.js"></script><script src="./kip/sprite.js"></script><script src="./kip/art.js"></script><script src="./kip/sound.js"></script><script src="./kip/bubble.js"></script><script src="./kip/outside.js"></script><script src="./kip/room.js"></script><script src="./kip/touch.js"></script><script src="./kip/life.js"></script><script src="./kip/stage.js"></script><script src="./kip/shelf.js"></script><script src="./kip/day.js"></script><script src="./kip/director.js"></script><script src="./kip/portrait.js"></script>
   <script src="./kipPet/body.js"></script><script src="./kipPet/poses.js"></script>
   <script src="./spotlightFilters.js"></script>
-  <script src="./spotlightRepeat.js"></script><script src="./spotlightParser.js"></script><script src="./taskWords.js"></script>
+  <script src="./spotlightRepeat.js"></script><script src="./taskWhen.js"></script><script src="./taskKind.js"></script><script src="./spotlightParser.js"></script><script src="./taskWords.js"></script>
   <!-- features:begin -->
   <script src="./features/today/widgetRegistry.js"></script>
   <script src="./features/help/icons.js"></script>

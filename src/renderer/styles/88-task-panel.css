@@ -26,9 +26,8 @@
 .pk-tp-title:hover, .pk-tp-notes { border-color: var(--border-hairline); }
 .pk-tp-notes { background: var(--bg-card-subtle); }
 .pk-tp-title:focus, .pk-tp-notes:focus { outline: none; border-color: var(--accent); background: var(--bg-input); box-shadow: 0 0 0 3px var(--accent-soft); }
-.pk-tp-said { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; margin-top: -8px; color: var(--text-secondary); font-size: 12.5px; }
+.pk-tp-said { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: -8px; color: var(--text-secondary); font-size: 12.5px; }
 .pk-tp-said[hidden] { display: none; }
-.pk-tp-said b { color: var(--text-primary); font-weight: 600; }
 .pk-tp-work { display: flex; align-items: center; gap: 11px; padding: 10px 12px; border: 0; border-radius: 11px; background: var(--ai-soft); color: var(--text-primary); text-align: start; cursor: pointer; }
 .pk-tp-work:hover { box-shadow: inset 0 0 0 1px var(--ai); }
 .pk-tp-work span { flex: 1; min-width: 0; }
@@ -102,3 +101,8 @@
 @media (prefers-reduced-motion: reduce) {
   .pk-task-panel { animation: none; }
 }
+
+/* A new task is a form to fill in: what can be set looks like it. */
+.pk-task-panel.is-new .pk-tp-title:not(:focus) { border-color: var(--border-medium); background: var(--bg-input); }
+.pk-task-panel.is-new .pk-tp-field > button { border: 1px solid var(--border-medium); background: var(--bg-input); }
+.pk-task-panel.is-new .pk-tp-field > button:hover { border-color: var(--accent); }

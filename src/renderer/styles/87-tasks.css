@@ -36,6 +36,12 @@
 .pk-quick-said[hidden] { display: none; }
 .pk-quick-said .pk-quiet-link { align-self: center; margin-left: 4px; }
 .pk-said { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); font-size: 11.5px; font-weight: 600; line-height: 1.6; }
+button.pk-said { border: 0; font-family: inherit; cursor: pointer; }
+.pk-said svg:last-child:not(:first-child) { opacity: 0.55; }
+button.pk-said:hover { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+button.pk-said:hover svg:last-child { opacity: 1; }
+.pk-add-btn { gap: 6px; }
+.pk-quick-more[hidden] { display: none; }
 .pk-said-note { color: var(--text-secondary); font-size: 12px; }
 
 .pk-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }

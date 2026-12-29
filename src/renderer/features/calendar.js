@@ -181,7 +181,14 @@
     else if (it.view && appCtx.views.has(it.view)) appApi.switchView(it.view);
   }
 
-  const drop = (id, day) => planFor([id], model.find(id)?.dueDate === day ? '' : day);
+  /** A task picked up on its due day gets another due date; one picked up on its planned day, another day to do it. */
+  function drop(id, day, el) {
+    const task = model.find(id);
+    const planned = el.classList.contains('is-plan') || (el.closest('#cal-day-list') && task?.planDate === chosen());
+    if (!task || (planned ? task.planDate : task.dueDate) === day) return;
+    if (planned || task.coursework || !task.dueDate) planFor([id], task.dueDate === day ? '' : day);
+    else model.moveDue(id, day);
+  }
   const newTask = (dueDate, dueTime = '') => openTaskDraftSheet({ dueDate, dueTime });
 
   const stage = $('cal-main-stage');
