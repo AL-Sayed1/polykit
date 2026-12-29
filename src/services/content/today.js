@@ -48,10 +48,10 @@ function createTodayApi({ stores, prepare, read, write }) {
       return write(() => {
         const store = stores.today().layout;
         // What a layout says about itself is this computer's own (shared/bentoGrid.js): cards put away here stay so.
-        const { exact, away } = store.get().layout;
+        const { exact, before, away } = store.get().layout;
         const still = (away || []).filter((id) => layout?.breakpoints?.lg?.some?.((it) => it?.i === id));
         const { base: _base, ...given } = layout || {};
-        return { revision: store.save({ ...given, exact, away: still.length ? still : undefined }, { expectedRevision }).revision };
+        return { revision: store.save({ ...given, exact, before, away: away ? still : undefined }, { expectedRevision }).revision };
       });
     },
     /** A sticky note by the `i` of its card: { text, revision }. An empty one has revision null. */

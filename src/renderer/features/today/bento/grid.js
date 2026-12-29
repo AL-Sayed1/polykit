@@ -525,7 +525,7 @@
       seen = new Set();
     }
     // What an addon adds by itself is not the person's change: the page stays what it was otherwise.
-    const { base, away, ...plain } = layout;
+    const { base, away, before, ...plain } = layout;
     let next = plain;
     let changed = false;
     // A card registered with formerIds takes over saved cards that still use one of its old ids.
@@ -571,7 +571,7 @@
       /* storage full: the card is simply offered again next time */
     }
     if (next !== plain) {
-      layout = { ...next, ...(base ? { base } : {}), ...(away ? { away } : {}) };
+      layout = { ...next, ...(base ? { base } : {}), ...(away ? { away } : {}), ...(before ? { before } : {}) };
       persistence.save(layout);
     }
   }

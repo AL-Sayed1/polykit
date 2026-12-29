@@ -7,6 +7,7 @@
   const Parts = root.PolyKitTodayCardParts || require('../cardParts');
   const MIN_GAP = 45; // minutes: a shorter break is a walk to the next room
   const TOMORROW = 4;
+  const MORE_ROW = 28; // px kept free for the button to what does not fit
 
   const minutes = (hhmm) => {
     const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || ''));
@@ -149,9 +150,28 @@
     });
     const body = w.root.querySelector('.pk-day-body');
     const next = html(day, { showEarlier: w.showEarlier, courseColor: w.api.courseColor, hasClasses: Boolean(state.classSchedule?.courses?.length), esc });
-    if (body.dataset.html === next) return;
-    body.dataset.html = next;
-    body.innerHTML = next;
+    if (body.dataset.html !== next) {
+      body.dataset.html = next;
+      body.innerHTML = next;
+    }
+    fit(w, body);
+  }
+
+  /** Whole rows only: what does not fit waits behind one button, which lets the card scroll. */
+  function fit(w, body) {
+    body.querySelector('[data-day-more]')?.remove();
+    for (const el of body.querySelectorAll('[data-over]')) el.removeAttribute('data-over');
+    body.classList.toggle('is-whole', Boolean(w.showAll));
+    if (w.showAll || !body.clientHeight || body.scrollHeight <= body.clientHeight + 1) return;
+    const lines = [...body.children];
+    const room = body.clientHeight - MORE_ROW;
+    let from = lines.findIndex((el, i) => i > 0 && el.offsetTop + el.offsetHeight > room);
+    if (from < 0) from = lines.length - 1;
+    while (from > 1 && lines[from - 1].matches('.pk-day-title')) from -= 1; // a title goes with its first row
+    const over = lines.slice(from);
+    for (const el of over) el.dataset.over = '';
+    const count = over.filter((el) => el.matches('.pk-day-row')).length;
+    body.insertAdjacentHTML('beforeend', `<button type="button" class="pk-quiet-link pk-day-earlier" data-day-more>${count ? `${count} more` : 'More'}</button>`);
   }
 
   TODAY_WIDGETS.registerWidget({
@@ -184,10 +204,18 @@
           w.showEarlier = !w.showEarlier;
           render(w);
           el.querySelector('[data-day-earlier]')?.focus();
+        } else if (e.target.closest('[data-day-more]')) {
+          const first = el.querySelector('.pk-day-row[data-over]');
+          w.showAll = true;
+          render(w);
+          first?.scrollIntoView({ block: 'nearest' });
+          (first?.matches('button') ? first : first?.querySelector('button'))?.focus();
         } else if (e.target.closest('[data-day-focus]')) w.features.pomodoro.startPomodoroPhase();
         else if (e.target.closest('[data-day-plan]')) openTaskDraftSheet({ planDate: Plan.dayOf(Date.now()) });
         else if (e.target.closest('[data-add-classes]')) root.PolyKitSettingsTimetable?.openClass();
       }, { signal: w.signal });
+      const body = el.querySelector('.pk-day-body');
+      Parts.onResize(body, () => fit(w, body), w.signal);
       root.addEventListener?.('polykit:weekstart', () => render(w), { signal: w.signal });
       render(w);
       if (w.state.view === 'dashboard') w.tick = w.timers.setInterval(() => render(w), 30000);
@@ -198,6 +226,7 @@
       w.tick ||= w.timers.setInterval(() => render(w), 30000);
     },
     onHide(w) {
+      w.showAll = false;
       if (!w.tick) return;
       w.timers.clearInterval(w.tick);
       w.tick = null;

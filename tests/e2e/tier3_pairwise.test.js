@@ -13,7 +13,7 @@ const {
   ROOT_DIR,
   createHermeticEnv,
   createMcpClient,
-  runElectronSmoke, placeWidgetsOnToday,
+  runElectronSmoke, placeWidgetsOnToday, arrangedPage, writeLayout,
   createElectronMockHarness,
   stageAddon: stageAddonIn,
 } = require('./helpers/testEnv');
@@ -401,6 +401,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
   it('T3-PW-21: Today widgets (Stage 15) unmount + re-mount in the real renderer without leaked timers; hiding Today pauses its ticks', async () => {
     const ctx = await setupContext({ seedMoodle: true, seedSchedule: true });
     try {
+      writeLayout(ctx.env.dataDir, arrangedPage());
       const script = `(async () => {
         await new Promise((r) => setTimeout(r, 900));
         const reg = window.PolyKitTodayWidgets.getRegistry('today');
@@ -787,7 +788,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     try {
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
-      const layout = bento.addItem(bento.defaultLayout(), {
+      const layout = bento.addItem(arrangedPage(), {
         i: 'web-page', widget: 'web-page', x: 0, y: 0, w: 6, h: 6, config: { url: 'https://embed.example/', title: 'Embed' },
       });
       layout.breakpoints.lg = bento.compact(layout.breakpoints.lg, 12, 'web-page');
@@ -1106,7 +1107,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         'quick-tasks', 'deadlines', 'announcements', 'calendar-full', 'sticky-note', 'starred', 'course-links'];
       const items = widgets.map((widget, y) => ({ i: widget, widget, x: 0, y, w: 1, h: 1 }));
       new DashboardLayoutStore({ dataDir: ctx.env.dataDir })
-        .save({ ...bento.defaultLayout(), breakpoints: { lg: items } }, { expectedRevision: null });
+        .save({ ...arrangedPage(), breakpoints: { lg: items } }, { expectedRevision: null });
       const smoke = await runElectronSmoke({
         dataDir: ctx.env.dataDir,
         configPath: ctx.env.configPath,
@@ -1365,7 +1366,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         { i: 'kip-companion', widget: 'kip-companion', x: 6, y: 7, w: 6, h: 4 },
       ];
       new DashboardLayoutStore({ dataDir: ctx.env.dataDir })
-        .save({ ...bento.defaultLayout(), breakpoints: { lg: items } }, { expectedRevision: null });
+        .save({ ...arrangedPage(), breakpoints: { lg: items } }, { expectedRevision: null });
       const smoke = await runElectronSmoke({
         dataDir: ctx.env.dataDir,
         configPath: ctx.env.configPath,
@@ -3103,7 +3104,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     try {
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
-      let layout = bento.defaultLayout();
+      let layout = arrangedPage();
       const add = (i, config) => {
         layout = bento.addItem(layout, { i, widget: 'web-page', x: 0, y: 0, w: 6, h: 6, config });
         layout.breakpoints.lg = bento.compact(layout.breakpoints.lg, 12, i);
@@ -3203,7 +3204,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
       const share = require('../../src/shared/widgetShare');
-      let layout = bento.defaultLayout();
+      let layout = arrangedPage();
       layout = bento.addItem(layout, { i: 'web-mine', widget: 'web-page', x: 0, y: 0, w: 6, h: 6, config: { url: 'https://ok.example/', title: 'Timetable' } });
       layout.breakpoints.lg = bento.compact(layout.breakpoints.lg, 12, 'web-mine');
       new DashboardLayoutStore({ dataDir: ctx.env.dataDir }).save(layout, { expectedRevision: null });
@@ -3276,7 +3277,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
     try {
       const { DashboardLayoutStore } = require('../../src/services/dashboardLayoutStore');
       const bento = require('../../src/shared/bentoGrid');
-      let layout = bento.defaultLayout();
+      let layout = arrangedPage();
       if (!layout.breakpoints.lg.some((it) => it.widget === 'calendar-full')) {
         layout = bento.addItem(layout, { i: 'cal-month', widget: 'calendar-full', x: 0, y: 0, w: 12, h: 10 });
         layout.breakpoints.lg = bento.compact(layout.breakpoints.lg, 12, 'cal-month');

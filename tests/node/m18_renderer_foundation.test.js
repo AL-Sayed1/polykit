@@ -35,11 +35,12 @@ function featureFiles() {
 /** Plain UMD modules under features/ that are not PolyKitFeatures factories. */
 // Not feature factories: the Today widget registry and per-type Study Hub question plugins (Stage R4 seam).
 const NON_FEATURE_MODULES = new Set([
-  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'store/filter.js', 'store/pages.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'settings/addonReview.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
+  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'store/filter.js', 'store/pages.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'settings/addonReview.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/cardParts.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
   'today/bento/sheet.js', 'today/bento/persistence.js', 'today/bento/editMode.js', 'today/bento/drag.js', 'today/bento/dock.js', 'today/bento/courseCards.js',
   'today/widgets/stickyNote.js', 'today/widgets/calendarFull.js', 'today/widgets/starred.js',
   'today/widgets/courseLinks.js', 'today/widgets/iframe.js',
   'today/widgets/pomodoro.js', 'today/widgets/studyHub.js',
+  'today/widgets/myDay.js', 'today/widgets/weekAhead.js', 'today/widgets/nextExam.js', 'today/widgets/quickReview.js', 'today/widgets/recentNotes.js',
   'today/widgets/custom/bridge.js', 'today/widgets/custom/watchdog.js',
   'today/widgets/custom/consent.js', 'today/widgets/custom/host.js',
   'settings/timetableWeeks.js', 'study/importCards.js', 'tasks/repeat.js', 'tasks/checklist.js', 'tasks/model.js', 'tasks/rows.js', 'tasks/quickAdd.js',

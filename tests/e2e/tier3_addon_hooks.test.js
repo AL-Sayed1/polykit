@@ -10,7 +10,7 @@ const { it } = require('./helpers/shard');
 
 const { createMockPortalSuite } = require('./helpers/mockServers');
 const { installFetchRewriter } = require('./helpers/fetchRewriter');
-const { createHermeticEnv, runElectronSmoke } = require('./helpers/testEnv');
+const { createHermeticEnv, runElectronSmoke, arrangedPage } = require('./helpers/testEnv');
 const { STUDENT } = require('./fixtures/syntheticData');
 const { buildPackage } = require('../../src/services/addonPackage');
 
@@ -21,8 +21,7 @@ describe('Tier 3: addon extension points in the real app', () => {
     const env = createHermeticEnv();
     try {
       // A Today card saved under the demo card's former id.
-      const bento = require('../../src/shared/bentoGrid');
-      const seeded = bento.defaultLayout();
+      const seeded = arrangedPage();
       seeded.breakpoints.lg.push({ i: 'demo-card', widget: 'demo-card', x: 0, y: 200, w: 4, h: 5 });
       fs.mkdirSync(path.join(env.dataDir, 'dashboard'), { recursive: true });
       fs.writeFileSync(path.join(env.dataDir, 'dashboard', 'layout.json'), JSON.stringify(seeded));

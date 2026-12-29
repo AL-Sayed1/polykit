@@ -77,11 +77,11 @@
   }
 
   /** `minRowH`: px for an hour. Below it the grid scrolls instead of squashing classes. */
-  function renderUniversityTimetable(schedData, { minRowH = 24 } = {}) {
+  function renderUniversityTimetable(schedData, { minRowH = 20 } = {}) {
     const week = shownWeek(schedData);
     const now = new Date();
     const nowMin = now.getHours() * 60 + now.getMinutes();
-    const nextTs = appApi.findNextUniversityClass()?.targetTs;
+    const nextTs = nextLine(schedData)?.on ? null : appApi.findNextUniversityClass()?.targetTs;
     const dayDefs = timetableDayKeys(schedData).map((key) => ({ key, label: SHORT_DAY[key], off: week.holiday(key) }));
     const allDays = ALL_DAY_CODES;
     const todayKey = allDays[new Date().getDay()];
@@ -193,13 +193,16 @@
           .map((b) => `<span class="pill pill-${esc(b.tone)}" style="padding:1px 5px; font-size:9px;"${b.title ? ` title="${esc(b.title)}"` : ''}>${esc(b.label)}</span>`)
           .join('');
         const emailBtn = teachersBtn(ev.code, ev.c.title);
+        const what = `${ev.code} · ${ev.c.title}`;
+        const where = `${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}`;
+        const who = `Instructor: ${safeText(ev.c.instructor, 'TBA')}`;
         const isToday = d.key === todayKey;
         const mark = isToday && ev.startMin <= nowMin && nowMin < ev.endMin ? ' is-on'
           : isToday && ev.endMin <= nowMin ? ' is-over'
             : new Date(week.dateOf(d.key)).setHours(0, ev.startMin, 0, 0) === nextTs ? ' is-next' : '';
 
         blocksHtml.push(`
-            <div class="uni-tt-block${mark}" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc(`${ev.code} · ${ev.c.title}\n${formatHhmm(ev.m.beginTime)}–${formatHhmm(ev.m.endTime)} · ${loc}\nInstructor: ${safeText(ev.c.instructor, 'TBA')}`)}">
+            <div class="uni-tt-block${mark}" tabindex="0" role="note" style="left:calc(${leftPct.toFixed(3)}% + 3px); width:calc(${slotW.toFixed(3)}% - 6px); top:${topPct.toFixed(3)}%; height:${heightPct.toFixed(3)}%; --tt-bg:${ev.pal.bg}; --tt-border:${ev.pal.border};" title="${esc([what, where, who].join('\n'))}" data-tip-title="${esc(what)}" data-tip-desc="${esc(where)}"${ev.c.instructor && ev.c.instructor !== 'TBA' ? ` data-tip-meta="${esc(ev.c.instructor)}"` : ''} aria-label="${esc([what, where].join(', '))}">
               <div class="uni-tt-block-top">
                 <span class="uni-tt-block-code">${esc(ev.code)}</span>
                 <div class="row-flex" style="gap:3px;">${addonBadges}${emailBtn}</div>
@@ -264,11 +267,10 @@
   function nextLine(sched) {
     const CS = pkRoot.PolyKitClassSchedule;
     const now = new Date();
-    const today = ALL_DAY_CODES[now.getDay()];
     const nowMin = now.getHours() * 60 + now.getMinutes();
     for (const c of sched.courses || []) {
       for (const m of c.meetings || []) {
-        if ((m.days || []).includes(today) && CS.showsOn(sched, m, now) && hhmmToMin(m.beginTime) <= nowMin && nowMin < hhmmToMin(m.endTime)) {
+        if (CS.meetsOn(sched, m, now) && hhmmToMin(m.beginTime) <= nowMin && nowMin < hhmmToMin(m.endTime)) {
           return { on: true, text: `Now: ${c.subject} ${c.courseNumber}`, sub: [`until ${formatHhmm(m.endTime)}`, m.locationLabel].filter(Boolean).join(' · ') };
         }
       }

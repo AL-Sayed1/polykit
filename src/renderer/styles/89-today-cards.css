@@ -8,7 +8,11 @@
 :is(.pk-day-body, .pk-exam-body, .pk-review-body, .pk-notes-list) { display: flex; flex: 1; flex-direction: column; min-height: 0; margin: 0 -14px; padding: 0 8px; overflow: auto; scrollbar-gutter: auto; }
 
 /* ---------------------------------------------------------------- Your Day */
-.pk-day-body { gap: 2px; }
+.pk-day-body { position: relative; gap: 2px; }
+.pk-day-body:not(.is-whole) { overflow: hidden; }
+.pk-day-body > * { flex: none; }
+.pk-day-body > .pk-card-empty { flex: 1; }
+.pk-day-body > [data-over] { display: none; }
 .pk-day-title { margin: 12px 6px 4px; color: var(--text-tertiary); font: 600 10.5px/1.4 var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; }
 .pk-day-row { display: grid; grid-template-columns: 40px 16px minmax(0, 1fr); align-items: start; column-gap: 8px; width: 100%; padding: 7px 6px; border: 0; border-radius: 9px; background: none; color: var(--text-primary); font: inherit; text-align: left; cursor: pointer; }
 .pk-day-row:hover { background: var(--bg-hover); }

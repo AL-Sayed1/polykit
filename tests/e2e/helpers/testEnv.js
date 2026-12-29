@@ -410,10 +410,21 @@ function runElectronSmoke(options = {}) {
 }
 
 /** Puts custom widgets on the seeded Today page, as the user would from the dock. */
+/** A page somebody arranged, with every card of PolyKit's first pages on it, also the ones courses fill. */
+function arrangedPage() {
+  const bento = require('../../../src/shared/bentoGrid');
+  return bento.takeOver(bento.settle(bento.formerDefaultLayout(), () => false));
+}
+
+function writeLayout(dataDir, layout) {
+  const { DashboardLayoutStore } = require('../../../src/services/dashboardLayoutStore');
+  new DashboardLayoutStore({ dataDir }).save(layout, { expectedRevision: null });
+}
+
 function placeWidgetsOnToday(dataDir, ids) {
   const bento = require('../../../src/shared/bentoGrid');
   const { DashboardLayoutStore } = require('../../../src/services/dashboardLayoutStore');
-  let layout = bento.defaultLayout();
+  let layout = arrangedPage();
   for (const id of ids) layout = bento.addItem(layout, { i: `custom_${id}`, widget: `custom:${id}`, w: 4, h: 4 });
   new DashboardLayoutStore({ dataDir }).save({ ...layout, customWidgets: ids }, { expectedRevision: null });
 }
@@ -439,6 +450,8 @@ function stageAddon(dataDir, id, rendererScript) {
 module.exports = {
   stageAddon,
   ROOT_DIR,
+  arrangedPage,
+  writeLayout,
   placeWidgetsOnToday,
   MOCK_PRELOAD_PATH,
   ELECTRON_RUNNER_PATH,

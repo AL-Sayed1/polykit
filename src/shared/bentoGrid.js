@@ -35,7 +35,7 @@
   const COURSE_WIDGETS = Object.freeze(COURSE_ITEMS.map(([widget]) => widget));
 
   // Today until 4.4.0. It drew no card that had nothing to show, and the card beside it took the space.
-  // People who never arranged their page keep this one, drawn the same way (`away`).
+  // People who never arranged their page keep this one, drawn the same way (`before`).
   const FORMER_DEFAULT_ITEMS = [
     ['spotlight-hero', 0, 0, 12, 3],
     ['pinned-strip', 0, 3, 12, 2],
@@ -111,8 +111,10 @@
    *
    *   exact   true once every card is drawn exactly where and as large as saved. A layout without it was last saved by a
    *           PolyKit that did not draw some cards (4.4.0 and before).
-   *   away    cards such a page did not draw, by instance id. They stay in the saved layout, because the same page may be
-   *           on a computer where they have something to show, and come back or go for good when the person arranges it.
+   *   away    cards such a page did not draw, by instance id. They stay in the saved layout, below everything else once
+   *           the person arranges the page, because the same page may be on a computer where they have something to show.
+   *   before  true while such a page is still drawn as 4.4.0 did it, until the person arranges it: the card beside a
+   *           hidden one has its space, and narrow windows level cards side by side.
    *   base    PolyKit's own arrangement (BASE) while nobody has changed it.
    */
 
@@ -121,7 +123,7 @@
   /** Makes a layout exact: `hidden(item)` says which cards were not on show until now. Nothing on screen changes. */
   function settle(layout, hidden) {
     if (layout.exact) return layout;
-    return { ...layout, exact: true, away: layout.breakpoints.lg.filter(hidden).map((it) => it.i) };
+    return { ...layout, exact: true, before: true, away: layout.breakpoints.lg.filter(hidden).map((it) => it.i) };
   }
 
   /** Whether the page is still one of PolyKit's own arrangements, card by card. */
@@ -139,7 +141,9 @@
   function addCourseCards(layout) {
     const { base, away } = layout;
     const back = away?.filter((id) => !COURSE_WIDGETS.includes(id));
-    const missing = COURSE_ITEMS.filter(([widget]) => !layout.breakpoints.lg.some((it) => it.widget === widget));
+    // On a page the person arranged, those put away have no place of their own any more.
+    const kept = layout.before ? layout.breakpoints.lg : layout.breakpoints.lg.filter((it) => !(COURSE_WIDGETS.includes(it.widget) && isAway(layout, it.i)));
+    const missing = COURSE_ITEMS.filter(([widget]) => !kept.some((it) => it.widget === widget));
     let x = 0;
     const row = missing.map(([widget, , y, w, h]) => {
       const placed = [widget, x, y, w, h];
@@ -150,7 +154,7 @@
     if (!row.length) return next;
     const breakpoints = {};
     for (const [bp, items] of Object.entries(layout.breakpoints)) {
-      breakpoints[bp] = bp === 'lg' ? [...items, ...itemsOf(row, bottomOf(items))] : items;
+      breakpoints[bp] = bp === 'lg' ? [...kept, ...itemsOf(row, bottomOf(kept))] : items;
     }
     return { ...next, breakpoints, ...(base ? { base } : {}) };
   }
@@ -168,10 +172,15 @@
 
   /** The layout as the person's own, before they change it: what is on screen is what is saved from here on. */
   function takeOver(layout) {
-    const { base, away, ...rest } = layout;
-    if (!away) return rest;
+    const { base, before, ...rest } = layout;
+    if (!before) return rest;
     const breakpoints = {};
     for (const bp of Object.keys(layout.breakpoints)) breakpoints[bp] = layoutForBreakpoint(layout, bp);
+    let y = bottomOf(breakpoints.lg);
+    for (const it of layout.breakpoints.lg.filter((x) => isAway(layout, x.i))) {
+      breakpoints.lg.push({ ...it, x: 0, y });
+      y += it.h;
+    }
     return { ...rest, breakpoints };
   }
 
@@ -375,8 +384,11 @@
 
   /** Items for one breakpoint: the stored arrangement reconciled with `lg`, or derived from it. */
   function layoutForBreakpoint(layout, bp) {
-    if (!layout.away) return arrangedFor(layout, bp, deriveBreakpoint);
-    return compact(withoutHidden(arrangedFor(layout, bp, deriveLevelled), (it) => isAway(layout, it.i)), COLS[bp]);
+    const away = (it) => isAway(layout, it.i);
+    if (layout.before) return compact(withoutHidden(arrangedFor(layout, bp, deriveLevelled), away), COLS[bp]);
+    if (!layout.away?.length) return arrangedFor(layout, bp, deriveBreakpoint);
+    const lg = layout.breakpoints.lg.filter((it) => !away(it));
+    return arrangedFor({ ...layout, breakpoints: { ...layout.breakpoints, lg } }, bp, deriveBreakpoint);
   }
 
   function arrangedFor(layout, bp, derive) {
@@ -398,11 +410,13 @@
   // Every change to a page goes through these three, and makes it the person's own (takeOver).
   function withBreakpoint(layout, bp, items) {
     const own = takeOver(layout);
-    return { ...own, breakpoints: { ...own.breakpoints, [bp]: items } };
+    const put = bp === 'lg' ? items.concat(own.breakpoints.lg.filter((it) => isAway(own, it.i) && !items.some((x) => x.i === it.i))) : items;
+    const given = own.away ? { ...own, away: own.away.filter((id) => !items.some((it) => it.i === id)) } : own;
+    return { ...given, breakpoints: { ...own.breakpoints, [bp]: put } };
   }
 
   function addItem(layout, item) {
-    const { lg } = takeOver(layout).breakpoints;
+    const lg = layoutForBreakpoint(layout, 'lg'); // a card put away is not in the way of adding it
     if (lg.length >= MAX_ITEMS || lg.some((it) => it.i === item.i)) return layout;
     const sized = fit({ x: 0, y: bottomOf(lg), ...item }, COLS.lg);
     const placed = item.x === undefined && item.y === undefined ? atFreeSpot(lg, sized, COLS.lg) : sized;
@@ -459,6 +473,7 @@
     const layout = { version: VERSION, breakpoints, customWidgets };
     if (raw.exact === true) layout.exact = true;
     if (Object.values(BASE).includes(raw.base)) layout.base = raw.base;
+    if (raw.exact === true && raw.before === true) layout.before = true;
     if (raw.exact === true && Array.isArray(raw.away)) layout.away = raw.away.filter((id) => breakpoints.lg.some((it) => it.i === id));
     return { ok: true, layout };
   }

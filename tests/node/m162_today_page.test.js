@@ -25,7 +25,7 @@ const noCourses = (it) => COURSE.includes(it.widget) || it.widget === 'pinned-st
 
 /** What PolyKit 4.4.0 drew of a layout, from its own source: no hidden cards, and their neighbour wider. */
 function drawnBefore(layout, bp, hidden) {
-  const items = grid.layoutForBreakpoint({ ...layout, away: [] }, bp);
+  const items = grid.layoutForBreakpoint({ ...layout, before: true }, bp);
   return Object.fromEntries(grid.compact(grid.withoutHidden(items, hidden), grid.COLS[bp]).map((it) => [it.i, [it.x, it.y, it.w, it.h]]));
 }
 
@@ -42,12 +42,26 @@ test('a page saved by an earlier version is drawn as it was, at every width, and
       assert.equal(grid.settle(now, () => true), now, 'settled once');
       // The first change makes what is on screen the saved page.
       const own = grid.addItem(now, { i: 'sticky-note', widget: 'sticky-note', w: 3, h: 4 });
-      assert.equal(own.away, undefined);
+      assert.equal(own.before, undefined);
+      assert.deepEqual(own.breakpoints.lg.map((it) => it.i).sort(), ['sticky-note', ...old.breakpoints.lg.map((it) => it.i)].sort(), 'what is away stays in the file for a computer that has courses');
       assert.equal(own.base, undefined);
       const { 'sticky-note': _note, ...rest } = at(own);
       assert.deepEqual(rest, at(now));
     }
   }
+});
+
+test('a card put away can be added again, and an arranged page gives it a place below', () => {
+  const page = grid.takeOver(grid.settle(grid.formerDefaultLayout(), noCourses));
+  const before = at(page);
+  const pinned = grid.addItem(page, { i: 'pinned-strip', widget: 'pinned-strip', w: 12, h: 2 });
+  assert.equal(grid.isAway(pinned, 'pinned-strip'), false);
+  assert.equal(pinned.breakpoints.lg.filter((it) => it.i === 'pinned-strip').length, 1);
+  const full = grid.addCourseCards(pinned);
+  const { deadlines, announcements, 'coursework-updates': updates, 'pinned-strip': strip, ...rest } = at(full);
+  assert.deepEqual(rest, before, 'nothing the person placed moves');
+  assert.ok([deadlines, updates, announcements, strip].every(([, y]) => y >= 26), 'below the rest');
+  assert.deepEqual(full.away, []);
 });
 
 test('a narrow window keeps every height, puts cards side by side where they fit and never overlaps', () => {

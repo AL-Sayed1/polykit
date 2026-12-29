@@ -260,6 +260,77 @@ describe('Tier 3: everyday setup', () => {
       q('[data-tt="save"]').click();
       await until(() => q('#dash-weekly-courses .uni-tt-block'));
       out.filled = rows();`);
-    assert.deepEqual(r, { empty: ['13,13', true, true], filled: '13,13' });
+    assert.deepEqual(r, { empty: ['8,8', true, true], filled: '8,8' });
+  });
+
+  it('T3-ED-08: the first page has the same places in Customize, and its cards are used right on Today', async () => {
+    const r = await inApp(`
+      const card = (id) => q('.pk-bento-cell[data-widget="' + id + '"]');
+      const places = () => all('.pk-bento-cell').filter(shown).map((c) => [c.dataset.widget, c.style.gridColumn, c.style.gridRow].join(' ')).sort().join('; ');
+      const enter = (el, value) => { type(el, value); el.form.requestSubmit(); };
+      await go('dashboard');
+      out.cards = all('.pk-bento-cell').map((c) => c.dataset.widget).sort();
+      out.empty = all('.pk-bento-cell').filter((c) => !c.innerText.trim()).length;
+      const before = places();
+      q('#btn-bento-edit').click();
+      await sleep(400);
+      out.sameInCustomize = places() === before;
+      const bar = card('kip-companion').querySelector('.pk-bento-edit-bar').getBoundingClientRect();
+      const level = q('.kip-level').getBoundingClientRect();
+      out.barCovers = bar.top <= level.top && bar.bottom >= level.bottom;
+      q('[data-key="week-ahead"] [data-catalog-add]').click();
+      await until(() => card('week-ahead'));
+      q('#btn-bento-edit').click();
+      await sleep(300);
+
+      // A task from the day it is for, seen by the other cards at once.
+      const day = card('week-ahead').querySelector('.pk-ahead-day');
+      day.querySelector('[data-ahead-add]').click();
+      enter(card('week-ahead').querySelector('.pk-ahead-form input'), 'Return the lab kit');
+      out.inDay = Boolean(await until(() => /Return the lab kit/.test(card('my-day').innerText)));
+      out.inWeek = Boolean(await until(() => /Return the lab kit/.test(card('week-ahead').querySelector('.pk-ahead-day').innerText)));
+      out.inTasks = /Return the lab kit/.test(card('quick-tasks').innerText);
+
+      enter(card('recent-notes').querySelector('input'), 'Ask about the rubric');
+      out.noted = Boolean(await until(() => /Ask about the rubric/.test(card('recent-notes').querySelector('.pk-notes-list').innerText)));
+
+      q('#btn-dash-timetable-large').hidden || (out.largeWithNothing = true);
+      card('next-exam').querySelector('.pk-exam-body [data-exam-add]').click();
+      out.examForm = Boolean(await until(() => shown(q('#task-form-sheet, .task-sheet, .pk-task-panel, [data-task-form]') || all('.sheet').find(shown))));`);
+    assert.deepEqual(r.cards, ['kip-companion', 'my-day', 'next-exam', 'quick-tasks', 'recent-notes', 'timetable']);
+    assert.deepEqual([r.empty, r.sameInCustomize, r.barCovers], [0, true, true]);
+    assert.deepEqual([r.inDay, r.inWeek, r.inTasks, r.noted, r.examForm], [true, true, true, true, true]);
+    assert.equal(r.largeWithNothing, undefined);
+  });
+
+  it('T3-ED-09: courses bring their cards to the first page, and an arranged page is asked in one line', async () => {
+    const r = await inApp(`
+      const Slots = window.PolyKitAddonSlots;
+      const courses = () => all('.pk-bento-cell').map((c) => c.dataset.widget).filter((id) => ['deadlines', 'coursework-updates', 'announcements'].includes(id)).length;
+      const add = () => Slots.addCourseworkProvider({ id: 'demo', addonId: 'demo', label: 'Demo', capabilities: {}, getData: () => ({}), openItem() {} });
+      await go('dashboard');
+      out.first = courses();
+      add();
+      out.came = Boolean(await until(() => courses() === 3));
+      out.asked = Boolean(q('.pk-bento-ask'));
+      Slots.removeByAddon('demo');
+      out.left = Boolean(await until(() => courses() === 0));
+      q('#btn-bento-edit').click();
+      await sleep(200);
+      q('.pk-bento-cell[data-widget="recent-notes"] .pk-bento-remove').click();
+      await sleep(300);
+      q('#btn-bento-edit').click();
+      add();
+      await until(() => q('.pk-bento-ask'));
+      out.waits = courses();
+      q('[data-ask="add"]').click();
+      out.added = Boolean(await until(() => courses() === 3));
+      Slots.removeByAddon('demo');
+      await sleep(3600);
+      out.stays = courses();
+      out.says = q('.pk-bento-cell[data-widget="deadlines"]').innerText;`);
+    assert.match(r.says, /once a course addon brings your courses in[\s\S]*Browse Course Addons/);
+    delete r.says;
+    assert.deepEqual(r, { first: 0, came: true, asked: false, left: true, waits: 0, added: true, stays: 3 });
   });
 });

@@ -356,7 +356,7 @@ button.pill.spotlight-chip:hover {
 .uni-tt-block {
   position: absolute;
   border-radius: 7px;
-  padding: 5px 7px;
+  padding: 5px 4px 5px 6px;
   border-left: 3px solid var(--tt-border, var(--accent));
   background: linear-gradient(var(--tt-bg, var(--bg-elevated)), var(--tt-bg, var(--bg-elevated))), var(--bg-card);
   border-top: 1px solid var(--border-hairline);

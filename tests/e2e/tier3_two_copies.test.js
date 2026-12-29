@@ -10,9 +10,8 @@ const { it } = require('./helpers/shard');
 
 const { createMockPortalSuite } = require('./helpers/mockServers');
 const { installFetchRewriter } = require('./helpers/fetchRewriter');
-const { createHermeticEnv, runElectronSmoke } = require('./helpers/testEnv');
+const { createHermeticEnv, runElectronSmoke, arrangedPage } = require('./helpers/testEnv');
 const { buildPackage } = require('../../src/services/addonPackage');
-const bento = require('../../src/shared/bentoGrid');
 
 describe('Tier 3: an addon brings in changes from elsewhere', () => {
   it('T3-TC-01: Today, sticky notes and the timetable follow an addon without a restart', async () => {
@@ -27,7 +26,7 @@ describe('Tier 3: an addon brings in changes from elsewhere', () => {
       const staged = path.join(env.dataDir, 'addons', '.staged');
       fs.mkdirSync(staged, { recursive: true });
       fs.writeFileSync(path.join(staged, 'two-copies.pkaddon'), buildPackage(source));
-      const layout = bento.defaultLayout();
+      const layout = arrangedPage();
       layout.breakpoints.lg.push({ i: 'sticky-note-1', widget: 'sticky-note', x: 0, y: 200, w: 3, h: 4 });
       fs.mkdirSync(path.join(env.dataDir, 'dashboard', 'notes'), { recursive: true });
       fs.writeFileSync(path.join(env.dataDir, 'dashboard', 'layout.json'), JSON.stringify(layout));

@@ -56,14 +56,14 @@
   opacity: 1;
 }
 /* The class that is on or comes next, what is over today, and the time of day. */
-.uni-tt-block:is(.is-next, .is-on) { border: 2px solid var(--accent); border-left-width: 4px; padding: 4px 6px; box-shadow: 0 0 0 3px var(--accent-soft); }
+.uni-tt-block:is(.is-next, .is-on) { border: 2px solid var(--accent); border-left-width: 4px; padding: 4px 3px 4px 5px; box-shadow: 0 0 0 3px var(--accent-soft); }
 .uni-tt-block.is-over { opacity: 0.5; }
 .uni-tt-now { position: absolute; height: 2px; border-radius: 2px; background: var(--red); pointer-events: none; }
 .uni-tt-now::before { position: absolute; top: -3px; left: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); content: ""; }
 /* Beside the card's title: the next class in a few words. */
 #dash-university-schedule .section-heading > span:first-child { flex: none; }
 .pk-tt-next { flex: 1; min-width: 0; overflow: hidden; color: var(--text-secondary); font: 500 12.5px/1.4 var(--font-sans); letter-spacing: 0; text-align: end; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
-.pk-tt-next b { color: var(--accent); font-weight: 600; }
+.pk-tt-next b { margin-right: 5px; color: var(--accent); font-weight: 600; }
 .pk-tt-open { flex: none; }
 .pk-tt-open[hidden], .pk-tt-next[hidden] { display: none; }
 .pk-sheet:has(> .pk-tt-large) { width: min(1160px, 94vw); }
@@ -97,6 +97,9 @@
   }
 }
 @container (max-width: 64px) {
+  .uni-tt-block-code {
+    font-size: 9px;
+  }
   .uni-tt-block-title,
   .uni-tt-block-meta {
     display: none;
