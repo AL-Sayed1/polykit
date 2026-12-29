@@ -206,7 +206,7 @@
     }
 
     async function completeMany(wanted) {
-      const items = wanted.map(model.find).filter((t) => t && !t.completed);
+      const items = model.findMany(wanted).filter((t) => !t.completed);
       if (!items.length) return;
       const count = items.length === 1 ? '1 task' : `${items.length} tasks`;
       clear();

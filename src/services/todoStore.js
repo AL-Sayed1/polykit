@@ -521,6 +521,23 @@ function createTodoStore(opts = {}) {
     return { previous, todos: state.todos };
   }
 
+  /** Sets the day to do several tasks, in one write: [{ id, planDate }], with '' for no day. */
+  function planTodos(days) {
+    const wanted = new Map(days.map((d) => [d.id, planOf(d.planDate)]));
+    const state = load();
+    const now = new Date().toISOString();
+    let changed = 0;
+    state.todos = state.todos.map((todo) => {
+      if (!wanted.has(todo.id) || (todo.planDate || '') === wanted.get(todo.id)) return todo;
+      changed += 1;
+      const next = { ...todo, updatedAt: now };
+      put(next, 'planDate', wanted.get(todo.id));
+      return next;
+    });
+    if (changed) save(state);
+    return { todos: state.todos };
+  }
+
   /**
    * Undo: a deleted task comes back with its id, dates and place; a completed one is not completed again, keeping
    * whatever changed since. The next one of a repeating task goes again. A revision only ever goes up.
@@ -694,6 +711,7 @@ function createTodoStore(opts = {}) {
     deleteTodo,
     deleteTodos,
     completeTodos,
+    planTodos,
     restoreTodos,
     pruneLinkedDeckIds,
     markOutlookSynced,

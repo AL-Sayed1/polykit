@@ -213,6 +213,7 @@
   "tasks:getOutlookEvents",
   "tasks:getState",
   "tasks:openFile",
+  "tasks:planMany",
   "tasks:sendToOutlook",
   "tasks:setOutlookSettings",
   "tasks:togglePin",

@@ -40,6 +40,8 @@
     const [title, code] = [plain(task.title), plain(task.courseCode)];
     return code && title.startsWith(`${code}: `) ? title.slice(code.length + 2) : title;
   };
+  /** The names an item of a course can have for a task to be a copy of it, as plainName() gives them. */
+  const namesOf = (task) => [...new Set([plain(task?.title), bare(task || {})])].filter(Boolean);
   /**
    * How the coursework a task stands for ({ provider, kind, id, account, title, due (seconds) }) relates to an item of a
    * course ({ id, title, due (ms), provider?, kind?, account? }): 'same', 'twin' (the same work seen from another account
@@ -71,7 +73,7 @@
     return Boolean(plain(task?.title)) && [plain(task.title), bare(task)].includes(plain(item.title)) && new Date(at(task)).toDateString() === day.toDateString();
   }
 
-  const api = Object.freeze({ at, isOverdue, label, compare, workMatch, looksLike, isCopyOf });
+  const api = Object.freeze({ plainName: plain, namesOf, at, isOverdue, label, compare, workMatch, looksLike, isCopyOf });
   root.PolyKitDueDate = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

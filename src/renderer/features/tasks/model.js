@@ -31,6 +31,12 @@
       return work().map(Coursework.asTask).find((t) => t.id === id) || null;
     }
 
+    /** Several tasks by their ids, without those that are gone. */
+    function findMany(ids) {
+      const listed = new Map(all().map((t) => [t.id, t]));
+      return ids.map((id) => listed.get(id) || find(id)).filter(Boolean);
+    }
+
     /** The task of one assignment or quiz ({ provider, kind, id }), or null when no course has it. */
     function findWork({ provider, kind, id }) {
       const it = Coursework.itemOf(work(), { provider, kind, id: String(id) });
@@ -88,16 +94,17 @@
 
     /**
      * Changes a task. Coursework nobody touched yet becomes a task first, so the answer's `todo.id` can be a new one.
-     * expectedRevision: the version the person was looking at; a newer one is never overwritten.
+     * expectedRevision: the version the person was looking at; a newer one is never overwritten. draw: false when more follow.
      */
-    async function change(id, patch, { expectedRevision, quiet = false } = {}) {
+    async function change(id, patch, { expectedRevision, quiet = false, draw = true } = {}) {
       const task = find(id);
       if (!task) return { success: false, message: 'This task is gone.' };
       const res = task.virtual
         ? await polykit.tasks.create({ title: task.title, dueDate: task.dueDate, dueTime: task.dueTime, courseCode: task.courseCode, coursework: task.coursework, ...(task.completed ? { completed: true } : {}), ...patch })
         : await polykit.tasks.update(id, { ...patch, ...(expectedRevision === undefined ? {} : { expectedRevision }) });
-      if (take(res)) onChanged();
-      else if (res?.code !== 'REVISION_CONFLICT' && !quiet) toast(res?.message || 'Could not change the task');
+      if (take(res)) {
+        if (draw) onChanged();
+      } else if (res?.code !== 'REVISION_CONFLICT' && !quiet) toast(res?.message || 'Could not change the task');
       return res;
     }
 
@@ -125,20 +132,28 @@
 
     /** Sets the day to do several tasks, with Undo. */
     async function plan(ids, day) {
-      const before = ids.map(find).filter(Boolean);
-      const made = [];
-      for (const { id } of before) {
-        const res = await change(id, { planDate: day });
-        if (!res?.success) return;
-        made.push(res.todo);
-      }
+      const before = findMany(ids);
       if (!before.length) return;
+      const own = before.filter((t) => !t.virtual);
+      const planOwn = (days) => polykit.tasks.planMany(own.map(({ id, planDate = '' }) => ({ id, planDate: days ?? planDate })));
+      const res = own.length ? await planOwn(day) : { success: true, todos: state.todos };
+      if (!take(res)) {
+        toast(res?.message || 'Could not plan the tasks');
+        return;
+      }
+      const made = [];
+      for (const task of before.filter((t) => t.virtual)) {
+        const added = await change(task.id, { planDate: day }, { draw: false });
+        if (added?.success) made.push([task, added.todo]);
+      }
+      onChanged();
       const when = day ? Due.label({ dueDate: day }).replace(/^(Today|Tomorrow)$/, (w) => w.toLowerCase()) : '';
       const what = before.length === 1 ? '' : `${before.length} tasks `;
       toast(day ? `Planned ${what}for ${when}` : `No planned day${what ? ` for ${before.length} tasks` : ''}`, {
         actionLabel: 'Undo',
         onAction: async () => {
-          for (const [i, task] of before.entries()) await putBack(task, made[i], { planDate: task.planDate || '' });
+          for (const [task, todo] of made) await putBack(task, todo, { planDate: '' });
+          if (own.length && take(await planOwn())) onChanged();
         },
       });
     }
@@ -192,7 +207,7 @@
     const openCoursework = ({ provider, kind, id }) => slots()?.courseworkOpenItem?.({ providerId: provider, kind, id });
     const providerLabel = (id) => (slots()?.courseworkProviders?.() || []).find((p) => p.id === id)?.label || 'your course';
 
-    return { all, find, findWork, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, placeOf, isOwn, openCoursework, providerLabel };
+    return { all, find, findMany, findWork, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, placeOf, isOwn, openCoursework, providerLabel };
   }
 
   pkRoot.PolyKitTaskModel = { create };
