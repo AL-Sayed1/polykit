@@ -128,9 +128,18 @@ function isDarwinLoginItemActive(cur) {
   return true;
 }
 
+/** On Windows: whether the person switched PolyKit off in Task Manager or in Settings > Apps > Startup. */
+function isOffInWindowsStartup(app, target) {
+  const { launchItems = [] } = app?.getLoginItemSettings?.({ path: target.path, args: target.args }) || {};
+  const own = launchItems.filter((item) => String(item.path).toLowerCase() === String(target.path).toLowerCase());
+  return own.length > 0 && own.every((item) => item.enabled === false);
+}
+
+/** `atStart`: PolyKit only makes sure of it, so a switch the person turned off in Windows itself stays off. */
 function applyAutostart(
   enabled,
   {
+    atStart = false,
     app = null,
     platform = process.platform,
     execPath = process.execPath,
@@ -154,6 +163,7 @@ function applyAutostart(
   if (platform === 'win32') {
     let osOpenAtLogin = want;
     try {
+      if (want && atStart && isOffInWindowsStartup(app, target)) return { enabled: want, osOpenAtLogin: false, method: 'win32-login-item' };
       if (app && typeof app.setLoginItemSettings === 'function') {
         app.setLoginItemSettings({
           openAtLogin: want,
@@ -280,6 +290,7 @@ function getAutostartState(
   if (platform === 'win32') {
     let osOpenAtLogin = enabled;
     try {
+      if (enabled && isOffInWindowsStartup(app, target)) return { enabled: false, osOpenAtLogin: false, method: 'none' };
       if (app && typeof app.getLoginItemSettings === 'function') {
         const cur = app.getLoginItemSettings({ path: target.path, args: target.args });
         if (cur && typeof cur.openAtLogin === 'boolean') {

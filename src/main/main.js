@@ -20,7 +20,12 @@ const {
   globalShortcut,
   net,
   autoUpdater,
+  systemPreferences,
 } = require('electron');
+
+// Quitting on a Mac leaves PolyKit in the background; that copy waits here until the app has ended.
+const background = require('./background').createBackground({ app, BrowserWindow, systemPreferences });
+background.begin();
 
 const { isStoreBuild, prepareStoreData, snapshotAfterStoreUpdate } = require('./storeBuild');
 if (isStoreBuild() && !process.env.POLYKIT_DATA_DIR) {
@@ -45,7 +50,8 @@ const shouldEnforceSingleInstance =
   Boolean(app && typeof app.requestSingleInstanceLock === 'function') &&
   process.env.POLYKIT_SMOKE_MODE !== '1';
 const gotSingleInstanceLock = shouldEnforceSingleInstance ? app.requestSingleInstanceLock() : true;
-if (!gotSingleInstanceLock) {
+const { ADDONS_OFF_FLAG, QUIT_FLAG, relaunchArgs, shouldStartHidden } = require('./startup');
+if (!gotSingleInstanceLock || process.argv.includes(QUIT_FLAG)) {
   if (app && typeof app.quit === 'function') app.quit();
   module.exports = { gotSingleInstanceLock: false };
   return;
@@ -57,6 +63,7 @@ const openFiles = require('./openFiles').getOpenFiles();
 if (app && typeof app.on === 'function') {
   app.on('open-file', (event, file) => {
     event?.preventDefault?.();
+    if (background.active) return background.comeBack([file]);
     openFiles.add(file);
   });
 }
@@ -68,7 +75,8 @@ let deepLinks = null;
 if (app && typeof app.on === 'function') {
   app.on('open-url', (event, url) => {
     event?.preventDefault?.();
-    if (deepLinks) deepLinks.add(url);
+    if (background.active) background.comeBack([url]);
+    else if (deepLinks) deepLinks.add(url);
     else linksAtStart.push(url);
   });
 }
@@ -88,7 +96,6 @@ const { applyPendingImport } = require('../services/backupService');
 const { getUserDataDir } = require('../services/configStore');
 const { createSharedData } = require('./sharedData');
 const { createAddonHost } = require('./addonHost');
-const { ADDONS_OFF_FLAG, relaunchArgs, shouldStartHidden } = require('./startup');
 // "Restart with addons off": set before anything reads it, so addons stay off everywhere in this run.
 if (process.argv.includes(ADDONS_OFF_FLAG)) process.env.POLYKIT_ADDONS = 'off';
 const { createEmbeddedMcp, buildMcpRemoteJson, buildUnifiedAgentPrompt, getIdeConfigPaths } = require('./mcpEmbedded');
@@ -152,6 +159,7 @@ const mcpActivityWatch = createMcpActivityWatch({
     if (opens.includes('study') && win && !win.isDestroyed?.()) win.webContents?.send('study:changed', { action: 'mcp' });
     for (const id of refs) notifyNotebookChanged({ kind: 'content', id });
     if (win && !win.isDestroyed?.()) win.webContents?.send('mcp:activity'); // the AI Integration feed rereads
+    if (!win?.isFocused?.()) return; // Kip does not speak up while PolyKit is not in front
     kipPet.say(more ? `${text} Plus ${more} more change${more === 1 ? '' : 's'}.` : text, open ? { kind: open } : null, { title: 'PolyKit' });
   },
 });
@@ -203,9 +211,19 @@ let windowStarted = false; // a link may only open the window after start-up has
 deepLinks = createDeepLinks({ dataDir: store.getUserDataDir(), handlerFor: (id) => addonHost.linkHandler(id), starting: () => addonsStarting, log });
 for (const url of linksAtStart) deepLinks.add(url);
 linksAtStart = [];
+/** Ends PolyKit for good, also where quitting leaves it in the background. */
+function quitFully() {
+  isQuitting = true;
+  background.endOnQuit();
+  app.quit();
+}
+
 function restartApp({ addonsOff = false } = {}) {
   isQuitting = true;
-  app.relaunch({ args: relaunchArgs(process.argv, { addonsOff }) });
+  background.endOnQuit();
+  const args = relaunchArgs(process.argv, { addonsOff });
+  if (background.available) background.openAfterQuit(args);
+  else app.relaunch({ args });
   app.quit();
 }
 let stopAddonDevWatch = () => {};
@@ -222,6 +240,7 @@ const updates = createUpdateManager({
   autoUpdater,
   quitForUpdate: ({ relaunch, execPath, install } = {}) => {
     isQuitting = true;
+    background.endOnQuit();
     if (install) return install(); // Electron's updater on macOS closes the windows and quits itself
     if (relaunch) app.relaunch({ ...(execPath ? { execPath } : {}), args: relaunchArgs(process.argv) });
     app.quit();
@@ -279,10 +298,14 @@ const notifier = new DeadlineNotifier(null, {
   notifyFn: showNativeNotification,
   todoStore,
   getSharedSnapshot: sharedData.readAlertSnapshot,
+  config: { notifier: store.loadConfig().notifier },
+  saveConfig: ({ notifier: alerts }) => store.saveConfig({ notifier: alerts }),
 });
 alertNotifier = notifier;
 
-function focusMainWindow() {
+/** `place`: the polykit:// link to what the page shows, for when the window that comes forward is a new one. */
+function focusMainWindow(place = '') {
+  if (background.active) return background.comeBack(linksFromArgv([place]));
   let win = getMainWindow();
   if (!win || win.isDestroyed?.()) {
     createWindow();
@@ -322,7 +345,7 @@ const kipPanel = createKipPanel({
   BrowserWindow,
   screen,
   getMainWindow,
-  focusMainWindow: () => focusMainWindow(),
+  focusMainWindow: (place) => focusMainWindow(place),
   getKip: () => kipPet.getState(),
   onMode: (mode) => kipPet.setPanel(mode),
   // The panel knows only light and dark, so "system" is resolved here.
@@ -359,6 +382,7 @@ const kipPet = createKipPet({
 
 // A window that was just recreated is not listening until it has loaded.
 function withMainContents(deliver) {
+  if (background.isReopening()) return void deliver({ send: background.tell });
   const contents = getMainWindow()?.webContents;
   if (typeof contents?.send !== 'function') return;
   if (contents.isLoading?.()) contents.once('did-finish-load', () => setTimeout(() => deliver(contents), 800));
@@ -397,6 +421,7 @@ function handleTopbarAction(action, payload) {
   }
   if (action === 'quit') {
     isQuitting = true;
+    background.endOnQuit();
     return;
   }
   if (action === 'openApp') {
@@ -421,7 +446,8 @@ function handleTopbarAction(action, payload) {
   if (action === 'checkUpdates') {
     focusMainWindow();
     withMainContents((wc) => wc.send('topbar:navigate', 'settings'));
-    updates.check({ manual: true });
+    if (background.isReopening()) background.tell('updates:check');
+    else updates.check({ manual: true });
     return;
   }
   if (action === 'openExternalLink') {
@@ -473,6 +499,8 @@ function ensureTopbarManager() {
     isKipOut: () => kipPet.getState().popped,
     isGlobalShortcutsPaused: () => Boolean(shortcutService?.state?.().globalPaused),
     getAddonMenuItems: () => addonHost.menuItems(),
+    inBackground: () => background.active,
+    staysAfterQuit: () => background.staysAfterQuit(store.loadConfig()),
   });
   return topbarManager;
 }
@@ -542,6 +570,8 @@ function createWindow({ hidden = false } = {}) {
   });
   getMainWindow().loadFile(appIndexPath);
 
+  // Windows signs out or shuts down, or an installer needs PolyKit closed (Restart Manager): never a reason to wait in the tray.
+  getMainWindow().on('session-end', () => quitFully());
   getMainWindow().on('enter-full-screen', () => {
     getMainWindow()?.webContents?.send('window:fullscreenChanged', true);
   });
@@ -573,6 +603,10 @@ function createWindow({ hidden = false } = {}) {
         }
       } catch {}
       if (!isQuitting && !hideAfterFullScreen) shownWatch.hide();
+      if (process.platform === 'win32' && !cfg.told_background) {
+        store.saveConfig({ told_background: true }); // said once
+        showNativeNotification('PolyKit is still running', 'Its icon is by the clock, maybe under the arrow. Click it to open PolyKit, or right-click it to quit. You can turn this off in Settings.');
+      }
       if (cfg.mcp?.enabled !== false && !mcpRuntime.running && !mcp.isSyncInFlight()) {
         syncEmbeddedMcpServer().catch(() => {});
       }
@@ -760,7 +794,7 @@ if (app && typeof app.whenReady === 'function') {
       process.env.POLYKIT_SMOKE_MODE === '1' ||
       (!app?.isPackaged && Boolean(process.env.POLYKIT_DATA_DIR));
     if (initCfg.autostart !== undefined && !skipAutoInitOsRegistration) {
-      applyAutostartSetting(Boolean(initCfg.autostart));
+      applyAutostartSetting(Boolean(initCfg.autostart), { atStart: true });
     }
     if (process.platform === 'win32' && shouldMinimizeToTrayOnClose(initCfg, process.platform) && process.env.POLYKIT_SMOKE_MODE !== '1') {
       ensureWindowsTray();
@@ -768,16 +802,21 @@ if (app && typeof app.whenReady === 'function') {
     if (initCfg.notifier?.enabled !== false && process.env.POLYKIT_SMOKE_MODE !== '1') {
       notifier.start();
     }
-    const hidden = shouldStartHidden({ config: isStoreBuild() ? { ...initCfg, autostart: true } : initCfg, loginItem: process.platform === 'darwin' ? app.getLoginItemSettings?.() : null });
+    const hidden = background.active || shouldStartHidden({ config: isStoreBuild() ? { ...initCfg, autostart: true } : initCfg, loginItem: process.platform === 'darwin' ? app.getLoginItemSettings?.() : null });
     if (hidden) ensureWindowsTray(); // somewhere to open PolyKit from
     createWindow({ hidden });
     windowStarted = true;
-    kipPet.restore();
+    if (!background.active) kipPet.restore(); // he left the desktop when PolyKit was closed
+    for (const [channel, payload] of background.askedFor()) {
+      if (channel === 'updates:check') updates.check({ manual: true });
+      else withMainContents((contents) => contents.send(channel, payload));
+    }
     shortcutService.start();
 
     startVaultAutoSync();
 
     app.on('activate', () => {
+      if (background.active) return;
       const cfg = store.loadConfig();
       if (cfg.mcp?.enabled !== false && !mcpRuntime.running) {
         syncEmbeddedMcpServer().catch(() => {});
@@ -796,8 +835,11 @@ if (app && typeof app.whenReady === 'function') {
 
 if (app && typeof app.on === 'function') {
   app.on('second-instance', (_event, argv, workingDirectory) => {
+    if (argv?.includes(QUIT_FLAG)) return quitFully();
     // A double-clicked file while PolyKit is running arrives in the second copy's command line.
-    openFiles.addAll(require('./openFiles').filesFromArgv(argv || [], workingDirectory));
+    const files = require('./openFiles').filesFromArgv(argv || [], workingDirectory);
+    if (background.active) return background.comeBack([...files, ...linksFromArgv(argv || [])]);
+    openFiles.addAll(files);
     deepLinks?.addFromArgv(argv || []);
     if (app && typeof app.isReady === 'function' && !app.isReady()) return;
     const cfg = store.loadConfig();
@@ -810,8 +852,8 @@ if (app && typeof app.on === 'function') {
     focusMainWindow();
   });
   app.on('before-quit', () => {
-    // Command+Q, the Dock, the app menu, the menu bar and signing out all arrive here. It is never refused: a process
-    // that outlives its Dock icon can only be found again in the menu bar.
+    // ⌘Q, the Dock, the app menu, the menu bar and signing out all arrive here. It is never refused: what stays on
+    // after ⌘Q on a Mac is a new process, started below as the last step.
     isQuitting = true;
     kipPet.destroy();
     colorPicker.destroy();
@@ -829,12 +871,16 @@ if (app && typeof app.on === 'function') {
     stopEmbeddedMcpServer().catch(() => {});
     destroyWindowsTray();
     stopAddonDevWatch();
-    if (!addonHost.needsStopping?.() || !event?.preventDefault) return;
-    // Addons get up to three seconds to finish what they are writing.
+    const stays = background.staysAfterQuit(store.loadConfig());
+    const addonsToStop = Boolean(addonHost.needsStopping?.());
+    if ((!addonsToStop && !stays) || !event?.preventDefault) return;
     event.preventDefault();
-    // Quit from a later turn: a stop that resolves at once would call app.quit() while Electron is still inside this
-    // event, where it does nothing, and PolyKit would be left running with no window.
-    addonHost.deactivateAll().catch(() => {}).finally(() => setImmediate(() => app.quit()));
+    // Addons get up to three seconds to finish what they are writing.
+    (addonsToStop ? addonHost.deactivateAll().catch(() => {}) : Promise.resolve())
+      .then(() => (stays ? background.leaveBehind() : null))
+      // Quit from a later turn: a stop that resolves at once would call app.quit() while Electron is still inside this
+      // event, where it does nothing, and PolyKit would be left running with no window.
+      .finally(() => setImmediate(() => app.quit()));
   });
   app.on('window-all-closed', () => {
     if (!endsWithLastWindow(store.loadConfig())) return;

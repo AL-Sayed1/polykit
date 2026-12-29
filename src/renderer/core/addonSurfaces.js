@@ -176,6 +176,18 @@
     return true;
   }
 
+  /** The polykit:// link to the page, deck or view on screen. */
+  function place() {
+    if (!ctx) return '';
+    const { state } = ctx.api;
+    const section = state.view === 'study' ? ctx.features.notebook?.section() : '';
+    const doc = section === 'notes' ? ctx.features.notebookPage?.current() : null;
+    const deck = section === 'practice' && state.studyScope === 'deck' ? state.selectedDeckId : null;
+    if (doc?.id) return `polykit://open/${doc.kind === 'journal' ? 'journal' : 'page'}/${encodeURIComponent(doc.id)}`;
+    if (deck) return `polykit://open/deck/${encodeURIComponent(deck)}`;
+    return state.view ? `polykit://open/view/${encodeURIComponent(state.view)}` : '';
+  }
+
   /* ------------------------------------------------------------ polykit:// links (main/deepLinks.js) */
 
   async function followLink(link) {
@@ -315,7 +327,7 @@
     .map((t) => ({ label: `${t.label}…`, run: () => runTransfer('export', t, [...ids].map(String)) }));
 
   root.PolyKitAddonSurfaces = {
-    ACTION_KINDS, GO_KINDS, addAction, actionItems, addViewer, view, canReadDocument, openDocument, open, onSession, sessionStart, sessionEnd,
+    ACTION_KINDS, GO_KINDS, addAction, actionItems, addViewer, view, canReadDocument, openDocument, open, place, onSession, sessionStart, sessionEnd,
     onApp, start: (appCtx) => { start(appCtx); refreshExporters(); watchLinks(); watchProblems(); }, importButton, exportItems, refreshExporters, followLink,
   };
 })(typeof window !== 'undefined' ? window : globalThis);

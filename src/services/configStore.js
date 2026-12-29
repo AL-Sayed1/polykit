@@ -437,6 +437,7 @@ function normalizeRawConfig(raw = {}) {
     theme,
     autostart,
     ask_autostart: askAutostart,
+    told_background: Boolean(src.told_background),
     close_to_tray: closeToTray,
     auto_update: autoUpdate,
     pdf_credit: pdfCredit,
@@ -543,6 +544,7 @@ function createConfigStore({ configPath = null, dataDir = null } = {}) {
         theme: existingDisk.theme,
         autostart: Boolean(existingDisk.autostart),
         ask_autostart: Boolean(existingDisk.ask_autostart),
+        told_background: Boolean(existingDisk.told_background),
         close_to_tray: existingDisk.close_to_tray !== false,
         auto_update: existingDisk.auto_update !== false,
         pdf_credit: existingDisk.pdf_credit !== false,
@@ -585,6 +587,7 @@ function createConfigStore({ configPath = null, dataDir = null } = {}) {
         next.ask_autostart = false;
       }
 
+      if (incoming.told_background !== undefined) next.told_background = Boolean(incoming.told_background);
       if (incoming.close_to_tray !== undefined) {
         next.close_to_tray = Boolean(incoming.close_to_tray);
       }

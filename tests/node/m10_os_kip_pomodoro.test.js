@@ -409,7 +409,7 @@ test('Windows & macOS background close-to-tray config, main process behavior & O
     assert.equal(html.includes('id="set-arcade-fullscreen"'), false);
     assert.equal(appJs.includes('syncBackgroundSettingRow'), true);
     assert.equal(appJs.includes("const supported = !plat || plat === 'win32' || plat === 'darwin';"), true);
-    assert.equal(appJs.includes('from the Dock to stop it'), true);
+    assert.equal(appJs.includes('stop it from its Dock icon or the menu bar'), true);
     assert.equal(appJs.includes('polykit_pomodoro_runtime_v1'), true);
     assert.equal(appJs.includes('savePomodoroRuntimeState'), true);
     assert.equal(appJs.includes('restorePomodoroRuntimeState'), true);

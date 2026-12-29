@@ -1,7 +1,8 @@
 'use strict';
 
 // Closing the window keeps PolyKit running: Windows hides it to the system tray, macOS keeps its Dock icon, which opens
-// it again. Quitting always ends PolyKit, whichever way it is asked. Electron objects are injected.
+// it again. Quitting ends PolyKit on Windows and Linux; on a Mac, ⌘Q leaves it in the background (background.js).
+// Electron objects are injected.
 const fs = require('fs');
 const path = require('path');
 const { createTopbarActions, buildTopbarMenuTemplate } = require('./topbar');
@@ -75,7 +76,7 @@ function createTray({
       const icon = nativeImage && typeof nativeImage.createFromPath === 'function' ? nativeImage.createFromPath(chosen) : null;
       if (!icon) return null;
       windowsTray = new Tray(icon);
-      windowsTray.setToolTip?.('PolyKit — Running in background');
+      windowsTray.setToolTip?.('PolyKit');
       windowsTray.on?.('click', () => focusMainWindow());
       windowsTray.on?.('double-click', () => focusMainWindow());
       refreshWindowsTray();

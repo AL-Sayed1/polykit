@@ -112,6 +112,8 @@ function buildTopbarMenuTemplate(summary = null, actions = {}) {
   const toggleGlobalShortcutsPaused = pickAction(actions, 'toggleGlobalShortcutsPaused');
   const globalShortcutsPaused = Boolean(actions?.isGlobalShortcutsPaused?.());
   const quit = pickAction(actions, 'quit', 'onQuit');
+  // Always the end of PolyKit, where ⌘Q on a Mac leaves it in the background (background.js).
+  const quitLabel = actions?.inBackground?.() ? 'Stop Running in Background' : actions?.staysAfterQuit?.() ? 'Quit PolyKit Completely' : 'Quit PolyKit';
   const bindings = actions?.bindings?.() || shortcuts.resolveBindings({}, process.platform);
   // The keys are only shown: the menu registers none of them.
   const item = (label, id, click) => {
@@ -169,7 +171,7 @@ function buildTopbarMenuTemplate(summary = null, actions = {}) {
     { type: 'separator' },
     item('Settings…', 'view.settings', () => navigate('settings')),
     { label: 'Check for Updates…', click: () => checkUpdates() },
-    { label: 'Quit PolyKit', click: () => quit() }
+    { label: quitLabel, click: () => quit() }
   );
 
   return tpl;
@@ -234,6 +236,7 @@ function buildApplicationMenuTemplate(actions = {}, bindings = shortcuts.resolve
   }
   // The system's own quit, as the Dock's.
   appSubmenu.push({ role: 'quit', label: 'Quit PolyKit' });
+  if (actions?.staysAfterQuit?.()) appSubmenu.push({ label: 'Quit PolyKit Completely', click: () => pickAction(actions, 'quit', 'onQuit')() });
 
   return [
     {
@@ -346,8 +349,12 @@ function createTopbarActions({
   isKipOut = () => false,
   isGlobalShortcutsPaused = () => false,
   getAddonMenuItems = () => [],
+  inBackground = () => false,
+  staysAfterQuit = () => false,
 } = {}) {
   return {
+    inBackground: () => Boolean(inBackground()),
+    staysAfterQuit: () => Boolean(staysAfterQuit()),
     openApp: () => onAction('openApp'),
     navigate: (view) => onAction('navigate', view),
     refreshPortals: () => onAction('refreshPortals'),
@@ -400,6 +407,8 @@ function createTopbarManager({
   isKipOut = () => false,
   isGlobalShortcutsPaused = () => false,
   getAddonMenuItems = () => [],
+  inBackground = () => false,
+  staysAfterQuit = () => false,
 } = {}) {
   const isMac = process.platform === 'darwin';
   let tray = null;
@@ -413,6 +422,8 @@ function createTopbarManager({
     isKipOut,
     isGlobalShortcutsPaused,
     getAddonMenuItems,
+    inBackground,
+    staysAfterQuit,
   });
 
   if (!isMac) {

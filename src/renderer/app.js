@@ -213,7 +213,7 @@
     const bgDesc = $('settings-bg-desc');
     if (bgDesc) {
       const [where, quit] = IS_MAC
-        ? ['Dock', 'Quit PolyKit with ⌘Q or from the Dock to stop it.']
+        ? ['Dock', 'After ⌘Q it stays in the background: stop it from its Dock icon or the menu bar.']
         : ['Windows system tray', 'Quit PolyKit from its tray icon to stop it.'];
       bgDesc.textContent = `Closing the window keeps PolyKit running in the ${where}, so timers, MCP and notifications go on working. ${quit}`;
     }

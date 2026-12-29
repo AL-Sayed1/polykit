@@ -67,6 +67,7 @@
     "directories": {
       "output": "dist"
     },
+    "afterPack": "./build/mac-background/install.js",
     "afterSign": "./build/verify-macos.js",
     "asarUnpack": [
       "package.json",
