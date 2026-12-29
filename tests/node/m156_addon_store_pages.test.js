@@ -73,7 +73,7 @@ test('nothing an addon’s maker writes can become markup', () => {
     const html = Pages.page({ ...m, page, tags: [evil], query: evil });
     assert.doesNotMatch(html, /<img src=x|onerror=alert\(1\)>|href=/, page);
   }
-  for (const html of [Pages.trustSheet(m, a, null), Pages.linkFound({ name: evil, about: evil, where: evil, addons: [a] }), Pages.moreSheet([{ addon: a, added: a.facts }]), Pages.lightbox(a, 0), Pages.addSheet(evil)]) assert.doesNotMatch(html, /<img src=x/);
+  for (const html of [Pages.trustSheet(m, a, null), Pages.linkFound({ name: evil, about: evil, where: evil, addons: [a] }), Pages.moreSheet([{ addon: a, added: a.facts }]), Pages.viewer({}, a), Pages.addSheet(evil)]) assert.doesNotMatch(html, /<img src=x/);
 });
 
 test('a shelf needs addons, a long one is cut short, and release notes keep their lists', () => {

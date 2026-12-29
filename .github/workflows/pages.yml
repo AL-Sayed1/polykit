@@ -17,6 +17,7 @@ on:
       # The addon pages are drawn by the store's own code and styles.
       - 'src/renderer/features/store/pages.js'
       - 'src/renderer/features/store/filter.js'
+      - 'src/renderer/features/store/viewer.js'
       - 'src/renderer/styles/86-addon-store.css'
       - 'src/shared/addonCategories.js'
       - '.github/workflows/pages.yml'

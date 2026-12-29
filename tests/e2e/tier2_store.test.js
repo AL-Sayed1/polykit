@@ -15,6 +15,10 @@ const { buildPackage } = require('../../src/services/addonPackage');
 const { factsOf } = require('../../src/services/addonSummary');
 const { OFFICIAL_SOURCE } = require('../../src/services/addonSources');
 
+/** 16 by 10 pixels of orange. */
+const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAKCAIAAAAy3EnLAAAAFElEQVR4nGO4maRNEmIY1TA0NQAAnfTfwVKzJoQAAAAASUVORK5CYII=', 'base64');
+const sha256 = (bytes) => crypto.createHash('sha256').update(bytes).digest('hex');
+
 /** An addon as the .pkaddon file it would be: a page always, a background script when `main` is set. */
 function packAddon(id, version, { main = false, code = 'exports.activate = async () => {}; exports.deactivate = () => {};' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-st-'));
@@ -42,12 +46,17 @@ function world(installed = []) {
   const publish = (address, name, packages) => put(address, JSON.stringify({
     format: 1,
     name,
-    addons: packages.map(([{ manifest: m, bytes }, category, tags]) => {
+    addons: packages.map(([{ manifest: m, bytes }, category, tags, captions = []]) => {
       const url = `https://example.org/files/${m.id}-${m.version}.pkaddon`;
       put(url, bytes);
       return {
         id: m.id, name: m.name, category, tags, summary: `About ${m.id}`, facts: factsOf(m),
-        versions: [{ version: m.version, polykit: '3.0.0', url, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), size: bytes.length, notes: '- Better' }],
+        pictures: captions.map((caption, i) => {
+          const shot = `https://example.org/files/${m.id}-${i}.png`;
+          put(shot, PICTURE);
+          return { url: shot, sha256: sha256(PICTURE), caption };
+        }),
+        versions: [{ version: m.version, polykit: '3.0.0', url, sha256: sha256(bytes), size: bytes.length, notes: '- Better' }],
       };
     }),
   }));
@@ -307,6 +316,49 @@ describe('Tier 2: the addon store', () => {
       } finally {
         cleanup();
       }
+    }
+  });
+
+  it('T2-ST-05: pictures open large, go on with the arrows and the arrow keys, and close to the one looked at last', async () => {
+    const { run, cleanup, publish } = world();
+    publish(OFFICIAL_SOURCE.url, 'Test list', [
+      [packAddon('alpha', '1.0.0'), 'Themes', [], ['One', 'Two', 'Three']], [packAddon('beta', '1.0.0'), 'Themes', [], ['Alone']],
+    ]);
+    try {
+      const { report } = await run(`
+          const said = () => document.querySelector('.pk-store-viewer p')?.innerText.trim().split(/\\s*\\n\\s*/).join(', ') ?? 'closed';
+          const key = async (name) => { document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true })); await sleep(700); return said(); };
+          const press = async (what) => { document.querySelector(what).click(); await sleep(700); return said(); };
+          const open = async (name) => {
+            document.querySelector('.sidebar [data-nav="addons"]').click();
+            await sleep(200);
+            [...store.querySelectorAll('.pk-store-row, .pk-store-card')].find((c) => c.textContent.includes(name)).querySelector('button').click();
+            await until(() => store.querySelector('h1')?.textContent.includes(name) && store.querySelector('[data-shot]'));
+          };
+          await sleep(1200);
+          document.querySelector('.sidebar [data-nav="addons"]').click();
+          await until(() => store.textContent.includes('Addon beta'));
+          await open('Addon alpha');
+          const next = '.pk-store-viewer .pk-store-step:not(.is-back)';
+          out.steps = [await press('[data-shot="1"]'), await press(next), await press(next), await press('.pk-store-viewer .is-back'), await key('ArrowLeft'), await key('ArrowRight'), await press('.pk-store-viewer img')];
+          out.drawn = [...document.querySelectorAll('.pk-store-viewer img')].map((i) => i.naturalWidth > 0);
+          out.closed = [await key('Escape'), document.activeElement.dataset.shot];
+          out.cross = [await press('[data-shot="0"]'), await press('.pk-store-viewer-close')];
+          out.beside = [await press('[data-shot="0"]'), await press('.pk-store-viewer-track > div')];
+          store.querySelector('.pk-store-back').click();
+          await until(() => store.textContent.includes('Addon beta'));
+          await open('Addon beta');
+          out.alone = [await press('[data-shot="0"]'), document.querySelectorAll('.pk-store-viewer .pk-store-step').length, await key('ArrowRight'), await press('.pk-store-viewer img')];`);
+      const smoke = report.customResult;
+      assert.equal(smoke.error, undefined, JSON.stringify(smoke));
+      assert.deepEqual(smoke.steps, ['Two, 2 of 3', 'Three, 3 of 3', 'One, 1 of 3', 'Three, 3 of 3', 'Two, 2 of 3', 'Three, 3 of 3', 'One, 1 of 3']);
+      assert.deepEqual(smoke.drawn, [true, true, true]);
+      assert.deepEqual(smoke.closed, ['closed', '0'], 'back at the picture looked at last');
+      assert.deepEqual(smoke.cross, ['One, 1 of 3', 'closed']);
+      assert.deepEqual(smoke.beside, ['One, 1 of 3', 'closed']);
+      assert.deepEqual(smoke.alone, ['Alone', 0, 'Alone', 'closed'], 'one picture has nothing to go on to');
+    } finally {
+      cleanup();
     }
   });
 });

@@ -392,11 +392,12 @@ ${recent.length ? `<section class="pk-store-shelf"><header><h2>Updated lately</h
   ${mine.length ? '<div class="pk-store-choose"><button type="button" class="btn" data-drop="keep"><b>Keep the addons</b><span>They go on working, but get no more updates.</span></button><button type="button" class="btn" data-drop="remove"><b>Remove them too</b><span>With everything they saved.</span></button></div>' : ''}
   ${foot(mine.length ? '' : '<button type="button" class="btn btn-danger" data-drop="keep">Remove Repository</button>')}`, `Remove ${r.name}?`);
 
-  const lightbox = (a, at) => `<figure class="pk-store-light" data-at="${at}"><button type="button" data-shot="${at + 1}" aria-label="Next picture">${picture({}, a, at, a.pictures[at].caption)}</button><figcaption>${esc(a.pictures[at].caption)}<span>${at + 1} of ${a.pictures.length}</span></figcaption></figure>`;
+  /** An addon's pictures, large. viewer.js moves through them. */
+  const viewer = (m, a) => `<div class="pk-store-viewer" role="group" aria-label="Pictures of ${esc(a.name)}"><button type="button" class="pk-store-viewer-close" aria-label="Close">${icon('close', 18)}</button><div class="pk-store-viewer-track">${a.pictures.map((p, i) => `<div>${picture(m, a, i, p.caption)}</div>`).join('')}</div><p aria-live="polite"></p>${a.pictures.length > 1 ? arrows('Previous picture', 'Next picture') : ''}</div>`;
 
   const PAGES = { discover, search, addon, installed, updates, repositories };
   const page = (m) => `${bar(m)}<div class="pk-store-page is-${m.page}">${PAGES[m.page](m)}</div>`;
 
-  pkRoot.PolyKitStorePages = { page, addSheet, trustSheet, switchSheet, moreSheet, dropSheet, linkHelp, linkBusy, linkProblem, linkFound, lightbox, notes, shelvesOf, parts: { arrows, dots, logo, several, shelf, slide }, TRUST };
+  pkRoot.PolyKitStorePages = { page, addSheet, trustSheet, switchSheet, moreSheet, dropSheet, linkHelp, linkBusy, linkProblem, linkFound, notes, shelvesOf, viewer, parts: { arrows, dots, logo, several, shelf, slide }, TRUST };
   if (typeof module !== 'undefined' && module.exports) module.exports = pkRoot.PolyKitStorePages;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -70,66 +70,26 @@
   }
 
   /**
-   * An addon's pictures, large, over its page: the arrows, the arrow keys, a swipe and a press on a picture go on; Esc, the
-   * cross, a press beside it and the browser's Back button close it. Without script a picture opens as a file.
+   * An addon's pictures, large, over its page, in the viewer PolyKit has. Esc and the browser's Back button close it too.
+   * Without script a picture opens as a file.
    */
   function pictures(strip) {
     var links = strip.querySelectorAll('figure a');
     var box;
-    var track;
-    var at = 0;
+    var view;
     if (!links.length || !window.HTMLDialogElement) return;
 
     function build() {
       box = el('dialog', '', { class: 'shots-large', 'aria-label': strip.querySelector('[role="group"]').getAttribute('aria-label') });
-      track = el('div', '', { class: 'shots-track' });
-      each(links, function (link) {
-        var img = link.querySelector('img');
-        var slide = el('div');
-        slide.append(el('img', '', { src: link.href, alt: img.alt, draggable: 'false' }));
-        track.append(slide);
-      });
-      var close = el('button', '', { type: 'button', class: 'shots-close', 'aria-label': 'Close' });
-      close.innerHTML = CLOSE;
-      box.append(track, el('p', '', { 'aria-live': 'polite' }), close);
-      if (links.length > 1) each(strip.querySelectorAll('[data-strip]'), function (arrow) {
-        var step = arrow.cloneNode(true);
-        step.setAttribute('aria-label', arrow.getAttribute('data-strip') === '1' ? 'Next picture' : 'Previous picture');
-        step.addEventListener('click', function () { go(at + Number(arrow.getAttribute('data-strip'))); });
-        box.append(step);
-      });
+      box.append(document.querySelector('[data-market-pictures]').content.cloneNode(true));
+      each(box.querySelectorAll('img'), function (img) { img.loading = 'eager'; });
       document.body.append(box);
-      var settled;
-      track.addEventListener('scroll', function () {
-        clearTimeout(settled);
-        settled = setTimeout(function () { say(Math.round(track.scrollLeft / track.clientWidth)); }, 80);
-      }, { passive: true });
-      window.addEventListener('resize', function () { if (box.open) track.scrollLeft = at * track.clientWidth; });
-      box.addEventListener('keydown', function (e) {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        e.preventDefault();
-        go(at + (e.key === 'ArrowRight' ? 1 : -1));
-      });
-      box.addEventListener('click', function (e) {
-        if (e.target.localName === 'img') return links.length > 1 ? go(at + 1) : leave();
-        return e.target.closest('.pk-store-step') || leave();
-      });
+      view = window.PolyKitStoreViewer.wire(box.firstElementChild, leave);
+      box.addEventListener('keydown', function (e) { if (view.key(e)) e.preventDefault(); });
       box.addEventListener('cancel', function (e) {
         e.preventDefault();
         leave();
       });
-    }
-    function say(n) {
-      at = n;
-      var caption = links[n].querySelector('img').alt;
-      box.querySelector('p').replaceChildren(el('span', caption), el('span', links.length > 1 ? n + 1 + ' of ' + links.length : ''));
-    }
-    /** After the last picture comes the first again, without running past all of them. */
-    function go(n) {
-      var to = (n + links.length) % links.length;
-      say(to);
-      if (to === n) glide(track, to * track.clientWidth);
-      else track.scrollTo({ left: to * track.clientWidth, behavior: 'instant' });
     }
     function open(n) {
       if (!box) build();
@@ -137,15 +97,15 @@
       root.style.paddingRight = window.innerWidth - root.clientWidth + 'px'; // where the scrollbar was
       root.style.overflow = 'hidden';
       box.showModal();
-      track.scrollTo({ left: n * track.clientWidth, behavior: 'instant' });
-      say(n);
-      box.querySelector('.shots-close').focus({ preventScroll: true });
+      view.show(n);
+      box.querySelector('button').focus({ preventScroll: true });
     }
     function shut() {
+      var last = view.at;
       box.close();
       document.documentElement.style.paddingRight = '';
       document.documentElement.style.overflow = '';
-      links[at].focus();
+      links[last].focus();
     }
     // It is a step in the browser's history, so Back closes it. Every other way out goes back that step.
     function leave() { history.back(); }

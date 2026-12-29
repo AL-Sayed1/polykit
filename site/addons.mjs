@@ -67,7 +67,8 @@ ${Pages.shelvesOf(all, categories).map((s) => parts.shelf(m, s.title, all.filter
   </div>
   ${a.pictures.length ? `<div class="pk-store-strip addon-strip" data-market-strip><div class="addon-shots" tabindex="0" role="group" aria-label="Pictures of ${esc(a.name)}">${a.pictures.map((p, i) => `
       <figure><a href="${shot(a, i, '../')}"><img src="${shot(a, i, '../')}" alt="${esc(p.caption)}"${i > 1 ? ' loading="lazy"' : ''} /></a>${p.caption ? `<figcaption>${esc(p.caption)}</figcaption>` : ''}</figure>`).join('')}
-  </div>${a.pictures.length > 1 ? parts.arrows('Earlier pictures', 'More pictures') : ''}</div>` : ''}
+  </div>${a.pictures.length > 1 ? parts.arrows('Earlier pictures', 'More pictures') : ''}</div>
+  <template data-market-pictures>${Pages.viewer(model('../'), a)}</template>` : ''}
   <div class="wrap">
     <div class="addon-cols">
       <div class="addon-main">

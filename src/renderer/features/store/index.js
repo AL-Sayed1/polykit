@@ -197,12 +197,14 @@
     }, { rootMargin: '500px' }) : null;
 
     function showPictures(within) {
-      for (const img of within.querySelectorAll('img[data-picture]')) {
-        const src = pictures.get(`${img.dataset.picture}#${img.dataset.index}`);
-        if (src !== undefined) place(img, src);
-        else if (near) near.observe(img);
-        else load(img);
-      }
+      for (const img of within.querySelectorAll('img[data-picture]')) fetchPicture(img, near);
+    }
+    /** Puts a picture in its place, asking for it now or, given `near`, when it is about to be seen. */
+    function fetchPicture(img, watcher = null) {
+      const src = pictures.get(`${img.dataset.picture}#${img.dataset.index}`);
+      if (src !== undefined) place(img, src);
+      else if (watcher) watcher.observe(img);
+      else load(img);
     }
     async function load(img) {
       const { picture: key, index } = img.dataset;
@@ -471,7 +473,7 @@
         };
         sheet = { el, close };
         doc.body.append(el);
-        showPictures(el);
+        if (!el.querySelector('.pk-store-viewer')) showPictures(el);
         el.addEventListener('pointerdown', (e) => { if (e.target === el) close(false); });
         el.addEventListener('click', (e) => {
           if (e.target.closest('[data-close-sheet]')) close(false);
@@ -481,28 +483,23 @@
         pkRoot.addEventListener('keydown', onKey, true);
         wire?.(sheet);
         el.tabIndex = -1;
-        (el.querySelector('input') || el.querySelector('[data-sure]') || (el.classList.contains('is-shot') ? el : el.querySelector('button')))?.focus();
+        (el.querySelector('input') || el.querySelector('[data-sure]') || el.querySelector('button'))?.focus();
       });
     }
 
-    /** One picture, large. The arrow keys and a click go through the rest. */
-    function openShot(index) {
+    /** An addon's pictures, large, from the one that was pressed. Closing goes back to the one that was looked at last. */
+    async function openShot(index) {
       const a = model().byKey(ui.addon);
       if (!a?.pictures.length) return;
-      const at = (index + a.pictures.length) % a.pictures.length;
-      ask(Pages.lightbox(a, at), (s) => {
+      let view = null;
+      await ask(Pages.viewer({}, a), (s) => {
         s.el.classList.add('is-shot');
-        s.el.addEventListener('click', (e) => {
-          const next = e.target.closest('[data-shot]');
-          if (next && a.pictures.length > 1) openShot(Number(next.dataset.shot));
-          else if (e.target === s.el || next) s.close(false);
-        });
-        s.onKey = (e) => {
-          if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return false;
-          openShot(at + (e.key === 'ArrowRight' ? 1 : -1));
-          return true;
-        };
+        for (const img of s.el.querySelectorAll('img[data-picture]')) fetchPicture(img);
+        view = pkRoot.PolyKitStoreViewer.wire(s.el.firstElementChild, () => s.close(false));
+        view.show(Math.min(index, a.pictures.length - 1));
+        s.onKey = view.key;
       });
+      if (!sheet) root.querySelector(`[data-shot="${view.at}"]`)?.focus();
     }
 
     /** Pasting a repository's link shows what is in it before it is added. */
