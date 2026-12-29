@@ -13,7 +13,7 @@
         <input type="search" class="market-search" data-market-search placeholder="Search addons" aria-label="Search addons" autocomplete="off" />
         <div class="market-filters" role="group" aria-label="Category">{{ADDON_FILTERS}}</div>
       </div>
-      <ul class="market-grid">{{ADDON_CARDS}}
+      <ul class="market-grid" data-market-lists="{{ADDON_LISTS}}">{{ADDON_CARDS}}
       </ul>
       <p class="market-none" data-market-none hidden role="status">Nothing matches that search.</p>
       <p class="market-build">Made your own? <a href="docs/addon-guide.html">Build an addon</a>.</p>

@@ -124,6 +124,13 @@ test('website builds offline from site/build.mjs, prunes stale docs, and preserv
     const { QUESTION_TYPE_COUNT } = require('../../src/shared/questionTypes');
     assert.ok(home.includes(`${QUESTION_TYPE_COUNT} question types`), 'website home states canonical question type count');
     assert.doesNotMatch(home, /\{\{[A-Z_]+/);
+    // Kip on the site is the app's pixel Kip, drawn live; the old drawing (kip/scene.js) must not come back.
+    for (const rel of ['index.html', '404.html', 'store.html', 'docs/index.html', 'docs/kip.html']) {
+      const page = fs.readFileSync(path.join(out, rel), 'utf8');
+      assert.doesNotMatch(page, /crt-chassis|crt-scene/, `${rel} has no drawn Kip`);
+      assert.match(page, /assets\/kip\.js/, `${rel} draws Kip`);
+    }
+    for (const part of ['PolyKitKipStage', 'PolyKitKipSprite', 'PolyKitKipLife']) assert.ok(fs.readFileSync(path.join(out, 'assets/app/demos.js'), 'utf8').includes(`root.${part} =`), part);
 
     // GitHub and Microsoft Store pages open in a new tab; a file download stays in this one.
     const storePage = fs.readFileSync(path.join(out, 'store.html'), 'utf8');

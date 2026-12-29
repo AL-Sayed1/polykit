@@ -34,7 +34,7 @@
   const loadDemos = () => demosLoading || (demosLoading = new Promise((resolve, reject) => {
     window.polykit = { platform: 'win32' };
     const s = document.createElement('script');
-    s.src = 'assets/app/demos.js';
+    s.src = $('[data-demos]').dataset.demos;
     s.onload = () => resolve(window.PolyKitHelpShowcase);
     s.onerror = reject;
     document.head.appendChild(s);
@@ -191,12 +191,15 @@
   const iris = $('[data-iris]');
   if (iris) {
     const sticky = $('.iris-sticky', iris);
-    const PROPS = ['--r', '--rpx', '--shut', '--cy', '--ring', '--in', '--peek', '--peek-fade'];
+    const PROPS = ['--r', '--rpx', '--shut', '--cy', '--ring', '--in', '--peek-fade'];
     let raf = 0;
+    let peeker = null; // Kip in the closed iris, and his room behind it, once the app's code is here
+    let room = null;
     const paint = () => {
       raf = 0;
       if (reduced()) {
         PROPS.forEach((k) => sticky.style.removeProperty(k));
+        room?.show(true);
         return;
       }
       const r = iris.getBoundingClientRect();
@@ -238,13 +241,21 @@
       sticky.style.setProperty('--ring', String(1 - clamp((open - .75) / .25)));
       sticky.style.setProperty('--shut', `${shut.toFixed(1)}px`);
       sticky.style.setProperty('--in', shown.toFixed(3));
-      sticky.style.setProperty('--peek', (peek * (1 - clamp((open - .1) / .5))).toFixed(3));
-      sticky.style.setProperty('--peek-fade', (1 - clamp((open - .35) / .3)).toFixed(3));
+      const fade = 1 - clamp((open - .35) / .3);
+      sticky.style.setProperty('--peek-fade', fade.toFixed(3));
+      peeker?.rise(peek * (1 - clamp((open - .1) / .5)), fade > 0);
+      room?.show(shown > 0);
     };
     const ask = () => { if (!raf) raf = requestAnimationFrame(paint); };
     addEventListener('scroll', ask, { passive: true });
     addEventListener('resize', ask);
     paint();
+    near(iris, () => loadDemos().then(() => {
+      const Kip = window.PolyKitSiteKip;
+      room = Kip.room($('[data-iris-room]', iris), { shown: false });
+      peeker = Kip.puppet($('[data-iris-peek]', iris), { across: 128, sink: 74, face: 'curious', up: 0, bob: true });
+      paint();
+    }).catch(() => {}));
   }
 
   // ---------------------------------------------------------------- the hero's lamp follows a mouse, slowly

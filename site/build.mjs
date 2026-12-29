@@ -19,7 +19,6 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const crypto = require('crypto');
 const fs = require('fs');
 const vm = require('vm');
-const cheerio = require('cheerio');
 
 const SITE_DIR = __dirname;
 const MAIN_ROOT = path.resolve(SITE_DIR, '..');
@@ -88,11 +87,10 @@ const APP_JS = [
   'shared/escape.js', 'shared/projectMeta.js', 'shared/questionTypes.js', 'shared/mcpCatalog.js',
   'shared/views.js', 'shared/platform.js', 'shared/shortcuts.js', 'shared/bentoGrid.js',
   'renderer/core/icons.js', 'renderer/core/shortcutState.js', 'renderer/core/companionStorage.js',
-  'renderer/kip/data.js', 'renderer/kip/levels.js', 'renderer/kip/screenFace.js', 'renderer/kip/petFaces.js',
-  'renderer/kip/pomodoroScreen.js', 'renderer/kip/scene.js',
+  'renderer/kip/data.js', 'renderer/kip/levels.js',
   'renderer/kip/pixel.js', 'renderer/kip/icons.js', 'renderer/kip/looks.js', 'renderer/kip/extras.js', 'renderer/kip/wear.js', 'renderer/kip/faces.js',
   'renderer/kip/channels.js', 'renderer/kip/sprite.js', 'renderer/kip/art.js', 'renderer/kip/bubble.js', 'renderer/kip/outside.js',
-  'renderer/kip/room.js', 'renderer/kip/shelf.js', 'renderer/kipPet/body.js',
+  'renderer/kip/room.js', 'renderer/kip/life.js', 'renderer/kip/stage.js', 'renderer/kip/shelf.js', 'renderer/kipPet/body.js',
   'renderer/kipPet/poses.js', 'renderer/kipPet/petals.js',
   'renderer/spotlightRepeat.js',
   'renderer/spotlightParser.js',
@@ -140,12 +138,15 @@ const appSources = APP_JS.map((f) => {
   return { f, code: legacyDayPatch(patchAssets(read(abs), f), f) };
 });
 
-const bundle = [
-  `/* PolyKit docs demos, built from the PolyKit app (GPL-3.0-only). Source: https://github.com/${REPO} */`,
+const bundleOf = (what, sources) => [
+  `/* ${what}, built from the PolyKit app (GPL-3.0-only). Source: https://github.com/${REPO} */`,
   "var PK_ASSETS = (function () { try { return new URL('img', document.currentScript.src).href; } catch (e) { return 'assets/app/img'; } })();",
-  ...appSources.map(({ f, code }) => `/* ${f} */\n${code}`),
+  ...sources.map(({ f, code }) => `/* ${f} */\n${code}`),
 ].join('\n');
-write(path.join(OUT, 'assets/app/demos.js'), bundle);
+write(path.join(OUT, 'assets/app/demos.js'), bundleOf('PolyKit docs demos', appSources));
+// Only what draws Kip, for a page that has him and no demos.
+const KIP_JS = ['pixel', 'looks', 'extras', 'wear', 'faces', 'channels', 'sprite', 'life'].map((f) => `renderer/kip/${f}.js`);
+write(path.join(OUT, 'assets/app/kip.js'), bundleOf("PolyKit's Kip", appSources.filter(({ f }) => KIP_JS.includes(f))));
 
 // Evaluate APP_JS in a lightweight Node vm context (zero jsdom needed).
 const sandboxEnv = {
@@ -214,39 +215,6 @@ copyDir(path.join(SITE_DIR, 'assets'), path.join(OUT, 'assets'));
 fs.copyFileSync(path.join(SITE_DIR, 'googlec92cc55088d81f41.html'), path.join(OUT, 'googlec92cc55088d81f41.html'));
 fs.copyFileSync(path.join(SITE_DIR, 'favicon.ico'), path.join(OUT, 'favicon.ico'));
 write(path.join(OUT, '.nojekyll'), '');
-
-// ------------------------------------------------------------------ Kip SVG scenes via cheerio (no jsdom)
-function cleanKipAttrs($, root) {
-  root.find('title').remove();
-  root.find('[tabindex],[role],[data-comp-hit]').each((_, el) => {
-    $(el).removeAttr('tabindex').removeAttr('role').removeAttr('data-comp-hit').removeAttr('aria-label');
-  });
-}
-
-function kipChassis(prefix, mood = 'playful') {
-  const svg = sandboxEnv.PolyKitKipScene.buildCompanionSceneSvg({ mood, vibe: 'study', lampOn: true, level: 1, idPrefix: prefix, speakerOn: false });
-  const $ = cheerio.load(svg, { xml: true });
-  const defs = $('svg > defs').first();
-  const chassis = $('svg .crt-chassis-group').first();
-  cleanKipAttrs($, chassis);
-  const defsHtml = defs.length ? $.html(defs) : '';
-  return `<svg class="pk-kip-art" viewBox="82 43 178 146" aria-hidden="true" focusable="false">${defsHtml}${$.html(chassis)}</svg>`;
-}
-
-const KIP_GUIDE = kipChassis('docs_guide_');
-if (KIP_GUIDE.includes('IMG/')) throw new Error('Kip art points at a picture');
-const HOME_KIP = kipChassis('home_kip_', 'happy');
-// Peeking out of the closed iris on the home page: one eye wide, checking you out
-const PEEK_KIP = kipChassis('peek_kip_', 'curious');
-
-function kipScene(prefix, mood = 'happy', level = 4) {
-  const raw = sandboxEnv.PolyKitKipScene.buildCompanionSceneSvg({ mood, vibe: 'study', lampOn: true, level, idPrefix: prefix, speakerOn: false });
-  const $ = cheerio.load(raw, { xml: true });
-  const svg = $('svg').first();
-  cleanKipAttrs($, svg);
-  svg.attr('aria-hidden', 'true').attr('focusable', 'false');
-  return $.html(svg).replace(/(href)="IMG\//g, '$1="assets/app/img/');
-}
 
 // ------------------------------------------------------------------ Load Help pages automatically in index.html order
 const Docs = require(path.join(SRC, 'src', 'shared', 'helpDocs.js'));
@@ -415,7 +383,7 @@ function guideMarkup(page) {
   return `
       <div class="pk-doc-guide" data-guide>
         <div class="pk-doc-guide-bubble" role="note" aria-label="A tip from Kip"><p>${webInline(text)}</p></div>
-        <div class="pk-doc-guide-peek">${KIP_GUIDE}</div>
+        <div class="pk-doc-guide-peek" data-kip-guide aria-hidden="true"></div>
       </div>`;
 }
 
@@ -646,8 +614,19 @@ function siteFooter(rel) {
   </footer>`;
 }
 
+// Browsers keep a file for ten minutes. Its hash in the address makes a page always load the scripts and styles it was
+// built with, never one from before the last deploy.
+const stamps = new Map();
+function stamped(html, rel) {
+  return html.replace(/((?:src|href|data-demos)=")([^":]*?)(assets\/[^"?]+\.(?:js|css))"/g, (all, attr, base, file) => {
+    if (base !== rel) return all;
+    if (!stamps.has(file)) stamps.set(file, crypto.createHash('sha256').update(fs.readFileSync(path.join(OUT, file))).digest('hex').slice(0, 10));
+    return `${attr}${base}${file}?v=${stamps.get(file)}"`;
+  });
+}
+
 function layout({ title, description, rel, body, active = '', bodyClass = '', canonical = '', extraHead = '', scripts = '' }) {
-  return newTabs(`<!doctype html>
+  return stamped(newTabs(`<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8" />
@@ -679,7 +658,7 @@ ${siteFooter(rel)}
   <script src="${rel}assets/site.js" defer></script>${scripts}
 </body>
 </html>
-`);
+`), rel);
 }
 
 // ------------------------------------------------------------------ Write docs and prune stale docs/*.html
@@ -695,7 +674,7 @@ for (const page of pages) {
     active: 'docs',
     bodyClass: 'is-docs',
     canonical: page.id === HOME ? 'docs/' : `docs/${page.id}.html`,
-    scripts: '\n  <script src="../assets/app/demos.js" defer></script>\n  <script src="../assets/docs.js" defer></script>',
+    scripts: '\n  <script src="../assets/app/demos.js" defer></script>\n  <script src="../assets/kip.js" defer></script>\n  <script src="../assets/docs.js" defer></script>',
   });
   if (hasHiddenWord(html)) throw new Error(`${page.id}: has a word it must not`);
   write(path.join(OUT, 'docs', relFile), html);
@@ -845,13 +824,11 @@ async function addonCatalog() {
     .replaceAll('{{DL_LINUX_TAR}}', dl('linuxTar'))
     .replaceAll('{{RELEASES}}', RELEASES_URL)
     .replaceAll('{{REPO}}', `https://github.com/${REPO}`)
-    .replaceAll('{{KIP}}', HOME_KIP)
-    .replaceAll('{{KIP_PEEK}}', PEEK_KIP)
-    .replace(/\{\{KIP_SCENE:([a-z_]+):([a-z]+):(\d)\}\}/g, (_, pre, mood, lv) => kipScene(pre, mood, Number(lv)))
     .replaceAll('{{RELEASE_LIST}}', releaseHtml)
     .replaceAll('{{ADDON_COUNT}}', esc(String(ADDONS.addons.length)))
     .replaceAll('{{ADDON_KINDS}}', esc(addonKinds))
     .replaceAll('{{ADDON_FILTERS}}', addonFilters)
+    .replaceAll('{{ADDON_LISTS}}', esc([...new Set(ADDONS.addons.map((a) => a.repository.url))].join(' ')))
     .replaceAll('{{ADDON_CARDS}}', addonCards)
     .replaceAll('{{LATEST_DATE}}', esc(fmtDate(rels[0].date)))
     .replace(/\{\{ICON:([a-zA-Z]+)(?::(\d+))?\}\}/g, (_, n, sz) => icon(n, Number(sz) || 18))
@@ -861,15 +838,15 @@ async function addonCatalog() {
   const addonFilters = ['', ...ADDONS.categories.filter((c) => ADDONS.addons.some((a) => a.category === c))]
     .map((c) => `<button type="button" data-market-category="${esc(c)}" aria-pressed="${!c}">${esc(c || 'All')}</button>`).join('');
   const addonCards = ADDONS.addons.map((a) => `
-        <li class="market-card" data-market-addon="${esc(a.id)}" data-category="${esc(a.category)}">
+        <li class="market-card" data-market-addon="${esc(a.id)}" data-category="${esc(a.category)}" data-version="${esc(a.version)}">
           <div class="market-top">
             ${a.logo ? `<img src="assets/addons/${esc(a.id)}.png" alt="" width="64" height="64" />` : ''}
-            <div><h2>${esc(a.name)}</h2><p>${esc(a.category)} · version ${esc(a.version)}${a.polykit ? ` · needs PolyKit ${esc(a.polykit)} or newer` : ''}</p></div>
+            <div><h2>${esc(a.name)}</h2><p data-market-about>${esc(a.category)} · version ${esc(a.version)}${a.polykit ? ` · needs PolyKit ${esc(a.polykit)} or newer` : ''}</p></div>
           </div>
           <p class="market-summary">${esc(a.summary)}</p>
           <ul class="market-facts">${a.facts.map((f) => `<li${f.tone ? ` data-tone="${esc(f.tone)}"` : ''}><b>${esc(f.title)}</b>${f.detail ? `<span>${esc(f.detail)}</span>` : ''}</li>`).join('')}</ul>
           <div class="market-actions">
-            <a class="btn-pill btn-pill-primary" href="${esc(a.download)}">Download .pkaddon</a>
+            <a class="btn-pill btn-pill-primary" href="${esc(a.download)}" data-market-download>Download .pkaddon</a>
             <a href="${esc(a.homepage)}">Source code</a>
           </div>
         </li>`).join('');
@@ -880,13 +857,14 @@ async function addonCatalog() {
   const addonKinds = kindList.length ? (kindList.length > 1 ? `${kindList.slice(0, -1).join(', ')} and ${kindList.at(-1)}` : kindList[0]) : 'new features';
   const addonKindsCap = addonKinds[0].toUpperCase() + addonKinds.slice(1);
 
+  const KIP_SCRIPTS = (rel) => `\n  <script src="${rel}assets/app/kip.js" defer></script>\n  <script src="${rel}assets/kip.js" defer></script>`;
   const PAGES = [
     { src: 'addons.html', out: 'addons.html', title: 'Official addons · PolyKit', description: `${addonKindsCap} for PolyKit, the free study app: what each official addon adds, and where to get it.`, rel: '', active: 'addons', bodyClass: 'is-addons', canonical: 'addons.html', scripts: '\n  <script src="assets/addons.js" defer></script>' },
-    { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro, LMS addons and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/home.js" defer></script>' },
+    { src: 'home.html', out: 'index.html', title: 'PolyKit · Your whole semester, in one warm workspace', description: 'PolyKit is a free, open-source study app for students: classes, deadlines, notes that turn into flashcards, Pomodoro, LMS addons and a tiny CRT companion called Kip. For Windows, macOS and Linux.', rel: '', active: 'home', bodyClass: 'is-home', canonical: '', scripts: '\n  <script src="assets/kip.js" defer></script>\n  <script src="assets/home.js" defer></script>' },
     { src: 'whats-new.html', out: 'whats-new.html', title: "What's new in PolyKit", description: `Every change in PolyKit ${VERSION} and the releases before it.`, rel: '', active: 'new', bodyClass: 'is-news', canonical: 'whats-new.html' },
     // The README links here: GitHub allows neither new-tab links nor links that open an app.
-    { src: 'store.html', out: 'store.html', title: 'PolyKit in the Microsoft Store', description: 'Opens PolyKit in the Microsoft Store.', rel: '', bodyClass: 'is-store', canonical: 'store.html', extraHead: '\n  <meta name="robots" content="noindex" />', scripts: '\n  <script src="assets/store.js" defer></script>' },
-    { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '' },
+    { src: 'store.html', out: 'store.html', title: 'PolyKit in the Microsoft Store', description: 'Opens PolyKit in the Microsoft Store.', rel: '', bodyClass: 'is-store', canonical: 'store.html', extraHead: '\n  <meta name="robots" content="noindex" />', scripts: `${KIP_SCRIPTS('')}\n  <script src="assets/store.js" defer></script>` },
+    { src: '404.html', out: '404.html', title: 'Page not found · PolyKit', description: 'This page is not here.', rel: '/polykit/', bodyClass: 'is-404', canonical: '', scripts: KIP_SCRIPTS('/polykit/') },
   ];
   for (const p of PAGES) {
     const html = layout({ ...p, body: fill(read(path.join(SITE_DIR, 'content', p.src))) });
