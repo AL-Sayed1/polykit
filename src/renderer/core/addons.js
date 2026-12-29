@@ -579,7 +579,7 @@
       topbar: {
         /**
          * Adds a button to the top bar: def { id, label, text?, title?, description?, icon? (svg markup), tone?:
-         * 'neutral' | 'accent' | 'green', after?: 'search' | 'pomodoro' | 'sync' (default 'sync'), hidden?,
+         * 'neutral' | 'accent' | 'green', badge?: 'busy' | 'attention', after?: 'search' | 'pomodoro' | 'sync' (default 'sync'), hidden?,
          * shortcut? (the name of one of your addon.json shortcuts), onClick() }. It looks and hovers like the built-in
          * buttons. Returns { id, setHidden(on), isHidden(), update(next), remove() }; you decide when it shows.
          */
@@ -594,6 +594,7 @@
             throw new Error(`topbar.addButton: after must be one of ${Object.keys(Bar.ANCHORS).join(', ')}`);
           }
           if (def.tone !== undefined && !Bar.TONES.includes(def.tone)) throw new Error(`topbar.addButton: tone must be one of ${Bar.TONES.join(', ')}`);
+          if (def.badge && !Bar.BADGES.includes(def.badge)) throw new Error(`topbar.addButton: badge must be one of ${Bar.BADGES.join(', ')}`);
           if (def.icon !== undefined && !Bar.iconNode(def.icon)) throw new Error('topbar.addButton: icon must be svg markup (up to 4000 characters)');
           const shortcutName = typeof def.shortcut === 'string' ? def.shortcut : '';
           const shortcutId = shortcutName ? `addon.${id}.${shortcutName}` : '';
@@ -609,6 +610,7 @@
             description: def.description,
             icon: def.icon,
             tone: def.tone,
+            badge: def.badge,
             after: def.after,
             hidden: Boolean(def.hidden),
             shortcutId,

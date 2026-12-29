@@ -1189,8 +1189,10 @@ function appWindow(h, opts) {
         const buttonId = ownIds(def.id, 'Topbar button');
         const anchors = ['search', 'pomodoro', 'sync'];
         const tones = ['neutral', 'accent', 'green'];
+        const badges = ['busy', 'attention'];
         if (def.after !== undefined && !anchors.includes(def.after)) throw new AddonApiError(`topbar.addButton: after must be one of ${anchors.join(', ')}`);
         if (def.tone !== undefined && !tones.includes(def.tone)) throw new AddonApiError(`topbar.addButton: tone must be one of ${tones.join(', ')}`);
+        if (def.badge && !badges.includes(def.badge)) throw new AddonApiError(`topbar.addButton: badge must be one of ${badges.join(', ')}`);
         if (def.icon !== undefined && !(typeof def.icon === 'string' && /^\s*<svg[\s>]/i.test(def.icon) && def.icon.length <= 4000)) throw new AddonApiError('topbar.addButton: icon must be svg markup (up to 4000 characters)');
         if (typeof def.shortcut === 'string' && !(m.shortcuts || []).some((x) => x && x.name === def.shortcut)) {
           throw new AddonApiError(`topbar.addButton: "${def.shortcut}" is not one of this addon's shortcuts in addon.json`);
@@ -1212,6 +1214,7 @@ function appWindow(h, opts) {
           isHidden: () => rec.hidden,
           update: (next = {}) => {
             optionKeys(h, 'topbar button update', 'TopbarButtonUpdate', next);
+            if (next.badge && !badges.includes(next.badge)) h.warn('topbar button update', `Topbar button "${buttonId}": there is no badge "${next.badge}" (${badges.join(', ')}, or '' for none).`);
             Object.assign(rec.def, next);
           },
           remove: () => { rec.removed = true; element.remove(); },
