@@ -29,54 +29,69 @@ function packAddon(id, version, { main = false } = {}) {
   }
 }
 
-describe('Tier 2: the addon store', () => {
-  it('T2-ST-01: gets an addon without a restart, filters, adds a repository and updates, asking first where it must', async () => {
-    const env = createHermeticEnv();
-    const net = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-net-'));
-    const put = (address, body) => {
-      const url = new URL(address);
-      const file = path.join(net, url.hostname, url.pathname);
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file, body);
-    };
-    const publish = (address, name, packages) => put(address, JSON.stringify({
-      format: 1,
-      name,
-      addons: packages.map(([{ manifest: m, bytes }, category, tags]) => {
-        const url = `https://example.org/files/${m.id}.pkaddon`;
-        put(url, bytes);
-        return {
-          id: m.id, name: m.name, category, tags, summary: `About ${m.id}`, facts: factsOf(m),
-          versions: [{ version: m.version, polykit: '3.0.0', url, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), size: bytes.length, notes: '- Better' }],
-        };
-      }),
-    }));
-    publish(OFFICIAL_SOURCE.url, 'Test list', [
-      [packAddon('alpha', '1.1.0'), 'Themes', ['Calm']], [packAddon('beta', '2.0.0', { main: true }), 'Themes', []], [packAddon('gamma', '1.0.0'), 'Courses', ['Calm']],
-    ]);
-    publish('https://raw.githubusercontent.com/someone/extras/HEAD/addons.json', 'Extras', [[packAddon('delta', '1.0.0'), 'Games', []]]);
-
-    try {
-      env.seedConfig({ auto_update: false });
-      const staged = path.join(env.dataDir, 'addons', '.staged');
-      fs.mkdirSync(staged, { recursive: true });
-      for (const id of ['alpha', 'beta', 'own']) fs.writeFileSync(path.join(staged, `${id}.pkaddon`), packAddon(id, '1.0.0').bytes);
-      const smoke = await runElectronSmoke({
-        dataDir: env.dataDir,
-        configPath: env.configPath,
-        electronUserData: env.electronUserData,
-        extraEnv: { POLYKIT_ADDON_LISTS: net },
-        timeoutMs: 60000,
-        script: `(async () => {
+/** PolyKit's data folder, with what is installed, and a folder of files as its internet: the official list and someone's. */
+function world(installed = []) {
+  const env = createHermeticEnv();
+  const net = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-net-'));
+  const put = (address, body) => {
+    const url = new URL(address);
+    const file = path.join(net, url.hostname, url.pathname);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, body);
+  };
+  const publish = (address, name, packages) => put(address, JSON.stringify({
+    format: 1,
+    name,
+    addons: packages.map(([{ manifest: m, bytes }, category, tags]) => {
+      const url = `https://example.org/files/${m.id}.pkaddon`;
+      put(url, bytes);
+      return {
+        id: m.id, name: m.name, category, tags, summary: `About ${m.id}`, facts: factsOf(m),
+        versions: [{ version: m.version, polykit: '3.0.0', url, sha256: crypto.createHash('sha256').update(bytes).digest('hex'), size: bytes.length, notes: '- Better' }],
+      };
+    }),
+  }));
+  publish(OFFICIAL_SOURCE.url, 'Test list', [
+    [packAddon('alpha', '1.1.0'), 'Themes', ['Calm']], [packAddon('beta', '2.0.0', { main: true }), 'Themes', []], [packAddon('gamma', '1.0.0'), 'Courses', ['Calm']],
+  ]);
+  publish('https://raw.githubusercontent.com/someone/extras/HEAD/addons.json', 'Extras', [[packAddon('delta', '1.0.0'), 'Games', []]]);
+  env.seedConfig({ auto_update: false });
+  const staged = path.join(env.dataDir, 'addons', '.staged');
+  fs.mkdirSync(staged, { recursive: true });
+  for (const id of installed) fs.writeFileSync(path.join(staged, `${id}.pkaddon`), packAddon(id, '1.0.0').bytes);
+  const run = (script, extraEnv = {}) => runElectronSmoke({
+    dataDir: env.dataDir,
+    configPath: env.configPath,
+    electronUserData: env.electronUserData,
+    extraEnv: { POLYKIT_ADDON_LISTS: net, ...extraEnv },
+    timeoutMs: 60000,
+    script: `(async () => {
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
           const store = document.getElementById('view-addons');
           const until = async (test) => { for (let i = 0; i < 80; i++) { const found = test(); if (found) return found; await sleep(100); } throw new Error('never: ' + test); };
+          const out = {};
+          try {
+            ${script}
+            return out;
+          } catch (err) { return { error: String(err.stack || err), page: store.innerText.slice(0, 1500), out }; }
+        })()`,
+  });
+  const cleanup = () => {
+    env.cleanup();
+    fs.rmSync(net, { recursive: true, force: true });
+  };
+  return { run, cleanup };
+}
+
+describe('Tier 2: the addon store', () => {
+  it('T2-ST-01: gets an addon without a restart, filters, adds a repository and updates, asking first where it must', async () => {
+    const { run, cleanup } = world(['alpha', 'beta', 'own']);
+    try {
+      const smoke = await run(`
           const button = (text, within = document) => [...within.querySelectorAll('button')].find((b) => b.textContent.trim() === text && b.offsetParent && !b.disabled);
           const press = async (text, within) => (await until(() => button(text, within))).click();
           const names = () => [...store.querySelectorAll('.pk-store-card h3')].map((h) => h.textContent.replace('Addon ', '')).join(' ');
           const versions = async () => (await window.polykit.addons.list()).addons.map((a) => a.id + ' ' + a.version + (a.source ? ' from ' + a.source.slice(0, 2) : '')).sort();
-          const out = {};
-          try {
           await sleep(1200);
           out.inSidebar = Boolean(document.querySelector('.sidebar [data-view="addons"]'));
           document.querySelector('[data-nav="settings"]').click();
@@ -132,10 +147,7 @@ describe('Tier 2: the addon store', () => {
           out.applied = applied.sort();
           out.after = await versions();
           out.stayed = window.stayed === true;
-          return out;
-          } catch (err) { return { error: String(err.stack || err), page: store.innerText.slice(0, 1500), out }; }
-        })()`,
-      });
+        `);
       assert.equal(smoke.exitCode, 0, smoke.stderr);
       assert.deepEqual(smoke.report.pageErrors, []);
       const r = smoke.report.customResult;
@@ -157,8 +169,29 @@ describe('Tier 2: the addon store', () => {
       assert.deepEqual(r.after, ['alpha 1.1.0 from of', 'beta 2.0.0 from of', 'delta 1.0.0 from r-', 'gamma 1.0.0 from of', 'own 1.0.0']);
       assert.equal(r.stayed, true, 'without loading the page again');
     } finally {
-      env.cleanup();
-      fs.rmSync(net, { recursive: true, force: true });
+      cleanup();
+    }
+  });
+
+  it('T2-ST-02: a polykit:// link opens an addon’s page, or shows a repository without adding it', async () => {
+    const { run, cleanup } = world();
+    const opened = (link) => ({ POLYKIT_E2E_OPEN_ARGS: JSON.stringify([link]) });
+    try {
+      const addon = await run(`
+            await until(() => store.querySelector('.pk-store-head h1'));
+            out.title = store.querySelector('.pk-store-head h1').textContent;
+            out.installed = (await window.polykit.addons.list()).addons.length;
+        `, opened('polykit://store/gamma'));
+      assert.deepEqual(addon.report.customResult, { title: 'Addon gamma', installed: 0 });
+      const repository = await run(`
+            const found = await until(() => document.querySelector('.pk-store-link-found'));
+            out.found = found.innerText;
+            out.repositories = (await window.polykit.addonStore.state()).repositories.length;
+        `, opened('polykit://repository?url=https%3A%2F%2Fgithub.com%2Fsomeone%2Fextras'));
+      assert.match(repository.report.customResult.found || JSON.stringify(repository.report.customResult), /Extras[\s\S]*Addon delta/);
+      assert.equal(repository.report.customResult.repositories, 1, 'only PolyKit’s own until the person adds it');
+    } finally {
+      cleanup();
     }
   });
 });

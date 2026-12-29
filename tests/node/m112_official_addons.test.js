@@ -106,12 +106,13 @@ test('an index gathers its repositories: newest runnable versions, the first of 
   const table = {
     [OFFICIAL_SOURCE.url]: { format: 1, featured: [{ id: 'odd', title: 'Look at this', kicker: 'New' }, { id: 'gone', title: 'Not listed' }], repositories: ['https://a.example/addons.json', 'https://b.example/addons.json', 'https://down.example/addons.json', 'http://plain.example/x'] },
     'https://a.example/addons.json': list('A', [entry('demo', [version('2.0.0', '9.0.0'), version('1.0.0', '3.0.0')])]),
-    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Flashcard tools', tags: ['Cards', 'cards'] }), entry('tool', [version('1.0.0', '')], { category: 'study tools' })]),
+    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Flashcard tools', tags: ['Cards', 'cards'] }), entry('tool', [version('1.0.0', '')], { category: 'study tools', tags: ['Study Tools'] })]),
   };
   const asked = [];
   const res = await createAddonSources({ appVersion: '3.1.0', fetchImpl: serving(table, asked) }).catalog();
   assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Miscellaneous', 'A'], ['odd', '1.0.0', 'Miscellaneous', 'B'], ['tool', '1.0.0', 'Study tools', 'B']]);
   // PolyKit's own short list. A category it does not have becomes a tag, so nothing an addon says about itself is lost.
+  // A tag that only repeats the category is left out.
   assert.deepEqual(res.categories, ['Study tools', 'Miscellaneous']);
   assert.deepEqual(res.addons.map((a) => a.tags), [['Games'], ['Cards', 'Flashcard tools'], []]);
   assert.deepEqual(res.featured, [{ id: 'odd', title: 'Look at this', kicker: 'New' }]);
