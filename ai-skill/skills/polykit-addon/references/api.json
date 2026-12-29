@@ -130,6 +130,15 @@
           "guide": "guide/addon-extend.md#two-computers"
         },
         {
+          "path": "api.data.newest",
+          "ts": "newest(options?: { within?: number }): Promise<boolean>;",
+          "summary": "Asks for the newest saved data from the person's other computers, before you read yours. True when it was in time.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "within: how many milliseconds to wait at most (2000). Without internet, or with nothing that syncs, it goes on with what is here. What comes later goes to onArrive.",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
           "path": "api.data.deleteFile",
           "ts": "deleteFile(file: string): boolean;",
           "summary": "Deletes a file inside api.dataDir if it exists.",
@@ -430,6 +439,42 @@
           "guide": "guide/addon-extend.md#two-computers",
           "details": "was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.",
           "throws": "addons.putData needs an addon id | addons.putData: \"<id>\" is not installed here | addons.putData: saved sign-ins stay on their computer"
+        },
+        {
+          "path": "api.addons.joinData",
+          "ts": "joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; about?: [string, string]; failed?: string }>>;",
+          "summary": "Makes one version out of two of what an addon saved, the way that addon says in its join.js.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "details": "One answer for each item: value when it was joined; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.",
+          "throws": "addons.joinData needs an addon id | addons.joinData: \"<id>\" is not installed here | addons.joinData needs { part, name, base, older, newer }"
+        },
+        {
+          "path": "api.addons.inUse",
+          "ts": "inUse(id: string): boolean;",
+          "summary": "Whether something of an addon fills the window now, such as a game (api.stage).",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers"
+        },
+        {
+          "path": "api.addons.onUse",
+          "ts": "onUse(fn: (use: { id: string; open: boolean }) => void): () => void;",
+          "summary": "Runs fn when that begins and when it ends.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "throws": "addons.onUse needs a function"
+        },
+        {
+          "path": "api.addons.onWanted",
+          "ts": "onWanted(fn: (id: string) => void | Promise<void>): () => void;",
+          "summary": "Runs fn when an addon asks for the newest saved data (api.data.newest), for whoever can bring it. The addon waits a moment for the promise.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "guide": "guide/addon-extend.md#two-computers",
+          "throws": "addons.onWanted needs a function"
         },
         {
           "path": "api.addons.loadData",
@@ -1441,6 +1486,16 @@
           "summary": "Removes all your keys.",
           "stability": "stable",
           "since": "3.0.3"
+        },
+        {
+          "path": "api.storage.onArrive",
+          "ts": "onArrive(fn: (keys: string[]) => void): () => void;",
+          "summary": "Runs fn after values from another computer took the place of yours. With it they need not wait for the window to load again.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Read them with get, and read a value again before you change it.",
+          "throws": "storage.onArrive needs a function",
+          "guide": "guide/addon-extend.md#two-computers"
         },
         {
           "path": "api.invoke",

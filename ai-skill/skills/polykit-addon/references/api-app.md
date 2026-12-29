@@ -124,6 +124,22 @@ Removes all your keys.
 
 Since PolyKit 3.0.3.
 
+### `api.storage.onArrive`
+
+```ts
+onArrive(fn: (keys: string[]) => void): () => void;
+```
+
+Runs fn after values from another computer took the place of yours. With it they need not wait for the window to load again.
+
+Since PolyKit 4.4.0.
+
+Read them with get, and read a value again before you change it.
+
+Throws: storage.onArrive needs a function
+
+Example: guide/addon-extend.md#two-computers
+
 ## api
 
 ### `api.invoke`

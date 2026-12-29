@@ -3,7 +3,8 @@
 // Saved data that comes to an addon from somewhere else (another computer, a restored file): api.addons.putData. The
 // files could be written by anyone, but not safely while the addon runs: it would write back what it has in memory.
 // So the data goes in place while the addon is not looking:
-//   - now, when it is switched off, when it can stop for a moment, or when it says how (api.data.onArrive);
+//   - now, when it is switched off, when it can stop for a moment, or when it says how (api.data.onArrive, and
+//     api.storage.onArrive for what only its page scripts keep);
 //   - otherwise it waits in <addons>/.arriving/<id>.json until the app page next loads, before any addon script runs.
 // Each part names what it takes the place of (`was`). A part that is no longer that was changed here meanwhile, and stays.
 const fs = require('fs');
@@ -81,9 +82,10 @@ function createAddonArrivals({ dir, fileOf, settings, sendStorage }) {
 
   /**
    * `running` says whether the addon's code runs, `onArrive` is what it gave api.data.onArrive, and `pause(fn)` runs fn
-   * while it is stopped, or is null when it cannot stop now. Resolves to 'now' or 'later'.
+   * while it is stopped, or is null when it cannot stop now. `takesStorage` says that its page scripts hear of new
+   * storage by themselves. Resolves to 'now' or 'later'.
    */
-  async function put(id, raw, { running, onArrive = null, pause = null }) {
+  async function put(id, raw, { running, onArrive = null, pause = null, takesStorage = false }) {
     const change = checked(id, raw);
     if (running && onArrive) {
       const after = await onArrive(names(change));
@@ -96,7 +98,7 @@ function createAddonArrivals({ dir, fileOf, settings, sendStorage }) {
     }
     const page = { storage: change.storage };
     const rest = { files: change.files, settings: change.settings };
-    let later = some(page.storage);
+    let later = some(page.storage) && !(running && takesStorage && sendStorage(id, page.storage));
     if (later) merge(id, page);
     if (!some(rest.files) && !some(rest.settings)) return later ? 'later' : 'now';
     if (!running) write(id, rest);

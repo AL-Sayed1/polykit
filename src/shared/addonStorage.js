@@ -31,8 +31,13 @@
     return out;
   }
 
-  /** The api.storage object for one addon. ls is the page's localStorage (or a stand-in with the same methods). */
-  function create(id, ls) {
+  const arriving = new Map(); // id -> the addon's functions that hear of values from elsewhere
+
+  /**
+   * The api.storage object for one addon. ls is the page's localStorage (or a stand-in with the same methods);
+   * onListen(id) runs when the addon asks to hear of values that arrive.
+   */
+  function create(id, ls, { onListen = () => {} } = {}) {
     if (!ID_RE.test(String(id || ''))) throw new Error('api.storage needs an addon id');
     const prefix = prefixFor(id);
     const used = () => ownKeys(ls, prefix).reduce((n, k) => n + String(ls.getItem(k) || '').length, 0);
@@ -87,6 +92,14 @@
       clear() {
         for (const k of ownKeys(ls, prefix)) ls.removeItem(k);
       },
+      /** fn(keys) runs when values from another computer took the place of yours, so they need not wait for the window to load again. */
+      onArrive(fn) {
+        if (typeof fn !== 'function') throw new Error('storage.onArrive needs a function');
+        if (!arriving.has(id)) arriving.set(id, new Set());
+        arriving.get(id).add(fn);
+        onListen(id);
+        return () => arriving.get(id).delete(fn);
+      },
     });
   }
 
@@ -115,11 +128,21 @@
     for (const [id, values] of Object.entries(arrived || {})) {
       if (!ID_RE.test(id)) continue;
       const own = create(id, ls);
+      const keys = [];
       for (const [key, { value, was }] of Object.entries(values || {})) {
         try {
-          if (says(own.get(key)) === says(was) && own.set(key, value)) n += 1;
+          if (says(own.get(key)) === says(was) && own.set(key, value)) keys.push(key);
         } catch {
           // too large for this computer: it stays as it is
+        }
+      }
+      n += keys.length;
+      if (!keys.length) continue;
+      for (const fn of [...(arriving.get(id) || [])]) {
+        try {
+          fn([...keys]);
+        } catch (err) {
+          console.error(`[addon ${id}] storage.onArrive:`, err);
         }
       }
     }

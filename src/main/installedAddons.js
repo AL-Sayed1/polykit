@@ -5,7 +5,14 @@
 const ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 
 /** `list` is addonHost.list; `side()` is the store's part (addonStore.js, `side`), or null before there is one. */
-function installedAddonsApi({ list, side, listeners, cleanups, putData = null, loadData = null, newcomers = null }) {
+function installedAddonsApi({ list, side, listeners, cleanups, putData = null, loadData = null, joinData = null, newcomers = null, use = null }) {
+  const listen = (name, group, fn) => {
+    if (typeof fn !== 'function') throw new Error(`addons.${name} needs a function`);
+    group.add(fn);
+    const off = () => group.delete(fn);
+    cleanups.push(off);
+    return off;
+  };
   return {
     installed: () => list().filter((a) => a.version && !a.pendingInstall && !a.pendingRemoval).map((a) => ({
       id: a.id,
@@ -28,22 +35,24 @@ function installedAddonsApi({ list, side, listeners, cleanups, putData = null, l
       if (!ID_RE.test(String(id))) throw new Error('addons.putData needs an addon id');
       return putData(String(id), change);
     },
+    /** Two versions of an addon's saved data as one, the way that addon says (its join.js, addonJoin.js). */
+    async joinData(id, items) {
+      if (!ID_RE.test(String(id))) throw new Error('addons.joinData needs an addon id');
+      return joinData(String(id), items);
+    },
+    /** Whether something of the addon fills the window now (api.stage), and when that begins and ends. */
+    inUse: (id) => use.open.has(String(id)),
+    onUse: (fn) => listen('onUse', use.listeners, fn),
+    /** Runs fn(id) when an addon is about to read its saved data and wants the newest there is (api.data.newest). */
+    onWanted: (fn) => listen('onWanted', use.wanted, fn),
     /** Loads the window again when data waits for that; the person comes back to where they were. */
     loadData: () => Boolean(loadData()),
     /** Runs fn(id) after an addon was installed and before it starts for the first time; PolyKit waits for it a while. */
     beforeFirstStart(fn) {
-      if (typeof fn !== 'function') throw new Error('addons.beforeFirstStart needs a function');
-      newcomers.add(fn);
-      const off = () => newcomers.delete(fn);
-      cleanups.push(off);
-      return off;
+      return listen('beforeFirstStart', newcomers, fn);
     },
     onChange(fn) {
-      if (typeof fn !== 'function') throw new Error('addons.onChange needs a function');
-      listeners.add(fn);
-      const off = () => listeners.delete(fn);
-      cleanups.push(off);
-      return off;
+      return listen('onChange', listeners, fn);
     },
   };
 }

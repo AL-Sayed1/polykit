@@ -15,6 +15,16 @@
       "stability": "stable",
       "since": "4.4.0"
     },
+    "api.addons.inUse": {
+      "ts": "inUse(id: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.joinData": {
+      "ts": "joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; about?: [string, string]; failed?: string }>>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.addons.loadData": {
       "ts": "loadData(): boolean;",
       "stability": "stable",
@@ -22,6 +32,16 @@
     },
     "api.addons.onChange": {
       "ts": "onChange(fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.onUse": {
+      "ts": "onUse(fn: (use: { id: string; open: boolean }) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.onWanted": {
+      "ts": "onWanted(fn: (id: string) => void | Promise<void>): () => void;",
       "stability": "stable",
       "since": "4.4.0"
     },
@@ -194,6 +214,11 @@
       "ts": "deleteFile(file: string): boolean;",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.data.newest": {
+      "ts": "newest(options?: { within?: number }): Promise<boolean>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.data.onArrive": {
       "ts": "onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;",
@@ -1471,6 +1496,11 @@
       "ts": "keys(): string[];",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.storage.onArrive": {
+      "ts": "onArrive(fn: (keys: string[]) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.storage.remove": {
       "ts": "remove(key: string): boolean;",

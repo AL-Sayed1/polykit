@@ -390,6 +390,8 @@ function mainApi(h, opts) {
         fs.writeFileSync(abs, JSON.stringify(value, null, 2));
         return true;
       },
+      /** h.main.newest(within) stands in for whoever brings newer data. */
+      newest: async ({ within = 2000 } = {}) => (await h.main.newest?.(within)) !== false,
       /** h.main.arrive({ files, settings, storage }) asks your handler, as api.addons.putData does. */
       onArrive(fn) {
         if (typeof fn !== 'function') throw new AddonApiError('data.onArrive needs a function');
@@ -620,6 +622,9 @@ function mainApi(h, opts) {
   h.main.dataPut = [];
   h.main.addonsChanged = new Set();
   h.main.newcomers = new Set(); // await each with an id to try addons.beforeFirstStart
+  h.main.used = new Set(); // ids of addons that fill the window now
+  h.main.useListeners = new Set(); // call each with { id, open } to try addons.onUse
+  h.main.wanted = new Set(); // await each with an id to try addons.onWanted
   // h.main.preferences holds what was set, and h.main.kip what Kip has.
   h.main.preferences = {};
   h.main.preferencesChanged = new Set();
@@ -661,6 +666,13 @@ function mainApi(h, opts) {
       h.main.dataPut.push({ id, change });
       return h.main.dataPutResult || 'now';
     },
+    async joinData(id, items) {
+      if (!h.main.addons.some((a) => a.id === addonId(id, 'joinData'))) throw new AddonApiError(`addons.joinData: "${id}" is not installed here`);
+      return clone(await (h.main.joins?.(id, clone(items)) ?? items.map(() => ({ about: ['', ''] }))));
+    },
+    inUse: (id) => h.main.used.has(String(id)),
+    onUse(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onUse needs a function'); h.main.useListeners.add(fn); return () => h.main.useListeners.delete(fn); },
+    onWanted(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onWanted needs a function'); h.main.wanted.add(fn); return () => h.main.wanted.delete(fn); },
     loadData: () => h.main.dataPutResult === 'later',
     beforeFirstStart(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.beforeFirstStart needs a function'); h.main.newcomers.add(fn); return () => h.main.newcomers.delete(fn); },
     onChange(fn) { if (typeof fn !== 'function') throw new AddonApiError('addons.onChange needs a function'); h.main.addonsChanged.add(fn); return () => h.main.addonsChanged.delete(fn); },

@@ -977,6 +977,13 @@ interface MainApi {
      */
     onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;
     /**
+     * Asks for the newest saved data from the person's other computers, before you read yours. True when it was in time.
+     * Since PolyKit 4.4.0.
+     * within: how many milliseconds to wait at most (2000). Without internet, or with nothing that syncs, it goes on with what is here. What comes later goes to onArrive.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    newest(options?: { within?: number }): Promise<boolean>;
+    /**
      * Deletes a file inside api.dataDir if it exists.
      * Since PolyKit 3.0.3.
      */
@@ -1282,6 +1289,34 @@ interface MainApi {
      * See references/guide/addon-extend.md#two-computers
      */
     putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
+    /**
+     * Makes one version out of two of what an addon saved, the way that addon says in its join.js.
+     * Since PolyKit 4.4.0.
+     * One answer for each item: value when it was joined; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.
+     * Throws: addons.joinData needs an addon id | addons.joinData: "<id>" is not installed here | addons.joinData needs { part, name, base, older, newer }
+     * See references/guide/addon-extend.md#two-computers
+     */
+    joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; about?: [string, string]; failed?: string }>>;
+    /**
+     * Whether something of an addon fills the window now, such as a game (api.stage).
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    inUse(id: string): boolean;
+    /**
+     * Runs fn when that begins and when it ends.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.onUse needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onUse(fn: (use: { id: string; open: boolean }) => void): () => void;
+    /**
+     * Runs fn when an addon asks for the newest saved data (api.data.newest), for whoever can bring it. The addon waits a moment for the promise.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.onWanted needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onWanted(fn: (id: string) => void | Promise<void>): () => void;
     /**
      * Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.
      * Since PolyKit 4.4.0.
@@ -2042,6 +2077,14 @@ interface AppApi {
      * Since PolyKit 3.0.3.
      */
     clear(): void;
+    /**
+     * Runs fn after values from another computer took the place of yours. With it they need not wait for the window to load again.
+     * Since PolyKit 4.4.0.
+     * Read them with get, and read a value again before you change it.
+     * Throws: storage.onArrive needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onArrive(fn: (keys: string[]) => void): () => void;
   };
   readonly views: {
     /**

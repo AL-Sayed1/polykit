@@ -324,7 +324,7 @@
       },
 
       /** Your own small JSON storage in PolyKit's windows (shared/addonStorage.js). Removing the addon wipes it. */
-      storage: pkRoot.PolyKitAddonStorage ? pkRoot.PolyKitAddonStorage.create(id, pkRoot.localStorage) : null,
+      storage: pkRoot.PolyKitAddonStorage ? pkRoot.PolyKitAddonStorage.create(id, pkRoot.localStorage, { onListen: () => pkRoot.polykit?.addons?.takesStorage?.(id) }) : null,
 
       /** Calls a handler your main module registered with api.ipc.handle(name, fn). */
       invoke: (name, ...args) => polykit.addons.invoke(id, name, args),
@@ -512,11 +512,17 @@
             content,
             className,
             fullScreen: Boolean(def.fullScreen),
-            onClose: def.onClose,
+            onClose: (reason) => {
+              pkRoot.polykit?.addons?.inUse?.(id, false);
+              def.onClose?.(reason);
+            },
             onDismiss: def.onDismiss,
             onFullScreenChange: def.onFullScreenChange,
           });
-          if (handle) cleanups.push(() => handle.close());
+          if (handle) {
+            pkRoot.polykit?.addons?.inUse?.(id, true);
+            cleanups.push(() => handle.close());
+          }
           return handle;
         },
         /** True while any stage is open. */

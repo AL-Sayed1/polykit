@@ -174,6 +174,20 @@ Throws: data.onArrive needs a function
 
 Example: guide/addon-extend.md#two-computers
 
+### `api.data.newest`
+
+```ts
+newest(options?: { within?: number }): Promise<boolean>;
+```
+
+Asks for the newest saved data from the person's other computers, before you read yours. True when it was in time.
+
+Since PolyKit 4.4.0.
+
+within: how many milliseconds to wait at most (2000). Without internet, or with nothing that syncs, it goes on with what is here. What comes later goes to onArrive.
+
+Example: guide/addon-extend.md#two-computers
+
 ### `api.data.deleteFile`
 
 ```ts
@@ -632,6 +646,62 @@ Since PolyKit 4.4.0.
 was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.
 
 Throws: addons.putData needs an addon id | addons.putData: "<id>" is not installed here | addons.putData: saved sign-ins stay on their computer
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.addons.joinData`
+
+```ts
+joinData(id: string, items: Array<{ part: 'files' | 'settings' | 'storage'; name: string; base: any; older: any; newer: any }>): Promise<Array<{ value?: any; about?: [string, string]; failed?: string }>>;
+```
+
+Makes one version out of two of what an addon saved, the way that addon says in its join.js.
+
+Since PolyKit 4.4.0.
+
+One answer for each item: value when it was joined; otherwise about, a few words of the addon's on the older and the newer one ('' when it has none). failed says why its join did not work. Values are plain JSON.
+
+Throws: addons.joinData needs an addon id | addons.joinData: "<id>" is not installed here | addons.joinData needs { part, name, base, older, newer }
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.addons.inUse`
+
+```ts
+inUse(id: string): boolean;
+```
+
+Whether something of an addon fills the window now, such as a game (api.stage).
+
+Since PolyKit 4.4.0.
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.addons.onUse`
+
+```ts
+onUse(fn: (use: { id: string; open: boolean }) => void): () => void;
+```
+
+Runs fn when that begins and when it ends.
+
+Since PolyKit 4.4.0.
+
+Throws: addons.onUse needs a function
+
+Example: guide/addon-extend.md#two-computers
+
+### `api.addons.onWanted`
+
+```ts
+onWanted(fn: (id: string) => void | Promise<void>): () => void;
+```
+
+Runs fn when an addon asks for the newest saved data (api.data.newest), for whoever can bring it. The addon waits a moment for the promise.
+
+Since PolyKit 4.4.0.
+
+Throws: addons.onWanted needs a function
 
 Example: guide/addon-extend.md#two-computers
 
