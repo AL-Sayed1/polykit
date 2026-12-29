@@ -327,10 +327,12 @@ test('the list builder puts an addon’s page in the list, and names what is wro
   };
   const { list } = await build(listing, 'c1');
   const [addon] = list.addons;
-  assert.equal(list.repository, 'someone/demo');
+  assert.deepEqual([list.repository, list.name], ['someone/demo', 'Demo'], 'a list with one addon is called what that is called');
   assert.deepEqual([addon.tags, addon.description, addon.versions[0].date, addon.versions[0].notes], [['Fun'], ['One.', 'Two.'], '2027-01-02', '- First.']);
   assert.deepEqual(addon.pictures, [{ url: 'https://raw.githubusercontent.com/someone/demo/c1/store/1.webp', sha256: sha(WEBP), caption: 'It works' }]);
   fs.writeFileSync(path.join(root, 'addons.json'), JSON.stringify(list));
+  fs.writeFileSync(path.join(root, 'addons.json'), JSON.stringify({ ...list, name: 'My own words' }));
+  assert.equal((await build(listing, 'c1')).list.name, 'My own words');
   assert.equal((await build({ ...listing, tags: ['Fun', 'New'] }, 'c2')).list.addons[0].pictures[0].url, addon.pictures[0].url, 'the same picture keeps its address');
   const { problems } = await build({ tags: 'Fun', description: 'One.', pictures: [{ file: '../x.webp', caption: '' }] }, 'c3');
   assert.deepEqual(problems.map((p) => /"(tags|description|caption)"|picture "\.\.\/x\.webp"/.test(p)), [true, true, true, true]);

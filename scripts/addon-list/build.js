@@ -217,7 +217,10 @@ async function buildList({
       versions: all,
     });
   }
-  return { problems, released, list: { format: FORMAT, name: previous.name || repo, repository: repo, addons } };
+  // A list with one addon is called what that is called; a name somebody wrote into the list stays.
+  const usual = (list) => (list.length === 1 ? list[0].name : repo);
+  const written = previous.name && ![repo, usual(previous.addons || [])].includes(previous.name);
+  return { problems, released, list: { format: FORMAT, name: written ? previous.name : usual(addons), repository: repo, addons } };
 }
 
 async function main(argv) {
