@@ -135,7 +135,7 @@
   function navInsertAt(actions, after) {
     let at = after ? actions.findIndex((a) => a.id === after) : -1;
     if (at < 0) {
-      for (let i = 0; i < actions.length; i += 1) if (/^view\./.test(actions[i].id) && !['view.settings', 'view.help'].includes(actions[i].id)) at = i;
+      for (let i = 0; i < actions.length; i += 1) if (Views.WORKSPACE_TAB_ORDER.some((id) => actions[i].id === `view.${id}`)) at = i;
     }
     at += 1;
     while (at < actions.length && actions[at].addonId && actions[at].category === 'navigation' && actions[at].navAfter === (after || null)) at += 1;

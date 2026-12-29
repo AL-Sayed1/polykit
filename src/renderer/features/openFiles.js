@@ -1,6 +1,6 @@
 // PolyKit renderer feature: a PolyKit file opened from Explorer, Finder or a file manager (see
 // src/main/openFiles.js). Each kind goes through the same import as its own Import button:
-//   .pkaddon   asks first, names the addon, then installs it for the next start (like Settings → Addons)
+//   .pkaddon   asks first, names the addon, then installs and starts it (like the addon store)
 //   .polydeck  becomes a deck in Study Hub
 //   .polynote  becomes a notebook or page in Study Hub → Notebooks
 //   .pkwidget  joins Today (a shared AI widget still waits for its review, as when it is dropped on Today)
@@ -36,12 +36,14 @@
       toast(res?.message || 'The addon could not be installed.');
       return;
     }
-    pkRoot.PolyKitSettingsAddons?.render?.();
-    toast(`${a.name} ${res.update ? 'updates' : 'installs'} when PolyKit restarts.`, {
-      actionLabel: 'Restart Now',
-      onAction: () => api().addons?.restart?.(),
-      duration: 10000,
-    });
+    if (!res.live) {
+      toast(`${a.name} ${res.update ? 'updates' : 'starts'} when PolyKit restarts.`, {
+        actionLabel: 'Restart Now',
+        onAction: () => api().addons?.restart?.(),
+        duration: 10000,
+      });
+    }
+    await pkRoot.PolyKitAddonChanges.apply([{ id: a.id, page: res.page }], res.live ? `${a.name} ${a.version} is ready` : '');
   }
 
   async function openDeck(entry) {

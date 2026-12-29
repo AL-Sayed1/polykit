@@ -193,6 +193,7 @@
   async function followLink(link) {
     const toast = ctx?.api?.toast;
     if (link.type === 'notice') return toast?.(link.message);
+    if (link.type === 'store') return ctx?.features?.addonStore?.followLink(link.target);
     if (link.type === 'open') {
       if (!(await open(link.target))) toast?.('PolyKit has nothing at that link.');
       return undefined;

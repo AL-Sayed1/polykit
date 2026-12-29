@@ -15,7 +15,6 @@ const { cardWeight, examMarks } = require('../../src/shared/questionTypes');
 const { StudyDeckStore } = require('../../src/services/studyDeckStore');
 const Print = require('../../src/shared/deckPrintModel');
 const { printsInOrder } = require('../../src/main/ipc/studyExport');
-const Official = require('../../src/shared/officialAddons');
 
 const store = () => new StudyDeckStore({ dataDir: fs.mkdtempSync(path.join(TMP, 's-')) });
 
@@ -83,14 +82,3 @@ test('a printed note carries what addons drew for its questions', () => {
   assert.equal(printable(ctx, { pageId: 'pg_abcdef1234567890' }).cards['b-abc123'].print, undefined);
 });
 
-test('the official addons catalog filters by category and words', () => {
-  const LISTED = [
-    { id: 'atlas', name: 'Atlas', category: 'Question types', summary: 'Map questions: find a country.' },
-    { id: 'kip-arcade', name: 'Kip Arcade', category: 'Games', summary: 'Games for study breaks.' },
-  ];
-  const ids = (category, query) => LISTED.filter((a) => Official.matches(a, category, query)).map((a) => a.id);
-  assert.equal(ids().length, LISTED.length);
-  assert.deepEqual(ids('Games'), ['kip-arcade']);
-  assert.deepEqual(ids('', 'MAP country'), ['atlas']);
-  assert.deepEqual(ids('Games', 'map'), []);
-});

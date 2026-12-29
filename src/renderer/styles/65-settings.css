@@ -298,16 +298,6 @@
 #set-accounts-providers .pk-summary-row { flex-wrap: wrap; }
 #set-accounts-providers .pk-summary-text { flex: 1 1 14rem; overflow-wrap: anywhere; }
 
-/* Addons list */
-.pk-addon-row { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--border-hairline); }
-.pk-addon-row:first-child { border-top: 0; }
-.pk-addon-info { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.pk-addon-title { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.pk-addon-ver, .pk-addon-by { color: var(--text-tertiary); font-size: 11.5px; font-family: var(--font-mono); }
-.pk-addon-desc { color: var(--text-secondary); font-size: 12.5px; overflow-wrap: anywhere; }
-.pk-addon-error { color: var(--red-fg); font-size: 12px; overflow-wrap: anywhere; }
-.pk-addon-note { color: var(--amber-fg, var(--text-secondary)); font-size: 12px; overflow-wrap: anywhere; }
-.pk-addon-actions { display: flex; gap: 6px; flex-shrink: 0; }
 #addon-settings-slot:empty { display: none; }
 
 /* Settings → Addons: "Build Your Own" opens its hover card to the right, like the toolbar's. */
@@ -331,40 +321,6 @@
 .pk-backup-error {
   color: var(--red-fg);
 }
-
-/* What a check found can take more than one line: every update is named. */
-#set-addons-updates-sub { white-space: normal; overflow-wrap: anywhere; }
-#set-addons-updates-sub.is-bad { color: var(--red-fg); }
-
-/* Official addons: Settings → Addons and Help → Addons. */
-#official-addons-sheet .pk-manage-sheet { width: min(720px, 92vw); height: min(680px, 84vh); }
-.pk-official-catalog { display: flex; flex-direction: column; gap: 12px; }
-.pk-official-tools { position: sticky; top: 0; z-index: var(--z-sticky); display: flex; align-items: center; gap: 8px; background: var(--bg-surface); }
-.pk-official-search { flex: 1; min-width: 0; }
-.pk-official-menu { width: 220px; gap: 3px; background: var(--bg-surface); border: 1px solid var(--border-hairline); }
-.pk-official-menu.hidden { display: none; }
-.pk-official-menu .spotlight-filter-opt { justify-content: space-between; align-items: center; }
-.pk-official-menu .spotlight-filter-opt.active { background: var(--accent-soft); }
-.pk-official-count { color: var(--text-tertiary); font-size: 11px; }
-.pk-official-list { display: flex; flex-direction: column; gap: 8px; }
-.pk-official {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-hairline);
-  border-radius: 12px;
-}
-.pk-official-icon { flex: none; width: 44px; height: 44px; border-radius: 11px; }
-.pk-official-text { flex: 1 1 260px; min-width: 0; }
-.pk-official-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 15px; }
-.pk-official-text p { margin: 4px 0; color: var(--text-secondary); font-size: 13px; line-height: 1.45; }
-.pk-official-text a { color: var(--text-tertiary); font-size: 12px; }
-.pk-official > .btn { min-width: 120px; }
-.pk-official-status { flex-basis: 100%; margin: 0; color: var(--text-secondary); font-size: 12px; }
-.pk-official-status:empty { display: none; }
-.pk-official-status[data-tone="bad"] { color: var(--red-fg); }
 
 /* Says On or Off beside a switch. The switch carries its own name (aria-label). */
 .toggle-switch + .pk-switch-state::after { content: 'Off'; }

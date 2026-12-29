@@ -99,20 +99,22 @@ test('the official index links to repositories, and nothing is fetched until the
   const asked = [];
   createAddonSources({ fetchImpl: serving({}, asked) });
   assert.deepEqual(asked, []);
-  assert.equal(OFFICIAL_SOURCE.autoUpdate, false);
+  for (const story of index.featured) assert.ok(story.id && story.title && story.kicker, 'a story names its addon');
 });
 
-test('an index gathers its repositories: newest runnable versions, the first of a repeated id, a new category, the rest if one is down', async () => {
+test('an index gathers its repositories: newest runnable versions, the first of a repeated id, the store’s own categories, the rest if one is down', async () => {
   const table = {
-    [OFFICIAL_SOURCE.url]: { format: 1, categories: ['Games', 'Miscellaneous'], repositories: ['https://a.example/addons.json', 'https://b.example/addons.json', 'https://down.example/addons.json', 'http://plain.example/x'] },
+    [OFFICIAL_SOURCE.url]: { format: 1, featured: [{ id: 'odd', title: 'Look at this', kicker: 'New' }, { id: 'gone', title: 'Not listed' }], repositories: ['https://a.example/addons.json', 'https://b.example/addons.json', 'https://down.example/addons.json', 'http://plain.example/x'] },
     'https://a.example/addons.json': list('A', [entry('demo', [version('2.0.0', '9.0.0'), version('1.0.0', '3.0.0')])]),
-    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Flashcard tools' })]),
+    'https://b.example/addons.json': list('B', [entry('demo', [version('5.0.0', '3.0.0')]), entry('odd', [version('1.0.0', '')], { category: 'Flashcard tools', tags: ['Cards', 'cards'] }), entry('tool', [version('1.0.0', '')], { category: 'study tools' })]),
   };
   const asked = [];
   const res = await createAddonSources({ appVersion: '3.1.0', fetchImpl: serving(table, asked) }).catalog();
-  assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Games', 'A'], ['odd', '1.0.0', 'Flashcard tools', 'B']]);
-  // Only what the addons name, A to Z; a list an index still carries is ignored.
-  assert.deepEqual(res.categories, ['Flashcard tools', 'Games']);
+  assert.deepEqual(res.addons.map((a) => [a.id, a.version, a.category, a.repository.name]), [['demo', '1.0.0', 'Miscellaneous', 'A'], ['odd', '1.0.0', 'Miscellaneous', 'B'], ['tool', '1.0.0', 'Study tools', 'B']]);
+  // PolyKit's own short list. A category it does not have becomes a tag, so nothing an addon says about itself is lost.
+  assert.deepEqual(res.categories, ['Study tools', 'Miscellaneous']);
+  assert.deepEqual(res.addons.map((a) => a.tags), [['Games'], ['Cards', 'Flashcard tools'], []]);
+  assert.deepEqual(res.featured, [{ id: 'odd', title: 'Look at this', kicker: 'New' }]);
   assert.deepEqual(res.missing, ['https://down.example/addons.json']);
   assert.ok(!asked.includes('http://plain.example/x'));
 });
@@ -125,7 +127,7 @@ test('a repository list works on its own, and a download must match its checksum
   const sources = createAddonSources({ appVersion: '3.1.0', sources: [extra], fetchImpl: served(bytes) });
   const { addons, source, categories } = await sources.catalog('extra');
   assert.deepEqual(addons.map((a) => [a.id, a.version, a.logo, a.homepage]), [['demo', '1.0.0', '', '']]);
-  assert.deepEqual(categories, ['Games']);
+  assert.deepEqual(categories, ['Miscellaneous']);
   assert.equal(source.official, false);
   assert.deepEqual(await sources.download('extra', 'demo'), { bytes, version: '1.0.0' });
   const tampered = createAddonSources({ appVersion: '3.1.0', sources: [extra], fetchImpl: served(Buffer.from('another file')) });
@@ -151,7 +153,7 @@ test('the list builder releases new versions, and refuses a changed addon whose 
     fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id: 'demo', name: 'Demo', version: v, polykit: '>=3.0.0', renderer: { scripts: ['app.js'] } }));
     fs.writeFileSync(path.join(dir, 'app.js'), code);
   };
-  fs.writeFileSync(path.join(dir, 'listing.json'), JSON.stringify({ category: 'Games', summary: 'A demo.' }));
+  fs.writeFileSync(path.join(dir, 'listing.json'), JSON.stringify({ category: 'Themes', summary: 'A demo.' }));
   const released = new Map();
   const run = async (options = {}) => {
     const res = await Builder.buildList({
@@ -169,7 +171,7 @@ test('the list builder releases new versions, and refuses a changed addon whose 
   write('1.0.0', 'one();\n');
   const first = await run();
   assert.deepEqual(first.released, ['demo 1.0.0']);
-  assert.deepEqual([first.list.addons[0].category, first.list.addons[0].summary, first.list.addons[0].versions[0].polykit], ['Games', 'A demo.', '3.0.0']);
+  assert.deepEqual([first.list.addons[0].category, first.list.addons[0].summary, first.list.addons[0].versions[0].polykit], ['Themes', 'A demo.', '3.0.0']);
 
   write('1.0.0', 'one();\r\n');
   assert.deepEqual((await run()).released, [], 'line endings alone are no change');
@@ -202,10 +204,6 @@ test('an installed addon is updated only by the list it came from', (t) => {
   assert.ok(hasUpdate({ ...installed, source: 'extra' }, newer, extra));
   assert.ok(!hasUpdate({ ...installed, source: 'extra' }, newer, official));
   assert.ok(!hasUpdate({ ...installed, dev: true }, newer, official));
-  const { stateOf } = require('../../src/renderer/features/settings/officialAddonCard.js');
-  assert.equal(stateOf(installed, newer, official).label, 'Update');
-  assert.equal(stateOf(installed, { version: '1.0.0' }, official).label, 'Installed');
-  assert.equal(stateOf({ ...installed, pendingUpdate: true }, newer, official).label, 'Restart PolyKit');
 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-origin-'));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
@@ -215,35 +213,26 @@ test('an installed addon is updated only by the list it came from', (t) => {
   assert.deepEqual(createAddonOrigins(dir).all(), {});
 });
 
-test('the updates row says what was found, what waits and what was not checked', () => {
-  const { _describe: describe, _newFacts: newFacts } = require('../../src/renderer/features/settings/addonUpdates.js');
-  const offer = (addons, missing = []) => ({ source: { id: 'official', official: true }, addons, missing });
+test('the Settings row names what matters first: an addon in trouble, then updates, then what is installed', () => {
+  const { _describe: describe } = require('../../src/renderer/features/settings/addons.js');
   const demo = { id: 'demo', name: 'Demo', version: '1.0.0', status: 'active' };
   const other = { ...demo, id: 'other', name: 'Other' };
-  const row = (...args) => {
-    const s = describe(...args);
-    return [s.main, s.sub, s.update];
-  };
-  assert.deepEqual(row([demo], null), ['Addon updates', 'See if the official addons you use have newer versions.', '']);
-  assert.deepEqual(row([demo], offer([{ id: 'demo', version: '1.0.0' }])), ['No addon updates', 'You have the newest versions.', '']);
-  assert.deepEqual(row([demo], offer([{ id: 'demo', version: '1.1.0' }])), ['1 update available', 'Demo 1.1.0', 'Update']);
-  assert.deepEqual(row([demo, other], offer([{ id: 'demo', version: '1.1.0' }, { id: 'other', version: '2.0.0' }])), ['2 updates available', 'Demo 1.1.0, Other 2.0.0', 'Update All']);
-  assert.deepEqual(row([{ ...demo, pendingUpdate: true }], null), ['1 update ready', 'Restart PolyKit to finish.', '']);
-  assert.deepEqual(row([other], offer([])), ['No addon updates', 'Not on the official list, so not checked: Other.', ''], 'an unlisted addon is not called up to date');
-  assert.match(describe([other], offer([], ['https://down.example/addons.json'])).sub, /could not be reached/);
-  assert.equal(describe([demo], offer([{ id: 'demo', version: '1.1.0' }]), { failed: 'Demo: no' }).bad, true);
-
-  const facts = (...ids) => ({ facts: ids.map((id) => ({ id })) });
-  assert.deepEqual(newFacts(facts('window'), facts('window', 'main')), [{ id: 'main' }]);
-  assert.deepEqual(newFacts(facts('window', 'mcp'), facts('window')), []);
-  assert.deepEqual(newFacts(facts('window'), facts('none')), []);
+  const row = (state, trouble) => { const r = describe(state, trouble); return [r.main, r.sub, r.open, r.warn]; };
+  assert.deepEqual(row({}), ['Add what PolyKit does not have yet', 'Course sites, study tools, themes and more.', 'discover', false]);
+  assert.deepEqual(row({ installed: [demo] }), ['Demo is on', '', 'discover', false]);
+  assert.deepEqual(row({ installed: [demo, { ...other, status: 'disabled' }] }), ['2 addons, 1 on', 'Demo, Other', 'discover', false]);
+  const updates = [{ id: 'demo', from: '1.0.0', version: '1.1.0' }];
+  assert.deepEqual(row({ installed: [demo, other], updates }), ['Demo has an update', '1.0.0 to 1.1.0', 'updates', false]);
+  assert.deepEqual(row({ installed: [demo, other], updates: [...updates, { id: 'other' }] }), ['2 addon updates', 'Demo, Other', 'updates', false]);
+  assert.deepEqual(row({ installed: [demo, other], updates }, (a) => (a.id === 'other' ? 'Could not start' : '')), ['Demo has an update', 'Other: Could not start', 'updates', true]);
+  assert.equal(describe({ installed: [demo], safeMode: true }).main, 'Addons are off for now');
 });
 
-test('every install path asks through the review sheet, which warns about trust', () => {
+test('a file is reviewed before it is installed, and the store asks before an addon PolyKit did not make', () => {
   const read = (rel) => fs.readFileSync(path.join(ROOT, 'src', 'renderer', ...rel.split('/')), 'utf8');
-  for (const file of ['features/openFiles.js', 'features/settings/addons.js', 'features/settings/officialAddonCard.js']) {
-    assert.match(read(file), /PolyKitAddonReview\?\.open\(/, file);
-  }
+  for (const file of ['features/openFiles.js', 'features/store/index.js']) assert.match(read(file), /PolyKitAddonReview\??\.open\(/, file);
   assert.match(read('features/settings/addonReview.js'), /Only install addons you trust/);
   assert.match(read('styles/77-addon-review.css'), /\.pk-addon-trust \{[^}]*var\(--red-fg\)[^}]*font-weight: 700/);
+  assert.match(read('features/store/index.js'), /a\.source !== 'official' && !\(await ask\(Pages\.trustSheet/);
+  assert.match(read('features/store/pages.js'), /Only get ones you trust/);
 });

@@ -8,7 +8,7 @@ const { getOpenFiles } = require('../openFiles');
 const { parsePackage } = require('../../services/addonPackage');
 const { describeAddon } = require('../../services/addonSummary');
 
-function register({ ipcMain, addonHost, app }) {
+function register({ ipcMain, addonStore, app }) {
   const openFiles = getOpenFiles();
   const appVersion = () => {
     try {
@@ -44,7 +44,7 @@ function register({ ipcMain, addonHost, app }) {
       const file = openFiles.take(id, 'addon');
       const bytes = reviewed.get(id) || fs.readFileSync(file);
       reviewed.delete(id);
-      return addonHost.stage(bytes);
+      return addonStore.installFile(bytes);
     } catch (err) {
       return { success: false, message: err?.message || String(err) };
     }

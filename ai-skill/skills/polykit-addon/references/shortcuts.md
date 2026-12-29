@@ -31,6 +31,7 @@ Keys for something on your own page, like switching its tabs, take `"when": "<vi
 | `view.ide` | navigation | Open AI Integration & MCP | app |  |  |
 | `view.settings` | navigation | Open Settings | app | `Mod+,` | `Mod+,` |
 | `view.help` | navigation | Open Help & Guide | app | `Mod+/` | `Mod+/` |
+| `view.addons` | navigation | Open Addon Store | app |  |  |
 | `nav.prevTab` | navigation | Previous sidebar page | app | `Mod+[` | `Mod+[` |
 | `nav.nextTab` | navigation | Next sidebar page | app | `Mod+]` | `Mod+]` |
 | `nav.sidebar` | navigation | Collapse or expand sidebar | app | `Mod+\` | `Mod+\` |

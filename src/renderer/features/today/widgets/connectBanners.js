@@ -80,7 +80,7 @@
             <span class="pk-summary-sub">Get the Moodle or Canvas addon to see your courses, deadlines, files and quizzes here.</span>
           </div>
           <div class="pk-summary-actions">
-            <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="courses">Browse Course Addons</button>
+            <button type="button" class="btn btn-primary btn-sm" data-store-category="Courses">Browse Course Addons</button>
             <button type="button" class="btn btn-ghost btn-xs" data-dismiss-lms-onboard aria-label="Dismiss">&times;</button>
           </div>
         </div>

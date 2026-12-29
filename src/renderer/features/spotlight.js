@@ -1024,6 +1024,7 @@
           action: () => applyAppZoom(1, true),
         }
       );
+      if (terms.length) items.push(...(appApi.FEAT.addonStore?.searchRows?.() || []));
     }
 
     // LMS rows. An addon with Spotlight scopes of its own lists them itself (above); core lists the rest,

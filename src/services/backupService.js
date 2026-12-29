@@ -24,7 +24,7 @@ const ITEMS = [...FILES, ...FOLDERS];
 // What the person made, without settings, sign-ins or addons (services/content/snapshot.js).
 const CONTENT_ITEMS = ['todos.json', 'study_decks.json', 'study_review_logs.json', 'study_media', 'notes'];
 // Parts of the addons folder that describe this computer, not the user's addons.
-const SKIPPED = new Set(['addons/.staged', 'addons/.pending.json', 'addons/.dev.json']);
+const SKIPPED = new Set(['addons/.staged', 'addons/.pending.json', 'addons/.dev.json', 'addons/.lists', 'addons/.pictures']);
 const MIN_PASSWORD = 8;
 const LIMITS = Object.freeze({ files: 100000, fileBytes: 1024 ** 3, totalBytes: 4 * 1024 ** 3, headerBytes: 4096 });
 const STAGING = '.import-staging';

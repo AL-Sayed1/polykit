@@ -1,14 +1,6 @@
-// What the addon catalog page needs to know about an entry. The list itself is not part of PolyKit: the main process
-// fetches it when the catalog is opened (src/services/addonSources.js). UMD: renderer <script> + require().
+// When a list may update an installed addon. UMD: renderer <script> + require().
 (function attachPolyKitOfficialAddons(global) {
   'use strict';
-
-  /** Whether the catalog shows an addon: in the chosen category ('' is all), with every searched word. */
-  function matches(addon, category = '', query = '') {
-    if (category && addon.category !== category) return false;
-    const text = `${addon.name} ${addon.summary} ${addon.category}`.toLowerCase();
-    return String(query).toLowerCase().split(/\s+/).every((word) => text.includes(word));
-  }
 
   /** Whether version `a` is later than `b`, number by number: 1.10.0 is later than 1.9.0. */
   function isNewer(a, b) {
@@ -28,7 +20,7 @@
     return own && isNewer(addon?.version, installed.version);
   }
 
-  const api = { matches, isNewer, hasUpdate };
+  const api = { isNewer, hasUpdate };
 
   global.PolyKitOfficialAddons = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

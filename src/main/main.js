@@ -96,6 +96,7 @@ const { applyPendingImport } = require('../services/backupService');
 const { getUserDataDir } = require('../services/configStore');
 const { createSharedData } = require('./sharedData');
 const { createAddonHost } = require('./addonHost');
+const { createAddonStore, fetchFromFolder } = require('./addonStore');
 // "Restart with addons off": set before anything reads it, so addons stay off everywhere in this run.
 if (process.argv.includes(ADDONS_OFF_FLAG)) process.env.POLYKIT_ADDONS = 'off';
 const { createEmbeddedMcp, buildMcpRemoteJson, buildUnifiedAgentPrompt, getIdeConfigPaths } = require('./mcpEmbedded');
@@ -228,6 +229,18 @@ function restartApp({ addonsOff = false } = {}) {
 }
 let stopAddonDevWatch = () => {};
 addonHost.loadAll();
+// Tests answer the store from a folder; an installed PolyKit always asks the internet.
+const storeFolder = !app?.isPackaged && process.env.POLYKIT_ADDON_LISTS;
+const addonStore = createAddonStore({
+  addonHost,
+  appVersion: app?.getVersion?.() || APP_VERSION,
+  ...(storeFolder ? { fetchImpl: fetchFromFolder(storeFolder) } : {}),
+  onChange: () => {
+    const win = getMainWindow();
+    if (win && !win.isDestroyed?.()) win.webContents.send('addonStore:changed');
+  },
+  log,
+});
 
 // Update checks against this app's GitHub releases (src/main/updates.js).
 const updates = createUpdateManager({
@@ -646,6 +659,7 @@ function registerIpc() {
     applyAutostartSetting,
     applyNativeTheme,
     addonHost,
+    addonStore,
     deepLinks,
     sharedData,
     buildMcpRemoteJson,
@@ -768,6 +782,7 @@ if (app && typeof app.whenReady === 'function') {
       log.error('addons', 'activate', err)
     );
     stopAddonDevWatch = addonHost.watchDev();
+    if (app.isPackaged && process.env.POLYKIT_SMOKE_MODE !== '1') addonStore.start();
     addonContent.start();
     try {
       contentContext.run({ origin: 'system' }, () => {
@@ -871,6 +886,7 @@ if (app && typeof app.on === 'function') {
     stopEmbeddedMcpServer().catch(() => {});
     destroyWindowsTray();
     stopAddonDevWatch();
+    addonStore.stop();
     const stays = background.staysAfterQuit(store.loadConfig());
     const addonsToStop = Boolean(addonHost.needsStopping?.());
     if ((!addonsToStop && !stays) || !event?.preventDefault) return;

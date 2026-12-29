@@ -6,7 +6,8 @@
     "study",
     "ide",
     "settings",
-    "help"
+    "help",
+    "addons"
   ],
   "widgets": [
     "announcements",
@@ -120,6 +121,7 @@
     "view.ide",
     "view.settings",
     "view.help",
+    "view.addons",
     "nav.prevTab",
     "nav.nextTab",
     "nav.sidebar",

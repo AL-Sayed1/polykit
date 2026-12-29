@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./styles/53-timetable.css" />
   <link rel="stylesheet" href="./styles/54-notebook.css" /><link rel="stylesheet" href="./styles/55-study-ribbon.css" /><link rel="stylesheet" href="./styles/56-study-overview.css" /><link rel="stylesheet" href="./styles/57-notebook-materials.css" /><link rel="stylesheet" href="./styles/58-mcp-hub.css" /><link rel="stylesheet" href="./styles/59-study-side.css" /><link rel="stylesheet" href="./styles/60-pk-menu.css" /><link rel="stylesheet" href="./styles/61-notebook-editor.css" /><link rel="stylesheet" href="./styles/62-pomodoro-widget.css" /><link rel="stylesheet" href="./styles/63-notebook-links.css" /><link rel="stylesheet" href="./styles/64-shortcuts.css" /><link rel="stylesheet" href="./styles/65-settings.css" />
   <link rel="stylesheet" href="./styles/66-help-docs.css" /><link rel="stylesheet" href="./styles/67-help-blocks.css" /><link rel="stylesheet" href="./styles/68-help-showcase.css" />
-  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" />
+  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" /><link rel="stylesheet" href="./styles/86-addon-store.css" />
   <link rel="stylesheet" href="./styles/90-overflow.css" />
 </head>
 <body>
@@ -716,7 +716,7 @@
             </div>
             <div class="pk-summary-row">
               <div class="pk-summary-text"><span class="pk-summary-main">Get an addon for your university’s course site, such as Moodle or Canvas, to connect your account.</span></div>
-              <button type="button" class="btn btn-primary btn-sm" data-official-browse-category="courses">Browse Course Addons</button>
+              <button type="button" class="btn btn-primary btn-sm" data-store-category="Courses">Browse Course Addons</button>
             </div>
           </div>
           </section>
@@ -1115,14 +1115,19 @@
               <span>Addons</span>
               <span class="pill pill-neutral" id="set-addons-badge">None installed</span>
             </div>
-            <div class="ix-4">
-              Add pages, cards, sign-ins and more with a <code class="mono">.pkaddon</code> file. Only install addons from people you trust: an addon runs with the same access as PolyKit.
+            <div class="pk-summary-row">
+              <div class="pk-summary-text">
+                <span class="pk-summary-main" id="set-addons-main">Add what PolyKit does not have yet</span>
+                <span class="pk-summary-sub" id="set-addons-sub">Course sites, study tools, themes and more.</span>
+              </div>
+              <div class="pk-summary-actions">
+                <button type="button" class="btn btn-sm hidden" id="btn-set-addons-installed" data-store-open="installed">Manage</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btn-set-addons-store" data-store-open="discover">Open Addon Store</button>
+              </div>
             </div>
-            <div data-official-addons-slot></div>
             <div class="wrap-flex">
               <label class="btn btn-sm" for="set-addon-file">Install Addon File…</label>
               <input type="file" id="set-addon-file" accept=".pkaddon" class="hidden" />
-              <button type="button" class="btn btn-sm hidden" id="btn-set-addons-restart">Restart PolyKit Now</button>
               <span class="pk-hint-wrap is-left" id="set-addons-build-wrap">
                 <button type="button" class="btn btn-ghost btn-sm" id="btn-set-addons-build" data-jump="help" data-help-page="addon-guide" aria-describedby="set-addons-build-hint">Build Your Own</button>
                 <span class="toolbar-hover-card" id="set-addons-build-hint" role="tooltip">
@@ -1132,25 +1137,6 @@
                 </span>
               </span>
             </div>
-            <div class="pk-summary-row hidden" id="set-addons-summary">
-              <div class="pk-summary-text">
-                <span class="pk-summary-main" id="set-addons-summary-main"></span>
-                <span class="pk-summary-sub" id="set-addons-summary-sub"></span>
-              </div>
-              <button type="button" class="btn btn-sm" id="btn-set-addons-manage" aria-haspopup="dialog">Manage Addons…</button>
-            </div>
-            <div class="pk-summary-row hidden" id="set-addons-updates">
-              <div class="pk-summary-text">
-                <span class="pk-summary-main" id="set-addons-updates-main"></span>
-                <span class="pk-summary-sub" id="set-addons-updates-sub" role="status" aria-live="polite"></span>
-              </div>
-              <div class="pk-summary-actions">
-                <button type="button" class="btn btn-sm" id="btn-set-addons-check">Check for Updates</button>
-                <button type="button" class="btn btn-primary btn-sm hidden" id="btn-set-addons-update">Update All</button>
-              </div>
-            </div>
-            <div class="hidden" id="set-addons-popup-parts"><div id="set-addons-list" class="pk-addons-list"></div></div>
-            <div id="set-addons-meta" class="ix-8"></div>
           </div>
           <div id="addon-settings-slot" class="ix-16"></div>
           </section>
@@ -1251,6 +1237,8 @@
         <!-- =============================================================== -->
         <!-- VIEW 7: POLYKIT DOCS (HELP): one page per feature, live demos    -->
         <!-- =============================================================== -->
+        <section id="view-addons" class="view hidden"><!-- the addon store, drawn by features/store --></section>
+
         <section id="view-help" class="view hidden">
           <div class="pk-docs">
             <aside class="pk-docs-rail" aria-label="PolyKit Docs">
@@ -2160,7 +2148,7 @@
   <script src="../shared/widgetScopes.js"></script>
   <script src="../shared/frameUrl.js"></script>
   <script src="../shared/webEmbed.js"></script>
-  <script src="../shared/classSchedule.js"></script><script src="../shared/repeat.js"></script><script src="../shared/courseworkSchema.js"></script><script src="../shared/addonStorage.js"></script><script src="../shared/officialAddons.js"></script><script src="../shared/sourceDocs.js"></script><script src="../shared/readerGeometry.js"></script><script src="../shared/textDiff.js"></script>
+  <script src="../shared/classSchedule.js"></script><script src="../shared/repeat.js"></script><script src="../shared/courseworkSchema.js"></script><script src="../shared/addonStorage.js"></script><script src="../shared/officialAddons.js"></script><script src="../shared/addonCategories.js"></script><script src="../shared/sourceDocs.js"></script><script src="../shared/readerGeometry.js"></script><script src="../shared/textDiff.js"></script>
   <script src="./core/dom.js"></script>
   <script src="./core/menu.js"></script><script src="./core/icons.js"></script>
   <script src="./core/timers.js"></script>
@@ -2168,7 +2156,7 @@
   <script src="./core/companionStorage.js"></script><script src="./core/windowShown.js"></script>
   <script src="./core/viewRegistry.js"></script>
   <script src="./core/features.js"></script><script src="./core/splitSidebar.js"></script><script src="./core/alarmSynth.js"></script><script src="./core/addonSlots.js"></script><script src="./core/surfaceActions.js"></script><script src="./core/sidebarPages.js"></script><script src="./core/sidebarLinks.js"></script><script src="./core/tooltips.js"></script><script src="./core/stage.js"></script><script src="./core/pomodoroActions.js"></script><script src="./core/topbarButtons.js"></script><script src="./core/syncButtons.js"></script>
-<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/questionPanel.js"></script><script src="./core/addons.js"></script>
+<script src="./core/deckFilters.js"></script><script src="./core/addonContent.js"></script><script src="./core/conflictBar.js"></script><script src="./core/addonEditor.js"></script><script src="./core/addonSurfaces.js"></script><script src="./core/questionPanel.js"></script><script src="./core/addons.js"></script><script src="./core/addonChanges.js"></script>
   <script src="./studyQuestionWidgets.js"></script>
   <script src="./features/study/questionTypes/addonTypes.js"></script>
   <script src="./features/study/questionTypes/flashcard.js"></script>
@@ -2196,7 +2184,7 @@
   <script src="./features/pomodoro.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>
-  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetableWeeks.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addonReview.js"></script><script src="./features/settings/officialAddonCard.js"></script><script src="./features/settings/addons.js"></script><script src="./features/settings/addonUpdates.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
+  <script src="./features/settings.js"></script><script src="./features/settings/shortcuts.js"></script><script src="./features/settings/layout.js"></script><script src="./features/settings/manage.js"></script><script src="./features/settings/timetableWeeks.js"></script><script src="./features/settings/timetable.js"></script><script src="./features/settings/addonReview.js"></script><script src="./features/settings/addons.js"></script><script src="./features/store/filter.js"></script><script src="./features/store/pages.js"></script><script src="./features/store/index.js"></script><script src="./features/settings/updates.js"></script><script src="./features/settings/study.js"></script><script src="./features/settings/maintenance.js"></script><script src="./features/settings/backup.js"></script><script src="./features/openFiles.js"></script>
   <script src="./features/shell.js"></script>
   <script src="./features/dataLoaders.js"></script>
   <script src="./features/study/hub.js"></script>

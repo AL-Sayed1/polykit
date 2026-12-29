@@ -27,7 +27,7 @@
 //                                         with its current keys, then the fixed keys of that category
 //   ['map']                              every group and page, as cards (the welcome page)
 //   ['aiskill']                          the "Build Addons with AI" card (features/mcp/aiSkillCard.js)
-//   ['official']                         the official addons with their Install buttons (features/settings/officialAddonCard.js)
+//   ['official']                         a button that opens the addon store (features/store)
 // Inline text (escaped first, then): **bold**, `code`, {key:Mod+Shift+J} (static keys), {kbd:actionId} (the
 // action's current keys), {ui:Button name}, [[page-id]] or [[page-id|link text]], {os:Windows text|macOS text},
 // [link text](https://...) (a web page or download, opened in the browser; https only).
@@ -247,7 +247,7 @@
     if (kind === 'try') return [b].filter(Boolean);
     if (kind === 'showme') return [b].filter(Boolean);
     if (kind === 'launch') return (a || []).map((r) => `${r[0]} ${r[1]}`);
-    if (kind === 'official') return ["Kip's Break Arcade", 'Official addon', 'Install'];
+    if (kind === 'official') return ['Open Addon Store'];
     if (kind === 'aiskill') return ['Build Addons with AI', 'Install for AI Tools', 'Copy Prompt', 'Claude Code Codex Antigravity Copilot Cursor skill'];
     if (kind === 'shortcuts') {
       const S = shortcutRegistry();

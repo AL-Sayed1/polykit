@@ -1,8 +1,8 @@
-/* Addon logos, the install review sheet and the official catalog's "What it adds". */
+/* The question before installing an addon from a file (features/settings/addonReview.js). */
 .pk-addon-logo { flex: none; width: 40px; height: 40px; border-radius: 10px; }
 .pk-addon-logo-none { display: inline-grid; place-items: center; border: 1px solid var(--border-hairline); color: var(--text-tertiary); }
-.pk-addon-row .pk-addon-info { flex: 1; min-width: 0; }
 .pk-addon-review { display: flex; flex-direction: column; gap: 10px; max-height: 60vh; overflow-y: auto; }
+.pk-addon-by { color: var(--text-tertiary); font-size: 11.5px; font-family: var(--font-mono); }
 .pk-addon-review-head { display: flex; align-items: center; gap: 12px; }
 .pk-addon-review-head .pk-addon-logo { width: 56px; height: 56px; border-radius: 14px; }
 .pk-addon-review-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -14,6 +14,3 @@
 .pk-addon-facts li span { color: var(--text-secondary); font-size: 12px; }
 .pk-addon-facts li[data-tone="strong"] > strong { color: var(--red-fg); }
 .pk-addon-trust { margin: 0; color: var(--red-fg); font-size: 14px; font-weight: 700; line-height: 1.45; }
-.pk-official-facts { margin: 4px 0; color: var(--text-secondary); font-size: 12px; }
-.pk-official-facts summary { cursor: pointer; }
-.pk-official-facts ul { margin: 6px 0; padding-left: 18px; }

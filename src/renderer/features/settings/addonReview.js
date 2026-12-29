@@ -1,7 +1,6 @@
-// The question PolyKit asks before installing any addon, whichever way it arrives (a file picked in Settings, a file
-// opened from the computer, or an official addon): what it is, what its addon.json says it adds, and a warning.
-// Takes the summary made by src/services/addonSummary.js. Also asks before updates that reach more than the installed
-// version, and draws an addon's logo for other lists.
+// The question PolyKit asks before installing an addon from a file, picked in PolyKit or opened from the computer: what
+// it is, what its addon.json says it adds, and a warning. Takes the summary made by src/services/addonSummary.js.
+// Addons from the store are asked about there (features/store).
 (function attachPolyKitAddonReview(pkRoot) {
   'use strict';
 
@@ -53,7 +52,6 @@
     root.appendChild(make('h3', 'pk-addon-review-label', 'What it adds and can reach'));
     root.appendChild(factList(addon.facts));
     root.appendChild(make('p', 'pk-addon-trust', WARNING));
-    root.appendChild(make('p', 'pk-addon-by', 'It starts the next time PolyKit opens.'));
     return root;
   }
 
@@ -70,31 +68,7 @@
     }).then(Boolean);
   }
 
-  /** Asks once about updates ([{ addon, added }]) that add or reach something new. Resolves true to install them. */
-  function openUpdates(updates) {
-    if (!pkRoot.PolyKitSheet) return Promise.resolve(false);
-    const root = make('div', 'pk-addon-review');
-    for (const { addon, added } of updates) {
-      const head = make('div', 'pk-addon-review-head');
-      const who = make('div', 'pk-addon-review-who');
-      who.appendChild(make('strong', '', `${addon.name} ${addon.version}`));
-      who.appendChild(make('span', 'pk-addon-by', 'New in this version'));
-      head.append(logo(addon.logo), who);
-      root.append(head, factList(added));
-    }
-    root.appendChild(make('p', 'pk-addon-trust', WARNING));
-    const one = updates.length === 1;
-    return pkRoot.PolyKitSheet.open({
-      title: one ? `${updates[0].addon.name} can do more than before` : 'These updates can do more than before',
-      body: root,
-      buttons: [
-        { label: one ? 'Skip This Update' : 'Skip These', value: false },
-        { label: one ? 'Update' : 'Update These', value: true, primary: true },
-      ],
-    }).then(Boolean);
-  }
-
-  const api = { open, openUpdates, logo, WARNING };
+  const api = { open, WARNING };
   pkRoot.PolyKitAddonReview = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

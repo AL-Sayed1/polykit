@@ -17,7 +17,7 @@ test('every Settings card sits in its section, in order', () => {
     Notifications: ['settings-notifications-card'],
     Study: ['settings-study-card'],
     Calendar: ['set-timetable-card', 'set-ics-subscriptions-list'],
-    Addons: ['set-addons-card', 'set-addon-file', 'set-addons-list'],
+    Addons: ['set-addons-card', 'set-addon-file', 'btn-set-addons-store'],
     'Storage &amp; Data': ['settings-offline-card', 'btn-set-export', 'btn-set-import', 'btn-set-clear-all'],
     About: ['set-about-version', 'btn-set-show-data', 'btn-set-restart', 'btn-set-restart-safe'],
   };

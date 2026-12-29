@@ -239,6 +239,17 @@
           "add": "supported:api.help.addPages",
           "change": "supported:api.help.addSections",
           "act": "supported:api.help.registerShowcase"
+        },
+        {
+          "id": "addons",
+          "title": "Addon Store",
+          "namespaces": [
+            "addonStore"
+          ],
+          "observe": "missing",
+          "add": "refused:what the store shows comes from repositories, so an addon is listed by publishing it in one",
+          "change": "refused:the store belongs to the person; an addon that changed it could hide other addons",
+          "act": "missing"
         }
       ]
     },
@@ -370,7 +381,7 @@
           "act": "partial:api.kip.say|on his Today card only"
         },
         {
-          "id": "addons",
+          "id": "other-addons",
           "title": "Other addons",
           "namespaces": [
             "addons"

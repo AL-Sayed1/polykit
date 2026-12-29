@@ -792,6 +792,8 @@
   window.PolyKitFeatures.create('settings', appCtx);
   window.PolyKitFeatures.create('settingsShortcuts', appCtx);
   window.PolyKitFeatures.create('settingsLayout', appCtx);
+  window.PolyKitAddonChanges.attach(appCtx);
+  window.PolyKitFeatures.create('addonStore', appCtx);
   function loadSettingsView() {
     return FEAT.settings.loadSettingsView.apply(this, arguments);
   }
@@ -957,7 +959,6 @@
   async function bootstrap() {
     await window.PolyKitCompanionStorage.hydrate(polykit?.companion).catch(() => false);
     window.PolyKitSettingsTimetable?.attach(appCtx);
-    window.PolyKitSettingsAddons?.attach(appCtx);
     window.PolyKitSettingsUpdates?.attach(appCtx);
     window.PolyKitSettingsStudy?.attach(appCtx);
     window.PolyKitSettingsMaintenance?.attach(appCtx);
@@ -976,7 +977,7 @@
     }
     await FEAT.todayBento.init();
     updateGreeting();
-    await window.PolyKitSettingsMaintenance?.openStartPage();
+    if (!window.PolyKitAddonChanges?.restore()) await window.PolyKitSettingsMaintenance?.openStartPage();
     revealShell();
     // Files opened from the file manager wait until Today and every import are ready.
     window.PolyKitOpenFiles?.start().catch(() => {});

@@ -85,15 +85,9 @@ contextBridge.exposeInMainWorld('polykit', {
   },
   addons: {
     list: () => ipcRenderer.invoke('addons:list'),
-    install: (bytes) => ipcRenderer.invoke('addons:install', bytes),
-    catalog: (sourceId = 'official') => ipcRenderer.invoke('addons:catalog', String(sourceId)),
     describe: (bytes) => ipcRenderer.invoke('addons:describe', bytes),
-    fetchListed: (sourceId, id) => ipcRenderer.invoke('addons:fetchListed', String(sourceId), String(id)),
-    installListed: (sourceId, id) => ipcRenderer.invoke('addons:installListed', String(sourceId), String(id)),
-    remove: (id) => ipcRenderer.invoke('addons:remove', id),
     cancelRemove: (id) => ipcRenderer.invoke('addons:cancelRemove', id),
     revokeLinks: (id) => ipcRenderer.invoke('addons:revokeLinks', String(id)),
-    setEnabled: (id, enabled) => ipcRenderer.invoke('addons:setEnabled', String(id), Boolean(enabled)),
     restart: () => ipcRenderer.invoke('addons:restart'),
     rendererList: (windowName = '') => ipcRenderer.invoke('addons:renderer', String(windowName || '')),
     invoke: (id, name, args = []) => ipcRenderer.invoke('addons:invoke', String(id), String(name), Array.isArray(args) ? args : []),
@@ -105,6 +99,23 @@ contextBridge.exposeInMainWorld('polykit', {
     runExport: (id, name, ids) => ipcRenderer.invoke('addons:runExport', String(id), String(name), Array.isArray(ids) ? ids : []),
     onContentProblems: (cb) => subscribe('content:problems', cb),
     onEvent: (cb) => subscribe('addons:event', cb),
+  },
+
+  // The addon store (see src/main/addonStore.js). Changes answer { success, live, page }: `page` is 'load', 'reload' or ''.
+  addonStore: {
+    state: (refresh = '') => ipcRenderer.invoke('addonStore:state', refresh),
+    preview: (link) => ipcRenderer.invoke('addonStore:preview', String(link)),
+    add: (link) => ipcRenderer.invoke('addonStore:add', String(link)),
+    remove: (source, addons = false) => ipcRenderer.invoke('addonStore:remove', String(source), Boolean(addons)),
+    setAuto: (source, on) => ipcRenderer.invoke('addonStore:setAuto', String(source), Boolean(on)),
+    acceptMove: (source) => ipcRenderer.invoke('addonStore:acceptMove', String(source)),
+    get: (source, id, agreed = false) => ipcRenderer.invoke('addonStore:get', String(source), String(id), Boolean(agreed)),
+    installFile: (bytes) => ipcRenderer.invoke('addonStore:installFile', bytes),
+    finish: (id) => ipcRenderer.invoke('addonStore:finish', String(id)),
+    uninstall: (id) => ipcRenderer.invoke('addonStore:uninstall', String(id)),
+    setEnabled: (id, on) => ipcRenderer.invoke('addonStore:setEnabled', String(id), Boolean(on)),
+    picture: (source, id, index) => ipcRenderer.invoke('addonStore:picture', String(source), String(id), Number(index)),
+    onChange: (cb) => subscribe('addonStore:changed', cb),
   },
 
   // Local MCP server configuration, activity and health check

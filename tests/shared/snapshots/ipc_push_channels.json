@@ -1,4 +1,5 @@
 [
+  "addonStore:changed",
   "addons:change",
   "addons:event",
   "addons:transfers-changed",

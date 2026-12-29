@@ -220,7 +220,7 @@ test('main.js IPC handlers & preload.js window.polykit bridge work with packaged
     const addonList = await harness.invokeIpc('addons:list');
     assert.equal(addonList.success, true);
     assert.deepEqual(addonList.addons, []);
-    const badInstall = await harness.invokeIpc('addons:install', { name: 'x.zip', data: '' });
+    const badInstall = await harness.invokeIpc('addonStore:installFile', { name: 'x.zip', data: '' });
     assert.equal(badInstall.success, false);
 
     const topbarRes = await harness.invokeIpc('topbar:updateSummary', {

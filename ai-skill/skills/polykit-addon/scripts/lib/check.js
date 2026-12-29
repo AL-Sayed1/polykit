@@ -83,8 +83,8 @@ const SHORTCUT_FIELDS = Object.keys(MANIFEST_SCHEMA.properties.shortcuts.items.p
 const HANDLER_RE = /^[a-zA-Z][a-zA-Z0-9:._-]{0,63}$/;
 const MCP_NAME_RE = /^[a-zA-Z0-9_-]{1,64}$/;
 const PLATFORMS = [['win32', 'Windows'], ['darwin', 'macOS'], ['linux', 'Linux']];
-const PACK_SKIP_DIRS = new Set(['dist', 'test', 'tests', 'node_modules']);
-// addons.json and listing.json describe the addon to the catalog (scripts/addon-list); PolyKit never reads them.
+const PACK_SKIP_DIRS = new Set(['dist', 'store', 'test', 'tests', 'node_modules']);
+// addons.json, listing.json and the pictures in store/ are for the addon store (scripts/addon-list), not the addon.
 const PACK_SKIP_FILES = new Set(['addons.json', 'jsconfig.json', 'listing.json', 'package-lock.json', 'tsconfig.json']);
 
 function walkAll(dir, base = dir, out = []) {

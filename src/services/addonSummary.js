@@ -1,7 +1,7 @@
 'use strict';
 
-// What an addon is and what it will do, told only from the facts in its manifest. The install sheet, Settings → Addons
-// and the official addons catalog (app and website) all read this, so they say the same thing.
+// What an addon is and what it will do, told only from the facts in its manifest. The question before installing
+// a file, the addon store and the website all read this, so they say the same thing.
 const fs = require('fs');
 const path = require('path');
 const { logoProblem, safeRelPath } = require('./addonPackage');
@@ -14,11 +14,11 @@ function factsOf(manifest) {
   const m = manifest || {};
   const facts = [];
   const add = (id, title, detail = '', tone = '') => facts.push({ id, title, detail, tone });
-  if (m.main) add('main', 'Runs code in PolyKit’s background process', 'It can reach your files, the internet and other programs, as PolyKit itself can.', 'strong');
-  if (hasFiles(m.renderer)) add('window', 'Runs in the PolyKit window', 'It can see your PolyKit data and do anything the window can, including installing other addons.', 'strong');
+  if (m.main) add('main', 'Works in the background', 'It can reach your files, the internet and other programs, like PolyKit itself.', 'strong');
+  if (hasFiles(m.renderer)) add('window', 'Works in the PolyKit window', 'It can see and change your notes, cards and tasks, and do anything else PolyKit can.', 'strong');
   const windows = [['kipPet', 'desktop Kip'], ['kipPanel', 'the Kip panel']].filter(([key]) => hasFiles(m.windows?.[key])).map(([, name]) => name);
-  if (windows.length) add('kip', `Runs in ${windows.join(' and ')}`);
-  if (m.mcp) add('mcp', 'Adds tools for AI assistants', 'Assistants connected to PolyKit’s MCP server can use them.');
+  if (windows.length) add('kip', `Works with ${windows.join(' and ')}`);
+  if (m.mcp) add('mcp', 'Adds tools for AI assistants', 'The assistants you connect to PolyKit can use them.');
   if (m.questionTypes?.length) add('questions', 'Adds question types', list(m.questionTypes.map((q) => q.label)));
   if (m.shortcuts?.length) add('shortcuts', 'Adds keyboard shortcuts', list(m.shortcuts.map((s) => s.label)));
   if (m.notifications?.length) add('alerts', 'Can send alerts', `${list(m.notifications.map((n) => n.label))}. Each has a switch in Settings.`);

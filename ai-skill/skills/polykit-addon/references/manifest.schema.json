@@ -240,6 +240,7 @@
               "view.ide",
               "view.settings",
               "view.help",
+              "view.addons",
               "nav.prevTab",
               "nav.nextTab",
               "nav.sidebar",

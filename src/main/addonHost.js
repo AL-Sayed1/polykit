@@ -2,9 +2,10 @@
 
 // Addon host (main process).
 //
-// Addons are single .pkaddon files (src/services/addonPackage.js). Installing one from Settings only
-// *stages* it; PolyKit unpacks staged addons into <userData>/addons/<id>/ the next time it starts,
-// before any window opens. Removing works the same way. An addon can bring:
+// Addons are single .pkaddon files (src/services/addonPackage.js). Installing one *stages* it, and applyNow() then
+// unpacks it into <userData>/addons/<id>/ and starts it while PolyKit runs; removing one and switching one off work the
+// same way. An addon that cannot be stopped cleanly waits for the next start, where applyPending() does the same before
+// any window opens. The store (src/main/addonStore.js) decides what to install. An addon can bring:
 //   • main  — a Node module run in the main process: `activate(api)` / optional `deactivate()`
 //   • renderer.scripts / renderer.styles — loaded into the app page after boot, served from
 //     polykit-addon://<id>/<path> (see addonProtocol below and src/renderer/core/addons.js)
@@ -20,7 +21,6 @@ const { describeError, registerSecret } = require('./log');
 const { createFileSources } = require('./fileSources');
 const { createNetHeaderRules } = require('./netHeaderRules');
 const { parseRange } = require('./assetProtocol');
-const { createAddonSources } = require('../services/addonSources');
 const { createAddonOrigins } = require('./addonOrigins');
 const { describeAddon, factsOf, logoFromFolder } = require('../services/addonSummary');
 const { encryptSecret, decryptSecret, resolveSafeStorage } = require('../services/configStore');
@@ -41,6 +41,7 @@ const DECK_SUMMARY_KEYS = ['id', 'title', 'courseCode', 'description', 'tags', '
 const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
 const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
 const ACTIVATE_TIMEOUT_MS = 8000;
+const STOP_TIMEOUT_MS = 3000;
 const SHARED_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
 
 function validateSharedSection(addonId, section) {
@@ -269,60 +270,68 @@ function createAddonHost({
 
   const failedInstalls = new Map(); // id -> why the version staged before this start could not be unpacked
 
+  /** Deletes an addon with everything it kept: its files, data, settings, switches, keys and permissions. */
+  function deleteAddon(id) {
+    fs.rmSync(path.join(addonsDir, id), { recursive: true, force: true });
+    fs.rmSync(stagedFile(id), { force: true });
+    fs.rmSync(path.join(store.getUserDataDir(), 'addon-data', id), { recursive: true, force: true });
+    try {
+      sharedData?.clearAddonSections?.(id);
+      store.saveConfig?.({ addons: { [id]: null } });
+      const cfg = store.loadConfig?.() || {};
+      const cats = cfg.notifier?.addon_categories;
+      if (cats && typeof cats === 'object') {
+        const nextCats = Object.fromEntries(Object.entries(cats).filter(([k]) => !k.startsWith(`${id}:`)));
+        if (Object.keys(nextCats).length !== Object.keys(cats).length) {
+          store.saveConfig?.({ notifier: { addon_categories: nextCats } });
+        }
+      }
+      // Keys the person set for this addon's shortcuts ("addon.<id>.<name>").
+      const keys = cfg.userShortcuts;
+      if (keys && typeof keys === 'object') {
+        const nextKeys = Object.fromEntries(Object.entries(keys).filter(([k]) => !k.startsWith(`addon.${id}.`)));
+        if (Object.keys(nextKeys).length !== Object.keys(keys).length) store.saveConfig?.({ userShortcuts: nextKeys });
+      }
+    } catch {
+      // best-effort config cleanup
+    }
+    origins.set(id);
+    forgetLinks(store.getUserDataDir(), id);
+    const off = readDisabled();
+    if (off.delete(id)) writeJsonAtomic(disabledFile(), [...off].sort(), { mode: 0o600 });
+    writeJsonAtomic(forgetFile(), [...new Set([...readForget(), id])].sort(), { mode: 0o600 });
+    const pending = readPending();
+    if (pending.remove.includes(id)) writePending({ remove: pending.remove.filter((x) => x !== id) });
+  }
+
+  /** Unpacks one staged file over the installed copy. */
+  function unpack(name) {
+    const file = path.join(stagedDir, name);
+    const id = name.replace(/\.pkaddon$/, '');
+    let result;
+    try {
+      const pkg = parsePackage(fs.readFileSync(file), { appVersion, platform: process.platform });
+      extractPackage(pkg, path.join(addonsDir, pkg.manifest.id));
+      failedInstalls.delete(id);
+      result = { id: pkg.manifest.id, action: 'installed' };
+    } catch (err) {
+      logLine('error', 'install failed', name, err?.message || err);
+      failedInstalls.set(id, err?.message || String(err));
+      result = { id, action: 'failed', error: failedInstalls.get(id) };
+    }
+    fs.rmSync(file, { force: true });
+    return result;
+  }
+
   function applyPending() {
     const results = [];
     try {
-      const pending = readPending();
-      for (const id of pending.remove) {
-        fs.rmSync(path.join(addonsDir, id), { recursive: true, force: true });
-        fs.rmSync(stagedFile(id), { force: true });
-        fs.rmSync(path.join(store.getUserDataDir(), 'addon-data', id), { recursive: true, force: true });
-        try {
-          sharedData?.clearAddonSections?.(id);
-          store.saveConfig?.({ addons: { [id]: null } });
-          const cfg = store.loadConfig?.() || {};
-          const cats = cfg.notifier?.addon_categories;
-          if (cats && typeof cats === 'object') {
-            const nextCats = Object.fromEntries(Object.entries(cats).filter(([k]) => !k.startsWith(`${id}:`)));
-            if (Object.keys(nextCats).length !== Object.keys(cats).length) {
-              store.saveConfig?.({ notifier: { addon_categories: nextCats } });
-            }
-          }
-          // Keys the person set for this addon's shortcuts ("addon.<id>.<name>").
-          const keys = cfg.userShortcuts;
-          if (keys && typeof keys === 'object') {
-            const nextKeys = Object.fromEntries(Object.entries(keys).filter(([k]) => !k.startsWith(`addon.${id}.`)));
-            if (Object.keys(nextKeys).length !== Object.keys(keys).length) store.saveConfig?.({ userShortcuts: nextKeys });
-          }
-        } catch {
-          // best-effort config cleanup
-        }
-        origins.set(id);
-        forgetLinks(store.getUserDataDir(), id);
+      for (const id of readPending().remove) {
+        deleteAddon(id);
         results.push({ id, action: 'removed' });
       }
-      const off = readDisabled();
-      if (pending.remove.filter((id) => off.delete(id)).length) writeJsonAtomic(disabledFile(), [...off].sort(), { mode: 0o600 });
-      if (pending.remove.length) {
-        writeJsonAtomic(forgetFile(), [...new Set([...readForget(), ...pending.remove])].sort(), { mode: 0o600 });
-        writePending({ remove: [] });
-      }
       if (fs.existsSync(stagedDir)) {
-        for (const name of fs.readdirSync(stagedDir)) {
-          if (!name.endsWith('.pkaddon')) continue;
-          const file = path.join(stagedDir, name);
-          try {
-            const pkg = parsePackage(fs.readFileSync(file), { appVersion, platform: process.platform });
-            extractPackage(pkg, path.join(addonsDir, pkg.manifest.id));
-            results.push({ id: pkg.manifest.id, action: 'installed' });
-          } catch (err) {
-            logLine('error', 'install failed', name, err?.message || err);
-            const id = name.replace(/\.pkaddon$/, '');
-            failedInstalls.set(id, err?.message || String(err));
-            results.push({ id, action: 'failed', error: failedInstalls.get(id) });
-          }
-          fs.rmSync(file, { force: true });
-        }
+        for (const name of fs.readdirSync(stagedDir)) if (name.endsWith('.pkaddon')) results.push(unpack(name));
       }
     } catch (err) {
       logLine('error', 'applyPending', err?.message || err);
@@ -830,28 +839,31 @@ function createAddonHost({
     return api;
   }
 
+  /** Reads one installed addon's folder into `entries`. */
+  function loadEntry(name, switchedOff = readDisabled()) {
+    const dir = path.join(addonsDir, name);
+    if (name.startsWith('.') || !ADDON_ID_RE.test(name) || !fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()) return null;
+    const entry = { manifest: null, dir, status: 'error', error: '', module: null, handlers: new Map(), cleanups: [], api: null };
+    try {
+      const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
+      if (manifest.id !== name) throw new Error('The addon folder does not match its id.');
+      entry.manifest = manifest;
+      const unmet = unmetRequirement(manifest, { appVersion, platform: process.platform });
+      if (unmet) throw new Error(unmet);
+      entry.status = disabled || switchedOff.has(manifest.id) ? 'off' : 'active';
+    } catch (err) {
+      entry.error = err?.message || String(err);
+      entry.manifest = entry.manifest || { id: name, name, version: '', description: '', renderer: { scripts: [], styles: [] } };
+    }
+    entries.set(name, entry);
+    return entry;
+  }
+
   function loadAll() {
     entries.clear();
     const switchedOff = readDisabled();
     if (!fs.existsSync(addonsDir)) return [];
-    for (const name of fs.readdirSync(addonsDir).sort()) {
-      if (name.startsWith('.') || !ADDON_ID_RE.test(name)) continue;
-      const dir = path.join(addonsDir, name);
-      if (!fs.statSync(dir).isDirectory()) continue;
-      const entry = { manifest: null, dir, status: 'error', error: '', module: null, handlers: new Map(), cleanups: [], api: null };
-      try {
-        const manifest = normalizeManifest(readJson(path.join(dir, 'addon.json'), null));
-        if (manifest.id !== name) throw new Error('The addon folder does not match its id.');
-        entry.manifest = manifest;
-        const unmet = unmetRequirement(manifest, { appVersion, platform: process.platform });
-        if (unmet) throw new Error(unmet);
-        entry.status = disabled || switchedOff.has(manifest.id) ? 'off' : 'active';
-      } catch (err) {
-        entry.error = err?.message || String(err);
-        entry.manifest = entry.manifest || { id: name, name, version: '', description: '', renderer: { scripts: [], styles: [] } };
-      }
-      entries.set(name, entry);
-    }
+    for (const name of fs.readdirSync(addonsDir).sort()) loadEntry(name, switchedOff);
     for (const dir of readDevLinks(addonsDir)) {
       const entry = { manifest: null, dir, dev: true, status: 'error', error: '', module: null, handlers: new Map(), cleanups: [], api: null };
       let id = '';
@@ -918,32 +930,105 @@ function createAddonHost({
     }
   }
 
-  async function activateAll() {
-    for (const entry of entries.values()) {
-      if (entry.status !== 'active' || !entry.manifest.main) continue;
-      let timer = null;
-      try {
-        const file = path.join(entry.dir, ...entry.manifest.main.split('/'));
-        const mod = require(file);
-        entry.module = mod;
-        entry.api = revocableApi(createApi(entry), entry);
-        if (typeof mod.activate === 'function') {
-          await Promise.race([
-            Promise.resolve(mod.activate(entry.api)),
-            new Promise((_, reject) => {
-              timer = setTimeout(() => reject(new Error('activate timed out')), ACTIVATE_TIMEOUT_MS);
-            }),
-          ]);
-        }
-      } catch (err) {
-        rollbackEntry(entry);
-        entry.status = 'error';
-        entry.error = `Could not start: ${err?.message || err}`;
-        logLine('error', entry.manifest.id, 'activate failed', err?.stack || err);
-      } finally {
-        if (timer) clearTimeout(timer);
+  async function activate(entry) {
+    if (entry.status !== 'active' || !entry.manifest.main) return;
+    let timer = null;
+    try {
+      const file = path.join(entry.dir, ...entry.manifest.main.split('/'));
+      const mod = require(file);
+      entry.module = mod;
+      entry.api = revocableApi(createApi(entry), entry);
+      if (typeof mod.activate === 'function') {
+        await Promise.race([
+          Promise.resolve(mod.activate(entry.api)),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('activate timed out')), ACTIVATE_TIMEOUT_MS);
+          }),
+        ]);
       }
+    } catch (err) {
+      rollbackEntry(entry);
+      entry.status = 'error';
+      entry.error = `Could not start: ${err?.message || err}`;
+      logLine('error', entry.manifest.id, 'activate failed', err?.stack || err);
+    } finally {
+      if (timer) clearTimeout(timer);
     }
+  }
+
+  async function activateAll() {
+    for (const entry of [...entries.values()]) await activate(entry);
+  }
+
+  /** Whether an addon can stop while PolyKit runs. Only its own deactivate() can end timers or windows it made itself. */
+  const canStop = (entry) => !entry || entry.status !== 'active' || !entry.module || typeof entry.module.deactivate === 'function';
+
+  /** Stops one addon and takes back all it registered. False when it did not stop properly. */
+  async function stop(entry) {
+    const id = entry.manifest.id;
+    let timer = null;
+    let clean = true;
+    if (entry.status === 'active' && entry.module) {
+      try {
+        await Promise.race([
+          Promise.resolve(entry.module.deactivate?.()),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('deactivate timed out')), STOP_TIMEOUT_MS); }),
+        ]);
+      } catch (err) {
+        clean = false;
+        logLine('warn', id, 'deactivate failed', err?.message || err);
+      }
+      clearTimeout(timer);
+    }
+    rollbackEntry(entry);
+    entry.status = 'off';
+    signOutHandlers.delete(id);
+    if (menu.some((it) => it.addonId === id)) {
+      for (let i = menu.length - 1; i >= 0; i -= 1) if (menu[i].addonId === id) menu.splice(i, 1);
+      onMenuChanged?.();
+    }
+    // The next version's files are read from disk again.
+    let root = entry.dir;
+    try { root = fs.realpathSync(entry.dir); } catch { /* already gone */ }
+    for (const file of Object.keys(require.cache)) if (file.startsWith(root + path.sep) || file.startsWith(entry.dir + path.sep)) delete require.cache[file];
+    return clean;
+  }
+
+  const windowFiles = (m) => Object.values(m?.windows || {}).some((w) => w?.scripts?.length || w?.styles?.length);
+  const pageFiles = (m) => Boolean(m?.renderer?.scripts?.length || m?.renderer?.styles?.length || m?.shortcuts?.length || m?.notifications?.length);
+  let changing = Promise.resolve();
+
+  /**
+   * Puts what is waiting for one addon (an install, update, removal or switch) into effect now. Resolves to
+   * { live, page }: `live` is false when it has to wait for the next start; `page` says what the app page should do:
+   * 'load' (an addon it has not run yet), 'reload' (one it has) or ''.
+   */
+  function applyNow(id) {
+    const run = async () => {
+      const old = entries.get(id);
+      if (disabled || old?.dev || !canStop(old)) return { live: false, page: '' };
+      const wasRunning = old?.status === 'active';
+      if (old && !(await stop(old))) return { live: false, page: 'reload' };
+      if (readPending().remove.includes(id)) deleteAddon(id);
+      let failed = '';
+      if (fs.existsSync(stagedFile(id))) failed = unpack(`${id}.pkaddon`).error || '';
+      entries.delete(id);
+      const entry = loadEntry(id);
+      registerShortcuts();
+      if (entry) await activate(entry);
+      const running = entry?.status === 'active';
+      if ((wasRunning && windowFiles(old.manifest)) || (running && windowFiles(entry.manifest))) {
+        const main = getMainWindow();
+        // Desktop Kip and his panel run addon files of their own.
+        for (const win of allWindows()) if (win !== main && !win.isDestroyed?.() && /\/kipP(?:et|anel)\.html/.test(win.webContents?.getURL?.() || '')) win.webContents.reload();
+      }
+      const page = wasRunning && pageFiles(old.manifest) ? 'reload' : running && pageFiles(entry.manifest) ? 'load' : '';
+      return { live: true, page, ...(failed || entry?.error ? { error: failed || entry.error } : {}) };
+    };
+    // One change at a time.
+    const next = changing.then(run, run);
+    changing = next.catch(() => {});
+    return next;
   }
 
   /** Whether quitting has an addon to wait for. */
@@ -958,11 +1043,13 @@ function createAddonHost({
 
   function list() {
     const pending = readPending();
+    const byId = [...entries.values()].sort((a, b) => a.manifest.id.localeCompare(b.manifest.id));
     const staged = fs.existsSync(stagedDir) ? fs.readdirSync(stagedDir).filter((n) => n.endsWith('.pkaddon')) : [];
     const out = [];
     const off = readDisabled();
     const from = origins.all();
-    for (const entry of entries.values()) {
+    const links = linksAllowed(store.getUserDataDir());
+    for (const entry of byId) {
       const m = entry.manifest;
       const enabled = !off.has(m.id);
       out.push({
@@ -984,6 +1071,9 @@ function createAddonHost({
         provides: fileSources.list().filter((x) => x.addonId === m.id).map((x) => x.id),
         pendingRemoval: pending.remove.includes(m.id),
         pendingUpdate: staged.includes(`${m.id}.pkaddon`),
+        // Whether a change can happen now, or has to wait for PolyKit's next start.
+        stops: !disabled && !entry.dev && canStop(entry),
+        linksAllowed: links.includes(m.id),
         dev: Boolean(entry.dev),
         ...(entry.dev ? { dir: entry.dir } : {}),
       });
@@ -1024,33 +1114,13 @@ function createAddonHost({
   }
 
   const toBuffer = (bytes) => (Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : bytes || []));
-  // Downloads waiting for the person's answer to the install sheet, by "<source>/<id>".
-  const fetched = new Map();
-  const sources = createAddonSources({ appVersion, platform: process.platform });
-
   /** What an uploaded .pkaddon is, for the install sheet. Nothing is written. */
   function describe(bytes) {
     return { success: true, addon: describeAddon(parsePackage(toBuffer(bytes), { appVersion, platform: process.platform })) };
   }
 
-  /** Downloads a listed addon and describes it; installFetched stages the same bytes once the person says yes. */
-  async function fetchListed(sourceId, id) {
-    const { bytes, version } = await sources.download(sourceId, id);
-    const res = describe(bytes);
-    if (res.addon.id !== id || res.addon.version !== version) throw new Error('The downloaded file is not the one on the addon list.');
-    fetched.set(`${sourceId}/${id}`, bytes);
-    return res;
-  }
-
-  function installFetched(sourceId, id) {
-    const bytes = fetched.get(`${sourceId}/${id}`);
-    if (!bytes) throw new Error('Look at the addon again, then install it.');
-    fetched.delete(`${sourceId}/${id}`);
-    return stage(bytes, { expectId: id, source: sourceId });
-  }
-
   /**
-   * Checks a .pkaddon and stages it for the next start. `expectId` refuses a file that is another addon; `source` is the
+   * Checks a .pkaddon and stages it for applyNow() or the next start. `expectId` refuses a file that is another addon; `source` is the
    * list it came from ('' for a file the person picked).
    */
   function stage(bytes, { expectId = '', source = '' } = {}) {
@@ -1130,19 +1200,11 @@ function createAddonHost({
 
   function registerIpc(ipcMain) {
     ipcMain.handle('addons:list', () => {
-      const allowed = linksAllowed(store.getUserDataDir());
-      return { success: true, addons: list().map((a) => (allowed.includes(a.id) ? { ...a, linksAllowed: true } : a)), safeMode: disabled };
+      return { success: true, addons: list(), safeMode: disabled };
     });
     ipcMain.handle('addons:revokeLinks', (_e, id) => {
       forgetLinks(store.getUserDataDir(), String(id || ''));
       return { success: true };
-    });
-    ipcMain.handle('addons:install', (_e, bytes) => {
-      try {
-        return stage(bytes);
-      } catch (err) {
-        return { success: false, message: err?.message || String(err) };
-      }
     });
     ipcMain.handle('addons:describe', (_e, bytes) => {
       try {
@@ -1151,30 +1213,7 @@ function createAddonHost({
         return { success: false, message: err?.message || String(err) };
       }
     });
-    ipcMain.handle('addons:catalog', async (_e, sourceId) => {
-      try {
-        return { success: true, ...(await sources.catalog(String(sourceId || ''))) };
-      } catch (err) {
-        return { success: false, message: err?.message || String(err) };
-      }
-    });
-    ipcMain.handle('addons:fetchListed', async (_e, sourceId, id) => {
-      try {
-        return await fetchListed(String(sourceId || ''), String(id || ''));
-      } catch (err) {
-        return { success: false, message: err?.message || String(err) };
-      }
-    });
-    ipcMain.handle('addons:installListed', (_e, sourceId, id) => {
-      try {
-        return installFetched(String(sourceId || ''), String(id || ''));
-      } catch (err) {
-        return { success: false, message: err?.message || String(err) };
-      }
-    });
-    ipcMain.handle('addons:remove', (_e, id) => markRemove(String(id || '')));
     ipcMain.handle('addons:cancelRemove', (_e, id) => cancelRemove(String(id || '')));
-    ipcMain.handle('addons:setEnabled', (_e, id, enabled) => setEnabled(String(id || ''), enabled === true));
     ipcMain.handle('addons:restart', () => {
       if (typeof relaunch === 'function') relaunch();
       return { success: true };
@@ -1393,7 +1432,10 @@ function createAddonHost({
     deactivateAll,
     needsStopping,
     list,
+    describe,
     stage,
+    applyNow,
+    origins,
     markRemove,
     cancelRemove,
     setEnabled,
@@ -1411,6 +1453,8 @@ function createAddonHost({
     netHeaderRules,
     importSources: () => [...importSources.values()].map(({ key, id, addonId, label, description }) => ({ key, id, addonId, label, description })),
     getQuestionParser: (format, qtype) => questionParsers.get(`${String(format || '').toLowerCase()}:${String(qtype || '').toLowerCase()}`)?.parser || null,
+    /** Started without addons, for one session. */
+    isOff: () => disabled,
     _entries: entries,
   };
 }

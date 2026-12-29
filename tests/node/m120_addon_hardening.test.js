@@ -391,7 +391,7 @@ test('an export keeps its extension, and an opened addon is installed as the byt
   const [entry] = openFiles.pending();
   require('../../src/main/ipc/openFiles').register({
     ipcMain: { handle: (name, fn) => { handlers[name] = fn; } },
-    addonHost: { stage: (bytes) => { staged.push(Buffer.from(bytes)); return { success: true }; } },
+    addonStore: { installFile: (bytes) => { staged.push(Buffer.from(bytes)); return { success: true }; } },
   });
   await handlers['files:describeAddon'](null, entry.id);
   fs.writeFileSync(file, 'swapped afterwards');

@@ -33,6 +33,7 @@ const updates = require('./updates');
 const openFiles = require('./openFiles');
 const backup = require('./backup');
 const deepLinks = require('./deepLinks');
+const addonStore = require('./addonStore');
 
 function createIpcRegistry(ipcMain, { onHandlerError } = {}) {
   const channels = [];
@@ -85,6 +86,7 @@ function registerAllIpc(ctx) {
   mcp.register(scoped);
   schedule.register(scoped);
   ctx.addonHost?.registerIpc(registry);
+  addonStore.register(scoped);
   openFiles.register(scoped);
   backup.register(scoped);
   deepLinks.register(scoped);

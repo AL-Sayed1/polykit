@@ -8,5 +8,22 @@
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-moodle-addon/main/addons.json",
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-canvas-addon/main/addons.json",
     "https://raw.githubusercontent.com/AL-Sayed1/polykit-anki-addon/main/addons.json"
+  ],
+  "featured": [
+    {
+      "id": "kip-arcade",
+      "kicker": "For your next break",
+      "title": "Know your cards, hatch a Kipling"
+    },
+    {
+      "id": "canvas",
+      "kicker": "New term",
+      "title": "Bring your courses in"
+    },
+    {
+      "id": "linen-sage",
+      "kicker": "New look",
+      "title": "Dress PolyKit in linen"
+    }
   ]
 }

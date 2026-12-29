@@ -35,7 +35,7 @@ function featureFiles() {
 /** Plain UMD modules under features/ that are not PolyKitFeatures factories. */
 // Not feature factories: the Today widget registry and per-type Study Hub question plugins (Stage R4 seam).
 const NON_FEATURE_MODULES = new Set([
-  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'settings/addonUpdates.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'settings/officialAddonCard.js', 'settings/addonReview.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
+  'help/icons.js', 'settings/manage.js', 'settings/timetable.js', 'settings/addons.js', 'store/filter.js', 'store/pages.js', 'settings/updates.js', 'settings/study.js', 'settings/maintenance.js', 'settings/backup.js', 'tasks/select.js', 'openFiles.js', 'help/sandbox.js', 'help/sandboxes/basics.js', 'mcp/workspace.js', 'mcp/aiSkillCard.js', 'settings/addonReview.js', 'spotlight/noteCommand.js', 'spotlight/tagSearch.js', 'today/widgetRegistry.js', 'today/kipPetUtilities.js', 'today/kipPanelRequests.js', 'spotlight/view.js',
   'today/bento/sheet.js', 'today/bento/persistence.js', 'today/bento/editMode.js', 'today/bento/drag.js', 'today/bento/dock.js',
   'today/widgets/stickyNote.js', 'today/widgets/calendarFull.js', 'today/widgets/starred.js',
   'today/widgets/courseLinks.js', 'today/widgets/iframe.js',
@@ -65,7 +65,7 @@ test('shared/escape.js matches the legacy app.js esc() byte-for-byte', () => {
 });
 
 test('shared/views.js is the single ordered view list and topbar.js View menu cannot drift', () => {
-  assert.deepEqual(views.VIEW_IDS, ['dashboard', 'tasks', 'calendar', 'study', 'ide', 'settings', 'help']);
+  assert.deepEqual(views.VIEW_IDS, ['dashboard', 'tasks', 'calendar', 'study', 'ide', 'settings', 'help', 'addons']);
   assert.deepEqual(views.WORKSPACE_TAB_ORDER, ['dashboard', 'tasks', 'calendar', 'study', 'ide']);
 
   const topbar = require('../../src/main/topbar.js');

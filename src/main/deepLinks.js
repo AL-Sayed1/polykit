@@ -5,11 +5,14 @@
 //                                             no question asked
 //   polykit://addon/<addon id>/<path>?<query> goes to that addon's api.links.handle — after the person agrees, unless
 //                                             they said to always allow that addon's links
+//   polykit://store[/<addon id>]              opens the addon store, at that addon
+//   polykit://repository?url=<link>           shows what is in an addon repository; the person decides whether to add it
 // A link only ever carries strings. It can't run a command, open a file or change anything by itself.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { writeJsonAtomic } = require('../services/storage/atomicJson');
+const { readRepositoryLink } = require('../services/addonSources');
 
 const SCHEME = 'polykit';
 const OPEN_KINDS = ['page', 'journal', 'notebook', 'deck', 'card', 'task', 'view', 'source'];
@@ -61,6 +64,13 @@ function parseLink(raw) {
     if (anchor && !/^[\w:.-]{1,120}$/.test(anchor)) return null;
     return { type: 'open', target: { kind, id, ...(anchor ? { anchor } : {}) } };
   }
+  if (url.hostname === 'store') {
+    const [addon = '', ...rest] = parts;
+    return rest.length || (addon && !ADDON_ID_RE.test(addon)) ? null : { type: 'store', target: { addon } };
+  }
+  if (url.hostname === 'repository') {
+    return readRepositoryLink(raw) ? { type: 'store', target: { repository: url.searchParams.get('url') } } : null;
+  }
   if (url.hostname === 'addon') {
     const [addonId, ...rest] = parts;
     // A decoded part holding a slash would add segments the check below never saw.
@@ -96,7 +106,7 @@ function createDeepLinks({ dataDir, handlerFor = () => null, starting = () => fa
 
   /** What the page should do with a link now. */
   function resolve(link) {
-    if (link.type === 'open') return { type: 'open', target: link.target };
+    if (link.type === 'open' || link.type === 'store') return { type: link.type, target: link.target };
     const handler = handlerFor(link.addonId);
     if (!handler && starting()) return LATER;
     if (!handler) return { type: 'notice', message: `Nothing here opens links for "${link.addonId}". Is that addon installed and on?` };

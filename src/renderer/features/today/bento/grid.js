@@ -583,6 +583,13 @@
     await syncAiWidgets();
   }
 
+  /** An addon started while PolyKit is open: its cards join Today as they would at a start. */
+  function addonsChanged() {
+    placeAutoWidgets();
+    render();
+    if (editing) dock?.update(catalogEntries());
+  }
+
   $('btn-bento-edit')?.addEventListener('click', () => setEditing(!editing));
   aiReadyBtn?.addEventListener('click', () => enterEdit('ai'));
 
@@ -609,6 +616,7 @@
 
   return {
     init,
+    addonsChanged,
     addWidget,
     removeWidget,
     setEditing,

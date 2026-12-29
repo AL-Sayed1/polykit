@@ -100,7 +100,7 @@
   }
 
   function remember(view) {
-    if (view !== 'settings' && view !== 'help') prefs()?.set(START_VIEW_KEY, view);
+    if (!['settings', 'help', 'addons'].includes(view)) prefs()?.set(START_VIEW_KEY, view);
   }
 
   function attach(appCtx) {

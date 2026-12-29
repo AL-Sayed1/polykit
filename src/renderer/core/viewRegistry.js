@@ -2,7 +2,7 @@
 // app.js seeds the registry from src/shared/views.js (id/title/accelerator/order) and features
 // attach lifecycle hooks via registerView({ id, onShow, onHide, lazyLoad }) (merged by id).
 //
-//   onShow(ctx)   — every time switchView() lands on the view (replaces `if (view === …)` branches)
+//   onShow(ctx, from) — every time switchView() lands on the view; `from` is the view it left
 //   lazyLoad(ctx) — once, the first time the view is shown (before onShow)
 //   onHide(ctx)   — when switchView() leaves the view; the view's timer scope is disposed after it
 (function attachPolyKitViewRegistry(global) {
@@ -27,10 +27,10 @@
       return merged;
     }
 
-    function run(id, hook, ctx) {
+    function run(id, hook, ctx, from) {
       const v = views.get(id);
       if (!v) return;
-      for (const fn of v[`_${hook}`] || []) fn(ctx);
+      for (const fn of v[`_${hook}`] || []) fn(ctx, from);
     }
 
     function timerScope(id) {
@@ -50,7 +50,7 @@
         loaded.add(nextId);
         run(nextId, 'lazyLoad', ctx);
       }
-      run(nextId, 'onShow', ctx);
+      run(nextId, 'onShow', ctx, prevId);
     }
 
     function unregisterView(id) {

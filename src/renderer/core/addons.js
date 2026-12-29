@@ -313,6 +313,7 @@
 
           VIEWS.registerView({
             id: viewId,
+            addon: id,
             title,
             workspaceTab: Boolean(def.workspaceTab),
             standalone: def.layout === 'full' || def.standalone === true,
@@ -1456,6 +1457,66 @@
     refreshStatus();
   }
 
+  /** Removed addons: their api.storage goes with them, before any addon script runs, and so does the XP they gave Kip. */
+  function forgetRemoved(ids) {
+    if (!Array.isArray(ids) || !ids.length) return;
+    try {
+      pkRoot.PolyKitAddonStorage?.forget(ids, pkRoot.localStorage);
+      const store = pkRoot.PolyKitCompanionStorage;
+      const xp = store?.get?.('addonXp');
+      if (xp && ids.some((gone) => gone in xp)) store.set('addonXp', Object.fromEntries(Object.entries(xp).filter(([key]) => !ids.includes(key))));
+    } catch (err) {
+      console.warn('[addons] could not forget removed addons\' storage:', err);
+    }
+  }
+
+  /** Loads one addon's styles and scripts and runs the function they registered. */
+  async function startAddon(addon) {
+    if (!(addon.scripts || []).length && !(addon.styles || []).length) return;
+    if (!ID_RE.test(String(addon?.id || ''))) return;
+    const entry = { id: addon.id, name: addon.name || addon.id, version: addon.version || '', status: 'loading', error: '', cleanups: [] };
+    loaded.set(addon.id, entry);
+    try {
+      for (const href of addon.styles || []) loadStyle(href, addon.id);
+      for (const src of addon.scripts || []) await loadScript(src);
+      const init = inits.get(addon.id);
+      if (!init) throw new Error('its scripts did not call PolyKitAddons.register');
+      await withTimeout(init(createApi(entry)), INIT_TIMEOUT_MS, 'starting');
+      entry.status = 'active';
+    } catch (err) {
+      rollbackAddon(addon.id, entry);
+      entry.status = 'failed';
+      entry.error = err?.message || String(err);
+      console.error(`[addons] ${addon.id}:`, err);
+      appCtx.api.toast?.(`Addon "${entry.name}" could not start: ${entry.error}`);
+    }
+  }
+
+  /**
+   * Starts an addon that was installed or switched on while PolyKit is open. False when this page already ran it once:
+   * its old scripts cannot be taken out again, so the page has to load afresh.
+   */
+  async function loadOne(id) {
+    await loadPromise;
+    if (loaded.has(id) || inits.has(id)) return false;
+    const res = await pkRoot.polykit?.addons?.rendererList?.().catch(() => null);
+    const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
+    const addon = list.find((a) => a.id === id);
+    forgetRemoved(res?.forgetStorage);
+    if (!addon) return false;
+    registerShortcuts(list);
+    addNotificationTypes([addon]);
+    await startAddon(addon);
+    applyBrand();
+    refreshStatus();
+    appCtx.features?.help?.refresh?.();
+    appCtx.features?.todayBento?.addonsChanged?.();
+    // What it saved before (when it was only switched off), then fresh data, as at a start.
+    await runHooks(hydrateHooks.filter((h) => h.addon === id));
+    appCtx.api.syncAllPortals?.(false, { reason: 'start' });
+    return true;
+  }
+
   async function load(ctx) {
     if (loadPromise) return loadPromise;
     appCtx = ctx;
@@ -1463,42 +1524,10 @@
       const polykit = pkRoot.polykit;
       const res = await polykit?.addons?.rendererList?.().catch(() => null);
       const list = res?.success && Array.isArray(res.addons) ? res.addons : [];
-      // Addons removed at this start: their api.storage goes with them, before any addon script runs.
-      if (Array.isArray(res?.forgetStorage) && res.forgetStorage.length) {
-        try {
-          pkRoot.PolyKitAddonStorage?.forget(res.forgetStorage, pkRoot.localStorage);
-          // So is the XP they gave Kip.
-          const store = pkRoot.PolyKitCompanionStorage;
-          const xp = store?.get?.('addonXp');
-          if (xp && res.forgetStorage.some((gone) => gone in xp)) {
-            store.set('addonXp', Object.fromEntries(Object.entries(xp).filter(([key]) => !res.forgetStorage.includes(key))));
-          }
-        } catch (err) {
-          console.warn('[addons] could not forget removed addons\' storage:', err);
-        }
-      }
+      forgetRemoved(res?.forgetStorage);
       registerShortcuts(list);
       addNotificationTypes(list);
-      for (const addon of list) {
-        if (!(addon.scripts || []).length && !(addon.styles || []).length) continue;
-        if (!ID_RE.test(String(addon?.id || ''))) continue;
-        const entry = { id: addon.id, name: addon.name || addon.id, version: addon.version || '', status: 'loading', error: '', cleanups: [] };
-        loaded.set(addon.id, entry);
-        try {
-          for (const href of addon.styles || []) loadStyle(href, addon.id);
-          for (const src of addon.scripts || []) await loadScript(src);
-          const init = inits.get(addon.id);
-          if (!init) throw new Error('its scripts did not call PolyKitAddons.register');
-          await withTimeout(init(createApi(entry)), INIT_TIMEOUT_MS, 'starting');
-          entry.status = 'active';
-        } catch (err) {
-          rollbackAddon(addon.id, entry);
-          entry.status = 'failed';
-          entry.error = err?.message || String(err);
-          console.error(`[addons] ${addon.id}:`, err);
-          ctx.api.toast?.(`Addon "${entry.name}" could not start: ${entry.error}`);
-        }
-      }
+      for (const addon of list) await startAddon(addon);
       applyBrand();
       refreshStatus();
       pkRoot.PolyKitThemes?.dropMissing?.();
@@ -1620,6 +1649,7 @@
   pkRoot.PolyKitAddons = {
     register,
     load,
+    loadOne,
     list: () => [...loaded.values()],
     notices: (addonId) => [...(notices.get(addonId) || []), ...shortcutNotices(addonId)],
     runShortcut,

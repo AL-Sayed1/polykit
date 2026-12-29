@@ -115,14 +115,15 @@ test('PolyKitAddonSlots allows multiple LMS addons to register the same logical 
   }
 });
 
-test('PolyKitOfficialAddonCard exposes browse({ category }) and api.help.open exists in addon host catalog', () => {
-  const card = require('../../src/renderer/features/settings/officialAddonCard.js');
-  assert.equal(typeof card.browse, 'function');
-  const addonsJs = fs.readFileSync(path.join(__dirname, '../../src/renderer/core/addons.js'), 'utf8');
-  assert.match(addonsJs, /open\(pageId,\s*sectionId\s*=\s*null\)/);
-  const officialSrc = fs.readFileSync(path.join(__dirname, '../../src/renderer/features/settings/officialAddonCard.js'), 'utf8');
-  assert.match(officialSrc, /data-official-browse-category/);
-  assert.match(officialSrc, /pendingCategory/);
+test('buttons that offer course addons open the store at them, and api.help.open exists in the addon host catalog', () => {
+  const read = (rel) => fs.readFileSync(path.join(__dirname, '../../src/renderer', rel), 'utf8');
+  const { CATEGORIES } = require('../../src/shared/addonCategories');
+  for (const file of ['index.html', 'features/today/widgets/connectBanners.js']) {
+    const [, category] = /data-store-category="([^"]+)"/.exec(read(file));
+    assert.ok(CATEGORIES.includes(category), file);
+  }
+  assert.match(read('features/store/index.js'), /dataset\.storeCategory/);
+  assert.match(read('core/addons.js'), /open\(pageId,\s*sectionId\s*=\s*null\)/);
 });
 
 test('Study Hub ribbon and overview markup include Pull Quiz surface hosts', () => {

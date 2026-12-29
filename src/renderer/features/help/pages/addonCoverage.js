@@ -220,6 +220,13 @@
                 "`api.help.addPages`",
                 "`api.help.addSections`",
                 "`api.help.registerShowcase`"
+              ],
+              [
+                "Addon Store",
+                "Not yet",
+                "No: what the store shows comes from repositories, so an addon is listed by publishing it in one",
+                "No: the store belongs to the person; an addon that changed it could hide other addons",
+                "Not yet"
               ]
             ]
           ]

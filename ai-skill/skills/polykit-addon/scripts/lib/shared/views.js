@@ -48,6 +48,14 @@
       docPage: 'welcome',
       spotlight: [{ label: 'Help & Power Guide' }],
     },
+    {
+      // Opened from Settings, search and links; it has no button in the sidebar.
+      id: 'addons',
+      title: 'Addon Store',
+      workspaceTab: false,
+      docPage: 'addons',
+      spotlight: [{ label: 'Addon Store' }],
+    },
   ].map((v) => Object.freeze(v)));
 
   const api = {
