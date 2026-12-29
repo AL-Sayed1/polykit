@@ -111,7 +111,8 @@ async function main() {
     askToQuit(pid);
     const copy = await until('the new version to go to the background', () => pids().length === 1 && pids().find((p) => p !== pid), 15000);
     await until('macOS to see it there', () => appRecords(BUNDLE_ID).some((r) => r.type === 'UIElement'), 10000);
-    console.log(`  after quitting ${pid}, ${copy} runs in the background; asked it to end: ${askToQuit(copy)}`);
+    await until('the copy to be ready to be asked to end', () => askToQuit(copy) === 'true', 15000);
+    console.log(`  after quitting ${pid}, ${copy} ran in the background and was asked to end`);
     // Squirrel's installer must not be left behind either: macOS 27 would say the app is still running.
     await until('the new version to end', () => !pids().length, 15000).catch((err) => {
       for (const running of pids()) console.log(describeStuck(running));
