@@ -230,10 +230,10 @@
               ],
               [
                 "Addon Store",
-                "Not yet",
+                "`api.addons.onChange`",
                 "No: what the store shows comes from repositories, so an addon is listed by publishing it in one",
                 "No: the store belongs to the person; an addon that changed it could hide other addons",
-                "Not yet"
+                "`api.addons.show`"
               ]
             ]
           ]

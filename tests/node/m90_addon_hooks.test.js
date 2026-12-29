@@ -587,7 +587,7 @@ test('uninstall cleanup removes addon-data and owned shared_data sections while 
   fs.rmSync(dataDir, { recursive: true, force: true });
 });
 
-test('api.storage keeps JSON per addon and removal wipes it at the next start', () => {
+test('api.storage keeps JSON per addon and removal wipes it at the next start', async () => {
   const Store = require('../../src/shared/addonStorage.js');
   const m = new Map();
   const ls = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size; } };
@@ -626,9 +626,9 @@ test('api.storage keeps JSON per addon and removal wipes it at the next start', 
     const handlers = new Map();
     host.registerIpc({ handle: (name, fn) => handlers.set(name, fn) });
     const renderer = handlers.get('addons:renderer');
-    assert.deepEqual(renderer({}, 'kipPet').forgetStorage, undefined, 'only the app window forgets');
-    assert.deepEqual(renderer({}, '').forgetStorage, ['myuni']);
-    assert.deepEqual(renderer({}, '').forgetStorage, [], 'asked once per start');
+    assert.deepEqual((await renderer({}, 'kipPet')).forgetStorage, undefined, 'only the app window forgets');
+    assert.deepEqual((await renderer({}, '')).forgetStorage, ['myuni']);
+    assert.deepEqual((await renderer({}, '')).forgetStorage, [], 'asked once per start');
   } finally {
     fs.rmSync(dataDir, { recursive: true, force: true });
   }

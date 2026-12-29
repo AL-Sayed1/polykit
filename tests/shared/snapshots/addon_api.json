@@ -1,5 +1,35 @@
 {
   "main": {
+    "api.addons.find": {
+      "ts": "find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.installed": {
+      "ts": "installed(): InstalledAddon[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.loadData": {
+      "ts": "loadData(): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.onChange": {
+      "ts": "onChange(fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.putData": {
+      "ts": "putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.addons.show": {
+      "ts": "show(id: string, repository?: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.appVersion": {
       "ts": "readonly appVersion: string;",
       "stability": "stable",
@@ -20,10 +50,40 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.backup.restoreAll": {
+      "ts": "restoreAll(id: string): Promise<{ staged: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.backup.saveAll": {
+      "ts": "saveAll(): Promise<{ id: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.backup.stage": {
       "ts": "stage(name: string): Promise<{ staged: boolean }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.cache.deleteFile": {
+      "ts": "deleteFile(file: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.cache.dir": {
+      "ts": "readonly dir: string;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.cache.readJson": {
+      "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.cache.writeJson": {
+      "ts": "writeJson(file: string, value: Json): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.calendar.events": {
       "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
@@ -109,6 +169,11 @@
       "ts": "deleteFile(file: string): boolean;",
       "stability": "stable",
       "since": "3.0.3"
+    },
+    "api.data.onArrive": {
+      "ts": "onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.data.readJson": {
       "ts": "readJson<T = Json>(file: string, fallback?: T): T;",
@@ -1500,6 +1565,11 @@
       "ts": "read(ref: string): { name: string; ext: string; bytes: Uint8Array } | null;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.cache": {
+      "ts": "cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.calendar.events": {
       "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",

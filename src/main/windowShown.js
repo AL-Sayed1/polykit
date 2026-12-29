@@ -27,6 +27,7 @@ function watchShown(win, { hidden = false, appHidden = () => false, onChange, on
   for (const event of ['hide', 'minimize', 'restore']) win.on(event, check);
   return {
     shown,
+    closed: () => away,
     hide() {
       away = true;
       win.hide();

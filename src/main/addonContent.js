@@ -7,7 +7,7 @@ const { createChangeJournal } = require('../services/content/journal');
 const { createSaveGateway, checkedPatch } = require('../services/content/gateway');
 const { createContentApi } = require('../services/content/api');
 const context = require('../services/content/context');
-const { createContentSnapshot } = require('../services/content/snapshot');
+const { createContentSnapshot, WHOLE_ITEMS } = require('../services/content/snapshot');
 const backups = require('../services/backupService');
 
 /** Which journal entities each api.<name>.onChange hears. */
@@ -61,17 +61,29 @@ function createAddonContent({ dataDir, stores, getMainWindow = () => null, getWi
       },
       /** Offers a backup from the addon's data folder to the person, who decides whether to restore it. */
       async stage(name) {
-        const file = resolve(name);
-        if (backups.readHeader(file).header.encrypted) throw new Error('Encrypted backups are opened by the person in Settings');
-        const win = alive([getMainWindow()])[0];
-        if (!win) throw new Error('PolyKit has no window to ask the person in');
-        // Never over a restore the person is deciding about, or one already due at the next start.
-        if (backups.hasStagedImport({ dataDir })) throw new Error('A restore is already waiting in PolyKit');
-        const info = await backups.stageImport({ dataDir, file, allowed: backups.CONTENT_ITEMS });
-        win.webContents.send('backup:staged', { addon: addonName || addonId, info });
-        return { staged: true };
+        return offerBackup(resolve(name), backups.CONTENT_ITEMS, addonName || addonId);
+      },
+      /** Keeps a copy of everything but the addons themselves, and answers its id. */
+      async saveAll() {
+        return { id: await snapshot.saveAll(addonId) };
+      },
+      /** Offers such a copy to the person, who decides whether everything goes back to it. */
+      async restoreAll(id) {
+        const file = snapshot.wholeFile(addonId, id);
+        if (!fs.existsSync(file)) throw new Error('That backup is gone');
+        return offerBackup(file, WHOLE_ITEMS, addonName || addonId);
       },
     };
+  }
+  async function offerBackup(file, allowed, addonName) {
+    if (backups.readHeader(file).header.encrypted) throw new Error('Encrypted backups are opened by the person in Settings');
+    const win = alive([getMainWindow()])[0];
+    if (!win) throw new Error('PolyKit has no window to ask the person in');
+    // Never over a restore the person is deciding about, or one already due at the next start.
+    if (backups.hasStagedImport({ dataDir })) throw new Error('A restore is already waiting in PolyKit');
+    const info = await backups.stageImport({ dataDir, file, allowed });
+    win.webContents.send('backup:staged', { addon: addonName, info });
+    return { staged: true };
   }
 
   /** The content members of one main module's api. `cleanups` collects what to undo when the addon stops. */

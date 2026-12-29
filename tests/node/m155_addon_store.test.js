@@ -73,9 +73,9 @@ function world(t) {
     net.set(OFFICIAL_SOURCE.url, { format: 1, repositories: [`https://raw.githubusercontent.com/${officialRepo}/HEAD/addons.json`] });
   };
   official({});
-  const start = async () => {
+  const start = async (hostOptions = {}) => {
     for (const file of Object.keys(require.cache)) if (file.includes('pk-store-')) delete require.cache[file]; // a new PolyKit has read nothing yet
-    const host = createAddonHost({ store: createConfigStore({ dataDir }), appVersion: '9.0.0', env: {} });
+    const host = createAddonHost({ store: createConfigStore({ dataDir }), appVersion: '9.0.0', env: {}, ...hostOptions });
     host.applyPending();
     host.loadAll();
     await host.activateAll();
@@ -403,4 +403,145 @@ test('the list builder puts an addon’s page in the list, and names what is wro
   assert.equal((await build({ ...listing, tags: ['Fun', 'New'] }, 'c2')).list.addons[0].pictures[0].url, addon.pictures[0].url, 'the same picture keeps its address');
   const { problems } = await build({ tags: 'Fun', description: 'One.', pictures: [{ file: '../x.webp', caption: '' }] }, 'c3');
   assert.deepEqual(problems.map((p) => /"(tags|description|caption)"|picture "\.\.\/x\.webp"/.test(p)), [true, true, true, true]);
+});
+
+test('an addon sees the addons beside it, finds the version that runs here, and can only open the store', async (t) => {
+  const w = world(t);
+  w.official({ alpha: [['1.0.0']] });
+  const theirs = w.publish('someone/addons', { beta: [['3.0.0'], ['2.0.0']] });
+  w.net.get(theirs).addons[0].versions[0].polykit = '>=10.0.0'; // the newest needs a newer PolyKit
+  const opened = [];
+  const { host } = await w.start();
+  const store = createAddonStore({ addonHost: host, appVersion: '9.0.0', fetchImpl: async (url) => { const b = w.net.get(url); const bytes = Buffer.isBuffer(b) ? b : Buffer.from(JSON.stringify(b ?? null)); return b ? { ok: true, url, text: async () => bytes.toString(), json: async () => JSON.parse(bytes), arrayBuffer: async () => bytes } : { ok: false }; }, openLink: (link) => opened.push(link) });
+  const looker = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-src-'));
+  t.after(() => fs.rmSync(looker, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(looker, 'addon.json'), JSON.stringify({ id: 'looker', name: 'Looker', version: '1.0.0', main: 'main.js' }));
+  fs.writeFileSync(path.join(looker, 'main.js'), 'exports.activate = (api) => { globalThis.pkLooker = api.addons; };');
+  await store.installFile(buildPackage(looker));
+  const addons = globalThis.pkLooker;
+  let changes = 0;
+  const off = addons.onChange(() => { changes += 1; });
+
+  assert.deepEqual(await addons.find('beta', theirs), { id: 'beta', name: 'BETA', version: '2.0.0', summary: '', logo: '' }, 'from a repository the person does not have');
+  assert.equal(store.state().repositories.length, 1, 'and it is not added by looking');
+  assert.equal((await addons.find('alpha')).version, '1.0.0');
+  assert.equal(await addons.find('gamma'), null);
+  await assert.rejects(addons.find('beta', 'https://github.com/nobody/nothing'), /Could not load/);
+  assert.throws(() => addons.show('../x'), /needs an addon id/);
+
+  assert.equal(addons.show('beta', theirs), true);
+  await store.add(theirs);
+  addons.show('beta', theirs);
+  addons.show('alpha');
+  assert.deepEqual(opened, [`polykit://repository?url=${encodeURIComponent(theirs)}`, 'polykit://store/beta', 'polykit://store/alpha']);
+  assert.deepEqual(addons.installed().map((a) => a.id), ['looker'], 'showing installs nothing');
+
+  await store.get(store.state().repositories[1].id, 'beta');
+  await store.setEnabled('beta', false);
+  assert.deepEqual(addons.installed().map((a) => [a.id, a.version, a.on, a.repository]), [['beta', '2.0.0', false, theirs], ['looker', '1.0.0', true, '']]);
+  await new Promise((r) => { setTimeout(r, 5); });
+  assert.ok(changes >= 3);
+  off();
+});
+
+test('saved data brought to an addon goes in place when the addon is not looking, and never over newer work', async (t) => {
+  const w = world(t);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-src-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const make = (id, main, more = {}) => {
+    fs.rmSync(dir, { recursive: true, force: true });
+    fs.mkdirSync(dir);
+    fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify({ id, name: id, version: '1.0.0', main: 'main.js', ...more }));
+    fs.writeFileSync(path.join(dir, 'main.js'), main);
+    fs.writeFileSync(path.join(dir, 'app.js'), '1;');
+    return buildPackage(dir);
+  };
+  const REMEMBERS = "let save; exports.activate = (api) => { save = api.data.readJson('save.json', { n: 0 }); globalThis.pkData[api.id] = { save: () => save, api }; }; exports.deactivate = () => { globalThis.pkStoreLog.push('stopped'); };";
+  globalThis.pkData = {};
+  let win = null;
+  let closed = false;
+  const { host, store } = await w.start({ getMainWindow: () => win, isClosedToTray: () => closed });
+  await store.installFile(make('mover', "exports.activate = (api) => { globalThis.pkMover = api; };"));
+  await store.installFile(make('plain', REMEMBERS));
+  await store.installFile(make('paged', REMEMBERS, { renderer: { scripts: ['app.js'] } }));
+  const { addons } = globalThis.pkMover;
+  const bytes = (v) => Buffer.from(JSON.stringify(v));
+  const file = (id) => path.join(w.dataDir, 'addon-data', id, 'save.json');
+  const read = (id) => JSON.parse(fs.readFileSync(file(id), 'utf8'));
+
+  // What can be fetched again stays apart from what is saved, and goes with the addon.
+  const cached = path.join(w.dataDir, 'addon-cache', 'plain', 'list.json');
+  globalThis.pkData.plain.api.cache.writeJson('list.json', [1]);
+  assert.deepEqual([JSON.parse(fs.readFileSync(cached, 'utf8')), globalThis.pkData.plain.api.cache.readJson('list.json'), globalThis.pkData.plain.api.cache.readJson('none.json', 7)], [[1], [1], 7]);
+  assert.throws(() => globalThis.pkData.plain.api.cache.writeJson('../../config.json', {}), /path/i);
+  assert.equal(require('../../src/services/backupService').safePath('addon-cache/plain/list.json'), false);
+
+  // One that can stop: at once, and it starts with the new data.
+  globalThis.pkData.plain.api.secrets.set('token', 'abc');
+  assert.equal(await addons.putData('plain', { files: { 'save.json': { bytes: bytes({ n: 1 }), was: null } }, settings: { goal: { value: 5, was: null } } }), 'now');
+  assert.deepEqual(globalThis.pkData.plain.save(), { n: 1 });
+  assert.deepEqual([globalThis.pkData.plain.api.settings.get(), globalThis.pkData.plain.api.secrets.get('token')], [{ goal: 5 }, 'abc']);
+  // It says it takes the place of something else than what is there: what is there stays.
+  await addons.putData('plain', { files: { 'save.json': { bytes: bytes({ n: 9 }), was: null } }, settings: { goal: { value: 9, was: 4 } } });
+  assert.deepEqual([globalThis.pkData.plain.save(), globalThis.pkData.plain.api.settings.get().goal], [{ n: 1 }, 5]);
+  await assert.rejects(addons.putData('plain', { files: { '../other/save.json': { bytes: bytes(1), was: null } } }), /path/i);
+  await assert.rejects(addons.putData('plain', { settings: { secrets: { value: {}, was: null } } }), /sign-ins stay/);
+  await assert.rejects(addons.putData('nobody', {}), /not installed/);
+
+  // One with code in the page: when the page loads, before its scripts, with the storage for the page.
+  assert.equal(await addons.putData('paged', { files: { 'save.json': { bytes: bytes({ n: 2 }), was: null } }, storage: { flair: { value: 'gold', was: null } } }), 'later');
+  assert.ok(!fs.existsSync(file('paged')));
+  const page = {};
+  host.registerIpc({ handle: (name, fn) => { page[name] = fn; } }, {});
+  const loaded = await page['addons:renderer']({}, '');
+  assert.deepEqual([read('paged'), globalThis.pkData.paged.save(), loaded.arrivedStorage], [{ n: 2 }, { n: 2 }, { paged: { flair: { value: 'gold', was: null } } }]);
+  assert.deepEqual((await page['addons:renderer']({}, '')).arrivedStorage, {}, 'handed over once');
+
+  // The page is asked to load again for data that waits: when the addon says so, or while PolyKit is closed to the tray.
+  const sent = [];
+  win = { isDestroyed: () => false, webContents: { send: (name, how) => sent.push(`${name} ${how}`) } };
+  assert.equal(addons.loadData(), false, 'nothing waits');
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  assert.equal(await addons.putData('paged', { storage: { flair: { value: 'blue', was: 'gold' } } }), 'later');
+  t.mock.timers.tick(60000);
+  assert.deepEqual(sent, [], 'not in front of the person');
+  assert.equal(addons.loadData(), true);
+  closed = true;
+  host.loadDataWhenClosed();
+  t.mock.timers.tick(10000);
+  closed = false;
+  t.mock.timers.tick(60000);
+  assert.deepEqual(sent, ['addons:load-data page'], 'opened again before it began');
+  closed = true;
+  await addons.putData('paged', { storage: { flair: { value: 'green', was: 'gold' } } });
+  t.mock.timers.tick(30000);
+  assert.deepEqual(sent, ['addons:load-data page', 'addons:load-data page']);
+  t.mock.timers.reset();
+  await page['addons:renderer']({}, '');
+  assert.equal(addons.loadData(), false);
+  // One that has no way to stop: only a new start helps.
+  await store.installFile(make('stays', "exports.activate = () => {};"));
+  assert.equal(await addons.putData('stays', { settings: { goal: { value: 1, was: null } } }), 'later');
+  sent.length = 0;
+  assert.deepEqual([addons.loadData(), sent], [true, ['addons:load-data restart']]);
+  win = null;
+
+  // One that says how: not while it is busy, and it reads the new data by itself.
+  let playing = true;
+  let seen = null;
+  const { api } = globalThis.pkData.paged;
+  api.data.onArrive((what) => (playing ? false : () => { seen = [what.files, api.data.readJson('save.json')]; }));
+  const sha1 = crypto.createHash('sha1').update(fs.readFileSync(file('paged'))).digest('hex');
+  const change = { files: { 'save.json': { bytes: bytes({ n: 3 }), was: sha1 } } };
+  assert.equal(await addons.putData('paged', change), 'busy');
+  playing = false;
+  assert.equal(await addons.putData('paged', change), 'now');
+  assert.deepEqual(seen, [['save.json'], { n: 3 }]);
+
+  // Page storage: only where the page still holds what it replaces.
+  const { arrive } = require('../../src/shared/addonStorage');
+  const kept = new Map([['pk-addon:paged:flair', '"red"'], ['pk-addon:paged:best', '{"b":1,"a":2}']]);
+  const ls = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k), key: (i) => [...kept.keys()][i], get length() { return kept.size; } };
+  assert.equal(arrive({ paged: { flair: { value: 'gold', was: null }, best: { value: { a: 3 }, was: { a: 2, b: 1 } } } }, ls), 1);
+  assert.deepEqual([...kept.values()], ['"red"', '{"a":3}']);
 });

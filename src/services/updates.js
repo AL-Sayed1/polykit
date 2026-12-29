@@ -14,12 +14,32 @@ function parseVersion(tag) {
   return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
 }
 
-/** Plain versions only, as parseVersion reads them. A version that does not parse sorts lowest. */
-function compareVersions(a, b) {
-  const pa = parseVersion(a) || [-1, -1, -1];
-  const pb = parseVersion(b) || [-1, -1, -1];
-  for (let i = 0; i < 3; i++) if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
+const PRE_RE = /^v?(\d+\.\d+\.\d+)-([0-9A-Za-z.-]+)$/;
+
+/** Two pre-release names: number parts by number, and beta.10 after beta.2. */
+function comparePre(a, b) {
+  const [x, y] = [a.split('.'), b.split('.')];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    if (x[i] === y[i]) continue;
+    if (x[i] === undefined || y[i] === undefined) return x[i] === undefined ? -1 : 1;
+    const [m, n] = [x[i], y[i]].map((p) => (/^\d+$/.test(p) ? Number(p) : null));
+    if (m !== null && n !== null) return m < n ? -1 : 1;
+    if (m !== null || n !== null) return m !== null ? -1 : 1;
+    return x[i] < y[i] ? -1 : 1;
+  }
   return 0;
+}
+
+/**
+ * -1, 0 or 1. A test build such as 4.4.0-beta.2 is older than 4.4.0 and newer than 4.3.3, so whoever has one is offered
+ * the release and nothing before it. A version that does not parse sorts lowest.
+ */
+function compareVersions(a, b) {
+  const read = (v) => { const pre = PRE_RE.exec(String(v || '').trim()); return { n: parseVersion(pre ? pre[1] : v) || [-1, -1, -1], pre: pre ? pre[2] : '' }; };
+  const [x, y] = [read(a), read(b)];
+  for (let i = 0; i < 3; i++) if (x.n[i] !== y.n[i]) return x.n[i] < y.n[i] ? -1 : 1;
+  if (x.pre && y.pre) return comparePre(x.pre, y.pre);
+  return x.pre ? -1 : y.pre ? 1 : 0;
 }
 
 /** owner/repo from package.json's `repository` (a string or { url }), when it points at github.com. */

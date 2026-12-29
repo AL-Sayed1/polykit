@@ -150,14 +150,14 @@ function countSummary(dataDir) {
 
 /**
  * Writes a backup of `dataDir` to `file`. A password of at least 8 characters includes sign-ins and encrypts the whole
- * file; without one there are none in it.
+ * file; without one there are none in it. `stays`: the file is kept in the data folder itself.
  */
-async function exportBackup({ dataDir, file, password = '', appVersion = '', safeStorage = null, items: only = null }) {
+async function exportBackup({ dataDir, file, password = '', appVersion = '', safeStorage = null, items: only = null, stays = false }) {
   const logins = Boolean(password);
   if (logins && String(password).length < MIN_PASSWORD) throw new Error(`Use a password of at least ${MIN_PASSWORD} characters.`);
   const found = [];
   // Addon data may hold sign-ins PolyKit cannot recognise, so it only travels in the encrypted kind.
-  const included = ITEMS.filter((item) => (logins || item !== 'addon-data') && (!only || only.includes(item)));
+  const included = ITEMS.filter((item) => (logins || stays || item !== 'addon-data') && (!only || only.includes(item)));
   for (const item of included) walk(dataDir, item, found);
   const entries = found.map((rel) => {
     if (rel === 'config.json') {
@@ -428,7 +428,7 @@ function localDay(date = new Date()) {
 module.exports = {
   localDay,
   FILES,
-  CONTENT_ITEMS,
+  ITEMS, CONTENT_ITEMS,
   MIN_PASSWORD,
   safePath,
   readHeader,

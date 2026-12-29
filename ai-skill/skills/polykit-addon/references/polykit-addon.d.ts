@@ -48,6 +48,8 @@ interface UpdateStatus {
 }
 
 /** The answer convention every handler should use. */
+/** An addon on this computer. repository: 'official', the https address of a repository's list, or '' (from a file). PolyKit 4.4.0. */
+interface InstalledAddon { id: string; name: string; version: string; on: boolean; error: string; repository: string }
 interface Result { success: boolean; message?: string; [key: string]: unknown }
 
 /** The timetable shape read by Today, Calendar, Kip, class alerts, the menu bar and the polykit_timetable AI tool. PolyKit saves every timetable in this shape and drops other fields. */
@@ -888,8 +890,43 @@ interface MainApi {
      */
     writeJson(file: string, value: Json): boolean;
     /**
+     * Runs fn before saved data from another computer takes the place of yours while your addon runs.
+     * Since PolyKit 4.4.0.
+     * Return false when now is a bad moment (a game is being played): it is tried again later. Return a function to read the new data once it is in place. Without onArrive nothing is lost: PolyKit stops your addon for a moment, or waits until the window next loads.
+     * Throws: data.onArrive needs a function
+     * See references/guide/addon-extend.md#two-computers
+     */
+    onArrive(fn: (what: { files: string[]; settings: string[]; storage: string[] }) => void | false | (() => void | Promise<void>) | Promise<void | false | (() => void | Promise<void>)>): () => void;
+    /**
      * Deletes a file inside api.dataDir if it exists.
      * Since PolyKit 3.0.3.
+     */
+    deleteFile(file: string): boolean;
+  };
+  readonly cache: {
+    /**
+     * A folder for what you can fetch or work out again: <PolyKit data>/addon-cache/<id>.
+     * Since PolyKit 4.4.0.
+     * It stays on this computer: no backup and no other computer gets it. Removing the addon deletes it. It is not created for you.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    readonly dir: string;
+    /**
+     * Reads a JSON file inside api.cache.dir, returning fallback when missing or unreadable.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    readJson<T = Json>(file: string, fallback?: T): T;
+    /**
+     * Atomically writes JSON to a file inside api.cache.dir.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    writeJson(file: string, value: Json): boolean;
+    /**
+     * Deletes a file inside api.cache.dir if it exists.
+     * Since PolyKit 4.4.0.
+     * See references/guide/addon-extend.md#two-computers
      */
     deleteFile(file: string): boolean;
   };
@@ -1021,6 +1058,19 @@ interface MainApi {
      * Only content is restored, whatever the file holds. Encrypted files cannot be offered. Restoring restarts PolyKit, and change cursors expire.
      */
     stage(name: string): Promise<{ staged: boolean }>;
+    /**
+     * Keeps a copy of everything but the addons themselves, for before your addon replaces much at once.
+     * Since PolyKit 4.4.0.
+     * Notes, decks, tasks, Today, the timetable, settings and what addons saved; no sign-ins. It stays in PolyKit's data folder, the newest 3 of your addon.
+     */
+    saveAll(): Promise<{ id: string }>;
+    /**
+     * Offers a copy made with saveAll to the person, who chooses whether everything goes back to it.
+     * Since PolyKit 4.4.0.
+     * Restoring restarts PolyKit, and change cursors expire. Sign-ins on this computer stay.
+     * Throws: That backup is gone | A restore is already waiting in PolyKit
+     */
+    restoreAll(id: string): Promise<{ staged: boolean }>;
   };
   readonly tasks: {
     /**
@@ -1120,6 +1170,53 @@ interface MainApi {
      * See references/guide/addon-extend.md
      */
     handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;
+  };
+  readonly addons: {
+    /**
+     * The addons on this computer, yours included.
+     * Since PolyKit 4.4.0.
+     * repository is 'official', the https address of the repository's list, or '' for one installed from a file. on is false when the person switched it off; error says why one could not start.
+     * See references/guide/addon-extend.md#other-addons
+     */
+    installed(): InstalledAddon[];
+    /**
+     * The newest version of an addon that runs on this PolyKit, or null when its repository has none.
+     * Since PolyKit 4.4.0.
+     * repository as installed() gives it; 'official' when left out. It may ask the internet, and rejects when the list cannot be loaded.
+     * Throws: addons.find needs an addon id
+     * See references/guide/addon-extend.md#other-addons
+     */
+    find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;
+    /**
+     * Opens the Addon Store at an addon. A repository the person does not have is shown first, for them to add or not.
+     * Since PolyKit 4.4.0.
+     * Nothing is installed by it: the person presses Get. An addon cannot install, switch or remove another.
+     * Throws: addons.show needs an addon id
+     * See references/guide/addon-extend.md#other-addons
+     */
+    show(id: string, repository?: string): boolean;
+    /**
+     * Puts saved data in place of another addon's, at a moment when that addon does not write its own.
+     * Since PolyKit 4.4.0.
+     * was says what it replaces: a file's SHA-1 (hex) or null, or the old value. A part that is something else by then stays as it is. 'later': it goes in place when the window next loads. 'busy': the addon asked to wait; nothing was kept, so try again. Reading needs no API: <PolyKit data>/addon-data/<id>. Saved sign-ins cannot be written.
+     * Throws: addons.putData needs an addon id | addons.putData: "<id>" is not installed here | addons.putData: saved sign-ins stay on their computer
+     * See references/guide/addon-extend.md#two-computers
+     */
+    putData(id: string, change: { files?: { [path: string]: { bytes: Uint8Array | null; was: string | null } }; settings?: { [key: string]: { value: any; was: any } }; storage?: { [key: string]: { value: any; was: any } } }): Promise<'now' | 'later' | 'busy'>;
+    /**
+     * Loads the window again when putData left data waiting for that. The person comes back to where they were, or is offered a restart when only that helps.
+     * Since PolyKit 4.4.0.
+     * False when nothing waits or no window is open. During a practice exam the person is told to finish it first. Without it, the data goes in place when the window is closed to the tray or PolyKit starts again.
+     * See references/guide/addon-extend.md#two-computers
+     */
+    loadData(): boolean;
+    /**
+     * Runs fn after an addon was installed, updated, switched or removed.
+     * Since PolyKit 4.4.0.
+     * Throws: addons.onChange needs a function
+     * See references/guide/addon-extend.md#other-addons
+     */
+    onChange(fn: () => void): () => void;
   };
   readonly fileSources: {
     /**
@@ -2716,6 +2813,11 @@ interface McpRegisterOptions {
    * Your addon id and name.
    */
   addon: { id: string; name: string };
+  /**
+   * The same folder as api.cache in main, for what can be fetched again.
+   * Since PolyKit 4.4.0.
+   */
+  cache: { readonly dir: string; readJson<T = Json>(file: string, fallback?: T): T; writeJson(file: string, value: Json): boolean; deleteFile(file: string): boolean };
   /**
    * Adds a tool with strict input checking.
    * shape: zod fields (unknown keys are rejected). With actions, an 'action' enum field is added and each action's parameters are checked. run returns a JSON-able object; a thrown error or { error } reaches the AI as JSON.
