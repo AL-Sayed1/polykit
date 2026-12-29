@@ -138,7 +138,10 @@ const scenarios = {
     }
     console.log(`  the reminder ${key.replace(/:.*?:/, ':…:')} was sent from the background`);
     for (let i = 0; i < 3; i += 1) {
+      const asked = Date.now();
       run('open', '-a', APP); // what a click on the Dock icon does
+      await until('its window', () => isShown().catch(() => false), 20000);
+      console.log(`  open again after ${Date.now() - asked} ms`);
       pid = await assertOpen(pid);
       if (!i) shot('3-open-again');
       askToQuit(pid);

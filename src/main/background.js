@@ -141,12 +141,16 @@ function createBackground({
   };
 }
 
-/** Tells the app that quits that this copy is here, then waits until it has ended: the pipe between them closes. */
+/** Tells the app that quits that this copy is here, then waits until it has ended. */
 function waitForEnd() {
+  const parent = process.ppid;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
   try {
     fs.writeSync(PIPE, '.');
     while (fs.readSync(PIPE, Buffer.alloc(16)) > 0);
     fs.closeSync(PIPE);
+    // The pipe closes a moment before the app has saved everything and let go of the data folder.
+    for (let i = 0; process.ppid === parent && i < 500; i += 1) Atomics.wait(pause, 0, 0, 20);
   } catch {
     // started by hand, with no pipe
   }
