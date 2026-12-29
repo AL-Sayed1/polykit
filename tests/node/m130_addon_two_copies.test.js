@@ -180,6 +180,15 @@ test('the deck for cards from loose notes can be brought over, and its first car
   assert.equal(study.getDeck('deck_dddddddddddd').cards.length, 2);
 });
 
+test('the next one of a repeating task, brought over, stays when the one before it is not done after all', async () => {
+  const { api, tasks } = copy();
+  const repeat = { every: 1, unit: 'week' };
+  await api.tasks.createAs('todo_111111111111', { title: 'Lab', dueDate: '2027-01-05', completed: true, seriesId: 'series_1', nextId: 'todo_222222222222' });
+  await api.tasks.createAs('todo_222222222222', { title: 'Lab', notes: 'Bring the form', dueDate: '2027-01-12', repeat, seriesId: 'series_1' });
+  tasks.updateTodo('todo_111111111111', { completed: false });
+  assert.equal(api.tasks.read('todo_222222222222').notes, 'Bring the form');
+});
+
 test('a note\'s place can be set, and two notes in the same place can still be sorted', async () => {
   const { api, notebook } = copy();
   for (const [n, order] of [['1', 'V'], ['2', 'V'], ['3', 'W']]) {

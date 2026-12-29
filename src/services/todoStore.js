@@ -366,6 +366,8 @@ function createTodoStore(opts = {}) {
       outlookSyncedAt: null,
       createdAt: keep.createdAt || now,
       updatedAt: now,
+      // Somebody may have changed it where it comes from, so takeBack() never takes it for one nobody has touched.
+      ...(keep.id ? { rev: 1 } : {}),
     };
     state.todos.unshift(todo);
     save(state);
