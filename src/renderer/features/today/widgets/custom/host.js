@@ -74,10 +74,7 @@
       await features.studyHub.loadStudyHub();
       await features.studyHub.openStudyScope({ scope: 'deck', deckId: arg, mode: 'practice' });
     } else if (name === 'open-task') {
-      if (!state.todos.some((t) => t.id === arg)) throw new Error('Unknown task');
-      state.editingTaskId = arg;
-      features.shell.switchView('tasks');
-      features.tasks.renderTasksView();
+      if (!features.tasks.openTask(arg)) throw new Error('Unknown task');
     } else if (name === 'open-course') {
       const idStr = String(arg ?? '').trim();
       const cwCourse = (root.PolyKitAddonSlots?.courseworkData?.('courses') || [])

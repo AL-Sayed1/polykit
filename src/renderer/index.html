@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="./styles/53-timetable.css" />
   <link rel="stylesheet" href="./styles/54-notebook.css" /><link rel="stylesheet" href="./styles/55-study-ribbon.css" /><link rel="stylesheet" href="./styles/56-study-overview.css" /><link rel="stylesheet" href="./styles/57-notebook-materials.css" /><link rel="stylesheet" href="./styles/58-mcp-hub.css" /><link rel="stylesheet" href="./styles/59-study-side.css" /><link rel="stylesheet" href="./styles/60-pk-menu.css" /><link rel="stylesheet" href="./styles/61-notebook-editor.css" /><link rel="stylesheet" href="./styles/62-pomodoro-widget.css" /><link rel="stylesheet" href="./styles/63-notebook-links.css" /><link rel="stylesheet" href="./styles/64-shortcuts.css" /><link rel="stylesheet" href="./styles/65-settings.css" />
   <link rel="stylesheet" href="./styles/66-help-docs.css" /><link rel="stylesheet" href="./styles/67-help-blocks.css" /><link rel="stylesheet" href="./styles/68-help-showcase.css" />
-  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" /><link rel="stylesheet" href="./styles/86-addon-store.css" />
+  <link rel="stylesheet" href="./styles/69-help-show-day.css" /><link rel="stylesheet" href="./styles/70-help-show-study.css" /><link rel="stylesheet" href="./styles/71-help-show-notebooks.css" /><link rel="stylesheet" href="./styles/72-help-show-coursework.css" /><link rel="stylesheet" href="./styles/73-help-show-power.css" /><link rel="stylesheet" href="./styles/74-help-guide.css" /><link rel="stylesheet" href="./styles/75-help-sandbox.css" /><link rel="stylesheet" href="./styles/76-help-show-extra.css" /><link rel="stylesheet" href="./styles/77-addon-review.css" /><link rel="stylesheet" href="./styles/78-reader.css" /><link rel="stylesheet" href="./styles/79-notebook-hover.css" /><link rel="stylesheet" href="./styles/80-notebook-finding.css" /><link rel="stylesheet" href="./styles/81-notebook-table-crop.css" /><link rel="stylesheet" href="./styles/82-reader-tools.css" /><link rel="stylesheet" href="./styles/83-notebook-history-find.css" /><link rel="stylesheet" href="./styles/84-help-show-reader.css" /><link rel="stylesheet" href="./styles/85-question-panel.css" /><link rel="stylesheet" href="./styles/86-addon-store.css" /><link rel="stylesheet" href="./styles/87-tasks.css" /><link rel="stylesheet" href="./styles/88-task-panel.css" />
   <link rel="stylesheet" href="./styles/90-overflow.css" />
 </head>
 <body>
@@ -347,9 +347,11 @@
                 <span>Quick Tasks</span>
                 <button class="btn btn-ghost btn-sm" data-jump="tasks">Open All →</button>
               </div>
-              <form id="dash-todo-form" class="row-flex ix-13">
-                <input type="text" id="dash-todo-input" class="input" placeholder="Add a quick task..." />
-                <button type="submit" class="btn btn-primary btn-sm">Add</button>
+              <form id="dash-todo-form" class="pk-quick is-small">
+                <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <input type="text" id="dash-todo-input" dir="auto" placeholder="Quiz tomorrow 8pm" aria-label="Quick add a task in your own words" maxlength="500" autocomplete="off" />
+                <button type="button" class="pk-quick-more" id="btn-dash-todo-details" data-quick-details="always" title="Fill in the full form">Details</button>
+                <div class="pk-quick-said" id="dash-todo-said" aria-live="polite" hidden></div>
               </form>
               <div id="dash-todo-list"></div>
             </div>
@@ -378,74 +380,36 @@
         <!-- VIEW 2: TASKS                                                   -->
         <!-- =============================================================== -->
         <section id="view-tasks" class="view hidden">
-          <div class="dash-header">
-            <div>
-              <div class="dash-date">Personal Planner &amp; Deadlines</div>
-              <h1 class="dash-title ix-14">Tasks</h1>
-            </div>
-            <div class="wrap-flex">
-              <button type="button" class="btn btn-primary btn-sm" id="btn-tasks-open-add" data-title-tpl="Add a new task ({KBD:Mod+Shift+N})">+ Add Task</button>
-              <div class="segmented" id="tasks-filter-tabs" data-needs-tasks>
-                <button data-tfilter="active" class="active">Active</button>
-                <button data-tfilter="completed">Completed</button>
-                <button data-tfilter="all">All</button>
+          <div class="pk-tasks">
+            <header class="pk-page-head">
+              <div>
+                <div class="dash-date" id="tasks-date"></div>
+                <h1 class="dash-title">Tasks</h1>
+                <p class="pk-page-sum" id="tasks-summary"></p>
               </div>
-              <button class="btn btn-sm" id="btn-tasks-sync-all-outlook" data-needs-tasks>Export to Outlook</button>
-              <button class="btn btn-sm" id="btn-tasks-download-ics" data-needs-tasks>Download .ics</button>
-            </div>
-          </div>
-
-          <div class="tasks-layout">
-            <!-- Left: Search/Filtering & Interactive Checklist -->
-            <div class="ix-15">
-              <div class="card ix-16">
-                <div class="section-heading ix-7">
-                  <span>Your Tasks</span>
-                  <span class="row-flex"><span class="pill pill-neutral mono" id="tasks-count-pill">0 active</span><button type="button" class="btn btn-ghost btn-xs hidden" id="btn-tasks-select" data-title-tpl="Select several tasks ({KBD:Mod+A} selects all)">Select</button></span>
+              <div class="pk-page-tools">
+                <div class="segmented" id="tasks-filter-tabs">
+                  <button type="button" data-tfilter="active" class="active">To Do</button>
+                  <button type="button" data-tfilter="completed">Done</button>
                 </div>
-
-                <!-- Real-Time Search & Multi-Filter Controls -->
-                <div class="tasks-filter-bar" data-needs-tasks>
-                  <input type="text" id="tasks-search-input" class="input" placeholder="Search tasks by title, notes, or course..." />
-                  <select id="tasks-due-filter" class="select" title="Filter by Due Date">
-                    <option value="all">Any Due Date</option>
-                    <option value="overdue">Overdue</option>
-                    <option value="today">Due Today</option>
-                    <option value="week">Due Within 7 Days</option>
-                    <option value="nodate">No Due Date</option>
-                  </select>
-                  <select id="tasks-priority-filter" class="select" title="Filter by Priority">
-                    <option value="all">All Priorities</option>
-                    <option value="high">High</option>
-                    <option value="normal">Normal</option>
-                    <option value="low">Low</option>
-                  </select>
-                  <select id="tasks-source-filter" class="select" title="Filter by Source or Course">
-                    <option value="all">All Courses</option>
-                    <option value="personal">Personal Only</option>
-                  </select>
-                  <button type="button" class="btn btn-ghost btn-sm hidden" id="btn-tasks-clear-filters">Clear</button>
-                </div>
-
-                <div id="tasks-main-list" class="ix-17"></div>
+                <label class="pk-find">
+                  <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+                  <input type="search" id="tasks-search-input" placeholder="Search" aria-label="Search tasks" autocomplete="off" spellcheck="false" />
+                </label>
+                <button type="button" class="btn btn-sm pk-filter-btn" id="btn-tasks-filter"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16l-6.300 7.200V19l-3.400-1.800v-4z"/></svg><span>Filter</span><span class="pk-filter-count" hidden></span></button>
+                <button type="button" class="btn btn-sm pk-icon-btn" id="btn-tasks-more" aria-label="More for tasks" title="More"><svg class="pk-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+                <button type="button" class="btn btn-primary btn-sm pk-add-btn" id="btn-tasks-new" data-title-tpl="A new task, filled in by hand ({KBD:Mod+Shift+N})"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add task</span></button>
               </div>
-            </div>
-
-            <!-- Right: Clean Read-Only Upcoming Calendar Feed -->
-            <div class="ix-15">
-              <div class="card ix-2">
-                <div class="section-heading ix-7">
-                  <span>Upcoming Calendar</span>
-                  <div class="row-flex">
-                    <button class="btn btn-ghost btn-xs" id="btn-refresh-calendar-events">Refresh</button>
-                    <button class="btn btn-ghost btn-xs" data-jump="calendar">Open Calendar →</button>
-                  </div>
-                </div>
-                <div id="calendar-events-list" class="ix-17">
-                  <div class="ix-18">Import an Outlook or Google Calendar .ics feed/file in Settings to see upcoming events here.</div>
-                </div>
-              </div>
-            </div>
+            </header>
+            <form class="pk-quick" id="tasks-add">
+              <svg class="pk-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <input type="text" id="tasks-add-input" dir="auto" placeholder="Quick add: lab report friday 5pm" aria-label="Quick add a task in your own words" maxlength="500" autocomplete="off" />
+              <button type="button" class="pk-quick-more" data-quick-details title="Go on in the full form" hidden>Details</button>
+              <div class="pk-quick-said" id="tasks-add-said" aria-live="polite" hidden></div>
+            </form>
+            <div class="pk-week" id="tasks-week" role="group" aria-label="The next 7 days" hidden></div>
+            <div class="pk-chips" id="tasks-filter-chips" hidden></div>
+            <div id="tasks-main-list"></div>
           </div>
         </section>
 
@@ -453,93 +417,38 @@
         <!-- VIEW 2B: INTERACTIVE CALENDAR                                   -->
         <!-- =============================================================== -->
         <section id="view-calendar" class="view hidden">
-          <div class="cal-toolbar">
-            <div class="row-flex ix-19">
-              <button type="button" class="btn btn-sm" id="cal-prev-btn" aria-label="Previous period">←</button>
-              <button type="button" class="btn btn-sm" id="cal-today-btn">Today</button>
-              <button type="button" class="btn btn-sm" id="cal-next-btn" aria-label="Next period">→</button>
-              <h2 class="cal-period-title" id="cal-period-title">Month Year</h2>
+          <header class="pk-page-head">
+            <div>
+              <div class="dash-date" id="cal-period-note"></div>
+              <div class="pk-cp-title">
+                <h1 class="dash-title" id="cal-period-title">Calendar</h1>
+                <span class="pk-cp-steps">
+                  <button type="button" id="cal-prev-btn" aria-label="Previous" title="Previous (←)"><svg class="pk-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+                  <button type="button" id="cal-next-btn" aria-label="Next" title="Next (→)"><svg class="pk-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+                  <button type="button" class="btn btn-sm" id="cal-today-btn" title="Go to today (T)">Today</button>
+                </span>
+              </div>
             </div>
-
-            <div class="row-flex ix-19">
+            <div class="pk-page-tools">
               <div class="segmented" id="cal-view-mode">
-                <button type="button" data-cal-mode="month" class="active">Month</button>
-                <button type="button" data-cal-mode="week">Week</button>
-                <button type="button" data-cal-mode="agenda">Agenda</button>
+                <button type="button" data-cal-mode="month" class="active" title="Month (M)">Month</button>
+                <button type="button" data-cal-mode="week" title="Week (W)">Week</button>
+                <button type="button" data-cal-mode="agenda" title="Agenda (A)">Agenda</button>
               </div>
-              <button type="button" class="btn btn-primary btn-sm" id="btn-cal-new-task">+ New Task</button>
-              <button type="button" class="btn btn-sm" id="btn-cal-open-sub-form">+ Add ICS Feed</button>
-              <button type="button" class="btn btn-sm" id="btn-cal-import-ics">Import .ics</button>
-              <button type="button" class="btn btn-sm" id="btn-cal-refresh">Refresh</button>
+              <button type="button" class="btn btn-sm" id="btn-cal-sources"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></svg><span>Calendars</span></button>
+              <button type="button" class="btn btn-primary btn-sm pk-add-btn" id="btn-cal-new-task" title="A new task on the chosen day"><svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add task</span></button>
             </div>
-          </div>
-
-          <!-- Collapsible Add ICS Subscription Form -->
-          <div class="card hidden ix-20" id="cal-sub-form-card">
-            <div class="section-heading ix-13">
-              <span>Add ICS Calendar Subscription</span>
-              <button type="button" class="btn btn-ghost btn-xs" id="btn-cal-cancel-sub" aria-label="Close ICS subscription form">✕</button>
-            </div>
-            <div class="cal-sub-form-grid">
-              <div>
-                <span class="field-label">Calendar Name</span>
-                <input type="text" id="cal-sub-name" class="input" placeholder="e.g. Personal Google Calendar, Exams, Club" />
-              </div>
-              <div>
-                <span class="field-label">ICS Feed URL (Google / Outlook / Apple / webcal://)</span>
-                <input type="url" id="cal-sub-url" class="input mono" placeholder="https://calendar.google.com/calendar/ical/.../basic.ics" />
-              </div>
-              <div>
-                <span class="field-label">Color</span>
-                <div class="row-flex ix-21" id="cal-sub-colors">
-                  <button type="button" class="cal-color-dot active ix-22" data-sub-color="#58B2BA" title="Teal" aria-label="Teal color"></button>
-                  <button type="button" class="cal-color-dot ix-23" data-sub-color="#E09132" title="Amber" aria-label="Amber color"></button>
-                  <button type="button" class="cal-color-dot ix-24" data-sub-color="#6FB07F" title="Green" aria-label="Green color"></button>
-                  <button type="button" class="cal-color-dot ix-25" data-sub-color="#A984C9" title="Violet" aria-label="Violet color"></button>
-                  <button type="button" class="cal-color-dot ix-26" data-sub-color="#DF6449" title="Coral" aria-label="Coral color"></button>
-                  <button type="button" class="cal-color-dot ix-27" data-sub-color="#C78A5B" title="Bronze" aria-label="Bronze color"></button>
-                </div>
-              </div>
-              <div class="row-flex ix-28">
-                <button type="button" class="btn btn-primary btn-sm" id="btn-cal-save-sub">Save Subscription</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Customizable Layer & Subscription Filter Bar -->
-          <div class="cal-filter-bar" id="cal-filter-bar">
-            <div class="row-flex ix-29">
-              <span class="field-label ix-30">Layers:</span>
-              <button type="button" class="cal-layer-pill active" data-cal-layer="tasks">
-                <span class="cal-layer-swatch ix-31"></span>
-                <span>Tasks</span>
-              </button>
-              <button type="button" class="cal-layer-pill active" data-cal-layer="schedule">
-                <span class="cal-layer-swatch ix-32"></span>
-                <span>Class Timetable</span>
-              </button>
-              <button type="button" class="cal-layer-pill active" data-cal-layer="ics">
-                <span class="cal-layer-swatch ix-34"></span>
-                <span>ICS Subscriptions</span>
-              </button>
-            </div>
-            <div class="row-flex ix-29" id="cal-sub-chips"></div>
-          </div>
-
-          <!-- Responsive Calendar + Day Inspector Layout -->
-          <div class="cal-workspace-layout">
-            <div class="card cal-stage-card" id="cal-main-stage"></div>
-
-            <aside class="card cal-inspector-card" id="cal-day-inspector">
-              <div class="section-heading ix-35">
-                <span id="cal-inspector-date">Selected Day</span>
-                <span class="pill pill-neutral mono" id="cal-inspector-count">0 items</span>
-              </div>
-              <form id="cal-quick-task-form" class="row-flex ix-36">
-                <input type="text" id="cal-quick-task-input" class="input ix-37" placeholder="Quick add task for this day..." />
-                <button type="submit" class="btn btn-primary btn-sm" id="btn-cal-quick-task" aria-label="Add quick task">+</button>
+          </header>
+          <div class="pk-cp-page">
+            <div class="pk-cp-stage" id="cal-main-stage"></div>
+            <aside class="pk-cp-side" id="cal-day-inspector" aria-label="The chosen day">
+              <header><h2 id="cal-day-title"></h2><small id="cal-day-note"></small></header>
+              <form class="pk-quick is-small" id="cal-add">
+                <svg class="pk-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                <input type="text" id="cal-add-input" dir="auto" placeholder="Quick add for this day" aria-label="Quick add a task for this day" maxlength="500" autocomplete="off" />
+                <div class="pk-quick-said" id="cal-add-said" aria-live="polite" hidden></div>
               </form>
-              <div id="cal-inspector-list" class="cal-inspector-list"></div>
+              <div id="cal-day-list"></div>
             </aside>
           </div>
         </section>
@@ -948,7 +857,7 @@
                   </div>
                   <div>
                     <span class="field-label field-label-with-tip">Default Course <span class="info-tip" tabindex="0" aria-label="Default Course help" data-tip="Course code (such as IT7001) used when Default Study Scope is set to One Course Only.">?</span></span>
-                    <input type="text" id="set-study-default-course" class="input mono" list="task-course-suggestions" placeholder="e.g. IT7001" maxlength="16" />
+                    <input type="text" id="set-study-default-course" class="input mono" list="task-course-suggestions" placeholder="e.g. IT7001" maxlength="16" /><datalist id="task-course-suggestions"></datalist>
                   </div>
                   <div>
                     <span class="field-label field-label-with-tip">Default Mode <span class="info-tip" tabindex="0" aria-label="Default Mode help" data-tip="Practice gives instant feedback and review rating buttons; Exam Mode simulates a timed test until you submit.">?</span></span>
@@ -1858,65 +1767,6 @@
     </div>
   </div>
 
-  <!-- ADD TASK MODAL -->
-  <div class="sheet-backdrop hidden" id="task-create-sheet">
-    <div class="sheet task-create-modal ix-221" role="dialog" aria-modal="true" aria-label="New Task">
-      <div class="ix-179">
-        <div>
-          <div class="field-label ix-112">Personal Planner &amp; Deadlines</div>
-          <h2 class="ix-186">New Task</h2>
-        </div>
-        <button type="button" class="btn btn-ghost btn-sm" id="btn-close-task-create" aria-label="Close New Task modal">✕</button>
-      </div>
-      <form id="task-create-form" class="task-add-form">
-        <div class="task-add-full">
-          <span class="field-label">Task Title</span>
-          <input type="text" id="task-title-input" class="input" placeholder="What do you need to finish?" required />
-        </div>
-        <div>
-          <span class="field-label">Due Date</span>
-          <input type="date" max="9999-12-31" id="task-date-input" class="input" title="Due Date" />
-        </div>
-        <div>
-          <span class="field-label">Due Time</span>
-          <input type="time" id="task-time-input" class="input" title="Due Time" />
-        </div>
-        <div>
-          <span class="field-label">Course Code</span>
-          <input type="text" id="task-course-input" class="input mono" placeholder="IT6011" list="task-course-suggestions" title="Course code" />
-          <datalist id="task-course-suggestions"></datalist>
-        </div>
-        <div>
-          <span class="field-label">Priority</span>
-          <select id="task-priority-input" class="select" title="Priority">
-            <option value="normal">Normal</option>
-            <option value="high">High</option>
-            <option value="low">Low</option>
-          </select>
-        </div>
-        <div class="task-add-full"><span class="field-label">Notes (optional)</span><input type="text" id="task-notes-input" class="input" placeholder="Extra details, room, or links..." /></div><div class="task-add-full task-extras" id="task-extras"></div>
-        <div class="task-add-full ix-222">
-          <label class="row-flex task-exam-check" title="Mark as Exam and link Study Hub decks to pace learning before the exam date">
-            <input type="checkbox" id="task-is-exam-input" />
-            <span>Exam (auto-pace linked Study Hub decks)</span>
-          </label>
-        </div>
-        <div id="task-linked-decks-wrap" class="task-linked-decks-wrap task-add-full hidden">
-          <div class="task-deck-picker-row">
-            <span class="field-label ix-58">Linked Study Decks</span>
-            <div id="task-linked-decks-dropdown-host" class="task-deck-dropdown-host"></div>
-            <span class="mono ix-96" id="task-linked-decks-count">0 linked</span>
-          </div>
-          <div id="task-linked-decks-chips" class="task-linked-decks-selected hidden"></div>
-        </div>
-        <div class="task-add-full row-flex ix-223">
-          <button type="button" class="btn btn-sm" id="btn-cancel-task-create">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm">Add Task</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- ADD PRACTICE REMINDER TO TASKS MODAL -->
   <div class="sheet-backdrop hidden" id="study-remind-sheet">
     <div class="sheet ix-205" role="dialog" aria-modal="true" aria-label="Schedule Practice Reminder">
@@ -2140,7 +1990,7 @@
   <script src="../shared/questionTypes.js"></script><script src="../shared/answerCheck.js"></script><script src="../shared/studyQueue.js"></script>
   <script src="../shared/mcpCatalog.js"></script>
   <script src="../shared/views.js"></script>
-  <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script><script src="../shared/dueDate.js"></script><script src="../shared/calendarEvents.js"></script><script src="../shared/kipXp.js"></script>
+  <script src="../shared/platform.js"></script><script src="../shared/shortcuts.js"></script><script src="../shared/noteRefs.js"></script><script src="../shared/noteSections.js"></script><script src="../shared/notebookBlocks.js"></script><script src="../shared/notebookTreeModel.js"></script><script src="../shared/kipReminders.js"></script><script src="../shared/dueDate.js"></script><script src="../shared/noteMaterials.js"></script><script src="../shared/taskPlan.js"></script><script src="../shared/taskCoursework.js"></script><script src="../shared/calendarEvents.js"></script><script src="../shared/kipXp.js"></script>
   <script src="../shared/helpDocs.js"></script>
   <script src="../shared/bentoGrid.js"></script>
   <script src="../shared/widgetPackage.js"></script>
@@ -2150,7 +2000,7 @@
   <script src="../shared/webEmbed.js"></script>
   <script src="../shared/classSchedule.js"></script><script src="../shared/repeat.js"></script><script src="../shared/courseworkSchema.js"></script><script src="../shared/addonStorage.js"></script><script src="../shared/officialAddons.js"></script><script src="../shared/addonCategories.js"></script><script src="../shared/sourceDocs.js"></script><script src="../shared/readerGeometry.js"></script><script src="../shared/textDiff.js"></script>
   <script src="./core/dom.js"></script>
-  <script src="./core/menu.js"></script><script src="./core/icons.js"></script>
+  <script src="./core/menu.js"></script><script src="./core/popover.js"></script><script src="./core/icons.js"></script>
   <script src="./core/timers.js"></script>
   <script src="./core/prefs.js"></script><script src="./core/shortcutState.js"></script>
   <script src="./core/companionStorage.js"></script><script src="./core/windowShown.js"></script>
@@ -2169,7 +2019,7 @@
   <script src="./kip/pixel.js"></script><script src="./kip/icons.js"></script><script src="./kip/looks.js"></script><script src="./kip/extras.js"></script><script src="./kip/wear.js"></script><script src="./kip/faces.js"></script><script src="./kip/channels.js"></script><script src="./kip/sprite.js"></script><script src="./kip/art.js"></script><script src="./kip/sound.js"></script><script src="./kip/bubble.js"></script><script src="./kip/outside.js"></script><script src="./kip/room.js"></script><script src="./kip/touch.js"></script><script src="./kip/life.js"></script><script src="./kip/stage.js"></script><script src="./kip/shelf.js"></script><script src="./kip/day.js"></script><script src="./kip/director.js"></script><script src="./kip/portrait.js"></script>
   <script src="./kipPet/body.js"></script><script src="./kipPet/poses.js"></script>
   <script src="./spotlightFilters.js"></script>
-  <script src="./spotlightRepeat.js"></script><script src="./spotlightParser.js"></script>
+  <script src="./spotlightRepeat.js"></script><script src="./taskWhen.js"></script><script src="./taskKind.js"></script><script src="./spotlightParser.js"></script><script src="./taskWords.js"></script>
   <!-- features:begin -->
   <script src="./features/today/widgetRegistry.js"></script>
   <script src="./features/help/icons.js"></script>
@@ -2179,8 +2029,8 @@
   <script src="./features/help.js"></script>
   <script src="./features/mcp/workspace.js"></script>
   <script src="./features/ide.js"></script>
-  <script src="./features/tasks/select.js"></script><script src="./features/tasks/repeat.js"></script><script src="./features/tasks/checklist.js"></script><script src="./features/tasks.js"></script>
-  <script src="./features/calendar.js"></script>
+  <script src="./features/calendar/items.js"></script><script src="./features/tasks/model.js"></script><script src="./features/tasks/repeat.js"></script><script src="./features/tasks/checklist.js"></script><script src="./features/tasks/datePick.js"></script><script src="./features/tasks/fields.js"></script><script src="./features/tasks/rows.js"></script><script src="./features/tasks/quickAdd.js"></script><script src="./features/tasks/filter.js"></script><script src="./features/tasks/week.js"></script><script src="./features/tasks/drag.js"></script><script src="./features/tasks/select.js"></script><script src="./features/tasks/panel.js"></script><script src="./features/tasks.js"></script>
+  <script src="./features/calendar/views.js"></script><script src="./features/calendar/calendars.js"></script><script src="./features/calendar.js"></script>
   <script src="./features/pomodoro.js"></script>
   <script src="./features/spotlight/noteCommand.js"></script><script src="./features/spotlight/tagSearch.js"></script><script src="./features/spotlight/view.js"></script>
   <script src="./features/spotlight.js"></script><script src="./features/shortcuts/dispatcher.js"></script>

@@ -7,86 +7,57 @@
   const pkRegistry = pkRoot.PolyKitFeatures || require('../../../core/features.js');
   const factory = pkRegistry.define('todayQuickTasks', function createTodayQuickTasksFeature(appCtx) {
   const appApi = appCtx.api;
-  // app.js constants (initialised before this factory runs)
-  const polykit = appApi.polykit;
-  const $ = appApi.$;
-  const state = appApi.state;
-  const TODAY_WIDGETS = appApi.TODAY_WIDGETS;
-  // app.js functions (late-bound, hoisted)
+  const { $, TODAY_WIDGETS } = appApi;
+  const SHOWN = 5;
+  const tasks = () => appCtx.features.tasks;
   function esc() { return appApi.esc.apply(this, arguments); }
-  function toast() { return appApi.toast.apply(this, arguments); }
-  function updateTasksBadge() { return appApi.updateTasksBadge.apply(this, arguments); }
-  function toggleTodoCompleted() { return appApi.toggleTodoCompleted.apply(this, arguments); }
-  function sendTodoToOutlook() { return appApi.sendTodoToOutlook.apply(this, arguments); }
 
   // =========================================================================
   // TODAY WIDGET: QUICK TASKS
   // =========================================================================
+  /** What to do next: late work, then today's, then what comes after. The same list and order as on Tasks. */
   function renderDashboardTodos() {
     const box = $('dash-todo-list');
     if (!box) return;
-    const Due = pkRoot.PolyKitDueDate;
-    const active = state.todos.filter((t) => !t.completed).sort(Due.compare).slice(0, 5);
+    const Plan = pkRoot.PolyKitTaskPlan;
+    const open = tasks().model.all().filter((t) => !t.completed);
+    const next = Plan.sections(open).flatMap((s) => s.tasks);
+    const active = next.slice(0, SHOWN);
     if (!active.length) {
-      box.innerHTML = `<div style="padding: 14px 0; text-align: center; color: var(--text-tertiary); font-size: 12px;">No active tasks. Add one above or open Tasks.</div>`;
+      box.innerHTML = '<p class="pk-dash-none">Nothing to do right now.</p>';
       return;
     }
-    box.innerHTML = active
-      .map(
-        (t) => `
-        <div class="list-row" style="cursor:default;">
-          <label class="row-flex" style="min-width:0; flex:1; cursor:pointer;">
-            <input type="checkbox" class="task-check" data-todo-toggle="${esc(t.id)}" ${t.completed ? 'checked' : ''} />
-            <div style="min-width:0;">
-              <div style="font-weight:600; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(t.title)}</div>
-              ${t.dueDate || t.courseCode ? `<div class="task-due${Due.isOverdue(t) ? ' is-overdue' : ''}">${esc([t.courseCode, Due.label(t)].filter(Boolean).join(' · '))} ${pkRoot.PolyKitTaskRepeat.icon(t)}</div>` : ''}
-            </div>
-          </label>
-          <button type="button" class="btn btn-ghost btn-xs" data-todo-outlook="${esc(t.id)}" title="Add to Outlook Calendar">Outlook ↗</button>
-        </div>
-      `
-      )
-      .join('');
-
-    box.querySelectorAll('[data-todo-toggle]').forEach((cb) => {
-      cb.onchange = () => toggleTodoCompleted(cb.dataset.todoToggle, cb.checked);
-    });
-    box.querySelectorAll('[data-todo-outlook]').forEach((btn) => {
-      btn.onclick = () => sendTodoToOutlook(btn.dataset.todoOutlook);
-    });
+    const today = open.filter((t) => Plan.isForToday(t)).length;
+    box.innerHTML = active.map((t) => {
+      const when = pkRoot.PolyKitTaskRows.whenOf(t);
+      const sub = [t.courseCode, when.main, when.sub].filter(Boolean).join(' · ');
+      return `
+        <div class="pk-dash-task" data-task-id="${esc(t.id)}">
+          <input type="checkbox" class="task-check" data-t-toggle="${esc(t.id)}" aria-label="Done: ${esc(t.title)}" />
+          <button type="button" class="task-title" data-t-open="${esc(t.id)}">${esc(t.title)}${sub ? `<small class="task-due${when.late ? ' is-overdue' : ''}">${esc(sub)}</small>` : ''}</button>
+        </div>`;
+    }).join('') + (next.length > SHOWN ? `<button type="button" class="pk-quiet-link pk-dash-more" data-dash-all>${next.length - SHOWN} more${today > SHOWN ? `, ${today} for today in all` : ''}</button>` : '');
   }
 
-  /** Quick-add form inside the Quick Tasks widget (removed again on unmount). */
   function mountQuickTasksWidget(root, w) {
-    const form = $('dash-todo-form');
-    if (form && !$('btn-dash-todo-details')) {
-      const detailsBtn = form.ownerDocument.createElement('button');
-      detailsBtn.type = 'button';
-      detailsBtn.id = 'btn-dash-todo-details';
-      detailsBtn.className = 'btn btn-ghost btn-sm';
-      detailsBtn.title = 'Add with due date, course, priority, or exam link';
-      detailsBtn.textContent = 'Details';
-      form.appendChild(detailsBtn);
-    }
-    $('btn-dash-todo-details')?.addEventListener('click', () => {
-      const draftTitle = $('dash-todo-input')?.value.trim() || '';
-      if ($('dash-todo-input')) $('dash-todo-input').value = '';
-      appCtx.features.tasks?.openTaskDraftSheet?.({ title: draftTitle });
+    const { model, rowApi, openTaskDraftSheet, openTask } = tasks();
+    pkRoot.PolyKitTaskRows.wire($('dash-todo-list'), rowApi, { signal: w.signal });
+    $('dash-todo-list').addEventListener('click', (e) => {
+      if (e.target.closest('[data-dash-all]')) appApi.switchView('tasks');
     }, { signal: w.signal });
-    form?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const inp = $('dash-todo-input');
-      const title = inp.value.trim();
-      if (!title) return;
-      const res = await polykit.tasks.create({ title });
-      if (res?.success) {
-        inp.value = '';
-        state.todos = res.todos || [];
-        updateTasksBadge();
-        appApi.renderDashboard();
-        toast('Task added');
-      }
-    }, { signal: w.signal });
+    pkRoot.PolyKitTaskQuickAdd.mount({
+      form: $('dash-todo-form'),
+      input: $('dash-todo-input'),
+      said: $('dash-todo-said'),
+      courses: model.spokenCourses,
+      add: async (fields) => {
+        const res = await model.add(fields);
+        if (res?.success) appApi.toast(`Added: ${res.todo.title}`, { actionLabel: 'Open', onAction: () => openTask(res.todo.id) });
+        return res?.success;
+      },
+      details: (fields) => openTaskDraftSheet(fields),
+      signal: w.signal,
+    });
   }
 
   TODAY_WIDGETS.registerWidget({

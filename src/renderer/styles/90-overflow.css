@@ -31,22 +31,6 @@
   flex-shrink: 0;
 }
 
-.cal-workspace-layout > * {
-  min-width: 0;
-}
-
-@media (max-width: 1180px) {
-  .tasks-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 1040px) {
-  .cal-workspace-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 #btn-roadmap-to-sched {
   max-width: 100%;
   white-space: normal;

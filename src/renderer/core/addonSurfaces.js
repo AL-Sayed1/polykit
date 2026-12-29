@@ -153,18 +153,7 @@
     }
     if (kind === 'task') {
       await ctx.api.loadTasksState();
-      if (!(state.todos || []).some((t) => t.id === id)) return false;
-      state.editingTaskId = id;
-      await ctx.api.switchView('tasks');
-      features.tasks.renderTasksView();
-      const form = () => root.document.querySelector(`[data-t-edit-form="${id.replace(/[^\w-]/g, '')}"]`);
-      if (!form()) {
-        // Hidden by the person's search or filters: show everything.
-        root.document.getElementById('btn-tasks-clear-filters')?.click();
-        root.document.querySelector('#tasks-filter-tabs button[data-tfilter="all"]')?.click();
-      }
-      form()?.scrollIntoView({ block: 'center' });
-      return Boolean(form());
+      return features.tasks.openTask(id);
     }
     const res = await polykit.study.getDeck(id).catch(() => null);
     if (!res?.success || !res.deck) return false;

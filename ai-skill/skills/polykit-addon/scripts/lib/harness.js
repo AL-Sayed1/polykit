@@ -888,6 +888,8 @@ function appWindow(h, opts) {
     tabs: new Map(),
     layers: [],
     taskActions: [],
+    openedTasks: [], // what api.tasks.open was called for
+    coursework: [],
     blocks: new Map(),
     actions: [],
     suggestions: [],
@@ -1035,6 +1037,18 @@ function appWindow(h, opts) {
         if (typeof def.run !== 'function') throw new AddonApiError('tasks.addAction needs run(task)');
         ownIds(def.id, 'Action');
         return keep(app.taskActions, def);
+      },
+      open(ref) {
+        if (typeof ref === 'string') {
+          if (!(state.todos || []).some((t) => t.id === ref)) return false;
+          app.openedTasks.push(ref);
+          return true;
+        }
+        if (!['assignments', 'assessments'].includes(ref?.kind) || ref.id === undefined) throw new AddonApiError('tasks.open needs a task id or { kind, id }');
+        const provider = app.coursework.find((p) => !ref.provider || p.id === ref.provider);
+        const known = (provider?.getData?.(ref.kind, {}) || []).some((it) => String(it.id) === String(ref.id));
+        if (known) app.openedTasks.push({ provider: provider.id, kind: ref.kind, id: String(ref.id) });
+        return known;
       },
       list: () => (state.todos || []).map((t) => ({ ...t })),
     },
@@ -1354,7 +1368,7 @@ function appWindow(h, opts) {
     coursework: {
       registerProvider(def = {}) {
         if (typeof def.getData !== 'function') throw new AddonApiError('coursework.registerProvider needs getData(kind, ctx)');
-        return () => {};
+        return keep(app.coursework, { ...def, id: def.id || m.id });
       },
       providers: () => [],
       list: () => [],

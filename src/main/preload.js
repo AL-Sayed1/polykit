@@ -142,6 +142,8 @@ contextBridge.exposeInMainWorld('polykit', {
     deleteMany: (ids, options) => ipcRenderer.invoke('tasks:deleteMany', ids, options),
     completeMany: (ids) => ipcRenderer.invoke('tasks:completeMany', ids),
     undoDelete: (token) => ipcRenderer.invoke('tasks:undoDelete', token),
+    addFiles: (files) => ipcRenderer.invoke('tasks:addFiles', files ? { files } : {}),
+    openFile: (payload) => ipcRenderer.invoke('tasks:openFile', payload),
     setOutlookSettings: (patch) => ipcRenderer.invoke('tasks:setOutlookSettings', patch),
     sendToOutlook: (payload) => ipcRenderer.invoke('tasks:sendToOutlook', payload),
     exportAllToOutlook: (payload) => ipcRenderer.invoke('tasks:exportAllToOutlook', payload),

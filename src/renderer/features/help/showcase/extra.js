@@ -3,8 +3,8 @@
 //   kip-unlock: Kip's card on Today (features/today/widgets/kipCompanion.js). Two rewards fill his XP bar and he
 //     reaches level 5 with a party, then the wardrobe (features/today/kipCustomize.js) opens on New, where a present
 //     is waiting. One press opens it, and the Round glasses in it are put on him.
-//   task-filter: the Tasks page (features/tasks.js renderTasksView, 06-tasks-calendar.css). A task is ticked off and
-//     leaves Active, then the due-date filter narrows the list to what is due today and the counter says so.
+//   task-plan: the Tasks page (features/tasks.js, features/tasks/, 87-tasks.css). A task is typed in one line and lands
+//     under Next 7 days, its calendar button plans it for today, and a finished one is ticked off.
 (function attachHelpShowcase_extra(pkRoot) {
   'use strict';
   const Show = pkRoot.PolyKitHelpShowcase;
@@ -242,144 +242,141 @@
     return { duration: KU.end, poster: KU.wear + 900, frame, reset, destroy: () => bubble.clear() }; // the glasses on, the pointer moved off
   });
 
-  // ================================================================ task-filter
-  const TK = { tick: 1100, gone: 1500, open: 2900, pick: 4000, end: 6400 };
-  const TK_TASKS = [
-    { id: 'brief', title: 'Print Sprint 2 brief', code: 'IT6012', prio: 'High', at: '09:00', today: true },
-    { id: 'quiz', title: 'Lab 5 quiz', code: 'IT6011', moodle: true, at: '23:59', today: true },
-    { id: 'report', title: 'Report draft', code: 'IT7001', day: 3 },
-    { id: 'subnet', title: 'Revise subnetting', code: 'IT6013', at: '18:00', today: true },
-    { id: 'email', title: 'Email the Sprint 2 team' },
-  ];
-  const TK_DUE = ['Any Due Date', 'Overdue', 'Due Today', 'Due Within 7 Days', 'No Due Date'];
+  // ================================================================ task-plan
+  const TP = { type: 500, enter: 2700, plan: 4300, pick: 5400, tick: 7000, end: 8800 };
 
-  Show.define('task-filter', (host, ctx) => {
+  Show.define('task-plan', (host, ctx) => {
     const { motion: M } = ctx;
-    const pad = (v) => String(v).padStart(2, '0');
-    const iso = (offset) => {
-      const d = new Date();
-      d.setDate(d.getDate() + offset);
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-    };
-    const row = (task) => `
-      <div class="pk-sx-tk-slot" data-tk="${task.id}"><div class="task-row pk-sx-tk-row">
-        <div class="pk-sx-tk-main">
-          <span class="task-check pk-sx-tk-check"></span>
-          <div class="pk-sx-tk-body">
-            <div class="task-title">${task.title}</div>
-            <div class="pk-sx-tk-tags">
-              ${task.moodle ? '<span class="pill pill-upcoming">Moodle</span>' : ''}
-              ${task.code ? `<span class="pill pill-neutral mono">${task.code}</span>` : ''}
-              ${task.prio ? '<span class="pill pill-urgent">High</span>' : ''}
-              ${task.today || task.day ? `<span class="mono pk-sx-tk-due">${iso(task.day || 0)}${task.at ? ` · ${task.at}` : ''}</span>` : ''}
-            </div>
-          </div>
+    const icon = (name, size) => pkRoot.PolyKitIcons.svg(name, size);
+    const dayAt = (n, opts) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString([], opts); };
+    const short = (n) => dayAt(n, { weekday: 'short', month: 'short', day: 'numeric' });
+    const LINE = `it6012 lab report ${dayAt(3, { weekday: 'long' }).toLowerCase()} 5pm`;
+    const row = ({ id, title, code = '', kind = '', due, sub = '', color = 'c1' }) => `
+      <div class="pk-sx-tp-slot" data-tp-row="${id}"><div class="pk-task">
+        <span class="task-check"></span>
+        <div class="pk-task-main">
+          <span class="task-title">${title}</span>
+          ${code || kind ? `<div class="pk-task-meta">${code ? `<span class="pk-task-course"><i style="background:var(--course-${color})"></i>${code}</span>` : ''}${kind ? `<span>${kind}</span>` : ''}</div>` : ''}
         </div>
-        <div class="pk-sx-tk-acts"><span class="btn btn-ghost btn-xs">Edit</span><span class="btn btn-sm">.ics ↗</span><span class="btn btn-ghost btn-xs">✕</span></div>
+        <div class="pk-task-when"><span class="task-due">${due}${sub ? `<small>${sub}</small>` : ''}</span></div>
+        <div class="pk-task-acts"><button type="button" tabindex="-1">${icon('calendar', 16)}</button><button type="button" tabindex="-1">${icon('more', 16)}</button></div>
       </div></div>`;
-    host.classList.add('pk-sd', 'pk-sx-tk');
+    const report = { title: 'Lab report', code: 'IT6012' };
+    const section = (name, id, rows) => `
+      <section class="pk-task-section"><header><span class="pk-task-fold">${icon('down', 14)}<h2>${name}</h2><small data-tp-count="${id}"></small></span></header>
+        <div class="pk-task-card">${rows.map(row).join('')}</div></section>`;
+    host.classList.add('pk-sd', 'pk-sx-tp');
     host.innerHTML = `
-      <div class="pk-sd-world pk-sx-tk-app">
-        <div class="pk-sx-tk-head">
-          <div><div class="pk-sx-tk-kicker">Personal Planner &amp; Deadlines</div><div class="pk-sx-tk-title">Tasks</div></div>
-          <div class="pk-sx-tk-tools">
-            <span class="btn btn-primary btn-sm">+ Add Task</span>
-            <div class="segmented"><button type="button" class="active" tabindex="-1">Active</button><button type="button" tabindex="-1">Completed</button><button type="button" tabindex="-1">All</button></div>
-          </div>
+      <div class="pk-sd-world pk-sx-tp-app">
+        <div class="pk-sx-tp-page">
+          <div class="pk-sx-tp-head"><b>Tasks</b><span data-tp-sum></span></div>
+          <div class="pk-quick">${icon('plus', 17)}<div class="pk-sx-tp-line"><span data-tp-typed></span><i></i><em>Quick add: lab report friday 5pm</em></div>
+            <div class="pk-quick-said"><span class="pk-said" data-tp-said="course">${icon('book', 12)}IT6012</span><span class="pk-said" data-tp-said="due">${icon('clock', 12)}${short(3)} · 17:00</span></div></div>
+          ${section('Today', 'today', [
+    { id: 'quiz', title: 'Lab 5 quiz', code: 'IT6011', kind: 'Quiz', due: 'Due 23:59', color: 'c4' },
+    { id: 'planned', ...report, due: 'Do today', sub: `Due ${short(3)} · 17:00` },
+    { id: 'email', title: 'Email the Sprint 2 team', due: 'Do today' },
+  ])}
+          ${section('Next 7 days', 'next', [
+    { id: 'subnet', title: 'Revise subnetting', code: 'IT6013', due: `Due ${short(2)}`, color: 'c2' },
+    { id: 'report', ...report, due: `Due ${short(3)} · 17:00` },
+  ])}
         </div>
-        <div class="card pk-sx-tk-card">
-          <div class="pk-sx-tk-cardhead"><span>Your Tasks</span><span class="pill pill-neutral mono pk-sx-tk-count">5 active</span></div>
-          <div class="tasks-filter-bar pk-sx-tk-filters">
-            <div class="input pk-sx-tk-search">Search tasks by title, notes, or course...</div>
-            <div class="select pk-sx-tk-select pk-sx-tk-due-sel">Any Due Date</div>
-            <div class="select pk-sx-tk-select">All Priorities</div>
-            <div class="select pk-sx-tk-select">All Courses</div>
-            <span class="btn btn-ghost btn-sm pk-sx-tk-clear">Clear</span>
-          </div>
-          <div class="pk-sx-tk-list">${TK_TASKS.map(row).join('')}</div>
-        </div>
-        <div class="pk-sx-tk-menu">${TK_DUE.map((d) => `<div>${d}</div>`).join('')}</div>
+        <div class="pk-date-pop pk-sx-tp-pop"><div class="pk-date-quick">${[['Today', 0], ['Tomorrow', 1], ['Next week', 7]].map(([name, n]) => `<button type="button" tabindex="-1"><span>${name}</span><small>${short(n)}</small></button>`).join('')}</div></div>
         ${CURSOR}
       </div>`;
 
     const $ = (sel) => host.querySelector(sel);
     const world = $('.pk-sd-world');
-    const slots = Object.fromEntries(TK_TASKS.map((x) => [x.id, host.querySelector(`[data-tk="${x.id}"]`)]));
-    const briefRow = slots.brief.firstElementChild;
-    const check = briefRow.querySelector('.pk-sx-tk-check');
-    const count = $('.pk-sx-tk-count');
-    const clear = $('.pk-sx-tk-clear');
-    const dueSel = $('.pk-sx-tk-due-sel');
-    const menu = $('.pk-sx-tk-menu');
-    const options = [...menu.children];
+    const slot = (id) => $(`[data-tp-row="${id}"]`);
+    const typed = $('[data-tp-typed]');
+    const lineBox = $('.pk-sx-tp-line');
+    const said = $('.pk-quick-said');
+    const chips = { course: $('[data-tp-said="course"]'), due: $('[data-tp-said="due"]') };
+    const pop = $('.pk-sx-tp-pop');
+    const today = pop.querySelector('button');
+    const planBtn = slot('report').querySelector('.pk-task-acts button');
+    const check = slot('quiz').querySelector('.task-check');
     const cursorEl = $('.pk-sd-cursor');
     const text = textCache();
+    const SAID_H = 35;
 
+    // Where things are once the report is under Next 7 days and the line is empty again.
     let spots = null;
     function layout() {
       if (spots) return spots;
-      const sel = stagePos(dueSel, world, { x: 300, y: 150, w: 150, h: 28 });
-      spots = {
-        check: stagePos(check, world, { x: 60, y: 210 }),
-        sel,
-        today: { x: sel.x - 10, y: sel.y + sel.h / 2 + 8 + 2.5 * 26 },
-        heights: Object.fromEntries(TK_TASKS.map((x) => [x.id, slots[x.id].firstElementChild.offsetHeight + 8])),
-      };
-      menu.style.left = `${(sel.x - sel.w / 2).toFixed(1)}px`;
-      menu.style.top = `${(sel.y + sel.h / 2 + 4).toFixed(1)}px`;
-      menu.style.width = `${sel.w.toFixed(1)}px`;
-      return spots;
+      const heights = {};
+      for (const id of ['quiz', 'planned', 'email', 'subnet', 'report']) {
+        slot(id).style.height = 'auto';
+        heights[id] = slot(id).firstElementChild.offsetHeight;
+      }
+      slot('planned').style.height = '0px';
+      said.style.height = '0px';
+      const plan = stagePos(planBtn, world, { x: 700, y: 390, h: 29 });
+      pop.style.left = `${(plan.x - 200).toFixed(1)}px`;
+      pop.style.top = `${(plan.y - 128).toFixed(1)}px`;
+      const L = { heights, plan, today: stagePos(today, world, { x: 600, y: 290 }), check: stagePos(check, world, { x: 60, y: 200 }) };
+      if (heights.quiz) spots = L; // drawn once before it is on the page, when nothing has a size yet
+      return L;
+    }
+
+    /** A row that comes in (0 → 1) or goes (1 → 0): its slot opens or closes and it fades. */
+    function show(id, k, L) {
+      const el = slot(id);
+      el.style.height = `${(L.heights[id] * k).toFixed(1)}px`;
+      el.style.opacity = M.clamp01(k * 1.6 - 0.6).toFixed(3);
     }
 
     function cursorAt(t, L) {
-      if (t < TK.tick + 150) return M.mixP({ x: 620, y: 420 }, L.check, M.easeInOut(M.span(t, 150, TK.tick - 70)));
-      if (t < TK.open + 150) return M.mixP(L.check, L.sel, M.easeInOut(M.span(t, TK.gone + 400, TK.open - 70)));
-      if (t < TK.pick + 150) return M.mixP(L.sel, L.today, M.easeInOut(M.span(t, TK.open + 250, TK.pick - 120)));
-      return M.mixP(L.today, { x: 470, y: 405 }, M.easeInOut(M.span(t, TK.pick + 500, TK.end - 300)));
-    }
-
-    // A row folds away: it fades, then its slot closes so the rows under it slide up.
-    function collapse(id, t, at, L) {
-      const f = M.span(t, at, at + 180);
-      const c = M.easeInOut(M.span(t, at + 120, at + 480));
-      const el = slots[id];
-      el.style.opacity = (1 - f).toFixed(3);
-      el.style.height = `${(L.heights[id] * (1 - c)).toFixed(1)}px`;
-      el.firstElementChild.style.transform = `scale(${(1 - 0.03 * f).toFixed(3)})`;
+      if (t < TP.plan + 150) return M.mixP({ x: 640, y: 420 }, L.plan, M.easeInOut(M.span(t, TP.enter + 500, TP.plan - 80)));
+      if (t < TP.pick + 150) return M.mixP(L.plan, L.today, M.easeInOut(M.span(t, TP.plan + 300, TP.pick - 120)));
+      if (t < TP.tick + 150) return M.mixP(L.today, L.check, M.easeInOut(M.span(t, TP.pick + 450, TP.tick - 80)));
+      return M.mixP(L.check, { x: 430, y: 420 }, M.easeInOut(M.span(t, TP.tick + 700, TP.end - 400)));
     }
 
     function frame(t) {
       const L = layout();
-      const done = t >= TK.tick;
+      const sent = t >= TP.enter;
+      const n = sent ? 0 : Math.floor(M.span(t, TP.type, TP.enter - 500) * LINE.length);
+      text.set(typed, LINE.slice(0, n));
+      lineBox.classList.toggle('is-empty', n === 0);
+      lineBox.classList.toggle('is-on', t >= TP.type - 200 && t < TP.enter + 300);
+      chips.course.style.display = n > 6 ? '' : 'none';
+      chips.due.style.display = n >= LINE.length ? '' : 'none';
+      const open = sent ? 1 - M.easeOut(M.span(t, TP.enter, TP.enter + 180)) : n > 6 ? 1 : 0;
+      said.style.height = `${(SAID_H * open).toFixed(1)}px`;
+
+      const added = M.easeInOut(M.span(t, TP.enter + 60, TP.enter + 420));
+      const moved = M.easeInOut(M.span(t, TP.pick + 120, TP.pick + 520));
+      const left = M.easeInOut(M.span(t, TP.tick + 550, TP.tick + 900));
+      show('report', added * (1 - moved), L);
+      show('planned', moved, L);
+      show('quiz', 1 - left, L);
+      show('email', 1, L);
+      show('subnet', 1, L);
+      slot('report').firstElementChild.classList.toggle('is-new', t >= TP.enter && t < TP.enter + 1100);
+      slot('planned').firstElementChild.classList.toggle('is-new', t >= TP.pick && t < TP.pick + 1200);
+      slot('report').classList.toggle('is-pointed', t >= TP.plan - 350 && t < TP.pick + 200);
+      planBtn.classList.toggle('is-hot', t >= TP.plan - 150 && t < TP.pick + 200);
+
+      const done = t >= TP.tick;
       check.classList.toggle('is-on', done);
-      briefRow.classList.toggle('completed', done);
-      check.style.transform = `scale(${(done ? 0.85 + 0.21 * Math.min(1.1, M.spring(t - TK.tick, { stiffness: 320, damping: 12 })) : 1).toFixed(3)})`;
-      collapse('brief', t, TK.gone, L);
-      const filtered = t >= TK.pick;
-      ['report', 'email'].forEach((id, i) => collapse(id, t, TK.pick + 120 + i * 60, L));
-      ['quiz', 'subnet'].forEach((id) => { slots[id].style.height = `${L.heights[id]}px`; slots[id].style.opacity = '1'; });
-      text.set(count, filtered ? '2 shown · 4 active' : done && t >= TK.gone + 200 ? '4 active' : '5 active');
-      count.classList.toggle('is-bump', (t >= TK.gone + 200 && t < TK.gone + 500) || (t >= TK.pick + 100 && t < TK.pick + 400));
-      const cl = filtered ? M.clamp01(M.spring(t - TK.pick - 80, { stiffness: 260, damping: 16 })) : 0;
-      clear.style.opacity = cl.toFixed(3);
-      clear.style.transform = `scale(${(0.7 + 0.3 * cl).toFixed(3)})`;
-      text.set(dueSel, filtered ? 'Due Today' : 'Any Due Date');
-      dueSel.classList.toggle('is-on', filtered);
+      check.style.transform = `scale(${(done ? 0.85 + 0.15 * M.spring(t - TP.tick, { stiffness: 320, damping: 12 }) : 1).toFixed(3)})`;
+      slot('quiz').firstElementChild.classList.toggle('is-leaving', done);
 
-      // The due-date menu, as the native list the select opens.
-      // It unrolls from the select, fully opaque so no rows show through it, and rolls back up on the pick.
-      const open = t >= TK.open && t < TK.pick + 200;
-      const mo = open ? M.clamp01(M.spring(t - TK.open, { stiffness: 300, damping: 22 })) : 0;
-      const shown = open ? M.easeOut(M.span(t, TK.open, TK.open + 200)) * (1 - M.easeIn(M.span(t, TK.pick + 60, TK.pick + 200))) : 0;
-      menu.style.opacity = open ? '1' : '0';
-      menu.style.clipPath = shown >= 1 ? 'none' : `inset(0 0 ${((1 - shown) * 100).toFixed(1)}% 0 round 8px)`;
-      menu.style.transform = `translateY(${((1 - mo) * -4).toFixed(1)}px)`;
-      menu.style.visibility = open ? 'visible' : 'hidden';
-      const hover = t < TK.open + 500 ? 0 : Math.min(2, Math.floor(M.span(t, TK.open + 500, TK.pick - 250) * 3));
-      options.forEach((el, i) => el.classList.toggle('is-hot', open && i === hover));
-      dueSel.classList.toggle('is-open', open);
+      const forToday = 2 + (t >= TP.pick + 300 ? 1 : 0) - (t >= TP.tick + 700 ? 1 : 0);
+      const inAll = 3 + (t >= TP.enter + 200 ? 1 : 0) - (t >= TP.tick + 700 ? 1 : 0);
+      text.set($('[data-tp-sum]'), `${forToday} for today · ${inAll} to do in all`);
+      text.set($('[data-tp-count="today"]'), String(forToday));
+      text.set($('[data-tp-count="next"]'), String(inAll - forToday));
 
-      drawCursor(cursorEl, M, t, cursorAt(t, L), [TK.tick, TK.open, TK.pick], TK.end);
+      const up = t >= TP.plan ? M.easeOut(M.span(t, TP.plan, TP.plan + 160)) * (1 - M.span(t, TP.pick + 60, TP.pick + 180)) : 0;
+      pop.style.opacity = up.toFixed(3);
+      pop.style.visibility = up > 0 ? 'visible' : 'hidden';
+      pop.style.transform = `translateY(${((1 - up) * 5).toFixed(1)}px)`;
+      today.classList.toggle('is-hot', t >= TP.pick - 250);
+
+      drawCursor(cursorEl, M, t, cursorAt(t, L), [TP.plan, TP.pick, TP.tick], TP.end);
     }
 
     function reset() {
@@ -387,6 +384,6 @@
       spots = null;
     }
 
-    return { duration: TK.end, poster: TK.pick + 900, frame, reset };
+    return { duration: TP.end, poster: TP.plan + 700, frame, reset };
   });
 })(typeof window !== 'undefined' ? window : globalThis);

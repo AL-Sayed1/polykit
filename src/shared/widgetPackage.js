@@ -12,7 +12,7 @@
     deadlines: '[{ id, title, course, dueAt (ISO), type }]',
     assignments: '[{ id, title, course, courseId, dueAt, status }]',
     timetable: '[{ course, title, day ("SUN".."SAT"), start ("HH:MM"), end, location, instructor }]',
-    tasks: '[{ id, title, dueDate, completed, priority, isExam }]',
+    tasks: '[{ id, title, dueDate, dueTime ("HH:MM"), planDate (the day to do it), course, completed, priority, isExam }]',
     'decks.stats': '[{ id, title, courseCode, cardCount, dueCount, newCount, learningCount, masteredCount }]',
     'study.today': '{ reviewedToday, streakDays, dueCount, newCount, totalCards }',
     pomodoro: '{ active, paused, phase, remainingSec, totalSec, completedToday }',

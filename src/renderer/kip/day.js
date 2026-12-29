@@ -94,19 +94,21 @@
     const list = [];
     const add = (kind, item, due) => {
       if (!isOpen(item) || !due) return;
-      list.push({ key: `${item.providerId || 'lms'}:${kind}:${item.id || item.title}`, title: named(item.title), full: item.title, at: due * 1000, timed: true, item: { providerId: item.providerId, kind, id: item.id, courseId: item.courseId } });
+      list.push({ key: `${item.providerId || 'lms'}:${kind}:${item.id || item.title}`, title: named(item.title), full: item.title, at: due * 1000, timed: true, item: { providerId: item.providerId, kind, id: item.id, courseId: item.courseId }, account: item.account });
     };
     for (const a of coursework.assignments || []) add('assignments', a, a.dueAt);
     for (const q of coursework.assessments || []) add('assessments', q, q.closeAt);
-    const copies = list.map((d) => ({ id: d.item.id, title: d.full, due: d.at }));
+    const copies = list.map((d) => ({ id: d.item.id, title: d.full, due: d.at, kind: d.item.kind, provider: d.item.providerId, account: d.account }));
+    const ticked = todos.filter((t) => t.completed && t.coursework);
     for (const t of todos) {
       if (t.completed || t.isExam || !t.dueDate || copies.some((c) => DueDate().isCopyOf(t, c))) continue;
       list.push({ key: `task:${t.id}`, title: named(t.title), at: DueDate().at(t), timed: Boolean(t.dueTime), task: t.id });
     }
     return list
       .filter((d) => d.title && d.at > now && d.at - now <= 7 * DAY)
+      .filter((d) => !d.item || !ticked.some((t) => DueDate().isCopyOf(t, { id: d.item.id, kind: d.item.kind, provider: d.item.providerId, account: d.account, title: d.full, due: d.at })))
       .sort((a, b) => a.at - b.at)
-      .map((d) => ({ ...d, when: sayWhen(d.at, now, d.timed) }));
+      .map(({ account: _account, ...d }) => ({ ...d, when: sayWhen(d.at, now, d.timed) }));
   }
 
   /** The pages of his NEXT channel: the class, exam and deadline that come first. */
@@ -128,10 +130,10 @@
   }
 
   /**
-   * input: { now (Date), schedule, todos (null until loaded), stats (the Study Hub's, null until loaded),
+   * input: { now (Date), schedule, todos (null until loaded), forToday (how many of them want doing today), stats (the Study Hub's, null until loaded),
    *   coursework: { assignments, assessments, messages, courses }, pomodoro, signals, weekend, soonest (the next class on any day) }
    */
-  function buildDay({ now, schedule, todos, stats, coursework = {}, pomodoro = {}, signals = [], weekend = false, soonest = null }) {
+  function buildDay({ now, schedule, todos, forToday = null, stats, coursework = {}, pomodoro = {}, signals = [], weekend = false, soonest = null }) {
     const ms = now.getTime();
     const tasks = todos || [];
     const classes = classesOn(schedule, now);
@@ -142,7 +144,7 @@
     const focusing = Boolean(pomodoro.active && pomodoro.phase === 'focus');
     const left = pomodoro.active && !pomodoro.paused && pomodoro.endTs ? Math.max(0, Math.ceil((pomodoro.endTs - ms) / 1000)) : Math.max(0, Number(pomodoro.remainingSec) || 0);
     const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    const doneOn = (t) => { const d = new Date(t.updatedAt || 0); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+    const doneOn = (t) => { const d = new Date(t.completedAt || t.updatedAt || 0); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
     const done = tasks.filter((t) => t.completed);
     const counts = (stats && stats.todayCounts) || {};
     return {
@@ -155,7 +157,7 @@
       done: todos ? done.map((t) => ({ id: t.id, title: named(t.title) })) : null,
       doneToday: done.filter((t) => doneOn(t) === today).length,
       openTasks: tasks.length - done.length,
-      dueToday: tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= today).length,
+      dueToday: forToday ?? tasks.filter((t) => !t.completed && t.dueDate && t.dueDate <= today).length,
       unread: (coursework.messages || []).reduce((sum, m) => sum + (Number(m.unreadCount) || 0), 0),
       weekend,
       hasSchedule: Boolean(schedule && schedule.courses && schedule.courses.length),

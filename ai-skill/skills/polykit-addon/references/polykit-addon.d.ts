@@ -461,6 +461,12 @@ interface CalendarLayerDef {
 }
 
 /** A task as PolyKit keeps it (todos.json). */
+/** At a moment ('YYYY-MM-DDTHH:MM', local time), or some days before the due date. PolyKit 4.4.0. */
+type TaskReminder = { at: string } | { daysBefore: number; time: string };
+
+/** A note page, a web address, or a file. PolyKit 4.4.0. */
+type TaskLink = { kind: 'page'; id: string; title: string } | { kind: 'web'; url: string; title: string } | { kind: 'attachment' | 'remote'; name: string; [key: string]: unknown };
+
 interface Task {
   id: string;
   title: string;
@@ -476,6 +482,16 @@ interface Task {
   isExam: boolean;
   /** Set when the task came from a Moodle assignment. */
   assignmentId: number | null;
+  /** The day the person means to do it, 'YYYY-MM-DD'; the due date stays apart. This and the next four: PolyKit 4.4.0, absent when empty. */
+  planDate?: string;
+  reminders?: TaskReminder[];
+  links?: TaskLink[];
+  /** The assignment or quiz it stands for. PolyKit makes such a task by itself when the person adds something to one, and keeps its due date and status in step. */
+  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string; account?: string; asOf?: number };
+  /** When it was finished (ISO). */
+  completedAt?: string;
+  /** The moment of the last reminder PolyKit gave for it, 'YYYY-MM-DDTHH:MM'. */
+  reminded?: string;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -732,7 +748,7 @@ interface TaskStep { id?: string; text: string; done?: boolean }
 interface ContentTask { id: string; title: string; notes: string; dueDate: string; dueTime: string; courseCode: string; priority: 'high' | 'normal' | 'low'; completed: boolean; repeat?: TaskRepeat; seriesId?: string; steps?: TaskStep[]; rev: number; ext: { [addonId: string]: Json }; [key: string]: unknown }
 
 /** ext is YOUR addon's own value (any JSON up to 64 KB; null removes it); other addons' values are untouched. */
-interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; repeat?: TaskRepeat | null; steps?: TaskStep[]; ext?: Json }
+interface TaskInput { title?: string; notes?: string; dueDate?: string; dueTime?: string; courseCode?: string; priority?: 'high' | 'normal' | 'low'; completed?: boolean; isExam?: boolean; linkedDeckIds?: string[]; repeat?: TaskRepeat | null; steps?: TaskStep[]; /** The day to do it. This and the next three: PolyKit 4.4.0. */ planDate?: string; reminders?: TaskReminder[]; links?: TaskLink[]; coursework?: Task['coursework']; ext?: Json }
 
 interface DeckInput { title?: string; courseCode?: string; description?: string; tags?: string[]; priority?: ContentDeck['priority']; ext?: Json }
 
@@ -753,7 +769,7 @@ interface Timetable { term?: string; termStart?: string; termEnd?: string; weeks
 
 interface ReviewEntry { deckId: string; cardId: string; rating: 1 | 2 | 3 | 4; reviewedAt: string; courseCode?: string; wasNew?: boolean }
 
-/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync' or 'system'. */
+/** One thing that changed. origin is 'user', 'mcp', 'addon:<id>', 'import', 'notes-sync', 'reminder' or 'system'. */
 interface ChangeRecord {
   epoch: string;
   seq: number;
@@ -1817,7 +1833,7 @@ interface AppApi {
   };
   readonly tasks: {
     /**
-     * Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.
+     * Adds an entry to the menu of each task. run(task) gets a copy. Returns a function that removes it.
      * Throws: tasks.addAction needs run(task)
      * See references/guide/addon-places.md#tasks
      */
@@ -1826,6 +1842,14 @@ interface AppApi {
      * Copies of all tasks.
      */
     list(): Task[];
+    /**
+     * Shows a task beside the page the person is on: by its id, or the one that stands for an assignment or quiz of yours. There the person plans a day, sets reminders, adds a checklist, notes and links. False when there is none.
+     * Since PolyKit 4.4.0.
+     * Coursework from your provider is in Tasks and the Calendar by itself, so do not copy it there. provider is only needed when your addon registered more than one.
+     * Throws: tasks.open needs a task id or { kind, id }
+     * See references/guide/addon-places.md#tasks
+     */
+    open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;
     /**
      * One task with its revision and ext.
      * Since PolyKit 3.1.0.
@@ -2353,10 +2377,11 @@ interface AppApi {
     /**
      * Registers a normalized LMS/coursework data provider namespaced by providerId.
      * Since PolyKit 3.1.0.
-     * Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders.
+     * From PolyKit 4.4.0, account() says whose work getData gives: the site's address and the person's id there, or null when nobody is signed in. PolyKit keeps only a short code made from them with a task, so a task that comes from the person's other computer, with another account or at another school, is never mistaken for the work here. syncedAt() is when your data was read (ISO, or epoch): older data then never undoes what another computer heard since. Older versions ignore both. Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders.
      * See references/guide/addon-extend.md
      */
     registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;
+    registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void; account?: () => { site: string; user: string | number } | null; syncedAt?: () => string | number }): () => void;
     /**
      * Lists active coursework data providers.
      * Since PolyKit 3.1.0.

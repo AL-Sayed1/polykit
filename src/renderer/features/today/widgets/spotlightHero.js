@@ -55,7 +55,7 @@
 
   /** The deadline the card names: the soonest one any coursework provider reports. */
   function nextDue() {
-    const due = pkRoot.PolyKitAddonSlots?.nextDeadline?.();
+    const due = pkRoot.PolyKitAddonSlots?.nextDeadline?.(Date.now(), appCtx.features.tasks.model.all());
     return due ? { ...due, duedate_formatted: appApi.formatEpoch(due.duedate) } : null;
   }
 
@@ -136,6 +136,15 @@
           </div>
         </div>
         ${countdownBox}
+      `;
+    } else if (appCtx.features.tasks.model.forToday().length) {
+      const today = appCtx.features.tasks.model.forToday().sort((a, b) => pkRoot.PolyKitTaskPlan.compare(a, b));
+      spot.innerHTML = `
+        <div class="spotlight-main">
+          <div class="spotlight-title">${today.length === 1 ? 'One task for today' : `${today.length} tasks for today`}</div>
+          <div class="spotlight-sub">First: ${esc(today[0].title)}</div>
+        </div>
+        <button class="btn btn-primary btn-sm spotlight-actions" data-jump="tasks">Open Tasks</button>
       `;
     } else {
       spot.innerHTML = `

@@ -332,6 +332,13 @@
 
   const courseworkSchema = () => global.PolyKitCourseworkSchema || require('../../shared/courseworkSchema');
 
+  /** Whose coursework a provider gives now ('' when it does not say), and how new its data is (epoch seconds, or 0). */
+  function courseworkSource(p) {
+    const read = (fn) => { try { return fn?.(); } catch (err) { console.error(`[addons] ${p.addonId} coursework provider:`, err); return null; } };
+    const schema = courseworkSchema();
+    return { account: schema.accountKey(read(p?.account)), asOf: schema.toEpochSec(read(p?.syncedAt)) };
+  }
+
   function courseworkData(kind, ctx) {
     const schema = courseworkSchema();
     const out = [];
@@ -340,7 +347,9 @@
       try {
         const raw = p.getData?.(kind, ctx);
         const list = schema?.normalizeList ? schema.normalizeList(kind, p.id, raw) : (Array.isArray(raw) ? raw : []);
-        out.push(...list);
+        // Work to hand in belongs to one account: the same number is other work at another school.
+        const source = kind === 'assignments' || kind === 'assessments' ? courseworkSource(p) : null;
+        out.push(...(source ? list.map((it) => ({ ...it, ...source })) : list));
       } catch (err) {
         console.error(`[addons] ${p.addonId} coursework provider ${kind}:`, err);
       }
@@ -364,19 +373,23 @@
     return def;
   }
 
-  /** Assignments and quizzes still to do with a due time after `after`, soonest first: [{ item, kind, due }]. */
-  function openDeadlines(after = Date.now()) {
+  /** Assignments and quizzes still to do with a due time after `after`, soonest first, without the ones ticked off in `tasks`: [{ item, kind, due }]. */
+  function openDeadlines(after = Date.now(), tasks = []) {
     const { isOpen } = courseworkSchema();
+    const ticked = tasks.filter((t) => t.completed && t.coursework);
     return [
       ...courseworkData('assignments').map((a) => ({ item: a, kind: 'assignments', due: a.dueAt })),
       ...courseworkData('assessments').map((q) => ({ item: q, kind: 'assessments', due: q.closeAt })),
-    ].filter((d) => d.due > after / 1000 && isOpen(d.item)).sort((a, b) => a.due - b.due);
+    ]
+      .filter((d) => d.due > after / 1000 && isOpen(d.item))
+      .filter(({ item, kind, due }) => !ticked.some((t) => global.PolyKitDueDate.isCopyOf(t, { id: item.id, provider: item.providerId, kind, account: item.account, title: item.title, due: due * 1000 })))
+      .sort((a, b) => a.due - b.due);
   }
 
   /** The open assignment or quiz due soonest across every coursework provider, or null. */
-  function nextDeadline(now = Date.now()) {
+  function nextDeadline(now = Date.now(), tasks = []) {
     const nowSec = now / 1000;
-    const soonest = openDeadlines(now)[0];
+    const soonest = openDeadlines(now, tasks)[0];
     if (!soonest) return null;
     const { item, kind, due } = soonest;
     return {
@@ -511,11 +524,15 @@
       const hh = String(when.getHours()).padStart(2, '0');
       const mm = String(when.getMinutes()).padStart(2, '0');
       const allDay = Boolean(it.allDay) || bareDay;
+      const until = it.end && !allDay ? new Date(it.end) : null;
+      const endTime = until > when && toDateKey(until) === toDateKey(when) ? `${String(until.getHours()).padStart(2, '0')}:${String(until.getMinutes()).padStart(2, '0')}` : '';
       const coursework = it.coursework?.id ? courseworkRef(layer.addonId, it.coursework) : null;
       out.push({
         type: layer.key,
         dateKey: toDateKey(when),
         sortTime: allDay ? '00:00' : `${hh}:${mm}`,
+        allDay,
+        endTime,
         timeLabel: String(it.timeLabel || (allDay ? 'All Day' : `${hh}:${mm}`)).slice(0, 30),
         title: String(it.title).slice(0, 200),
         sub: String(it.sub || layer.label).slice(0, 120),
@@ -534,7 +551,7 @@
   function courseworkRef(addonId, { kind, id, providerId }) {
     const provider = [...courseworkProviders.values()].find((p) => p.addonId === addonId && (!providerId || p.id === String(providerId)));
     if (typeof provider?.openItem !== 'function') return null;
-    return { providerId: provider.id, itemKind: String(kind || 'assignments').slice(0, 24), itemId: String(id).slice(0, 80) };
+    return { providerId: provider.id, itemKind: String(kind || 'assignments').slice(0, 24), itemId: String(id).slice(0, 80), account: courseworkSource(provider).account };
   }
 
   global.PolyKitAddonSlots = {
@@ -580,6 +597,7 @@
     hubTabs: () => hubTabs.slice(),
     addCourseworkProvider,
     courseworkProviders: () => [...courseworkProviders.values()],
+    courseworkAccount: (providerId) => (courseworkProviders.has(providerId) ? courseworkSource(courseworkProviders.get(providerId)).account : null),
     courseworkData,
     openDeadlines,
     nextDeadline,

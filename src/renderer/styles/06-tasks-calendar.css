@@ -1,29 +1,6 @@
 /* ==========================================================================
    TASKS & CALENDAR VIEW
    ========================================================================== */
-.tasks-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
-  gap: 18px;
-  align-items: start;
-}
-
-.tasks-filter-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: 8px;
-  align-items: center;
-}
-.tasks-filter-bar #tasks-search-input {
-  grid-column: 1 / -1;
-}
-
-@media (max-width: 720px) {
-  .tasks-filter-bar {
-    grid-template-columns: 1fr;
-  }
-}
-
 .imported-ics-row {
   display: flex;
   align-items: center;
@@ -35,99 +12,6 @@
   border: 1px solid var(--border-hairline);
 }
 
-.task-add-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.task-add-form #task-title-input,
-.task-add-form .task-add-full {
-  grid-column: 1 / -1;
-}
-@media (max-width: 560px) {
-  .task-add-form {
-    grid-template-columns: 1fr;
-  }
-}
-
-.task-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-hairline);
-  background: var(--bg-card-subtle);
-  transition: background 150ms ease, border-color 150ms ease, opacity 180ms ease;
-}
-.task-row:hover {
-  border-color: var(--border-strong);
-  background: var(--bg-elevated);
-}
-.task-row.is-selected,
-.task-row.is-selected:hover {
-  border-color: var(--accent);
-  background: var(--accent-soft);
-  opacity: 1;
-}
-.is-selecting .task-row {
-  cursor: pointer;
-  user-select: none;
-}
-.pk-task-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.pk-task-bar.hidden,
-.section-heading.hidden {
-  display: none;
-}
-.pk-task-count {
-  margin-right: auto;
-  font-size: 13px;
-  font-weight: 700;
-}
-.task-row.completed {
-  opacity: 0.62;
-}
-.task-due {
-  font-size: 11.5px;
-  color: var(--text-secondary);
-}
-.task-due.is-overdue {
-  color: var(--red-fg);
-  font-weight: 600;
-}
-.task-row.completed .task-title {
-  text-decoration: line-through;
-  color: var(--text-tertiary);
-}
-
-.task-edit-form {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 1.2fr 0.9fr 1fr 0.8fr;
-  gap: 8px;
-}
-.task-edit-form .task-edit-full {
-  grid-column: 1 / -1;
-}
-.task-edit-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-@media (max-width: 760px) {
-  .task-edit-form {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
 .task-check {
   appearance: none;
   -webkit-appearance: none;
@@ -135,7 +19,7 @@
   height: 18px;
   margin-top: 2px;
   border-radius: 5px;
-  border: 1.5px solid var(--border-strong);
+  border: 1.5px solid color-mix(in srgb, var(--text-tertiary) 72%, transparent);
   background: var(--bg-input);
   cursor: pointer;
   flex-shrink: 0;
@@ -159,28 +43,3 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-
-.outlook-event-row {
-  padding: 10px 12px;
-  border-radius: 9px;
-  background: var(--bg-card-subtle);
-  border: 1px solid var(--border-hairline);
-  border-left: 3px solid var(--ai);
-}
-
-/* Repeating tasks and checklists: closed in the forms until asked for. */
-.task-extras { display: flex; flex-direction: column; gap: 10px; }
-.task-repeat, .task-checklist { display: flex; flex-direction: column; gap: 6px; }
-.task-checklist { max-height: 240px; overflow-y: auto; }
-.task-repeat-row { display: flex; align-items: flex-end; gap: 10px; }
-.task-repeat-row label { flex: 1; min-width: 0; }
-.task-repeat-row .pk-quiet-link { flex: 1; align-self: flex-end; padding-bottom: 9px; text-align: start; }
-.task-repeat-icon { display: inline-flex; align-items: center; color: var(--text-secondary); }
-.task-step-edit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-.task-step-grip { padding: 4px 2px; color: var(--text-tertiary); cursor: grab; user-select: none; }
-.task-steps-count { padding: 1px 7px; border: 1px solid var(--border-medium); border-radius: 99px; background: none; font: 600 11px/1.5 var(--font-sans); color: var(--text-secondary); cursor: pointer; }
-.task-steps-count:hover { border-color: var(--accent); color: var(--text-primary); }
-.task-steps-count:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.task-steps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
-.task-steps label { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; overflow-wrap: anywhere; cursor: pointer; }
-.task-steps .is-done span { text-decoration: line-through; color: var(--text-tertiary); }

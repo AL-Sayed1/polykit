@@ -50,7 +50,7 @@ function contextMarkdown(name) {
       group = g;
       out.push(`## ${g}`, '');
     }
-    out.push(`### \`${m.path}\``, '', '```ts', m.ts, '```', '', m.summary, '');
+    out.push(`### \`${m.path}\``, '', '```ts', m.ts, ...(m.more ? [m.more] : []), '```', '', m.summary, '');
     if (stamp(m)) out.push(stamp(m), '');
     if (m.details) out.push(m.details, '');
     if (m.throws) out.push(`Throws: ${m.throws}`, '');
@@ -83,6 +83,7 @@ function interfaceTree(list, rootName) {
       done.add(key);
       doc(m, pad);
       lines.push(`${pad}${m.ts}`);
+      if (m.more) lines.push(`${pad}${m.more}`);
     }
     for (const [key, child] of node.children) {
       if (done.has(key)) continue;

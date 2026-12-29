@@ -419,18 +419,20 @@ test('silent and zero volume make no sound', () => {
 // Saving a drop
 // ---------------------------------------------------------------------------------------------------------------
 test('a dropped link becomes a task exactly as written', async () => {
+  require('../../src/renderer/taskWords');
   require('../../src/renderer/features/today/kipPanelRequests');
   const made = [];
   const handler = globalThis.PolyKitKipPanelRequests.create({
     appCtx: {
       state: {},
       api: {},
+      features: { tasks: require('../shared/taskModel').tasksFeature() },
       polykit: { tasks: { create: async (task) => { made.push(task); return { success: true, todos: [] }; } } },
     },
   });
   const url = 'https://example.com/week-3?due=friday#exam';
   assert.equal((await handler.handle('capture', { target: 'task', caption: url, kind: 'url', text: url })).success, true);
-  assert.deepEqual([made[0].title, made[0].notes, made[0].dueDate], [url, url, '']);
+  assert.deepEqual([made[0].title, made[0].notes, made[0].dueDate, made[0].links], [url, '', '', [{ kind: 'web', url }]]);
 });
 
 test("Kip's Spotlight floats without dimming the screen, and its toast lets go of the mouse", async () => {

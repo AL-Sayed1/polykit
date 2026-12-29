@@ -8,10 +8,11 @@ const EARLIER_SINCE = require('./apiSince');
 // API objects (src/main/addonHost.js, src/renderer/core/addons.js, src/renderer/boot/addonWindow.js,
 // src/mcp/createServer.js) and that every real member is listed here, so this file cannot drift from the code.
 //
-// Entry: { path, ts, summary, details?, guide?, throws?, returns? }
+// Entry: { path, ts, summary, more?, details?, guide?, throws?, returns? }
 //   path     where the member is reached, from the context's root object (`api.views.add`)
 //   ts       its TypeScript declaration inside the parent interface (used for the .d.ts file)
 //   summary  one line: what it does
+//   more     a second signature a later version added; `ts` itself never changes once released
 //   details  anything an addon author must know to use it right (limits, order, what is clamped or ignored)
 //   throws   when it throws, in the words of the error
 //   guide    the guide page and section that shows it in use
@@ -477,6 +478,12 @@ interface CalendarLayerDef {
 }
 
 /** A task as PolyKit keeps it (todos.json). */
+/** At a moment ('YYYY-MM-DDTHH:MM', local time), or some days before the due date. PolyKit 4.4.0. */
+type TaskReminder = { at: string } | { daysBefore: number; time: string };
+
+/** A note page, a web address, or a file. PolyKit 4.4.0. */
+type TaskLink = { kind: 'page'; id: string; title: string } | { kind: 'web'; url: string; title: string } | { kind: 'attachment' | 'remote'; name: string; [key: string]: unknown };
+
 interface Task {
   id: string;
   title: string;
@@ -492,6 +499,16 @@ interface Task {
   isExam: boolean;
   /** Set when the task came from a Moodle assignment. */
   assignmentId: number | null;
+  /** The day the person means to do it, 'YYYY-MM-DD'; the due date stays apart. This and the next four: PolyKit 4.4.0, absent when empty. */
+  planDate?: string;
+  reminders?: TaskReminder[];
+  links?: TaskLink[];
+  /** The assignment or quiz it stands for. PolyKit makes such a task by itself when the person adds something to one, and keeps its due date and status in step. */
+  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string; account?: string; asOf?: number };
+  /** When it was finished (ISO). */
+  completedAt?: string;
+  /** The moment of the last reminder PolyKit gave for it, 'YYYY-MM-DDTHH:MM'. */
+  reminded?: string;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -877,8 +894,14 @@ const APP = [
   M('api.shortcuts.onChange', 'onChange(fn: () => void): () => void;', 'Runs fn when any shortcut keys change.'),
   M('api.calendar.addLayer', 'addLayer(def: CalendarLayerDef): () => void;', 'Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.', { throws: 'calendar.addLayer needs items(start, end)', guide: 'guide/addon-places.md#calendar' }),
   M('api.calendar.refresh', 'refresh(): void;', 'Draws the Calendar again (after your data changed).'),
-  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
+  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds an entry to the menu of each task. run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
   M('api.tasks.list', 'list(): Task[];', 'Copies of all tasks.'),
+  M('api.tasks.open', "open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;", 'Shows a task beside the page the person is on: by its id, or the one that stands for an assignment or quiz of yours. There the person plans a day, sets reminders, adds a checklist, notes and links. False when there is none.', {
+    since: '4.4.0',
+    details: 'Coursework from your provider is in Tasks and the Calendar by itself, so do not copy it there. provider is only needed when your addon registered more than one.',
+    throws: 'tasks.open needs a task id or { kind, id }',
+    guide: 'guide/addon-places.md#tasks',
+  }),
   M('api.overlays.add', 'add(html: string): HTMLElement;', 'Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.'),
   M('api.stage.open', 'open(def: StageDef): StageHandle;', 'Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.', {
     details: "Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it, and so does closing PolyKit's window, though PolyKit stays in the tray (onClose('window')): stop your sounds and save there.",
@@ -1098,7 +1121,7 @@ APP.push(
   NEW('api.surfaces.addAction', "addAction(def: { surface: string; id: string; label?: string; title?: string; icon?: string; tone?: 'neutral' | 'primary' | 'accent'; order?: number; when?: (ctx?: any) => boolean; run: (ctx?: any) => void | Promise<void> }): () => void;", 'Adds a button/action to a named host surface such as study.sidebar.create or study.ribbon.study.'),
   NEW('api.hub.addTab', 'addTab(def: { id: string; label?: string; after?: string; html?: string; onShow?: (panel: HTMLElement) => void; onHide?: (panel: HTMLElement) => void }): HTMLElement;', 'Adds a tab to the generic Coursework Hub shared across LMS and campus addons.'),
   NEW('api.hub.show', 'show(tab: string): void;', 'Opens a signed-in Coursework Hub at the given tab. For a tab this addon added, pass the id it was added with.'),
-  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { details: "Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
+  NEW('api.coursework.registerProvider', 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;', 'Registers a normalized LMS/coursework data provider namespaced by providerId.', { more: 'registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void; account?: () => { site: string; user: string | number } | null; syncedAt?: () => string | number }): () => void;', details: "From PolyKit 4.4.0, account() says whose work getData gives: the site's address and the person's id there, or null when nobody is signed in. PolyKit keeps only a short code made from them with a task, so a task that comes from the person's other computer, with another account or at another school, is never mistaken for the work here. syncedAt() is when your data was read (ISO, or epoch): older data then never undoes what another computer heard since. Older versions ignore both. Assignments take status: 'pending' | 'draft' | 'submitted' | 'graded' | 'overdue' | 'unknown', and so do assessments (quizzes) from PolyKit 4.2.0. One that is submitted or graded leaves Up next, Upcoming Deadlines, the exam radar and Kip's reminders." }),
   NEW('api.coursework.providers', 'providers(): Array<{ id: string; addonId: string; label: string; capabilities: string[] }>;', 'Lists active coursework data providers.'),
   NEW('api.coursework.list', 'list(kind: string, ctx?: any): any[];', 'Aggregates normalized coursework items across all active providers for a given kind.'),
   NEW('api.accounts.register', 'register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;', 'Registers an account provider shown in Settings -> Accounts.', { details: 'May also supply optional getUser?: () => { fullname?, displayName?, name?, username?, avatarUrl?, siteUrl? } | null to populate the sidebar Account card, the Today greeting and the Settings account card (name, username and site). openConnect is also the card\'s Manage button while connected; return a promise that settles when your dialog closes and the card is drawn again.' }),

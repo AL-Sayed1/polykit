@@ -95,11 +95,9 @@ test('Renderer contracts: Study Hub, Moodle Hub, Inbox, and Tasks UI updates are
   assert.equal(widgetsJs.includes('is-target-ready'), true);
   assert.equal(widgetsJs.includes('study-zone-key-grid'), true);
 
-  // 5. Tasks exam deck multi-select dropdown (replacing flat checkboxes)
-  assert.equal(html.includes('id="task-linked-decks-dropdown-host"'), true);
-  assert.equal(html.includes('id="task-linked-decks-list"'), false);
-  assert.equal(appJs.includes('renderTaskDeckDropdown'), true);
-  assert.equal(appJs.includes('renderTaskDeckCheckboxes'), false);
+  // 5. An exam's decks are picked in the task panel
+  assert.equal(appJs.includes("id = 'task-panel'") || appJs.includes('id="task-panel"'), true);
+  assert.equal(appJs.includes('pickDecks'), true);
 
   // 7. Responsiveness rules
   assert.equal(css.includes('container-name: studyview'), true);

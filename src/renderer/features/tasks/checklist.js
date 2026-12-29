@@ -8,10 +8,10 @@
   const { esc } = pkRoot.PolyKitEscape || require('../../../shared/escape');
 
   /**
-   * create({ host, link, value, tell }) → { read() }. Enter adds a line, Backspace on an empty one removes it, the arrows
+   * create({ host, link, value, tell, onChange }) → { read() }. Enter adds a line, Backspace on an empty one removes it, the arrows
    * move between lines, and Alt with an arrow (or dragging the handle) moves the line itself.
    */
-  function create({ host, link, value = [], tell = () => {} }) {
+  function create({ host, link, value = [], tell = () => {}, onChange = () => {} }) {
     const doc = pkRoot.document;
     let steps = (value || []).map((s) => ({ ...s }));
     let dragged = -1;
@@ -38,12 +38,14 @@
       steps.splice(at, 1);
       draw(Math.max(0, at - 1));
       if (!steps.length) link.focus();
+      onChange();
     }
 
     function move(from, to) {
       if (from < 0 || to < 0 || to >= steps.length || from === to) return;
       steps.splice(to, 0, ...steps.splice(from, 1));
       draw(to);
+      onChange();
     }
 
     function line(step, i) {
@@ -51,11 +53,21 @@
       row.className = 'task-step-edit';
       row.innerHTML = `
         <span class="task-step-grip" draggable="true" title="Drag to move" aria-hidden="true">⠿</span>
+        <input type="checkbox" class="task-check" aria-label="Line ${i + 1} done" ${step.done ? 'checked' : ''} />
         <input type="text" class="input" maxlength="${MAX_LENGTH}" placeholder="${i ? 'Next step' : 'First step'}" aria-label="Checklist line ${i + 1}" />
-        <button type="button" class="btn btn-ghost btn-xs" title="Remove this line" aria-label="Remove line ${i + 1}">✕</button>`;
-      const input = row.querySelector('input');
+        <button type="button" class="btn btn-ghost btn-xs" title="Remove this line" aria-label="Remove line ${i + 1}">${pkRoot.PolyKitIcons.svg('close', 13)}</button>`;
+      const input = row.querySelector('input[type="text"]');
+      row.classList.toggle('is-done', Boolean(step.done));
+      row.querySelector('.task-check').addEventListener('change', (e) => {
+        step.done = e.target.checked;
+        row.classList.toggle('is-done', step.done);
+        onChange();
+      });
       input.value = step.text;
-      input.addEventListener('input', () => (step.text = input.value));
+      input.addEventListener('input', () => {
+        step.text = input.value;
+        onChange();
+      });
       input.addEventListener('keydown', (e) => {
         if (e.isComposing) return;
         const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
@@ -105,21 +117,21 @@
     ? `<div class="task-steps">${task.steps.map((s) => `<label class="${s.done ? 'is-done' : ''}"><input type="checkbox" class="task-check" data-t-step="${esc(s.id)}" data-t-of="${esc(task.id)}" ${s.done ? 'checked' : ''} /><span>${esc(s.text)}</span></label>`).join('')}</div>`
     : '');
 
-  /** Makes the counts and lines in a drawn list work. save(task, steps) keeps the change; redraw() draws the list again. */
+  /** Makes the counts and lines in a list work, for every later redraw. save(task, steps) keeps a change; redraw() draws the list again. */
   function wire(box, { find, save, redraw }) {
-    box.querySelectorAll('[data-t-steps]').forEach((btn) => btn.addEventListener('click', () => {
+    box.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-t-steps]');
+      if (!btn) return;
       const id = btn.dataset.tSteps;
       if (!opened.delete(id)) opened.add(id);
       redraw();
-      box.querySelector(`[data-t-steps="${id}"]`)?.focus();
-    }));
-    box.querySelectorAll('[data-t-step]').forEach((check) => check.addEventListener('change', async () => {
-      const { tStep, tOf } = check.dataset;
-      const task = find(tOf);
-      if (!task) return;
-      await save(task, task.steps.map((s) => (s.id === tStep ? { ...s, done: check.checked } : s)));
-      box.querySelector(`[data-t-step="${tStep}"][data-t-of="${tOf}"]`)?.focus();
-    }));
+      box.querySelector(`[data-t-steps="${CSS.escape(id)}"]`)?.focus();
+    });
+    box.addEventListener('change', (e) => {
+      const { tStep, tOf } = e.target.dataset;
+      const task = tStep && find(tOf);
+      if (task) save(task, task.steps.map((s) => (s.id === tStep ? { ...s, done: e.target.checked } : s)));
+    });
   }
 
   pkRoot.PolyKitTaskChecklist = { create, badge, lines, wire };

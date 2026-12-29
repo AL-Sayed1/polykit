@@ -256,7 +256,7 @@
       if (!day.due) review = day.cards ? 'Practice' : 'Study Hub';
       setText('kip-review-sub', review);
       setText('kip-tasks-main', `${day.openTasks} task${day.openTasks === 1 ? '' : 's'}`);
-      setText('kip-tasks-sub', day.dueToday ? `${day.dueToday} due today` : 'Open list');
+      setText('kip-tasks-sub', day.dueToday ? `${day.dueToday} for today` : 'Open list');
       const [page] = day.pages;
       setIcon('kip-next-icon', page ? page.kind : 'free');
       setText('kip-next-main', page ? page.title : 'Nothing next');

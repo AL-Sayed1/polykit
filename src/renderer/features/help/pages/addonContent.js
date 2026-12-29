@@ -46,6 +46,15 @@
           ],
         },
         {
+          id: 'task-fields',
+          title: 'What a task can hold',
+          blocks: [
+            ['p', 'From PolyKit 4.4.0 a task also has `planDate` (the day to do it, apart from the due date), `reminders`, `links`, `completedAt` and, when it stands for an assignment or quiz, `coursework`. Each is absent when empty, so check before you read one. A reminder is `{ at: "2027-01-20T19:00" }` or `{ daysBefore: 1, time: "18:00" }`, which follows the due date.'],
+            ['p', 'Coursework from a provider is listed in Tasks by itself. It becomes a saved task only when the person adds something to it or finishes it, and from then on PolyKit keeps its due date and status in step with the course.'],
+            ['p', 'The person may use another account, or another school, on another computer. Give `account()` and `syncedAt()` to `api.coursework.registerProvider`, and a task from there stays as it is instead of following the wrong work.'],
+          ],
+        },
+        {
           id: 'ext',
           title: 'Your own data on their items',
           blocks: [

@@ -416,7 +416,7 @@ function createContentApi({ addonId, stores, gateway = null, journal, guard = ()
       const draft = await check('task', { ...current, ...patch });
       const wanted = checkedPatch(current, patch, draft);
       const changes = {};
-      for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'linkedDeckIds', 'repeat', 'steps', 'completed', 'seriesId', 'nextId']) {
+      for (const key of ['title', 'notes', 'dueDate', 'dueTime', 'courseCode', 'priority', 'isExam', 'linkedDeckIds', 'repeat', 'steps', 'planDate', 'reminders', 'links', 'coursework', 'completed', 'completedAt', 'reminded', 'seriesId', 'nextId']) {
         if (wanted[key] !== undefined) changes[key] = wanted[key];
       }
       if (patch.ext !== undefined) changes.ext = { [addonId]: patch.ext };

@@ -93,7 +93,7 @@ const APP_JS = [
   'renderer/kip/channels.js', 'renderer/kip/sprite.js', 'renderer/kip/art.js', 'renderer/kip/bubble.js', 'renderer/kip/outside.js',
   'renderer/kip/room.js', 'renderer/kip/life.js', 'renderer/kip/stage.js', 'renderer/kip/shelf.js', 'renderer/kipPet/body.js',
   'renderer/kipPet/poses.js', 'renderer/kipPet/petals.js',
-  'renderer/spotlightRepeat.js',
+  'renderer/spotlightRepeat.js', 'renderer/taskWhen.js', 'renderer/taskKind.js',
   'renderer/spotlightParser.js',
   'renderer/features/help/icons.js', 'renderer/features/help/showcase/stage.js',
   'renderer/features/help/showcase/kip.js', 'renderer/features/help/showcase/day.js', 'renderer/features/help/showcase/study.js',
@@ -101,7 +101,7 @@ const APP_JS = [
   'renderer/features/help/showcase/power.js', 'renderer/features/help/showcase/extra.js',
   'renderer/features/help/sandbox.js', 'renderer/features/help/sandboxes/basics.js',
   'renderer/features/spotlight/view.js',
-].filter((rel) => !rel.startsWith('renderer/kip') || indexScripts.includes(`./${rel.slice('renderer/'.length)}`));
+].filter((rel) => !/^renderer\/(?:kip|task)/.test(rel) || indexScripts.includes(`./${rel.slice('renderer/'.length)}`));
 
 // Verify every script present in SRC's index.html preserves its relative load order.
 let prevIdx = -1;

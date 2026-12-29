@@ -189,11 +189,13 @@
   }
 
   function updateTasksBadge() {
-    const activeCount = state.todos.filter((t) => !t.completed).length;
+    // What wants doing today, late work included: a number to act on, not the length of the whole list.
+    const count = appCtx.features.tasks.model.forToday().length;
     const badge = $('nav-tasks-badge');
     if (badge) {
-      badge.textContent = String(activeCount);
-      badge.classList.toggle('hidden', activeCount <= 0);
+      badge.textContent = String(count);
+      badge.classList.toggle('hidden', count <= 0);
+      badge.title = `${count} for today`;
     }
   }
 
@@ -328,8 +330,10 @@
 
       await Promise.allSettled(tasks);
       refreshCourseDatalist();
+      updateTasksBadge();
       renderDashboard();
       if (state.view === 'tasks') renderTasksView();
+      appCtx.features.tasks.model.follow(); // what the courses changed reaches the tasks that stand for it
       if (state.view === 'calendar') renderCalendarView();
       if (state.view === 'settings') loadSettingsView();
       updatePortalStatusUI();
@@ -391,14 +395,14 @@
   function pushTopbarSummary({ ifChanged = false } = {}) {
     if (!polykit?.topbar?.updateSummary) return;
     const nextClass = findNextUniversityClass();
-    const nextUp = pkRoot.PolyKitAddonSlots?.nextDeadline?.();
+    const nextUp = pkRoot.PolyKitAddonSlots?.nextDeadline?.(Date.now(), appCtx.features.tasks.model.all());
     const nextDeadline = nextUp
       ? { title: nextUp.name, hoursLeft: nextUp.hours_left }
       : null;
     const summary = {
       nextClass,
       nextDeadline,
-      openTasks: (state.todos || []).filter((t) => !t.completed).length,
+      openTasks: appCtx.features.tasks.model.all().filter((t) => !t.completed).length,
       dueCards: Number(state.studyHubStats?.dueCount || 0),
       show_next_event: state.settings?.topbar?.show_next_event !== false,
     };

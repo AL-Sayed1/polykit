@@ -8,6 +8,8 @@
     sidebarCollapsed: 'polykit_sidebar_collapsed',
     calMode: 'polykit_cal_mode',
     calLayers: 'polykit_cal_layers',
+    tasksShow: 'polykit_tasks_show',
+    tasksClosed: 'polykit_tasks_closed',
     friendSched: 'polykit_friend_sched',
     updatesSeenAt: 'polykit_updates_seen_at',
     moodleCoursesCollapsed: 'polykit_moodle_courses_collapsed',

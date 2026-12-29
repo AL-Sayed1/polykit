@@ -41,6 +41,15 @@ try {
 
 When you change a task or card the person has open in a form, PolyKit shows them both versions to choose from. Removed notes and decks go to the trash for 30 days; removed cards and tasks are gone, with a copy in the change log for 30 days.
 
+<a id="task-fields"></a>
+## What a task can hold
+
+From PolyKit 4.4.0 a task also has `planDate` (the day to do it, apart from the due date), `reminders`, `links`, `completedAt` and, when it stands for an assignment or quiz, `coursework`. Each is absent when empty, so check before you read one. A reminder is `{ at: "2027-01-20T19:00" }` or `{ daysBefore: 1, time: "18:00" }`, which follows the due date.
+
+Coursework from a provider is listed in Tasks by itself. It becomes a saved task only when the person adds something to it or finishes it, and from then on PolyKit keeps its due date and status in step with the course.
+
+The person may use another account, or another school, on another computer. Give `account()` and `syncedAt()` to `api.coursework.registerProvider`, and a task from there stays as it is instead of following the wrong work.
+
 <a id="ext"></a>
 ## Your own data on their items
 

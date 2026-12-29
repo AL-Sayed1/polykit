@@ -96,14 +96,14 @@ describe('Tier 3: everyday setup', () => {
     const r = await inApp(`
       const saved = async () => (await window.polykit.tasks.getState()).todos;
       await go('tasks');
-      q('#btn-tasks-open-add').click();
-      await until(() => shown(q('#task-title-input')));
-      out.closed = [all('#task-extras .pk-quiet-link').filter(shown).map((el) => el.textContent), all('.task-step-edit').length, shown(q('#task-extras select'))];
-      type(q('#task-title-input'), 'Lab report');
-      for (const link of all('#task-extras .pk-quiet-link').slice(0, 2)) link.click();
-      await until(() => q('.task-step-edit input'));
-      type(q('.task-step-edit input'), '<b>Draw the graph</b>');
-      q('#task-create-form').requestSubmit();
+      q('#btn-tasks-new').click();
+      await until(() => shown(q('[data-tp-title]')));
+      out.closed = [all('.pk-tp-add button').filter(shown).map((el) => el.textContent), all('.task-step-edit').length, shown(q('.task-repeat select'))];
+      type(q('[data-tp-title]'), 'Lab report');
+      for (const name of ['repeat', 'steps']) q('[data-tp-add="' + name + '"]').click();
+      await until(() => q('.task-step-edit input[type="text"]'));
+      type(q('.task-step-edit input[type="text"]'), '<b>Draw the graph</b>');
+      q('[data-tp="add"]').click();
       const first = await until(async () => (await saved())[0]);
       (await until(() => q('[data-t-steps]'))).click();
       (await until(() => q('[data-t-step]'))).click();
@@ -114,7 +114,7 @@ describe('Tier 3: everyday setup', () => {
       const both = await until(async () => { const t = await saved(); return t.length === 2 && t; });
       const next = both.find((t) => !t.completed);
       out.next = [next.title, next.steps.map((s) => s.done), Math.round((new Date(next.dueDate) - new Date(first.dueDate)) / 86400000)];`);
-    assert.deepEqual(r.closed, [['+ Repeat', '+ Checklist'], 0, false]);
+    assert.deepEqual(r.closed, [['Reminder', 'Repeat', 'Checklist', 'Link', 'Exam'], 0, false]);
     assert.equal(r.bold, 0, 'a step is shown as text');
     assert.equal(r.stillOpen, false, 'ticking every step does not finish the task');
     assert.deepEqual(r.next, ['Lab report', [false], 7]);
@@ -192,19 +192,20 @@ describe('Tier 3: everyday setup', () => {
     assert.equal(r.label, 'Connect', 'a real change is still drawn');
   });
 
-  it('T3-ED-06: Brief on a task opens its assignment, or the quiz it is graded as', async () => {
+  it('T3-ED-06: a task made for an assignment in an older PolyKit opens it, or the quiz it is graded as', async () => {
     const r = await inApp(`
       await until(() => window.demoOpened);
       await go('tasks');
       out.opened = {};
-      for (const id of [5, 10, 99]) {
-        const btn = await until(() => q('[data-jump-assign="' + id + '"]'));
+      const linked = await until(async () => { const t = (await window.polykit.tasks.getState()).todos; return t.filter((x) => x.coursework).length === 2 && t; });
+      for (const t of linked || []) {
+        q('[data-t-open="' + t.id + '"]').click();
         window.demoOpened.length = 0;
-        btn.click();
+        q('[data-tp="work"]')?.click();
         await sleep(150);
-        out.opened[id] = window.demoOpened.slice();
+        out.opened[t.assignmentId] = window.demoOpened.slice();
       }
-      out.toast = q('#toast').textContent;`, {
+      out.dates = (linked || []).map((t) => t.dueDate);`, {
       prepare: (env) => {
         const store = require('../../src/services/todoStore').createTodoStore({ dataDir: env.dataDir });
         for (const [title, assignmentId] of [['Essay', 5], ['Unit quiz', 10], ['Gone', 99]]) store.createTodo({ title, assignmentId, dueDate: '2031-05-01' });
@@ -219,7 +220,7 @@ describe('Tier 3: everyday setup', () => {
       },
     });
     assert.deepEqual(r.opened, { 5: ['assignments 5'], 10: ['assessments 30'], 99: [] });
-    assert.match(r.toast, /not in any connected course/);
+    assert.deepEqual(r.dates, ['2031-05-01', '2031-05-01', '2031-05-01'], 'a course without a date leaves the person\'s own');
   });
 
   it('T3-ED-KIP: Kip wears what was picked for him in the welcome popup and in Help tips too', async () => {

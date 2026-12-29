@@ -1,11 +1,6 @@
 /* ==========================================================================
    RESPONSIVE BREAKPOINTS (780px – 2560px+)
    ========================================================================== */
-@media (max-width: 1180px) {
-  .tasks-layout {
-    grid-template-columns: 1fr;
-  }
-}
 
 @media (max-width: 920px) {
   :root {
@@ -57,4 +52,3 @@
     scroll-behavior: auto;
   }
 }
-

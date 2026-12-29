@@ -20,8 +20,8 @@
     return CHOICES.find(([id, , r]) => id !== 'weekdays' && r.unit === rule.unit && r.every === rule.every)?.[0] || '';
   }
 
-  /** create({ host, link, date: the due date input, value }) → { read() }: `link` opens the field in `host`. */
-  function create({ host, link, date, value = null }) {
+  /** create({ host, link, date: the due date input, value, onChange }) → { read() }: `link` opens the field in `host`. */
+  function create({ host, link, date, value = null, onChange = () => {} }) {
     let rule = Repeat.normalize(value, date.value);
     let ownDays = Boolean(rule); // the weekdays are the person's; until then they follow the due date
     let ownDate = Boolean(date.value); // the date is the person's; until then it follows the weekdays
@@ -38,7 +38,8 @@
       ownDays = id === 'weekdays';
       rule = Repeat.normalize({ ...chosen, until: rule?.until }, date.value);
       moveDate();
-      return draw();
+      draw();
+      return onChange();
     }
 
     function stop() {
@@ -46,6 +47,7 @@
       if (!ownDate) date.value = '';
       draw();
       link.focus();
+      onChange();
     }
 
     /** A date nobody typed starts on the first day the task repeats on. */
@@ -81,7 +83,10 @@
       };
       showEnd(Boolean(rule.until));
       q('until').value = rule.until || '';
-      q('until').addEventListener('input', (e) => (rule = Repeat.normalize({ ...rule, until: e.target.value }, date.value) || rule));
+      q('until').addEventListener('input', (e) => {
+        rule = Repeat.normalize({ ...rule, until: e.target.value }, date.value) || rule;
+        onChange();
+      });
       q('add-end').addEventListener('click', () => {
         showEnd(true);
         q('until').focus();
@@ -107,6 +112,7 @@
         moveDate();
         draw();
         host.querySelectorAll('.pk-tt-day')[Repeat.MONDAY_FIRST.indexOf(code)].focus();
+        onChange();
       });
       return btn;
     }

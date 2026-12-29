@@ -65,11 +65,8 @@
   function buildDashboardData() {
     const slots = pkRoot.PolyKitAddonSlots;
     const now = Date.now();
-    // Open coursework and the person's own tasks. A task made from an assignment is that assignment, not one more.
-    const Due = pkRoot.PolyKitDueDate;
-    const deadlines = (slots?.openDeadlines?.(now) || []).map((d) => ({ id: d.item.id, title: d.item.title, due: d.due * 1000 }));
-    const own = (state.todos || []).filter((t) => !t.completed && !t.assignmentId && !deadlines.some((d) => Due.isCopyOf(t, d)));
-    const due = [...deadlines.map((d) => d.due), ...own.map((t) => Due.at(t)).filter((ms) => ms > now)];
+    // The person's own tasks and the coursework among them, each once: the same list as on Tasks.
+    const due = appCtx.features.tasks.model.all().filter((t) => !t.completed).map((t) => pkRoot.PolyKitDueDate.at(t)).filter((ms) => ms > now);
     const dueWithin = (hours) => due.filter((ms) => ms <= now + hours * 3600000).length;
     const courses = slots?.courseworkData?.('courses') || [];
     const stats = {
