@@ -42,7 +42,7 @@
   const guide = article.querySelector('[data-guide]');
   if (guide) {
     // He peeks over the bottom edge of the page's header, his glass and all above it.
-    window.PolyKitSiteKip?.puppet(guide.querySelector('[data-kip-guide]'), { across: 92, sink: 75 }).popUp();
+    window.PolyKitSiteKip?.puppet(guide.querySelector('[data-kip-guide]'), { across: 92, sink: 75, steady: true }).popUp();
     requestAnimationFrame(() => guide.classList.add('is-play'));
   }
 

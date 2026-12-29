@@ -253,7 +253,7 @@
     near(iris, () => loadDemos().then(() => {
       const Kip = window.PolyKitSiteKip;
       room = Kip.room($('[data-iris-room]', iris), { shown: false });
-      peeker = Kip.puppet($('[data-iris-peek]', iris), { across: 128, sink: 74, face: 'curious', up: 0, bob: true });
+      peeker = Kip.puppet($('[data-iris-peek]', iris), { across: 128, sink: 74, crop: true, face: 'curious', up: 0, bob: true });
       paint();
     }).catch(() => {}));
   }

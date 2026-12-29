@@ -66,17 +66,22 @@
   }
 
   /**
-   * Kip alone in `host`, on whole pixels: `across` is how many of his pixels fit the box's width, `sink` which row of
-   * him (his antennas end at 6, his glass at 74, his feet at 88) is on the box's bottom edge when he is all the way up. rise(0 to 1) moves him.
+   * Kip alone in `host`. `across` is how many of his pixels the box holds from side to side; he is drawn on whole screen
+   * pixels, so he may come out a little smaller. crop: the box may cut his sides, so the nearest size will do. steady: he
+   * keeps his size on every screen, drawn larger and scaled down between two whole sizes, as the app does on the desktop.
+   * `sink` is the row of him on the box's bottom edge when he is all the way up (his antennas end at 6, his glass at 74,
+   * his feet at 88); without it he stands in the middle of the box.
    */
-  function puppet(host, { across, sink, face = 'smile', up = 1, bob = false }) {
+  function puppet(host, { across, sink: edge, crop = false, steady = false, face = 'smile', up = 1, bob = false }) {
     const { Kip, FLOOR } = window.PolyKitKipSprite;
     const { G } = window.PolyKitKipPixel;
     const { Life } = window.PolyKitKipLife;
     const el = canvasIn(host);
     const kip = new Kip({ channels: window.PolyKitKipChannels });
     wears(kip, face);
+    const art = document.createElement('canvas');
     let g = null;
+    let sink = edge;
     let scale = 1;
     let seen = false;
     let shown = true;
@@ -108,15 +113,19 @@
     };
     const draw = () => {
       if (!g) return;
-      const { width: w, height: h } = el;
+      const { width: w, height: h } = art;
       const lift = hop > 0 && !kip.still ? Math.round(Math.abs(Math.sin((hop / 300) * Math.PI)) * 4) : 0;
       const x = Math.round(w / 2) - 51;
       const y = h - sink + Math.round((1 - up) * (sink + 2)) + duck() - lift;
       g.x.clearRect(0, 0, w, h);
-      if (sink > FLOOR) g.alpha(0.4, () => g.ell(x + 52, h - sink + FLOOR + 1, 45, 2, 'k'));
+      if (!edge) g.alpha(0.4, () => g.ell(x + 52, h - sink + FLOOR + 1, 45, 2, 'k'));
       kip.drawScreen();
       kip.drawBody(g, x, y, { arms: wave > 0 ? 'wave' : null });
       kip.blitScreen(g, x, y);
+      const view = el.getContext('2d');
+      view.imageSmoothingEnabled = false;
+      view.clearRect(0, 0, el.width, el.height);
+      view.drawImage(art, 0, 0, el.width, el.height);
     };
     const frame = (now) => {
       raf = 0;
@@ -141,11 +150,15 @@
       const ratio = window.devicePixelRatio || 1;
       const { clientWidth: w, clientHeight: h } = host;
       if (!w || !h) return;
-      const n = Math.max(1, Math.round((w * ratio) / across));
+      const exact = (w * ratio) / across; // screen pixels for one of his
+      const n = steady ? exact : Math.max(1, crop ? Math.round(exact) : Math.floor(exact + 0.01));
+      const k = Math.abs(n - Math.round(n)) < 0.02 ? 1 : Math.ceil(n * 2);
       scale = n / ratio;
-      Object.assign(el, { width: Math.ceil((w * ratio) / n), height: Math.ceil((h * ratio) / n) });
-      Object.assign(el.style, { width: `${el.width * scale}px`, height: `${el.height * scale}px` });
-      g = new G(el.getContext('2d'));
+      Object.assign(art, { width: Math.ceil((w * ratio) / n - 0.01), height: Math.ceil((h * ratio) / n - 0.01) });
+      Object.assign(el, { width: art.width * k, height: art.height * k });
+      Object.assign(el.style, { width: `${art.width * scale}px`, height: `${art.height * scale}px`, imageRendering: k > 1 ? 'auto' : '' });
+      if (!edge) sink = Math.round((art.height + FLOOR + 6) / 2);
+      g = new G(art.getContext('2d'));
       draw();
     };
     new ResizeObserver(fit).observe(host);
@@ -189,5 +202,5 @@
   window.PolyKitSiteKip = { room, puppet };
 
   // The pages where he just stands there: "not here", and the way to the Store.
-  document.querySelectorAll('[data-kip-stand]').forEach((el) => puppet(el, { across: 124, sink: 98, face: el.dataset.kipStand }));
+  document.querySelectorAll('[data-kip-stand]').forEach((el) => puppet(el, { across: 112, face: el.dataset.kipStand }));
 })();
