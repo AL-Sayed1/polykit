@@ -19595,7 +19595,7 @@ font-size: 12.5px;
 .pk-store-card:hover .pk-store-pic img:not(.pk-store-logo) { transform: scale(1.025); }
 .pk-store-pic.is-empty { display: grid; place-items: center; background: var(--tt-bg, var(--accent-soft)); }
 .pk-store-card-row { display: flex; align-items: flex-start; gap: 11px; }
-.pk-store-card-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pk-store-card-text { flex: 1; min-width: 0; }
 .pk-store-card-text p { color: var(--text-secondary); font-size: 12.5px; line-height: 1.45; }
 .pk-store-card .pk-store-card-text p { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .is-four .pk-store-logo { display: none; }
@@ -19603,12 +19603,6 @@ font-size: 12.5px;
 .is-four .pk-store-card-text { display: contents; }
 .is-four .pk-store-card-text p { grid-row: 2; grid-column: 1 / -1; }
 .is-four .pk-store-get { grid-row: 1; grid-column: 2; min-width: 62px; }
-.pk-store-strip { position: relative; }
-.pk-store-rail { --beside: 4; display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--beside) - 1) * 16px) / var(--beside)); gap: 16px; margin: -6px -14px -14px; padding: 6px 14px 14px; overflow-x: auto; scroll-padding: 14px; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.pk-store-rail > * { scroll-snap-align: start; }
-.pk-store-rail ~ .pk-store-step { top: calc(50% - 50px); right: -19px; }
-.pk-store-rail ~ .pk-store-step.is-back { right: auto; left: -19px; }
-.pk-store-strip:not(.at-end) > .pk-store-rail ~ .pk-store-step:not(.is-back) { opacity: 1; }
 .pk-store-logo { flex: none; width: var(--logo); height: var(--logo); border-radius: calc(var(--logo) * 0.235); }
 .pk-store-logo.is-letter { display: grid; place-items: center; background: var(--tt-fg); color: var(--bg-canvas); font: 700 calc(var(--logo) * 0.5)/1 var(--font-display); }
 .pk-store-sheet-back:focus { outline: none; }
@@ -19663,7 +19657,7 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
 .pk-store-head-act .pk-store-get { min-width: 118px; padding: 9px 20px; font-size: 13.5px; }
 .pk-store-head-act small { color: var(--text-tertiary); font-size: 11.5px; line-height: 1.4; text-align: right; }
 .pk-store-more { flex: none; padding: 6px 8px; border-radius: 99px; }
-.pk-store-shots-wrap { margin: 0 -28px; }
+.pk-store-shots-wrap { position: relative; margin: 0 -28px; }
 .pk-store-shots { display: flex; gap: 16px; overflow-x: auto; padding: 2px 28px 4px; scroll-padding: 28px; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .pk-store-shots figure { flex: none; width: min(560px, 74%); scroll-snap-align: start; }
 .pk-store-shots.is-one figure { width: min(720px, 100%); }
@@ -19672,7 +19666,7 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
 .pk-store-shots figcaption { margin-top: 9px; color: var(--text-secondary); font-size: 12.5px; }
 .pk-store-step { position: absolute; top: calc(50% - 32px); right: 14px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 99px; background: var(--bg-elevated); color: var(--text-primary); box-shadow: var(--shadow-lg); cursor: pointer; opacity: 0; transition: opacity 160ms ease; }
 .pk-store-step.is-back { right: auto; left: 14px; }
-.pk-store-strip:not(.at-start):hover .pk-store-step.is-back, .pk-store-strip:not(.at-end):hover .pk-store-step:not(.is-back), .pk-store-step:focus-visible { opacity: 1; }
+.pk-store-shots-wrap:not(.at-start):hover .pk-store-step.is-back, .pk-store-shots-wrap:not(.at-end):hover .pk-store-step:not(.is-back), .pk-store-step:focus-visible { opacity: 1; }
 .pk-store-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 40px; }
 .pk-store-main, .pk-store-side { display: flex; flex-direction: column; gap: 26px; }
 .pk-store-about { display: flex; flex-direction: column; gap: 12px; max-width: 64ch; font-size: 14.5px; line-height: 1.62; }
@@ -19743,7 +19737,6 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
 @media (max-width: 1120px) {
 .pk-store-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pk-store-grid.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.pk-store-rail { --beside: 3; }
 .pk-store-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .pk-store-head { flex-wrap: wrap; }
 .pk-store-head-act { flex-direction: row; align-items: center; width: 100%; }
