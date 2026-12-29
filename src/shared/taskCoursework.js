@@ -14,12 +14,16 @@
   /** The normalized assignments and quizzes (shared/courseworkSchema.js) as one list, each piece of work once. */
   function items(assignments = [], assessments = []) {
     const quizzes = new Set(assessments.filter((q) => q.assignmentId).map((q) => `${q.providerId}:${q.assignmentId}`));
-    const entry = (it, kind, due) => ({ provider: it.providerId, kind, id: String(it.id), title: it.title, due: due || 0, status: it.status || 'unknown', courseCode: it.courseCode || '', url: it.url || '' });
+    const entry = (it, kind, due) => ({ provider: it.providerId, kind, id: String(it.id), title: it.title, due: due || 0, status: it.status || 'unknown', courseCode: it.courseCode || '', url: it.url || '', ...(kind === 'assessments' && it.assignmentId ? { gradedAs: String(it.assignmentId) } : {}) });
     return [
       ...assignments.filter((a) => !quizzes.has(a.key)).map((a) => entry(a, 'assignments', a.dueAt)),
       ...assessments.map((q) => entry(q, 'assessments', q.closeAt)),
     ];
   }
+
+  /** The entry for an assignment or quiz. A quiz that is graded as an assignment answers to both. */
+  const itemOf = (list, { provider, kind, id }) => list.find((it) => it.provider === provider && it.kind === kind && it.id === id)
+    || (kind === 'assignments' && list.find((it) => it.provider === provider && it.gradedAs === id)) || null;
 
   const dueFields = (due) => (due ? { dueDate: Plan.dayOf(due * 1000), dueTime: Plan.timeOf(due * 1000) } : { dueDate: '', dueTime: '' });
   const refOf = (it) => Plan.coursework(it);
@@ -43,7 +47,7 @@
     priority: 'normal',
     isExam: false,
     linkedDeckIds: [],
-    completed: false,
+    completed: !isOpen(it.status),
     coursework: refOf(it),
   });
 
@@ -88,7 +92,7 @@
     return { tasks: [...tasks, ...shown.map(asTask)], patches };
   }
 
-  const api = Object.freeze({ items, merge, asTask, isOpen });
+  const api = Object.freeze({ items, itemOf, merge, asTask, isOpen });
   root.PolyKitTaskCoursework = api;
   if (node) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

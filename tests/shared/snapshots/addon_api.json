@@ -1257,6 +1257,11 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.tasks.open": {
+      "ts": "open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.tasks.read": {
       "ts": "read(taskId: string): Promise<ContentTask | null>;",
       "stability": "stable",

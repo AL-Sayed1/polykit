@@ -61,9 +61,9 @@ api.calendar.addLayer({
 An item needs `title` and `start` (a Date, an ISO time, or `YYYY-MM-DD` for all day). It can add `end`, `allDay`, `sub`, `location`, an `https://` `url`, `view` for an Open button, and `coursework: { kind, id }` when it is one of your own coursework provider's assignments or quizzes: Open then calls that provider's `openItem`. `completed: true` strikes out work that is done. Items without a title or a real date are skipped.
 
 <a id="tasks"></a>
-## Task buttons
+## Tasks
 
-A task button appears on each task, next to its other buttons. `when` decides which tasks get it, and `run` gets a copy of the task.
+A task action is an entry in the menu of each task. `when` decides which tasks get it, and `run` gets a copy of the task.
 
 `app.js`:
 
@@ -78,6 +78,8 @@ api.tasks.addAction({
 ```
 
 If `run` throws, PolyKit shows the error as a short message and nothing else changes. `api.tasks.list()` gives copies of all tasks.
+
+Assignments and quizzes from your coursework provider are in Tasks, the Calendar and Quick Tasks by themselves, follow a moved due date and are finished when handed in. Do not copy them. To let the person plan one from your own page, open its task: `api.tasks.open({ kind: 'assignments', id: 42 })` shows it beside the page, with its day, reminders, checklist, notes and links. It returns `false` when there is none. (PolyKit 4.4.0)
 
 <a id="today"></a>
 ## Cards on Today

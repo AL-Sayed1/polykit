@@ -367,11 +367,11 @@
         },
         {
           "id": "tasks",
-          "title": "Task buttons",
+          "title": "Tasks",
           "blocks": [
             [
               "p",
-              "A task button appears on each task, next to its other buttons. `when` decides which tasks get it, and `run` gets a copy of the task."
+              "A task action is an entry in the menu of each task. `when` decides which tasks get it, and `run` gets a copy of the task."
             ],
             [
               "code",
@@ -381,6 +381,10 @@
             [
               "p",
               "If `run` throws, PolyKit shows the error as a short message and nothing else changes. `api.tasks.list()` gives copies of all tasks."
+            ],
+            [
+              "p",
+              "Assignments and quizzes from your coursework provider are in Tasks, the Calendar and Quick Tasks by themselves, follow a moved due date and are finished when handed in. Do not copy them. To let the person plan one from your own page, open its task: `api.tasks.open({ kind: 'assignments', id: 42 })` shows it beside the page, with its day, reminders, checklist, notes and links. It returns `false` when there is none. (PolyKit 4.4.0)"
             ]
           ]
         },

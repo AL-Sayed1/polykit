@@ -96,14 +96,14 @@ describe('Tier 3: everyday setup', () => {
     const r = await inApp(`
       const saved = async () => (await window.polykit.tasks.getState()).todos;
       await go('tasks');
-      q('#btn-tasks-open-add').click();
-      await until(() => shown(q('#task-title-input')));
-      out.closed = [all('#task-extras .pk-quiet-link').filter(shown).map((el) => el.textContent), all('.task-step-edit').length, shown(q('#task-extras select'))];
-      type(q('#task-title-input'), 'Lab report');
-      for (const link of all('#task-extras .pk-quiet-link').slice(0, 2)) link.click();
+      q('#btn-tasks-new').click();
+      await until(() => shown(q('[data-tp-title]')));
+      out.closed = [all('.pk-tp-add button').filter(shown).map((el) => el.textContent), all('.task-step-edit').length, shown(q('.task-repeat select'))];
+      type(q('[data-tp-title]'), 'Lab report');
+      for (const name of ['repeat', 'steps']) q('[data-tp-add="' + name + '"]').click();
       await until(() => q('.task-step-edit input'));
       type(q('.task-step-edit input'), '<b>Draw the graph</b>');
-      q('#task-create-form').requestSubmit();
+      q('[data-tp="add"]').click();
       const first = await until(async () => (await saved())[0]);
       (await until(() => q('[data-t-steps]'))).click();
       (await until(() => q('[data-t-step]'))).click();
@@ -114,7 +114,7 @@ describe('Tier 3: everyday setup', () => {
       const both = await until(async () => { const t = await saved(); return t.length === 2 && t; });
       const next = both.find((t) => !t.completed);
       out.next = [next.title, next.steps.map((s) => s.done), Math.round((new Date(next.dueDate) - new Date(first.dueDate)) / 86400000)];`);
-    assert.deepEqual(r.closed, [['+ Repeat', '+ Checklist'], 0, false]);
+    assert.deepEqual(r.closed, [['Reminder', 'Repeat', 'Checklist', 'Link', 'Exam'], 0, false]);
     assert.equal(r.bold, 0, 'a step is shown as text');
     assert.equal(r.stillOpen, false, 'ticking every step does not finish the task');
     assert.deepEqual(r.next, ['Lab report', [false], 7]);

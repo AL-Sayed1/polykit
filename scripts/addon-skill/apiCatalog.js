@@ -475,6 +475,12 @@ interface CalendarLayerDef {
 }
 
 /** A task as PolyKit keeps it (todos.json). */
+/** At a moment ('YYYY-MM-DDTHH:MM', local time), or some days before the due date. PolyKit 4.4.0. */
+type TaskReminder = { at: string } | { daysBefore: number; time: string };
+
+/** A note page, a web address, or a file. PolyKit 4.4.0. */
+type TaskLink = { kind: 'page'; id: string; title: string } | { kind: 'web'; url: string; title: string } | { kind: 'attachment' | 'remote'; name: string; [key: string]: unknown };
+
 interface Task {
   id: string;
   title: string;
@@ -490,6 +496,14 @@ interface Task {
   isExam: boolean;
   /** Set when the task came from a Moodle assignment. */
   assignmentId: number | null;
+  /** The day the person means to do it, 'YYYY-MM-DD'; the due date stays apart. This and the next four: PolyKit 4.4.0, absent when empty. */
+  planDate?: string;
+  reminders?: TaskReminder[];
+  links?: TaskLink[];
+  /** The assignment or quiz it stands for. PolyKit makes such a task by itself when the person adds something to one, and keeps its due date and status in step. */
+  coursework?: { provider: string; kind: 'assignments' | 'assessments'; id: string; title: string; due: number; status: string };
+  /** When it was finished (ISO). */
+  completedAt?: string;
   createdAt: string;
   updatedAt: string;
   [key: string]: unknown;
@@ -868,8 +882,14 @@ const APP = [
   M('api.shortcuts.onChange', 'onChange(fn: () => void): () => void;', 'Runs fn when any shortcut keys change.'),
   M('api.calendar.addLayer', 'addLayer(def: CalendarLayerDef): () => void;', 'Adds a layer with its own on/off pill to the Calendar. items(start, end) runs on every draw. Returns a function that removes it.', { throws: 'calendar.addLayer needs items(start, end)', guide: 'guide/addon-places.md#calendar' }),
   M('api.calendar.refresh', 'refresh(): void;', 'Draws the Calendar again (after your data changed).'),
-  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
+  M('api.tasks.addAction', 'addAction(def: TaskActionDef): () => void;', 'Adds an entry to the menu of each task. run(task) gets a copy. Returns a function that removes it.', { throws: 'tasks.addAction needs run(task)', guide: 'guide/addon-places.md#tasks' }),
   M('api.tasks.list', 'list(): Task[];', 'Copies of all tasks.'),
+  M('api.tasks.open', "open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;", 'Shows a task beside the page the person is on: by its id, or the one that stands for an assignment or quiz of yours. There the person plans a day, sets reminders, adds a checklist, notes and links. False when there is none.', {
+    since: '4.4.0',
+    details: 'Coursework from your provider is in Tasks and the Calendar by itself, so do not copy it there. provider is only needed when your addon registered more than one.',
+    throws: 'tasks.open needs a task id or { kind, id }',
+    guide: 'guide/addon-places.md#tasks',
+  }),
   M('api.overlays.add', 'add(html: string): HTMLElement;', 'Adds markup (sheets, drawers, menus) at the end of the page. Returns its container.'),
   M('api.stage.open', 'open(def: StageDef): StageHandle;', 'Opens a stage: one layer over the whole window, over a dimmed page or filling the screen. For a game, a focus mode or a slideshow.', {
     details: "Only one stage is open at a time: opening another closes the first (onClose('replaced')). While it is open PolyKit's keyboard shortcuts wait, so your keys never open a page underneath; a system-wide PolyKit shortcut closes it. Escape and a click beside it close it unless onDismiss returns false. fullScreen: true (or setFullScreen(true)) fills the screen and puts the window in full screen; the stage takes the window out again when it closes. Keep focus inside your markup and give every control a label. Disabling or removing the addon closes it, and so does closing PolyKit's window, though PolyKit stays in the tray (onClose('window')): stop your sounds and save there.",

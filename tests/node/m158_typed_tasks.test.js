@@ -18,24 +18,24 @@ const [THU, FRI, SUN, MON, TUE] = ['2031-05-15', '2031-05-16', '2031-05-18', '20
 // [typed, exam?, title, course, date, time]; what is left out is not checked
 const EXAMS = [
   ['it6011 test', 'IT6011 test', 'IT6011'],
-  ['test it6011', 'IT6011 test', 'IT6011'],
+  ['test it6011', 'Test IT6011', 'IT6011'],
   ['it6011 test friday 10am', 'IT6011 test', 'IT6011', FRI, '10:00'],
   ['IT 6011 test sunday', 'IT6011 test', 'IT6011', SUN],
   ['it-6011 test sunday', 'IT6011 test', 'IT6011', SUN],
   ['it6011 exam', 'IT6011 exam', 'IT6011'],
   ['it6011 midterm monday 9', 'IT6011 midterm', 'IT6011', MON, '09:00'],
   ['it6011 mid monday', 'IT6011 mid', 'IT6011', MON],
-  ['mid-term en5010 tuesday 1pm', 'EN5010 mid-term', 'EN5010', TUE, '13:00'],
-  ['mid term it6012', 'IT6012 mid term', 'IT6012'],
+  ['mid-term en5010 tuesday 1pm', 'Mid-term EN5010', 'EN5010', TUE, '13:00'],
+  ['mid term it6012', 'Mid term IT6012', 'IT6012'],
   ['it6012 final', 'IT6012 final', 'IT6012'],
-  ['final it6012 sunday 8:30', 'IT6012 final', 'IT6012', SUN, '08:30'],
-  ['final exam it6012', 'IT6012 final exam', 'IT6012'],
+  ['final it6012 sunday 8:30', 'Final IT6012', 'IT6012', SUN, '08:30'],
+  ['final exam it6012', 'Final exam IT6012', 'IT6012'],
   ['it6012 finals', 'IT6012 finals', 'IT6012'],
   ['it6011 test 2', 'IT6011 test 2', 'IT6011'],
-  ['test 2 it6011 thursday', 'IT6011 test 2', 'IT6011', THU],
+  ['test 2 it6011 thursday', 'Test 2 IT6011', 'IT6011', THU],
   ['it6011 lab test', 'IT6011 lab test', 'IT6011'],
   ['it6012 practical exam', 'IT6012 practical exam', 'IT6012'],
-  ['oral exam en5010', 'EN5010 oral exam', 'EN5010'],
+  ['oral exam en5010', 'Oral exam EN5010', 'EN5010'],
   ['database test', 'Database test', 'IT6012'],
   ['database final sunday', 'Database final', 'IT6012', SUN],
   ['database exam in room 19.201', 'Database exam in room 19.201'],
@@ -54,7 +54,7 @@ const EXAMS = [
   ['calculus 2 final', 'Calculus 2 final', ''],
   ['mock exam sunday', 'Mock exam', '', SUN],
   ['take the statistics exam', 'Take the statistics exam', ''],
-  ['retake it6011 exam', 'Retake exam', 'IT6011'],
+  ['retake it6011 exam', 'Retake IT6011 exam', 'IT6011'],
   ['exam week 12 it6011', 'Exam week 12', 'IT6011'],
   ['viva for my project', 'Viva for my project', ''],
   ['cisco exam part 2', 'Cisco exam part 2', ''],
@@ -64,45 +64,39 @@ const EXAMS = [
   ['it6012 final monday 9-11', 'IT6012 final 9-11', 'IT6012', MON, '09:00'],
   ['open book exam en5010', 'Open book exam', 'EN5010'],
   ['ielts exam 3 june', 'Ielts exam', '', '2031-06-03'],
-  ['اختبار it6011 الخميس', 'اختبار IT6011', 'IT6011', THU],
-  ['اختبار it6011 يوم الأحد الساعة 9', 'اختبار IT6011', 'IT6011', SUN, '09:00'],
-  ['امتحان it6012 غدا', 'امتحان IT6012', 'IT6012', THU],
-  ['امتحان الرياضيات بكرة الساعة 2', 'امتحان الرياضيات', '', THU, '14:00'],
-  ['اختبار نهائي it6012 ١٨ مايو', 'اختبار نهائي IT6012', 'IT6012', SUN],
-  ['فاينل الشبكات الاحد القادم', 'فاينل الشبكات', '', SUN],
 ];
 
 const TASKS = [
   ['it6011 test the login page', 'Test the login page', 'IT6011'],
-  ['study for it6011 test', 'Study for test', 'IT6011'],
-  ['study for the it6011 test friday', 'Study for the test', 'IT6011', FRI],
-  ['revise it6011 exam topics', 'Revise exam topics', 'IT6011'],
+  ['study for it6011 test', 'Study for IT6011 test', 'IT6011'],
+  ['study for the it6011 test friday', 'Study for the IT6011 test', 'IT6011', FRI],
+  ['revise it6011 exam topics', 'Revise IT6011 exam topics', 'IT6011'],
   ['revise for database midterm', 'Revise for database midterm', 'IT6012'],
   ['prepare for finals', 'Prepare for finals', ''],
-  ['practice exam it6011', 'Practice exam', 'IT6011'],
+  ['practice exam it6011', 'Practice exam IT6011', 'IT6011'],
   ['final report sunday', 'Final report', '', SUN],
   ['it6012 final report sunday', 'IT6012 final report', 'IT6012', SUN],
   ['final project', 'Final project', ''],
   ['it6011 final project', 'IT6011 final project', 'IT6011'],
   ['final draft', 'Final draft', ''],
-  ['final draft en5010 monday', 'EN5010 final draft', 'EN5010', MON],
-  ['final presentation it6011', 'IT6011 final presentation', 'IT6011'],
+  ['final draft en5010 monday', 'Final draft EN5010', 'EN5010', MON],
+  ['final presentation it6011', 'Final presentation IT6011', 'IT6011'],
   ['final version of the poster', 'Final version of the poster', ''],
-  ['final submission it6012 friday 23:59', 'IT6012 final submission', 'IT6012', FRI, '23:59'],
-  ['final quiz it6011', 'IT6011 final quiz', 'IT6011'],
+  ['final submission it6012 friday 23:59', 'Final submission IT6012', 'IT6012', FRI, '23:59'],
+  ['final quiz it6011', 'Final quiz IT6011', 'IT6011'],
   ['finals week shopping', 'Finals week shopping', ''],
   ['finals week snacks', 'Finals week snacks', ''],
   ['quiz', 'Quiz', ''],
   ['it6011 quiz', 'IT6011 quiz', 'IT6011'],
   ['it6011 quiz 4 tomorrow 8pm', 'IT6011 quiz 4', 'IT6011', THU, '20:00'],
   ['database quiz thursday', 'Database quiz', 'IT6012', THU],
-  ['midterm project it6011', 'IT6011 midterm project', 'IT6011'],
+  ['midterm project it6011', 'Midterm project IT6011', 'IT6011'],
   ['midterm break trip', 'Midterm break trip', ''],
   ['check midterm grades', 'Check midterm grades', ''],
   ['midterm results', 'Midterm results', ''],
   ['print exam timetable', 'Print exam timetable', ''],
   ['exam timetable', 'Exam timetable', ''],
-  ['exam prep it6011', 'Exam prep', 'IT6011'],
+  ['exam prep it6011', 'Exam prep IT6011', 'IT6011'],
   ['past exam papers', 'Past exam papers', ''],
   ['solve past exam', 'Solve past exam', ''],
   ['register for the exam', 'Register for the exam', ''],
@@ -110,13 +104,13 @@ const TASKS = [
   ['ask dr sara about the exam', 'Ask dr sara about the exam', ''],
   ['party after exams', 'Party after exams', ''],
   ['sleep early before the test', 'Sleep early before the test', ''],
-  ['when is the it6011 exam', 'When is the exam', 'IT6011'],
+  ['when is the it6011 exam', 'When is the IT6011 exam', 'IT6011'],
   ['write unit tests', 'Write unit tests', ''],
   ['run the tests', 'Run the tests', ''],
   ['unit test for the parser', 'Unit test for the parser', ''],
   ['test the app on my phone', 'Test the app on my phone', ''],
   ['test database connection', 'Test database connection', 'IT6012'],
-  ['test cases for it6012 project', 'Test cases for project', 'IT6012'],
+  ['test cases for it6012 project', 'Test cases for IT6012 project', 'IT6012'],
   ['test', 'Test', ''],
   ['driving test sunday 10am', 'Driving test', '', SUN, '10:00'],
   ['blood test tomorrow morning', 'Blood test', '', THU, '09:00'],
@@ -129,8 +123,8 @@ const TASKS = [
   ['lab report friday 5pm', 'Lab report', '', FRI, '17:00'],
   ['it6011 lab 5 friday 5', 'IT6011 lab 5', 'IT6011', FRI, '17:00'],
   ['lab 5', 'Lab 5', ''],
-  ['presentation en5010 monday 9', 'EN5010 presentation', 'EN5010', MON, '09:00'],
-  ['presentation monday at 9 en5010', 'EN5010 presentation', 'EN5010', MON, '09:00'],
+  ['presentation en5010 monday 9', 'Presentation EN5010', 'EN5010', MON, '09:00'],
+  ['presentation monday at 9 en5010', 'Presentation EN5010', 'EN5010', MON, '09:00'],
   ['meet the group sunday 12', 'Meet the group', '', SUN, '12:00'],
   ['call the bank at 4', 'Call the bank', '', '2031-05-14', '16:00'],
   ['do 5 questions monday', 'Do 5 questions', '', MON],
@@ -139,19 +133,11 @@ const TASKS = [
   ['meet at 5 different places', 'Meet at 5 different places', '', ''],
   ['essay 1.30pm sunday', 'Essay', '', SUN, '13:30'],
   ['book flight for 2 people friday', 'Book flight for 2 people', '', FRI],
-  ['submit it6012 assignment sunday midnight', 'Submit assignment', 'IT6012', SUN, '23:59'],
-  ['assignment 2 it6012 tuesday', 'IT6012 assignment 2', 'IT6012', TUE],
+  ['submit it6012 assignment sunday midnight', 'Submit IT6012 assignment', 'IT6012', SUN, '23:59'],
+  ['assignment 2 it6012 tuesday', 'Assignment 2 IT6012', 'IT6012', TUE],
   ['return library books', 'Return library books', ''],
-  ['مراجعة اختبار it6011', 'مراجعة اختبار', 'IT6011'],
-  ['كويز it6011 الخميس', 'كويز IT6011', 'IT6011', THU],
-  ['واجب قواعد البيانات الاثنين', 'واجب قواعد البيانات', '', MON],
-  ['اختبار البرنامج', 'اختبار البرنامج', ''],
-  ['تسليم المشروع يوم الثلاثاء الساعة 5 مساء', 'تسليم المشروع', '', TUE, '17:00'],
-  ['البحث النهائي للجمعة', 'البحث النهائي', '', FRI],
-  ['ادرس لاختبار الشبكات', 'ادرس لاختبار الشبكات', ''],
   ['exam inspection request', 'Exam inspection request', ''],
   ['submit final by friday 11pm', 'Submit final', '', FRI, '23:00'],
-  ['قراءة الفصل ٣ بكرة', 'قراءة الفصل ٣', '', THU],
 ];
 
 const wrong = (phrases, isExam) => phrases.flatMap(([typed, title, course, date, time]) => {
@@ -170,6 +156,19 @@ test('what only mentions an exam, a test or something final stays a task', () =>
   assert.deepEqual(wrong(TASKS, false), []);
 });
 
+test('a title in any language stays whole, with its course found', () => {
+  const lines = [
+    ['اختبار it6011 الفصل ٣', 'IT6011'], ['مراجعة قواعد البيانات', ''], ['экзамен IT6012 в понедельник', 'IT6012'], ['作业 it6011 第3章', 'IT6011'],
+    ['Übungsblatt 4 abgeben', ''], ['réviser les réseaux', ''], ['ödev teslimi', ''], ['गृहकार्य 2', ''],
+  ];
+  for (const [typed, course] of lines) {
+    const t = read(typed);
+    assert.deepEqual([t.title, t.courseCode, t.dueDate, t.dueTime, t.isExam], [typed.charAt(0).toUpperCase() + typed.slice(1), course, '', '', false]);
+  }
+  const dated = read('اختبار it6011 friday 10am');
+  assert.deepEqual([dated.title, dated.dueDate, dated.dueTime], ['اختبار it6011', FRI, '10:00']);
+});
+
 test('no word is ever lost: what was read wrong goes back into the title', () => {
   assert.deepEqual([read('it6011 test', { skip: ['exam'] }).isExam, read('it6011 test', { skip: ['exam'] }).title], [false, 'IT6011 test']);
   const plain = read('may the 4th party friday 5pm', { skip: ['due'] });
@@ -178,7 +177,7 @@ test('no word is ever lost: what was read wrong goes back into the title', () =>
   assert.equal(read('urgent care visit', { skip: ['priority'] }).title, 'Urgent care visit');
   assert.equal(read('essay, do friday', { skip: ['plan'] }).title.includes('do'), true);
   // every word of a line is in the title or in what was understood
-  const known = /^(?:-|on|at|by|due|before|for|of|in|the|this|next|friday|sunday|monday|tuesday|thursday|tomorrow|morning|midnight|today|\d{1,2}(?:[:.]\d\d)?(?:am|pm)?|am|pm|it|it-?\d{4}|en\d{4}|\d{4}|في|يوم|غدا|بكرة|الأحد|الاحد|الاثنين|الخميس|الثلاثاء|للجمعة|القادم|الساعة|مساء|مايو|١٨)$/i;
+  const known = /^(?:-|on|at|by|due|before|for|of|in|the|this|next|friday|sunday|monday|tuesday|thursday|tomorrow|morning|midnight|today|may|18|\d{1,2}(?:[:.]\d\d)?(?:am|pm)?|am|pm|it|it-?\d{4}|en\d{4}|\d{4})$/i;
   for (const [typed] of [...EXAMS, ...TASKS]) {
     const title = read(typed).title.toLowerCase();
     for (const word of typed.toLowerCase().split(/[\s,]+/)) assert.ok(title.includes(word) || known.test(word), `"${word}" of "${typed}" went missing: "${title}"`);

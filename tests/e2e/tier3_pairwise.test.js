@@ -483,11 +483,13 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
         document.querySelector('[data-sp-edit]').click();
         await wait(120);
         const before = (await tasks()).length;
-        const sheetOpen = !$('task-create-sheet').classList.contains('hidden');
-        const prefill = $('task-title-input').value;
-        $('task-title-input').value = 'read chapter five';
-        $('task-priority-input').value = 'high';
-        $('task-create-form').requestSubmit();
+        const field = (s) => document.querySelector(s);
+        const sheetOpen = !$('task-panel').classList.contains('hidden');
+        const prefill = field('[data-tp-title]').value;
+        field('[data-tp-title]').value = 'read chapter five';
+        field('[data-tp-title]').dispatchEvent(new Event('input', { bubbles: true }));
+        field('[data-tp-prio="high"]').click();
+        field('[data-tp="add"]').click();
         await wait(500);
         const created = (await tasks()).map((t) => [t.title, t.priority]);
 
@@ -2310,8 +2312,8 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           level: Math.round(box('.pk-ov-radar-card').bottom - box('.pk-ov-side').bottom) };
         el('ov-radar').querySelector('[data-add-exam]').click();
         await wait(300);
-        none.sheet = [!el('task-create-sheet').classList.contains('hidden'), el('task-is-exam-input').checked];
-        el('btn-cancel-task-create').click();
+        none.sheet = [!el('task-panel').classList.contains('hidden'), Boolean(document.querySelector('.pk-tp-exam [data-tp="unexam"]'))];
+        document.querySelector('[data-tp="cancel"]').click();
         await window.polykit.tasks.create({ title: 'IT6011 midterm', dueDate: day(3), isExam: true, linkedDeckIds: [deck.id] });
         for (let n = 10; n < 17; n += 1) await window.polykit.tasks.create({ title: 'IT8101 sitting ' + n, courseCode: 'IT8101', dueDate: day(n), isExam: true });
         await openStudy();
@@ -3302,10 +3304,10 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           await wait(400);
           document.querySelector('[data-cal-mode="month"]')?.click();
           await wait(300);
-          const monthHead = [...document.querySelectorAll('.cal-month-weekday')].map((d) => d.textContent);
+          const monthHead = [...document.querySelectorAll('.pk-cp-heads span')].map((d) => d.textContent);
           document.querySelector('[data-cal-mode="week"]')?.click();
           await wait(300);
-          const weekFirst = document.querySelector('.cal-week-col')?.dataset.calDay;
+          const weekFirst = document.querySelector('.pk-cp-week-col')?.dataset.calDay;
           document.querySelector('[data-view="dashboard"]').click();
           await wait(600);
           const card = [...document.querySelectorAll('.pk-cal-weekdays span')].map((d) => d.textContent);
@@ -3410,21 +3412,20 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
           await until(() => rows().length === 4);
           const undone = JSON.stringify(await titles()) === JSON.stringify(before);
 
-          rows()[0].querySelector('[data-t-del]').click();
-          const singleAsked = await until(() => document.querySelector('.pk-sheet .pk-btn-danger'));
-          key('Escape');
-          await until(() => !document.querySelector('.pk-sheet'));
+          rows()[0].focus();
+          document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+          await until(() => rows().length === 3);
+          const singleAsked = Boolean(document.querySelector('.pk-sheet'));
+          document.querySelector('#toast .toast-action-btn').click();
+          await until(() => rows().length === 4);
 
-          byId('btn-tasks-select').click();
-          [...document.querySelectorAll('.pk-task-bar button')].find((b) => b.textContent === 'Select All').click();
-          [...document.querySelectorAll('.pk-task-bar button')].find((b) => b.textContent === 'Complete').click();
-          await until(() => document.querySelector('.pk-sheet'));
-          const completeAsked = document.querySelector('.pk-sheet-title').textContent;
-          [...document.querySelectorAll('.pk-sheet button')].find((b) => b.textContent === 'Mark Done').click();
+          click(rows()[0].querySelector('.task-title'), mac ? { metaKey: true } : { ctrlKey: true });
+          document.querySelector('[data-bar="all"]').click();
+          document.querySelector('[data-bar="done"]').click();
           await until(() => rows().length === 0);
           const afterComplete = await titles();
           return { first, wideList, narrowPicker, overflowing, revealed, saved, restored, range, asked, safeDefault, unchanged,
-            afterDelete, undone, singleAsked, completeAsked, afterComplete };
+            afterDelete, undone, singleAsked, afterComplete };
         })()`,
       });
       assert.ok(smoke.report.customResult, smoke.report.error || smoke.stderr);
@@ -3441,8 +3442,7 @@ describe('Tier 3: Cross-Feature Pairwise Interactions', () => {
       assert.equal(r.unchanged, true, 'cancelling deletes nothing');
       assert.deepEqual(r.afterDelete, ['keep me', 'batch four']);
       assert.equal(r.undone, true);
-      assert.equal(r.singleAsked, true);
-      assert.equal(r.completeAsked, 'Mark 4 tasks as done?');
+      assert.equal(r.singleAsked, false, 'one plain task goes at once, with Undo');
       assert.deepEqual(r.afterComplete, ['keep me', 'batch one*', 'batch two*', 'batch three*', 'batch four*']);
     } finally {
       await ctx.cleanup();

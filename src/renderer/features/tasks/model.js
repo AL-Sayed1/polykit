@@ -15,14 +15,28 @@
 
     /* ------------------------------------------------------------ reading */
 
-    function merged() {
+    function work() {
       const read = (kind) => slots()?.courseworkData?.(kind) || [];
-      return Coursework.merge(state.todos || [], Coursework.items(read('assignments'), read('assessments')));
+      return Coursework.items(read('assignments'), read('assessments'));
     }
+
+    const merged = () => Coursework.merge(state.todos || [], work());
 
     /** Everything to do or done: the person's tasks, and the coursework that is not among them yet (`virtual`). */
     const all = () => merged().tasks;
-    const find = (id) => all().find((t) => t.id === id) || null;
+    /** A task by its id. Coursework that is not in the list (no due date, handed in) can be opened too. */
+    function find(id) {
+      const listed = all().find((t) => t.id === id);
+      if (listed || !String(id).startsWith('work:')) return listed || null;
+      return work().map(Coursework.asTask).find((t) => t.id === id) || null;
+    }
+
+    /** The task of one assignment or quiz ({ provider, kind, id }), or null when no course has it. */
+    function findWork({ provider, kind, id }) {
+      const it = Coursework.itemOf(work(), { provider, kind, id: String(id) });
+      return it ? all().find((t) => t.coursework && Plan.courseworkKey(t.coursework) === Plan.courseworkKey(it)) || Coursework.asTask(it) : null;
+    }
+
     const forToday = () => all().filter((t) => Plan.isForToday(t));
 
     /** The courses to choose from: [{ code, title }], from the timetable, the course addons and the tasks. */
@@ -80,7 +94,7 @@
       const task = find(id);
       if (!task) return { success: false, message: 'This task is gone.' };
       const res = task.virtual
-        ? await polykit.tasks.create({ title: task.title, dueDate: task.dueDate, dueTime: task.dueTime, courseCode: task.courseCode, coursework: task.coursework, ...patch })
+        ? await polykit.tasks.create({ title: task.title, dueDate: task.dueDate, dueTime: task.dueTime, courseCode: task.courseCode, coursework: task.coursework, ...(task.completed ? { completed: true } : {}), ...patch })
         : await polykit.tasks.update(id, { ...patch, ...(expectedRevision === undefined ? {} : { expectedRevision }) });
       if (take(res)) onChanged();
       else if (res?.code !== 'REVISION_CONFLICT' && !quiet) toast(res?.message || 'Could not change the task');
@@ -165,7 +179,7 @@
     const openCoursework = ({ provider, kind, id }) => slots()?.courseworkOpenItem?.({ providerId: provider, kind, id });
     const providerLabel = (id) => (slots()?.courseworkProviders?.() || []).find((p) => p.id === id)?.label || 'your course';
 
-    return { all, find, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, openCoursework, providerLabel };
+    return { all, find, findWork, forToday, courses, spokenCourses, add, change, setDone, putBack, plan, moveDue, follow, openCoursework, providerLabel };
   }
 
   pkRoot.PolyKitTaskModel = { create };

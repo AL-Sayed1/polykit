@@ -1179,7 +1179,7 @@
         {
           "path": "api.tasks.addAction",
           "ts": "addAction(def: TaskActionDef): () => void;",
-          "summary": "Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.",
+          "summary": "Adds an entry to the menu of each task. run(task) gets a copy. Returns a function that removes it.",
           "stability": "stable",
           "since": "3.0.0",
           "throws": "tasks.addAction needs run(task)",
@@ -1191,6 +1191,16 @@
           "summary": "Copies of all tasks.",
           "stability": "stable",
           "since": "3.0.0"
+        },
+        {
+          "path": "api.tasks.open",
+          "ts": "open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;",
+          "summary": "Shows a task beside the page the person is on: by its id, or the one that stands for an assignment or quiz of yours. There the person plans a day, sets reminders, adds a checklist, notes and links. False when there is none.",
+          "stability": "stable",
+          "since": "4.4.0",
+          "details": "Coursework from your provider is in Tasks and the Calendar by itself, so do not copy it there. provider is only needed when your addon registered more than one.",
+          "throws": "tasks.open needs a task id or { kind, id }",
+          "guide": "guide/addon-places.md#tasks"
         },
         {
           "path": "api.overlays.add",

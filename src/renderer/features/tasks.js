@@ -115,6 +115,12 @@
     return panel.open(id, opts);
   }
 
+  /** Opens the task of an assignment or quiz, for the page of the addon that brought it. False when no course has it. */
+  function openWork(ref) {
+    const task = model.findWork(ref);
+    return Boolean(task && panel.open(task.id));
+  }
+
   /* ------------------------------------------------------------ the page */
 
   const filter = Filter.create({
@@ -433,6 +439,7 @@
     calendarItems,
     rowApi,
     openTask,
+    openWork,
     renderTasksView,
     redrawTasks,
     planFor,

@@ -132,6 +132,21 @@ async function withModel(items, use) {
   });
 }
 
+test('any assignment has a task to open, also one without a date, handed in, or graded through a quiz', () => withModel(
+  [work({ id: '1', due: 0 }), work({ id: '2', status: 'submitted' })],
+  async ({ model, store }) => {
+    assert.equal(model.all().length, 0, 'neither is something to do');
+    const undated = model.findWork({ provider: 'campus', kind: 'assignments', id: 1 });
+    assert.deepEqual([undated.virtual, model.find(undated.id).title], [true, 'Essay']);
+    await model.change(undated.id, { notes: 'start early' });
+    assert.equal(model.findWork({ provider: 'campus', kind: 'assignments', id: 1 }).notes, 'start early');
+    await model.change(model.findWork({ provider: 'campus', kind: 'assignments', id: 2 }).id, { notes: 'done well' });
+    assert.equal(store.listTodos().find((t) => t.notes === 'done well').completed, true, 'handed in stays finished');
+    assert.equal(model.findWork({ provider: 'campus', kind: 'assignments', id: 9 }), null);
+    const quiz = Coursework.items([], [{ providerId: 'campus', id: '30', assignmentId: 10, title: 'Quiz', closeAt: 0, status: 'pending' }]);
+    assert.equal(Coursework.itemOf(quiz, { provider: 'campus', kind: 'assignments', id: '10' }).id, '30');
+  }));
+
 test('planning or ticking coursework makes it a task; Undo leaves it plain coursework again', () => withModel(
   [work({ due: Math.floor((Date.now() + 30 * HOUR) / 1000) })],
   async ({ model, store, toasts }) => {

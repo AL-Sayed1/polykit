@@ -238,7 +238,7 @@ Draws the Calendar again (after your data changed).
 addAction(def: TaskActionDef): () => void;
 ```
 
-Adds a button to each task (before Edit). run(task) gets a copy. Returns a function that removes it.
+Adds an entry to the menu of each task. run(task) gets a copy. Returns a function that removes it.
 
 Throws: tasks.addAction needs run(task)
 
@@ -251,6 +251,22 @@ list(): Task[];
 ```
 
 Copies of all tasks.
+
+### `api.tasks.open`
+
+```ts
+open(ref: string | { kind: 'assignments' | 'assessments'; id: string | number; provider?: string }): boolean;
+```
+
+Shows a task beside the page the person is on: by its id, or the one that stands for an assignment or quiz of yours. There the person plans a day, sets reminders, adds a checklist, notes and links. False when there is none.
+
+Since PolyKit 4.4.0.
+
+Coursework from your provider is in Tasks and the Calendar by itself, so do not copy it there. provider is only needed when your addon registered more than one.
+
+Throws: tasks.open needs a task id or { kind, id }
+
+Example: guide/addon-places.md#tasks
 
 ## api.overlays
 

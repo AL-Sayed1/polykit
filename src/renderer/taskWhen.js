@@ -1,4 +1,4 @@
-// When a typed task is for: the time, the repeat and the date in "essay friday 5pm", "اختبار الخميس" or "quiz every monday".
+// When a typed task is for: the time, the repeat and the date in "essay friday 5pm" or "quiz every monday at 9".
 // What is understood is taken out of the words; everything else stays. Used by spotlightParser.js. Pure (UMD).
 (function attachPolyKitTaskWhen(root) {
   'use strict';
@@ -70,58 +70,6 @@
     nov: 10, november: 10,
     dec: 11, december: 11,
   };
-
-  // =========================================================================
-  // ARABIC DAYS AND TIMES, AS THE ENGLISH WORDS THE REST READS
-  // =========================================================================
-  const EDGE = ['(?<![\\p{L}\\p{N}])', '(?![\\p{L}\\p{N}])'];
-  const NEXT = '(?:\\s+(?:القادم|القادمة|الجاي|الجاية|المقبل|المقبلة))?';
-  const THE = '(?:(?:ل|ب)?(?:يوم\\s+)?ال|لل)';
-  const AR_WORDS = [
-    ['(?:ال)?(?:اسبوع|أسبوع)\\s+(?:القادم|الجاي|المقبل)', 'next week'],
-    ['(?:ال)?شهر\\s+(?:القادم|الجاي|المقبل)', 'next month'],
-    ['بعد\\s+(?:غد|غدا|غداً|بكرة|بكره|باجر)|عقب\\s+(?:باجر|بكرة|بكره)', 'day after tomorrow'],
-    ['غدا|غداً|غدًا|بكرة|بكره|باجر', 'tomorrow'],
-    ['اليوم', 'today'],
-    ['الليلة|الليله', 'tonight'],
-    [`${THE}(?:أحد|احد)${NEXT}`, 'sunday'],
-    [`${THE}(?:اثنين|إثنين|أثنين)${NEXT}`, 'monday'],
-    [`${THE}ثلاثا(?:ء)?${NEXT}`, 'tuesday'],
-    [`${THE}(?:أربعاء|اربعاء|أربعا|اربعا)${NEXT}`, 'wednesday'],
-    [`${THE}خميس${NEXT}`, 'thursday'],
-    [`${THE}جمع[ةه]${NEXT}`, 'friday'],
-    [`${THE}سبت${NEXT}`, 'saturday'],
-  ].map(([words, to]) => [new RegExp(`${EDGE[0]}(?:${words})${EDGE[1]}`, 'gu'), to]);
-  const AR_MONTHS = { يناير: 'january', فبراير: 'february', مارس: 'march', ابريل: 'april', أبريل: 'april', مايو: 'may', يونيو: 'june', يونيه: 'june', يوليو: 'july', يوليه: 'july', اغسطس: 'august', أغسطس: 'august', سبتمبر: 'september', اكتوبر: 'october', أكتوبر: 'october', نوفمبر: 'november', ديسمبر: 'december' };
-  const AR_MONTH_RE = new RegExp(`${EDGE[0]}(\\d{1,2})\\s+(${Object.keys(AR_MONTHS).join('|')})${EDGE[1]}`, 'gu');
-  const AR_HALF = 'صباحا|صباحاً|صباحًا|الصبح|مساء|مساءً|العصر|الظهر|المغرب|العشاء|بالليل|الليل';
-  const AR_TIME_RE = new RegExp(`${EDGE[0]}(?:(?:ال)?ساع[ةه]\\s+(\\d{1,2})(?::(\\d{2}))?(?:\\s+(${AR_HALF}))?|(\\d{1,2})(?::(\\d{2}))?\\s+(${AR_HALF}))${EDGE[1]}`, 'gu');
-
-  /** { text, restore(title) }: restore puts back every Arabic word that was not used after all. */
-  function fromArabic(text) {
-    if (!/[\u0600-\u06FF]/.test(text)) return { text, restore: (title) => title };
-    const swapped = [];
-    const swap = (from, to) => {
-      swapped.push([to, from]);
-      return to;
-    };
-    let out = text.replace(/[٠-٩]+/g, (m) => swap(m, [...m].map((c) => c.charCodeAt(0) - 0x660).join('')));
-    out = out.replace(AR_TIME_RE, (m, h1, m1, half1, h2, m2, half2) => {
-      const hour = Number(h1 || h2);
-      const half = half1 || half2 || '';
-      if (hour < 1 || hour > 12) return m;
-      const pm = half ? !/^(?:صباح|الصبح)/.test(half) : isAfternoon(hour);
-      return swap(m, `${hour}:${m1 || m2 || '00'}${pm ? 'pm' : 'am'}`);
-    });
-    out = out.replace(AR_MONTH_RE, (m, day, month) => swap(m, `${day} ${AR_MONTHS[month]}`));
-    for (const [re, to] of AR_WORDS) out = out.replace(re, (m) => swap(m, to));
-    const restore = (title) => {
-      let back = title;
-      for (const [to, from] of [...swapped].reverse()) back = back.replace(new RegExp(`(?<![\\p{L}\\p{N}])${to}(?![\\p{L}\\p{N}])`, 'iu'), from);
-      return back.replace(/\s+(?:في|قبل|يوم|بتاريخ)$/u, '').trim();
-    };
-    return { text: out, restore };
-  }
 
   // =========================================================================
   // "MONDAY 9", "AT 4": AN HOUR WITHOUT AM OR PM
@@ -538,6 +486,6 @@
     return { working, dueDate, dueTime, repeat };
   }
 
-  root.PolyKitTaskWhen = Object.freeze({ read, fromArabic });
+  root.PolyKitTaskWhen = Object.freeze({ read });
   if (node) module.exports = root.PolyKitTaskWhen;
 })(typeof window !== 'undefined' ? window : globalThis);

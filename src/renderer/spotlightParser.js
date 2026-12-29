@@ -519,11 +519,34 @@
   // =========================================================================
   // NATURAL-LANGUAGE TASK & EXAM PARSER
   // =========================================================================
+  /** Without the "on", "by" or comma that a date or a course left behind at either end. */
+  function tidy(text) {
+    let title = text.replace(/\s+/g, ' ').trim();
+    let before = '';
+    while (title && title !== before) {
+      before = title;
+      title = title
+        .replace(/^(?:at|on|by|due|before|for|of|in|[-,:;]+)\s+/i, '')
+        .replace(/\s+(?:at|on|by|due|before|for|of|in|[-,:;]+)$/i, '')
+        .trim();
+    }
+    return title;
+  }
+
+  const isLatin = (text) => !/[^\p{Script=Latin}\P{L}]/u.test(text);
+
+  /** "it6011 test the login page" can do without its course; "it6011 test", "study for the it6011 test" and other scripts cannot. */
+  function keepsCourse(text, { stripPattern, matchedFrom }) {
+    if (!stripPattern || matchedFrom === 'tag') return false;
+    if (!isLatin(text)) return true;
+    const [before, after] = text.split(stripPattern).map((part) => tidy(part).split(' ').filter(Boolean).length);
+    return before + after <= 2 || (before > 0 && after > 0);
+  }
+
   /** skip: what was read wrong and stays in the title as typed: 'due', 'course', 'exam' or 'priority'. */
   function parseSpotlightTaskInput(body, { forceExam = false, courses = [], now = new Date(), skip = [] } = {}) {
     const refNow = now instanceof Date && !Number.isNaN(now.getTime()) ? new Date(now.getTime()) : new Date();
-    const arabic = When.fromArabic(String(body || '').trim());
-    let working = ` ${arabic.text} `;
+    let working = ` ${String(body || '').trim()} `;
 
     // 1. Priority extraction
     let priority = 'normal';
@@ -567,33 +590,16 @@
     // 4. Course extraction (code or dynamic title/prefix/acronym/fuzzy match)
     const courseMatch = skip.includes('course') ? { code: '' } : matchCourseInText(working, courses);
     const courseCode = courseMatch.code || '';
-    if (courseMatch.stripPattern) {
-      const cleanLeftover = working.replace(courseMatch.stripPattern, ' ').replace(/\s+/g, ' ').trim();
-      if (cleanLeftover.length > 0) {
-        working = ` ${cleanLeftover} `;
-      }
-    }
+    const rest = courseMatch.stripPattern ? working.replace(courseMatch.stripPattern, ' ') : working;
 
-    // 5. Clean dangling prepositions / connectors iteratively
-    let title = working.replace(/\s+/g, ' ').trim();
-    let prevTitle = '';
-    while (title && title !== prevTitle) {
-      prevTitle = title;
-      title = title
-        .replace(/^(?:at|on|by|due|before|for|of|in|[-,:;]+)\s+/i, '')
-        .replace(/\s+(?:at|on|by|due|before|for|of|in|[-,:;]+)$/i, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    title = arabic.restore(title);
-
-    // 6. An exam, or a task about one (taskKind.js)
-    const keywordExam = !skip.includes('exam') && Kind.isExam(title, { known: Boolean(courseCode || dueDate) });
+    // 5. An exam, or a task about one (taskKind.js)
+    const keywordExam = !skip.includes('exam') && Kind.isExam(tidy(rest), { known: Boolean(courseCode || dueDate) });
     const isExam = Boolean(forceExam || keywordExam);
     const examDetectedBy = forceExam ? 'command' : keywordExam ? 'keyword' : null;
 
-    if (courseMatch.stripPattern) title = Kind.nameWithCourse(title, courseCode);
+    // 6. The title: what is left, with the course in it where it says something
+    let title = keepsCourse(working, courseMatch) ? tidy(working.replace(courseMatch.stripPattern, ` ${isLatin(working) ? courseCode : courseMatch.stripPattern.trim()} `)) : tidy(rest);
+    if (title.toUpperCase() === courseCode) title = '';
     if (!title && courseCode) {
       title = isExam ? `${courseCode} Exam` : `${courseCode} Task`;
     }

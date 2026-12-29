@@ -378,7 +378,7 @@
         refresh: () => appApi.renderCalendarView?.(),
       },
 
-      /** Tasks: buttons on each task, before Edit. */
+      /** Tasks: entries in each task's menu, and the panel that shows a task. */
       tasks: {
         /** def: { id, label, title?, when?(task) → boolean, run(task) }. run gets a copy of the task. */
         addAction(def = {}) {
@@ -393,6 +393,18 @@
           });
           appCtx.features?.tasks?.renderTasksView?.();
           return remover(action, () => appCtx.features?.tasks?.renderTasksView?.());
+        },
+        /**
+         * Shows a task in the panel beside the page: a task id, or { kind: 'assignments' | 'assessments', id, provider? } for
+         * coursework of this addon (`provider` when it registered several). → whether there was one to show.
+         */
+        open(ref) {
+          const { openTask, openWork } = appCtx.features?.tasks || {};
+          if (!openTask) return false;
+          if (typeof ref === 'string') return Boolean(openTask(ref));
+          if (!['assignments', 'assessments'].includes(ref?.kind) || ref.id === undefined) throw new Error('tasks.open needs a task id or { kind, id }');
+          const provider = ref.provider || pkRoot.PolyKitAddonSlots.courseworkProviders().find((p) => p.addonId === id)?.id;
+          return openWork({ provider, kind: ref.kind, id: ref.id });
         },
         /** All tasks, as copies. */
         list: () => (appApi.state.todos || []).map((t) => ({ ...t })),
