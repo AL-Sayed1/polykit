@@ -92,11 +92,18 @@
                 "`api.study.mountQuestion`"
               ],
               [
-                "Reviews and exam attempts",
-                "Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read",
+                "Reviews",
+                "`api.reviews.onChange`",
                 "`api.reviews.append`",
                 "No: history is append-only",
                 "`api.study.mountQuestion`"
+              ],
+              [
+                "Practice exam results",
+                "`api.exams.onChange`",
+                "`api.exams.write`",
+                "`api.exams.write`",
+                "No: a result is something to look at, not to act on"
               ],
               [
                 "Attachments (pictures, files, audio)",
@@ -107,17 +114,24 @@
               ],
               [
                 "Documents in the reader",
-                "Not yet",
+                "`api.documents.onChange`",
                 "`api.documents.open`",
-                "No: highlights belong to the person; a page can cite them with its text",
+                "`api.documents.write`",
                 "`api.documents.open`"
               ],
               [
                 "Calendar events",
-                "Partly: `api.calendar.events`, imported files and fetched feeds; no change events",
+                "Partly: `api.calendars.onChange`, imported files and subscriptions; what a feed fetches has no change events",
                 "No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task",
                 "No: imported calendars are read-only copies of their source",
                 "Not yet"
+              ],
+              [
+                "Imported calendars",
+                "`api.calendars.onChange`",
+                "`api.calendars.write`",
+                "`api.calendars.write`",
+                "`api.calendars.remove`"
               ],
               [
                 "Class schedule",
@@ -132,6 +146,13 @@
                 "`api.coursework.registerProvider`",
                 "No: course content belongs to the external LMS provider",
                 "`api.fileSources.register`"
+              ],
+              [
+                "Pinned assignments",
+                "`api.stars.onChange`",
+                "`api.stars.set`",
+                "`api.stars.set`",
+                "No: a pin has no actions of its own; coursework has"
               ],
               [
                 "Assignments, submissions, quizzes and grades",
@@ -218,7 +239,7 @@
                 "Settings",
                 "`api.settings.onShow`",
                 "`api.settings.addSection`",
-                "No: core settings belong to the person; an addon has its own",
+                "Partly: `api.preferences.write`, the person's own choices (theme, shortcuts, study, reminders, pages); what belongs to one computer stays theirs",
                 "`api.settings.reveal`"
               ],
               [
@@ -233,7 +254,7 @@
                 "`api.addons.onChange`",
                 "No: what the store shows comes from repositories, so an addon is listed by publishing it in one",
                 "No: the store belongs to the person; an addon that changed it could hide other addons",
-                "`api.addons.show`"
+                "`api.addons.get`"
               ]
             ]
           ]

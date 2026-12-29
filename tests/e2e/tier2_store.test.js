@@ -16,12 +16,12 @@ const { factsOf } = require('../../src/services/addonSummary');
 const { OFFICIAL_SOURCE } = require('../../src/services/addonSources');
 
 /** An addon as the .pkaddon file it would be: a page always, a background script when `main` is set. */
-function packAddon(id, version, { main = false, code = 'exports.activate = async () => {}; exports.deactivate = () => {};' } = {}) {
+function packAddon(id, version, { main = false, page = '', code = 'exports.activate = async () => {}; exports.deactivate = () => {};' } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-st-'));
   try {
     const manifest = { id, name: `Addon ${id}`, version, polykit: '>=3.0.0', renderer: { scripts: ['app.js'] }, ...(main ? { main: 'main.js' } : {}) };
     fs.writeFileSync(path.join(dir, 'addon.json'), JSON.stringify(manifest));
-    fs.writeFileSync(path.join(dir, 'app.js'), `PolyKitAddons.register('${id}', async (api) => { api.views.add({ id: '${id}', title: 'Page ${id}', icon: 'spark', render: (el) => { el.textContent = 'Hello from ${id}'; } }); });`);
+    fs.writeFileSync(path.join(dir, 'app.js'), page || `PolyKitAddons.register('${id}', async (api) => { api.views.add({ id: '${id}', title: 'Page ${id}', icon: 'spark', render: (el) => { el.textContent = 'Hello from ${id}'; } }); });`);
     if (main) fs.writeFileSync(path.join(dir, 'main.js'), code);
     return { manifest, bytes: buildPackage(dir) };
   } finally {
@@ -30,7 +30,7 @@ function packAddon(id, version, { main = false, code = 'exports.activate = async
 }
 
 /** PolyKit's data folder, with what is installed, and a folder of files as its internet: the official list and someone's. */
-function world(installed = []) {
+function world(installed = [], packages = []) {
   const env = createHermeticEnv();
   const net = fs.mkdtempSync(path.join(os.tmpdir(), 'pk-net-'));
   const put = (address, body) => {
@@ -59,6 +59,7 @@ function world(installed = []) {
   const staged = path.join(env.dataDir, 'addons', '.staged');
   fs.mkdirSync(staged, { recursive: true });
   for (const id of installed) fs.writeFileSync(path.join(staged, `${id}.pkaddon`), packAddon(id, '1.0.0').bytes);
+  for (const { manifest, bytes } of packages) fs.writeFileSync(path.join(staged, `${manifest.id}.pkaddon`), bytes);
   const run = (script, extraEnv = {}) => runElectronSmoke({
     dataDir: env.dataDir,
     configPath: env.configPath,
@@ -307,6 +308,64 @@ describe('Tier 2: the addon store', () => {
       } finally {
         cleanup();
       }
+    }
+  });
+
+  it('T2-ST-05: an addon can ask for several others at once: one question, data in place before the first start, one that fails stops nothing', async () => {
+    const { run, cleanup, publish, put } = world([], [packAddon('asker', '1.0.0', {
+      main: true,
+      code: `exports.activate = async (api) => { api.addons.beforeFirstStart(async (id) => { if (id === 'delta') await api.addons.putData(id, { files: { 'from.json': { bytes: Buffer.from('{"a":1}'), was: null } } }); }); }; exports.deactivate = () => {};`,
+      page: `PolyKitAddons.register('asker', async (api) => { window.askFor = (list, reason) => api.addons.get(list, { reason }); });`,
+    })]);
+    try {
+      const dataFirst = `exports.activate = async (api) => { api.data.writeJson('seen.json', { had: api.data.readJson('from.json', null) }); api.ipc.handle('seen', () => api.data.readJson('seen.json', null)); }; exports.deactivate = () => {};`;
+      publish('https://raw.githubusercontent.com/someone/extras/HEAD/addons.json', 'Extras', [
+        [packAddon('delta', '1.0.0', { main: true, code: dataFirst }), 'Games', []],
+        [packAddon('broken', '1.0.0'), 'Games', []],
+      ]);
+      put('https://example.org/files/broken-1.0.0.pkaddon', 'not what the list says');
+      const smoke = await run(`
+          const sheet = () => document.querySelector('.pk-store-many')?.closest('.sheet');
+          const press = async (text) => (await until(() => [...(sheet()?.querySelectorAll('button') || [])].find((b) => b.textContent.trim() === text && !b.disabled))).click();
+          const rows = () => [...sheet().querySelectorAll('li')].map((li) => li.querySelector('b').textContent + ': ' + li.querySelector('.pk-store-card-text span').textContent);
+          await until(() => window.PolyKitAddons.list().some((a) => a.id === 'asker' && a.status === 'active'));
+          const extras = 'https://raw.githubusercontent.com/someone/extras/HEAD/addons.json';
+          const list = [{ id: 'alpha', repository: 'official' }, { id: 'gamma', repository: 'official' }, { id: 'broken', repository: extras }, { id: 'delta', repository: extras }, { id: 'mine', name: 'My own', repository: '' }, { id: 'asker', repository: '' }];
+          const answer = window.askFor(list, 'They are on your other computer.');
+          await until(() => sheet()?.innerText.includes('Get 4 Addons'));
+          out.first = sheet().innerText;
+          out.installed = (await window.polykit.addons.list()).addons.length;
+          sheet().querySelector('[data-many="gamma"]').click();
+          await until(() => sheet().innerText.includes('Get 3 Addons'));
+          await press('Get 3 Addons');
+          await until(() => sheet().innerText.includes('Try Again'));
+          out.after = rows();
+          out.repositories = (await window.polykit.addonStore.state()).repositories.map((r) => r.where || 'official');
+          await press('Done');
+          out.answer = await answer;
+          out.running = window.PolyKitAddons.list().filter((a) => a.status === 'active').map((a) => a.id).sort();
+          out.seen = await window.polykit.addons.invoke('delta', 'seen', []);
+          const nothing = window.askFor([{ id: 'gamma', repository: 'official' }]);
+          await until(() => sheet()?.innerText.includes('Get 1 Addon'));
+          await press('Not Now');
+          out.nothing = await nothing;
+      `);
+      const r = smoke.report?.customResult;
+      assert.ok(r && !r.error, JSON.stringify(r || smoke).slice(0, 2000));
+      assert.deepEqual(smoke.report.pageErrors, []);
+      assert.match(r.first, /They are on your other computer\./);
+      assert.match(r.first, /Addon broken and Addon delta come from github\.com\/someone\/extras\. PolyKit adds that repository/);
+      assert.match(r.first, /doesn’t check addons that aren’t its own/);
+      assert.match(r.first, /My own\s+Not in a store/);
+      assert.equal(r.installed, 1);
+      assert.deepEqual(r.after.map((row) => row.replace(/: .*addon list.*/, ': wrong file')), ['Addon alpha: Ready', 'Addon gamma: From PolyKit', 'Addon broken: wrong file', 'Addon delta: Ready', 'My own: Not in a store', 'Addon asker: Installed']);
+      assert.deepEqual(r.repositories, ['official', 'github.com/someone/extras']);
+      assert.deepEqual(r.answer, { alpha: 'ready', gamma: 'left', broken: 'failed', delta: 'ready', mine: 'left', asker: 'have' });
+      assert.deepEqual(r.running, ['alpha', 'asker', 'delta']);
+      assert.deepEqual(r.seen, { had: { a: 1 } });
+      assert.deepEqual(r.nothing, { gamma: 'left' });
+    } finally {
+      cleanup();
     }
   });
 });

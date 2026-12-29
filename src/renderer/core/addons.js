@@ -901,6 +901,18 @@
         current: () => pkRoot.PolyKitThemes?.current() || null,
       },
 
+      addons: {
+        /**
+         * Offers several addons in one question of PolyKit's own, where the person ticks what they want.
+         * list: [{ id, name?, repository }], repository as api.addons.installed() gives it in the main module.
+         */
+        async get(list, { reason = '' } = {}) {
+          if (!Array.isArray(list) || !list.length || list.some((a) => !ID_RE.test(String(a?.id || '')))) throw new Error('addons.get needs [{ id, repository }]');
+          const wanted = [...new Map(list.slice(0, 100).map((a) => [a.id, { id: a.id, name: cleanText(a.name, 60), repository: String(a.repository || '') }])).values()];
+          return appCtx.features.addonStore.getMany(wanted, cleanText(reason, 160));
+        },
+      },
+
       /** Shows a note under this addon in Settings → Addons (for example, a setting someone should look at). */
       notice: (text) => addNotice(id, text),
 
@@ -1111,7 +1123,19 @@
           });
           return remover(entry);
         },
-        list: () => pkRoot.PolyKitAddonSlots.accountProviders().map(({ key, addonId, id: aid, label, description }) => ({ key, addonId, id: aid, label, description })),
+        list: () => pkRoot.PolyKitAddonSlots.accountProviders().map(({ key, addonId, id: aid, label, description, isConnected }) => {
+          let connected = false;
+          try { connected = Boolean(isConnected?.()); } catch { /* it cannot say: not signed in, as in Settings */ }
+          return { key, addonId, id: aid, label, description, connected };
+        }),
+        /** Opens an account's own sign-in, as its button in Settings → Accounts does. False when there is none. */
+        async open(key) {
+          const provider = pkRoot.PolyKitAddonSlots.accountProviders().find((p) => p.key === key);
+          if (!provider?.openConnect) return false;
+          await provider.openConnect();
+          appCtx.api.renderSettingsAccounts?.();
+          return true;
+        },
       },
       /** Generic renderer capability bus for clean addon-to-addon composition. */
       capabilities: {
@@ -1519,10 +1543,10 @@
       addSuggestion: (def) => undoable(editor.addSuggestion(id, def)),
       addExtension: (factory) => undoable(editor.addExtension(id, factory)),
     };
-    api.documents = {
+    Object.assign(api.documents, {
       canOpen: (file) => surfaces.canReadDocument(file),
       open: (file) => surfaces.openDocument(id, file),
-    };
+    });
     api.navigate = { open: (target) => surfaces.open(target?.kind === 'view' ? { ...target, id: pkRoot.PolyKitAddonSlots.viewFor(id, target.id) } : target) };
     api.app = { on: (event, fn) => undoable(surfaces.onApp(id, event, fn)) };
     api.views.addViewer = (def) => undoable(surfaces.addViewer(id, def));

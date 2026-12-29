@@ -101,6 +101,18 @@ try {
 - Create a notebook before the pages in it, and a widget before a Today layout that shows it.
 - How far a card is travels by itself: `progress.read` gives it, `progress.write` sets it, and neither touches the card or the history of reviews.
 - An AI widget you write runs only once the person has approved it on that computer.
+- `documents` has what the reader keeps (highlights, the page), `exams` the practice exam attempts, `stars` the pinned assignments and `calendars` the imported ones. `notes.materials` lists the files linked to a note.
+
+Some things are the person's rather than one computer's. `api.preferences` has the theme, the shortcuts and the choices for study, reminders and pages; what belongs to one computer, such as start at sign-in or AI access, is not in it. `api.kip` has what Kip earned, as a table two computers can join without counting anything twice, and how he looks:
+
+`main.js`:
+
+```js
+const { ready, values } = api.preferences.read(); // null: never changed
+await api.preferences.write({ 'timer.focus': 50, theme: { base: 'dark', look: '' } });
+
+await api.kip.write({ earned: tableFromTheOther });
+```
 
 > **Note:** Needs PolyKit 4.4.0: set `"polykit": ">=4.4.0"`.
 

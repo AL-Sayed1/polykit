@@ -123,6 +123,7 @@ contextBridge.exposeInMainWorld('polykit', {
     remove: (source, addons = false) => ipcRenderer.invoke('addonStore:remove', String(source), Boolean(addons)),
     setAuto: (source, on) => ipcRenderer.invoke('addonStore:setAuto', String(source), Boolean(on)),
     acceptMove: (source) => ipcRenderer.invoke('addonStore:acceptMove', String(source)),
+    lookup: (wanted) => ipcRenderer.invoke('addonStore:lookup', wanted),
     get: (source, id, agreed = false) => ipcRenderer.invoke('addonStore:get', String(source), String(id), Boolean(agreed)),
     installFile: (bytes) => ipcRenderer.invoke('addonStore:installFile', bytes),
     finish: (id) => ipcRenderer.invoke('addonStore:finish', String(id)),

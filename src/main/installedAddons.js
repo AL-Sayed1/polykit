@@ -5,7 +5,7 @@
 const ID_RE = /^[a-z][a-z0-9-]{1,39}$/;
 
 /** `list` is addonHost.list; `side()` is the store's part (addonStore.js, `side`), or null before there is one. */
-function installedAddonsApi({ list, side, listeners, cleanups, putData = null, loadData = null }) {
+function installedAddonsApi({ list, side, listeners, cleanups, putData = null, loadData = null, newcomers = null }) {
   return {
     installed: () => list().filter((a) => a.version && !a.pendingInstall && !a.pendingRemoval).map((a) => ({
       id: a.id,
@@ -30,6 +30,14 @@ function installedAddonsApi({ list, side, listeners, cleanups, putData = null, l
     },
     /** Loads the window again when data waits for that; the person comes back to where they were. */
     loadData: () => Boolean(loadData()),
+    /** Runs fn(id) after an addon was installed and before it starts for the first time; PolyKit waits for it a while. */
+    beforeFirstStart(fn) {
+      if (typeof fn !== 'function') throw new Error('addons.beforeFirstStart needs a function');
+      newcomers.add(fn);
+      const off = () => newcomers.delete(fn);
+      cleanups.push(off);
+      return off;
+    },
     onChange(fn) {
       if (typeof fn !== 'function') throw new Error('addons.onChange needs a function');
       listeners.add(fn);

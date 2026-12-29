@@ -16,12 +16,15 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Cards and questions | `api.cards.onChange` | `api.cards.create` | `api.cards.update` | `api.content.addAction` |
 | Tasks | `api.tasks.onChange` | `api.tasks.create` | `api.tasks.update` | `api.tasks.addAction` |
 | Study progress (how far each card is) | `api.progress.onChange` | `api.progress.write` | `api.progress.write` | `api.study.mountQuestion` |
-| Reviews and exam attempts | Partly: `api.reviews.onChange`, review history; a new exam attempt is announced but cannot be read | `api.reviews.append` | No: history is append-only | `api.study.mountQuestion` |
+| Reviews | `api.reviews.onChange` | `api.reviews.append` | No: history is append-only | `api.study.mountQuestion` |
+| Practice exam results | `api.exams.onChange` | `api.exams.write` | `api.exams.write` | No: a result is something to look at, not to act on |
 | Attachments (pictures, files, audio) | Partly: `api.attachments.read`, reads one you know of; there are no change events | `api.attachments.add` | No: files are stored by their content, so a changed file is a new attachment | Not yet |
-| Documents in the reader | Not yet | `api.documents.open` | No: highlights belong to the person; a page can cite them with its text | `api.documents.open` |
-| Calendar events | Partly: `api.calendar.events`, imported files and fetched feeds; no change events | No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task | No: imported calendars are read-only copies of their source | Not yet |
+| Documents in the reader | `api.documents.onChange` | `api.documents.open` | `api.documents.write` | `api.documents.open` |
+| Calendar events | Partly: `api.calendars.onChange`, imported files and subscriptions; what a feed fetches has no change events | No: PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task | No: imported calendars are read-only copies of their source | Not yet |
+| Imported calendars | `api.calendars.onChange` | `api.calendars.write` | `api.calendars.write` | `api.calendars.remove` |
 | Class schedule | `api.timetable.onChange` | `api.schedule.set` | `api.schedule.set` | `api.schedule.decorateCourse` |
 | Coursework courses and remote files | `api.coursework.list` | `api.coursework.registerProvider` | No: course content belongs to the external LMS provider | `api.fileSources.register` |
+| Pinned assignments | `api.stars.onChange` | `api.stars.set` | `api.stars.set` | No: a pin has no actions of its own; coursework has |
 | Assignments, submissions, quizzes and grades | `api.coursework.list` | `api.ui.confirmSubmission` | No: grades and results belong to the external LMS provider | `api.ui.confirmSubmission` |
 | Saves of notes, decks, cards and tasks (beforeSave) | Partly: `api.notes.beforeSave`, imports, cards made from note text and bulk edits are checked after saving, and only report | `api.tasks.beforeSave` | `api.decks.beforeSave` | No: the person's own save is never refused |
 
@@ -37,9 +40,9 @@ Every part of PolyKit, what an addon can do with it, what is refused and why, an
 | Study Hub | Partly: `api.study.onSession`, practice and exam sessions, not what is open | `api.study.registerQuestionType` | `api.study.extendType` | `api.content.addAction` |
 | Note editor | `api.notes.onChange` | `api.content.addBlock` | `api.editor.addExtension` | `api.editor.addSuggestion` |
 | AI Integration page and MCP tools | Not yet | `opts.registerTool` | No: PolyKit's own tools keep their rules (by explicit id, read-only timetable) | `opts.polykit.call` |
-| Settings | `api.settings.onShow` | `api.settings.addSection` | No: core settings belong to the person; an addon has its own | `api.settings.reveal` |
+| Settings | `api.settings.onShow` | `api.settings.addSection` | Partly: `api.preferences.write`, the person's own choices (theme, shortcuts, study, reminders, pages); what belongs to one computer stays theirs | `api.settings.reveal` |
 | Help | Not yet | `api.help.addPages` | `api.help.addSections` | `api.help.registerShowcase` |
-| Addon Store | `api.addons.onChange` | No: what the store shows comes from repositories, so an addon is listed by publishing it in one | No: the store belongs to the person; an addon that changed it could hide other addons | `api.addons.show` |
+| Addon Store | `api.addons.onChange` | No: what the store shows comes from repositories, so an addon is listed by publishing it in one | No: the store belongs to the person; an addon that changed it could hide other addons | `api.addons.get` |
 
 <a id="actions"></a>
 ## Everything else

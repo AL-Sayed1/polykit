@@ -46,6 +46,7 @@ const CARD_DROP_KEYS = new Set(['fsrs', 'stats']);
 const MAX_ADDON_CONFIG_BYTES = 256 * 1024;
 const ACTIVATE_TIMEOUT_MS = 8000;
 const STOP_TIMEOUT_MS = 3000;
+const FIRST_START_MS = 20000; // for what another addon brings a new one
 const SHARED_SECTION_NAME_RE = /^[a-zA-Z][a-zA-Z0-9_.-]{0,47}$/;
 
 function validateSharedSection(addonId, section) {
@@ -969,7 +970,7 @@ function createAddonHost({
         return off;
       },
     };
-    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, loadData });
+    api.addons = installedAddonsApi({ list, side: () => storeSide, listeners: addonsChanged, cleanups: entry.cleanups, putData, loadData, newcomers });
     api.backup = platform().backupFor(id, (file) => confinedDataPath(api.dataDir, file), entry.manifest.name);
     const { tasks: taskContent, ...rest } = platformApi;
     Object.assign(api, rest);
@@ -1142,6 +1143,18 @@ function createAddonHost({
    * { live, page }: `live` is false when it has to wait for the next start; `page` says what the app page should do:
    * 'load' (an addon it has not run yet), 'reload' (one it has) or ''.
    */
+  /** Addons that want a word before a new one starts for the first time (api.addons.beforeFirstStart). */
+  const newcomers = new Set();
+  async function greet(id) {
+    let timer = null;
+    const all = [...newcomers].map(async (fn) => fn(id));
+    await Promise.race([
+      Promise.allSettled(all).then((done) => { for (const d of done) if (d.status === 'rejected') logLine('error', id, 'beforeFirstStart', d.reason?.message || d.reason); }),
+      new Promise((resolve) => { timer = setTimeout(resolve, FIRST_START_MS); }),
+    ]);
+    clearTimeout(timer);
+  }
+
   function applyNow(id) {
     const run = async () => {
       const old = entries.get(id);
@@ -1154,6 +1167,7 @@ function createAddonHost({
       entries.delete(id);
       const entry = loadEntry(id);
       registerShortcuts();
+      if (!old && entry) await greet(id);
       if (entry) await activate(entry);
       const running = entry?.status === 'active';
       if ((wasRunning && windowFiles(old.manifest)) || (running && windowFiles(entry.manifest))) {

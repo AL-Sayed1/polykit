@@ -173,7 +173,18 @@ const newest = await api.addons.find('my-addon', repository); // null: none runs
 if (newest) api.addons.show('my-addon', repository);
 ```
 
-`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another. Your settings, data and sign-ins stay yours: this gives nobody a look at them.
+For several at once, ask in an app script. PolyKit shows them with a tick each, names any repository it would add, and gets what the person leaves ticked:
+
+`app.js`:
+
+```js
+const done = await api.addons.get([{ id: 'my-addon', name: 'My Addon', repository }], { reason: 'You use these on your other computer.' });
+// { 'my-addon': 'ready' }, or restart, have, failed, left
+```
+
+To have saved data in place before one starts for the first time, use `api.addons.beforeFirstStart(async (id) => { await api.addons.putData(id, …); })` in the main module.
+
+`show` only opens the Addon Store there. The person decides what is installed, and no addon can install, switch or remove another by itself. Your settings, data and sign-ins stay yours: this gives nobody a look at them.
 
 > **Note:** Needs PolyKit 4.4: set `"polykit": ">=4.4.0"`, or check that `api.addons` exists.
 

@@ -478,6 +478,36 @@ function createAddonStore({
     }
   }
 
+  /**
+   * What the store knows of addons somebody asks for by id and repository (features/store/many.js): id → { state, and
+   * when it is ready what it is and where it comes from }. `source` is '' for a repository that would have to be added.
+   */
+  async function lookup(wanted) {
+    const here = new Map(addonHost.list().filter((a) => !a.pendingRemoval).map((a) => [a.id, a]));
+    const unknown = new Map(); // list address → what it lists
+    if (wanted.some((w) => w.repository)) await refresh();
+    const one = async ({ id, repository }) => {
+      if (here.has(id)) return { state: 'have', name: here.get(id).name || id, logo: here.get(id).logo };
+      if (!repository) return { state: 'file' };
+      const link = repository === 'official' ? null : readRepositoryLink(repository);
+      if (repository !== 'official' && !link) return { state: 'file' };
+      const source = link ? read().repositories.find((r) => sameUrl(r.url, link.url))?.id || '' : 'official';
+      let addon;
+      if (source) {
+        addon = listOf(source)?.addons.find((a) => a.id === id);
+        if (!addon && listOf(source)?.problem) return { state: 'unknown' };
+      } else {
+        if (!unknown.has(link.url)) unknown.set(link.url, sources.readAll(link.url).catch(() => null));
+        const found = await unknown.get(link.url);
+        if (!found) return { state: 'unknown' };
+        addon = found.entries.get(id)?.listing;
+      }
+      if (!addon) return { state: 'none' };
+      return { state: 'ready', name: addon.name, logo: addon.logo, source, url: link?.url || '', where: link?.where || '' };
+    };
+    return Object.fromEntries(await Promise.all(wanted.map(async (w) => [w.id, await one(w).catch(() => ({ state: 'unknown' }))])));
+  }
+
   const sameUrl = (a, b) => a.toLowerCase() === b.toLowerCase();
   /** The store's part of api.addons (installedAddons.js). A repository is 'official' or the address of its list. */
   const side = {
@@ -506,7 +536,7 @@ function createAddonStore({
   };
   addonHost.connectStore?.(side);
 
-  return { state, refresh, preview, add, remove, setAuto, acceptMove, get, installFile, finish, uninstall, setEnabled, updates, check, picture, start, stop };
+  return { state, refresh, preview, add, lookup, remove, setAuto, acceptMove, get, installFile, finish, uninstall, setEnabled, updates, check, picture, start, stop };
 }
 
 module.exports = { createAddonStore, fetchFromFolder, KEPT };

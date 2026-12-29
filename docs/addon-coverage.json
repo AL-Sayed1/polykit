@@ -79,11 +79,19 @@
         },
         {
           "id": "review",
-          "title": "Reviews and exam attempts",
-          "observe": "partial:api.reviews.onChange|review history; a new exam attempt is announced but cannot be read",
+          "title": "Reviews",
+          "observe": "supported:api.reviews.onChange",
           "add": "supported:api.reviews.append",
           "change": "refused:history is append-only",
           "act": "supported:api.study.mountQuestion"
+        },
+        {
+          "id": "exam",
+          "title": "Practice exam results",
+          "observe": "supported:api.exams.onChange",
+          "add": "supported:api.exams.write",
+          "change": "supported:api.exams.write",
+          "act": "refused:a result is something to look at, not to act on"
         },
         {
           "id": "attachment",
@@ -102,9 +110,9 @@
           "namespaces": [
             "reader"
           ],
-          "observe": "missing",
+          "observe": "supported:api.documents.onChange",
           "add": "supported:api.documents.open",
-          "change": "refused:highlights belong to the person; a page can cite them with its text",
+          "change": "supported:api.documents.write",
           "act": "supported:api.documents.open"
         },
         {
@@ -113,10 +121,18 @@
           "namespaces": [
             "calendars"
           ],
-          "observe": "partial:api.calendar.events|imported files and fetched feeds; no change events",
+          "observe": "partial:api.calendars.onChange|imported files and subscriptions; what a feed fetches has no change events",
           "add": "refused:PolyKit has no events of its own; add a layer (api.calendar.addLayer) or a task",
           "change": "refused:imported calendars are read-only copies of their source",
           "act": "missing"
+        },
+        {
+          "id": "imported-calendar",
+          "title": "Imported calendars",
+          "observe": "supported:api.calendars.onChange",
+          "add": "supported:api.calendars.write",
+          "change": "supported:api.calendars.write",
+          "act": "supported:api.calendars.remove"
         },
         {
           "id": "class-schedule",
@@ -139,6 +155,14 @@
           "add": "supported:api.coursework.registerProvider",
           "change": "refused:course content belongs to the external LMS provider",
           "act": "supported:api.fileSources.register"
+        },
+        {
+          "id": "pinned",
+          "title": "Pinned assignments",
+          "observe": "supported:api.stars.onChange",
+          "add": "supported:api.stars.set",
+          "change": "supported:api.stars.set",
+          "act": "refused:a pin has no actions of its own; coursework has"
         },
         {
           "id": "coursework-submission",
@@ -233,11 +257,12 @@
             "theme",
             "window",
             "shell",
-            "colorPicker"
+            "colorPicker",
+            "preferences"
           ],
           "observe": "supported:api.settings.onShow",
           "add": "supported:api.settings.addSection",
-          "change": "refused:core settings belong to the person; an addon has its own",
+          "change": "partial:api.preferences.write|the person's own choices (theme, shortcuts, study, reminders, pages); what belongs to one computer stays theirs",
           "act": "supported:api.settings.reveal"
         },
         {
@@ -257,7 +282,7 @@
           "observe": "supported:api.addons.onChange",
           "add": "refused:what the store shows comes from repositories, so an addon is listed by publishing it in one",
           "change": "refused:the store belongs to the person; an addon that changed it could hide other addons",
-          "act": "supported:api.addons.show"
+          "act": "supported:api.addons.get"
         }
       ]
     },

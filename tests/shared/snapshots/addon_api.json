@@ -1,5 +1,10 @@
 {
   "main": {
+    "api.addons.beforeFirstStart": {
+      "ts": "beforeFirstStart(fn: (id: string) => void | Promise<void>): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.addons.find": {
       "ts": "find(id: string, repository?: string): Promise<{ id: string; name: string; version: string; summary: string; logo: string } | null>;",
       "stability": "stable",
@@ -89,6 +94,26 @@
       "ts": "events(range?: { start?: string; end?: string }): Array<{ title: string; startIso: string; endIso?: string; calendar: string; [key: string]: unknown }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.calendars.list": {
+      "ts": "list(): ImportedCalendar[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.calendars.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.calendars.remove": {
+      "ts": "remove(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.calendars.write": {
+      "ts": "write(calendar: ImportedCalendar): Promise<ImportedCalendar>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.capabilities.get": {
       "ts": "get(name: string): any;",
@@ -240,6 +265,41 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.documents.addFile": {
+      "ts": "addFile(bytes: Uint8Array): Promise<{ name: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.hasFile": {
+      "ts": "hasFile(name: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.list": {
+      "ts": "list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.read": {
+      "ts": "read(id: string): ReaderDocument | null;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.readFile": {
+      "ts": "readFile(name: string): Uint8Array | null;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.write": {
+      "ts": "write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.downloads.available": {
       "ts": "available(): boolean;",
       "stability": "stable",
@@ -280,6 +340,21 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "api.exams.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.exams.read": {
+      "ts": "read(deckId: string): Array<{ [key: string]: Json }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.exams.write": {
+      "ts": "write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.fileSources.list": {
       "ts": "list(): Array<{ id: string; addonId: string; label: string }>;",
       "stability": "stable",
@@ -309,6 +384,26 @@
       "ts": "handle(name: string, fn: (...args: any[]) => unknown | Promise<unknown>): void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.kip.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.kip.read": {
+      "ts": "read(): { earned: any; look: { [field: string]: any } | null };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.kip.renew": {
+      "ts": "renew(): Promise<{ success: true }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.kip.write": {
+      "ts": "write(change: { earned?: any; look?: { [field: string]: any } }, options?: { replace?: boolean }): Promise<{ success: true }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.links.handle": {
       "ts": "handle(fn: (request: { path: string; query: { [key: string]: string } }) => void | Promise<void>): () => void;",
@@ -370,6 +465,11 @@
       "stability": "stable",
       "since": "4.4.0"
     },
+    "api.notes.materials": {
+      "ts": "materials(id: string): Array<{ [key: string]: Json }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.notes.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
@@ -397,6 +497,11 @@
     },
     "api.notes.restore": {
       "ts": "restore(id: string): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.notes.setMaterials": {
+      "ts": "setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;",
       "stability": "stable",
       "since": "4.4.0"
     },
@@ -434,6 +539,21 @@
       "ts": "onSignOut(fn: () => void | Promise<void>): void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.preferences.onChange": {
+      "ts": "onChange(fn: () => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.preferences.read": {
+      "ts": "read(): { ready: boolean; values: { [name: string]: any } };",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.preferences.write": {
+      "ts": "write(values: { [name: string]: any }): Promise<void>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.progress.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
@@ -504,6 +624,21 @@
       "ts": "update(section: string, data: Json): boolean;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.stars.list": {
+      "ts": "list(): string[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.stars.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.stars.set": {
+      "ts": "set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.store.clearLegacyConfig": {
       "ts": "clearLegacyConfig(keys: string[]): string[];",
@@ -673,14 +808,24 @@
   },
   "app": {
     "api.accounts.list": {
-      "ts": "list(): Array<{ key: string; addonId: string; id: string; label: string; description: string }>;",
+      "ts": "list(): Array<{ key: string; addonId: string; id: string; label: string; description: string; connected?: boolean }>;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.accounts.open": {
+      "ts": "open(key: string): Promise<boolean>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.accounts.register": {
       "ts": "register(def: { id?: string; label?: string; description?: string; isConnected?: () => boolean; statusLabel?: () => string; openConnect?: () => void; signOut?: () => void | Promise<void> }): () => void;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.addons.get": {
+      "ts": "get(list: Array<{ id: string; name?: string; repository: string }>, options?: { reason?: string }): Promise<{ [id: string]: 'ready' | 'restart' | 'have' | 'failed' | 'left' } | null>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.app.on": {
       "ts": "on(event: 'ready' | 'quit', fn: () => void): () => void;",
@@ -716,6 +861,26 @@
       "ts": "refresh(): void;",
       "stability": "stable",
       "since": "3.0.0"
+    },
+    "api.calendars.list": {
+      "ts": "list(): Promise<ImportedCalendar[]>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.calendars.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.calendars.remove": {
+      "ts": "remove(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.calendars.write": {
+      "ts": "write(calendar: ImportedCalendar): Promise<ImportedCalendar>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.capabilities.get": {
       "ts": "get(name: string): any;",
@@ -842,15 +1007,50 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "api.documents.addFile": {
+      "ts": "addFile(bytes: Uint8Array): Promise<{ name: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.documents.canOpen": {
       "ts": "canOpen(file: { name: string; mimetype?: string }): boolean;",
       "stability": "stable",
       "since": "4.1.0"
     },
+    "api.documents.hasFile": {
+      "ts": "hasFile(name: string): Promise<boolean>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.list": {
+      "ts": "list(): Promise<Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.documents.open": {
       "ts": "open(file: DocumentFile): Promise<boolean>;",
       "stability": "stable",
       "since": "4.1.0"
+    },
+    "api.documents.read": {
+      "ts": "read(id: string): Promise<ReaderDocument | null>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.readFile": {
+      "ts": "readFile(name: string): Promise<Uint8Array | null>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.documents.write": {
+      "ts": "write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.editor.addExtension": {
       "ts": "addExtension(factory: (Kit: any) => any): () => void;",
@@ -861,6 +1061,21 @@
       "ts": "addSuggestion(def: { id?: string; char: string; label?: string; items: (query: string) => Array<{ label: string; text: string }> | Promise<Array<{ label: string; text: string }>> }): () => void;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.exams.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.exams.read": {
+      "ts": "read(deckId: string): Promise<Array<{ [key: string]: Json }>>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.exams.write": {
+      "ts": "write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.help.addPages": {
       "ts": "addPages(pages: HelpPage[]): void;",
@@ -1002,6 +1217,11 @@
       "stability": "stable",
       "since": "4.4.0"
     },
+    "api.notes.materials": {
+      "ts": "materials(id: string): Promise<Array<{ [key: string]: Json }>>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "api.notes.onChange": {
       "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
       "stability": "stable",
@@ -1029,6 +1249,11 @@
     },
     "api.notes.restore": {
       "ts": "restore(id: string): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.notes.setMaterials": {
+      "ts": "setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;",
       "stability": "stable",
       "since": "4.4.0"
     },
@@ -1206,6 +1431,21 @@
       "ts": "open(def: StageDef): StageHandle;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "api.stars.list": {
+      "ts": "list(): Promise<string[]>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.stars.onChange": {
+      "ts": "onChange(fn: (change: ChangeRecord) => void): () => void;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "api.stars.set": {
+      "ts": "set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "api.status.add": {
       "ts": "add(chip: StatusChip): () => void;",
@@ -1586,6 +1826,21 @@
       "stability": "stable",
       "since": "3.1.0"
     },
+    "opts.calendars.list": {
+      "ts": "list(): ImportedCalendar[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.calendars.remove": {
+      "ts": "remove(id: string): Promise<{ removed: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.calendars.write": {
+      "ts": "write(calendar: ImportedCalendar): Promise<ImportedCalendar>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "opts.cards.create": {
       "ts": "create(deckId: string, card: CardInput): Promise<ContentCard>;",
       "stability": "stable",
@@ -1681,10 +1936,50 @@
       "stability": "stable",
       "since": "3.0.0"
     },
+    "opts.documents.addFile": {
+      "ts": "addFile(bytes: Uint8Array): Promise<{ name: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.documents.hasFile": {
+      "ts": "hasFile(name: string): boolean;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.documents.list": {
+      "ts": "list(): Array<{ id: string; revision: string; highlights: number; openedAt: string | null }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.documents.read": {
+      "ts": "read(id: string): ReaderDocument | null;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.documents.readFile": {
+      "ts": "readFile(name: string): Uint8Array | null;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.documents.write": {
+      "ts": "write(id: string, value: { [key: string]: Json }, options: { expectedRevision: string | null }): Promise<{ revision: string }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
     "opts.downloadManager": {
       "ts": "readonly downloadManager: any;",
       "stability": "unstable",
       "since": "3.1.0"
+    },
+    "opts.exams.read": {
+      "ts": "read(deckId: string): Array<{ [key: string]: Json }>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.exams.write": {
+      "ts": "write(deckId: string, attempts: Array<{ [key: string]: Json }>): Promise<{ kept: number }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.html.parse": {
       "ts": "parse(html: string): any;",
@@ -1703,6 +1998,11 @@
     },
     "opts.notes.journalDays": {
       "ts": "journalDays(): string[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.notes.materials": {
+      "ts": "materials(id: string): Array<{ [key: string]: Json }>;",
       "stability": "stable",
       "since": "4.4.0"
     },
@@ -1728,6 +2028,11 @@
     },
     "opts.notes.restore": {
       "ts": "restore(id: string): Promise<NoteNode>;",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.notes.setMaterials": {
+      "ts": "setMaterials(id: string, materials: Array<{ [key: string]: Json }>): Promise<Array<{ [key: string]: Json }>>;",
       "stability": "stable",
       "since": "4.4.0"
     },
@@ -1800,6 +2105,16 @@
       "ts": "read(): { schedule?: Schedule; [section: string]: unknown } | null;",
       "stability": "stable",
       "since": "3.1.0"
+    },
+    "opts.stars.list": {
+      "ts": "list(): string[];",
+      "stability": "stable",
+      "since": "4.4.0"
+    },
+    "opts.stars.set": {
+      "ts": "set(pin: string, on?: boolean): Promise<{ pinned: boolean }>;",
+      "stability": "stable",
+      "since": "4.4.0"
     },
     "opts.study.deck": {
       "ts": "deck(deckId: string): Deck | null;",
