@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=ee69cc09cc" />
   <link rel="stylesheet" href="../assets/site.css?v=641fa170f8" />
 </head>
 <body class="is-docs">
@@ -173,7 +173,7 @@ api.hub.show(&#39;files&#39;);  // opens the Coursework Hub that shows your tab<
       </section>
       <section class="pk-doc-sec" id="today" data-sec="today">
         <h2>Cards on Today</h2>
-        <p>Today cards use the same registry as PolyKit&#39;s own, so they can be added, moved, resized and removed in <strong>Customize</strong> like any other. See the example in <a href="addon-app-api.html" class="pk-doc-link">App API</a>. With <code>autoAdd</code>, the card is placed on Today the first time your addon runs; leave <code>autoAdd</code> off (shelf-only) for LMS-specific widgets such as <strong>Moodle Quick Chat</strong> or <strong>Canvas Grades / Inbox / Planner</strong>, and pass <code>formerIds</code> when migrating a saved card id. <code>autoAdd: { x, y, shareWith: &#39;quick-tasks&#39; }</code> slides your card into the top of that card&#39;s space, wherever the person put it. <code>category</code> and <code>preview</code> pick the card&#39;s shelf group and the little picture on its shelf tile.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.register({
+        <p>Today cards use the same registry as PolyKit&#39;s own, so they can be added, moved, resized and removed in <strong>Customize</strong> like any other. See the example in <a href="addon-app-api.html" class="pk-doc-link">App API</a>. With <code>autoAdd</code>, the card is placed on Today the first time your addon runs; leave <code>autoAdd</code> off (shelf-only) for LMS-specific widgets such as <strong>Moodle Quick Chat</strong> or <strong>Canvas Grades / Inbox / Planner</strong>, and pass <code>formerIds</code> when migrating a saved card id. <code>autoAdd: { x, y, shareWith: &#39;quick-tasks&#39; }</code> slides your card into the top of that card&#39;s space, wherever the person put it, or into the first free spot when that card has no room to share. A card is always drawn at the size it was given, so an empty one says what will be there. <code>category</code> and <code>preview</code> pick the card&#39;s shelf group and the little picture on its shelf tile.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.register({
   id: &#39;myuni-exams&#39;, title: &#39;Exams&#39;, defaultSize: { w: 4, h: 6 },
   category: &#39;schedule&#39;,                       // overview, schedule, coursework, focus or tools
   preview: [[8, 12, 70, 6, 1], [8, 28, 50, 6, 0]], // boxes: x, y, w, h on a 96 x 52 canvas, accent 0 or 1
@@ -335,7 +335,7 @@ const cosmetics = api.kip.addCosmetics([
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
+  <script src="../assets/app/demos.js?v=0954b2ec2b" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

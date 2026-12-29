@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=ee69cc09cc" />
   <link rel="stylesheet" href="../assets/site.css?v=641fa170f8" />
 </head>
 <body class="is-docs">
@@ -173,7 +173,10 @@ api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside c
 } catch (err) {
   if (err.code !== &#39;ID_TAKEN&#39;) throw err;
   // it is here already; err.trashed says it is in the trash (notes.restore, decks.restore)
-}</code></pre></figure><ul class="pk-doc-list"><li><code>notes</code>, <code>decks</code>, <code>cards</code> and <code>tasks</code> have it. <code>create</code> gives you a new item with a new id, as always.</li><li>Create a notebook before the pages in it, and a widget before a Today layout that shows it.</li><li>How far a card is travels by itself: <code>progress.read</code> gives it, <code>progress.write</code> sets it, and neither touches the card or the history of reviews.</li><li>An AI widget you write runs only once the person has approved it on that computer.</li></ul><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>Needs PolyKit 4.4.0: set <code>&quot;polykit&quot;: &quot;&gt;=4.4.0&quot;</code>.</p></div></aside>
+}</code></pre></figure><ul class="pk-doc-list"><li><code>notes</code>, <code>decks</code>, <code>cards</code> and <code>tasks</code> have it. <code>create</code> gives you a new item with a new id, as always.</li><li>Create a notebook before the pages in it, and a widget before a Today layout that shows it.</li><li>How far a card is travels by itself: <code>progress.read</code> gives it, <code>progress.write</code> sets it, and neither touches the card or the history of reviews.</li><li>An AI widget you write runs only once the person has approved it on that computer.</li><li><code>documents</code> has what the reader keeps (highlights, the page), <code>exams</code> the practice exam attempts, <code>stars</code> the pinned assignments and <code>calendars</code> the imported ones. <code>notes.materials</code> lists the files linked to a note.</li></ul><p>Some things are the person&#39;s rather than one computer&#39;s. <code>api.preferences</code> has the theme, the shortcuts and the choices for study, reminders and pages; what belongs to one computer, such as start at sign-in or AI access, is not in it. <code>api.kip</code> has what Kip earned, as a table two computers can join without counting anything twice, and how he looks:</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>main.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>const { ready, values } = api.preferences.read(); // null: never changed
+await api.preferences.write({ &#39;timer.focus&#39;: 50, theme: { base: &#39;dark&#39;, look: &#39;&#39; } });
+
+await api.kip.write({ earned: tableFromTheOther });</code></pre></figure><aside class="pk-doc-callout is-note"><span class="pk-doc-callout-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5h.01"/></svg></span><div><strong>Good to know</strong><p>Needs PolyKit 4.4.0: set <code>&quot;polykit&quot;: &quot;&gt;=4.4.0&quot;</code>.</p></div></aside>
       </section>
       <section class="pk-doc-sec" id="checks" data-sec="checks">
         <h2>Checking what is saved</h2>
@@ -226,7 +229,7 @@ api.data.writeJson(&#39;cursor.json&#39;, cursor);</code></pre></figure><aside c
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
+  <script src="../assets/app/demos.js?v=0954b2ec2b" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

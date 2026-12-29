@@ -20,7 +20,7 @@
   <script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('pk-site-theme');if(!t&&matchMedia('(prefers-color-scheme: light)').matches)t='light';if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
   <link rel="preload" href="../assets/app/fonts/newsreader-700.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="preload" href="../assets/app/fonts/plus-jakarta-sans-500.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="stylesheet" href="../assets/app/app.css?v=4f5ef859d2" />
+  <link rel="stylesheet" href="../assets/app/app.css?v=ee69cc09cc" />
   <link rel="stylesheet" href="../assets/site.css?v=641fa170f8" />
 </head>
 <body class="is-docs">
@@ -152,7 +152,7 @@ api.storage.set(&#39;courses&#39;, courses);</code></pre></figure>
       </section>
       <section class="pk-doc-sec" id="widgets" data-sec="widgets">
         <h2>Cards on Today</h2>
-        <p><code>api.widgets.register(spec, { autoAdd })</code> adds a card to the Today shelf. With <code>autoAdd: true</code> PolyKit also places it on the board the first time your addon runs, in the first free spot; <code>autoAdd: { x, y, shareWith }</code> asks for a spot instead (12 columns, rows of 40 px), and with <code>shareWith</code> that card gives up the top of its space rather than moving down, wherever it sits. After that the user decides where it lives, and <span class="pk-doc-ui">Reset layout</span> puts it back where you asked. Renamed a card in a new version of your addon? Pass <code>formerIds: [&#39;old-id&#39;]</code> (up to 5) and a card saved on Today under an old id moves to the new one, keeping its place and size. For a figure on Stat Cards or a button on Up Next, see <a href="addon-places.html" class="pk-doc-link">Hub, Calendar, Tasks, Study and Today</a>.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.register({
+        <p><code>api.widgets.register(spec, { autoAdd })</code> adds a card to the Today shelf. With <code>autoAdd: true</code> PolyKit also places it on the board the first time your addon runs, in the first free spot; <code>autoAdd: { x, y, shareWith }</code> asks for a spot instead (12 columns, rows of 40 px), and with <code>shareWith</code> that card gives up the top of its space rather than moving down, wherever it sits (without room to share, your card goes to the first free spot). After that the user decides where it lives, and <span class="pk-doc-ui">Reset layout</span> puts it back where you asked. A card always keeps its place and size: when yours has nothing to show, say what will be there instead of hiding it. If you do hide its root with the <code>hidden</code> class, PolyKit writes <strong>Nothing to show right now</strong> in its place. Renamed a card in a new version of your addon? Pass <code>formerIds: [&#39;old-id&#39;]</code> (up to 5) and a card saved on Today under an old id moves to the new one, keeping its place and size. For a figure on Stat Cards or a button on Up Next, see <a href="addon-places.html" class="pk-doc-link">Hub, Calendar, Tasks, Study and Today</a>.</p><figure class="pk-doc-code"><div class="pk-doc-code-head"><span>app.js</span><button type="button" class="btn btn-ghost btn-xs" data-doc-copy>Copy</button></div><pre><code>api.widgets.register({
   id: &#39;myuni-summary&#39;,
   title: &#39;Campus Summary&#39;,
   defaultSize: { w: 4, h: 6 },
@@ -231,7 +231,7 @@ api.sync.register(async ({ force, reason }) =&gt; {
     </div>
   </footer>
   <script src="../assets/site.js?v=1291a4545f" defer></script>
-  <script src="../assets/app/demos.js?v=8511cb4d39" defer></script>
+  <script src="../assets/app/demos.js?v=0954b2ec2b" defer></script>
   <script src="../assets/kip.js?v=c5287dbb7f" defer></script>
   <script src="../assets/docs.js?v=bb28988b83" defer></script>
 </body>

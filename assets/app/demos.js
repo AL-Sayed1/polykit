@@ -1050,8 +1050,26 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   // milestone row (part of Kip's card).
   const FIXED_WIDGETS = Object.freeze(['greeting', 'connect-banners', 'milestones']);
 
-  // Heights fit each card's usual content: rows are 40 px plus a 16 px gap.
+  // Today as a new person gets it: the week of classes first, and no card that needs an addon. Rows are 40 px plus a 16 px gap.
   const DEFAULT_ITEMS = [
+    ['timetable', 0, 0, 8, 8],
+    ['kip-companion', 8, 0, 4, 8],
+    ['my-day', 0, 8, 4, 8],
+    ['quick-tasks', 4, 8, 4, 8],
+    ['next-exam', 8, 8, 4, 4],
+    ['recent-notes', 8, 12, 4, 4],
+  ];
+  // Cards only courses can fill. They join an untouched page, below the rest, when an addon brings courses.
+  const COURSE_ITEMS = [
+    ['deadlines', 0, 0, 4, 8],
+    ['coursework-updates', 4, 0, 4, 8],
+    ['announcements', 8, 0, 4, 8],
+  ];
+  const COURSE_WIDGETS = Object.freeze(COURSE_ITEMS.map(([widget]) => widget));
+
+  // Today until 4.4.0. It drew no card that had nothing to show, and the card beside it took the space.
+  // People who never arranged their page keep this one, drawn the same way (`before`).
+  const FORMER_DEFAULT_ITEMS = [
     ['spotlight-hero', 0, 0, 12, 3],
     ['pinned-strip', 0, 3, 12, 2],
     ['timetable', 0, 5, 8, 13],
@@ -1061,6 +1079,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     ['deadlines', 0, 28, 6, 9],
     ['announcements', 6, 28, 6, 9],
   ];
+  // `base` of a page nobody arranged: which of PolyKit's own arrangements it is.
+  const BASE = Object.freeze({ former: 1, current: 2 });
 
   // Layouts saved while rows still grew with their content: each card was really at least this tall.
   const LEGACY_HEIGHTS = Object.freeze({
@@ -1094,8 +1114,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   }
 
   /**
-   * The cards to draw when some of the board has nothing to show: a card takes over the space of a hidden one that
-   * stood right beside it (same row, same height). The saved layout stays as it is.
+   * A page from before every card kept its exact size, without the cards that were not drawn: a card takes over the
+   * space of a hidden one that stood right beside it (same row, same height).
    */
   function withoutHidden(items, isHidden) {
     const shown = items.filter((it) => !isHidden(it)).map((it) => ({ ...it }));
@@ -1108,12 +1128,93 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return shown;
   }
 
+  const itemsOf = (rows, top = 0) => rows.map(([widget, x, y, w, h]) => ({ i: widget, widget, x, y: y + top, w, h }));
+  const bottomOf = (items) => items.reduce((max, it) => Math.max(max, it.y + it.h), 0);
+
   function defaultLayout() {
-    return {
-      version: VERSION,
-      breakpoints: { lg: DEFAULT_ITEMS.map(([widget, x, y, w, h]) => ({ i: widget, widget, x, y, w, h })) },
-      customWidgets: [],
-    };
+    return { version: VERSION, breakpoints: { lg: itemsOf(DEFAULT_ITEMS) }, customWidgets: [], exact: true, base: BASE.current };
+  }
+
+  /** The page of somebody who used PolyKit before and never arranged it. Today settles it at its next start. */
+  function formerDefaultLayout() {
+    return { version: VERSION, breakpoints: { lg: itemsOf(FORMER_DEFAULT_ITEMS) }, customWidgets: [], base: BASE.former };
+  }
+
+  /* ---------------------------------------------------------------- what a layout says about itself, on this computer
+   *
+   *   exact   true once every card is drawn exactly where and as large as saved. A layout without it was last saved by a
+   *           PolyKit that did not draw some cards (4.4.0 and before).
+   *   away    cards such a page did not draw, by instance id. They stay in the saved layout, below everything else once
+   *           the person arranges the page, because the same page may be on a computer where they have something to show.
+   *   before  true while such a page is still drawn as 4.4.0 did it, until the person arranges it: the card beside a
+   *           hidden one has its space, and narrow windows level cards side by side.
+   *   base    PolyKit's own arrangement (BASE) while nobody has changed it.
+   */
+
+  const isAway = (layout, id) => Boolean(layout.away?.includes(id));
+
+  /** Makes a layout exact: `hidden(item)` says which cards were not on show until now. Nothing on screen changes. */
+  function settle(layout, hidden) {
+    if (layout.exact) return layout;
+    return { ...layout, exact: true, before: true, away: layout.breakpoints.lg.filter(hidden).map((it) => it.i) };
+  }
+
+  /** Whether the page is still one of PolyKit's own arrangements, card by card. */
+  function isUntouched(layout) {
+    if (!layout.base || Object.keys(layout.breakpoints).length !== 1) return false;
+    const { lg } = layout.breakpoints;
+    if (layout.base === BASE.former) return sameLayout(lg, itemsOf(FORMER_DEFAULT_ITEMS));
+    const own = itemsOf(DEFAULT_ITEMS);
+    return sameLayout(lg, own) || sameLayout(lg, [...own, ...itemsOf(COURSE_ITEMS, bottomOf(own))]);
+  }
+
+  const lacksCourseCards = (layout) => COURSE_WIDGETS.some((id) => isAway(layout, id) || !layout.breakpoints.lg.some((it) => it.widget === id));
+
+  /** Course cards for the page: those put away come back to their places, the others go below everything else. */
+  function addCourseCards(layout) {
+    const { base, away } = layout;
+    const back = away?.filter((id) => !COURSE_WIDGETS.includes(id));
+    // On a page the person arranged, those put away have no place of their own any more.
+    const kept = layout.before ? layout.breakpoints.lg : layout.breakpoints.lg.filter((it) => !(COURSE_WIDGETS.includes(it.widget) && isAway(layout, it.i)));
+    const missing = COURSE_ITEMS.filter(([widget]) => !kept.some((it) => it.widget === widget));
+    let x = 0;
+    const row = missing.map(([widget, , y, w, h]) => {
+      const placed = [widget, x, y, w, h];
+      x += w;
+      return placed;
+    });
+    const next = { ...layout, ...(away ? { away: back } : {}) };
+    if (!row.length) return next;
+    const breakpoints = {};
+    for (const [bp, items] of Object.entries(layout.breakpoints)) {
+      breakpoints[bp] = bp === 'lg' ? [...kept, ...itemsOf(row, bottomOf(kept))] : items;
+    }
+    return { ...next, breakpoints, ...(base ? { base } : {}) };
+  }
+
+  /** An untouched page without its course cards, when the courses are gone. */
+  function dropCourseCards(layout) {
+    if (!layout.base) return layout;
+    if (layout.away) {
+      const gone = layout.breakpoints.lg.filter((it) => COURSE_WIDGETS.includes(it.widget)).map((it) => it.i);
+      return { ...layout, away: [...new Set([...layout.away, ...gone])] };
+    }
+    const lg = layout.breakpoints.lg.filter((it) => !COURSE_WIDGETS.includes(it.widget));
+    return { ...layout, breakpoints: { ...layout.breakpoints, lg: compact(lg, COLS.lg) } };
+  }
+
+  /** The layout as the person's own, before they change it: what is on screen is what is saved from here on. */
+  function takeOver(layout) {
+    const { base, before, ...rest } = layout;
+    if (!before) return rest;
+    const breakpoints = {};
+    for (const bp of Object.keys(layout.breakpoints)) breakpoints[bp] = layoutForBreakpoint(layout, bp);
+    let y = bottomOf(breakpoints.lg);
+    for (const it of layout.breakpoints.lg.filter((x) => isAway(layout, x.i))) {
+      breakpoints.lg.push({ ...it, x: 0, y });
+      y += it.h;
+    }
+    return { ...rest, breakpoints };
   }
 
   const clampInt = (v, min, max) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
@@ -1178,17 +1279,30 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return compact([...items, fit({ ...item, x, y }, cols)], cols, item.i);
   }
 
+  /** `item` in the first free spot, reading left to right then top to bottom, so small cards fill gaps. */
+  function atFreeSpot(items, item, cols) {
+    const bottom = bottomOf(items);
+    for (let y = 0; y < bottom; y += 1) {
+      for (let x = 0; x + item.w <= cols; x += 1) {
+        const spot = { ...item, x, y };
+        if (!items.some((it) => collides(spot, it))) return spot;
+      }
+    }
+    return { ...item, x: 0, y: bottom };
+  }
+
   /**
    * Places a new item at a grid position by taking the top of `shareWith`'s space: that card starts below the new
-   * one and gets shorter by as much, when it covers the same columns and stays at least `minH` rows tall. Otherwise
-   * the new item is inserted and the others move down.
+   * one and gets shorter by as much, when it covers the same columns and stays at least `minH` rows tall. With no room
+   * to share, the new item goes to the first free spot, and with no such card on the page to the position itself.
    */
   function shareItem(items, item, { x, y }, shareWith, cols, minH = 3) {
     const host = items.find((it) => it.i === shareWith);
     // The new card takes the top of the host's space, wherever the host sits now (y is only a fallback).
     const placed = fit({ ...item, x, y: host ? host.y : y }, cols);
     const fitsIn = host && host.x <= placed.x && host.x + host.w >= placed.x + placed.w && host.y === placed.y && host.h - placed.h >= minH;
-    if (!fitsIn) return insertItem(items, item, { x, y }, cols);
+    if (!host) return insertItem(items, item, { x, y }, cols);
+    if (!fitsIn) return compact([...items, atFreeSpot(items, placed, cols)], cols);
     const rest = items.map((it) => (it.i === shareWith ? { ...it, y: it.y + placed.h, h: it.h - placed.h } : it));
     return compact([...rest, placed], cols, item.i);
   }
@@ -1226,8 +1340,47 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return 'sm';
   }
 
-  /** Derives a narrower layout from `lg`, keeping reading order. */
+  /** Derives a narrower layout from `lg`, keeping reading order and every card's height. */
   function deriveBreakpoint(lgItems, bp) {
+    const cols = COLS[bp];
+    if (bp === 'md') return compact(halves([...lgItems].sort(byPosition)), cols);
+    return deriveLevelled(lgItems, bp);
+  }
+
+  /**
+   * Two columns: a card much wider than half the page takes both, any other goes where the page is shortest. Before a wide
+   * card, the next cards that fit fill what would stay open beside a tall one.
+   */
+  const HALF = 7; // the widest that still takes one: 7 beside 5 stay side by side
+  function halves(ordered) {
+    const queue = [...ordered];
+    const bottom = [0, 0];
+    const out = [];
+    const beside = (it) => {
+      const side = bottom[1] < bottom[0] ? 1 : 0;
+      out.push({ ...it, x: side * 3, y: bottom[side], w: 3 });
+      bottom[side] += it.h;
+    };
+    while (queue.length) {
+      const it = queue.shift();
+      if (it.w <= HALF) {
+        beside(it);
+        continue;
+      }
+      for (let at = 0; at < queue.length;) {
+        const open = Math.abs(bottom[0] - bottom[1]);
+        if (queue[at].w <= HALF && queue[at].h <= open) beside(queue.splice(at, 1)[0]);
+        else at += 1;
+      }
+      const y = Math.max(...bottom);
+      out.push({ ...it, x: 0, y, w: 6 });
+      bottom.fill(y + it.h);
+    }
+    return out;
+  }
+
+  /** The same as PolyKit 4.4.0 did it, which made cards side by side equally tall and a card left alone wide. */
+  function deriveLevelled(lgItems, bp) {
     const cols = COLS[bp];
     const ordered = [...lgItems].sort(byPosition);
     if (bp === 'lg') return compact(ordered, cols);
@@ -1264,10 +1417,18 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
 
   /** Items for one breakpoint: the stored arrangement reconciled with `lg`, or derived from it. */
   function layoutForBreakpoint(layout, bp) {
+    const away = (it) => isAway(layout, it.i);
+    if (layout.before) return compact(withoutHidden(arrangedFor(layout, bp, deriveLevelled), away), COLS[bp]);
+    if (!layout.away?.length) return arrangedFor(layout, bp, deriveBreakpoint);
+    const lg = layout.breakpoints.lg.filter((it) => !away(it));
+    return arrangedFor({ ...layout, breakpoints: { ...layout.breakpoints, lg } }, bp, deriveBreakpoint);
+  }
+
+  function arrangedFor(layout, bp, derive) {
     const lg = layout.breakpoints.lg;
     if (bp === 'lg') return compact(lg, COLS.lg);
     const stored = layout.breakpoints[bp];
-    if (!stored || !stored.length) return deriveBreakpoint(lg, bp);
+    if (!stored || !stored.length) return derive(lg, bp);
     const ids = new Set(lg.map((it) => it.i));
     const kept = stored.filter((it) => ids.has(it.i));
     const known = new Set(kept.map((it) => it.i));
@@ -1279,34 +1440,27 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return compact(kept, COLS[bp]);
   }
 
+  // Every change to a page goes through these three, and makes it the person's own (takeOver).
   function withBreakpoint(layout, bp, items) {
-    return { ...layout, breakpoints: { ...layout.breakpoints, [bp]: items } };
+    const own = takeOver(layout);
+    const put = bp === 'lg' ? items.concat(own.breakpoints.lg.filter((it) => isAway(own, it.i) && !items.some((x) => x.i === it.i))) : items;
+    const given = own.away ? { ...own, away: own.away.filter((id) => !items.some((it) => it.i === id)) } : own;
+    return { ...given, breakpoints: { ...own.breakpoints, [bp]: put } };
   }
 
   function addItem(layout, item) {
-    const lg = layout.breakpoints.lg;
+    const lg = layoutForBreakpoint(layout, 'lg'); // a card put away is not in the way of adding it
     if (lg.length >= MAX_ITEMS || lg.some((it) => it.i === item.i)) return layout;
-    const bottom = lg.reduce((max, it) => Math.max(max, it.y + it.h), 0);
-    let placed = fit({ x: 0, y: bottom, ...item }, COLS.lg);
-    // First free slot, reading left to right then top to bottom, so small widgets fill gaps.
-    if (item.x === undefined && item.y === undefined) {
-      search: for (let y = 0; y <= bottom; y += 1) {
-        for (let x = 0; x + placed.w <= COLS.lg; x += 1) {
-          const candidate = { ...placed, x, y };
-          if (!lg.some((it) => collides(candidate, it))) {
-            placed = candidate;
-            break search;
-          }
-        }
-      }
-    }
+    const sized = fit({ x: 0, y: bottomOf(lg), ...item }, COLS.lg);
+    const placed = item.x === undefined && item.y === undefined ? atFreeSpot(lg, sized, COLS.lg) : sized;
     return withBreakpoint(layout, 'lg', [...lg, placed]);
   }
 
   function removeItem(layout, id) {
+    const own = takeOver(layout);
     const breakpoints = {};
-    for (const [bp, items] of Object.entries(layout.breakpoints)) breakpoints[bp] = items.filter((it) => it.i !== id);
-    return { ...layout, breakpoints };
+    for (const [bp, items] of Object.entries(own.breakpoints)) breakpoints[bp] = items.filter((it) => it.i !== id);
+    return { ...own, breakpoints };
   }
 
   function nextInstanceId(layout, widget, random = Math.random) {
@@ -1349,12 +1503,17 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const customWidgets = Array.isArray(raw.customWidgets)
       ? [...new Set(raw.customWidgets.filter((id) => typeof id === 'string' && ITEM_ID_RE.test(id)))].slice(0, 200)
       : [];
-    return { ok: true, layout: { version: VERSION, breakpoints, customWidgets } };
+    const layout = { version: VERSION, breakpoints, customWidgets };
+    if (raw.exact === true) layout.exact = true;
+    if (Object.values(BASE).includes(raw.base)) layout.base = raw.base;
+    if (raw.exact === true && raw.before === true) layout.before = true;
+    if (raw.exact === true && Array.isArray(raw.away)) layout.away = raw.away.filter((id) => breakpoints.lg.some((it) => it.i === id));
+    return { ok: true, layout };
   }
 
   const api = {
-    VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
-    defaultLayout, withoutHidden, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
+    VERSION, COLS, MAX_ITEMS, FIXED_WIDGETS, COURSE_WIDGETS, BASE, LEGACY_HEIGHTS, migrateToFixedRows, sameLayout,
+    defaultLayout, formerDefaultLayout, settle, isUntouched, isAway, lacksCourseCards, addCourseCards, dropCourseCards, takeOver, withoutHidden, collides, compact, moveItem, resizeItem, insertItem, minForBreakpoint, enforceMinimums,
     breakpointForWidth, deriveBreakpoint,
     layoutForBreakpoint, withBreakpoint, addItem, shareItem, removeItem, nextInstanceId, validateLayout,
   };
@@ -1653,6 +1812,11 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     return true;
   }
 
+  /** What was brought here from elsewhere (api.kip.write). Something the person has just changed stays theirs. */
+  function take(state) {
+    for (const [field, value] of Object.entries(state || {})) if (!dirty.has(field)) cache[field] = clone(value);
+  }
+
   function reset() {
     cache = {};
     dirty = new Set();
@@ -1665,7 +1829,7 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
   /** True once loading was tried, so nothing is decided from a state that is still empty. */
   const isReady = () => ready;
 
-  const api = { LEGACY_KEYS, get, set, flush, hydrate, isReady, reset };
+  const api = { LEGACY_KEYS, get, set, take, flush, hydrate, isReady, reset };
 
   global.PolyKitCompanionStorage = api;
   global.addEventListener?.('pagehide', () => { flush(); });
@@ -2969,6 +3133,9 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
     const worn = merged.accessories;
     const used = Object.keys(worn).filter((id) => worn[id] && slotOf(id)).map(slotOf);
     for (const id of Object.keys(worn)) if (id.includes(':') && worn[id]) worn[id] = slotOf(id) || (used.includes(worn[id]) ? false : worn[id]);
+    const { at: _at, ...before } = plain(storage.get('custom'));
+    const { at: _was, ...after } = merged;
+    if (JSON.stringify(before) !== JSON.stringify(after)) merged.at = Date.now(); // the last pick wins on another computer
     storage.set('custom', merged);
     return loadKipCustomization(level);
   }
@@ -13221,8 +13388,8 @@ var PK_ASSETS = (function () { try { return new URL('img', document.currentScrip
       cell.innerHTML = `
         <div class="card pk-tbr-card">${BR_BODY[it.widget]}</div>
         <div class="pk-bento-edit" tabindex="0" role="group" aria-label="${esc(spec.title)}. Arrow keys move, Shift and arrow keys resize, Delete removes.">
-          <span class="pk-bento-edit-title">${esc(spec.title)}</span>
-          <span class="pk-bento-edit-actions"><button type="button" class="btn btn-xs pk-bento-remove">Remove</button></span>
+          <div class="pk-bento-edit-bar"><span class="pk-bento-edit-title">${esc(spec.title)}</span>
+          <span class="pk-bento-edit-actions"><button type="button" class="btn btn-xs pk-bento-remove">Remove</button></span></div>
           <span class="pk-bento-resize" title="Drag to resize"></span>
         </div>`;
       const overlay = cell.querySelector('.pk-bento-edit');
