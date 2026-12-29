@@ -132,10 +132,10 @@ function createAddonArrivals({ dir, fileOf, settings, sendStorage }) {
     },
     hasStorage: (id) => some(waiting(id).storage),
     hasFiles: (id) => { const w = waiting(id); return some(w.files) || some(w.settings); },
-    /** Page storage for a page that is loading, before any addon script runs. It is handed over once. */
-    takeStorage() {
+    /** Page storage for a page that is loading, before any addon script runs, or for `only` one. It is handed over once. */
+    takeStorage(only = '') {
       const out = {};
-      for (const id of ids()) {
+      for (const id of only ? ids().filter((i) => i === only) : ids()) {
         const { storage, ...rest } = waiting(id);
         if (some(storage)) out[id] = storage;
         keep(id, rest);
