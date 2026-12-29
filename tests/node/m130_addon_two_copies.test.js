@@ -108,8 +108,9 @@ for (const [where, make] of [['PolyKit', copy], ['the harness', harness]]) {
     assert.equal(api.progress.read(deck.id)[1].fsrs, null, 'one entry that does not fit: none is written');
     await assert.rejects(api.progress.write(deck.id, [{ cardId: 'a' }]), /fsrs is required/);
     await assert.rejects(api.progress.write(deck.id, [{ cardId: 'zz', fsrs: null }]), /Card not found/);
-    await api.progress.write(deck.id, [{ cardId: 'a', fsrs: null }]);
+    await api.progress.write(deck.id, [{ cardId: 'a', fsrs: null, stats: { reviews: 0, easyCount: 0, lastReviewedAt: 'last week' } }]);
     assert.equal(api.progress.read(deck.id)[0].fsrs, null);
+    assert.equal(api.progress.read(deck.id)[0].stats.lastReviewedAt, null, 'not a date: left out');
   });
 
   test(`${where}: Today, its sticky notes and AI widgets are read and written with revisions`, async () => {

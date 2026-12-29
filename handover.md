@@ -298,7 +298,7 @@ All runtime state is stored under `getUserDataDir()` in `src/services/configStor
 | `dashboard/layout.json` | `dashboardLayoutStore.js` | Revision-checked | Bento items per breakpoint and the AI widget ids already placed. |
 | `dashboard/widgets/<id>.json` | `dashboardWidgetStore.js` | Revision-checked (desktop and MCP), max 50 | Widget package plus approved scopes, actions and domains (and the data-sharing consent). |
 | `changes/` | `services/content/journal.js` | Under its own lock; 30 days or 20,000 records; reset by a restore | The change log addons read with `changes.since`. |
-| `backups/auto/` | `services/content/snapshot.js` | Newest five | Content-only `.pkbackup` taken before an addon's first write of the day. |
+| `backups/auto/` | `services/content/snapshot.js` | Newest five | `.pkbackup` of notes, decks, tasks, Today and the timetable, taken before an addon's first write of the day. |
 | `deep_links.json` | `main/deepLinks.js` | Atomic write | Addons whose links the person always allows. |
 | `mcp_activity.json` | `mcpActivity.js` | Atomic, last 20 notes | One sentence per MCP change (embedded or stdio); `main/mcpActivityWatch.js` watches it and desktop Kip says it. |
 | `dashboard/notes/<instanceId>.md` | `dashboardNoteStore.js` | Revision-checked, 20 KB | Sticky note text. |
