@@ -90,7 +90,8 @@ contextBridge.exposeInMainWorld('polykit', {
     cancelRemove: (id) => ipcRenderer.invoke('addons:cancelRemove', id),
     revokeLinks: (id) => ipcRenderer.invoke('addons:revokeLinks', String(id)),
     restart: () => ipcRenderer.invoke('addons:restart'),
-    rendererList: (windowName = '') => ipcRenderer.invoke('addons:renderer', String(windowName || '')),
+    /** `only`: the page runs already and starts this one addon, so nothing changes for the others. */
+    rendererList: (windowName = '', only = '') => ipcRenderer.invoke('addons:renderer', String(windowName || ''), String(only || '')),
     invoke: (id, name, args = []) => ipcRenderer.invoke('addons:invoke', String(id), String(name), Array.isArray(args) ? args : []),
     content: (id, group, method, args = []) => ipcRenderer.invoke('addons:content', String(id), String(group), String(method), Array.isArray(args) ? args : []),
     onChange: (cb) => subscribe('addons:change', cb),
