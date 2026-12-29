@@ -112,6 +112,9 @@
     const scroller = () => doc.getElementById('workspace-scroll');
     const shown = () => appCtx.state.view === 'addons';
     let drawn = '';
+    let drawnAt = '';
+    /** The rows that scroll: an addon's pictures, and shelves with more cards than fit. */
+    const strips = () => [...root.querySelectorAll('.pk-store-strip > :first-child')];
 
     /** A way to find the focused control again after the page was drawn anew. */
     function focused() {
@@ -126,12 +129,15 @@
       const html = Pages.page(model());
       if (html !== drawn) {
         const was = focused();
-        const strip = root.querySelector('.pk-store-shots')?.scrollLeft || 0;
+        const rows = strips().map((row) => row.scrollLeft);
         const menu = root.querySelector('.pk-store-filters')?.scrollTop || 0;
         const looking = root.querySelector('#pk-store-filter-find')?.value || '';
         drawn = html;
         root.innerHTML = html;
-        if (strip) root.querySelector('.pk-store-shots')?.scrollTo(strip, 0);
+        // The same page keeps its rows where they were; another page starts at their beginnings.
+        const where = `${ui.page} ${ui.addon}`;
+        if (where === drawnAt) strips().forEach((row, i) => { if (rows[i]) row.scrollTo({ left: rows[i], behavior: 'instant' }); });
+        drawnAt = where;
         dress();
         if (looking) findFilter(looking);
         if (menu && root.querySelector('.pk-store-filters')) root.querySelector('.pk-store-filters').scrollTop = menu;
@@ -175,14 +181,15 @@
       for (const spot of root.querySelectorAll('.pk-store-kip')) {
         try { spot.replaceChildren(pkRoot.PolyKitKipPortrait.portrait(spot.dataset.face)); } catch { spot.remove(); }
       }
-      const strip = root.querySelector('.pk-store-shots');
-      if (!strip) return;
-      const ends = () => {
-        strip.parentElement.classList.toggle('at-start', strip.scrollLeft < 8);
-        strip.parentElement.classList.toggle('at-end', strip.scrollLeft + strip.clientWidth > strip.scrollWidth - 8);
-      };
-      strip.addEventListener('scroll', ends);
-      ends();
+      for (const row of strips()) {
+        const ends = () => {
+          row.parentElement.classList.toggle('at-start', row.scrollLeft < 8);
+          row.parentElement.classList.toggle('at-end', row.scrollLeft + row.clientWidth > row.scrollWidth - 8);
+        };
+        row.addEventListener('scroll', ends, { passive: true });
+        if (typeof ResizeObserver === 'function') new ResizeObserver(ends).observe(row);
+        ends();
+      }
     }
 
     const near = typeof IntersectionObserver === 'function' ? new IntersectionObserver((seen) => {
@@ -598,7 +605,7 @@
       ['repo', (v) => go('search', { source: v })],
       ['clear', () => go('discover')],
       ['shot', (v) => openShot(Number(v))],
-      ['strip', (v) => root.querySelector('.pk-store-shots').scrollBy({ left: Number(v) * 576, behavior: 'smooth' })],
+      ['strip', (v, el) => { const row = el.closest('.pk-store-strip').firstElementChild; row.scrollBy({ left: Number(v) * row.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }],
       ['addon', (v) => go('addon', { addon: v })],
     ];
     root.addEventListener('click', (e) => {

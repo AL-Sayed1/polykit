@@ -101,6 +101,9 @@ body .workspace:has(> #view-addons:not(.hidden)) { padding: 0; }
 .pk-store-shelf { display: flex; flex-direction: column; gap: 13px; }
 .pk-store-shelf > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .pk-store-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px 20px; }
+/* A shelf of one: its picture beside its words, so the row is full. */
+.pk-store-grid.is-one { grid-template-columns: minmax(0, 1fr); }
+.is-one .pk-store-card { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 20px; }
 .pk-store-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pk-store-grid.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .pk-store-grid.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 16px; }
@@ -274,6 +277,8 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
   .pk-store-grid.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pk-store-grid.is-three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pk-store-rail { --beside: 3; }
+  /* The third of three takes a row of its own, its words beside its picture. */
+  .pk-store-shelf .is-three > :nth-child(3) { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 20px; }
   .pk-store-cols { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .pk-store-head { flex-wrap: wrap; }
   .pk-store-head-act { flex-direction: row; align-items: center; width: 100%; }
@@ -285,6 +290,7 @@ button.pk-store-from:hover { color: var(--text-primary); text-decoration: underl
 #view-addons img.is-missing[data-picture] { opacity: 1; padding: 18px; color: var(--text-tertiary); font-size: 12px; }
 #view-addons .pk-store-hero img.is-missing { display: none; }
 @media (max-width: 900px) {
+  .pk-store-rail { --beside: 2; }
   .pk-store-bar { gap: 8px; padding-right: 16px; }
   .pk-store-search { margin-left: 0; }
   .pk-store-leave span { display: none; }

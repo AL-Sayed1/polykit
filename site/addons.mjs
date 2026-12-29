@@ -19,7 +19,6 @@ export function addonPages({ esc, icon, md, Pages }) {
     hasPicture: (a) => a.pictures.length > 0,
     busy: new Map(),
     own: () => null,
-    rails: true,
   });
 
   /** What the page opens with: the featured addons one at a time, then a shelf for each category. */

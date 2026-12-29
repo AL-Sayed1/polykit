@@ -128,13 +128,13 @@
     const n = addons.length;
     // Most of them need a picture for a row of pictures to say anything.
     const pictured = addons.filter(m.hasPicture).length * 2 >= n;
-    const words = `${label}${label === 'See all' && list.length > (m.rails ? 4 : n) ? ` ${list.length}` : ''}`;
+    const words = `${label}${label === 'See all' && list.length > 4 ? ` ${list.length}` : ''}`;
     const all = category && m.linkTo ? `<a class="pk-quiet-link" href="${esc(m.linkTo(category))}" data-category="${esc(category)}">${words}</a>`
       : category || to ? `<button type="button" class="pk-quiet-link" ${category ? `data-category="${esc(category)}"` : `data-page="${to}"`}>${words}</button>` : '';
     const rows = () => `<div class="pk-store-list">${addons.map((a) => row(m, a)).join('')}</div>`;
     return `<section class="pk-store-shelf">
   <header><h2>${esc(title)}</h2>${all}</header>
-  ${n <= 4 ? several(m, addons, `is-${['two', 'two', 'three', 'four'][n - 1]}`) : m.rails && pictured ? rail(m, addons) : rows()}
+  ${n > 4 ? (pictured ? rail(m, addons) : rows()) : several(m, addons, `is-${['one', 'two', 'three', 'four'][n - 1]}`)}
 </section>`;
   }
 

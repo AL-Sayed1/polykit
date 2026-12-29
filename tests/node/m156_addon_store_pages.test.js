@@ -85,16 +85,17 @@ test('a shelf needs addons, a long one is cut short, and release notes keep thei
   assert.equal(Pages.notes('# Title\n\nHello **you**.\n\n- One\n- Two `x`\n  goes on'), '<p class="pk-store-note">Hello <b>you</b>.</p><ul class="pk-store-news"><li>One</li><li>Two <code>x</code> goes on</li></ul>');
 });
 
-test('a page that can scroll a row shows more than four addons with their pictures, when most have one', () => {
+test('a shelf of more than four addons keeps their pictures in a row that scrolls, when most have one', () => {
   const some = (n, pictured) => Array.from({ length: n }, (_, i) => addon(`t${i}`, { category: 'Themes', pictures: i < pictured ? [{ url: 'https://x.example/1', caption: '' }] : [] }));
-  const shelf = (addons, more) => Pages.parts.shelf(model({ rails: true, ...more }), 'Themes', addons, { category: 'Themes' });
+  const shelf = (addons) => Pages.parts.shelf(model(), 'Themes', addons, { category: 'Themes' });
   const seven = shelf(some(7, 7));
   assert.equal(seven.match(/class="pk-store-card"/g).length, 7);
   assert.match(seven, /See all 7/);
   assert.equal(seven.match(/data-strip=/g).length, 2);
   assert.equal(shelf(some(12, 12)).match(/class="pk-store-card"/g).length, 8);
-  assert.doesNotMatch(shelf(some(7, 0)) + shelf(some(7, 3)) + shelf(some(7, 7), { rails: false }), /pk-store-rail/);
+  assert.doesNotMatch(shelf(some(7, 0)) + shelf(some(7, 3)), /pk-store-rail/);
   assert.doesNotMatch(shelf(some(4, 4)), /pk-store-rail|See all 4/);
+  assert.match(shelf(some(1, 1)), /pk-store-grid is-one/, 'a lone addon fills its shelf');
 });
 
 test('addons without pictures are a list, and a way back shows only when there is a page to go back to', () => {
