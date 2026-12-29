@@ -1227,6 +1227,7 @@ Example: guide/addon-extend.md
 ### `api.coursework.registerProvider`
 
 ```ts
+registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void }): () => void;
 registerProvider(def: { id?: string; label?: string; capabilities?: string[]; getData: (kind: string, ctx?: any) => any[]; openItem?: (item: any) => void; account?: () => { site: string; user: string | number } | null; syncedAt?: () => string | number }): () => void;
 ```
 
