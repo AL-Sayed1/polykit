@@ -17,6 +17,7 @@ const EARLIER_SINCE = require('./apiSince');
 //   throws   when it throws, in the words of the error
 //   guide    the guide page and section that shows it in use
 
+const { SETTINGS_PLACES } = require('../../src/shared/projectMeta');
 const { contentEntries, CONTENT_TYPES } = require('./apiCatalogContent');
 
 //   stability 'stable' (kept across releases) or 'unstable' (may change in any release); since: the PolyKit that added it
@@ -546,11 +547,18 @@ interface HelpPage {
 }
 
 interface SettingsRowOptions {
-  section?: 'accounts' | 'addons' | 'calendar' | 'appearance' | 'general' | 'notifications' | 'study' | 'data' | 'about';
+  /** 'own' is your page from api.settings.addPage (PolyKit 4.4). */
+  section?: 'accounts' | 'addons' | 'calendar' | 'appearance' | 'general' | 'notifications' | 'study' | 'data' | 'about' | 'own';
   title: string;
   description?: string;
   html?: string;
+  /** Beside a named card or row of PolyKit's (PolyKit 4.4; an earlier one ignores it). */
+  before?: SettingsPlace;
+  after?: SettingsPlace;
 }
+
+/** The cards and rows of Settings an addon can stand next to. */
+type SettingsPlace = ${Object.keys(SETTINGS_PLACES).map((name) => `'${name}'`).join(' | ')};
 
 interface ThemeDef {
   id: string;
@@ -958,11 +966,12 @@ const APP = [
   M('api.updates.check', 'check(): Promise<UpdateStatus | null>;', 'Looks for a new PolyKit version now.'),
   M('api.updates.onStatus', 'onStatus(fn: (status: UpdateStatus) => void): () => void;', 'Calls fn on every update state change. Returns an unsubscribe function.'),
   M('api.settings.addRow', 'addRow(opts: SettingsRowOptions): HTMLElement;', "Adds a row inside one of PolyKit's own Settings sections, laid out like its neighbours. Returns the row.", {
-    details: "section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. A checkbox toggle: <input type=\"checkbox\" class=\"toggle-switch\" id=\"<id>-x\" aria-label=\"...\" />.",
+    details: "section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. before or after puts it beside a named card or row (since 4.4.0, see the guide) instead of at the end; it is a wish: with an unknown name it goes to the end of the section and the console says so. Addons at one spot stand in the order of their ids. A checkbox toggle: <input type=\"checkbox\" class=\"toggle-switch\" id=\"<id>-x\" aria-label=\"...\" />.",
     throws: 'Settings has no section "<name>". Use one of: ...',
     guide: 'guide/addon-fit.md#settings',
   }),
-  M('api.settings.addSection', "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;", 'Adds a card to Settings > Addons (or another section, at start or end). Returns the card.'),
+  M('api.settings.addSection', "addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end'; before?: SettingsPlace; after?: SettingsPlace }): HTMLElement;", 'Adds a card to Settings > Addons (or another section, at start or end, or beside one of its cards). Returns the card.', { details: 'before and after work as in api.settings.addRow; beside a row means beside the group the row is in. Give section too when your addon also runs on PolyKit before 4.4, which only knows that.', guide: 'guide/addon-fit.md#settings' }),
+  M('api.settings.addPage', 'addPage(opts?: { title?: string; html?: string }): HTMLElement;', 'Gives your addon an entry of its own in the list of Settings and returns its page.', { since: '4.4.0', details: "For an addon with more to set than one card holds; most need only addRow or addSection. One page each. title is your addon's name when left out. The pages of all addons stand in one group under PolyKit's sections, sorted by title. Fill it with html, or with addRow and addSection and section: 'own'. Search finds what is on it, api.settings.reveal(page) opens it, and it goes when the addon goes.", throws: 'This addon has its page in Settings already', guide: 'guide/addon-fit.md#settings' }),
   M('api.settings.reveal', 'reveal(element: HTMLElement): void;', 'Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.'),
   M('api.settings.onShow', 'onShow(fn: () => void | Promise<void>): void;', 'Runs fn whenever Settings opens or refreshes.', { throws: 'settings.onShow needs a function' }),
   M('api.themes.register', 'register(def: ThemeDef): string;', 'Adds a theme card to Settings > Appearance. Returns the theme id "<addon id>:<id>".', { details: "ThemeDef: id (unique in your addon), label (the card's name), base ('light' or 'dark'), vars (CSS variables only, names starting with --, no url()) and an optional swatch { background, text } for the card. A theme sits on one base mode, so register two themes for a light and a dark version; vars layer over that base theme's own values, so set only the ones you change. Picking Light, Dark or System in Settings switches the addon theme off. Reaches every PolyKit window.", guide: 'guide/addon-fit.md#settings' }),

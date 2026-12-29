@@ -76,7 +76,7 @@ Runs the main module's `activate`, the MCP module's `register`, the app scripts'
 | `h.app.pressShortcut(name)` | Presses one of your manifest shortcuts. |
 | `h.app.api` | The app `api` your init received. |
 | `h.app.document` | The window's document. |
-| `h.app.views`, `widgets`, `tabs`, `layers`, `taskActions`, `spotlight`, `settingsRows`, `themes`, `questionTypes`, `loginProviders`, `helpPages`, `toasts`, `notices`, `status`, `links` | What the addon registered, as given. |
+| `h.app.views`, `widgets`, `tabs`, `layers`, `taskActions`, `spotlight`, `settingsRows`, `settingsPage`, `themes`, `questionTypes`, `loginProviders`, `helpPages`, `toasts`, `notices`, `status`, `links` | What the addon registered, as given. |
 | `h.app.state.todos` | The task list behind `api.tasks.list()`. |
 | `h.runSync(force?)` | Runs your `api.sync` hooks like PolyKit's sync. |
 | `h.finishFocus()`, `h.endBreak()` | Finishes a focus session (the break that follows has `focusCompleted`), or ends the break. |

@@ -22,6 +22,9 @@ const current = () => Object.fromEntries(Object.entries(CONTEXTS).map(([context,
   }])),
 ]));
 
+/** The signature `next` without the option keys (`; name?: type`) that `old` does not have: a new one breaks nobody. */
+const withoutNewOptions = (next, old) => next.replace(/; (\w+)\?: [^;{}()]+?(?=;| })/g, (part, key) => (new RegExp(`[ {]${key}\\??:`).test(old) ? part : ''));
+
 /** What would break an addon built for `before`. */
 function breaking(before, now) {
   const out = [];
@@ -30,7 +33,7 @@ function breaking(before, now) {
       if (old.stability !== 'stable') continue;
       const next = now[context]?.[member];
       if (!next) out.push(`${context}: ${member} was removed`);
-      else if (next.ts !== old.ts) out.push(`${context}: ${member} changed\n    was ${old.ts}\n    now ${next.ts}`);
+      else if (next.ts !== old.ts && withoutNewOptions(next.ts, old.ts) !== old.ts) out.push(`${context}: ${member} changed\n    was ${old.ts}\n    now ${next.ts}`);
       else if (next.stability !== 'stable') out.push(`${context}: ${member} is no longer stable`);
       else if (next.since !== old.since) out.push(`${context}: ${member} says since ${next.since}, it was ${old.since}`);
     }
@@ -63,6 +66,10 @@ test('the policy notices a removed or re-typed member', () => {
   assert.equal(breaking(before, { main: {} }).length, 1);
   assert.equal(breaking(before, { main: { 'api.a': { ts: 'a(x: string): void;', stability: 'stable', since: '3.1.0' } } }).length, 1);
   assert.deepEqual(breaking(before, { main: { 'api.a': before.main['api.a'] } }), []);
+  const options = (ts) => ({ main: { 'api.c': { ts, stability: 'stable', since: '3.1.0' } } });
+  const old = options("c(o: { a: string; b?: 'x' | 'y' }): void;");
+  assert.deepEqual(breaking(old, options("c(o: { a: string; b?: 'x' | 'y'; d?: string }): void;")), [], 'one more thing an addon may give');
+  for (const ts of ["c(o: { a: string; b?: 'x' | 'y'; d: string }): void;", "c(o: { a: string; b?: 'x' }): void;", 'c(o: { a: string }): void;', "c(o: { a: string; b?: 'x' | 'y'; d?: string }): string;"]) assert.equal(breaking(old, options(ts)).length, 1, ts);
 });
 
 test('nothing claims to be newer than this PolyKit', () => {

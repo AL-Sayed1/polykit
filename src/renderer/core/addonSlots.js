@@ -12,7 +12,7 @@
   const upNextActions = []; // { key, addonId, label, title, view, run(nextClass) }
   const kipSignals = []; // { key, addonId, priority, expression, label, pillTone, when() }
   const courseDecorators = []; // { addonId, fn(course) }
-  const settingsOnShowHooks = []; // { addonId, fn() }
+  const settingsOnShowHooks = []; // { addonId, fn(), done(err) }
   const mcpToolCards = []; // { key, addonId, name, description, group }
   const widgetScopes = new Map(); // "<addonId>:<name>" -> { name, addonId, label, description, personal, sensitive, read }
   const pomodoroActions = []; // { key, addonId, label, title, icon, when(state), run() }
@@ -178,17 +178,17 @@
     return out;
   }
 
-  function addSettingsOnShow(addonId, fn) {
-    settingsOnShowHooks.push({ addonId, fn });
+  /** `done(err)` hears how each run went; null is well. */
+  function addSettingsOnShow(addonId, fn, done) {
+    settingsOnShowHooks.push({ addonId, fn, done });
   }
 
   function runSettingsOnShow() {
-    for (const h of settingsOnShowHooks) {
-      try {
-        Promise.resolve(h.fn()).catch((err) => console.error(`[addons] ${h.addonId} settings.onShow:`, err));
-      } catch (err) {
+    for (const h of [...settingsOnShowHooks]) {
+      new Promise((resolve) => { resolve(h.fn()); }).then(() => h.done?.(null), (err) => {
         console.error(`[addons] ${h.addonId} settings.onShow:`, err);
-      }
+        h.done?.(err || true);
+      });
     }
   }
 

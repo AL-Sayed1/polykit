@@ -529,11 +529,18 @@ interface HelpPage {
 }
 
 interface SettingsRowOptions {
-  section?: 'accounts' | 'addons' | 'calendar' | 'appearance' | 'general' | 'notifications' | 'study' | 'data' | 'about';
+  /** 'own' is your page from api.settings.addPage (PolyKit 4.4). */
+  section?: 'accounts' | 'addons' | 'calendar' | 'appearance' | 'general' | 'notifications' | 'study' | 'data' | 'about' | 'own';
   title: string;
   description?: string;
   html?: string;
+  /** Beside a named card or row of PolyKit's (PolyKit 4.4; an earlier one ignores it). */
+  before?: SettingsPlace;
+  after?: SettingsPlace;
 }
+
+/** The cards and rows of Settings an addon can stand next to. */
+type SettingsPlace = 'accounts.sign-ins' | 'accounts.connect' | 'general.updates' | 'general.start-automatically' | 'general.start-hidden' | 'general.start-page' | 'general.background' | 'general.menu-bar' | 'general.pdf-credit' | 'general.shortcuts' | 'appearance.theme' | 'appearance.zoom' | 'notifications.alerts' | 'study.reviews' | 'calendar.timetable' | 'calendar.feeds' | 'addons.installed' | 'data.offline' | 'data.sign-ins' | 'data.export' | 'data.import' | 'data.reset' | 'about.version' | 'about.folder' | 'about.restart';
 
 interface ThemeDef {
   id: string;
@@ -2021,15 +2028,25 @@ interface AppApi {
   readonly settings: {
     /**
      * Adds a row inside one of PolyKit's own Settings sections, laid out like its neighbours. Returns the row.
-     * section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. A checkbox toggle: <input type="checkbox" class="toggle-switch" id="<id>-x" aria-label="..." />.
+     * section: accounts, addons (default), calendar, appearance, general, notifications, study, data or about. before or after puts it beside a named card or row (since 4.4.0, see the guide) instead of at the end; it is a wish: with an unknown name it goes to the end of the section and the console says so. Addons at one spot stand in the order of their ids. A checkbox toggle: <input type="checkbox" class="toggle-switch" id="<id>-x" aria-label="..." />.
      * Throws: Settings has no section "<name>". Use one of: ...
      * See references/guide/addon-fit.md#settings
      */
     addRow(opts: SettingsRowOptions): HTMLElement;
     /**
-     * Adds a card to Settings > Addons (or another section, at start or end). Returns the card.
+     * Adds a card to Settings > Addons (or another section, at start or end, or beside one of its cards). Returns the card.
+     * before and after work as in api.settings.addRow; beside a row means beside the group the row is in. Give section too when your addon also runs on PolyKit before 4.4, which only knows that.
+     * See references/guide/addon-fit.md#settings
      */
-    addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end' }): HTMLElement;
+    addSection(opts: { title: string; html: string; section?: SettingsRowOptions['section']; position?: 'start' | 'end'; before?: SettingsPlace; after?: SettingsPlace }): HTMLElement;
+    /**
+     * Gives your addon an entry of its own in the list of Settings and returns its page.
+     * Since PolyKit 4.4.0.
+     * For an addon with more to set than one card holds; most need only addRow or addSection. One page each. title is your addon's name when left out. The pages of all addons stand in one group under PolyKit's sections, sorted by title. Fill it with html, or with addRow and addSection and section: 'own'. Search finds what is on it, api.settings.reveal(page) opens it, and it goes when the addon goes.
+     * Throws: This addon has its page in Settings already
+     * See references/guide/addon-fit.md#settings
+     */
+    addPage(opts?: { title?: string; html?: string }): HTMLElement;
     /**
      * Opens Settings at a card or row you added: switches to its section, opens collapsed blocks around it and scrolls there.
      * Since PolyKit 3.1.0.

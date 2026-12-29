@@ -5,6 +5,7 @@
 (function attachHelpPagesAddonHooks(pkRoot) {
   'use strict';
   const Docs = pkRoot.PolyKitHelpDocs || require('../../../../shared/helpDocs.js');
+  const { SETTINGS_PLACES } = pkRoot.PolyKitProjectMeta || require('../../../../shared/projectMeta.js');
 
   Docs.addPages([
     {
@@ -202,7 +203,38 @@
             ],
             [
               "p",
-              "Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card (`position: 'start'` puts it first), `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens."
+              "Sections are `accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about` and `addons`. For a bigger block, `api.settings.addSection({ title, html, section, position })` adds a whole card, `api.settings.reveal(card)` opens Settings at that card, and `api.settings.onShow(fn)` runs whenever Settings opens."
+            ],
+            [
+              "p",
+              "Rows and cards go to the end of the section unless you say where: `position: 'start'` puts a card first, and `before` or `after` puts a card or a row right beside one of PolyKit's, by its name."
+            ],
+            [
+              "code",
+              "app.js",
+              "api.settings.addSection({ section: 'calendar', after: 'calendar.timetable', title: 'Room maps', html });\napi.settings.addRow({ section: 'data', before: 'data.reset', title: 'Backup Drive', html });"
+            ],
+            [
+              "p",
+              "That is a wish, so your addon never breaks on it: when PolyKit has nothing by that name, the part goes to the end of its section and the console says so. When several addons pick the same spot, they stand in the order of their addon ids, the same after every start. PolyKit's own cards and rows cannot be moved or hidden."
+            ],
+            [
+              "table",
+              ["Name", "What it is"],
+              Object.entries(SETTINGS_PLACES).map(([name, what]) => [`\`${name}\``, what])
+            ],
+            [
+              "p",
+              "Is there more to set than one card holds? `api.settings.addPage()` gives your addon an entry of its own in the list of Settings and returns the page. Fill it with rows and cards by giving them `section: 'own'`. The pages of all addons stand together at the end of the list, under **From your addons**, sorted by name, so the list stays easy to read however many there are."
+            ],
+            [
+              "code",
+              "app.js",
+              "const page = api.settings.addPage({ title: 'Backup Drive' }); // your addon's name when you leave the title out\napi.settings.addRow({ section: 'own', title: 'Every night', html: '<input type=\"checkbox\" class=\"toggle-switch\" aria-label=\"Every night\" />' });\n// api.settings.reveal(page) opens it."
+            ],
+            [
+              "p",
+              "If what you do in `onShow` fails, PolyKit says so in one line on your page or card, and the rest of Settings carries on."
             ],
             [
               "p",

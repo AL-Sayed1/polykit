@@ -1162,7 +1162,7 @@
               [
                 [
                   "`api.settings.addSection({ title, html, section?, position? })`",
-                  "Adds a card under Settings → **Addons** (or another section with `section`, at `start` or `end`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections (`accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about`, `addons`). See [[addon-fit]]."
+                  "Adds a card under Settings → **Addons** (or another section with `section`, at `start` or `end`) and returns it. For a single setting, `api.settings.addRow` puts it inside PolyKit's own sections (`accounts`, `calendar`, `appearance`, `general`, `notifications`, `study`, `data`, `about`, `addons`). For an addon with a lot to set, `api.settings.addPage({ title?, html? })` gives it its own entry in the list of Settings. `before` and `after` put a row or card beside a named one of PolyKit's. See [[addon-fit]]."
                 ],
                 [
                   "`api.updates.status()` / `.check()` / `.onStatus(fn)`",
